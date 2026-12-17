@@ -64,9 +64,9 @@ local WRONG_WAY = { clean = 0.90, ok = 0.75, tame = 0.40 }
 -- YOUR SAVE: some of their chances stop the match so you can be the keeper. A hint says
 -- where the shooter is looking; dive left, middle or right when it says NOW.
 local YOUR_SAVES = 3          -- most per match (no more than 2 before half time)
-local TELL_TRUE = 0.65        -- how often the hint is right with an equal keeper
+local TELL_TRUE = 0.80        -- how often the hint is right with an equal keeper
 -- chance they score: you went the right way in time / right way but late / wrong way
-local SAVE_GOOD, SAVE_LATE, SAVE_WRONG = 0.12, 0.45, 0.72
+local SAVE_GOOD, SAVE_LATE, SAVE_WRONG = 0.08, 0.45, 0.62
 local SAVE_POST = 0.12        -- wrong way, but it hits the post (the rest go wide)
 local RIGHT_WAY = {
 	clean = { high = 0.35, low = 0.20, middle = 0.05 },
