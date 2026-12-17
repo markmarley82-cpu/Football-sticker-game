@@ -134,6 +134,10 @@ local function crest(badge,club,ring)
 		return
 	end
 	badge.BackgroundTransparency=1
+	if n==7 or n==10 then
+		badge.BackgroundColor3=Color3.new(1,1,1)
+		badge.BackgroundTransparency=0
+	end
 	ring.Enabled=false
 	local icon=Instance.new("ImageLabel")
 	icon.BackgroundTransparency=1
@@ -142,10 +146,8 @@ local function crest(badge,club,ring)
 	icon.Image=sheet
 	local cell=(n-1)%16
 	local x,y=cell%4+1,math.floor(cell/4)+1
-	local xs=n<=16 and {11,259,512,766,1024} or {26,268,511,754,998}
-	local ys=n<=16 and {10,263,511,760,1016} or {20,266,512,757,1008}
-	icon.ImageRectOffset=Vector2.new(xs[x],ys[y])
-	icon.ImageRectSize=Vector2.new(xs[x+1]-xs[x],ys[y+1]-ys[y])
+	icon.ImageRectOffset=Vector2.new((x-1)*256,(y-1)*256)
+	icon.ImageRectSize=Vector2.new(256,256)
 	icon.Parent=badge
 end
 
