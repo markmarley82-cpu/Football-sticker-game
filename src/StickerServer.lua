@@ -241,6 +241,20 @@ local function myTeamForMatch(profile)
 	return { name = profile.clubName, formation = profile.team.formation, kit=Data.strip(profile.style,false), squad = squad, lineup = lineup }
 end
 
+-- A trade has one immutable decision. If a server stops between the two
+-- preparations, the first reconnect closes the unfinished trade as cancelled.
+local function decision(id,proposed)
+	return tryStore("Resolving trade",function()
+		return store:UpdateAsync(id,function(existing) return existing or proposed end)
+	end)
+end
+local function exchange(collection,give,take)
+	collection[give].count=collection[give].count-1
+	local rec=collection[take] or {count=0,shiny=0}
+	rec.count=rec.count+1
+	collection[take]=rec
+end
+
 local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),
@@ -261,9 +275,20 @@ local function loadProfile(player)
 		local ok, saved = tryStore("Loading " .. player.Name, function()
 			return store:GetAsync(saveKey(player))
 		end)
+		if ok and type(saved)=="table" and saved.pendingTrade then
+			local tx=saved.pendingTrade
+			local resolved,outcome=decision(tx.id,"cancel")
+			if not resolved then
+				ok=false
+			elseif outcome=="commit" then
+				saved.collection=cleanCollection(saved.collection)
+				exchange(saved.collection,tx.give,tx.take)
+			end
+		end
 		if ok then
 			profile.canSave = true
 			if type(saved) == "table" then
+				profile.revision=saved.revision
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
@@ -309,29 +334,61 @@ local function loadProfile(player)
 	return profile
 end
 
-local function saveProfile(player, profile, always)
-	if not profile.canSave or not (profile.dirty or always) then
-		return
-	end
-	profile.dirty = false
-	local ok = tryStore("Saving " .. player.Name, function()
-		store:SetAsync(saveKey(player), {
-			version = 2, season=profile.season,style=profile.style,
-			packs = profile.packs,
-			playSeconds = profile.playSeconds,
-			collection = profile.collection,
-			coins = profile.coins,
-			record = profile.record,
-			team = profile.team,
-			history = profile.history,
-			ground = profile.ground,
-		})
+local function uniqueId()
+	return game:GetService("HttpService"):GenerateGUID(false)
+end
+
+-- Only one writer per local profile. A revision check also stops a delayed
+-- save from another server overwriting a newer collection or pending trade.
+local function writeProfile(player,p,pending)
+	local revision=uniqueId()
+	local ok,result=tryStore("Saving "..player.Name,function()
+		return store:UpdateAsync(saveKey(player),function(old)
+			if old and old.revision==revision then return old end
+			if (old and old.revision)~=p.revision then return nil end
+			return {
+				version=3,revision=revision,pendingTrade=pending,
+				season=p.season,style=p.style,packs=p.packs,playSeconds=p.playSeconds,
+				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
+				history=p.history,ground=p.ground,
+			}
+		end)
 	end)
-	if ok then
-		print("[Stickers] Saved " .. player.Name)
-	else
-		profile.dirty = true -- try again next time
+	if ok and result and result.revision==revision then
+		p.revision=revision
+		return true
 	end
+	if ok then p.canSave=false end
+	return false
+end
+
+local function saveProfile(player,p,always)
+	while p.writing do task.wait(.1) end
+	if not p.canSave or not (p.dirty or always) then return end
+	p.writing=true
+	p.dirty=false
+	if not writeProfile(player,p) then p.dirty=true end
+	p.writing=false
+end
+
+local function swap(a,p,b,q,give,take)
+	local id="trade_"..uniqueId()
+	p.writing,q.writing=true,true
+	local prepared=writeProfile(a,p,{id=id,give=give,take=take})
+		and writeProfile(b,q,{id=id,give=take,take=give})
+	local resolved,outcome=true,"cancel"
+	if prepared then resolved,outcome=decision(id,"commit") end
+	if not resolved then
+		-- Preserve both recovery markers when a write may have succeeded.
+		p.canSave,q.canSave=false,false
+	elseif outcome=="commit" then
+		exchange(p.collection,give,take)
+		exchange(q.collection,take,give)
+	end
+	p.dirty,q.dirty=true,true
+	p.writing,q.writing=false,false
+	if not resolved then return "Trade pending. Rejoin to recover your stickers." end
+	return outcome=="commit" and "Trade complete." or "Swap cancelled. Neither sticker was transferred."
 end
 
 local function gateMoney(profile)
@@ -788,7 +845,11 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	throttle[player]=os.clock()+.25
 	local s=p.season
 	local message=""
-	if action=="style" then
+	if (action=="post" or action=="request" or action=="accept") and not p.canSave then
+		message="Trading needs a saved profile. Rejoin when saving is available."
+	elseif p.writing then
+		message="Saving in progress. Try again shortly."
+	elseif action=="style" then
 		local t=Data.style(value)
 		if t.home==t.away then message="Choose different home and away shirts."
 		elseif t.home==t.trim then message="Choose contrasting trim."
@@ -827,21 +888,19 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local other=type(value.id)=="number" and value.id%1==0 and math.abs(value.id)<2^53 and Players:GetPlayerByUserId(value.id)
 		local q=profiles[other]
 		local give,take=offers[player],offers[other]
-		if q and other~=player and give and take and give~=take and give==value.give and take==value.take and spare(p,give) and spare(q,take) then
+		if q and q.canSave and not q.writing and other~=player and give and take and give~=take and give==value.give and take==value.take and spare(p,give) and spare(q,take) then
 			if action=="request" and not requests[other] then
 				requests[other]={sender=player,give=give,take=take}
 				NoticeEvent:FireClient(other,player.Name.." wants to swap. Open Trades to review.")
 				message="Request sent."
 			elseif action=="accept" and requests[player] and requests[player].sender==other and requests[player].give==take and requests[player].take==give then
-				p.collection[give].count=p.collection[give].count-1
-				q.collection[take].count=q.collection[take].count-1
-				award(p,take)
-				award(q,give)
 				cancel(player)
 				cancel(other)
-				StateChanged:FireClient(other,stateFor(q))
-				NoticeEvent:FireClient(other,"Trade complete.")
-				message="Trade complete."
+				message=swap(player,p,other,q,give,take)
+				if profiles[other]==q then
+					StateChanged:FireClient(other,stateFor(q))
+					NoticeEvent:FireClient(other,message)
+				end
 			else message="Request unavailable. Refresh the board." end
 		else message="Offer changed. Refresh the board." end
 	end

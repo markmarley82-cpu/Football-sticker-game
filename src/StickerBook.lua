@@ -17,18 +17,19 @@ local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
 -- Leave them as "" to use the plain built-in card instead.
 local CARD_IMAGE = ""
 local RARE_IMAGE = ""
+local CREST_IMAGES={A="",B="",C="",D=""}
 
 -- Where things sit on the artwork, as fractions of the card
 -- (x, y = top-left corner; w, h = width and height).
 -- If the player or text lands in the wrong spot, nudge these.
 local LAYOUT = {
-	badge = { x = 0.065, y = 0.05, w = 0.095, h = 0.062 },
-	club = { x = 0.19, y = 0.055, w = 0.74, h = 0.06 },
+	badge = { x = 0.056, y = 0.042, w = 0.112, h = 0.075 },
+	club = { x = 0.19, y = 0.051, w = 0.74, h = 0.058 },
 	picture = { x = 0.045, y = 0.13, w = 0.91, h = 0.57 },
-	rare = { x = 0.66, y = 0.145, w = 0.26, h = 0.055 },
+	rare = { x = 0.716, y = 0.143, w = 0.222, h = 0.05 },
 	position = { x = 0.06, y = 0.733, w = 0.23, h = 0.046 },
 	stars = { x = 0.33, y = 0.727, w = 0.6, h = 0.058 },
-	name = { x = 0.07, y = 0.812, w = 0.86, h = 0.056 },
+	name = { x = 0.07, y = 0.808, w = 0.86, h = 0.058 },
 	stats = { x = 0.06, y = 0.9, w = 0.88, h = 0.04 },
 }
 
@@ -64,187 +65,10 @@ local ChallengeResultEvent = remotes:WaitForChild("ChallengeResult")
 local NoticeEvent = remotes:WaitForChild("Notice")
 
 ------------------------------------------------------------
--- LOOKS: turn "dark skin, short black twists, beard" into colours
-------------------------------------------------------------
-local SKIN = {
-	light = Color3.fromRGB(241, 204, 170),
-	tan = Color3.fromRGB(214, 165, 120),
-	brown = Color3.fromRGB(160, 105, 65),
-	dark = Color3.fromRGB(105, 65, 40),
-	standard = Color3.fromRGB(245, 205, 48), -- classic Roblox yellow
-}
-local HAIR = {
-	blond = Color3.fromRGB(230, 195, 95),
-	fair = Color3.fromRGB(215, 180, 110),
-	ginger = Color3.fromRGB(190, 95, 40),
-	lightbrown = Color3.fromRGB(150, 100, 60),
-	brown = Color3.fromRGB(95, 60, 35),
-	dark = Color3.fromRGB(40, 28, 20),
-}
+local CardPlayer=require(ReplicatedStorage:WaitForChild("CardPlayer"))
+local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
+local buildAvatar=CardPlayer.mount
 
-local function has(text, word)
-	return string.find(text, word, 1, true) ~= nil
-end
-
-local function readLook(look)
-	look = string.lower(look or "")
-	local r = { skin = SKIN.standard, hair = HAIR.dark, style = "short", beard = nil, tall = false }
-
-	if has(look, "light skin") then
-		r.skin = SKIN.light
-	elseif has(look, "tan skin") then
-		r.skin = SKIN.tan
-	elseif has(look, "brown skin") then
-		r.skin = SKIN.brown
-	elseif has(look, "dark skin") then
-		r.skin = SKIN.dark
-	end
-
-	if has(look, "blond") then
-		r.hair = HAIR.blond
-	elseif has(look, "fair hair") then
-		r.hair = HAIR.fair
-	elseif has(look, "ginger") then
-		r.hair = HAIR.ginger
-	elseif has(look, "light brown") then
-		r.hair = HAIR.lightbrown
-	elseif has(look, "brown hair") then
-		r.hair = HAIR.brown
-	end
-
-	if has(look, "shaved") then
-		r.style = "shaved"
-	elseif has(look, "bun") then
-		r.style = "bun"
-	elseif has(look, "long") or has(look, "longer") then
-		r.style = "long"
-	elseif has(look, "curly") or has(look, "twists") or has(look, "afro") then
-		r.style = "curly"
-	elseif has(look, "slicked") or has(look, "swept") then
-		r.style = "slicked"
-	end
-
-	if has(look, "full beard") or has(look, ", beard") then
-		r.beard = "full"
-	elseif has(look, "light beard") or has(look, "stubble") then
-		r.beard = "light"
-	end
-
-	r.tall = has(look, "tall") or has(look, "big lad")
-	return r
-end
-
-------------------------------------------------------------
--- THE AVATAR: a blocky footballer built from parts
-------------------------------------------------------------
-local function buildAvatar(viewport, entry)
-	local look = readLook(entry.player.look)
-	local kit = entry.club.kit or Data.MY_KIT
-	local shirt, trim, shorts = rgb(kit.shirt), rgb(kit.trim), rgb(kit.shorts)
-	local isKeeper = entry.player.pos == "GK"
-	if isKeeper then
-		-- keepers wear a different colour
-		shirt, trim = Color3.fromRGB(60, 200, 90), Color3.fromRGB(20, 20, 20)
-	end
-
-	local model = Instance.new("Model")
-	model.Name = "Avatar"
-	local function block(size, pos, color, transparency)
-		local p = Instance.new("Part")
-		p.Anchored = true
-		p.CanCollide = false
-		p.Size = size
-		p.CFrame = CFrame.new(pos)
-		p.Color = color
-		p.Material = Enum.Material.SmoothPlastic
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Transparency = transparency or 0
-		p.Parent = model
-		return p
-	end
-
-	local black = Color3.fromRGB(20, 20, 20)
-	local legH = look.tall and 1.15 or 1
-	-- legs: boots, socks, shorts
-	for _, x in ipairs({ -0.5, 0.5 }) do
-		block(Vector3.new(1, 0.3, 1.15), Vector3.new(x, 0.15, -0.05), black)
-		block(Vector3.new(1, 0.9 * legH, 1), Vector3.new(x, 0.3 + 0.45 * legH, 0), shirt)
-	end
-	local hip = 0.3 + 0.9 * legH
-	block(Vector3.new(2, 0.8, 1), Vector3.new(0, hip + 0.4, 0), shorts)
-	-- torso with kit pattern
-	local chest = hip + 0.8
-	block(Vector3.new(2, 2, 1), Vector3.new(0, chest + 1, 0), shirt)
-	local f = -0.51 -- front face of torso
-	if kit.pattern == "sash" or kit.pattern == "band" then
-		block(Vector3.new(2.02, 0.4, 1.02), Vector3.new(0, chest + 1.2, 0), trim)
-	elseif kit.pattern == "stripe" then
-		block(Vector3.new(0.45, 2.02, 1.02), Vector3.new(0, chest + 1, 0), trim)
-	elseif kit.pattern == "stripes" then
-		for _, x in ipairs({ -0.6, 0, 0.6 }) do
-			block(Vector3.new(0.3, 2.02, 1.02), Vector3.new(x, chest + 1, 0), trim)
-		end
-	elseif kit.pattern == "hoops" then
-		for _, y in ipairs({ 0.4, 1.1, 1.8 }) do
-			block(Vector3.new(2.02, 0.35, 1.02), Vector3.new(0, chest + y, 0), trim)
-		end
-	end
-	block(Vector3.new(0.8, 0.12, 0.05), Vector3.new(0, chest + 1.94, f), trim) -- collar
-	-- arms: sleeves then skin
-	for _, x in ipairs({ -1.5, 1.5 }) do
-		block(Vector3.new(1, 0.8, 1), Vector3.new(x, chest + 1.6, 0), shirt)
-		block(Vector3.new(1, 1.2, 1), Vector3.new(x, chest + 0.6, 0), isKeeper and black or look.skin)
-	end
-	-- head and face
-	local headY = chest + 2.6
-	block(Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, headY, 0), look.skin)
-	for _, x in ipairs({ -0.25, 0.25 }) do
-		block(Vector3.new(0.16, 0.22, 0.05), Vector3.new(x, headY + 0.15, -0.61), black)
-	end
-	block(Vector3.new(0.4, 0.08, 0.05), Vector3.new(0, headY - 0.2, -0.61), black)
-	-- hair
-	local top = headY + 0.6
-	if look.style == "curly" then
-		block(Vector3.new(1.45, 0.6, 1.45), Vector3.new(0, top + 0.2, 0.05), look.hair)
-		block(Vector3.new(1.45, 0.7, 0.2), Vector3.new(0, headY + 0.25, 0.68), look.hair)
-	elseif look.style == "long" then
-		block(Vector3.new(1.3, 0.3, 1.3), Vector3.new(0, top + 0.1, 0), look.hair)
-		block(Vector3.new(1.3, 1.3, 0.2), Vector3.new(0, headY - 0.05, 0.68), look.hair)
-		for _, x in ipairs({ -0.66, 0.66 }) do
-			block(Vector3.new(0.12, 0.9, 1.2), Vector3.new(x, headY + 0.1, 0.05), look.hair)
-		end
-	elseif look.style == "bun" then
-		block(Vector3.new(1.28, 0.28, 1.28), Vector3.new(0, top + 0.08, 0), look.hair)
-		block(Vector3.new(0.5, 0.5, 0.5), Vector3.new(0, top + 0.25, 0.55), look.hair)
-	elseif look.style == "slicked" then
-		block(Vector3.new(1.28, 0.4, 1.3), Vector3.new(0, top + 0.12, 0.03), look.hair)
-	elseif look.style == "short" then
-		block(Vector3.new(1.26, 0.22, 1.26), Vector3.new(0, top + 0.06, 0), look.hair)
-		block(Vector3.new(1.26, 0.18, 0.08), Vector3.new(0, top - 0.12, -0.62), look.hair)
-	end
-	-- beard
-	if look.beard then
-		local t = (look.beard == "light") and 0.45 or 0
-		block(Vector3.new(1.22, 0.32, 0.06), Vector3.new(0, headY - 0.42, -0.62), look.hair, t)
-		for _, x in ipairs({ -0.62, 0.62 }) do
-			block(Vector3.new(0.06, 0.55, 0.6), Vector3.new(x, headY - 0.3, -0.3), look.hair, t)
-		end
-	end
-
-	model.Parent = viewport
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 50
-	local midY = (headY + 0.6) / 2
-	cam.CFrame = CFrame.lookAt(Vector3.new(2.6, midY + 0.8, -6.8), Vector3.new(0, midY, 0))
-	cam.Parent = viewport
-	viewport.CurrentCamera = cam
-	viewport.Ambient = Color3.fromRGB(190, 190, 190)
-	viewport.LightColor = Color3.fromRGB(255, 255, 255)
-	viewport.LightDirection = Vector3.new(-1, -1, 1)
-end
-
-------------------------------------------------------------
 -- THE CARD
 ------------------------------------------------------------
 local shinyGradients = {}
@@ -340,11 +164,13 @@ local function makeBuiltCard(entry, shiny, size)
 	badgeRing.Color = rgb(kit.trim)
 	badgeRing.Thickness = 2
 	badgeRing.Parent = badge
+	Crests.mount(badge,entry.club,CREST_IMAGES)
 	local clubName = label(bar, string.upper(entry.club.name), UDim2.fromScale(0.76, 0.8), UDim2.fromScale(0.22, 0.1))
-	clubName.TextXAlignment = Enum.TextXAlignment.Left
+	clubName.TextXAlignment = Enum.TextXAlignment.Center
 
 	if shiny then
 		local rare = label(inner, "RARE", UDim2.fromScale(0.3, 0.08), UDim2.fromScale(0.67, 0.17), Color3.fromRGB(255, 220, 60))
+		rare.ZIndex=5
 		rare.BackgroundTransparency = 0
 		rare.BackgroundColor3 = Color3.fromRGB(80, 30, 120)
 		corner(rare, 6)
@@ -364,7 +190,7 @@ local function makeBuiltCard(entry, shiny, size)
 	pill.BackgroundColor3 = Color3.fromRGB(15, 25, 60)
 	corner(pill, 8)
 	local stars = label(inner, string.rep("★", entry.stars), UDim2.fromScale(0.68, 0.08), UDim2.fromScale(0.29, 0.715), Color3.fromRGB(255, 214, 0))
-	stars.TextXAlignment = Enum.TextXAlignment.Left
+	stars.TextXAlignment = Enum.TextXAlignment.Center
 	outline(stars)
 
 	-- name banner
@@ -421,9 +247,10 @@ local function makeImageCard(entry, shiny, size)
 	ring.Color = rgb(kit.trim)
 	ring.Thickness = 2
 	ring.Parent = badge
+	Crests.mount(badge,entry.club,CREST_IMAGES)
 
 	local clubName = label(slot(card, "club"), string.upper(entry.club.name), UDim2.fromScale(1, 1), UDim2.new())
-	clubName.TextXAlignment = Enum.TextXAlignment.Left
+	clubName.TextXAlignment = Enum.TextXAlignment.Center
 	outline(clubName)
 
 	local view = Instance.new("ViewportFrame")
@@ -434,7 +261,7 @@ local function makeImageCard(entry, shiny, size)
 
 	label(slot(card, "position"), POSITION_NAMES[p.pos] or p.pos, UDim2.fromScale(1, 1), UDim2.new())
 	local stars = label(slot(card, "stars"), string.rep("★", entry.stars), UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(255, 214, 0))
-	stars.TextXAlignment = Enum.TextXAlignment.Left
+	stars.TextXAlignment = Enum.TextXAlignment.Center
 	outline(stars)
 	label(slot(card, "name"), string.upper(p.name), UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(15, 25, 60))
 
@@ -445,6 +272,7 @@ local function makeImageCard(entry, shiny, size)
 
 	if shiny then
 		local rare = label(slot(card, "rare"), "RARE", UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(255, 220, 60))
+		rare.ZIndex=5
 		rare.BackgroundTransparency = 0
 		rare.BackgroundColor3 = Color3.fromRGB(80, 30, 120)
 		corner(rare, 6)
@@ -1189,7 +1017,9 @@ screens.PLAY = function()
 		r.Text = ""
 		r.LayoutOrder = n
 		r.Parent = list
-		text(r, c.club.name, 10, 0, 310, 34, 16, THEME.text, Enum.Font.GothamBold)
+		local crestBox=box(r,6,2,30,30,rgb(c.club.kit.shirt))
+		Crests.mount(crestBox,c.club,CREST_IMAGES)
+		text(r, c.club.name, 44, 0, 280, 34, 16, THEME.text, Enum.Font.GothamBold)
 		text(r, c.club.formation, 330, 0, 120, 34, 15, THEME.dim)
 		text(r, starText(Data.starsFor(math.floor(c.rating + 0.5))), 470, 0, 140, 34, 15, THEME.accent)
 		text(r, string.format("%.0f", c.rating), 640, 0, 100, 34, 15, THEME.dim)
@@ -1423,48 +1253,118 @@ screens.PACKS = function()
 	end)
 end
 
-screens.OPENING = function()
-	locked = true
-	local ok, result = pcall(function()
-		return OpenPackRemote:InvokeServer()
+-- The server has already awarded the five stickers. Only presentation order changes.
+local function foil(parent,x,y,w,h)
+	local wrap=box(parent,x,y,w,h,Color3.new(1,1,1))
+	corner(wrap,12)
+	local grad=Instance.new("UIGradient")
+	grad.Rotation=38
+	grad.Color=ColorSequence.new({
+		ColorSequenceKeypoint.new(0,Color3.fromRGB(22,35,94)),
+		ColorSequenceKeypoint.new(.42,Color3.fromRGB(0,166,190)),
+		ColorSequenceKeypoint.new(.5,Color3.fromRGB(140,251,236)),
+		ColorSequenceKeypoint.new(.58,Color3.fromRGB(0,166,190)),
+		ColorSequenceKeypoint.new(1,Color3.fromRGB(22,35,94)),
+	})
+	grad.Parent=wrap
+	wrap.ClipsDescendants=true
+	local band=box(wrap,0,h*.31,w,h*.38,THEME.header)
+	text(band,"FCG",0,0,w,h*.23,math.floor(w*.3),THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	text(band,"L E A G U E",0,h*.22,w,h*.12,math.floor(w*.09),THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	for _,offset in ipairs({9,h-14}) do box(wrap,6,offset,w-12,5,THEME.accent) end
+	return wrap
+end
+local function animate(obj,duration,props)
+	local t=TweenService:Create(obj,TweenInfo.new(duration,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),props)
+	t:Play()
+	return t
+end
+local function revealPack(cards)
+	local heading=title(content,"MATCHDAY PACK")
+	local wrapper=foil(content,CW/2-108,128,216,324)
+	local seam=box(content,CW/2-108,97,216,35,THEME.accent)
+	corner(seam,7)
+	text(seam,"◆   ◆   ◆   ◆   ◆",0,0,216,35,16,THEME.header,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	task.wait(.25)
+	animate(seam,.32,{Position=UDim2.fromOffset(CW/2+175,26),Rotation=35})
+	animate(wrapper,.35,{Position=UDim2.fromOffset(CW/2-108,625),Rotation=-14}).Completed:Wait()
+	seam:Destroy()
+	wrapper:Destroy()
+	local function priority(pull)
+		local e=Data.BY_KEY[pull.key]
+		return e.edition=="LEGEND" and 4 or e.edition and 3 or pull.shiny and 2 or pull.isNew and 1 or 0
+	end
+	for i,pull in ipairs(cards) do pull.index=i end
+	table.sort(cards,function(a,b)
+		local x,y=priority(a),priority(b)
+		return x<y or (x==y and a.index<b.index)
 	end)
+	local back={}
+	local function left(i) return (CW-204*#cards)/2+10+204*(i-1) end
+	for i=1,#cards do
+		back[i]=foil(content,CW/2-92,132,184,276)
+		animate(back[i],.24,{Position=UDim2.fromOffset(left(i),132)})
+	end
+	task.wait(.26)
+	local fresh,rare=0,0
+	for i,pull in ipairs(cards) do
+		local e=Data.BY_KEY[pull.key]
+		local x=left(i)
+		local special=priority(pull)>=2
+		heading.Text=e.edition or (pull.shiny and "SHINY STICKER" or "MATCHDAY PACK")
+		if special then
+			local halo=Instance.new("UIStroke")
+			halo.Thickness=4
+			halo.Color=THEME.accent
+			halo.Parent=back[i]
+			animate(back[i],.18,{Position=UDim2.fromOffset(x,104)})
+			task.wait(.25)
+		end
+		animate(back[i],.13,{Position=UDim2.fromOffset(x+92,132),Size=UDim2.fromOffset(0,276)}).Completed:Wait()
+		back[i]:Destroy()
+		local card=makeCard(e,pull.shiny,UDim2.fromOffset(184,276))
+		card.AnchorPoint=Vector2.new(.5,.5)
+		card.Position=UDim2.fromOffset(x+92,270)
+		card.Parent=content
+		local scale=Instance.new("UIScale")
+		scale.Scale=.06
+		scale.Parent=card
+		animate(scale,.19,{Scale=special and 1.1 or 1})
+		if special then
+			for j=1,12 do
+				local angle=math.pi*j/6
+				local star=text(content,"✦",x+75,248,34,34,26,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+				star.ZIndex=12
+				animate(star,.53,{Position=UDim2.fromOffset(x+75+125*math.cos(angle),248+182*math.sin(angle)),TextTransparency=1,Rotation=105})
+				game:GetService("Debris"):AddItem(star,.6)
+			end
+			task.wait(.28)
+			animate(scale,.14,{Scale=1})
+		end
+		if pull.isNew then fresh=fresh+1 end
+		if pull.shiny then rare=rare+1 end
+		local tag=pull.isNew and "NEW" or "DUPLICATE"
+		text(content,(pull.shiny and "SHINY  /  " or "")..tag,x,425,184,28,16,pull.shiny and THEME.accent or pull.isNew and THEME.good or THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		task.wait(REVEAL_DELAY-.13)
+	end
+	heading.Text=string.format("PACK OPENED     %d NEW     %d DUPLICATES     %d SHINY",fresh,#cards-fresh,rare)
+end
+screens.OPENING = function()
+	locked=true
+	local ok,result=pcall(function() return OpenPackRemote:InvokeServer() end)
 	if not ok or not result then
-		locked = false
+		locked=false
 		show("PACKS")
 		return
 	end
 	applyState(result.state)
-	title(content, "PACK OPENED!")
-	local row = Instance.new("Frame")
-	row.BackgroundTransparency = 1
-	row.Size = UDim2.fromOffset(CW, 300)
-	row.Position = UDim2.fromOffset(0, 90)
-	row.Parent = content
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0, 14)
-	layout.Parent = row
-	for i, pulled in ipairs(result.cards) do
-		local entry = Data.BY_KEY[pulled.key]
-		local holder = Instance.new("Frame")
-		holder.BackgroundTransparency = 1
-		holder.Size = UDim2.fromOffset(180, 260)
-		holder.LayoutOrder = i
-		holder.Parent = row
-		local card = makeCard(entry, pulled.shiny)
-		card.Parent = holder
-		local pop = Instance.new("UIScale")
-		pop.Scale = 0
-		pop.Parent = holder
-		if pulled.isNew then
-			local tag = label(holder, "NEW!", UDim2.fromOffset(70, 26), UDim2.new(0.5, -35, 1, 4), Color3.fromRGB(90, 255, 140))
-			outline(tag)
-		end
-		TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		task.wait(REVEAL_DELAY)
+	local shown,err=pcall(revealPack,result.cards)
+	locked=false
+	if not shown then
+		warn("Pack display failed",err)
+		show("BOOK")
+		return
 	end
-	locked = false
 	local again = btn(content, packs > 0 and "OPEN ANOTHER" or "DONE", CW / 2 - 110, CH - 90, 220, 50, THEME.accent, 18, THEME.header)
 	again.MouseButton1Click:Connect(function()
 		show(packs > 0 and "OPENING" or "PACKS")

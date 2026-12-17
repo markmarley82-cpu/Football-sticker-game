@@ -43,10 +43,28 @@ function require(k)return assert(modules[k],tostring(k))end
 local people={}
 local players={PlayerRemoving=new(),GetPlayerByUserId=function(_,id)return people[id] end}
 local store={}
-function store:GetAsync(k)return self[k] end
-function store:SetAsync(k,val)self[k]=val end
+local function copy(v)
+ if type(v)~="table" then return v end
+ local t={}
+ for k,x in pairs(v) do t[k]=copy(x) end
+ return t
+end
+local nonce=0
+local http={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end}
+local fail
+task={wait=function() end}
+warn=function() end
+function store:GetAsync(k)return copy(self[k]) end
+function store:UpdateAsync(k,fn)
+ if fail==k then error("simulated write failure") end
+ local nextValue=fn(copy(self[k]))
+ if nextValue==nil then return nil end
+ self[k]=copy(nextValue)
+ if fail=="ack" and k:match("^trade_") then error("lost confirmation") end
+ return copy(nextValue)
+end
 local storage=new()
-local services={Players=players,DataStoreService={GetDataStore=function()return store end},ReplicatedStorage=storage}
+local services={HttpService=http,Players=players,DataStoreService={GetDataStore=function()return store end},ReplicatedStorage=storage}
 game={GetService=function(_,k)return services[k] end}
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
 workspace={}
@@ -68,6 +86,31 @@ act(b,'accept',accept);assert(not api.p[b].collection[x])
 act(a,'request',req);act(b,'accept',accept);act(b,'accept',accept)
 assert(api.p[a].collection[x].count==1 and api.p[a].collection[x].shiny==1 and api.p[b].collection[x].count==1)
 assert(not act(a,'post',x).mine)
+-- Restart before either autosave. Repeated recovery must not duplicate the reward.
+for i=1,2 do
+ local aa,bb=api.load(a),api.load(b)
+ assert(aa.collection[x].count==1 and aa.collection[y].count==1)
+ assert(bb.collection[y].count==1 and bb.collection[x].count==1)
+end
+local function attempt(failure)
+ api.p[a].collection[x].count=2
+ api.p[b].collection[y].count=2
+ api.save(a,api.p[a],true)
+ api.save(b,api.p[b],true)
+ act(a,'post',x);act(b,'post',y);act(a,'request',req)
+ fail=failure
+ local r=act(b,'accept',accept)
+ fail=nil
+ api.p[a],api.p[b]=api.load(a),api.load(b)
+ return r
+end
+assert(attempt("player_1").message:find("cancelled"))
+assert(api.p[a].collection[x].count==2 and api.p[b].collection[y].count==2)
+assert(attempt("ack").message:find("pending"))
+assert(api.p[a].collection[x].count==1 and api.p[b].collection[y].count==1)
+assert(api.p[a].collection[y].count==2 and api.p[b].collection[x].count==2)
+print("PASS interrupted preparation, lost confirmation, repeated recovery")
+
 api.p[a].coins=500
 for j=1,12 do act(a,'train') end
 assert(api.p[a].season.youth==12)
@@ -111,3 +154,42 @@ for _,weather in ipairs({'SUN','RAIN','SNOW','NIGHT'})do
  for _,e in ipairs(result.events)do if e.kind=='save' or e.kind=='miss' then live.shot(e,true,false)end end
 end
 print('PASS weather playback, replay',frame,goal.shooter,goal.minute)
+
+-- Run the client pack animation with synchronous tweens, both with and without IDs.
+modules.MatchDay=md
+modules.CardPlayer=dofile('CardPlayer.lua')
+modules.ClubCrests=dofile('ClubCrests.lua')
+services.Players.LocalPlayer=new()
+services.RunService.RenderStepped.Connect=function() end
+services.TweenService={Create=function(_,obj,_,props)
+ return {Play=function()for k,v in pairs(props) do obj[k]=v end end,Completed={Wait=function()end}}
+end}
+services.Debris={AddItem=function()end}
+local remotes=new()
+function storage:WaitForChild(k) if k=="StickerRemotes" then return remotes end return k end
+workspace.CurrentCamera={ViewportSize=v(1280,720)}
+UDim2.new=v
+UDim,TweenInfo,ColorSequence,ColorSequenceKeypoint,NumberSequence,NumberSequenceKeypoint=Vector2,Vector2,Vector2,Vector2,Vector2,Vector2
+local icons=0
+Instance.new=function(kind)
+ local o=new(kind)
+ if kind=="ImageLabel" then icons=icons+1 end
+ o.AbsoluteSize=v(160,150)
+ o.GetPropertyChangedSignal=function()return {Connect=function()end} end
+ return o
+end
+local src=io.open('StickerBook.lua'):read('*a'):match('^(.-)screens%.OPENING = function')
+local reveal,images=assert(load(src..[[
+return revealPack,function()
+ CARD_IMAGE="normal"
+ RARE_IMAGE="rare"
+ for k in pairs(CREST_IMAGES) do CREST_IMAGES[k]="test" end
+end]]))()
+for i=1,2 do
+ if i==2 then images() end
+ local batch={{key=D.editions[1].key},{key=D.ALL[1].key,isNew=true},{key=D.weekly[1].key},{key=D.ALL[3].key,shiny=true},{key=D.ALL[2].key}}
+ reveal(batch)
+ assert(batch[5].key==D.editions[1].key and batch[4].key==D.weekly[1].key and batch[3].shiny)
+ assert(icons==(i==2 and 9 or 0),icons)
+end
+print("PASS both five-card reveals, four crest crops, Legend last")

@@ -13,7 +13,7 @@ function MatchDay.shot(e)
 	local flank=e.minute%2==1 and 1 or -1
 	local from=pose(d*17,-flank*11)
 	local boot=pose(d*35,flank*7)
-	local target=V(d*(e.kind=="save" and 47 or 52),e.kind=="goal" and 4.8 or 3,flank*(e.kind=="miss" and 10 or e.kind=="goal" and 4.7 or 2))
+	local target=V(d*(e.kind=="save" and 47 or 52),e.kind=="goal" and 4.8 or 3,flank*(e.kind=="miss" and 10 or e.kind=="goal" and 4.7 or 3.35))
 	return from,boot,target,d
 end
 function MatchDay.start(parent,result,soundIds)
@@ -121,11 +121,16 @@ function MatchDay.start(parent,result,soundIds)
 	end
 	local ball=part("MatchBall",1.42,1.42,1.42,C(255,251,219))
 	ball.Shape=Enum.PartType.Ball
-	local function move(a,p,t,celebrate)
+	local function move(a,p,t,celebrate,swing,dive,face)
 		local v=p-a.p
 		local stride=v.Magnitude>.008 and math.sin(t*14)*.68 or 0
 		if v.Magnitude>.008 then a.yaw=math.atan2(-v.X,-v.Z) end
+		if face then a.yaw=face end
 		local cf=CF(p)*CFrame.Angles(0,a.yaw or math.pi,0)
+		if dive then
+			-- Roll around the hips so the boots leave the turf and the hands lead.
+			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
+		end
 		a.body.CFrame=cf*CF(0,2.8,0)
 		if a.stripe then
 			local angle=a.pattern=="sash" and .77 or (a.pattern=="band" or a.pattern=="hoops") and math.pi/2 or 0
@@ -135,8 +140,8 @@ function MatchDay.start(parent,result,soundIds)
 		a.head.CFrame=cf*CF(0,4.3,0)
 		if a.hair then a.hair.CFrame=cf*CF(0,4.93,0) end
 		for d,l in pairs(a.limbs) do
-			l[1].CFrame=cf*CF(d*1.12,3.48,0)*CFrame.Angles(-d*stride,0,celebrate and d*2.65 or 0)*CF(0,-.68,0)
-			local leg=cf*CF(.44*d,1.61,0)*CFrame.Angles(stride*d,0,0)
+			l[1].CFrame=cf*CF(d*1.12,3.48,0)*CFrame.Angles(-d*stride,0,celebrate and d*2.65 or dive and d*math.abs(dive)*2.02 or 0)*CF(0,-.68,0)
+			local leg=cf*CF(.44*d,1.61,0)*CFrame.Angles(swing and d==1 and swing or stride*d,0,0)
 			l[2].CFrame=leg*CF(0,-.61,0)
 			l[3].CFrame=leg*CF(0,-1.36,-.15)
 		end
@@ -228,7 +233,13 @@ function MatchDay.start(parent,result,soundIds)
 			start,initial=saved.pos,saved.actors
 			for i,a in ipairs(actors) do a.p=initial[i] end
 		elseif e.kind=="goal" then saved={pos=start,actors=initial,event=e} end
-		local kick=at(boot,-d*1.3,0,0)
+		local kick=at(boot,-d*1.3,0,-d*.44)
+		local flank=finish.Z>0 and 1 or -1
+		local function strike(f,contact)
+			local u=(f-contact)/.12
+			if math.abs(u)>1 then return nil end
+			return u<-.25 and -.58*math.sin((u+1)*math.pi/.75) or 1.08*math.sin((u+.25)*math.pi/1.25)
+		end
 		frame(fast and .34 or replay and 1.65 or 1.16,function(f,t)
 			local shot=math.max(0,(f-.62)/.38)
 			local run=math.min(1,f/.62)
@@ -237,20 +248,49 @@ function MatchDay.start(parent,result,soundIds)
 			else pos=at(boot,0,.7,0):Lerp(finish,shot) end
 			for i,a in ipairs(actors) do
 				local target=initial[i]
-				if a==scorer then target=initial[i]:Lerp(kick,run)
-				elseif a==passer then target=initial[i]:Lerp(at(pass,-d,0,0),math.min(1,f/.32))
-				elseif a==keeper then target=pose(d*47,shot*(e.kind=="save" and finish.Z or -finish.Z*.3))
+				local swing,dive,face
+				if a==scorer then
+					target=initial[i]:Lerp(kick,math.min(1,run*1.12))
+					swing=strike(f,.62)
+					if run>.85 then face=-d*math.pi/2 end
+				elseif a==passer then
+					target=initial[i]:Lerp(at(pass,-d,0,-d*.44),math.min(1,f/.29))
+					swing=strike(f,.32)
+					if f>.27 then face=-d*math.pi/2 end
+				elseif a==keeper then
+					face=d*math.pi/2
+					local leap=math.max(0,(shot-.12)/.88)
+					local reach=math.sin(leap*math.pi/2)
+					dive=d*flank*reach*1.39
+					local ready=initial[i]:Lerp(pose(d*47,0),run)
+					target=at(ready,0,.58*math.sin(leap*math.pi)-.48*leap,flank*reach*(e.kind=="save" and .35 or .72))
 				elseif a.line~="BENCH" and a.line~="GK" then target=initial[i]:Lerp(at(a.base,19*d,0,boot.Z*.36),f) end
-				move(a,target,t)
+				move(a,target,t,false,swing,dive,face)
 			end
 			ball.CFrame=CF(at(pos,0,shot>0 and math.sin(shot*math.pi)*2 or .7,0))
 			camera(pos,replay)
 			atmosphere(t)
 		end)
-		if e.kind=="goal" then
+		local landing=keeper.p
+		local function recover(f,t)
+			move(keeper,landing:Lerp(pose(d*47,0),f),t,false,nil,d*flank*(1-f)*1.39,d*math.pi/2)
+		end
+		if e.kind=="save" then
+			frame(fast and .12 or .48,function(f,t)
+				recover(f,t)
+				pos=finish:Lerp(at(keeper.p,-d,2.6,0),f)
+				ball.CFrame=CF(pos)
+				atmosphere(t,-d)
+			end)
+		elseif e.kind=="miss" then
+			frame(fast and .1 or .3,recover)
+		elseif e.kind=="goal" then
 			if not replay then sound("cheer") end
 			frame(fast and .18 or .82,function(f,t)
-				move(scorer,at(kick,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true)
+				recover(f,t)
+				local spin=e.minute%3==0 and f*math.pi*2 or 0
+				local runOut=e.minute%3==1 and 6*f or 0
+				move(scorer,at(kick,0,math.abs(math.sin(f*math.pi*2))*1.8,runOut),t,true,nil,nil,math.pi+spin)
 				camera(kick,true)
 				atmosphere(t,d)
 			end)
