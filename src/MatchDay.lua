@@ -375,11 +375,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 				move(a,pose(gx-30+(n%5)*4,zSide*(15+(n%4)*2.5)),0,false,nil,nil,-a.side*math.pi/2)
 			end
 		end
-		move(shooter,at(spot,-2.6,0,-1.3),0,false,nil,nil,-math.pi/2)
+		-- the shooter stands off to the left so he doesn't hide the goal
+		move(shooter,at(spot,-2.6,0,-2.2),0,false,nil,nil,-math.pi/2)
 		move(keeper,pose(gx-1,0),0,false,nil,nil,math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
-		cam.CFrame=CFrame.lookAt(V(gx-32,7.5,0),V(gx,3.6,0))
-		banner.Text="YOUR SHOT   "..shooter.name
+		-- low behind the ball and zoomed in, so the goal fills the view
+		cam.FieldOfView=28
+		cam.CFrame=CFrame.lookAt(V(gx-24,5.6,2.4),V(gx,4,-.2))
+		banner.Visible=false
 		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true}
 		-- the keeper bounces on his line while you choose
 		task.spawn(function()
@@ -410,6 +413,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	function scene.endShot()
 		if shotSet then shotSet.swaying=false end
 		shotSet=nil
+		cam.FieldOfView=42
+		banner.Visible=true
 	end
 	-- Act out the shot the server judged: shot = { col, row, keeperCol, outcome } where
 	-- outcome is "goal", "save", "miss" (over the bar) or "post"
@@ -474,6 +479,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		move(keeper,landing,0,false,nil,nil,math.pi/2)
 		pos=pose(gx*.3,0)
 		ball.CFrame=CF(at(pos,0,.7,0))
+		cam.FieldOfView=42
+		banner.Visible=true
 		camera(pos)
 		banner.Text=result.weather.."   /   LIVE"
 	end
