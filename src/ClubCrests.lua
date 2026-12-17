@@ -65,7 +65,10 @@ function Crests.mount(parent,club,images)
 		icon.ImageRectSize=Vector2.new(256,256)
 		icon.ScaleType=Enum.ScaleType.Fit
 		icon.Parent=parent
-		parent.BackgroundTransparency=1
+		-- dark badges would vanish on the navy, so they get a white backing
+		local onWhite=club.name=="Spurz" or club.name=="Juventusk"
+		parent.BackgroundColor3=Color3.new(1,1,1)
+		parent.BackgroundTransparency=onWhite and 0 or 1
 		return
 	end
 	-- Shirt-coloured fallback while the uploaded sheet ID is unset.

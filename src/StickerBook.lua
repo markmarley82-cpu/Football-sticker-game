@@ -579,7 +579,7 @@ local clubMark,clubKey
 local clubLabel = text(header, string.upper(Data.MY_TEAM_NAME), 68, 0, 365, 60, 28, THEME.accent, Enum.Font.GothamBlack)
 clubLabel.TextTruncate = Enum.TextTruncate.AtEnd
 local statusLabel = text(header, "", 440, 0, 760, 60, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
-local closeB = btn(header, "✕", APP_W - 52, 10, 40, 40, THEME.bad, 20)
+local closeB = btn(header, "X", APP_W - 52, 10, 40, 40, THEME.bad, 20)
 closeB.Name = "CloseManager"
 
 local sidebar = box(app, 0, HEAD_H, SIDE_W, APP_H - HEAD_H, THEME.panel, "Menu")
@@ -980,7 +980,7 @@ local function phoneDetails(e)
 	over.AutoButtonColor = false
 	over.ZIndex = 10
 	local ch = CH - 16
-	local cardW = math.floor(ch * 0.69)
+	local cardW = math.min(math.floor(ch * 0.69), math.floor(CW * 0.45))
 	local left = box(over, 8, 8, cardW, ch)
 	left.BackgroundTransparency = 1
 	local rw = CW - cardW - 24
@@ -2651,6 +2651,7 @@ screens.MATCH = function(result)
 				coming[sub.slot] = sub
 			end
 			local mine = scroller(panel, 8, 66, PW / 2 - 12, PH - 72)
+			mine.Name = "Team"
 			for i, x in ipairs(result.homeXI or {}) do
 				local row = btn(mine, "", 0, 0, PW / 2 - 26, rowH, offSlot == i and THEME.accent or (i % 2 == 0 and THEME.rowA or THEME.rowB), 14)
 				row.Name = "Off" .. i
@@ -2695,6 +2696,7 @@ screens.MATCH = function(result)
 				return a.ovr * (0.82 + 0.18 * math.min(1, a.fit / 60)) > b.ovr * (0.82 + 0.18 * math.min(1, b.fit / 60))
 			end)
 			local list = scroller(panel, PW / 2 + 6, 66, PW / 2 - 18, PH - 72)
+			list.Name = "Bench"
 			for n, b in ipairs(bench) do
 				local r = btn(list, "", 0, 0, PW / 2 - 32, rowH, n % 2 == 0 and THEME.rowA or THEME.rowB, 14)
 				r.Name = "On" .. n
