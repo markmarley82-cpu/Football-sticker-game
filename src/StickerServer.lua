@@ -42,7 +42,27 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
-local Builder = require(script.Parent:WaitForChild("StadiumBuilder"))
+local builderModule = script.Parent:WaitForChild("StadiumBuilder")
+local Builder = require(builderModule)
+
+-- How good an eleven is on the day: average rating, less anyone out of
+-- position. Better teams pull bigger crowds.
+local function strength(xi)
+	local total = 0
+	for _, slot in ipairs(xi) do
+		total += slot.player.ovr * Engine.positionPenalty(slot.player.pos, slot.line)
+	end
+	return total / math.max(1, #xi)
+end
+
+-- Players' screens get their own copy of the builder, for TOUR GROUNDS
+local preview = builderModule:Clone()
+preview.Name = "GroundPreview"
+for i, c in ipairs(Data.CLUBS) do
+	preview:SetAttribute("Rating" .. i, strength(Engine.pickXI(c.squad, Engine.parseFormation(c.formation))))
+end
+preview.Parent = ReplicatedStorage
+local fillSeats = {} -- player -> function(rating) that fills the seats at their ground
 
 -- How the sticker screen talks to this script
 local remotes = Instance.new("Folder")
@@ -398,6 +418,9 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots)
 		team.slots = copy
 	end
 	profile.team = team
+	if fillSeats[player] then
+		fillSeats[player](strength(myTeamForMatch(profile).lineup))
+	end
 	profile.dirty = true
 	return stateFor(profile)
 end
@@ -412,6 +435,7 @@ local function findClub(name)
 end
 
 local updateGround -- defined with the grounds below
+local showOnScreen -- and this
 
 local function sheet(xi)
 	local out = {}
@@ -446,6 +470,9 @@ local function playAndPay(player, profile, opponent, atHome)
 	end
 	profile.dirty = true
 	updateGround(player)
+	if atHome then
+		showOnScreen(player, r, "home")
+	end
 
 	return r, {
 		home = profile.clubName,
@@ -550,13 +577,15 @@ local function buildGround(player)
 	if groundModel[player] then
 		groundModel[player]:Destroy()
 	end
-	local model = Builder.build(groundsFolder, PLOT_ORIGINS[plot], profile.ground, {
+	local model, fill = Builder.build(groundsFolder, PLOT_ORIGINS[plot], profile.ground, {
 		clubName = profile.clubName,
 		ownerName = player.DisplayName,
 		record = profile.record,
 		lastResult = lastResultText(profile),
 		kit = Data.MY_KIT,
+		rating = strength(myTeamForMatch(profile).lineup),
 	})
+	fillSeats[player] = fill
 	model.Name = "Ground_" .. player.UserId
 	model:SetAttribute("OwnerUserId", player.UserId)
 	groundModel[player] = model
@@ -589,6 +618,48 @@ updateGround = function(player, rebuild)
 	if screen then
 		screen:FindFirstChild("ScreenGui"):FindFirstChild("ScreenText").Text = string.upper(profile.clubName) .. "\n" .. lastResultText(profile)
 	end
+end
+
+-- Play the match on the ground's big screen, so anyone standing there can
+-- follow it. us is which side the ground's owner was: "home" or "away".
+showOnScreen = function(player, result, us)
+	local model = groundModel[player]
+	local screen = model and model:FindFirstChild("BigScreen")
+	if not screen then
+		return
+	end
+	local words = screen.ScreenGui.ScreenText
+	local final = words.Text
+	local showing = (model:GetAttribute("Feed") or 0) + 1
+	model:SetAttribute("Feed", showing)
+	local function stopped() -- the ground was rebuilt, or a newer match has started
+		return not screen.Parent or model:GetAttribute("Feed") ~= showing
+	end
+	task.spawn(function()
+		local ours, theirs, last = 0, 0, 0
+		words.Text = "KICK OFF"
+		for _, e in ipairs(result.events) do
+			if e.kind ~= "score" then
+				task.wait(math.max(1.2, (e.minute - last) * 0.6))
+				if stopped() then
+					return
+				end
+				last = e.minute
+				if e.kind == "goal" then
+					if e.side == us then
+						ours += 1
+					else
+						theirs += 1
+					end
+				end
+				words.Text = string.format("%d'   %d - %d\n%s", last, ours, theirs, e.kind == "halftime" and "HALF TIME" or e.text)
+			end
+		end
+		task.wait(3)
+		if not stopped() then
+			words.Text = final
+		end
+	end)
 end
 
 local function sendHome(player)
@@ -626,6 +697,7 @@ local function freePlot(player)
 	if groundModel[player] then
 		groundModel[player]:Destroy()
 		groundModel[player] = nil
+		fillSeats[player] = nil
 	end
 end
 
@@ -673,6 +745,7 @@ challenge = function(visitor, owner)
 	end
 	op.dirty = true
 	updateGround(owner)
+	showOnScreen(owner, r, "away") -- the challenger is the "home" side of the result
 	NoticeEvent:FireClient(owner, string.format("%s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
 		r.awayGoals, r.homeGoals, verdict, earned > 0 and (" +" .. earned .. " coins") or ""))
 	StateChanged:FireClient(owner, stateFor(op))

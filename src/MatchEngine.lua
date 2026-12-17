@@ -285,13 +285,110 @@ local function pickShooter(xi)
 	return xi[#xi]
 end
 
-local function keeperName(xi)
-	for _, e in ipairs(xi) do
-		if e.line == "GK" then
-			return e.player.name
+------------------------------------------------------------
+-- THE BUILD-UP: who won the ball, who passed it and who got beaten,
+-- and why, from the players' own stats. This only tells the story of a
+-- chance. It never changes whether the chance goes in.
+------------------------------------------------------------
+local BALL_WINNERS = { DEF = true, MID = true }
+local BALL_LOSERS = { MID = true, FWD = true }
+local DEFENDERS = { DEF = true }
+
+local function round(n)
+	return math.floor(n + 0.5)
+end
+
+-- Like pickWeighted, but tries not to pick someone already in the move
+local function pickOther(xi, lines, key, avoid)
+	local e
+	for _ = 1, 8 do
+		e = pickWeighted(xi, lines, key)
+		if not avoid[e] then
+			break
 		end
 	end
-	return "the keeper"
+	return e
+end
+
+-- Returns a list of steps: { text, why, who, against, step }
+local function buildMove(att, def, shooter, defender, full)
+	local steps = {}
+	local shooterName, defenderName = shooter.player.name, defender.player.name
+
+	if full then
+		-- 1. someone wins the ball
+		local winner = pickOther(att.xi, BALL_WINNERS, "def", { [shooter] = true })
+		local loser = pickWeighted(def.xi, BALL_LOSERS, "pas")
+		local w, l = round(winner.s.def), round(loser.s.pas)
+		if w >= l then
+			table.insert(steps, { step = "win", who = winner.player.name, against = loser.player.name,
+				text = string.format(pickOne({ "%s robs %s of the ball!", "%s slides in and takes it off %s!" }), winner.player.name, loser.player.name),
+				why = string.format("Defending %d beats passing %d", w, l) })
+		else
+			table.insert(steps, { step = "win", who = winner.player.name, against = loser.player.name,
+				text = string.format("Sloppy from %s! %s picks up the loose ball.", loser.player.name, winner.player.name),
+				why = "A bad pass gives the ball away" })
+		end
+		-- 2. the pass
+		local passer = pickOther(att.xi, PASSERS, "pas", { [shooter] = true, [winner] = true })
+		if passer ~= shooter and passer ~= winner then
+			local pas = round(passer.s.pas)
+			table.insert(steps, { step = "pass", who = passer.player.name,
+				text = string.format(pickOne({ "%s looks up and slides it through to %s...", "%s spots the run and picks out %s...", "%s whips it in towards %s..." }), passer.player.name, shooterName),
+				why = string.format("Passing %d", pas) })
+		end
+	else
+		local passer = pickOther(att.xi, PASSERS, "pas", { [shooter] = true })
+		if passer ~= shooter then
+			table.insert(steps, { step = "pass", who = passer.player.name,
+				text = string.format(pickOne(BUILD_UP), passer.player.name),
+				why = string.format("Passing %d", round(passer.s.pas)) })
+		end
+	end
+
+	-- 3. the shooter against his marker
+	local a, d = round(shooter.s.att), round(defender.s.def)
+	local numbers = string.format("Attack %d against defence %d", a, d)
+	local text
+	if att.r.n.FWD >= def.r.n.DEF and math.random() < 0.6 then
+		text = string.format("%s is in space! There aren't enough defenders back!", shooterName)
+		numbers = string.format("%d up front against a back %d", att.r.n.FWD, def.r.n.DEF)
+	elseif a >= d + 8 then
+		text = string.format(pickOne({ "%s is too quick for %s! Through on goal...", "%s leaves %s for dead! Must score..." }), shooterName, defenderName)
+	elseif a <= d - 8 then
+		text = string.format(pickOne({ "%s gets a lucky bounce off %s! Here's a chance...", "%s somehow wriggles past %s..." }), shooterName, defenderName)
+	else
+		text = string.format(pickOne({ "%s turns past %s and shapes to shoot...", "%s just beats %s to it..." }), shooterName, defenderName)
+	end
+	table.insert(steps, { step = "duel", who = shooterName, against = defenderName, text = text, why = numbers })
+	return steps
+end
+
+local function whyGoal(shooter, keeperE)
+	local a, k = round(shooter.s.att), round(keeperE.s.gk)
+	if a >= k + 8 then
+		return string.format("Attack %d was too much for saving %d", a, k)
+	elseif a <= k - 8 then
+		return string.format("Against the odds! Attack %d beats saving %d", a, k)
+	end
+	return string.format("Attack %d just beats saving %d", a, k)
+end
+
+local function whySave(shooter, keeperE)
+	local a, k = round(shooter.s.att), round(keeperE.s.gk)
+	if k >= a then
+		return string.format("Saving %d beats attack %d", k, a)
+	end
+	return string.format("What a stop! Saving %d keeps out attack %d", k, a)
+end
+
+local function keeperOf(xi)
+	for _, e in ipairs(xi) do
+		if e.line == "GK" then
+			return e
+		end
+	end
+	return xi[1]
 end
 
 ------------------------------------------------------------
@@ -324,8 +421,13 @@ local function simulateMatch(home, away)
 	local events = {}
 	local attacks = {} -- { minute, side } for every spell of possession, so screens can show possession live
 	-- kind is one of: "halftime", "buildup", "goal", "score", "save", "miss"
-	local function say(minute, text, side, kind)
-		table.insert(events, { minute = minute, text = text, side = side, kind = kind })
+	-- more can add: who and against (player names), why (the reason) and step ("win", "pass" or "duel")
+	local function say(minute, text, side, kind, more)
+		local ev = { minute = minute, text = text, side = side, kind = kind }
+		for k, v in pairs(more or {}) do
+			ev[k] = v
+		end
+		table.insert(events, ev)
 	end
 
 	for minute = 1, 90 do
@@ -348,26 +450,32 @@ local function simulateMatch(home, away)
 			local myAttack = att.r.attack * att.form
 			local theirDefence = def.r.defence * def.form
 			if math.random() < CHANCE_RATE * 2 * edge(myAttack, theirDefence) then
-				local passer = pickWeighted(att.xi, PASSERS, "pas")
 				local shooter = pickShooter(att.xi)
-				if passer ~= shooter and math.random() < 0.6 then
-					say(minute, string.format(pickOne(BUILD_UP), passer.player.name), att.side, "buildup")
-				end
+				local defender = pickWeighted(def.xi, DEFENDERS, "def")
+				local keeperE = keeperOf(def.xi)
 				local shot = shooter.s.att * att.form
 				local keeper = def.r.keeper * def.form
 				local goalOdds = FINISH_RATE * 2 * edge(shot, keeper)
 				local roll = math.random()
 				att.shots += 1
+				-- every goal gets the full build-up, and so do plenty of near
+				-- misses, so a long move doesn't give the ending away
+				for _, s in ipairs(buildMove(att, def, shooter, defender, roll < goalOdds or math.random() < 0.45)) do
+					say(minute, s.text, att.side, "buildup", { who = s.who, against = s.against, why = s.why, step = s.step })
+				end
 				if roll < goalOdds then
 					att.goals += 1
 					att.onTarget += 1
-					say(minute, string.format(pickOne(GOALS), shooter.player.name), att.side, "goal")
+					say(minute, string.format(pickOne(GOALS), shooter.player.name), att.side, "goal",
+						{ who = shooter.player.name, against = keeperE.player.name, why = whyGoal(shooter, keeperE) })
 					say(minute, string.format("    %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), att.side, "score")
 				elseif roll < goalOdds + 0.45 * (1 - goalOdds) then
 					att.onTarget += 1
-					say(minute, string.format(pickOne(SAVES), shooter.player.name, keeperName(def.xi)), att.side, "save")
+					say(minute, string.format(pickOne(SAVES), shooter.player.name, keeperE.player.name), att.side, "save",
+						{ who = shooter.player.name, against = keeperE.player.name, why = whySave(shooter, keeperE) })
 				else
-					say(minute, string.format(pickOne(MISSES), shooter.player.name), att.side, "miss")
+					say(minute, string.format(pickOne(MISSES), shooter.player.name), att.side, "miss",
+						{ who = shooter.player.name, against = defender.player.name, why = string.format("%s did just enough to put the shot off", defender.player.name) })
 				end
 			end
 		end

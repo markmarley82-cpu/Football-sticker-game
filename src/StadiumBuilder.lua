@@ -11,14 +11,14 @@ local Builder = {}
 -- What can be upgraded, how far, and what each level costs
 Builder.UPGRADES = {
 	{ id = "stands", name = "Stands", max = 4, costs = { 150, 300, 600, 1000 },
-		about = { "A proper stand down one side", "A second stand across the pitch", "Stands behind both goals", "Bigger stands with roofs" },
+		about = { "A covered terrace down one side", "A second stand and practice pitch", "Goal stands, suites and trophy display", "Five rows with glowing roof edges" },
 		perk = "+5 coins a match for every level (bigger crowds)" },
 	{ id = "lights", name = "Floodlights", max = 2, costs = { 200, 500 },
 		about = { "Two floodlight towers", "Four floodlight towers" }, perk = "Look the business at night" },
 	{ id = "screen", name = "Big Screen", max = 1, costs = { 400 },
-		about = { "A big screen showing your last result" }, perk = "+5 coins a match (adverts)" },
+		about = { "Live match feed and last result" }, perk = "+5 coins a match (adverts)" },
 	{ id = "shop", name = "Tea Hut & Club Shop", max = 2, costs = { 150, 350 },
-		about = { "A tea hut", "A club shop" }, perk = "+5 coins a match for every level" },
+		about = { "Tea hut and burger van", "A club shop" }, perk = "+5 coins a match for every level" },
 }
 
 Builder.PITCH_LENGTH = 100
@@ -59,8 +59,81 @@ function Builder.build(parent, origin, levels, info)
 		return p
 	end
 
-	-- the ground the stadium sits on
-	block("Ground", Vector3.new(L + 80, 1, W + 100), Vector3.new(0, 0.5, 0), Color3.fromRGB(95, 110, 95), Enum.Material.Concrete)
+	local V = Vector3.new
+	local C = Color3.fromRGB
+	local navy, steel, gold = C(19,37,61), C(71,96,117), C(255,195,38)
+	local s = levels.stands or 0
+	local variant = info.variant or 0
+	local neon = Enum.Material.Neon
+	local function piece(name,x,y,z,w,h,d,color,material)
+		local p=block(name,V(w,h,d),V(x,y,z),color,material)
+		p.CanCollide=false
+		p.CanTouch=false
+		p.CanQuery=false
+		return p
+	end
+	local function lettering(p,words,face)
+		local gui=Instance.new("SurfaceGui")
+		gui.Face=face or Enum.NormalId.Back
+		gui.CanvasSize=Vector2.new(600,100)
+		gui.Parent=p
+		local t=Instance.new("TextLabel")
+		t.Size=UDim2.fromScale(1,1)
+		t.BackgroundTransparency=1
+		t.TextColor3=WHITE
+		t.Font=Enum.Font.GothamBlack
+		t.TextScaled=true
+		t.Text=words
+		t.Parent=gui
+		local stroke=Instance.new("UIStroke")
+		stroke.Thickness=3
+		stroke.Parent=t
+	end
+	-- Street edge, gate forecourt and turf apron
+	block("Ground",V(180,1,164),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
+	piece("Street",0,1,76,180,.09,12,steel)
+	piece("Pavement",0,1,68,180,.14,4,CONCRETE)
+	piece("Forecourt",0,1.02,59,104,.12,14,C(175,181,182))
+	piece("Runoff",0,1.07,0,113,.16,76,C(48,134,83))
+	piece("EntrancePath",0,1.16,44,11,.1,20,CONCRETE)
+	for x=-84,84,12 do piece("RoadPaint",x,1.07,76,6,.025,.3,WHITE) end
+	for _,x in ipairs({-81,-69,-54,54,69,81}) do
+		for _,z in ipairs({63,-72}) do
+			local h=5+(x+z+variant)%4
+			piece("Trunk",x,3,z,1.4,4,1.4,WOOD)
+			piece("Tree",x,4+h/2,z,6,h,6,C(37,119+(x%7)*7,73))
+			piece("Canopy",x,4+h,z,4,2,4,C(72,166,80))
+		end
+	end
+	for _,dir in ipairs({-1,1}) do
+		-- Access lane through the south stand is always clear.
+		piece("GateWing",dir*17,5,62,14,1,1,trim)
+		piece("GatePier",dir*10,6,62,1.6,10,2,navy)
+		piece("GateCap",dir*10,12.4,62,2,1,2,trim,neon)
+		for _,endZ in ipairs({-1,1}) do
+			piece("CornerPole",dir*50,3.6,endZ*32,.15,4.5,.15,WHITE)
+			piece("CornerFlag",dir*51,5.25,endZ*32,2,1.15,.12,gold)
+		end
+		-- Dugouts face the field.
+		local x=dir*22
+		piece("Bench",x,2,35,12,.65,1.5,club)
+		piece("BenchBack",x,3.4,36,12,4.5,.3,steel)
+		piece("Visor",x,5.8,34.9,12.6,.38,3.1,trim)
+		for _,edge in ipairs({-5.8,5.8}) do piece("EndPanel",x+edge,3.5,35,.3,4.4,2.6,navy) end
+	end
+	piece("Arch",0,12.6,62,23,.6,2,trim)
+	-- An independent five-a-side practice pitch behind the main stand.
+	if s>=2 then
+		piece("Training",0,1.13,-66,44,.22,22,C(54,148,100))
+		for _,i in ipairs({-1,1}) do
+			piece("PracticeLine",0,1.27,-66+i*10,42,.05,.25,WHITE)
+			piece("PracticeLine",i*21,1.27,-66,.25,.05,20,WHITE)
+			piece("PracticeBar",i*21,4.3,-66,.3,.3,6,WHITE)
+			for _,j in ipairs({-3,3}) do piece("PracticePost",i*21,2.75,-66+j,.25,3.1,.25,WHITE) end
+		end
+		piece("PracticeLine",0,1.27,-66,.25,.05,20,WHITE)
+		for i=-2,2 do piece("Cone",i*4,1.8,-68+i%2*4,.8,1.15,.8,C(255,103,13)) end
+	end
 
 	-- pitch with mown stripes
 	local stripes = 10
@@ -71,7 +144,7 @@ function Builder.build(parent, origin, levels, info)
 
 	-- white lines
 	local function line(size, offset)
-		block("Line", size, offset + Vector3.new(0, 1.45, 0), WHITE)
+		return block("Line", size, offset + Vector3.new(0, 1.45, 0), WHITE)
 	end
 	line(Vector3.new(L, 0.1, 0.6), Vector3.new(0, 0, -W / 2))
 	line(Vector3.new(L, 0.1, 0.6), Vector3.new(0, 0, W / 2))
@@ -80,7 +153,8 @@ function Builder.build(parent, origin, levels, info)
 	line(Vector3.new(0.6, 0.1, W), Vector3.new(0, 0, 0))
 	for i = 0, 15 do -- centre circle
 		local a = i * math.pi / 8
-		line(Vector3.new(1.8, 0.1, 0.6), Vector3.new(math.sin(a) * 9, 0, math.cos(a) * 9))
+		local segment=line(Vector3.new(3.65, 0.105, 0.42), Vector3.new(math.sin(a) * 9, 0, math.cos(a) * 9))
+		segment.CFrame=segment.CFrame*CFrame.Angles(0,a,0)
 	end
 	for _, side in ipairs({ -1, 1 }) do -- penalty boxes
 		line(Vector3.new(0.6, 0.1, 30), Vector3.new(side * (L / 2 - 16), 0, 0))
@@ -94,44 +168,102 @@ function Builder.build(parent, origin, levels, info)
 		block("GoalPost", Vector3.new(0.5, 6, 0.5), Vector3.new(x, 4.4, -6), WHITE)
 		block("GoalPost", Vector3.new(0.5, 6, 0.5), Vector3.new(x, 4.4, 6), WHITE)
 		block("Crossbar", Vector3.new(0.5, 0.5, 12.5), Vector3.new(x, 7.4, 0), WHITE)
-		block("Net", Vector3.new(3, 6, 12), Vector3.new(x + side * 1.8, 4.4, 0), WHITE, Enum.Material.ForceField, 0.6)
 	end
 
-	-- a stand: stepped rows of seats along one side
-	local function stand(name, center, alongX, length, tiers, seatColor, roof, rowColor)
-		for t = 1, tiers do
-			local depth = 3
-			local out = 2 + (t - 0.5) * depth
-			local height = 2.5 + t * 2.2
-			local size = alongX and Vector3.new(length, height, depth) or Vector3.new(depth, height, length)
-			local offset = alongX and Vector3.new(center.X, height / 2 + 1, center.Z + center.Y * out)
-				or Vector3.new(center.X + center.Y * out, height / 2 + 1, center.Z)
-			block(name, size, offset, t % 2 == 0 and seatColor or (rowColor or trim), Enum.Material.SmoothPlastic)
+	-- Net lattice leaves the goal mouth open.
+	for _,side in ipairs({-1,1}) do
+		for i=-6,6,2 do
+			piece("Mesh",side*53.5,4.4,i,.09,6,.09,WHITE)
+			piece("Mesh",side*52,7.4,i,3,.09,.09,WHITE)
 		end
-		if roof then
-			local reach = 2 + tiers * 3
-			local top = 2.5 + tiers * 2.2 + 6
-			local size = alongX and Vector3.new(length, 0.8, reach) or Vector3.new(reach, 0.8, length)
-			local offset = alongX and Vector3.new(center.X, top, center.Z + center.Y * (reach / 2 + 1))
-				or Vector3.new(center.X + center.Y * (reach / 2 + 1), top, center.Z)
-			block(name .. "Roof", size, offset, CONCRETE, Enum.Material.Metal)
+		for y=1.4,7.4,1.5 do
+			piece("Mesh",side*53.5,y,0,.09,.09,12,WHITE)
+			for _,z in ipairs({-6,6}) do piece("Mesh",side*52,y,z,3,.09,.09,WHITE) end
+		end
+		piece("PenaltySpot",side*39,1.47,0,.8,.09,.8,WHITE)
+		piece("SixYard",side*44,1.46,0,.4,.08,18,WHITE)
+		for _,z in ipairs({-9,9}) do piece("SixYard",side*47,1.46,z,6,.08,.4,WHITE) end
+	end
+	local seats={}
+	local function terrace(side,ends,mid,len,rows,covered)
+		local base=ends and 57 or 38
+		local function slab(name,u,y,r,w,h,d,color,material)
+			local a,b=mid+u,side*(base+r)
+			return piece(name,ends and b or a,y,ends and a or b,ends and d or w,h,ends and w or d,color,material)
+		end
+		local depth=rows*2.8
+		local top=rows*1.65+8
+		for row=1,rows do
+			local y=1+row*1.65
+			local r=(row-.5)*2.8
+			local terraceBlock=slab("Terrace",0,1+(y-1)/2,r,len,y-1,2.8,s==0 and WOOD or steel)
+			terraceBlock.CanCollide=true
+			terraceBlock.CanQuery=true
+			local bays=math.max(2,math.floor(len/14))
+			for j=1,bays do
+				local u=(j-.5)*len/bays-len/2
+				local accent=(row+j+variant)%3==0
+				local color=s==0 and WOOD or (accent and trim or club)
+				slab("Seat",u,y+.25,r,len/bays-1.6,.5,1.85,color)
+				slab("SeatBack",u,y+.9,r+1,len/bays-1.6,1.45,.28,color)
+				-- Seat order is stable. A better side keeps its supporters and adds more.
+				for slot=1,4 do
+					local x=u+(slot-2.5)*(len/bays-2)/4
+					local id=#seats+1
+					local skin=({C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)})[1+(id+variant)%4]
+					local shirt=({club,trim,club,navy,WHITE})[1+(id+variant)%5]
+					local function sit()
+						local cheer=id%5==0
+						local body=slab(cheer and "CheerShirt" or "Supporter",x,y+1.44,r,1.75,1.85,1.16,shirt)
+						local head=slab(cheer and "CheerHead" or "Fan",x,y+2.94,r,1.27,1.27,1.27,skin)
+						body.CastShadow=false
+						head.CastShadow=false
+						local cap=slab(cheer and "CheerCap" or "Cap",x,y+3.61,r,1.36,.28,1.45,id%3==0 and trim or navy)
+						cap.CastShadow=false
+						return {body,head,cap}
+					end
+					seats[id]={rank=(id*137+variant*19)%997,sit=sit}
+				end
+			end
+		end
+		if s>=3 and not ends and side<0 then
+			slab("Suites",0,top-2.9,depth+1,len*.82,5,3,navy)
+			for j=-3,3 do slab("SuiteGlass",j*10,top-2.9,depth-.56,9,3,.15,C(109,206,223)) end
+		end
+		if covered then
+			for _,i in ipairs({-1,1}) do
+				slab("Pillar",i*(len/2-1),top/2,depth-.4,.75,top,.75,navy)
+			end
+			local reach=depth*(.62+.1*(variant%3))
+			local count=math.ceil(len/13)
+			for i=1,count do
+				local lift=variant%4==0 and 0 or ((i+variant)%3)*.45
+				local y=top+lift
+				local u=(i-.5)*len/count-len/2
+				slab("Roof",u,y,depth-reach/2,len/count,.92,reach+2,i%3==0 and club or WHITE)
+				slab("Rib",u,y+.54,depth-reach/2,.4,.18,reach+2,steel)
+				slab("Eave",u,y-.35,depth-reach-1,len/count,1,.35,trim,s==4 and neon or nil)
+			end
 		end
 	end
-	-- center = Vector3(x, direction, z): direction says which way the stand steps back
-	local s = levels.stands or 0
-	local tiers = s >= 4 and 5 or 3
-	if s == 0 then
-		stand("RicketyStand", Vector3.new(0, -1, -W / 2), true, 30, 2, WOOD, false, Color3.fromRGB(140, 105, 70))
-	end
-	if s >= 1 then
-		stand("NorthStand", Vector3.new(0, -1, -W / 2), true, L - 6, tiers, club, s >= 4)
-	end
-	if s >= 2 then
-		stand("SouthStand", Vector3.new(0, 1, W / 2), true, L - 6, tiers, club, s >= 4)
-	end
-	if s >= 3 then
-		stand("WestStand", Vector3.new(-L / 2 - 3, -1, 0), false, W - 10, tiers, club, false)
-		stand("EastStand", Vector3.new(L / 2 + 3, 1, 0), false, W - 10, tiers, club, false)
+	local rows=s==4 and 5 or 3
+	terrace(-1,false,0,s==0 and 34 or 94,s==0 and 2 or rows,s>=1)
+	for _,i in ipairs({-1,1}) do
+		if s>=2 then terrace(1,false,i*27,40,rows,s==4) end
+		if s>=3 then terrace(i,true,0,58,rows,s==4) end
+		if s<3 then
+			for y=2,3 do piece("Fence",i*58,y,0,.45,.38,64,WOOD) end
+			for z=-32,32,8 do piece("FencePost",i*58,2.35,z,.6,2.7,.6,WOOD) end
+		end
+		for j=1,3 do
+			local ad=piece("Board",i*(j*15-7.5),2.38,-35,14.8,2.5,.45,j==2 and club or navy)
+			lettering(ad,({"BOOT JUICE","FCG LEAGUE","CHIP SHOT"})[j])
+		end
+		for j=1,2+s do
+			local x=i*(8+j*6)
+			piece("BannerPole",x,6,-55,.2,10,.2,steel)
+			piece("Pennant",x+1.65,10,-55,3.3,2.2,.14,j%2==0 and trim or club)
+		end
 	end
 
 	-- floodlights
@@ -146,6 +278,7 @@ function Builder.build(parent, origin, levels, info)
 	end
 	for _, c in ipairs(corners) do
 		block("FloodlightPole", Vector3.new(1.5, 40, 1.5), c + Vector3.new(0, 21, 0), CONCRETE, Enum.Material.Metal)
+		piece("LampFrame",c.X,42,c.Z,8,5,1.3,navy)
 		local lamp = block("FloodlightLamp", Vector3.new(7, 4, 1.5), c + Vector3.new(0, 42, 0), Color3.fromRGB(255, 250, 220), Enum.Material.Neon)
 		local glow = Instance.new("PointLight")
 		glow.Brightness = 3
@@ -161,12 +294,14 @@ function Builder.build(parent, origin, levels, info)
 		local screen = block("BigScreen", Vector3.new(1, 12, 22), Vector3.new(x, 24, 0), Color3.fromRGB(15, 15, 20))
 		local sg = Instance.new("SurfaceGui")
 		sg.Name = "ScreenGui"
+		piece("ScreenTrim",x,30.4,0,1.3,.8,23,trim,neon)
 		sg.Face = Enum.NormalId.Right -- faces the pitch (+X)
 		sg.PixelsPerStud = 25
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		sg.Parent = screen
 		local t = Instance.new("TextLabel")
 		t.Name = "ScreenText"
+		t.TextWrapped=true
 		t.Size = UDim2.fromScale(1, 1)
 		t.BackgroundColor3 = Color3.fromRGB(10, 20, 40)
 		t.TextColor3 = Color3.fromRGB(255, 204, 0)
@@ -189,6 +324,39 @@ function Builder.build(parent, origin, levels, info)
 		block("ClubShop", Vector3.new(16, 9, 10), store + Vector3.new(0, 5.5, 0), club)
 		block("ClubShopRoof", Vector3.new(18, 1, 12), store + Vector3.new(0, 10.5, 0), trim)
 		block("ClubShopDoor", Vector3.new(3, 6, 0.4), store + Vector3.new(0, 4, 5.2), Color3.fromRGB(60, 40, 30))
+	end
+
+		if shop>=1 then
+		piece("ServingWindow",40,4.3,62.3,8,3,.3,navy)
+		piece("Counter",40,3,62.7,9,.35,1.4,trim)
+		lettering(piece("TeaBoard",40,7,62.6,10,2,.2,navy),"HALF TIME TEA")
+		-- Burger van, awning and a giant bun on the roof.
+		piece("Van",21,4,58,13,4.6,6,C(213,51,40))
+		piece("Cab",15.5,4,58,4,4,5.9,gold)
+		piece("Windshield",15.5,4.6,61.1,3,2,.18,navy)
+		piece("Hatch",22,4.5,61.1,8,2.4,.2,navy)
+		for _,x in ipairs({16,25}) do piece("Wheel",x,2,61,2.2,2,.65,navy) end
+		for i=1,7 do piece("Awning",17+i*1.3,6,62,1.3,.45,2.4,i%2==0 and WHITE or gold) end
+		for i,c in ipairs({gold,WOOD,C(79,196,72),gold}) do piece("Burger",21,6.1+i*.55,58,5,.55,4,c) end
+		lettering(piece("Menu",22,3.2,61.3,8,1.3,.15,navy),"BURGER LEAGUE")
+	end
+	if shop==2 then
+		lettering(piece("StoreSign",-36,9,63.5,16,2,.4,navy),"CLUB SHOP")
+		for _,x in ipairs({-41,-31}) do
+			piece("Display",x,5,63.2,5,5,.2,navy)
+			piece("Replica",x,5,63.5,2.4,3,.3,trim)
+			piece("Sleeves",x,6,63.5,4,1,.35,trim)
+		end
+	end
+	if s>=3 then
+		piece("Gallery",-20,4.6,59,10,7,6,navy)
+		lettering(piece("Honours",-20,7,62.4,10,2,.3,club),"HONOURS")
+		for i=1,s-1 do
+			local x=-26+3*i
+			piece("Plinth",x,2.3,62.6,2.2,2.5,1.6,steel)
+			piece("Stem",x,4,62.6,.45,1.25,.5,gold)
+			piece("Cup",x,5,62.6,1.8,1.5,1.5,gold,Enum.Material.Metal)
+		end
 	end
 
 	-- the club sign at the entrance, with the prompts to challenge or manage
@@ -243,8 +411,87 @@ function Builder.build(parent, origin, levels, info)
 	spawnSpot.CFrame = CFrame.new(origin + Vector3.new(0, 4, W / 2 + 38))
 	spawnSpot.Parent = model
 
+	table.sort(seats,function(a,b) return a.rank<b.rank end)
+	local filled=0
+	local function fill(rating)
+		local target=math.max(1,math.floor(#seats*Builder.attendance(rating)+.5))
+		for i=filled+1,target do seats[i].pair=seats[i].sit() end
+		for i=filled,target+1,-1 do
+			for _,part in ipairs(seats[i].pair) do part:Destroy() end
+			seats[i].pair=nil
+		end
+		filled=target
+		model:SetAttribute("Attendance",filled)
+		model:SetAttribute("Capacity",#seats)
+	end
+	fill(info.rating or 75)
 	model.Parent = parent
-	return model
+	return model,fill
 end
 
+-- From a small loyal following to a sellout at 90 OVR.
+function Builder.attendance(rating)
+	return math.clamp(.14+(rating-55)*.86/35,.10,1)
+end
+
+Builder.VENUES = {
+	["Not So Real Madrid"]={"Marzipan Palace", 3, 1},
+	["Barcelonely"]={"Broken Heart Bowl", 4, 2},
+	["Manchester Untied"]={"Loose Lace Lane", 3, 3},
+	["Liverpuddle"]={"Splash Bank", 4, 4},
+	["Arsenull"]={"The Blank", 3, 5},
+	["Chelsea Buns"]={"Bakers Bridge", 4, 6},
+	["Spurz"]={"Spur Street", 3, 7},
+	["Bayern Munchies"]={"Pretzel Park", 4, 8},
+	["Paris Saint-Germaine"]={"The Beret", 3, 9},
+	["Juventusk"]={"Tusk Terrace", 4, 10},
+	["Ajacks"]={"Jackpot Field", 3, 11},
+	["Celtick"]={"Tick Park", 4, 12},
+	["Rangerz"]={"Sleepy Hollow", 3, 13},
+	["Manchester Kitty"]={"Kitten Quay", 4, 14},
+	["Newcastle Unitea"]={"The Tea Garden", 3, 15},
+	["Aston Vanilla"]={"Vanilla Villa", 4, 16},
+	["Athletic-ish Madrid"]={"Bear Hill", 3, 17},
+	["Inter Milamb"]={"Lamb Lane", 4, 18},
+	["AC Milan-Ese"]={"The Cutlet", 3, 19},
+	["Nappoli"]={"Pillow Park", 4, 20},
+	["Borussia Dortmunch"]={"Cookie Crater", 3, 21},
+	["Benficka"]={"Fork Valley", 4, 22},
+	["Linfeeld"]={"Mill Meadow", 1, 23},
+	["Glentoe-Ran"]={"The Boot Yard", 2, 24},
+	["Crustaders"]={"Bread Street", 1, 25},
+	["Cliftonvillains"]={"The Hideout", 2, 26},
+	["FC Portly"]={"Dragon Roost", 3, 27},
+	["Sporting Lisbonk"]={"The Bump", 4, 28},
+	["Bayer Leverkookin"]={"The Skillet", 3, 29},
+	["RB Leapzig"]={"Leapfrog Field", 4, 30},
+	["Olympique Marshmallow"]={"Sugar Harbour", 3, 31},
+	["AS Monocle"]={"Monocle Bay", 4, 32},
+	["AS Romer"]={"The Long Road", 3, 33},
+	["Atalantis"]={"Mermaid Cove", 4, 34},
+	["PSV Eindhoovering"]={"Vacuum Valley", 3, 35},
+	["Feyenoodle"]={"Noodle Nest", 4, 36},
+	["Galatasorry"]={"Kitten Corner", 3, 37},
+	["Fenerbatchy"]={"Biscuit Bank", 4, 38},
+	["Villa-Real-Ish"]={"Submarine Station", 3, 39},
+	["Real Bettis"]={"Lily Pad Lane", 4, 40},
+	["Brighton & Hove Albino"]={"Gull Sands", 3, 41},
+	["Crystal Pal-Ace"]={"Ace Avenue", 4, 42},
+	["Nottingham Forgot"]={"Lost Woods", 3, 43},
+	["Evertoffee"]={"Toffee Tower", 4, 44},
+	["Bournemouse"]={"Mouse House", 3, 45},
+	["Larne-ing Curve"]={"Pencil Pier", 2, 46},
+	["Coleraine-Coat"]={"Raincoat Road", 1, 47},
+	["Ballymeanies"]={"The Grumble", 2, 48},
+	["Portadoon"]={"Downhill Yard", 1, 49},
+	["Glenavoid"]={"Dodge Field", 2, 50},
+	["Dungannon Swiftlets"]={"Swiftlet Park", 1, 51},
+}
+
+function Builder.visit(parent,club,rating)
+	local v=Builder.VENUES[club.name]
+	local level=v[2]
+	return Builder.build(parent,Vector3.new(),{stands=level,lights=math.min(2,level),screen=level>=2 and 1 or 0,shop=math.min(2,level)},
+		{rating=rating,clubName=club.name,kit=club.kit,ownerName=v[1],variant=v[3],record={played=0,won=0,drawn=0,lost=0}})
+end
 return Builder

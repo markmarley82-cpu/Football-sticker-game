@@ -1225,6 +1225,12 @@ Data.CLUBS = CLUBS
 -- to come out of a pack (bigger = more common, so 5-star
 -- players are the hard ones to find)
 ------------------------------------------------------------
+-- Extra touches for a player's card, on top of his description. See the README.
+Data.CARD_LOOKS = {
+	["Not So Real Madrid|Vinny Junior Junior"] = { face = "grin", tape = { 255, 255, 255 } },
+	["Not So Real Madrid|Tibo Cortwah"] = { face = "focus", captain = true },
+}
+
 Data.STAR_WEIGHTS = { [1] = 10, [2] = 8, [3] = 6, [4] = 3, [5] = 1.5 }
 
 Data.ALL = {}
@@ -1239,6 +1245,7 @@ for _, club in ipairs(CLUBS) do
 			stars = stars,
 			weight = Data.STAR_WEIGHTS[stars],
 		}
+		p.appearance = Data.CARD_LOOKS[e.key]
 		if Data.BY_KEY[e.key] then
 			warn("FootballData: two players with the same name at " .. club.name .. ": " .. p.name)
 		end
