@@ -42,7 +42,24 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
-local Builder = require(script.Parent:WaitForChild("StadiumBuilder"))
+local stadiumSource=script.Parent:WaitForChild("StadiumBuilder")
+local Builder=require(stadiumSource)
+local preview=stadiumSource:Clone()
+preview.Name="GroundPreview"
+local function strength(xi)
+	local total=0
+	for _,slot in ipairs(xi) do
+		local p=slot.player
+		total=total+p.ovr*Engine.positionPenalty(p.pos,slot.line)
+	end
+	return total/#xi
+end
+for i,c in ipairs(Data.CLUBS) do
+	local xi=Engine.pickXI(c.squad,Engine.parseFormation(c.formation))
+	preview:SetAttribute("Rating"..i,strength(xi))
+end
+preview.Parent=ReplicatedStorage
+local fillSeats={}
 
 -- How the sticker screen talks to this script
 local remotes = Instance.new("Folder")
@@ -398,6 +415,7 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots)
 		team.slots = copy
 	end
 	profile.team = team
+	if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(profile).lineup)) end
 	profile.dirty = true
 	return stateFor(profile)
 end
@@ -411,6 +429,7 @@ local function findClub(name)
 	return nil
 end
 
+local broadcast
 local updateGround -- defined with the grounds below
 
 local function sheet(xi)
@@ -446,6 +465,7 @@ local function playAndPay(player, profile, opponent, atHome)
 	end
 	profile.dirty = true
 	updateGround(player)
+	if atHome then broadcast(player,r) end
 
 	return r, {
 		home = profile.clubName,
@@ -550,13 +570,15 @@ local function buildGround(player)
 	if groundModel[player] then
 		groundModel[player]:Destroy()
 	end
-	local model = Builder.build(groundsFolder, PLOT_ORIGINS[plot], profile.ground, {
+	local model,fill = Builder.build(groundsFolder, PLOT_ORIGINS[plot], profile.ground, {
 		clubName = profile.clubName,
 		ownerName = player.DisplayName,
 		record = profile.record,
 		lastResult = lastResultText(profile),
 		kit = Data.MY_KIT,
+		rating = strength(myTeamForMatch(profile).lineup),
 	})
+	fillSeats[player]=fill
 	model.Name = "Ground_" .. player.UserId
 	model:SetAttribute("OwnerUserId", player.UserId)
 	groundModel[player] = model
@@ -589,6 +611,34 @@ updateGround = function(player, rebuild)
 	if screen then
 		screen:FindFirstChild("ScreenGui"):FindFirstChild("ScreenText").Text = string.upper(profile.clubName) .. "\n" .. lastResultText(profile)
 	end
+end
+
+-- Public feed runs on the server clock so visitors see the same highlights.
+broadcast=function(player,result)
+	local model=groundModel[player]
+	local panel=model and model:FindFirstChild("BigScreen")
+	if not panel then return end
+	local label=panel.ScreenGui.ScreenText
+	local final=label.Text
+	local serial=(model:GetAttribute("Feed") or 0)+1
+	model:SetAttribute("Feed",serial)
+	task.spawn(function()
+		local home,away,last=0,0,0
+		label.Text="KICK OFF"
+		for _,e in ipairs(result.events) do
+			if e.kind~="score" then
+				task.wait(math.max(.45,(e.minute-last)*.18))
+				if not panel.Parent or model:GetAttribute("Feed")~=serial then return end
+				last=e.minute
+				if e.kind=="goal" then
+					if e.side=="home" then home=home+1 else away=away+1 end
+				end
+				label.Text=string.format("%d'   %d - %d\n%s",last,home,away,e.text)
+			end
+		end
+		task.wait(2)
+		if panel.Parent and model:GetAttribute("Feed")==serial then label.Text=final end
+	end)
 end
 
 local function sendHome(player)
@@ -626,6 +676,7 @@ local function freePlot(player)
 	if groundModel[player] then
 		groundModel[player]:Destroy()
 		groundModel[player] = nil
+		fillSeats[player]=nil
 	end
 end
 
@@ -673,6 +724,7 @@ challenge = function(visitor, owner)
 	end
 	op.dirty = true
 	updateGround(owner)
+	broadcast(owner,r)
 	NoticeEvent:FireClient(owner, string.format("%s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
 		r.awayGoals, r.homeGoals, verdict, earned > 0 and (" +" .. earned .. " coins") or ""))
 	StateChanged:FireClient(owner, stateFor(op))

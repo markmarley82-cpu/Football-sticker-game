@@ -1091,7 +1091,46 @@ end
 
 local fixtureMessage = ""
 
+-- Only the selected destination is built. No extra server plots.
+screens.TOUR = function(index)
+	local builder=require(ReplicatedStorage:WaitForChild("GroundPreview"))
+	local club=Data.CLUBS[index]
+	local venue=builder.VENUES[club.name]
+	title(content,club.name.."   /   "..venue[1])
+	local view=Instance.new("ViewportFrame")
+	view.Size=UDim2.fromOffset(CW-48,CH-124)
+	view.Position=UDim2.fromOffset(24,52)
+	view.BackgroundColor3=Color3.fromRGB(152,213,250)
+	view.Ambient=Color3.fromRGB(171,176,186)
+	view.LightColor=Color3.fromRGB(255,244,218)
+	view.LightDirection=Vector3.new(-.4,-1,-.6)
+	view.Parent=content
+	local camera=Instance.new("Camera")
+	camera.FieldOfView=38
+	camera.Parent=view
+	view.CurrentCamera=camera
+	local rating=ReplicatedStorage.GroundPreview:GetAttribute("Rating"..index) or clubRating(club)
+	local ground=builder.visit(view,club,rating)
+	text(content,string.format("FANS   %d / %d",ground:GetAttribute("Attendance"),ground:GetAttribute("Capacity")),CW-260,4,238,40,17,THEME.accent)
+	local a=.44
+	local function orbit()
+		camera.CFrame=CFrame.lookAt(Vector3.new(200*math.sin(a),159,200*math.cos(a)),Vector3.new(0,4,0))
+	end
+	orbit()
+	local y=CH-58
+	local function control(caption,x,w,action)
+		btn(content,caption,x,y,w,42,THEME.panel2,16).Activated:Connect(action)
+	end
+	control("FIXTURES",24,152,function() show("PLAY") end)
+	control("PREVIOUS",209,145,function() show("TOUR",(index-2)%#Data.CLUBS+1) end)
+	control("NEXT",366,116,function() show("TOUR",index%#Data.CLUBS+1) end)
+	text(content,index.." / "..#Data.CLUBS,505,y,110,42,18,THEME.accent)
+	control("ROTATE LEFT",CW-396,180,function() a=a-.52 orbit() end)
+	control("ROTATE RIGHT",CW-204,180,function() a=a+.52 orbit() end)
+end
+
 screens.PLAY = function()
+	btn(content,"TOUR GROUNDS",810,390,CW-834,48,THEME.accent,17,THEME.header).Activated:Connect(function() show("TOUR",1) end)
 	title(content, "PICK AN OPPONENT")
 	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or "Wee local clubs at the top, the giants at the bottom.", 24, 44, 900, 24, 15,
 		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
@@ -1387,6 +1426,11 @@ end
 ------------------------------------------------------------
 screens.GROUND = function()
 	title(content, "YOUR GROUND")
+	local folder=workspace:FindFirstChild("Grounds")
+	local home=folder and folder:FindFirstChild("Ground_"..localPlayer.UserId)
+	if home then
+		text(content,string.format("FANS   %d / %d",home:GetAttribute("Attendance") or 0,home:GetAttribute("Capacity") or 0),CW-260,10,230,36,19,THEME.accent,Enum.Font.GothamBold)
+	end
 	text(content, string.format("Coins: %d     Gate money now: +%d coins every home match", coins, gateMoney), 24, 44, 900, 24, 15, THEME.dim, Enum.Font.GothamBold)
 	local msg = text(content, "Close this window and walk round your ground to see it.", 24, CH - 40, 900, 28, 15, THEME.dim, Enum.Font.GothamBold)
 	for i, u in ipairs(upgrades) do
@@ -1598,5 +1642,33 @@ task.spawn(function()
 		refreshHeader()
 		refit()
 		tidyPrompts()
+	end
+end)
+
+
+-- Cheer locally in short waves near the camera. Stop tracking removed parts.
+local crowd={}
+local function track(p)
+	if p.Name=="CheerShirt" or p.Name=="CheerHead" or p.Name=="CheerCap" then
+		crowd[p]=p.CFrame
+	end
+end
+local grounds=workspace:WaitForChild("Grounds")
+grounds.DescendantAdded:Connect(track)
+grounds.DescendantRemoving:Connect(function(p) crowd[p]=nil end)
+for _,p in ipairs(grounds:GetDescendants()) do track(p) end
+local elapsed=0
+RunService.Heartbeat:Connect(function(dt)
+	elapsed=elapsed+dt
+	if elapsed<.08 or not workspace.CurrentCamera then return end
+	elapsed=0
+	local eye=workspace.CurrentCamera.CFrame.Position
+	local t=os.clock()*5
+	for p,rest in pairs(crowd) do
+		local pos=rest.Position
+		if (pos-eye).Magnitude<190 then
+			local rise=math.max(0,math.sin(t+pos.X*.16+pos.Z*.21))^4
+			p.CFrame=rest+Vector3.new(0,.65*rise,0)
+		end
 	end
 end)
