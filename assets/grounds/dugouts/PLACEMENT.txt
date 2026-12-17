@@ -1,0 +1,5 @@
+FCG League dugouts | art only.
+
+Three editable Roblox models in one RBXMX. GroundOrigin is the invisible pivot. Front faces -Z. Place as replacement visual shells at existing south-side centres (±22, 1.2, 35.4), translated by each plot origin. Use as a matching pair with club or visitor colours. Remap teal parts to team colour and gold fascia to club trim. Bench first; covered or moulded-seat version for stand upgrades, subject to integration. No anchor changes for managers, substitutes, cameras or routes. Do not leave old Bench, BenchBack, Visor or EndPanel visuals over the new model. Parts are decorative, anchored and non-colliding.
+
+Offline: three variants checked against both present dugout locations and all four existing actor anchors per side using a conservative standing envelope, and no model parts cross the touchline. This is not a camera occlusion or animation test. Test both sides from the real match camera at each chosen stand level and in bright/night weather before wiring to a published build.

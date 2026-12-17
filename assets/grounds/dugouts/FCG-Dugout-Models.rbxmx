@@ -1,0 +1,3598 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Folder" referent="RBX_Dugouts">
+    <Properties>
+      <string name="Name">FCG Dugout Art</string>
+    </Properties>
+    <Item class="Model" referent="RBX_Model0">
+      <Properties>
+        <string name="Name">Touchline Bench</string>
+        <Ref name="PrimaryPart">RBX_Pivot0</Ref>
+      </Properties>
+      <Item class="Part" referent="RBX_Pivot0">
+        <Properties>
+          <string name="Name">GroundOrigin</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.00000000</Y>
+            <Z>0.00000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.0600</X>
+            <Y>0.0600</Y>
+            <Z>0.0600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+          <float name="Transparency">1</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_0">
+        <Properties>
+          <string name="Name">Concrete pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.14000000</Y>
+            <Z>0.55000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.2000</X>
+            <Y>0.2800</Y>
+            <Z>2.9000</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284708990</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_1">
+        <Properties>
+          <string name="Name">Light bevel</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.30000000</Y>
+            <Z>0.55000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.0800</X>
+            <Y>0.0700</Y>
+            <Z>2.8300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_2">
+        <Properties>
+          <string name="Name">Cast steel leg</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.10000000</X>
+            <Y>0.51000000</Y>
+            <Z>0.40000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2800</X>
+            <Y>0.4700</Y>
+            <Z>1.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_3">
+        <Properties>
+          <string name="Name">Cast steel leg</string>
+          <CoordinateFrame name="CFrame">
+            <X>-1.70000000</X>
+            <Y>0.51000000</Y>
+            <Z>0.40000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2800</X>
+            <Y>0.4700</Y>
+            <Z>1.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_4">
+        <Properties>
+          <string name="Name">Cast steel leg</string>
+          <CoordinateFrame name="CFrame">
+            <X>1.70000000</X>
+            <Y>0.51000000</Y>
+            <Z>0.40000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2800</X>
+            <Y>0.4700</Y>
+            <Z>1.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_5">
+        <Properties>
+          <string name="Name">Cast steel leg</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.10000000</X>
+            <Y>0.51000000</Y>
+            <Z>0.40000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2800</X>
+            <Y>0.4700</Y>
+            <Z>1.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_6">
+        <Properties>
+          <string name="Name">Seat timber</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.84000000</Y>
+            <Z>-0.16000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.5000</X>
+            <Y>0.2400</Y>
+            <Z>0.4300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4289425989</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_7">
+        <Properties>
+          <string name="Name">Seat timber</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.84000000</Y>
+            <Z>0.30000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.5000</X>
+            <Y>0.2400</Y>
+            <Z>0.4300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4289425989</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_8">
+        <Properties>
+          <string name="Name">Seat timber</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.84000000</Y>
+            <Z>0.76000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.5000</X>
+            <Y>0.2400</Y>
+            <Z>0.4300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4289425989</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_9">
+        <Properties>
+          <string name="Name">Painted back bracket</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.32000000</X>
+            <Y>1.37500000</Y>
+            <Z>1.19500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99107539</R11>
+            <R12>-0.13330254</R12>
+            <R20>0.00000000</R20>
+            <R21>0.13330254</R21>
+            <R22>0.99107539</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2400</X>
+            <Y>1.7254</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_10">
+        <Properties>
+          <string name="Name">Painted back bracket</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>1.37500000</Y>
+            <Z>1.19500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99107539</R11>
+            <R12>-0.13330254</R12>
+            <R20>0.00000000</R20>
+            <R21>0.13330254</R21>
+            <R22>0.99107539</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2400</X>
+            <Y>1.7254</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_11">
+        <Properties>
+          <string name="Name">Painted back bracket</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.32000000</X>
+            <Y>1.37500000</Y>
+            <Z>1.19500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99107539</R11>
+            <R12>-0.13330254</R12>
+            <R20>0.00000000</R20>
+            <R21>0.13330254</R21>
+            <R22>0.99107539</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2400</X>
+            <Y>1.7254</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_12">
+        <Properties>
+          <string name="Name">Painted back plank</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>1.35000000</Y>
+            <Z>1.32000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.5200</X>
+            <Y>0.3500</Y>
+            <Z>0.2100</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_13">
+        <Properties>
+          <string name="Name">Painted back plank</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>1.88000000</Y>
+            <Z>1.32000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.5200</X>
+            <Y>0.3500</Y>
+            <Z>0.2100</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_14">
+        <Properties>
+          <string name="Name">Gold end cap</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.87000000</X>
+            <Y>0.84000000</Y>
+            <Z>0.30000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2000</X>
+            <Y>0.2500</Y>
+            <Z>1.3800</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4294562122</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part0_15">
+        <Properties>
+          <string name="Name">Gold end cap</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.87000000</X>
+            <Y>0.84000000</Y>
+            <Z>0.30000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2000</X>
+            <Y>0.2500</Y>
+            <Z>1.3800</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4294562122</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="RBX_Model1">
+      <Properties>
+        <string name="Name">Covered Bench</string>
+        <Ref name="PrimaryPart">RBX_Pivot1</Ref>
+      </Properties>
+      <Item class="Part" referent="RBX_Pivot1">
+        <Properties>
+          <string name="Name">GroundOrigin</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.00000000</Y>
+            <Z>0.00000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.0600</X>
+            <Y>0.0600</Y>
+            <Z>0.0600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+          <float name="Transparency">1</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_0">
+        <Properties>
+          <string name="Name">Concrete pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.14000000</Y>
+            <Z>0.55000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.2000</X>
+            <Y>0.2800</Y>
+            <Z>2.9000</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284708990</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_1">
+        <Properties>
+          <string name="Name">Light bevel</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.30000000</Y>
+            <Z>0.55000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.0800</X>
+            <Y>0.0700</Y>
+            <Z>2.8300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_2">
+        <Properties>
+          <string name="Name">Frame rear upright</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>1.70000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>3.3900</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_3">
+        <Properties>
+          <string name="Name">Frame upper arc</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>4.12500000</Y>
+            <Z>1.27500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.71528060</R11>
+            <R12>0.69883737</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.69883737</R21>
+            <R22>0.71528060</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.2163</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_4">
+        <Properties>
+          <string name="Name">Frame front lip</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>4.59000000</Y>
+            <Z>-0.09000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.03189865</R11>
+            <R12>0.99949111</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.99949111</R21>
+            <R22>0.03189865</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.8810</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_5">
+        <Properties>
+          <string name="Name">Clear side lower</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>1.80000000</Y>
+            <Z>1.20000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>2.9000</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_6">
+        <Properties>
+          <string name="Name">Clear side upper</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>3.36000000</Y>
+            <Z>1.21000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>0.4800</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_7">
+        <Properties>
+          <string name="Name">Frame side corner</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1700</X>
+            <Y>3.3900</Y>
+            <Z>0.1700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_8">
+        <Properties>
+          <string name="Name">Rubber skid</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>0.32000000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3400</X>
+            <Y>0.1900</Y>
+            <Z>2.1400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_9">
+        <Properties>
+          <string name="Name">Frame rear upright</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>1.70000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>3.3900</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_10">
+        <Properties>
+          <string name="Name">Frame upper arc</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>4.12500000</Y>
+            <Z>1.27500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.71528060</R11>
+            <R12>0.69883737</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.69883737</R21>
+            <R22>0.71528060</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.2163</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_11">
+        <Properties>
+          <string name="Name">Frame front lip</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>4.59000000</Y>
+            <Z>-0.09000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.03189865</R11>
+            <R12>0.99949111</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.99949111</R21>
+            <R22>0.03189865</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.8810</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_12">
+        <Properties>
+          <string name="Name">Clear side lower</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>1.80000000</Y>
+            <Z>1.20000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>2.9000</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_13">
+        <Properties>
+          <string name="Name">Clear side upper</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>3.36000000</Y>
+            <Z>1.21000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>0.4800</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_14">
+        <Properties>
+          <string name="Name">Frame side corner</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1700</X>
+            <Y>3.3900</Y>
+            <Z>0.1700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_15">
+        <Properties>
+          <string name="Name">Rubber skid</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>0.32000000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3400</X>
+            <Y>0.1900</Y>
+            <Z>2.1400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_16">
+        <Properties>
+          <string name="Name">Colour roof</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.64000000</Y>
+            <Z>-0.02000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99939083</R11>
+            <R12>0.03489950</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.03489950</R21>
+            <R22>0.99939083</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.4500</X>
+            <Y>0.2400</Y>
+            <Z>2.0200</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_17">
+        <Properties>
+          <string name="Name">Rear roof cut</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.23000000</Y>
+            <Z>1.25500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.66913061</R11>
+            <R12>-0.74314483</R12>
+            <R20>0.00000000</R20>
+            <R21>0.74314483</R21>
+            <R22>0.66913061</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.4500</X>
+            <Y>0.1800</Y>
+            <Z>1.2300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_18">
+        <Properties>
+          <string name="Name">Gold fascia</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.62000000</Y>
+            <Z>-1.08500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.3200</X>
+            <Y>0.3200</Y>
+            <Z>0.1800</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4294562122</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_19">
+        <Properties>
+          <string name="Name">Fascia shadow line</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.43000000</Y>
+            <Z>-1.09000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.3100</X>
+            <Y>0.0850</Y>
+            <Z>0.1900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_20">
+        <Properties>
+          <string name="Name">Rear glazing mullion</string>
+          <CoordinateFrame name="CFrame">
+            <X>-4.10000000</X>
+            <Y>2.15000000</Y>
+            <Z>1.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1150</X>
+            <Y>3.4900</Y>
+            <Z>0.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_21">
+        <Properties>
+          <string name="Name">Rear glazing mullion</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>2.15000000</Y>
+            <Z>1.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1150</X>
+            <Y>3.4900</Y>
+            <Z>0.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_22">
+        <Properties>
+          <string name="Name">Rear glazing mullion</string>
+          <CoordinateFrame name="CFrame">
+            <X>4.10000000</X>
+            <Y>2.15000000</Y>
+            <Z>1.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1150</X>
+            <Y>3.4900</Y>
+            <Z>0.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_23">
+        <Properties>
+          <string name="Name">Rear glazing</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>2.63000000</Y>
+            <Z>1.70000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.4900</X>
+            <Y>2.4300</Y>
+            <Z>0.1000</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.72</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_24">
+        <Properties>
+          <string name="Name">Back kicker panel</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.78000000</Y>
+            <Z>1.71000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.4600</X>
+            <Y>0.8600</Y>
+            <Z>0.1700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_25">
+        <Properties>
+          <string name="Name">Steel leg</string>
+          <CoordinateFrame name="CFrame">
+            <X>-4.95000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.47000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2300</X>
+            <Y>0.4700</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_26">
+        <Properties>
+          <string name="Name">Steel leg</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.47000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2300</X>
+            <Y>0.4700</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_27">
+        <Properties>
+          <string name="Name">Steel leg</string>
+          <CoordinateFrame name="CFrame">
+            <X>4.95000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.47000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2300</X>
+            <Y>0.4700</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_28">
+        <Properties>
+          <string name="Name">Continuous rail seat</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.89000000</Y>
+            <Z>0.46000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.2900</X>
+            <Y>0.2400</Y>
+            <Z>1.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part1_29">
+        <Properties>
+          <string name="Name">Continuous backrest</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>1.48000000</Y>
+            <Z>1.18000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.2700</X>
+            <Y>0.3600</Y>
+            <Z>0.1800</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Model" referent="RBX_Model2">
+      <Properties>
+        <string name="Name">Club Dugout</string>
+        <Ref name="PrimaryPart">RBX_Pivot2</Ref>
+      </Properties>
+      <Item class="Part" referent="RBX_Pivot2">
+        <Properties>
+          <string name="Name">GroundOrigin</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.00000000</Y>
+            <Z>0.00000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.0600</X>
+            <Y>0.0600</Y>
+            <Z>0.0600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+          <float name="Transparency">1</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_0">
+        <Properties>
+          <string name="Name">Concrete pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.14000000</Y>
+            <Z>0.55000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.2000</X>
+            <Y>0.2800</Y>
+            <Z>2.9000</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284708990</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_1">
+        <Properties>
+          <string name="Name">Light bevel</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.30000000</Y>
+            <Z>0.55000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.0800</X>
+            <Y>0.0700</Y>
+            <Z>2.8300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_2">
+        <Properties>
+          <string name="Name">Frame rear upright</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>1.70000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>3.3900</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_3">
+        <Properties>
+          <string name="Name">Frame upper arc</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>4.12500000</Y>
+            <Z>1.27500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.71528060</R11>
+            <R12>0.69883737</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.69883737</R21>
+            <R22>0.71528060</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.2163</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_4">
+        <Properties>
+          <string name="Name">Frame front lip</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>4.59000000</Y>
+            <Z>-0.09000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.03189865</R11>
+            <R12>0.99949111</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.99949111</R21>
+            <R22>0.03189865</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.8810</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_5">
+        <Properties>
+          <string name="Name">Clear side lower</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>1.80000000</Y>
+            <Z>1.20000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>2.9000</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_6">
+        <Properties>
+          <string name="Name">Clear side upper</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>3.36000000</Y>
+            <Z>1.21000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>0.4800</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_7">
+        <Properties>
+          <string name="Name">Frame side corner</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1700</X>
+            <Y>3.3900</Y>
+            <Z>0.1700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_8">
+        <Properties>
+          <string name="Name">Rubber skid</string>
+          <CoordinateFrame name="CFrame">
+            <X>-5.85000000</X>
+            <Y>0.32000000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3400</X>
+            <Y>0.1900</Y>
+            <Z>2.1400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_9">
+        <Properties>
+          <string name="Name">Frame rear upright</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>1.70000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>3.3900</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_10">
+        <Properties>
+          <string name="Name">Frame upper arc</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>4.12500000</Y>
+            <Z>1.27500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.71528060</R11>
+            <R12>0.69883737</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.69883737</R21>
+            <R22>0.71528060</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.2163</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_11">
+        <Properties>
+          <string name="Name">Frame front lip</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>4.59000000</Y>
+            <Z>-0.09000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.03189865</R11>
+            <R12>0.99949111</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.99949111</R21>
+            <R22>0.03189865</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.2600</X>
+            <Y>1.8810</Y>
+            <Z>0.2600</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_12">
+        <Properties>
+          <string name="Name">Clear side lower</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>1.80000000</Y>
+            <Z>1.20000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>2.9000</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_13">
+        <Properties>
+          <string name="Name">Clear side upper</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>3.36000000</Y>
+            <Z>1.21000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1200</X>
+            <Y>0.4800</Y>
+            <Z>0.9900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.62</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_14">
+        <Properties>
+          <string name="Name">Frame side corner</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>1.99500000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1700</X>
+            <Y>3.3900</Y>
+            <Z>0.1700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_15">
+        <Properties>
+          <string name="Name">Rubber skid</string>
+          <CoordinateFrame name="CFrame">
+            <X>5.85000000</X>
+            <Y>0.32000000</Y>
+            <Z>0.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3400</X>
+            <Y>0.1900</Y>
+            <Z>2.1400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_16">
+        <Properties>
+          <string name="Name">Colour roof</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.64000000</Y>
+            <Z>-0.02000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99939083</R11>
+            <R12>0.03489950</R12>
+            <R20>0.00000000</R20>
+            <R21>-0.03489950</R21>
+            <R22>0.99939083</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.4500</X>
+            <Y>0.2400</Y>
+            <Z>2.0200</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_17">
+        <Properties>
+          <string name="Name">Rear roof cut</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.23000000</Y>
+            <Z>1.25500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.66913061</R11>
+            <R12>-0.74314483</R12>
+            <R20>0.00000000</R20>
+            <R21>0.74314483</R21>
+            <R22>0.66913061</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.4500</X>
+            <Y>0.1800</Y>
+            <Z>1.2300</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_18">
+        <Properties>
+          <string name="Name">Gold fascia</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.62000000</Y>
+            <Z>-1.08500000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.3200</X>
+            <Y>0.3200</Y>
+            <Z>0.1800</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4294562122</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_19">
+        <Properties>
+          <string name="Name">Fascia shadow line</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.43000000</Y>
+            <Z>-1.09000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>12.3100</X>
+            <Y>0.0850</Y>
+            <Z>0.1900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_20">
+        <Properties>
+          <string name="Name">Rear glazing mullion</string>
+          <CoordinateFrame name="CFrame">
+            <X>-4.10000000</X>
+            <Y>2.15000000</Y>
+            <Z>1.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1150</X>
+            <Y>3.4900</Y>
+            <Z>0.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_21">
+        <Properties>
+          <string name="Name">Rear glazing mullion</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>2.15000000</Y>
+            <Z>1.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1150</X>
+            <Y>3.4900</Y>
+            <Z>0.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_22">
+        <Properties>
+          <string name="Name">Rear glazing mullion</string>
+          <CoordinateFrame name="CFrame">
+            <X>4.10000000</X>
+            <Y>2.15000000</Y>
+            <Z>1.69000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.1150</X>
+            <Y>3.4900</Y>
+            <Z>0.1500</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_23">
+        <Properties>
+          <string name="Name">Rear glazing</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>2.63000000</Y>
+            <Z>1.70000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.4900</X>
+            <Y>2.4300</Y>
+            <Z>0.1000</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4284399832</Color3uint8>
+          <float name="Transparency">0.72</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">false</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_24">
+        <Properties>
+          <string name="Name">Back kicker panel</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>0.78000000</Y>
+            <Z>1.71000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>11.4600</X>
+            <Y>0.8600</Y>
+            <Z>0.1700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_25">
+        <Properties>
+          <string name="Name">Moulded seat pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>-4.55000000</X>
+            <Y>0.91000000</Y>
+            <Z>0.45000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.5600</X>
+            <Y>0.2900</Y>
+            <Z>1.2900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_26">
+        <Properties>
+          <string name="Name">Moulded seat back</string>
+          <CoordinateFrame name="CFrame">
+            <X>-4.55000000</X>
+            <Y>1.61000000</Y>
+            <Z>1.06000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.4700</X>
+            <Y>1.2200</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_27">
+        <Properties>
+          <string name="Name">Club colour seat inset</string>
+          <CoordinateFrame name="CFrame">
+            <X>-4.55000000</X>
+            <Y>1.65000000</Y>
+            <Z>0.92700000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.2300</X>
+            <Y>0.9200</Y>
+            <Z>0.0750</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_28">
+        <Properties>
+          <string name="Name">Seat mount</string>
+          <CoordinateFrame name="CFrame">
+            <X>-4.55000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.63000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3900</X>
+            <Y>0.4500</Y>
+            <Z>0.3700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_29">
+        <Properties>
+          <string name="Name">Moulded seat pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>-2.72000000</X>
+            <Y>0.91000000</Y>
+            <Z>0.45000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.5600</X>
+            <Y>0.2900</Y>
+            <Z>1.2900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_30">
+        <Properties>
+          <string name="Name">Moulded seat back</string>
+          <CoordinateFrame name="CFrame">
+            <X>-2.72000000</X>
+            <Y>1.61000000</Y>
+            <Z>1.06000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.4700</X>
+            <Y>1.2200</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_31">
+        <Properties>
+          <string name="Name">Club colour seat inset</string>
+          <CoordinateFrame name="CFrame">
+            <X>-2.72000000</X>
+            <Y>1.65000000</Y>
+            <Z>0.92700000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.2300</X>
+            <Y>0.9200</Y>
+            <Z>0.0750</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_32">
+        <Properties>
+          <string name="Name">Seat mount</string>
+          <CoordinateFrame name="CFrame">
+            <X>-2.72000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.63000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3900</X>
+            <Y>0.4500</Y>
+            <Z>0.3700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_33">
+        <Properties>
+          <string name="Name">Moulded seat pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>-0.91000000</X>
+            <Y>0.91000000</Y>
+            <Z>0.45000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.5600</X>
+            <Y>0.2900</Y>
+            <Z>1.2900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_34">
+        <Properties>
+          <string name="Name">Moulded seat back</string>
+          <CoordinateFrame name="CFrame">
+            <X>-0.91000000</X>
+            <Y>1.61000000</Y>
+            <Z>1.06000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.4700</X>
+            <Y>1.2200</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_35">
+        <Properties>
+          <string name="Name">Club colour seat inset</string>
+          <CoordinateFrame name="CFrame">
+            <X>-0.91000000</X>
+            <Y>1.65000000</Y>
+            <Z>0.92700000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.2300</X>
+            <Y>0.9200</Y>
+            <Z>0.0750</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_36">
+        <Properties>
+          <string name="Name">Seat mount</string>
+          <CoordinateFrame name="CFrame">
+            <X>-0.91000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.63000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3900</X>
+            <Y>0.4500</Y>
+            <Z>0.3700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_37">
+        <Properties>
+          <string name="Name">Moulded seat pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.91000000</X>
+            <Y>0.91000000</Y>
+            <Z>0.45000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.5600</X>
+            <Y>0.2900</Y>
+            <Z>1.2900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_38">
+        <Properties>
+          <string name="Name">Moulded seat back</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.91000000</X>
+            <Y>1.61000000</Y>
+            <Z>1.06000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.4700</X>
+            <Y>1.2200</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_39">
+        <Properties>
+          <string name="Name">Club colour seat inset</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.91000000</X>
+            <Y>1.65000000</Y>
+            <Z>0.92700000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.2300</X>
+            <Y>0.9200</Y>
+            <Z>0.0750</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_40">
+        <Properties>
+          <string name="Name">Seat mount</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.91000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.63000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3900</X>
+            <Y>0.4500</Y>
+            <Z>0.3700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_41">
+        <Properties>
+          <string name="Name">Moulded seat pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>2.72000000</X>
+            <Y>0.91000000</Y>
+            <Z>0.45000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.5600</X>
+            <Y>0.2900</Y>
+            <Z>1.2900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_42">
+        <Properties>
+          <string name="Name">Moulded seat back</string>
+          <CoordinateFrame name="CFrame">
+            <X>2.72000000</X>
+            <Y>1.61000000</Y>
+            <Z>1.06000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.4700</X>
+            <Y>1.2200</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_43">
+        <Properties>
+          <string name="Name">Club colour seat inset</string>
+          <CoordinateFrame name="CFrame">
+            <X>2.72000000</X>
+            <Y>1.65000000</Y>
+            <Z>0.92700000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.2300</X>
+            <Y>0.9200</Y>
+            <Z>0.0750</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_44">
+        <Properties>
+          <string name="Name">Seat mount</string>
+          <CoordinateFrame name="CFrame">
+            <X>2.72000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.63000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3900</X>
+            <Y>0.4500</Y>
+            <Z>0.3700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_45">
+        <Properties>
+          <string name="Name">Moulded seat pad</string>
+          <CoordinateFrame name="CFrame">
+            <X>4.55000000</X>
+            <Y>0.91000000</Y>
+            <Z>0.45000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.5600</X>
+            <Y>0.2900</Y>
+            <Z>1.2900</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_46">
+        <Properties>
+          <string name="Name">Moulded seat back</string>
+          <CoordinateFrame name="CFrame">
+            <X>4.55000000</X>
+            <Y>1.61000000</Y>
+            <Z>1.06000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.4700</X>
+            <Y>1.2200</Y>
+            <Z>0.2400</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_47">
+        <Properties>
+          <string name="Name">Club colour seat inset</string>
+          <CoordinateFrame name="CFrame">
+            <X>4.55000000</X>
+            <Y>1.65000000</Y>
+            <Z>0.92700000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>0.99254615</R11>
+            <R12>-0.12186934</R12>
+            <R20>0.00000000</R20>
+            <R21>0.12186934</R21>
+            <R22>0.99254615</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.2300</X>
+            <Y>0.9200</Y>
+            <Z>0.0750</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4279996305</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_48">
+        <Properties>
+          <string name="Name">Seat mount</string>
+          <CoordinateFrame name="CFrame">
+            <X>4.55000000</X>
+            <Y>0.55000000</Y>
+            <Z>0.63000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>0.3900</X>
+            <Y>0.4500</Y>
+            <Z>0.3700</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4287540917</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_49">
+        <Properties>
+          <string name="Name">Header badge plate</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.62000000</Y>
+            <Z>-1.20100000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>2.0800</X>
+            <Y>0.4300</Y>
+            <Z>0.0850</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4280037189</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_50">
+        <Properties>
+          <string name="Name">Header badge line</string>
+          <CoordinateFrame name="CFrame">
+            <X>0.00000000</X>
+            <Y>4.62000000</Y>
+            <Z>-1.25100000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>1.2800</X>
+            <Y>0.0820</Y>
+            <Z>0.0250</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4293193442</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_51">
+        <Properties>
+          <string name="Name">Diffuser strip</string>
+          <CoordinateFrame name="CFrame">
+            <X>-3.89000000</X>
+            <Y>4.45800000</Y>
+            <Z>0.10000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>3.0000</X>
+            <Y>0.0370</Y>
+            <Z>0.2100</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4293193442</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBX_Part2_52">
+        <Properties>
+          <string name="Name">Diffuser strip</string>
+          <CoordinateFrame name="CFrame">
+            <X>3.89000000</X>
+            <Y>4.45800000</Y>
+            <Z>0.10000000</Z>
+            <R00>1.00000000</R00>
+            <R01>0.00000000</R01>
+            <R02>0.00000000</R02>
+            <R10>0.00000000</R10>
+            <R11>1.00000000</R11>
+            <R12>-0.00000000</R12>
+            <R20>0.00000000</R20>
+            <R21>0.00000000</R21>
+            <R22>1.00000000</R22>
+          </CoordinateFrame>
+          <Vector3 name="size">
+            <X>3.0000</X>
+            <Y>0.0370</Y>
+            <Z>0.2100</Z>
+          </Vector3>
+          <Color3uint8 name="Color3uint8">4293193442</Color3uint8>
+          <float name="Transparency">0</float>
+          <token name="shape">1</token>
+          <token name="Material">272</token>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="Anchored">true</bool>
+          <bool name="CastShadow">true</bool>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
