@@ -59,6 +59,7 @@ function MatchDay.start(parent,result,soundIds,layout)
  local builder=require(storage:WaitForChild("GroundPreview"))
  local Data=require(storage:WaitForChild("FootballData"))
  local Badge=require(storage:WaitForChild("BadgeDesigner"))
+ local cardOk,CardPlayer=pcall(function() return require(storage:WaitForChild("CardPlayer",5)) end)
  local s=result.state
  local v=result.stadium or {levels=s.ground,clubName=result.home,kit=result.homeKit,record=s.record,
   ownerName="FCG",rating=result.strength,seats=result.seats,pitch=s.style.pitch}
@@ -99,7 +100,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if look:find("dark skin") then skin=C(108,60,41) elseif look:find("brown skin") then skin=C(164,94,48) end
 		local hair=look:find("blond") and C(243,197,92) or look:find("ginger") and C(176,66,27) or C(39,27,28)
 		local a={name=name,p=start,base=base,side=side,line=line,body=part(name,1.76,1.78,1.04,shirt),
-			head=part("Head",1.32,1.3,1.3,skin),short=part("Shorts",1.73,.65,1.05,shorts),limbs={}}
+			head=part("Head",1.32,1.3,1.3,skin),short=part("Shorts",1.73,.65,1.05,shorts),limbs={},
+			look=look,kit=kit,crest=crest}
 		if not look:find("shaved") then a.hair=part("Hair",1.43,look:find("curly") and .72 or .43,1.38,hair) end
 		for _,d in ipairs({-1,1}) do
 			a.limbs[d]={part("Sleeve",.55,1.65,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.65,1.34,.8,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,C(26,29,43))}
@@ -179,6 +181,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
 		end
 		a.body.CFrame=cf*CF(0,2.8,0)
+		a.cf=cf
+		-- the sticker-card version of him (your shot / your save) stands where he is, facing the same way
+		if a.star then a.star:PivotTo(cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
   for _,decal in ipairs(a.decals or {}) do decal[1].CFrame=a.body.CFrame*decal[2] end
 		a.short.CFrame=cf*CF(0,1.72,0)
 		a.head.CFrame=cf*CF(0,4.3,0)
@@ -354,6 +359,59 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		return 50.9
 	end
+	-- hide or show a player (the keeper, while you see through his eyes)
+	local function showActor(a,on)
+		local parts={a.body,a.head,a.short,a.hair}
+		for _,l in pairs(a.limbs) do for _,p in ipairs(l) do table.insert(parts,p) end end
+		for _,d in ipairs(a.decals or {}) do table.insert(parts,d[1]) end
+		for _,p in ipairs(parts) do p.Transparency=on and 0 or 1 end
+	end
+	-- Your shot and your save: swap the plain match man for his sticker-card self (face,
+	-- hair, beard, kit) in a pose: stand, run, kick or save. side 1/-1 = which way he leans.
+	local function dress(a,poseName,side)
+		if not cardOk or not a then return end
+		if a.star and a.starPose==poseName and a.starSide==side then return end
+		if a.star then a.star:Destroy() end
+		local kit=a.kit or {shirt={210,210,210},trim={40,40,40},shorts={40,40,40}}
+		local entry={key=a.name,player={name=a.name,look=a.look or "",pos="MID"},club={kit=kit}}
+		local ok,look=pcall(CardPlayer.resolve,entry,{pose=poseName,ball=false,keeper=a.line=="GK",
+			side=side or 1,crest=a.crest,crestSamples=a.crest and 6 or nil})
+		if not ok then return end
+		local model=Instance.new("Model")
+		model.Name="Star"
+		CardPlayer.geometry(look,function(name,cf,size,c,round)
+			local p=Instance.new("Part")
+			p.Name=name
+			p.Anchored=true
+			p.CanCollide=false
+			p.Material=Enum.Material.SmoothPlastic
+			if round then p.Shape=Enum.PartType.Ball end
+			p.Size=size
+			p.CFrame=cf
+			p.Color=Color3.fromRGB(c[1],c[2],c[3])
+			p.Parent=model
+		end)
+		model.WorldPivot=CFrame.new()
+		model.Parent=view
+		a.star,a.starPose,a.starSide=model,poseName,side
+		showActor(a,false)
+		if a.cf then model:PivotTo(a.cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
+	end
+	local function undress(a,show)
+		if not a or not a.star then return end
+		a.star:Destroy()
+		a.star=nil
+		if show~=false then showActor(a,true) end
+	end
+	local dressed={}
+	local function undressAll()
+		for _,a in ipairs(dressed) do undress(a) end
+		dressed={}
+	end
+	local function star(a,poseName,side)
+		if not a.star then table.insert(dressed,a) end
+		dress(a,poseName,side)
+	end
 	function scene.lineUp(shooterName)
 		local gx=goalX()
 		local shooter,keeper
@@ -383,6 +441,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		cam.FieldOfView=21
 		cam.CFrame=CFrame.lookAt(V(gx-34,8,4.2),V(gx,3.3,-.4))
 		banner.Visible=false
+		star(shooter,"stand")
+		star(keeper,"stand")
 		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true}
 		-- the keeper bounces on his line while you choose
 		task.spawn(function()
@@ -409,13 +469,6 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		return {spots=spots,topLeft=screen(V(gx,7.4,-6)),bottomRight=screen(V(gx,1.4,6))}
 	end
-	-- hide or show a player (the keeper, while you see through his eyes)
-	local function showActor(a,on)
-		local parts={a.body,a.head,a.short,a.hair}
-		for _,l in pairs(a.limbs) do for _,p in ipairs(l) do table.insert(parts,p) end end
-		for _,d in ipairs(a.decals or {}) do table.insert(parts,d[1]) end
-		for _,p in ipairs(parts) do p.Transparency=on and 0 or 1 end
-	end
 	-- Stop waiting for a shot that won't come (skipped, or the match ended)
 	function scene.endShot()
 		if shotSet then shotSet.swaying=false end
@@ -424,6 +477,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			showActor(saveSet.keeper,true)
 		end
 		shotSet,saveSet=nil,nil
+		undressAll()
 		cam.FieldOfView=42
 		banner.Visible=true
 	end
@@ -454,6 +508,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local ballFrom=spot+V(0,.7,0)
 		frame(1.05,function(f,t)
 			local run=math.min(1,f/.45)
+			star(shooter,f<.4 and "run" or "kick")
 			move(shooter,runFrom:Lerp(kickAt,run),t,false,strike(f,.45),nil,-math.pi/2)
 			local fly=math.max(0,(f-.45)/.55)
 			-- the ball rises then dips into its spot
@@ -461,6 +516,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			ball.CFrame=CF(b)
 			-- the keeper guesses: he goes as the ball is struck
 			local leap=math.max(0,(f-.42)/.5)
+			if leap>0 and diveSign~=0 then star(keeper,"save",-diveSign) end
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
 			local up=row==2 and kc==col and 1.4 or .5
 			move(keeper,keeperFrom:Lerp(pose(gx-1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
@@ -519,6 +575,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		move(keeper,pose(-gx+1,0),0,false,nil,nil,-math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
 		showActor(keeper,false) -- you are him
+		star(shooter,"stand")
 		cam.FieldOfView=50
 		cam.CFrame=CFrame.lookAt(V(-gx+.8,5.3,0),V(-gx+16,2.8,0))
 		banner.Visible=false
@@ -539,6 +596,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local set=saveSet
 		if not set then return end
 		local kickAt=at(set.spot,1.3,0,.5)
+		star(set.shooter,"run")
 		frame(seconds,function(f,t)
 			move(set.shooter,set.start:Lerp(kickAt,f),t,false,f>.8 and -.5*(f-.8)/.2 or nil,nil,math.pi/2)
 			atmosphere(t)
@@ -561,7 +619,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif shot.outcome=="post" then target=V(-gx,SPOT_Y[row],z>=0 and 5.8 or -5.8)
 		elseif shot.outcome=="miss" then target=V(-gx-4,SPOT_Y[row]*.8,z>=0 and 9 or -9) end
 		-- now watch it from the TV camera, out by the side of the box
-		showActor(keeper,true)
+		star(keeper,"stand")
+		star(shooter,"kick")
 		cam.FieldOfView=36
 		cam.CFrame=CFrame.lookAt(V(-gx+19,10,22),V(-gx+4,3,0))
 		local keeperFrom=keeper.p
@@ -575,6 +634,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local fly=math.max(0,(f-.2)/.8)
 			ball.CFrame=CF(ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*.8,0))
 			local leap=math.max(0,(f-.15-late)/.6)
+			if leap>0 and diveSign~=0 then star(keeper,"save",-diveSign) end
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
 			local up=row==2 and kc==col and 1.4 or .5
 			move(keeper,keeperFrom:Lerp(pose(-gx+1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
@@ -603,6 +663,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- After your shot or save has been shown: back to the match camera
 	function scene.backToMatch()
+		undressAll()
 		if not backTo then return end
 		pos=backTo
 		backTo=nil
