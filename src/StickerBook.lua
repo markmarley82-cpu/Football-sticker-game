@@ -21,14 +21,14 @@ local RARE_IMAGE = ""
 -- (x, y = top-left corner; w, h = width and height).
 -- If the player or text lands in the wrong spot, nudge these.
 local LAYOUT = {
-	badge = { x = 0.07, y = 0.03, w = 0.12, h = 0.08 },
-	club = { x = 0.22, y = 0.035, w = 0.70, h = 0.07 },
-	picture = { x = 0.08, y = 0.13, w = 0.84, h = 0.57 },
-	rare = { x = 0.64, y = 0.15, w = 0.28, h = 0.06 },
-	position = { x = 0.08, y = 0.715, w = 0.17, h = 0.06 },
-	stars = { x = 0.28, y = 0.715, w = 0.62, h = 0.06 },
-	name = { x = 0.10, y = 0.80, w = 0.80, h = 0.075 },
-	stats = { x = 0.08, y = 0.895, w = 0.84, h = 0.055 },
+	badge = { x = 0.065, y = 0.05, w = 0.095, h = 0.062 },
+	club = { x = 0.19, y = 0.055, w = 0.74, h = 0.06 },
+	picture = { x = 0.045, y = 0.13, w = 0.91, h = 0.57 },
+	rare = { x = 0.66, y = 0.145, w = 0.26, h = 0.055 },
+	position = { x = 0.06, y = 0.733, w = 0.23, h = 0.046 },
+	stars = { x = 0.33, y = 0.727, w = 0.6, h = 0.058 },
+	name = { x = 0.07, y = 0.812, w = 0.86, h = 0.056 },
+	stats = { x = 0.06, y = 0.9, w = 0.88, h = 0.04 },
 }
 
 ------------------------------------------------------------
