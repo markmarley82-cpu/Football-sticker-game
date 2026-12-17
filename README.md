@@ -8,6 +8,7 @@ Championship Manager style text matches.
 | File | Type | Put it in | Name |
 |---|---|---|---|
 | `src/FootballData.lua` | ModuleScript | ReplicatedStorage | `FootballData` (exactly) |
+| `src/CardPlayer.lua` | ModuleScript | ReplicatedStorage | `CardPlayer` |
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |
 | `src/StickerServer.lua` | Script | ServerScriptService | any |
@@ -15,7 +16,7 @@ Championship Manager style text matches.
 
 ## What's in it so far
 - Match engine: formations that counter each other, players out of position play worse, luck for upsets, minute-by-minute commentary.
-- 26 clubs: 22 parody big clubs based on current squads, plus 4 wee local underdogs, with ATT/DEF/PAS stats and rough looks.
+- 32 clubs: 28 parody big clubs based on current squads, plus 4 wee local underdogs, with ATT/DEF/PAS stats and rough looks.
 - Sticker cards and packs: 5 cards a pack, 1 in 10 rare, a free pack every hour played, sticker book with duplicates.
 - Card artwork: set `CARD_IMAGE` and `RARE_IMAGE` in StickerBook to uploaded asset IDs.
 
@@ -26,3 +27,7 @@ Stickers, packs and play time save to a DataStore (StickerServer). In Studio thi
 My Team lets you pick a formation and your XI from your starting lads and stickers. Play Match plays any club with live commentary and pays coins; coins buy packs.
 
 ## Not done yet
+
+## 32-club edition
+
+Place CardPlayer alongside FootballData before replacing StickerBook. Keep the frame IDs from Studio. Import assets/ui/CRESTS_A.png and CRESTS_B.png whole and set CRESTS_A and CRESTS_B to their rbxassetid:// values. Replace the previous B sheet even if already imported. The last six cells now contain AS Aroma, Lazy-O, Olympic Marshmallow, AS Monocle, FC Door-to and Spooning Lisbon. The manager screen and stadium use the main branch design. The existing 286 stickers and 12 starter keys are unchanged. All 352 collectible players are in the weighted pack pool.

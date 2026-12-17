@@ -17,6 +17,8 @@ local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
 -- Leave them as "" to use the plain built-in card instead.
 local CARD_IMAGE = ""
 local RARE_IMAGE = ""
+local CRESTS_A = ""
+local CRESTS_B = ""
 
 -- Where things sit on the artwork, as fractions of the card
 -- (x, y = top-left corner; w, h = width and height).
@@ -61,187 +63,7 @@ local ChallengeResultEvent = remotes:WaitForChild("ChallengeResult")
 local NoticeEvent = remotes:WaitForChild("Notice")
 
 ------------------------------------------------------------
--- LOOKS: turn "dark skin, short black twists, beard" into colours
-------------------------------------------------------------
-local SKIN = {
-	light = Color3.fromRGB(241, 204, 170),
-	tan = Color3.fromRGB(214, 165, 120),
-	brown = Color3.fromRGB(160, 105, 65),
-	dark = Color3.fromRGB(105, 65, 40),
-	standard = Color3.fromRGB(245, 205, 48), -- classic Roblox yellow
-}
-local HAIR = {
-	blond = Color3.fromRGB(230, 195, 95),
-	fair = Color3.fromRGB(215, 180, 110),
-	ginger = Color3.fromRGB(190, 95, 40),
-	lightbrown = Color3.fromRGB(150, 100, 60),
-	brown = Color3.fromRGB(95, 60, 35),
-	dark = Color3.fromRGB(40, 28, 20),
-}
-
-local function has(text, word)
-	return string.find(text, word, 1, true) ~= nil
-end
-
-local function readLook(look)
-	look = string.lower(look or "")
-	local r = { skin = SKIN.standard, hair = HAIR.dark, style = "short", beard = nil, tall = false }
-
-	if has(look, "light skin") then
-		r.skin = SKIN.light
-	elseif has(look, "tan skin") then
-		r.skin = SKIN.tan
-	elseif has(look, "brown skin") then
-		r.skin = SKIN.brown
-	elseif has(look, "dark skin") then
-		r.skin = SKIN.dark
-	end
-
-	if has(look, "blond") then
-		r.hair = HAIR.blond
-	elseif has(look, "fair hair") then
-		r.hair = HAIR.fair
-	elseif has(look, "ginger") then
-		r.hair = HAIR.ginger
-	elseif has(look, "light brown") then
-		r.hair = HAIR.lightbrown
-	elseif has(look, "brown hair") then
-		r.hair = HAIR.brown
-	end
-
-	if has(look, "shaved") then
-		r.style = "shaved"
-	elseif has(look, "bun") then
-		r.style = "bun"
-	elseif has(look, "long") or has(look, "longer") then
-		r.style = "long"
-	elseif has(look, "curly") or has(look, "twists") or has(look, "afro") then
-		r.style = "curly"
-	elseif has(look, "slicked") or has(look, "swept") then
-		r.style = "slicked"
-	end
-
-	if has(look, "full beard") or has(look, ", beard") then
-		r.beard = "full"
-	elseif has(look, "light beard") or has(look, "stubble") then
-		r.beard = "light"
-	end
-
-	r.tall = has(look, "tall") or has(look, "big lad")
-	return r
-end
-
-------------------------------------------------------------
--- THE AVATAR: a blocky footballer built from parts
-------------------------------------------------------------
-local function buildAvatar(viewport, entry)
-	local look = readLook(entry.player.look)
-	local kit = entry.club.kit or Data.MY_KIT
-	local shirt, trim, shorts = rgb(kit.shirt), rgb(kit.trim), rgb(kit.shorts)
-	local isKeeper = entry.player.pos == "GK"
-	if isKeeper then
-		-- keepers wear a different colour
-		shirt, trim = Color3.fromRGB(60, 200, 90), Color3.fromRGB(20, 20, 20)
-	end
-
-	local model = Instance.new("Model")
-	model.Name = "Avatar"
-	local function block(size, pos, color, transparency)
-		local p = Instance.new("Part")
-		p.Anchored = true
-		p.CanCollide = false
-		p.Size = size
-		p.CFrame = CFrame.new(pos)
-		p.Color = color
-		p.Material = Enum.Material.SmoothPlastic
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Transparency = transparency or 0
-		p.Parent = model
-		return p
-	end
-
-	local black = Color3.fromRGB(20, 20, 20)
-	local legH = look.tall and 1.15 or 1
-	-- legs: boots, socks, shorts
-	for _, x in ipairs({ -0.5, 0.5 }) do
-		block(Vector3.new(1, 0.3, 1.15), Vector3.new(x, 0.15, -0.05), black)
-		block(Vector3.new(1, 0.9 * legH, 1), Vector3.new(x, 0.3 + 0.45 * legH, 0), shirt)
-	end
-	local hip = 0.3 + 0.9 * legH
-	block(Vector3.new(2, 0.8, 1), Vector3.new(0, hip + 0.4, 0), shorts)
-	-- torso with kit pattern
-	local chest = hip + 0.8
-	block(Vector3.new(2, 2, 1), Vector3.new(0, chest + 1, 0), shirt)
-	local f = -0.51 -- front face of torso
-	if kit.pattern == "sash" or kit.pattern == "band" then
-		block(Vector3.new(2.02, 0.4, 1.02), Vector3.new(0, chest + 1.2, 0), trim)
-	elseif kit.pattern == "stripe" then
-		block(Vector3.new(0.45, 2.02, 1.02), Vector3.new(0, chest + 1, 0), trim)
-	elseif kit.pattern == "stripes" then
-		for _, x in ipairs({ -0.6, 0, 0.6 }) do
-			block(Vector3.new(0.3, 2.02, 1.02), Vector3.new(x, chest + 1, 0), trim)
-		end
-	elseif kit.pattern == "hoops" then
-		for _, y in ipairs({ 0.4, 1.1, 1.8 }) do
-			block(Vector3.new(2.02, 0.35, 1.02), Vector3.new(0, chest + y, 0), trim)
-		end
-	end
-	block(Vector3.new(0.8, 0.12, 0.05), Vector3.new(0, chest + 1.94, f), trim) -- collar
-	-- arms: sleeves then skin
-	for _, x in ipairs({ -1.5, 1.5 }) do
-		block(Vector3.new(1, 0.8, 1), Vector3.new(x, chest + 1.6, 0), shirt)
-		block(Vector3.new(1, 1.2, 1), Vector3.new(x, chest + 0.6, 0), isKeeper and black or look.skin)
-	end
-	-- head and face
-	local headY = chest + 2.6
-	block(Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, headY, 0), look.skin)
-	for _, x in ipairs({ -0.25, 0.25 }) do
-		block(Vector3.new(0.16, 0.22, 0.05), Vector3.new(x, headY + 0.15, -0.61), black)
-	end
-	block(Vector3.new(0.4, 0.08, 0.05), Vector3.new(0, headY - 0.2, -0.61), black)
-	-- hair
-	local top = headY + 0.6
-	if look.style == "curly" then
-		block(Vector3.new(1.45, 0.6, 1.45), Vector3.new(0, top + 0.2, 0.05), look.hair)
-		block(Vector3.new(1.45, 0.7, 0.2), Vector3.new(0, headY + 0.25, 0.68), look.hair)
-	elseif look.style == "long" then
-		block(Vector3.new(1.3, 0.3, 1.3), Vector3.new(0, top + 0.1, 0), look.hair)
-		block(Vector3.new(1.3, 1.3, 0.2), Vector3.new(0, headY - 0.05, 0.68), look.hair)
-		for _, x in ipairs({ -0.66, 0.66 }) do
-			block(Vector3.new(0.12, 0.9, 1.2), Vector3.new(x, headY + 0.1, 0.05), look.hair)
-		end
-	elseif look.style == "bun" then
-		block(Vector3.new(1.28, 0.28, 1.28), Vector3.new(0, top + 0.08, 0), look.hair)
-		block(Vector3.new(0.5, 0.5, 0.5), Vector3.new(0, top + 0.25, 0.55), look.hair)
-	elseif look.style == "slicked" then
-		block(Vector3.new(1.28, 0.4, 1.3), Vector3.new(0, top + 0.12, 0.03), look.hair)
-	elseif look.style == "short" then
-		block(Vector3.new(1.26, 0.22, 1.26), Vector3.new(0, top + 0.06, 0), look.hair)
-		block(Vector3.new(1.26, 0.18, 0.08), Vector3.new(0, top - 0.12, -0.62), look.hair)
-	end
-	-- beard
-	if look.beard then
-		local t = (look.beard == "light") and 0.45 or 0
-		block(Vector3.new(1.22, 0.32, 0.06), Vector3.new(0, headY - 0.42, -0.62), look.hair, t)
-		for _, x in ipairs({ -0.62, 0.62 }) do
-			block(Vector3.new(0.06, 0.55, 0.6), Vector3.new(x, headY - 0.3, -0.3), look.hair, t)
-		end
-	end
-
-	model.Parent = viewport
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 50
-	local midY = (headY + 0.6) / 2
-	cam.CFrame = CFrame.lookAt(Vector3.new(2.6, midY + 0.8, -6.8), Vector3.new(0, midY, 0))
-	cam.Parent = viewport
-	viewport.CurrentCamera = cam
-	viewport.Ambient = Color3.fromRGB(190, 190, 190)
-	viewport.LightColor = Color3.fromRGB(255, 255, 255)
-	viewport.LightDirection = Vector3.new(-1, -1, 1)
-end
-
-------------------------------------------------------------
+local buildAvatar = require(ReplicatedStorage:WaitForChild("CardPlayer")).mount
 -- THE CARD
 ------------------------------------------------------------
 local shinyGradients = {}
@@ -274,6 +96,67 @@ local function corner(parent, px)
 end
 
 local POSITION_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
+
+local crestIndex={
+	["Not So Real Madrid"]=1,
+	["Barcelonely"]=2,
+	["Manchester Untied"]=3,
+	["Liverpuddle"]=4,
+	["Arsenull"]=5,
+	["Chelsea Buns"]=6,
+	["Spurz"]=7,
+	["Bayern Munchies"]=8,
+	["Paris Saint-Germaine"]=9,
+	["Juventusk"]=10,
+	["Ajacks"]=11,
+	["Celtick"]=12,
+	["Rangerz"]=13,
+	["Manchester Kitty"]=14,
+	["Newcastle Unitea"]=15,
+	["Aston Vanilla"]=16,
+	["Athletic-ish Madrid"]=17,
+	["Inter Milamb"]=18,
+	["AC Milan-Ese"]=19,
+	["Nappoli"]=20,
+	["Borussia Dortmunch"]=21,
+	["Benficka"]=22,
+	["Linfeeld"]=23,
+	["Glentoe-Ran"]=24,
+	["Crustaders"]=25,
+	["Cliftonvillains"]=26,
+	["AS Aroma"]=27,
+	["Lazy-O"]=28,
+	["Olympic Marshmallow"]=29,
+	["AS Monocle"]=30,
+	["FC Door-to"]=31,
+	["Spooning Lisbon"]=32,
+}
+local function crest(badge,club,ring)
+	local n=crestIndex[club.name]
+	local sheet=n and (n<=16 and CRESTS_A or CRESTS_B) or ""
+	if sheet=="" then
+		local initials=""
+		for c in club.name:gmatch("%f[%a]%a") do initials=initials..c end
+		outline(label(badge,initials:upper(),UDim2.fromScale(1,1),UDim2.new()))
+		return
+	end
+	badge.BackgroundTransparency=1
+	if n==7 or n==10 then
+		badge.BackgroundColor3=Color3.new(1,1,1)
+		badge.BackgroundTransparency=0
+	end
+	ring.Enabled=false
+	local icon=Instance.new("ImageLabel")
+	icon.BackgroundTransparency=1
+	icon.Size=UDim2.fromScale(1,1)
+	icon.ScaleType=Enum.ScaleType.Fit
+	icon.Image=sheet
+	local cell=(n-1)%16
+	local x,y=cell%4+1,math.floor(cell/4)+1
+	icon.ImageRectOffset=Vector2.new((x-1)*256,(y-1)*256)
+	icon.ImageRectSize=Vector2.new(256,256)
+	icon.Parent=badge
+end
 
 local function makeBuiltCard(entry, shiny, size)
 	local p = entry.player
@@ -337,6 +220,7 @@ local function makeBuiltCard(entry, shiny, size)
 	badgeRing.Color = rgb(kit.trim)
 	badgeRing.Thickness = 2
 	badgeRing.Parent = badge
+	crest(badge,entry.club,badgeRing)
 	local clubName = label(bar, string.upper(entry.club.name), UDim2.fromScale(0.76, 0.8), UDim2.fromScale(0.22, 0.1))
 	clubName.TextXAlignment = Enum.TextXAlignment.Left
 
@@ -418,6 +302,7 @@ local function makeImageCard(entry, shiny, size)
 	ring.Color = rgb(kit.trim)
 	ring.Thickness = 2
 	ring.Parent = badge
+	crest(badge,entry.club,ring)
 
 	local clubName = label(slot(card, "club"), string.upper(entry.club.name), UDim2.fromScale(1, 1), UDim2.new())
 	clubName.TextXAlignment = Enum.TextXAlignment.Left
