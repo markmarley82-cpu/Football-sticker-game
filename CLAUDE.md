@@ -44,6 +44,7 @@ wants Claude to do the building; he tests and gives notes.
 | src/StadiumBuilder.lua | ModuleScript, named exactly `StadiumBuilder` | ServerScriptService |
 | src/StickerServer.lua | Script (packs, team, matches, coins, grounds, challenges, saving) | ServerScriptService |
 | src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
+| (newer modules) | see README | |
 
 ## Working with Mark
 - When he's giving notes (e.g. talking through a play test), just collect them. Don't
@@ -80,9 +81,29 @@ Game Settings > Security > Enable Studio Access to API Services.
   money); they get +15 if they don't lose and a notice. Both records update.
 - Club name for now is DisplayName + " FC" (display names are already filtered).
 
+## Positions, styles and injuries (branch match-day-upgrades, built on classic-crests)
+- Every player has a role as well as a line: GK, LB/CB/RB, LM/CM/RM, LW/ST/RW. Roles
+  are worked out per club from its formation and stats (giveRoles in FootballData);
+  set one by hand in ROLE_OVERRIDES ["Club|Player"]. Each formation slot has a role
+  (Data.roleFor). Any other role = stats x0.75 (Mark's 25%); keeper swaps x0.30.
+- Playing style ATTACK / NEUTRAL / DEFEND, saved with the team (team.style). Attack
+  beats Neutral, Neutral beats Defend, Defend beats Attack. Clubs: giants ATTACK,
+  wee clubs DEFEND (club.style overrides). Wingers get a bonus against a side with no
+  full back on that flank. Tuned so the right style moves wins from ~17% to ~30% in
+  an even game, and a jumbled out-of-position team drops from ~22% to ~5%.
+- Injuries: about 1 in 10 matches per team. He limps off (plays at 55% after), then
+  misses 1-2 of your matches (profile.injuries, saved). Injured men in the saved team
+  are covered at kick-off by the best fit bench player; the saved team isn't changed.
+  The starting lads only take knocks. Challenge defenders can get injured too.
+- Gold stars: fill every sticker on a club's page (ALBUM) to win GOLD|Club|Player, its
+  best player +6, never in packs. Checked after packs, trades and on join.
+- Selling spares: SELL 1 under a duplicate or SELL ALL SPARES. Always keeps one, plain
+  copies go before shiny, the spare listed for a swap is kept. Gold/academy never sold.
+- Match screen: one commentary line at a time, big and bold across the middle of the
+  3D match, held long enough to read (READ_TIME). Team Talk before kick-off shows the
+  tactics battle. Stats are one small line at the bottom.
+- Not tested in Roblox Studio yet: only in the Lua test harness (tests/check.sh).
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
-- After the crest/kit branches (crest-studio, classic-crests) are merged into main:
-  sticker book page rewards. Complete a club's page and get a special gold star player
-  sticker from that club (a boosted gold version of one of its stars), plus a gold badge
-  on that page. Mark asked for this 17 Dec 2026.
+- Merge classic-crests, then match-day-upgrades, into main, and playtest in Studio.

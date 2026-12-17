@@ -24,6 +24,16 @@ matches with commentary and 3D highlights.
 - Sticker cards and packs: 5 cards a pack, 1 in 10 rare, a free pack every hour played, sticker book with duplicates.
 - Card artwork: set `CARD_IMAGE` and `RARE_IMAGE` in StickerBook to uploaded asset IDs.
 
+## Positions, tactics and injuries
+- Every player has a proper position: GK, LB, CB, RB, LM, CM, RM, LW, ST, RW. Play him anywhere else and he's 25% worse (a keeper outfield is far worse). The Tactics screen shows each slot's position, warns about anyone out of position or injured, and shows Attack / Midfield / Defence / Keeper bars.
+- Playing style: ATTACK beats NEUTRAL, NEUTRAL beats DEFEND, DEFEND beats ATTACK. The fixture list shows each club's style so you can pick the one that beats it.
+- Injuries are rare (about one in ten matches). The player limps off and misses one or two matches; a bench player covers automatically.
+- Match screen: before kick-off the Team Talk shows the tactics battle; then one big line of commentary at a time across the middle.
+
+## Album, gold stars and spares
+- Album: a page for every club with empty spaces for the stickers you're missing. Fill a page to win that club's GOLD STAR player (their best man, boosted), who you can't get from packs.
+- Sell spare stickers for coins (you always keep one).
+
 ## Saving
 Stickers, packs and play time save to a DataStore (StickerServer). In Studio this needs the place saved to Roblox and Game Settings > Security > Enable Studio Access to API Services turned on.
 
