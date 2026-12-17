@@ -440,6 +440,11 @@ Data.CLUBS = CLUBS
 -- to come out of a pack (bigger = more common, so 5-star
 -- players are the hard ones to find)
 ------------------------------------------------------------
+Data.CARD_LOOKS = {
+	["Not So Real Madrid|Vinny Junior Junior"] = {face="grin", tape={255,255,255}},
+	["Not So Real Madrid|Tibo Cortwah"] = {face="focus", captain=true},
+}
+
 Data.STAR_WEIGHTS = { [1] = 10, [2] = 8, [3] = 6, [4] = 3, [5] = 1.5 }
 
 Data.ALL = {}
@@ -454,6 +459,7 @@ for _, club in ipairs(CLUBS) do
 			stars = stars,
 			weight = Data.STAR_WEIGHTS[stars],
 		}
+		p.appearance = Data.CARD_LOOKS[e.key]
 		table.insert(Data.ALL, e)
 		Data.BY_KEY[e.key] = e
 	end
