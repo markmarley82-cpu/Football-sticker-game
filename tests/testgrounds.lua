@@ -51,3 +51,31 @@ fill(55)
 local left=0
 for _,p in ipairs(parts)do if not p.dead and (p.Name=="Fan" or p.Name=="CheerHead") then left=left+1 end end
 assert(left==m.Attendance)
+
+local Badge=dofile("BadgeDesigner.lua")
+local crest=Badge.rects(D.style(),12)
+local lastCrowd,lastCapacity=0,0
+local capacity,attendance={},{}
+for level=0,4 do
+ parts={}
+ local identity={clubName="Harbour Athletic",ownerName="Mark",venue="Harbour Park",kit=D.MY_KIT,
+  record={played=0,won=0,drawn=0,lost=0},rating=75,crestRects=crest}
+ local built=B.build({},v(),{stands=level},identity)
+ assert(built.GroundInitials=="HA" and built.VenueName=="Harbour Park")
+ assert(built.Capacity==B.capacity(level) and built.Capacity>lastCapacity)
+ assert(built.Attendance==B.expectedCrowd(built.Capacity,75) and built.Attendance>lastCrowd)
+ local found={}
+ for _,part in ipairs(parts) do
+  found[part.Name]=(found[part.Name] or 0)+1
+  if part.Name=="SeatInitial" or part.Name=="EntranceCrest" then assert(part.CanCollide==false and part.CastShadow==false) end
+ end
+ assert(found.SeatInitial and found.EntranceCrest==#crest)
+ assert((found.StandCrest or 0)==(level>0 and 2*#crest or 0))
+ assert((found.Fan or 0)+(found.CheerHead or 0)==built.Attendance)
+ lastCapacity,lastCrowd=built.Capacity,built.Attendance
+ capacity[#capacity+1]=lastCapacity
+ attendance[#attendance+1]=lastCrowd
+ check("identity"..level)
+end
+print("PASS initials and entrance at 5/5 levels; capacity "..table.concat(capacity,"/")..
+ "; crowd at rating 75 "..table.concat(attendance,"/"))

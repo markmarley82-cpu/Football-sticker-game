@@ -512,6 +512,7 @@ local function upgradeList(profile)
 			max = u.max,
 			cost = u.costs[level + 1], -- nil when maxed out
 			next = u.about[level + 1],
+			nextCapacity=u.id=="stands" and level<u.max and Builder.capacity(level+1) or nil,
 			perk = u.perk,
 		})
 	end
@@ -526,6 +527,7 @@ local function stateFor(profile)
 		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
 		clubName = profile.clubName,
 		ground = profile.ground,
+		groundCapacity=Builder.capacity(profile.ground.stands),
 		upgrades = upgradeList(profile),
 		gateMoney = gateMoney(profile),
 		packs = profile.packs,
@@ -629,6 +631,12 @@ local function sheet(xi,assigned)
  return out
 end
 
+local function venueFor(profile,owner,rating)
+ return {levels=profile.ground,clubName=profile.clubName,ownerName=owner,
+  kit=Data.strip(profile.style,"home"),seats=Data.colours[profile.style.seats],
+  pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),
+  record=profile.record,rating=rating}
+end
 -- Play a match and pay out. opponent is a club, or another player's team.
 -- atHome: gate money from your ground is paid on top.
 local function playAndPay(player, profile, opponent, atHome)
@@ -668,6 +676,7 @@ local function playAndPay(player, profile, opponent, atHome)
 		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
   homeKeeperKit=myKeeper,awayKeeperKit=theirKeeper,
   homeCrest=profile.style,awayCrest=opponent.crest,
+  stadium=atHome and venueFor(profile,player.DisplayName,strength(mine.lineup)) or opponent.stadium,
 		weather=({"SUN","RAIN","SNOW","NIGHT"})[1+(profile.record.played-1)%4],
 		away = opponent.name,
 		homeGoals = r.homeGoals,
@@ -788,7 +797,7 @@ local function buildGround(player)
 		ownerName = player.DisplayName,
 		record = profile.record,
 		lastResult = lastResultText(profile),
-		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),
+		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
 		rating = strength(myTeamForMatch(profile).lineup),
 	})
 	fillSeats[player]=fill
@@ -909,6 +918,7 @@ challenge = function(visitor, owner)
 		return
 	end
 	local defenders = myTeamForMatch(op)
+	defenders.stadium=venueFor(op,owner.DisplayName,strength(defenders.lineup))
 	local r, result = playAndPay(visitor, vp, defenders, false)
 	result.challenge = true
 	ChallengeResultEvent:FireClient(visitor, result)

@@ -115,3 +115,19 @@ numbers in the 3D match. Substitutes wear their team's outfield strip.
 The match keeps the manager's chosen strip; an opponent with a clashing shirt uses
 its own alternate if available and distinct, otherwise a contrasting version of
 its current strip. Pattern and detailing are retained on the contrast variant.
+
+### Stadium identity and upgrades
+
+The home ground uses the club's home colours and seating choice. Read the
+initials across the main stand's seat band and look for the crest on the side of
+the entrance sign facing the pitch. Upgraded stands also carry two crest panels.
+The **Ground** menu lists the next stand capacity before purchase; physical
+capacity grows 16 → 72 → 120 → 216 → 360 with the existing upgrade levels.
+Attendance remains driven by the starting XI and grows with capacity.
+Challenges display the **host's** ground, crest and seating, not the visitor's.
+
+The geometry harness covers the entrance and initials at all five stand levels,
+all 90 upgrade combinations and 51 tour grounds. The runtime harness buys the
+stand upgrades and opens a challenge match on the host's ground. Roblox Studio
+still needs a walk-in visual check, a two-client challenge and a frame-rate check
+at full capacity.

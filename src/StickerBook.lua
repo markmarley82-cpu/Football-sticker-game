@@ -1627,7 +1627,9 @@ screens.GROUND = function()
 		end
 		text(panel, u.perk, 20, 66, 560, 30, 14, THEME.dim)
 		if u.cost then
-			text(panel, "Next: " .. u.next, 440, 10, 380, 50, 16, THEME.text, Enum.Font.GothamBold)
+			local details="Next: "..u.next
+   if u.nextCapacity then details=details.."  •  "..u.nextCapacity.." capacity" end
+   text(panel,details,440,10,330,55,16,THEME.text,Enum.Font.GothamBold)
 			local afford = coins >= u.cost
 			local b = btn(panel, string.format("BUILD  %d coins", u.cost), CW - 48 - 230, 28, 210, 50,
 				afford and THEME.accent or THEME.panel2, 16, afford and THEME.header or THEME.dim)
