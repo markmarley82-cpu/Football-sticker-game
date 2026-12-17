@@ -54,6 +54,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
+local SoundService = game:GetService("SoundService")
 
 local MatchDay=require(ReplicatedStorage:WaitForChild("MatchDay"))
 local soundIds={announcement="",whistle="",cheer="",chant=""}
