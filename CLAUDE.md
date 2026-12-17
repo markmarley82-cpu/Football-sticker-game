@@ -176,6 +176,21 @@ Game Settings > Security > Enable Studio Access to API Services.
   Over 300 test matches: follow the hint on NOW and 15% go in; not diving 26%; guessing
   49%; too early 59%. Not diving at all lets the stats decide.
 
+## Subs any time (branch subs-any-time)
+- The server plays 5 minutes ahead of the screen (MATCH_STEP). At each step the screen
+  calls PlayOn, sending any changes made with the SUBS button (same shape as half time:
+  style + subs). A sub picked at 24' comes on at 25' or so. Still 3 subs a match; a man
+  taken off can't come back on.
+- The team sheet now carries energy (Engine.energy: fitness, fading after 60 minutes,
+  injuries), shown as LEGS % in the changes panel. Below 85% (or hurt) the SUBS button
+  goes red and the caption says so: the worst man only, at most 3 warnings a match.
+- Your shot / your save: the shooter and keeper are their sticker-card selves
+  (CardPlayer.geometry) in poses stand, run, kick and save, put back to the plain
+  match men afterwards (MatchDay dress / undressAll).
+- Checked in Studio: a sub mid-match (on a minute later), half time, warnings, SKIP to
+  full time with pay, card players at the shot line-up and in the TV-camera dive, no
+  errors in Output. Not checked: a real phone (bar widths worked out, not seen).
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
