@@ -24,8 +24,8 @@ function Player.resolve(entry,custom)
 	for i=1,#entry.key do seed=(seed*31+entry.key:byte(i))%65521 end
 	local a={
 		skin=match(t,{{"dark skin","dark"},{"brown skin","brown"},{"tan skin","tan"},{"light skin","light"}},"tan"),
-		hair=match(t,{{"blond","blond"},{"fair","fair"},{"ginger","ginger"},{"light brown","lightbrown"},{"brown hair","brown"},{"black","black"}},"dark"),
-		style=match(t,{{"shaved","shaved"},{"bun","bun"},{"twists","twists"},{"afro","afro"},{"curly","curly"},{"long","long"},{"slicked","slick"},{"swept","swept"}},"short"),
+		hair=match(t,{{"blond","blond"},{"bleached","blond"},{"fair","fair"},{"ginger","ginger"},{"light brown","lightbrown"},{"brown hair","brown"},{"black","black"}},"dark"),
+		style=match(t,{{"shaved","shaved"},{"bald","bald"},{"bun","bun"},{"twists","twists"},{"afro","afro"},{"curly","curly"},{"long","long"},{"slicked","slick"},{"swept","swept"}},"short"),
 		beard=match(t,{{"light beard","stubble"},{"stubble","stubble"},{"beard","full"}},"none"),
 		build=match(t,{{"very tall","tall"},{"tall","tall"},{"big lad","broad"},{"small","small"},{"skinny","slim"}},"regular"),
 		pose=({GK="save",DEF="run",MID="dribble",FWD="kick"})[p.pos] or "kick",

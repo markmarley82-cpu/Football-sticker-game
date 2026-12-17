@@ -33,6 +33,9 @@ wants Claude to do the building; he tests and gives notes.
   over a 3D world. Mark wants the 3D world kept (stadium base, walking about,
   multiplayer). Close the window to walk about; the MANAGER button reopens it.
   Sticker cards stay bright and cartoony: they're the treat.
+- Two layouts in StickerBook: a 1280 x 660 board for computers and tablets, and a smaller
+  phone board (about 760 x 390, bigger writing) when PHONE is true. Check both when
+  changing a screen. Phones are held sideways.
 - Card artwork: ChatGPT draws blank card frames (normal + rare); code overlays the
   avatar, name, stars and stats. Slot positions are in LAYOUT in StickerBook.
 
@@ -43,6 +46,7 @@ wants Claude to do the building; he tests and gives notes.
 | src/MatchEngine.lua | ModuleScript, named exactly `MatchEngine` | ServerScriptService |
 | src/StadiumBuilder.lua | ModuleScript, named exactly `StadiumBuilder` | ServerScriptService |
 | src/StickerServer.lua | Script (packs, team, matches, coins, grounds, challenges, saving) | ServerScriptService |
+| src/CardPlayer.lua | ModuleScript, named exactly `CardPlayer` | ReplicatedStorage |
 | src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
 | (newer modules) | see README | |
 
@@ -64,8 +68,13 @@ Game Settings > Security > Enable Studio Access to API Services.
 ## Team, matches and coins
 - My Team: pick a formation and who plays where from your starting lads plus any
   stickers you own. Auto Pick chooses the best. Saved as 11 sticker keys (GK, DEF, MID, FWD order).
-- Play Match: pick any club, watch it live: scoreboard, clock, possession/shots stats,
-  commentary, half-time pause, Normal/Fast/Skip. Coins: 10 for playing, +10 draw,
+- Play Match: pick any club, watch it live: scoreboard with scorers, a pitch with dots and
+  the ball, a picture of the player on the ball, a big caption saying what happened and why,
+  key moments, half-time pause, Normal/Fast/Skip. Every goal gets a build-up (who won the
+  ball, the pass, the beaten defender) and a celebration. Players move all the time
+  and there are six kinds of attack, never the same twice running. MatchEngine writes the build-up
+  (events carry who, against, why, step); it never changes the result. Flashes stay soft
+  and under three a second. Coins: 10 for playing, +10 draw,
   +30 win, +5 a goal. 10s cooldown between matches. A pack costs 100 coins.
 - All checked on the server; the client can't fake teams, matches or coins.
 
@@ -75,6 +84,15 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Upgrades (saved): Stands 0-4, Floodlights 0-2, Big Screen 0-1, Tea Hut & Club Shop 0-2.
   Costs in StadiumBuilder.UPGRADES. Gate money: +5 coins per home match for each
   stands, screen and shop level.
+- StadiumBuilder was drawn by ChatGPT (branch stadium-art). Stands 0-4 go from wooden benches
+  to a four-sided arena. Builder.build returns the model and a fill(rating) function.
+- Crowd: seats fill by the picked eleven's average rating, less anyone out of position (14% at
+  55, full at 90, never under 10%). Changing the team changes the crowd. Only for show: it
+  doesn't change gate money and isn't saved. Cheering is done on each player's own screen.
+- Big screen plays home matches and challenges live on the server's clock, then shows the last result.
+- TOUR GROUNDS (on Play Match): a look at every club's ground, one at a time. Names and stand
+  levels are in StadiumBuilder.VENUES, so a new club needs a line there. Screens use a copy of
+  the builder that the server puts in ReplicatedStorage as GroundPreview.
 - Club sign at the entrance shows club, manager and record. Its prompt says Manage on
   your own ground (opens the manager window) and Challenge on anyone else's.
 - Challenge: your saved team v theirs at their ground. You're paid as normal (no gate

@@ -66,7 +66,7 @@ local function strength(xi)
 		local p=slot.player
 		total=total+p.ovr*Engine.positionPenalty(Engine.roleOf(p),slot.role or slot.line)
 	end
-	return total/#xi
+	return total/math.max(1,#xi)
 end
 for i,c in ipairs(Data.CLUBS) do
 	local xi=Engine.pickXI(c.squad,c.formation)
@@ -800,7 +800,7 @@ local function fullTime(player, profile)
 	end
 	profile.dirty = true
 	updateGround(player)
-	if atHome then broadcast(player,r) end
+	if atHome then broadcast(player,r,"home") end
 	local out = payload(profile, live, r)
 	out.injuryNews = injuryNews
 	out.coinsEarned = coins
@@ -1000,31 +1000,45 @@ updateGround = function(player, rebuild)
 	end
 end
 
--- Public feed runs on the server clock so visitors see the same highlights.
-broadcast=function(player,result)
-	local model=groundModel[player]
-	local panel=model and model:FindFirstChild("BigScreen")
-	if not panel then return end
-	local label=panel.ScreenGui.ScreenText
-	local final=label.Text
-	local serial=(model:GetAttribute("Feed") or 0)+1
-	model:SetAttribute("Feed",serial)
+-- Play the match on the ground's big screen, on the server's clock, so anyone
+-- standing there sees the same thing. us is which side the ground's owner was.
+broadcast = function(player, result, us)
+	local model = groundModel[player]
+	local screen = model and model:FindFirstChild("BigScreen")
+	if not screen then
+		return
+	end
+	local words = screen.ScreenGui.ScreenText
+	local final = words.Text
+	local showing = (model:GetAttribute("Feed") or 0) + 1
+	model:SetAttribute("Feed", showing)
+	local function stopped() -- the ground was rebuilt, or a newer match has started
+		return not screen.Parent or model:GetAttribute("Feed") ~= showing
+	end
 	task.spawn(function()
-		local home,away,last=0,0,0
-		label.Text="KICK OFF"
-		for _,e in ipairs(result.events) do
-			if e.kind~="score" then
-				task.wait(math.max(.45,(e.minute-last)*.18))
-				if not panel.Parent or model:GetAttribute("Feed")~=serial then return end
-				last=e.minute
-				if e.kind=="goal" then
-					if e.side=="home" then home=home+1 else away=away+1 end
+		local ours, theirs, last = 0, 0, 0
+		words.Text = "KICK OFF"
+		for _, e in ipairs(result.events) do
+			if e.kind ~= "score" then
+				task.wait(math.max(1.2, (e.minute - last) * 0.6))
+				if stopped() then
+					return
 				end
-				label.Text=string.format("%d'   %d - %d\n%s",last,home,away,e.text)
+				last = e.minute
+				if e.kind == "goal" then
+					if e.side == us then
+						ours += 1
+					else
+						theirs += 1
+					end
+				end
+				words.Text = string.format("%d'   %d - %d\n%s", last, ours, theirs, e.kind == "halftime" and "HALF TIME" or e.text)
 			end
 		end
-		task.wait(2)
-		if panel.Parent and model:GetAttribute("Feed")==serial then label.Text=final end
+		task.wait(3)
+		if not stopped() then
+			words.Text = final
+		end
 	end)
 end
 
@@ -1118,7 +1132,7 @@ challenge = function(visitor, owner)
 	local hurtNews = updateInjuries(op, r, "away")
 	useFitness(op, r, "away")
 	updateGround(owner)
-	broadcast(owner,r)
+	broadcast(owner,r,"away") -- the challenger is the "home" side of the result
 	for _, line in ipairs(hurtNews) do
 		NoticeEvent:FireClient(owner, line)
 	end
