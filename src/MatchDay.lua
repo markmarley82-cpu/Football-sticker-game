@@ -342,6 +342,141 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		banner.Text=result.weather.."   /   LIVE"
 	end
+	-- YOUR SHOT: the shooter lines up in front of the goal you attack (home attacks +X)
+	-- and the keeper waits on his line. Returns where the six spots in the goal are on
+	-- the screen: spots[col][row] = Vector2 from 0 to 1 across and down the view.
+	local shotSet
+	local SPOT_Z={-3.9,0,3.9} -- left, middle, right as the shooter sees it
+	local SPOT_Y={2.8,5.9} -- low, high
+	local function goalX()
+		for _,p in ipairs(stadium:GetDescendants()) do
+			if p:IsA("BasePart") and p.Name=="Crossbar" and p.Position.X>0 then return p.Position.X end
+		end
+		return 50.9
+	end
+	function scene.lineUp(shooterName)
+		local gx=goalX()
+		local shooter,keeper
+		for _,a in ipairs(actors) do
+			if a.side==1 and a.name==shooterName then shooter=a end
+			if a.side==-1 and a.line=="GK" then keeper=a end
+		end
+		if not shooter then
+			for _,a in ipairs(actors) do if a.side==1 and a.line=="FWD" then shooter=a break end end
+		end
+		if not shooter or not keeper then return nil end
+		local spot=V(gx-15,1.5,0)
+		-- everyone else out of the way, round the edge of the box
+		local n=0
+		for _,a in ipairs(actors) do
+			if a~=shooter and a~=keeper and a.line~="BENCH" then
+				n+=1
+				local zSide=n%2==0 and 1 or -1
+				move(a,pose(gx-30+(n%5)*4,zSide*(15+(n%4)*2.5)),0,false,nil,nil,-a.side*math.pi/2)
+			end
+		end
+		move(shooter,at(spot,-2.6,0,-1.3),0,false,nil,nil,-math.pi/2)
+		move(keeper,pose(gx-1,0),0,false,nil,nil,math.pi/2)
+		ball.CFrame=CF(spot+V(0,.7,0))
+		cam.CFrame=CFrame.lookAt(V(gx-32,7.5,0),V(gx,3.6,0))
+		banner.Text="YOUR SHOT   "..shooter.name
+		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true}
+		-- the keeper bounces on his line while you choose
+		task.spawn(function()
+			local t0=os.clock()
+			while shotSet and shotSet.swaying and view.Parent do
+				local t=os.clock()-t0
+				move(keeper,pose(gx-1,math.sin(t*2.6)*1.1),t,false,nil,nil,math.pi/2)
+				atmosphere(os.clock())
+				game:GetService("RunService").RenderStepped:Wait()
+			end
+		end)
+		-- where each spot lands on the screen
+		local size=view.AbsoluteSize
+		local aspect=size.Y>0 and size.X/size.Y or 16/9
+		local tanY=math.tan(math.rad(cam.FieldOfView)/2)
+		local function screen(w)
+			local p=cam.CFrame:PointToObjectSpace(w)
+			return Vector2.new(.5+(p.X/-p.Z)/(2*tanY*aspect),.5-(p.Y/-p.Z)/(2*tanY))
+		end
+		local spots={}
+		for col=1,3 do
+			spots[col]={}
+			for row=1,2 do spots[col][row]=screen(V(gx,SPOT_Y[row],SPOT_Z[col])) end
+		end
+		return {spots=spots,topLeft=screen(V(gx,7.4,-6)),bottomRight=screen(V(gx,1.4,6))}
+	end
+	-- Stop waiting for a shot that won't come (skipped, or the match ended)
+	function scene.endShot()
+		if shotSet then shotSet.swaying=false end
+		shotSet=nil
+	end
+	-- Act out the shot the server judged: shot = { col, row, keeperCol, outcome } where
+	-- outcome is "goal", "save", "miss" (over the bar) or "post"
+	function scene.kick(shot)
+		local set=shotSet
+		if not set then return end
+		set.swaying=false
+		shotSet=nil
+		local gx,shooter,keeper,spot=set.gx,set.shooter,set.keeper,set.spot
+		local col,row,kc=shot.col or 2,shot.row or 1,shot.keeperCol or 2
+		local target=V(gx+.6,SPOT_Y[row],SPOT_Z[col])
+		if shot.outcome=="miss" then target=V(gx+5,9.6,SPOT_Z[col]*1.2)
+		elseif shot.outcome=="post" then
+			target=col==2 and V(gx,7.3,SPOT_Z[col]) or V(gx,SPOT_Y[row],col==1 and -5.8 or 5.8)
+		elseif shot.outcome=="save" then target=V(gx-1.2,SPOT_Y[row],SPOT_Z[col]*.9) end
+		local keeperFrom=keeper.p
+		local diveZ=SPOT_Z[kc]*.8
+		local diveSign=diveZ>0 and 1 or diveZ<0 and -1 or 0
+		local runFrom=shooter.p
+		local kickAt=at(spot,-1.3,0,-.5)
+		local function strike(f,contact)
+			local u=(f-contact)/.12
+			if math.abs(u)>1 then return nil end
+			return u<-.25 and -.58*math.sin((u+1)*math.pi/.75) or 1.08*math.sin((u+.25)*math.pi/1.25)
+		end
+		local ballFrom=spot+V(0,.7,0)
+		frame(1.05,function(f,t)
+			local run=math.min(1,f/.45)
+			move(shooter,runFrom:Lerp(kickAt,run),t,false,strike(f,.45),nil,-math.pi/2)
+			local fly=math.max(0,(f-.45)/.55)
+			-- the ball rises then dips into its spot
+			local b=ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*1.2,0)
+			ball.CFrame=CF(b)
+			-- the keeper guesses: he goes as the ball is struck
+			local leap=math.max(0,(f-.42)/.5)
+			local reach=math.sin(math.min(1,leap)*math.pi/2)
+			local up=row==2 and kc==col and 1.4 or .5
+			move(keeper,keeperFrom:Lerp(pose(gx-1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
+				diveSign~=0 and diveSign*reach*1.39 or nil,math.pi/2)
+			atmosphere(t)
+		end)
+		local landing,last=keeper.p,ball.Position
+		if shot.outcome=="save" or shot.outcome=="post" then
+			-- and away it bounces
+			local away=V(gx-9,1.5+.7,last.Z+(last.Z>=0 and 7 or -7))
+			frame(.55,function(f,t)
+				ball.CFrame=CF(last:Lerp(away,f)+V(0,math.sin(f*math.pi)*2.2,0))
+				atmosphere(t,-1)
+			end)
+		elseif shot.outcome=="goal" then
+			sound("cheer")
+			frame(.25,function(f,t)
+				ball.CFrame=CF(last:Lerp(V(gx+2.6,last.Y*.6,last.Z),f))
+			end)
+			frame(1.1,function(f,t)
+				move(shooter,at(kickAt,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true,nil,nil,math.pi)
+				atmosphere(t,1)
+			end)
+		else
+			frame(.5,function(f,t) ball.CFrame=CF(last:Lerp(last+V(6,-3,0),f)) atmosphere(t) end)
+		end
+		move(keeper,landing,0,false,nil,nil,math.pi/2)
+		pos=pose(gx*.3,0)
+		ball.CFrame=CF(at(pos,0,.7,0))
+		camera(pos)
+		banner.Text=result.weather.."   /   LIVE"
+	end
 	function scene.finish(score)
 		banner.Text="FULL TIME   "..score
 		sound("whistle")

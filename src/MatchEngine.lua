@@ -803,6 +803,15 @@ function takeShot(m, aim)
 		shot.outcome = roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss"
 		finishChance(m, c, shot.outcome)
 	end
+	if aim then
+		-- the screen already acted this one out, so it isn't played twice
+		for idx = c.firstShotEvent, #m.events do
+			local kind = m.events[idx].kind
+			if kind == "goal" or kind == "save" or kind == "miss" then
+				m.events[idx].yours = true
+			end
+		end
+	end
 	shot.who = c.shooter.player.name
 	m.lastShot = shot
 	endOfMinute(m, c.minute)
