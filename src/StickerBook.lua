@@ -2711,8 +2711,8 @@ screens.MATCH = function(result)
 		return aim, acts
 	end
 
-	local statsX = normalW + skipW * 2 + viewW + 24 + (PHONE and 8 or 30)
-	local statW = math.floor((W - pad * 2 - goW - 10 - statsX) / 3)
+	local statsX = normalW + skipW * 2 + viewW + subsW + 32 + (PHONE and 8 or 30)
+	local statW = math.floor((W - pad * 2 - (PHONE and 0 or goW) - 10 - statsX) / 3) -- on a phone the big button covers them only at breaks
 	local statRows = {}
 	for i, stat in ipairs({ { "BALL", "POSSESSION" }, { "SHOTS", "SHOTS" }, { "ON TARGET", "ON TARGET" } }) do
 		local x = statsX + (i - 1) * statW
