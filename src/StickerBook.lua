@@ -3136,7 +3136,7 @@ screens.MATCH = function(result)
 			warned[x.name] = true
 			warned.count = (warned.count or 0) + 1
 			say(minute .. "'", x.hurt and "HURT" or "TIRED", x.name, x.hurt and THEME.bad or THEME.draw, "home")
-			caption(x.hurt and (x.name .. " is hurt. Bring someone on?") or (x.name .. " is running out of legs. Sub him?"),
+			caption(x.hurt and (x.name .. " is hurt. Bring someone on?") or (x.name .. (minute < 45 and " is still tired from his last match. Sub him?" or " is running out of legs. Sub him?")),
 				"Press SUBS to make a change.", THEME.draw, stripes.home)
 			subsAlert(true)
 		end
