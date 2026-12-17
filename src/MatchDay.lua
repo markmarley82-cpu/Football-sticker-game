@@ -59,9 +59,14 @@ function MatchDay.start(parent,result,soundIds,layout)
  local builder=require(storage:WaitForChild("GroundPreview"))
  local Data=require(storage:WaitForChild("FootballData"))
  local Badge=require(storage:WaitForChild("BadgeDesigner"))
-	local s=result.state
-	local stadium=builder.build(view,V(),s.ground,{clubName=result.home,kit=result.homeKit,record=s.record,ownerName="FCG",rating=result.strength,
-		seats=result.seats,pitch=s.style.pitch,matchAway=result.awayKit.shirt})
+ local s=result.state
+ local v=result.stadium or {levels=s.ground,clubName=result.home,kit=result.homeKit,record=s.record,
+  ownerName="FCG",rating=result.strength,seats=result.seats,pitch=s.style.pitch}
+ local design=v.crest and Badge.decode(v.crest) or result.homeCrest
+ local stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
+  rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,
+  crestRects=design and Badge.rects(Data.style(design),12),
+  matchAway=(result.challenge and result.homeKit or result.awayKit).shirt})
 	local fans,coach,ads={},{},{}
 	for _,p in ipairs(stadium:GetChildren()) do
 		if p.Name=="Coach" then table.insert(coach,{p,p.CFrame}) end
@@ -201,7 +206,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			p.CFrame=CF((i*23+t*4)%108-54,36-(i*17+t*(result.weather=="RAIN" and 45 or 8))%34,i*19%65-32)
 		end
 		for _,f in ipairs(fans) do
-			local happy=side and ((side==1)~=(f[3]))
+			local visitorScored=side==(result.challenge and 1 or -1)
+			local happy=side and ((f[3]==true)==visitorScored)
 			local wave=math.max(0,math.sin(t*9+f[2].Position.X))*(happy and 1.6 or side and 0 or .32)
 			local cf=f[2]+V(0,wave,0)
 			if f[1].Name=="AwayFlag" or f[1].Name=="Scarf" then

@@ -34,6 +34,43 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
+local font={
+ A="010101111101101",B="110101110101110",C="011100100100011",D="110101101101110",
+ E="111100110100111",F="111100110100100",G="011100101101011",H="101101111101101",
+ I="111010010010111",J="001001001101010",K="101101110101101",L="100100100100111",
+ M="101111111101101",N="101111111111101",O="010101101101010",P="110101110100100",
+ Q="010101101111011",R="110101110101101",S="011100010001110",T="111010010010010",
+ U="101101101101111",V="101101101101010",W="101101111111101",X="101101010101101",
+ Y="101101010010010",Z="111001010100111",
+}
+function Builder.initials(name)
+ local initials={}
+ for word in string.upper(name or ""):gmatch("[A-Z]+") do
+  if word~="FC" and word~="AFC" then initials[#initials+1]=word:sub(1,1) end
+  if #initials==3 then break end
+ end
+ if #initials==0 then return "FCG" end
+ return #initials==1 and initials[1].."FC" or table.concat(initials)
+end
+local function standLayout(s)
+ local rows=s==4 and 5 or 3
+ local stands={{-1,false,0,s==0 and 34 or 94,s==0 and 2 or rows,s>=1}}
+ for _,side in ipairs({-1,1}) do
+  if s>=2 then stands[#stands+1]={1,false,side*27,40,rows,s==4} end
+  if s>=3 then stands[#stands+1]={side,true,0,58,rows,s==4} end
+ end
+ return stands
+end
+local function bayCount(len) return math.max(2,math.floor(len/14)) end
+function Builder.capacity(level)
+ local n=0
+ for _,stand in ipairs(standLayout(level)) do n=n+stand[5]*bayCount(stand[4])*4 end
+ return n
+end
+function Builder.expectedCrowd(capacity,rating)
+ return math.max(1,math.floor(capacity*Builder.attendance(rating)+.5))
+end
+
 -- Build a stadium. levels = { stands = 0..4, lights = 0..2, screen = 0..1, shop = 0..2 }
 -- info = { clubName, ownerName, record = { played, won, drawn, lost }, lastResult = "..." , kit = { shirt, trim } }
 -- Returns the Model.
@@ -89,6 +126,38 @@ function Builder.build(parent, origin, levels, info)
 		stroke.Thickness=3
 		stroke.Parent=t
 	end
+ local initials=Builder.initials(info.clubName)
+ model:SetAttribute("GroundInitials",initials)
+ model:SetAttribute("VenueName",info.venue or info.clubName)
+ local function panelLettering(name,words,centerX,centerY,z,px,colour,back)
+  local w=#words*4-1
+  local dir=back and -1 or 1
+  for i=1,#words do
+   local glyph=font[words:sub(i,i)] or font.F
+   for y=1,5 do
+    local start
+    for x=1,4 do
+     if x<=3 and glyph:sub((y-1)*3+x,(y-1)*3+x)=="1" then start=start or x
+     elseif start then
+      local cx=(i-1)*4+(start+x-1)/2-(w+1)/2
+      piece(name,centerX+dir*cx*px,centerY+(3-y)*px,z,(x-start)*px*.96,px*.96,.14,colour).CastShadow=false
+      start=nil
+     end
+    end
+   end
+  end
+ end
+ local function emblem(name,rects,x,y,z,size,back)
+  if not rects then return end
+  local dir=back and -1 or 1
+  for _,r in ipairs(rects) do
+   local n=r[5]
+   local col=C(math.floor(n/65536),math.floor(n/256)%256,n%256)
+   local px=size/12
+   piece(name,x+dir*((r[1]+r[3])/2-6)*px,y+(6-(r[2]+r[4])/2)*px,z,
+    (r[3]-r[1])*px,(r[4]-r[2])*px,.12,col).CastShadow=false
+  end
+ end
 	-- Street edge, gate forecourt and turf apron
 	block("Ground",V(180,1,164),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
 	piece("Street",0,1,76,180,.09,12,steel)
@@ -219,10 +288,10 @@ function Builder.build(parent, origin, levels, info)
 			local terraceBlock=slab("Terrace",0,1+(y-1)/2,r,len,y-1,2.8,s==0 and WOOD or steel)
 			terraceBlock.CanCollide=true
 			terraceBlock.CanQuery=true
-			local bays=math.max(2,math.floor(len/14))
+			local bays=bayCount(len)
 			for j=1,bays do
 				local u=(j-.5)*len/bays-len/2
-				local accent=(row+j+variant)%3==0
+				local accent=(row+j+variant)%3==0 or (row==rows and j%2==0)
 				local color=s==0 and WOOD or (accent and trim or info.seats and rgb(info.seats) or club)
 				slab("Seat",u,y+.25,r,len/bays-1.6,.5,1.85,color)
 				slab("SeatBack",u,y+.9,r+1,len/bays-1.6,1.45,.28,color)
@@ -231,7 +300,7 @@ function Builder.build(parent, origin, levels, info)
 					local x=u+(slot-2.5)*(len/bays-2)/4
 					local id=#seats+1
 					local skin=({C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)})[1+(id+variant)%4]
-					local shirt=({club,trim,club,navy,WHITE})[1+(id+variant)%5]
+					local shirt=({club,trim,club,info.seats and rgb(info.seats) or club,WHITE})[1+(id+variant)%5]
 					local visitors=not ends and side<0 and j==bays
 					if visitors then shirt=info.matchAway and rgb(info.matchAway) or C(233,80,48) end
 					local function sit()
@@ -254,6 +323,20 @@ function Builder.build(parent, origin, levels, info)
 				end
 			end
 		end
+  -- The central name band sits on the main stand's first row of seat backs.
+  -- Physical letters are visible from the match camera as well as from the pitch.
+  if not ends and side<0 then
+   local z=side*(base+2.20)+.25
+   local size=s==0 and .42 or .55
+   piece("SeatNameBand",0,3.48,z,13.8,3.15,.46,navy)
+   panelLettering("SeatInitial",initials,0,3.48,z+.295,size,WHITE)
+   if s>=1 then
+    piece("StandCrestPlate",-10,3.55,z,4.0,3.5,.46,navy)
+    emblem("StandCrest",info.crestRects,-10,3.55,z+.295,3.12)
+    piece("StandCrestPlate",10,3.55,z,4.0,3.5,.46,navy)
+    emblem("StandCrest",info.crestRects,10,3.55,z+.295,3.12)
+   end
+  end
 		if s>=3 and not ends and side<0 then
 			slab("Suites",0,top-2.9,depth+1,len*.82,5,3,navy)
 			for j=-3,3 do slab("SuiteGlass",j*10,top-2.9,depth-.56,9,3,.15,C(109,206,223)) end
@@ -274,11 +357,8 @@ function Builder.build(parent, origin, levels, info)
 			end
 		end
 	end
-	local rows=s==4 and 5 or 3
-	terrace(-1,false,0,s==0 and 34 or 94,s==0 and 2 or rows,s>=1)
-	for _,i in ipairs({-1,1}) do
-		if s>=2 then terrace(1,false,i*27,40,rows,s==4) end
-		if s>=3 then terrace(i,true,0,58,rows,s==4) end
+ for _,stand in ipairs(standLayout(s)) do terrace(table.unpack(stand)) end
+ for _,i in ipairs({-1,1}) do
 		if s<3 then
 			for y=2,3 do piece("Fence",i*58,y,0,.45,.38,64,WOOD) end
 			for z=-32,32,8 do piece("FencePost",i*58,2.35,z,.6,2.7,.6,WOOD) end
@@ -291,6 +371,7 @@ function Builder.build(parent, origin, levels, info)
 			local x=i*(8+j*6)
 			piece("BannerPole",x,6,-55,.2,10,.2,steel)
 			piece("Pennant",x+1.65,10,-55,3.3,2.2,.14,j%2==0 and trim or club)
+   if j<=2 then piece("PennantStripe",x+1.65,9.7,-54.91,3.3,.45,.12,j%2==0 and club or trim) end
 		end
 	end
 
@@ -392,6 +473,11 @@ function Builder.build(parent, origin, levels, info)
 	block("SignPost", Vector3.new(1, 8, 1), signPos + Vector3.new(-7, 4.5, 0), WOOD)
 	block("SignPost", Vector3.new(1, 8, 1), signPos + Vector3.new(7, 4.5, 0), WOOD)
 	local board = block("ClubSign", Vector3.new(18, 6, 0.6), signPos + Vector3.new(0, 9, 0), club)
+ -- The public face still has the text and crest GUI; the pitch-facing enamel
+ -- plaque is geometry so the ground keeps its identity in the 3D match view.
+ piece("EntranceCrestPlate",0,9,signPos.Z-.35,6,5,.26,navy)
+ if info.crestRects then emblem("EntranceCrest",info.crestRects,0,9,signPos.Z-.51,4.4,true)
+ else panelLettering("EntranceInitial",initials,0,9,signPos.Z-.51,.44,WHITE,true) end
 	local sg = Instance.new("SurfaceGui")
 	sg.Name = "SignGui"
 	sg.Face = Enum.NormalId.Back -- faces away from the pitch (+Z), towards visitors
@@ -448,7 +534,7 @@ function Builder.build(parent, origin, levels, info)
 	table.sort(seats,function(a,b) return a.rank<b.rank end)
 	local filled=0
 	local function fill(rating)
-		local target=math.max(1,math.floor(#seats*Builder.attendance(rating)+.5))
+		local target=Builder.expectedCrowd(#seats,rating)
 		for i=filled+1,target do seats[i].pair=seats[i].sit() end
 		for i=filled,target+1,-1 do
 			for _,part in ipairs(seats[i].pair) do part:Destroy() end

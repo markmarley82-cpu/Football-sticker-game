@@ -69,7 +69,7 @@ game={GetService=function(_,k)return services[k] end}
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
 workspace={}
 local server=io.open('StickerServer.lua'):read('*a'):match('^(.-)%-%- JOINING AND LEAVING')
-local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch}'))()
+local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
 for i=1,2 do
  local p={Name="Test"..i,DisplayName="Coach"..i,UserId=i}
  people[i]=p;api.p[p]=api.load(p)
@@ -144,6 +144,7 @@ services.RunService={RenderStepped={Wait=emit}}
 for _,weather in ipairs({'SUN','RAIN','SNOW','NIGHT'})do
  parts={};all={}
  result.state.ground={stands=3,shop=2,lights=2,screen=1}
+ if result.stadium then result.stadium.levels=result.state.ground end
  result.weather=weather
  local live=md.start(new(),result,{})
  live.enter()
@@ -628,4 +629,38 @@ do
  end
  Instance.new=previous
  print("PASS Kit Designer and Squad callbacks, 3/3 kits reloaded, 51 opponent kit choices, 44 starter shirts and unique numbers across 2 matches, 12 subs, original sticker unchanged")
+end
+
+do
+ local visitor,host=api.p[a],api.p[b]
+ local start=host.ground.stands
+ host.coins=10000
+ local oldCoins=host.coins
+ local capacities={}
+ for level=start+1,4 do
+  local state=assert(api.buy(b,"stands"))
+  assert(state.ground.stands==level and state.groundCapacity==B.capacity(level))
+  assert(host.coins<oldCoins)
+  oldCoins=host.coins
+  capacities[#capacities+1]=state.groundCapacity
+  if level<4 then assert(state.upgrades[1].nextCapacity==B.capacity(level+1)) end
+ end
+ host.style=D.style({place=5,suffix=2,home=7,away=4,trim=5})
+ visitor.ground.stands=0
+ local home
+ function api.challengeEvent:FireClient(who,result) assert(who==a) home=result end
+ t=t+100
+ api.challenge(a,b)
+ assert(home and home.challenge and home.stadium.levels.stands==4 and home.state.ground.stands==0)
+ assert(home.stadium.clubName==host.clubName and home.stadium.venue=="Meadow Road")
+ local make=Instance.new
+ Instance.new=new
+ local begin=#all
+ local scene=md.start(new(),home,{})
+ scene.enter()
+ local stadium=nil
+ for i=begin+1,#all do if all[i].Name=="Stadium" then stadium=all[i] end end
+ Instance.new=make
+ assert(stadium and stadium.Capacity==B.capacity(4) and stadium.VenueName=="Meadow Road")
+ print("PASS upgrade purchase and native challenge callback in mock; match uses host venue and capacity, not the visitor's ground")
 end
