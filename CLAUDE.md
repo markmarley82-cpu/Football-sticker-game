@@ -165,6 +165,17 @@ Game Settings > Security > Enable Studio Access to API Services.
   next stop (your shot, half time or full time). Skip, leaving, or waiting 30s lets the
   stats decide, as before. MatchDay.lineUp and MatchDay.kick act it out in 3D.
 
+## Your save (branch your-save)
+- Up to 3 times a match (2 before half time) one of their chances stops the match and you
+  are the keeper, seeing their striker through your own eyes in the 3D stadium. The caption
+  says where he's looking. Tap LEFT, MIDDLE or RIGHT when the side panel says NOW!
+  (WAIT... before, QUICK! after). The dive is then shown from a TV camera at the side.
+- Engine.takeShot with pendingShot.defend: aim = { col, timing = early/good/late }. The
+  hint is true 80% of the time for an equal keeper (more for a better one). Diving early
+  means he puts it the other way. Numbers at the top of MatchEngine (TELL_TRUE, SAVE_...).
+  Over 300 test matches: follow the hint on NOW and 15% go in; not diving 26%; guessing
+  49%; too early 59%. Not diving at all lets the stats decide.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
