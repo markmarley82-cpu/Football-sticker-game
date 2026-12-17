@@ -101,3 +101,17 @@ stop and rejoin, check the rotating preview, then play a home fixture and a
 two-client away challenge. Verify the saved outfield strips, both keepers, crest
 legibility, and performance at kickoff and during replays. Those live checks are
 not covered by the mock harness.
+
+### Squad kits and shirt numbers
+
+Select a starting-XI player in **Squad** to see his current club kit, not the kit
+on the collectible. The assigned goalkeeper slot wears the goalkeeper strip.
+**View Original Sticker** leaves the collectible's artwork and original club
+unchanged. Edit a shirt number from 1 to 99 and choose **Assign Number**. Explicit
+assignments stay with their player after a rejoin and when the formation changes.
+Unassigned starters receive distinct numbers automatically. Both teams display
+numbers in the 3D match. Substitutes wear their team's outfield strip.
+
+The match keeps the manager's chosen strip; an opponent with a clashing shirt uses
+its own alternate if available and distinct, otherwise a contrasting version of
+its current strip. Pattern and detailing are retained on the contrast variant.

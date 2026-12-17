@@ -1610,7 +1610,9 @@ function Data.kitPanels(pattern)
  elseif pattern=="hoops" then for i=-1,1 do add(0,i*.31,1,.15) end
  elseif pattern=="checks" then
   for y=0,3 do for x=0,3 do if (x+y)%2==0 then add((x-1.5)/4,(y-1.5)/4,.25,.25) end end end
- elseif pattern=="retro" then add(0,.12,1,.24) add(0,-.08,1,.07) end
+ elseif pattern=="retro" then add(0,.12,1,.24) add(0,-.08,1,.07)
+ elseif pattern=="stripe" then add(0,0,.21,1)
+ elseif pattern=="band" then add(0,0,1,.24) end
  return panels
 end
 function Data.style(raw)
@@ -1650,6 +1652,95 @@ function Data.strip(t,slot)
   socks=Data.kitPalette[k.socks],sleeves=Data.kitPalette[k.sleeves],pattern=pattern,
   panels=Data.kitPanels(pattern),collar=k.collar,sponsor=k.sponsor>1 and Data.kitSponsors[k.sponsor] or nil,
   sponsorMark=Data.kitSponsorMark(k.sponsor)}
+end
+-- Choose a match variant without ever mutating a club template or saved design.
+local function shirtDistance(a,b)
+ return math.abs(a[1]-b[1])+math.abs(a[2]-b[2])+math.abs(a[3]-b[3])
+end
+local function minContrast(shirt,others)
+ local score=765
+ for _,other in ipairs(others) do score=math.min(score,shirtDistance(shirt,other)) end
+ return score
+end
+local function withContrast(kit,alternates,otherShirts)
+ if minContrast(kit.shirt,otherShirts)>=135 then return kit end
+ for _,alt in ipairs(alternates) do
+  if minContrast(alt.shirt,otherShirts)>=135 then return alt end
+ end
+ local picked,score=kit.shirt,-1
+ for _,c in ipairs(Data.kitPalette) do
+  local v=minContrast(c,otherShirts)
+  if v>score then picked,score=c,v end
+ end
+ local copy={}
+ for k,v in pairs(kit) do copy[k]=v end
+ copy.shirt,copy.sleeves,copy.socks=picked,picked,picked
+ if shirtDistance(picked,copy.trim)<135 then
+  copy.trim=picked[1]+picked[2]+picked[3]>382 and {26,34,54} or {240,245,250}
+ end
+ return copy
+end
+function Data.matchStrips(style,opponent,atHome)
+ local ours=Data.strip(style,atHome and "home" or "away")
+ local keeper=Data.strip(style,"keeper")
+ local theirs=withContrast(opponent.kit or Data.MY_KIT,{opponent.awayKit},{ours.shirt})
+ local defaultKeeper=Data.strip(Data.style(),"keeper")
+ local otherKeeper=withContrast(opponent.keeperKit or defaultKeeper,{},
+  {ours.shirt,theirs.shirt,keeper.shirt})
+ return ours,theirs,keeper,otherKeeper
+end
+function Data.validShirtNumber(n)
+ return type(n)=="number" and n%1==0 and n>=1 and n<=99
+end
+function Data.lineupNumbers(keys,assigned)
+ local result,used={},{}
+ for i,key in ipairs(keys) do
+  local n=assigned[key]
+  if Data.validShirtNumber(n) and not used[n] then result[i],used[n]=n,true end
+ end
+ local nextFree=1
+ for i in ipairs(keys) do
+  if not result[i] then
+   while used[nextFree] do nextFree=nextFree+1 end
+   local n=used[i] and nextFree or i
+   result[i],used[n]=n,true
+  end
+ end
+ return result
+end
+local digits={
+ ["0"]={"###","#.#","#.#","#.#","###"},["1"]={".#.","##.",".#.",".#.","###"},
+ ["2"]={"###","..#","###","#..","###"},["3"]={"###","..#","###","..#","###"},
+ ["4"]={"#.#","#.#","###","..#","..#"},["5"]={"###","#..","###","..#","###"},
+ ["6"]={"###","#..","###","#.#","###"},["7"]={"###","..#","..#",".#.",".#."},
+ ["8"]={"###","#.#","###","#.#","###"},["9"]={"###","#.#","###","..#","###"},
+}
+function Data.shirtNumberRects(n)
+ local out={}
+ if not Data.validShirtNumber(n) then return out end
+ local str=tostring(n)
+ local width=#str*4-1
+ local used={}
+ for i=1,#str do
+  for y,row in ipairs(digits[str:sub(i,i)]) do
+   for x=1,3 do if row:sub(x,x)=="#" then used[(i-1)*4+x+y*10]=true end end
+  end
+ end
+ local unit=.118
+ for y=1,5 do for x=1,width do
+  if used[x+y*10] then
+   local w,h=1,1
+   while used[x+w+y*10] and x+w<=width do w=w+1 end
+   local extend=true
+   while y+h<=5 and extend do
+    for dx=0,w-1 do if not used[x+dx+(y+h)*10] then extend=false break end end
+    if extend then h=h+1 end
+   end
+   for dy=0,h-1 do for dx=0,w-1 do used[x+dx+(y+dy)*10]=nil end end
+   out[#out+1]={(x+(w-1)/2-(width+1)/2)*unit,(3-y-(h-1)/2)*unit,w*unit,h*unit}
+  end
+ end end
+ return out
 end
 function Data.venue(t) return Data.places[t.place].." "..Data.ends[t.suffix] end
 

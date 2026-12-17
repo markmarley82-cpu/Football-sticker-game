@@ -273,7 +273,7 @@ local function myTeamForMatch(profile)
 		table.insert(squad, p)
 	end
 	return { name = profile.clubName, formation = profile.team.formation, style = Data.cleanStyle(profile.team.style),
-		kit=Data.strip(profile.style,"home"), keeperKit=Data.strip(profile.style,"keeper"), crest=profile.style, squad = squad, lineup = lineup, cover = cover }
+		kit=Data.strip(profile.style,"home"), awayKit=Data.strip(profile.style,"away"), keeperKit=Data.strip(profile.style,"keeper"), crest=profile.style, shirtNumbers=profile.shirtNumbers, squad = squad, lineup = lineup, cover = cover }
 end
 
 -- After a match: injured men count down a match, and anyone new
@@ -338,7 +338,7 @@ end
 
 local function loadProfile(player)
 	local profile = {
-		season=Season.new(),style=Data.style(),
+		season=Season.new(),style=Data.style(),shirtNumbers={},
 		packs = STARTING_PACKS,
 		playSeconds = 0,
 		collection = {},
@@ -409,6 +409,18 @@ local function loadProfile(player)
 						end
 					end
 				end
+    if type(saved.shirtNumbers)=="table" then
+     local claimed={}
+     local keys={}
+     for key,n in pairs(saved.shirtNumbers) do
+      if type(key)=="string" and Data.validShirtNumber(n) and owns(profile,key) then table.insert(keys,key) end
+     end
+     table.sort(keys)
+     for _,key in ipairs(keys) do
+      local n=saved.shirtNumbers[key]
+      if not claimed[n] then profile.shirtNumbers[key],claimed[n]=n,true end
+     end
+    end
 				print(string.format("[Stickers] Loaded %s: %d packs", player.Name, profile.packs))
 			else
 				print("[Stickers] New player " .. player.Name .. ", starting with " .. STARTING_PACKS .. " packs")
@@ -439,7 +451,7 @@ local function writeProfile(player,p,pending)
 			if (old and old.revision)~=p.revision then return nil end
 			return {
 				version=3,revision=revision,pendingTrade=pending,
-				season=p.season,style=p.style,packs=p.packs,playSeconds=p.playSeconds,
+				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,ground=p.ground,injuries=p.injuries,
 			}
@@ -510,7 +522,7 @@ local function stateFor(profile)
 	local s=profile.season
 	Season.daily(profile,nil,math.floor(os.time()/86400))
 	return {
-		style=profile.style, season=s,ranking=Season.ranking(s),
+		style=profile.style, shirtNumbers=Data.lineupNumbers(profile.team.slots,profile.shirtNumbers), season=s,ranking=Season.ranking(s),
 		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
 		clubName = profile.clubName,
 		ground = profile.ground,
@@ -606,12 +618,15 @@ end
 local broadcast
 local updateGround -- defined with the grounds below
 
-local function sheet(xi)
-	local out = {}
-	for _, e in ipairs(xi) do
-		table.insert(out, { name = e.player.name, look=e.player.look, line = e.line, role = e.role, outOfPosition = e.outOfPosition or false })
-	end
-	return out
+local function sheet(xi,assigned)
+ local keys,out={},{}
+ for i,e in ipairs(xi) do keys[i]=e.key or tostring(i) end
+ local numbers=Data.lineupNumbers(keys,assigned or {})
+ for i,e in ipairs(xi) do
+  out[i]={name=e.player.name,look=e.player.look,line=e.line,role=e.role,shirtNumber=numbers[i],
+   outOfPosition=e.outOfPosition or false}
+ end
+ return out
 end
 
 -- Play a match and pay out. opponent is a club, or another player's team.
@@ -647,21 +662,11 @@ local function playAndPay(player, profile, opponent, atHome)
 	updateGround(player)
 	if atHome then broadcast(player,r) end
 
- local myKit=Data.strip(profile.style,atHome and "home" or "away")
- local theirKit=opponent.kit or Data.MY_KIT
- local function close(a,b)
-  return math.abs(a[1]-b[1])+math.abs(a[2]-b[2])+math.abs(a[3]-b[3])<135
- end
- -- The visitor's chosen away strip stays intact; use a neutral rival strip if needed.
- if close(myKit.shirt,theirKit.shirt) then
-  local focal=myKit.shirt
-  local alt=focal[1]+focal[2]+focal[3]>385 and {34,24,78} or {255,229,61}
-  theirKit={shirt=alt,trim={255-alt[1],255-alt[2],255-alt[3]},shorts=theirKit.shorts,pattern="plain"}
- end
+ local myKit,theirKit,myKeeper,theirKeeper=Data.matchStrips(profile.style,opponent,atHome)
  return r, {
   strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
 		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
-  homeKeeperKit=Data.strip(profile.style,"keeper"),awayKeeperKit=opponent.keeperKit,
+  homeKeeperKit=myKeeper,awayKeeperKit=theirKeeper,
   homeCrest=profile.style,awayCrest=opponent.crest,
 		weather=({"SUN","RAIN","SNOW","NIGHT"})[1+(profile.record.played-1)%4],
 		away = opponent.name,
@@ -675,8 +680,8 @@ local function playAndPay(player, profile, opponent, atHome)
 		injuryNews = injuryNews,
 		stats = r.stats,
 		attacks = r.attacks,
-		homeXI = sheet(r.homeXI),
-		awayXI = sheet(r.awayXI),
+		homeXI = sheet(r.homeXI,mine.shirtNumbers),
+		awayXI = sheet(r.awayXI,opponent.shirtNumbers),
 		coinsEarned = coins,
 		gateMoney = gate,
 		state = stateFor(profile),
@@ -973,6 +978,32 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		message="Trading needs a saved profile. Rejoin when saving is available."
 	elseif p.writing then
 		message="Saving in progress. Try again shortly."
+ elseif action=="shirtNumber" then
+  local key=type(value)=="table" and value.key
+  local n=type(value)=="table" and value.number
+  local inXI=false
+  for _,candidate in ipairs(p.team.slots) do if candidate==key then inXI=true break end end
+  if type(key)~="string" or not inXI then
+   message="Select a player in your starting XI."
+  elseif not Data.validShirtNumber(n) then
+   message="Enter a whole number from 1 to 99."
+  else
+   local taken=false
+   for other,number in pairs(p.shirtNumbers) do
+    if other~=key and number==n and owns(p,other) then taken=true break end
+   end
+   if taken then message="That shirt number is already assigned."
+   else
+    for other,number in pairs(p.shirtNumbers) do
+     if other~=key and number==n then p.shirtNumbers[other]=nil end
+    end
+    p.shirtNumbers[key]=n
+    p.dirty=true
+    applied=true
+    if not p.canSave then message="Number assigned for this session only."
+    else message=saveProfile(player,p) and "Shirt number saved." or "Number applied. Save not confirmed." end
+   end
+  end
 	elseif action=="style" or action=="kitStyle" then
 		local t=Data.style(value)
 		if t.kits.home.shirt==t.kits.away.shirt then message="Choose different home and away shirts."

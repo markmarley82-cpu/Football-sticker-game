@@ -88,9 +88,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			sky[i]=p
 		end
 	end
-	local home,away=rgb(result.homeKit.shirt),rgb(result.awayKit.shirt)
-	local actors={}
-	local function actor(name,shirt,shorts,look,start,base,side,line,kit,crest)
+		local actors={}
+	local function actor(name,shirt,shorts,look,start,base,side,line,kit,crest,shirtNumber)
 		local skin=C(247,185,126)
 		if look:find("dark skin") then skin=C(108,60,41) elseif look:find("brown skin") then skin=C(164,94,48) end
 		local hair=look:find("blond") and C(243,197,92) or look:find("ginger") and C(176,66,27) or C(39,27,28)
@@ -102,6 +101,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
   if kit then
    a.decals={}
+   a.body:SetAttribute("KitSide",side)
+   a.body:SetAttribute("KitRole",line)
+   if shirtNumber then a.body:SetAttribute("ShirtNumber",shirtNumber) end
    local function decal(name,x,y,w,h,angle,col,z)
     table.insert(a.decals,{part(name,w,h,.018,col),CF(x,y,z or -.535)*CFrame.Angles(0,0,math.rad(angle or 0))})
    end
@@ -118,6 +120,13 @@ function MatchDay.start(parent,result,soundIds,layout)
     decal("Kit Crest",-.42+(.5-(p[1]+p[3])/12)*.40,.37+(.5-(p[2]+p[4])/12)*.40,
      (p[3]-p[1])/6*.4,(p[4]-p[2])/6*.4,0,Badge.colour(p[5]),-.55)
    end end
+   if shirtNumber then
+    local c=kit.shirt
+    local ink=c[1]*.299+c[2]*.587+c[3]*.114>140 and C(16,25,40) or C(250,250,243)
+    for _,r in ipairs(Data.shirtNumberRects(shirtNumber)) do
+     decal("Shirt Number",r[1],r[2]+.05,r[3],r[4],0,ink,.535)
+    end
+   end
    if kit.sponsor then
     decal("Kit Sponsor",0,-.12,.82,.23,0,rgb(kit.shorts),-.55)
     for _,r in ipairs(kit.sponsorMark or {}) do
@@ -137,7 +146,7 @@ function MatchDay.start(parent,result,soundIds,layout)
    counts[p.line]=(counts[p.line] or 0)+1
    local selected=p.line=="GK" and (keeperKit or defaultKeeper) or kit
    actor(p.name,rgb(selected.shirt),rgb(selected.shorts),p.look or "",pose(-dir*2,34+(i-1)*2.5),
-    field(dir,p.line,totals[p.line],counts[p.line]),dir,p.line,selected,crest)
+    field(dir,p.line,totals[p.line],counts[p.line]),dir,p.line,selected,crest,p.shirtNumber)
   end
  end
  team(result.homeXI,1,result.homeKit,result.homeKeeperKit,result.homeCrest)
@@ -146,7 +155,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 	for _,d in ipairs({-1,1}) do
 		for i=0,3 do
 			local spot=pose(d*(16+i*3),i==0 and 32 or 33.6)
-			actor(i==0 and "Manager" or "Sub",i==0 and C(36,38,55) or d==1 and home or away,C(32,38,60),"",spot,spot,d,"BENCH")
+			local kit=d==1 and result.homeKit or result.awayKit
+   local crest=d==1 and result.homeCrest or result.awayCrest
+   if i==0 then actor("Manager",C(36,38,55),C(32,38,60),"",spot,spot,d,"BENCH")
+   else actor("Sub",rgb(kit.shirt),rgb(kit.shorts),"",spot,spot,d,"BENCH",kit,crest and Badge.rects(crest,6)) end
 		end
 	end
 	local ball=part("MatchBall",1.42,1.42,1.42,C(255,251,219))

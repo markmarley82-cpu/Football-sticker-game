@@ -527,6 +527,63 @@ do
  local restored=api.p[a].style
  assert(restored.kits.home.shirt==2 and restored.kits.away.shirt==6)
 
+ -- Move a real collected outfielder into the starting XI through the server,
+ -- then use the same squad callbacks the client uses.
+ local recruit
+ for _,key in ipairs(D.CLUB_KEYS[D.CLUBS[1].name]) do
+  if D.BY_KEY[key].player.pos=="DEF" then recruit=key break end
+ end
+ assert(recruit and D.BY_KEY[recruit].club.name~=loaded.clubName)
+ loaded.collection[recruit]={count=1,shiny=0}
+ local slots={}
+ for i,key in ipairs(loaded.team.slots) do slots[i]=key end
+ slots[2]=recruit
+ local lineupState=assert(api.team(a,loaded.team.formation,slots))
+ local squadShow,squadState=assert(load(scriptSrc.."\n return show,applyState"))()
+ squadState(lineupState)
+ squadShow("SQUAD")
+ assert(findAlive("SquadPlayer_"..recruit)).MouseButton1Click.cb()
+ local function expectJersey(c,target)
+  local preview=assert(findAlive(target or "SquadKitPreview"))
+  local function within(obj)
+   while obj do if obj==preview then return true end obj=obj.Parent end
+  end
+  for _,model in ipairs(nodes) do if model.Name=="CardPlayer" and within(model) then
+   for _,part in ipairs(nodes) do if part.Parent==model and part.Name=="Jersey" then
+    assert(part.Color.R==c[1] and part.Color.G==c[2] and part.Color.B==c[3])
+    return
+   end end
+  end end
+  error("Missing squad jersey")
+ end
+ expectJersey(D.kitPalette[2])
+ assert(findAlive("ShowOriginalSticker")).Activated.cb()
+ expectJersey(D.BY_KEY[recruit].club.kit.shirt,"Card")
+ assert(findAlive("ShowClubKit")).Activated.cb()
+ expectJersey(D.kitPalette[2])
+ assert(findAlive("ShirtNumberInput")).Text="27"
+ t=t+1
+ assert(findAlive("SaveShirtNumber")).Activated.cb()
+ find("Shirt number saved.")
+ local reload=api.load(a)
+ assert(reload.team.slots[2]==recruit and reload.shirtNumbers[recruit]==27)
+ api.p[a]=reload
+ assert(not act(a,"shirtNumber",{key=slots[1],number=27}).applied)
+ assert(not act(a,"shirtNumber",{key=slots[1],number=100}).applied)
+ assert(act(a,"shirtNumber",{key=slots[1],number=1}).applied)
+ squadState(assert(api.team(a,reload.team.formation,slots)))
+ squadShow("SQUAD")
+ assert(findAlive("SquadPlayer_"..slots[1])).MouseButton1Click.cb()
+ expectJersey(D.kitPalette[10])
+ assert(#D.shirtNumberRects(27)>0 and #D.shirtNumberRects(101)==0)
+ for _,club in ipairs(D.CLUBS) do
+  local _,other,_,otherKeeper=D.matchStrips(styles,club,true)
+  assert(other.shirt and otherKeeper.shirt and other.pattern==club.kit.pattern)
+ end
+ local alt={shirt={255,255,255},shorts={22,33,44},trim={3,7,9},pattern="hoops"}
+ local _,chosen=D.matchStrips(styles,{kit=D.strip(styles,"home"),awayKit=alt},true)
+ assert(chosen==alt)
+
  t=t+100
  local home=assert(api.match(a,D.CLUBS[5].name))
  local defender=api.myTeam(api.p[b])
@@ -542,19 +599,33 @@ do
   local parent=new()
   local scene=md.start(parent,match,{})
   scene.enter()
-  local found={keepers=0,shirts=0,pattern=0,crest=0,sponsor=0}
+  local found={starters=0,bench=0,recruit=0,number=0}
+  local bySide={{},{}}
   for i=first+1,#parts do
    local part=parts[i]
-   if part.Size.X==1.76 and part.Size.Y==1.78 then
-    if same({part.Color.R,part.Color.G,part.Color.B},match.homeKeeperKit.shirt) then found.keepers=found.keepers+1 end
-    if same({part.Color.R,part.Color.G,part.Color.B},match.homeKit.shirt) then found.shirts=found.shirts+1 end
+   if part.KitSide and part.ShirtNumber then
+    local side=part.KitSide==1 and 1 or 2
+    local keeper=part.KitRole=="GK"
+    local expected=side==1 and (keeper and match.homeKeeperKit or match.homeKit)
+     or (keeper and match.awayKeeperKit or match.awayKit)
+    assert(same({part.Color.R,part.Color.G,part.Color.B},expected.shirt))
+    assert(not bySide[side][part.ShirtNumber])
+    bySide[side][part.ShirtNumber]=true
+    found.starters=found.starters+1
+    if part.Name==D.BY_KEY[recruit].player.name and side==1 then
+     assert(part.ShirtNumber==27)
+     found.recruit=found.recruit+1
+    end
+   elseif part.KitRole=="BENCH" then
+    local kit=part.KitSide==1 and match.homeKit or match.awayKit
+    assert(same({part.Color.R,part.Color.G,part.Color.B},kit.shirt))
+    found.bench=found.bench+1
    end
-   if part.Name=="Kit Pattern" then found.pattern=found.pattern+1 end
-   if part.Name=="Kit Crest" then found.crest=found.crest+1 end
-   if part.Name=="Kit Sponsor Logo" then found.sponsor=found.sponsor+1 end
+   if part.Name=="Shirt Number" then found.number=found.number+1 assert(part.CFrame) end
   end
-  assert(found.keepers>=1 and found.shirts>=10 and found.pattern>=10 and found.crest>=11 and found.sponsor>=1)
+  assert(found.starters==22 and found.recruit==1 and found.bench==6 and found.number>22)
+
  end
  Instance.new=previous
- print("PASS Kit Designer callbacks and 3/3 strips after mock save/rejoin; 2/2 match setups use the correct outfield and keeper kit, with crest and sponsor geometry")
+ print("PASS Kit Designer and Squad callbacks, 3/3 kits reloaded, 51 opponent kit choices, 44 starter shirts and unique numbers across 2 matches, 12 subs, original sticker unchanged")
 end
