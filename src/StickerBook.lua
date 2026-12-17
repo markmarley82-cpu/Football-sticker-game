@@ -2437,14 +2437,14 @@ screens.MATCH = function(result)
 		end
 
 		-- the power bar, and the SHOOT button under it
-		local side = box(stage, viewW + gap, 0, sideW, oh, THEME.panel, "Side")
+		local side = box(stage, viewW, 0, ow - viewW, oh, THEME.panel, "Side")
 		corner(side, 6)
 		local shootH = PHONE and 40 or 56
 		local headH = PHONE and 18 or 26
 		local barH = oh - shootH - headH - 16
 		local barW = PHONE and 28 or 42
-		text(side, "POWER", 0, 4, sideW, headH, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		local bar = box(side, (sideW - barW) / 2, headH + 4, barW, barH, THEME.panel2, "PowerBar")
+		text(side, "POWER", gap, 4, sideW, headH, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local bar = box(side, gap + (sideW - barW) / 2, headH + 4, barW, barH, THEME.panel2, "PowerBar")
 		corner(bar, 6)
 		local green = box(bar, 0, 0, barW, 0, THEME.good, "Green")
 		local lo, hi = info.sweet[1], info.sweet[2]
@@ -2458,7 +2458,7 @@ screens.MATCH = function(result)
 		marker.Size = UDim2.new(1, 12, 0, PHONE and 5 or 7)
 		marker.Position = UDim2.fromScale(0.5, 1)
 		marker.Visible = false
-		local shootB = btn(side, "PICK A SPOT", 6, oh - shootH - 6, sideW - 12, shootH, THEME.panel2, PHONE and 13 or 20, THEME.dim)
+		local shootB = btn(side, "PICK A SPOT", gap + 6, oh - shootH - 6, sideW - 12, shootH, THEME.panel2, PHONE and 13 or 20, THEME.dim)
 		shootB.Name = "Shoot"
 		local shot = false
 		shootB.MouseButton1Click:Connect(function()
@@ -2529,6 +2529,7 @@ screens.MATCH = function(result)
 			else
 				scene.endShot()
 			end
+			scene.backToMatch()
 			stage:Destroy()
 			restoreView()
 		end
@@ -2614,9 +2615,9 @@ screens.MATCH = function(result)
 			divers[col] = b
 		end
 		-- the side column: WAIT... then NOW!
-		local side = box(stage, viewW + gap, 0, sideW, oh, THEME.panel, "Side")
+		local side = box(stage, viewW, 0, ow - viewW, oh, THEME.panel, "Side")
 		corner(side, 6)
-		local cue = text(side, "GET READY", 0, 0, sideW, oh, PHONE and 20 or 34, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local cue = text(side, "GET READY", gap, 0, sideW, oh, PHONE and 20 or 34, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		cue.Name = "Cue"
 		local started
 		for col, b in ipairs(divers) do
@@ -2681,6 +2682,7 @@ screens.MATCH = function(result)
 			else
 				scene.endShot()
 			end
+			scene.backToMatch()
 			stage:Destroy()
 			restoreView()
 		end

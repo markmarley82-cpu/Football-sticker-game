@@ -345,7 +345,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- YOUR SHOT: the shooter lines up in front of the goal you attack (home attacks +X)
 	-- and the keeper waits on his line. Returns where the six spots in the goal are on
 	-- the screen: spots[col][row] = Vector2 from 0 to 1 across and down the view.
-	local shotSet,saveSet
+	local shotSet,saveSet,backTo
 	local SPOT_Z={-3.9,0,3.9} -- left, middle, right as the shooter sees it
 	local SPOT_Y={2.8,5.9} -- low, high
 	local function goalX()
@@ -488,12 +488,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			frame(.5,function(f,t) ball.CFrame=CF(last:Lerp(last+V(6,-3,0),f)) atmosphere(t) end)
 		end
 		move(keeper,landing,0,false,nil,nil,math.pi/2)
-		pos=pose(gx*.3,0)
-		ball.CFrame=CF(at(pos,0,.7,0))
-		cam.FieldOfView=42
-		banner.Visible=true
-		camera(pos)
-		banner.Text=result.weather.."   /   LIVE"
+		backTo=pose(gx*.3,0)
 	end
 	-- YOUR SAVE: you're the keeper, seeing their shooter through your own eyes (home
 	-- defends -X). tell = 1..3: the side he's eyeing, as you see it. The dive is then
@@ -604,7 +599,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 			frame(.5,function(f,t) ball.CFrame=CF(last:Lerp(last+V(-6,-1,0),f)) atmosphere(t) end)
 		end
 		move(keeper,landing,0,false,nil,nil,-math.pi/2)
-		pos=pose(-gx*.3,0)
+		backTo=pose(-gx*.3,0)
+	end
+	-- After your shot or save has been shown: back to the match camera
+	function scene.backToMatch()
+		if not backTo then return end
+		pos=backTo
+		backTo=nil
 		ball.CFrame=CF(at(pos,0,.7,0))
 		cam.FieldOfView=42
 		banner.Visible=true
