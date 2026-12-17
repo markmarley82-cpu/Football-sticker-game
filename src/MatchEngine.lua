@@ -36,6 +36,16 @@ local STYLE_WIN = 1.30       -- bonus for the style that beats the other one
 local OUT_OF_POSITION = 0.75 -- any other role: 25% worse
 local GK_OUTFIELD = 0.30    -- a keeper playing outfield, or vice versa
 
+-- Stamina
+-- Match fitness (0 to 100) comes in from the team sheet: a tired man plays worse.
+-- At FIT_FULL or above there's no effect; at 0 he plays at TIRED_FLOOR.
+local FIT_FULL = 60
+local TIRED_FLOOR = 0.82
+-- Everyone fades late on: after 60 minutes on the pitch, down to FADE less by 90 minutes.
+-- A sub coming on at half time never gets there, so fresh legs matter.
+local FADE = 0.15
+local MAX_SUBS = 3
+
 -- Injuries: rare. About one injury every ten matches for each team.
 local INJURY_CHANCE = 0.10   -- per team per match
 local INJURED_PLAYS = 0.55   -- a hurt man's stats after he goes down (the sub isn't as good)
@@ -403,79 +413,124 @@ local function edge(x, y)
 	return a / (a + b)
 end
 
-local function simulateMatch(home, away)
-	local hShape = parseFormation(home.formation) or parseFormation("4-4-2")
-	local aShape = parseFormation(away.formation) or parseFormation("4-4-2")
-	local hXI = home.lineup and lineupXI(home.lineup) or pickXI(home.squad, hShape)
-	local aXI = away.lineup and lineupXI(away.lineup) or pickXI(away.squad, aShape)
-	local hStyle, aStyle = cleanStyle(home.style), cleanStyle(away.style)
-	local notes = {}
-	local h, a
-	local function rate(withNotes)
-		h, a = rateTeam(hXI), rateTeam(aXI)
-		applyTactics(h, a, home.name, away.name, withNotes, hStyle, aStyle)
-		applyTactics(a, h, away.name, home.name, withNotes, aStyle, hStyle)
+-- How much of his best a player gives this minute
+local function fitFactor(fit)
+	fit = fit or 100
+	return TIRED_FLOOR + (1 - TIRED_FLOOR) * math.min(1, math.max(0, fit) / FIT_FULL)
+end
+local function energy(e, minute)
+	local played = minute - (e.on or 0)
+	local fade = 1
+	if played > 60 then
+		fade = 1 - FADE * math.min(1, (played - 60) / 30)
 	end
-	rate(notes)
-	for _, pair in ipairs({ { home.name, hXI }, { away.name, aXI } }) do
-		for _, e in ipairs(pair[2]) do
-			if e.outOfPosition then
-				table.insert(notes, string.format("%s: %s is out of position at %s, so he's 25%% worse.", pair[1], e.player.name, e.role))
+	return fitFactor(e.fit) * fade * (e.hurt and INJURED_PLAYS or 1)
+end
+
+local function newEntry(player, role, key, fitness, onMinute)
+	return {
+		player = player, key = key, role = role, line = ROLE_LINE[role],
+		base = statsAs(player, role), fit = fitness or 100, on = onMinute or 0,
+		outOfPosition = roleOf(player) ~= role,
+	}
+end
+
+-- Set every player's stats for this minute, then rate both teams
+local function refresh(m, minute, withNotes)
+	for _, side in ipairs(m.sides) do
+		for _, e in ipairs(side.xi) do
+			local k = energy(e, minute)
+			e.s = { att = e.base.att * k, def = e.base.def * k, pas = e.base.pas * k, gk = e.base.gk * k }
+		end
+	end
+	local h, a = rateTeam(m.sides[1].xi), rateTeam(m.sides[2].xi)
+	applyTactics(h, a, m.home.name, m.away.name, withNotes, m.sides[1].style, m.sides[2].style)
+	applyTactics(a, h, m.away.name, m.home.name, withNotes, m.sides[2].style, m.sides[1].style)
+	m.sides[1].r, m.sides[2].r = h, a
+end
+
+local function say(m, minute, text, side, kind)
+	table.insert(m.events, { minute = minute, text = text, side = side, kind = kind })
+	return m.events[#m.events]
+end
+
+local OUCH = {
+	"Oh no! %s goes down after a heavy tackle. He's limping off!",
+	"%s pulls up holding his hamstring. He can't carry on!",
+	"Ouch! %s takes a knock and has to come off injured.",
+}
+
+-- Kick off: set up a match that can be played a half at a time.
+-- A lineup slot can carry fitness = 0..100 (match fitness before kick off).
+local function startMatch(home, away)
+	local function build(team)
+		local shape = parseFormation(team.formation) or parseFormation("4-4-2")
+		local xi = {}
+		if team.lineup then
+			for _, slot in ipairs(team.lineup) do
+				local role = slot.role or DEFAULT_ROLE[slot.line]
+				table.insert(xi, newEntry(slot.player, role, slot.key, slot.fitness, 0))
+			end
+		else
+			for _, e in ipairs(pickXI(team.squad, shape)) do
+				table.insert(xi, newEntry(e.player, e.role, e.key, 100, 0))
 			end
 		end
+		return xi
 	end
-
-	-- Form on the day: the luck that lets underdogs win
-	local hForm = 1 + (math.random() * 2 - 1) * LUCK
-	local aForm = 1 + (math.random() * 2 - 1) * LUCK
-
-	local sides = {
-		{ team = home, xi = hXI, r = h, form = hForm, goals = 0, side = "home", attacks = 0, shots = 0, onTarget = 0 },
-		{ team = away, xi = aXI, r = a, form = aForm, goals = 0, side = "away", attacks = 0, shots = 0, onTarget = 0 },
+	local m = {
+		home = home, away = away, minute = 0, events = {}, attacks = {}, injuries = {}, notes = {},
+		sides = {
+			{ team = home, side = "home", xi = build(home), style = cleanStyle(home.style), goals = 0, attacks = 0, shots = 0, onTarget = 0, subs = 0, off = {} },
+			{ team = away, side = "away", xi = build(away), style = cleanStyle(away.style), goals = 0, attacks = 0, shots = 0, onTarget = 0, subs = 0, off = {} },
+		},
 	}
-	local events = {}
-	local attacks = {} -- { minute, side } for every spell of possession, so screens can show possession live
-	-- kind is one of: "halftime", "buildup", "goal", "score", "save", "miss", "injury"
-	local function say(minute, text, side, kind)
-		table.insert(events, { minute = minute, text = text, side = side, kind = kind })
-		return events[#events]
-	end
-
-	-- Injuries are rare: each team has a small chance of one per match
-	local injuries = {}
-	for _, side in ipairs(sides) do
-		if math.random() < INJURY_CHANCE and #side.xi > 0 then
+	refresh(m, 1, m.notes)
+	for _, side in ipairs(m.sides) do
+		for _, e in ipairs(side.xi) do
+			if e.outOfPosition then
+				table.insert(m.notes, string.format("%s: %s is out of position at %s, so he's 25%% worse.", side.team.name, e.player.name, e.role))
+			end
+			if (e.fit or 100) < FIT_FULL then
+				table.insert(m.notes, string.format("%s: %s is tired (%d%% fit) and won't be at his best.", side.team.name, e.player.name, math.floor(e.fit)))
+			end
+		end
+		-- Form on the day: the luck that lets underdogs win
+		side.form = 1 + (math.random() * 2 - 1) * LUCK
+		-- Injuries are rare: each team has a small chance of one per match
+		if math.random() < INJURY_CHANCE then
 			side.injuryMinute = math.random(5, 88)
-			side.injured = side.xi[math.random(1, #side.xi)]
 		end
 	end
-	local OUCH = {
-		"Oh no! %s goes down after a heavy tackle. He's limping off!",
-		"%s pulls up holding his hamstring. He can't carry on!",
-		"Ouch! %s takes a knock and has to come off injured.",
-	}
+	return m
+end
 
-	for minute = 1, 90 do
-		if minute == 46 then
-			say(45, string.format("HALF TIME: %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), nil, "halftime")
-		end
+-- Play on up to (and including) a minute: 45 for the first half, 90 for the rest
+local function playTo(m, last)
+	local home, away = m.home, m.away
+	local sides = m.sides
+	for minute = m.minute + 1, last do
+		m.minute = minute
 		for _, side in ipairs(sides) do
 			if side.injuryMinute == minute then
-				local e = side.injured
-				for k, v in pairs(e.s) do
-					e.s[k] = v * INJURED_PLAYS
-				end
-				rate(nil)
-				sides[1].r, sides[2].r = h, a
-				local ev = say(minute, string.format(pickOne(OUCH), e.player.name), side.side, "injury")
+				local e = side.xi[math.random(1, #side.xi)]
+				e.hurt = true
+				m.dirty = true
+				local ev = say(m, minute, string.format(pickOne(OUCH), e.player.name), side.side, "injury")
 				ev.player = e.player.name
-				table.insert(injuries, { side = side.side, name = e.player.name, key = e.key, player = e.player, minute = minute })
+				table.insert(m.injuries, { side = side.side, name = e.player.name, key = e.key, player = e.player, minute = minute })
 			end
 		end
+		-- tiredness creeps in slowly, so re-rate every 5 minutes or after a change
+		if m.dirty or minute % 5 == 1 then
+			refresh(m, minute, nil)
+			m.dirty = false
+		end
+		local h, a = sides[1].r, sides[2].r
 		if math.random() < ATTACK_RATE then
 			-- Who has the ball? Midfield control decides.
-			local hc = (h.control * hForm) ^ CONTROL_POWER
-			local ac = (a.control * aForm) ^ CONTROL_POWER
+			local hc = (h.control * sides[1].form) ^ CONTROL_POWER
+			local ac = (a.control * sides[2].form) ^ CONTROL_POWER
 			local att, def
 			if math.random() < hc / (hc + ac) then
 				att, def = sides[1], sides[2]
@@ -483,7 +538,7 @@ local function simulateMatch(home, away)
 				att, def = sides[2], sides[1]
 			end
 			att.attacks += 1
-			table.insert(attacks, { minute = minute, side = att.side })
+			table.insert(m.attacks, { minute = minute, side = att.side })
 
 			local myAttack = att.r.attack * att.form
 			local theirDefence = def.r.defence * def.form
@@ -491,9 +546,9 @@ local function simulateMatch(home, away)
 				local passer = pickWeighted(att.xi, PASSERS, "pas")
 				local shooter = pickShooter(att.xi)
 				if passer ~= shooter and math.random() < 0.6 then
-					say(minute, string.format(pickOne(BUILD_UP), passer.player.name), att.side, "buildup")
+					say(m, minute, string.format(pickOne(BUILD_UP), passer.player.name), att.side, "buildup")
 				end
-				local firstShotEvent=#events+1
+				local firstShotEvent = #m.events + 1
 				local shot = shooter.s.att * att.form
 				local keeper = def.r.keeper * def.form
 				local goalOdds = FINISH_RATE * 2 * edge(shot, keeper)
@@ -502,35 +557,134 @@ local function simulateMatch(home, away)
 				if roll < goalOdds then
 					att.goals += 1
 					att.onTarget += 1
-					say(minute, string.format(pickOne(GOALS), shooter.player.name), att.side, "goal")
-					say(minute, string.format("    %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), att.side, "score")
+					say(m, minute, string.format(pickOne(GOALS), shooter.player.name), att.side, "goal")
+					say(m, minute, string.format("    %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), att.side, "score")
 				elseif roll < goalOdds + 0.45 * (1 - goalOdds) then
 					att.onTarget += 1
-					say(minute, string.format(pickOne(SAVES), shooter.player.name, keeperName(def.xi)), att.side, "save")
+					say(m, minute, string.format(pickOne(SAVES), shooter.player.name, keeperName(def.xi)), att.side, "save")
 				else
-					say(minute, string.format(pickOne(MISSES), shooter.player.name), att.side, "miss")
+					say(m, minute, string.format(pickOne(MISSES), shooter.player.name), att.side, "miss")
 				end
-				for idx=firstShotEvent,#events do
-					events[idx].passer=passer.player.name
-					events[idx].shooter=shooter.player.name
+				for idx = firstShotEvent, #m.events do
+					m.events[idx].passer = passer.player.name
+					m.events[idx].shooter = shooter.player.name
 				end
 			end
 		end
+		if minute == 45 then
+			say(m, 45, string.format("HALF TIME: %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), nil, "halftime")
+		end
 	end
+end
 
+local function sideOf(m, which)
+	return which == "away" and m.sides[2] or m.sides[1]
+end
+
+-- Change style mid-match ("home" or "away")
+local function setStyle(m, which, style)
+	local side = sideOf(m, which)
+	style = cleanStyle(style)
+	if style ~= side.style then
+		side.style = style
+		m.dirty = true
+		say(m, m.minute, string.format("%s switch to %s!", side.team.name, style), side.side, "tactic")
+	end
+end
+
+-- Bring a man on for the player in slot (1 to 11). He plays that slot's role.
+-- Returns false if that's not allowed (no subs left, or he's already played).
+local function substitute(m, which, slot, player, key, fitness)
+	local side = sideOf(m, which)
+	local old = side.xi[slot]
+	if not old or side.subs >= MAX_SUBS or not player then
+		return false
+	end
+	for _, e in ipairs(side.xi) do
+		if e.player == player or e.player.name == player.name then
+			return false
+		end
+	end
+	for _, e in ipairs(side.off) do
+		if e.player == player or e.player.name == player.name then
+			return false
+		end
+	end
+	side.subs += 1
+	old.off = m.minute
+	table.insert(side.off, old)
+	local e = newEntry(player, old.role, key, fitness, m.minute)
+	side.xi[slot] = e
+	m.dirty = true
+	say(m, m.minute, string.format("SUB: %s comes on for %s.", player.name, old.player.name), side.side, "sub")
+	return true
+end
+
+-- A computer manager's half-time team talk: swap any injured man, chase
+-- the game if losing, shut up shop if well ahead.
+local function managerChanges(m, which, squad)
+	local side = sideOf(m, which)
+	local other = side == m.sides[1] and m.sides[2] or m.sides[1]
+	local diff = side.goals - other.goals
+	if diff < 0 then
+		setStyle(m, which, "ATTACK")
+	elseif diff >= 2 then
+		setStyle(m, which, "DEFEND")
+	end
+	for slot, e in ipairs(side.xi) do
+		if e.hurt and squad then
+			local best, bestScore
+			for _, p in ipairs(squad) do
+				local busy = false
+				for _, x in ipairs(side.xi) do
+					busy = busy or x.player == p
+				end
+				for _, x in ipairs(side.off) do
+					busy = busy or x.player == p
+				end
+				if not busy then
+					local score = p.ovr * positionPenalty(roleOf(p), e.role)
+					if not bestScore or score > bestScore then
+						best, bestScore = p, score
+					end
+				end
+			end
+			if best then
+				substitute(m, which, slot, best, nil, 100)
+			end
+		end
+	end
+end
+
+-- Everything about the match so far
+local function result(m)
+	local sides = m.sides
 	local total = math.max(1, sides[1].attacks + sides[2].attacks)
 	local homePossession = math.floor(100 * sides[1].attacks / total + 0.5)
-
+	local function minutes(side)
+		local list = {}
+		for _, e in ipairs(side.xi) do
+			table.insert(list, { key = e.key, player = e.player, minutes = m.minute - (e.on or 0) })
+		end
+		for _, e in ipairs(side.off) do
+			table.insert(list, { key = e.key, player = e.player, minutes = (e.off or m.minute) - (e.on or 0) })
+		end
+		return list
+	end
 	return {
 		homeGoals = sides[1].goals,
 		awayGoals = sides[2].goals,
-		events = events,
-		notes = notes,
-		homeXI = hXI,
-		awayXI = aXI,
-		attacks = attacks,
-		injuries = injuries,
-		styles = { home = hStyle, away = aStyle },
+		minute = m.minute,
+		finished = m.minute >= 90,
+		events = m.events,
+		notes = m.notes,
+		homeXI = sides[1].xi,
+		awayXI = sides[2].xi,
+		attacks = m.attacks,
+		injuries = m.injuries,
+		styles = { home = sides[1].style, away = sides[2].style },
+		subsUsed = { home = sides[1].subs, away = sides[2].subs },
+		played = { home = minutes(sides[1]), away = minutes(sides[2]) },
 		stats = {
 			home = { possession = homePossession, shots = sides[1].shots, onTarget = sides[1].onTarget },
 			away = { possession = 100 - homePossession, shots = sides[2].shots, onTarget = sides[2].onTarget },
@@ -538,9 +692,24 @@ local function simulateMatch(home, away)
 	}
 end
 
+-- The whole match in one go, nobody changing anything at half time
+local function simulateMatch(home, away)
+	local m = startMatch(home, away)
+	playTo(m, 90)
+	return result(m)
+end
+
 ------------------------------------------------------------
 return {
 	simulateMatch = simulateMatch,
+	startMatch = startMatch,
+	playTo = playTo,
+	setStyle = setStyle,
+	substitute = substitute,
+	managerChanges = managerChanges,
+	result = result,
+	fitFactor = fitFactor,
+	MAX_SUBS = MAX_SUBS,
 	parseFormation = parseFormation,
 	pickXI = pickXI,
 	positionPenalty = positionPenalty,

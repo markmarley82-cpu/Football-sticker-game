@@ -104,6 +104,22 @@ Game Settings > Security > Enable Studio Access to API Services.
   tactics battle. Stats are one small line at the bottom.
 - Not tested in Roblox Studio yet: only in the Lua test harness (tests/check.sh).
 
+## Half time and stamina (branch halftime-stamina, built on recovery/classic-crest-art)
+- Matches are played a half at a time. PlayMatch kicks off and returns the first half
+  (halfTime = true, bench list). At half time the Half Time panel lets you change style
+  and make up to 3 subs (tap a man off, tap a bench man on); SecondHalf plays the rest
+  and pays out. A match left at half time is finished as it stands when you kick off
+  again, leave, or after HALF_TIME_LIMIT (180s). Challenges play straight through.
+- Computer managers change at half time too: swap an injured man, ATTACK if losing,
+  DEFEND if 2+ up (Engine.managerChanges).
+- Stamina: profile.fitness (only tired men stored, 0-100, saved). A full match uses 25
+  (x1.2 ATTACK, x0.8 DEFEND, by minutes played); back 3 a real minute (also offline)
+  and +15 for each match sat out. Below 60% fit a player plays worse, down to 82% of
+  himself at 0. Everyone fades after 60 minutes on the pitch (up to 15% by 90), so a
+  half-time sub is fresh legs. Auto Pick rests tired men. Fitness shows on Squad
+  (FIT column), Tactics and the half-time panel.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
-- Merge classic-crests, then match-day-upgrades, into main, and playtest in Studio.
+- Merge halftime-stamina into main (it already contains classic-crests,
+  match-day-upgrades and the crest art), then playtest in Studio.

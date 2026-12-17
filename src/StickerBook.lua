@@ -58,6 +58,7 @@ local GetStateRemote = remotes:WaitForChild("GetState")
 local StateChanged = remotes:WaitForChild("StateChanged")
 local SetTeamRemote = remotes:WaitForChild("SetTeam")
 local PlayMatchRemote = remotes:WaitForChild("PlayMatch")
+local SecondHalfRemote = remotes:WaitForChild("SecondHalf")
 local BuyPackRemote = remotes:WaitForChild("BuyPack")
 local BuyUpgradeRemote = remotes:WaitForChild("BuyUpgrade")
 local OpenManagerEvent = remotes:WaitForChild("OpenManager")
@@ -528,6 +529,13 @@ local upgrades = {}
 local gateMoney = 0
 local locked = false -- true while a pack or a match is playing out
 local injuries = {} -- sticker key -> matches still to miss
+local fitness = {} -- sticker key -> fitness 0 to 100 (missing means fully fit)
+local function fitOf(key)
+	return math.floor(fitness[key] or 100)
+end
+local function fitColour(fit)
+	return fit >= 80 and Color3.fromRGB(80, 200, 110) or fit >= 60 and Color3.fromRGB(230, 170, 60) or Color3.fromRGB(220, 80, 80)
+end
 local sellPrices = { 2, 4, 7, 12, 20 }
 
 local function collectedCount()
@@ -570,6 +578,7 @@ local function applyState(state)
 	upgrades = state.upgrades or upgrades
 	gateMoney = state.gateMoney or gateMoney
 	injuries = state.injuries or {}
+	fitness = state.fitness or {}
 	sellPrices = state.sellPrices or sellPrices
 	if state.clubName then
 		clubLabel.Text = string.upper(state.clubName)
@@ -707,6 +716,7 @@ local COLUMNS = {
 	{ title = "DEF", key = "def", w = 50 },
 	{ title = "PAS", key = "pas", w = 50 },
 	{ title = "RAT", key = "ovr", w = 50 },
+	{ title = "FIT", key = "fit", w = 54 },
 	{ title = "XI", key = "xi", w = 40 },
 }
 local POS_ORDER = { GK = 1, LB = 2, CB = 3, RB = 4, LM = 5, CM = 6, RM = 7, LW = 8, ST = 9, RW = 10 }
@@ -721,6 +731,8 @@ local function valueOf(e, key)
 		return POS_ORDER[Data.roleOf(p)] or 11
 	elseif key == "xi" then
 		return inTeam(e.key) and 1 or 0
+	elseif key == "fit" then
+		return fitOf(e.key)
 	end
 	if p.pos == "GK" and key ~= "ovr" then
 		return -1
@@ -780,7 +792,7 @@ screens.SQUAD = function()
 		local values = {
 			(injuries[e.key] and "✚ " or "") .. p.name, e.club.name, Data.roleOf(p),
 			isGK and "-" or tostring(p.att), isGK and "-" or tostring(p.def), isGK and "-" or tostring(p.pas),
-			tostring(p.ovr), inTeam(e.key) and "✓" or "",
+			tostring(p.ovr), fitOf(e.key) .. "%", inTeam(e.key) and "✓" or "",
 		}
 		local cx = 0
 		for k, c in ipairs(COLUMNS) do
@@ -893,7 +905,7 @@ screens.TACTICS = function(pickSlot)
 	local ROW_Y = { GK = PH - 48, DEF = PH - 160, MID = PH / 2 - 30, FWD = 84 }
 	local counts = { GK = 1, DEF = shape.DEF, MID = shape.MID, FWD = shape.FWD }
 	local seenInLine = { GK = 0, DEF = 0, MID = 0, FWD = 0 }
-	local wrongCount, hurtCount = 0, 0
+	local wrongCount, hurtCount, tiredCount = 0, 0, 0
 	for i, key in ipairs(team.slots) do
 		local line = Data.lineFor(shape, i)
 		local role = Data.roleFor(shape, i)
@@ -908,6 +920,9 @@ screens.TACTICS = function(pickSlot)
 		end
 		if hurt then
 			hurtCount += 1
+		end
+		if fitOf(key) < 60 then
+			tiredCount += 1
 		end
 		local roleT = text(pitch, role, cx - 30, ROW_Y[line] - 42, 60, 18, 14, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		outline(roleT)
@@ -943,13 +958,14 @@ screens.TACTICS = function(pickSlot)
 			local y = 36 + (i - 1) * 27
 			text(side, role, 16, y, 44, 26, 15, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack)
 			text(side, p.name, 64, y, 300, 26, 15, (wrong or hurt) and THEME.bad or THEME.text, Enum.Font.GothamBold)
-			local note = tostring(p.ovr)
+			local fit = fitOf(key)
+			local note = fit < 100 and string.format("%d   FIT %d%%", p.ovr, fit) or tostring(p.ovr)
 			if hurt then
 				note = string.format("INJURED (%d)", hurt)
 			elseif wrong then
 				note = "is a " .. Data.roleOf(p) .. ": -25%"
 			end
-			text(side, note, SW - 196, y, 180, 26, 14, (wrong or hurt) and THEME.bad or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			text(side, note, SW - 196, y, 180, 26, 14, (wrong or hurt) and THEME.bad or fit < 100 and fitColour(fit) or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		end
 		-- strength bars
 		local r = teamRatings(team.slots, shape)
@@ -964,13 +980,16 @@ screens.TACTICS = function(pickSlot)
 			corner(fill, 6)
 			text(side, tostring(math.floor(value + 0.5)), SW - 62, y, 46, 22, 14, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
 		end
-		if wrongCount > 0 or hurtCount > 0 then
+		if wrongCount > 0 or hurtCount > 0 or tiredCount > 0 then
 			local warnings = {}
 			if wrongCount > 0 then
 				table.insert(warnings, string.format("%d out of position (25%% worse)", wrongCount))
 			end
 			if hurtCount > 0 then
 				table.insert(warnings, string.format("%d injured (a sub will fill in)", hurtCount))
+			end
+			if tiredCount > 0 then
+				table.insert(warnings, string.format("%d tired (rest them, AUTO PICK will)", tiredCount))
 			end
 			local w = text(content, "⚠ " .. table.concat(warnings, "   "), 24, CH - 22, CW - 48, 20, 14, THEME.bad, Enum.Font.GothamBold)
 			w.Name = "TeamWarning"
@@ -1019,6 +1038,9 @@ screens.TACTICS = function(pickSlot)
 		local note = injuries[e.key] and string.format("INJURED (%d)", injuries[e.key])
 			or fits and string.format("%s  %d", Data.roleOf(p), p.ovr)
 			or string.format("%s  %d → %d here", Data.roleOf(p), p.ovr, here)
+		if not injuries[e.key] and fitOf(e.key) < 100 then
+			note = note .. string.format("  FIT %d%%", fitOf(e.key))
+		end
 		text(r, note .. (at and "  (in team)" or ""), 300, 0, SW - 320, 34, 14, injuries[e.key] and THEME.bad or fits and THEME.good or THEME.dim, Enum.Font.GothamBold)
 		r.MouseButton1Click:Connect(function()
 			local slots = {}
@@ -1264,14 +1286,133 @@ screens.MATCH = function(result)
 	updateStats()
 
 	-- group the events and possession spells by minute
-	local byMinute, attacksByMinute = {}, {}
-	for _, ev in ipairs(result.events) do
-		byMinute[ev.minute] = byMinute[ev.minute] or {}
-		table.insert(byMinute[ev.minute], ev)
+	local function group(r)
+		local events, spells = {}, {}
+		for _, ev in ipairs(r.events) do
+			events[ev.minute] = events[ev.minute] or {}
+			table.insert(events[ev.minute], ev)
+		end
+		for _, a in ipairs(r.attacks or {}) do
+			spells[a.minute] = spells[a.minute] or {}
+			table.insert(spells[a.minute], a.side)
+		end
+		return events, spells
 	end
-	for _, a in ipairs(result.attacks or {}) do
-		attacksByMinute[a.minute] = attacksByMinute[a.minute] or {}
-		table.insert(attacksByMinute[a.minute], a.side)
+	local byMinute, attacksByMinute = group(result)
+	local abandoned = false
+
+	-- HALF TIME: change your style and bring on up to three fresh subs
+	local function halfTimeTalk()
+		local changes = { style = result.styles and result.styles.home or "NEUTRAL", subs = {} }
+		local subsLeft = (result.maxSubs or 3) - (result.subsUsed or 0)
+		local touched = false
+		local offSlot -- the player you've picked to come off
+		local panel = box(content, VX + 12, VY + 6, VW - 24, VH - 12, THEME.panel, "HalfTime")
+		corner(panel, 10)
+		local function draw()
+			panel:ClearAllChildren()
+			local PW, PH = VW - 24, VH - 12
+			text(panel, string.format("HALF TIME   %d - %d", score.home, score.away), 16, 6, 400, 34, 26, THEME.accent, Enum.Font.GothamBlack)
+			-- style
+			for n, name in ipairs(Data.STYLES) do
+				local on = name == changes.style
+				local b = btn(panel, name, PW - 3 * 128 - 12 + (n - 1) * 128, 6, 120, 34, on and STYLE_COLOURS[name] or THEME.panel2, 15, on and THEME.header or THEME.text)
+				b.Name = "HT" .. name
+				b.MouseButton1Click:Connect(function()
+					touched = true
+					changes.style = name
+					draw()
+				end)
+			end
+			-- your team: tap a man to take him off
+			local left = #changes.subs < subsLeft
+			text(panel, left and (offSlot and "Now pick who comes on →" or string.format("Tap a player to take him off (%d subs left)", subsLeft - #changes.subs)) or "No subs left",
+				16, 42, PW / 2, 24, 15, THEME.dim, Enum.Font.GothamBold)
+			local coming = {}
+			for _, sub in ipairs(changes.subs) do
+				coming[sub.slot] = sub
+			end
+			for i, x in ipairs(result.homeXI or {}) do
+				local y = 68 + (i - 1) * 27
+				local row = btn(panel, "", 12, y, PW / 2 - 18, 25, offSlot == i and THEME.accent or (i % 2 == 0 and THEME.rowA or THEME.rowB), 14)
+				row.Name = "Off" .. i
+				local swap = coming[i]
+				local fit = x.fit or 100
+				text(row, x.role or "", 8, 0, 40, 25, 14, THEME.accent, Enum.Font.GothamBlack)
+				text(row, swap and ("↑ " .. swap.name .. "   ↓ " .. x.name) or ((x.hurt and "✚ " or "") .. x.name), 50, 0, PW / 2 - 170, 25, 14,
+					swap and THEME.good or x.hurt and THEME.bad or THEME.text, Enum.Font.GothamBold)
+				if not swap then
+					text(row, x.hurt and "INJURED" or ("FIT " .. fit .. "%"), PW / 2 - 130, 0, 104, 25, 13, x.hurt and THEME.bad or fitColour(fit), Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+				end
+				row.MouseButton1Click:Connect(function()
+					if swap or not left then
+						return
+					end
+					touched = true
+					offSlot = (offSlot ~= i) and i or nil
+					draw()
+				end)
+			end
+			-- the bench: tap to bring him on
+			local wanted = offSlot and result.homeXI[offSlot].role
+			text(panel, wanted and ("SUBS: best " .. wanted .. "s first") or "SUBS", PW / 2 + 6, 42, PW / 2 - 20, 24, 15, THEME.dim, Enum.Font.GothamBold)
+			local used = {}
+			for _, sub in ipairs(changes.subs) do
+				used[sub.key] = true
+			end
+			local bench = {}
+			for _, b in ipairs(result.bench or {}) do
+				if not used[b.key] then
+					table.insert(bench, b)
+				end
+			end
+			table.sort(bench, function(a, b)
+				local fa, fb = a.role == wanted, b.role == wanted
+				if fa ~= fb then
+					return fa
+				end
+				return a.ovr * (0.82 + 0.18 * math.min(1, a.fit / 60)) > b.ovr * (0.82 + 0.18 * math.min(1, b.fit / 60))
+			end)
+			local list = scroller(panel, PW / 2 + 6, 68, PW / 2 - 18, PH - 124)
+			for n, b in ipairs(bench) do
+				local r = btn(list, "", 0, 0, PW / 2 - 32, 25, n % 2 == 0 and THEME.rowA or THEME.rowB, 14)
+				r.Name = "On" .. n
+				r.LayoutOrder = n
+				r.Size = UDim2.fromOffset(PW / 2 - 32, 25)
+				text(r, b.role, 8, 0, 40, 25, 14, b.role == wanted and THEME.good or THEME.accent, Enum.Font.GothamBlack)
+				text(r, b.name, 50, 0, PW / 2 - 210, 25, 14, THEME.text, Enum.Font.GothamBold)
+				text(r, string.format("%d   FIT %d%%", b.ovr, b.fit), PW / 2 - 170, 0, 130, 25, 13, fitColour(b.fit), Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+				r.MouseButton1Click:Connect(function()
+					if not offSlot then
+						return
+					end
+					touched = true
+					table.insert(changes.subs, { slot = offSlot, key = b.key, name = b.name })
+					offSlot = nil
+					draw()
+				end)
+			end
+			if #bench == 0 then
+				text(panel, "No fit players on the bench. Collect more stickers!", PW / 2 + 6, 80, PW / 2 - 20, 40, 14, THEME.dim, Enum.Font.GothamBold)
+			end
+		end
+		draw()
+		goB.Text = "SECOND HALF"
+		goB.Visible = true
+		paused = true
+		local started = os.clock()
+		-- carries on by itself if nobody touches anything; once you start changing things it waits for you
+		while paused and not skipping and (touched or os.clock() - started < BREAK_WAIT * 2) do
+			task.wait(0.1)
+		end
+		paused = false
+		goB.Visible = false
+		panel:Destroy()
+		local send = { style = changes.style, subs = {} }
+		for _, sub in ipairs(changes.subs) do
+			table.insert(send.subs, { slot = sub.slot, key = sub.key })
+		end
+		return send
 	end
 
 	-- TEAM TALK: the tactics battle, before kick off
@@ -1294,6 +1435,9 @@ screens.MATCH = function(result)
 	local lastGoal
 	say("The teams are out. KICK OFF!", THEME.accent, true)
 	for minute = 1, 90 do
+		if abandoned then
+			break
+		end
 		clockT.Text = minute .. "'"
 		for _, side in ipairs(attacksByMinute[minute] or {}) do
 			st[side].attacks += 1
@@ -1301,7 +1445,23 @@ screens.MATCH = function(result)
 		for _, ev in ipairs(byMinute[minute] or {}) do
 			if ev.kind == "halftime" then
 				say(string.format("HALF TIME   %d - %d", score.home, score.away), THEME.accent, true)
-				waitForGo("SECOND HALF")
+				if result.halfTime then
+					-- your team talk: change style, make subs, then the server plays the second half
+					local changes = skipping and {} or halfTimeTalk()
+					local ok, rest = pcall(function()
+						return SecondHalfRemote:InvokeServer(changes)
+					end)
+					if ok and rest then
+						result = rest
+						byMinute, attacksByMinute = group(result)
+					else
+						say("The match was finished without you. Check your results!", THEME.bad, true)
+						abandoned = true
+						break
+					end
+				else
+					waitForGo("SECOND HALF")
+				end
 				say("The second half is under way!", THEME.accent, false)
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
@@ -1324,7 +1484,8 @@ screens.MATCH = function(result)
 				elseif ev.kind == "miss" then
 					st[side].shots += 1
 				end
-				local color = ev.kind == "goal" and (side == "home" and THEME.good or THEME.bad) or THEME.text
+				local color = ev.kind == "goal" and (side == "home" and THEME.good or THEME.bad)
+					or (ev.kind == "sub" or ev.kind == "tactic") and THEME.accent or THEME.text
 				say(minute .. "'   " .. ev.text, color, ev.kind == "goal")
 			end
 		end
@@ -1336,6 +1497,16 @@ screens.MATCH = function(result)
 
 	-- full time
 	skipping = false
+	if abandoned then
+		normalB.Visible, fastB.Visible, skipB.Visible = false, false, false
+		goB.Text = "CONTINUE"
+		goB.Visible = true
+		locked = false
+		goB.MouseButton1Click:Connect(function()
+			show("CLUB")
+		end)
+		return
+	end
 	score.home, score.away = result.homeGoals, result.awayGoals
 	scoreT.Text = score.home .. " - " .. score.away
 	clockT.Text = "FULL TIME"
