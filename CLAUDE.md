@@ -1,0 +1,45 @@
+# Football Sticker Game: notes for Claude
+
+Mark is making this Roblox game for his three sons. He's new to Roblox Studio and
+wants Claude to do the building; he tests and gives notes.
+
+## The game
+- Rags to riches: you start as a wee club with a tiny ground and a squad of nobodies.
+- Collect player stickers from packs, build your team from them, play other teams.
+- Matches are Championship Manager style text commentary, decided by player stats,
+  formations and some luck. Formations must matter (e.g. 3-3-4 can beat a 4-4-2).
+- Your own stadium is your base (the backdrop). Upgrade it with coins over time.
+- Multiplayer: walk up to other players' grounds and challenge them.
+- A free pack for every hour played. Coins for playing, winning and goals buy packs.
+- Rare shiny cards (about 1 in 10) for the kids to chase.
+
+## Decisions so far
+- Opponents are parody clubs (Not So Real Madrid, Barcelonely, Celtick...) based on
+  the real current squads, with daft names. No real crests, kits copied, or faces.
+- The player names his own club.
+- Avatars are blocky Roblox lads with a nod to the real player: skin tone, hair, beard,
+  height. Nothing closer than that.
+- Stats are kept simple: ATT, DEF, PAS (keepers have one rating).
+- Card artwork: ChatGPT draws blank card frames (normal + rare); code overlays the
+  avatar, name, stars and stats. Slot positions are in LAYOUT in StickerBook.
+
+## Files
+| File | Type | Goes in |
+|---|---|---|
+| src/FootballData.lua | ModuleScript, named exactly `FootballData` | ReplicatedStorage |
+| src/MatchSim.lua | Script | ServerScriptService |
+| src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
+
+## Working with Mark
+- When he's giving notes (e.g. talking through a play test), just collect them. Don't
+  start work until he's finished and says go.
+- Never say something works without proof from the game (test output or screenshots,
+  with how many checked). Say plainly what wasn't checked.
+- Once a whole job is authorised, carry it through without asking for go at every step.
+- Use the Roblox Studio MCP tools to put scripts in place, playtest, and read Output
+  rather than asking him to copy and paste.
+
+## Next up
+- Saving the sticker collection between sessions (DataStore).
+- Building your team from your stickers.
+- Coins, the stadium, multiplayer challenges.
