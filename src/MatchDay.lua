@@ -380,8 +380,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		move(keeper,pose(gx-1,0),0,false,nil,nil,math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
 		-- low behind the ball and zoomed in, so the goal fills the view
-		cam.FieldOfView=28
-		cam.CFrame=CFrame.lookAt(V(gx-24,5.6,2.4),V(gx,4,-.2))
+		cam.FieldOfView=21
+		cam.CFrame=CFrame.lookAt(V(gx-34,8,4.2),V(gx,3.3,-.4))
 		banner.Visible=false
 		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true}
 		-- the keeper bounces on his line while you choose
