@@ -151,6 +151,20 @@ Game Settings > Security > Enable Studio Access to API Services.
   every menu button, with no errors in Output. Not checked: on a real phone, a
   challenge between two players, the badge and kit designers in depth, trades.
 
+## Your shot (branch your-shot)
+- Up to 3 times a match (no more than 2 before half time) one of your chances stops the
+  match: in the 3D stadium your man lines up in front of goal. Tap one of six spots in the
+  goal, then press SHOOT while the power bar is in the green. Only normal matches, not
+  challenges.
+- The server judges it (Engine.takeShot): too much power = over the bar, too little = an
+  easy save. The keeper guesses a side (more often if you go the same way twice);
+  wrong way = usually a goal, right way = top corners still sometimes go in. A better
+  shooter gets a bigger green zone. Numbers at the top of MatchEngine (YOUR_SHOT...).
+  In 200 test matches: about 1.7 shots a match, good aim scores about half the time.
+- The match is played in steps: PlayMatch / TakeShot / SecondHalf each play on to the
+  next stop (your shot, half time or full time). Skip, leaving, or waiting 30s lets the
+  stats decide, as before. MatchDay.lineUp and MatchDay.kick act it out in 3D.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
