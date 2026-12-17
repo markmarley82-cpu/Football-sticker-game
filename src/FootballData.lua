@@ -1,3 +1,5 @@
+--!nocheck
+-- (The player list is too big for Studio's type checker, so it is switched off for this file. It doesn't change how the game runs.)
 -- FootballData: every player, club and kit in the game.
 -- This is a ModuleScript. It lives in ReplicatedStorage and MUST be
 -- named FootballData so the other scripts can find it.
