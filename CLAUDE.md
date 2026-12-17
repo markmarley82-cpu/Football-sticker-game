@@ -120,7 +120,7 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Match screen: one commentary line at a time, big and bold across the middle of the
   3D match, held long enough to read (READ_TIME). Team Talk before kick-off shows the
   tactics battle. Stats are one small line at the bottom.
-- Not tested in Roblox Studio yet: only in the Lua test harness (tests/check.sh).
+- Tested in Studio on the consolidated branch (Dec 2026), see below.
 
 ## Half time and stamina (branch halftime-stamina, built on recovery/classic-crest-art)
 - Matches are played a half at a time. PlayMatch kicks off and returns the first half
@@ -137,7 +137,20 @@ Game Settings > Security > Enable Studio Access to API Services.
   half-time sub is fresh legs. Auto Pick rests tired men. Fitness shows on Squad
   (FIT column), Tactics and the half-time panel.
 
+## Consolidated branch (Dec 2026)
+- Branch `consolidated` holds everything: all of GPT's branches (stadium-identity,
+  halftime-stamina, kit designer, crests, seasons, trades) plus Claude's match screen,
+  phone layouts and card art. Main and the GPT branches are left as they were.
+- Match screen: the flat pitch (with player pictures, captions and Key Moments) is the
+  main view. A 3D button switches to GPT's MatchDay view and back (FLAT). Team Talk,
+  half-time panel (style, subs), injuries and REPLAY GOAL work in both.
+- On phones, ALBUM, SEASON, CLUB STUDIO (design, kits, badges) and TRADES show the
+  computer board shrunk to fit (DESK_ONLY in StickerBook); the rest have phone layouts.
+- Checked in Studio: a full match (team talk, 3D view, half-time sub, injury, full
+  time, replay), opening packs, sticker book, squad details, tactics, tour grounds and
+  every menu button, with no errors in Output. Not checked: on a real phone, a
+  challenge between two players, the badge and kit designers in depth, trades.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
-- Merge halftime-stamina into main (it already contains classic-crests,
-  match-day-upgrades and the crest art), then playtest in Studio.
+- Merge `consolidated` into main once Mark is happy with it.
