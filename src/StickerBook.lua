@@ -2591,20 +2591,26 @@ screens.MATCH = function(result)
 			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		title.BackgroundColor3 = THEME.bg
 		title.BackgroundTransparency = 0.25
-		-- three big buttons over the goal: left, middle, right
+		-- three big buttons across the view, you're looking out from your goal:
+		-- left, middle, right. The words sit along the bottom, out of his way.
 		local area = box(stage, 0, 0, viewW, oh, THEME.bg, "Goal")
 		area.BackgroundTransparency = 1
-		local tl, br = goalOnScreen.topLeft, goalOnScreen.bottomRight
-		local gx0, gx1 = tl.X * viewW, br.X * viewW
-		local gy0, gy1 = math.max(titleH + 4, tl.Y * oh), br.Y * oh
-		local thirdW = (gx1 - gx0) / 3
+		local thirdW = viewW / 3
 		local dived, divedAt
 		local divers = {}
 		for col = 1, 3 do
-			local b = btn(area, SIDE_WORDS[col], gx0 + (col - 1) * thirdW + 3, gy0, thirdW - 6, math.max(30, gy1 - gy0), THEME.accent, PHONE and 14 or 22, THEME.header)
+			local b = btn(area, SIDE_WORDS[col], (col - 1) * thirdW + 3, titleH + 4, thirdW - 6, oh - titleH - 8, THEME.accent, PHONE and 16 or 26, THEME.header)
 			b.Name = "Dive" .. col
-			b.BackgroundTransparency = 0.6
-			b.TextTransparency = 0.1
+			b.BackgroundTransparency = 0.88
+			b.TextYAlignment = Enum.TextYAlignment.Bottom
+			b.TextStrokeTransparency = 0.4
+			b.TextStrokeColor3 = Color3.new(1, 1, 1)
+			local ring = Instance.new("UIStroke")
+			ring.Color = THEME.accent
+			ring.Thickness = 2
+			ring.Transparency = 0.3
+			ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ring.Parent = b
 			divers[col] = b
 		end
 		-- the side column: WAIT... then NOW!
@@ -2618,8 +2624,8 @@ screens.MATCH = function(result)
 				if not dived and started then
 					dived, divedAt = col, os.clock() - started
 					for c2, other in ipairs(divers) do
-						other.BackgroundTransparency = c2 == col and 0.1 or 0.9
-						other.TextTransparency = c2 == col and 0 or 0.7
+						other.BackgroundTransparency = c2 == col and 0.55 or 1
+						other.TextTransparency = c2 == col and 0 or 0.8
 					end
 				end
 			end)

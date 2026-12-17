@@ -409,10 +409,20 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		return {spots=spots,topLeft=screen(V(gx,7.4,-6)),bottomRight=screen(V(gx,1.4,6))}
 	end
+	-- hide or show a player (the keeper, while you see through his eyes)
+	local function showActor(a,on)
+		local parts={a.body,a.head,a.short,a.hair}
+		for _,l in pairs(a.limbs) do for _,p in ipairs(l) do table.insert(parts,p) end end
+		for _,d in ipairs(a.decals or {}) do table.insert(parts,d[1]) end
+		for _,p in ipairs(parts) do p.Transparency=on and 0 or 1 end
+	end
 	-- Stop waiting for a shot that won't come (skipped, or the match ended)
 	function scene.endShot()
 		if shotSet then shotSet.swaying=false end
-		if saveSet then saveSet.swaying=false end
+		if saveSet then
+			saveSet.swaying=false
+			showActor(saveSet.keeper,true)
+		end
 		shotSet,saveSet=nil,nil
 		cam.FieldOfView=42
 		banner.Visible=true
@@ -485,9 +495,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		camera(pos)
 		banner.Text=result.weather.."   /   LIVE"
 	end
-	-- YOUR SAVE: you're the keeper. The camera is behind your goal (home defends -X),
-	-- looking out at their shooter. tell = 1..3: the side he's eyeing (as you see it).
-	-- Returns where the goal's left, middle and right thirds are on the screen.
+	-- YOUR SAVE: you're the keeper, seeing their shooter through your own eyes (home
+	-- defends -X). tell = 1..3: the side he's eyeing, as you see it. The dive is then
+	-- shown from a TV camera at the side.
 	function scene.lineUpSave(shooterName,tell)
 		local gx=goalX()
 		local shooter,keeper
@@ -513,8 +523,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		move(shooter,start,0,false,nil,nil,math.pi/2+(SPOT_Z[tell or 2]>0 and .35 or SPOT_Z[tell or 2]<0 and -.35 or 0))
 		move(keeper,pose(-gx+1,0),0,false,nil,nil,-math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
-		cam.FieldOfView=38
-		cam.CFrame=CFrame.lookAt(V(-gx-7,6.2,0),V(-gx+16,2.4,0))
+		showActor(keeper,false) -- you are him
+		cam.FieldOfView=50
+		cam.CFrame=CFrame.lookAt(V(-gx+.8,5.3,0),V(-gx+16,2.8,0))
 		banner.Visible=false
 		saveSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,start=start,swaying=true}
 		task.spawn(function()
@@ -526,14 +537,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				game:GetService("RunService").RenderStepped:Wait()
 			end
 		end)
-		local size=view.AbsoluteSize
-		local aspect=size.Y>0 and size.X/size.Y or 16/9
-		local tanY=math.tan(math.rad(cam.FieldOfView)/2)
-		local function screen(w)
-			local p=cam.CFrame:PointToObjectSpace(w)
-			return Vector2.new(.5+(p.X/-p.Z)/(2*tanY*aspect),.5-(p.Y/-p.Z)/(2*tanY))
-		end
-		return {topLeft=screen(V(-gx,7.4,-6)),bottomRight=screen(V(-gx,1.4,6))}
+		return {firstPerson=true}
 	end
 	-- His run up to the ball, stopping just before he strikes it
 	function scene.runUp(seconds)
@@ -561,6 +565,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if shot.outcome=="save" then target=V(-gx+1.2,SPOT_Y[row],z*.85)
 		elseif shot.outcome=="post" then target=V(-gx,SPOT_Y[row],z>=0 and 5.8 or -5.8)
 		elseif shot.outcome=="miss" then target=V(-gx-4,SPOT_Y[row]*.8,z>=0 and 9 or -9) end
+		-- now watch it from the TV camera, out by the side of the box
+		showActor(keeper,true)
+		cam.FieldOfView=36
+		cam.CFrame=CFrame.lookAt(V(-gx+19,10,22),V(-gx+4,3,0))
 		local keeperFrom=keeper.p
 		local diveZ=SPOT_Z[kc]*.8
 		local diveSign=diveZ>0 and -1 or diveZ<0 and 1 or 0 -- he faces +X, so the roll is the other way
