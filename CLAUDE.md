@@ -28,6 +28,7 @@ wants Claude to do the building; he tests and gives notes.
 |---|---|---|
 | src/FootballData.lua | ModuleScript, named exactly `FootballData` | ReplicatedStorage |
 | src/MatchSim.lua | Script | ServerScriptService |
+| src/StickerServer.lua | Script (packs + DataStore saving) | ServerScriptService |
 | src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
 
 ## Working with Mark
@@ -39,7 +40,12 @@ wants Claude to do the building; he tests and gives notes.
 - Use the Roblox Studio MCP tools to put scripts in place, playtest, and read Output
   rather than asking him to copy and paste.
 
+## Saving
+Packs are opened on the server (StickerServer) and saved to the DataStore
+`StickerBook_v1`, key `player_<UserId>`. A failed load means that session is not
+saved, so a bad load can never wipe a good save. In Studio, saving needs
+Game Settings > Security > Enable Studio Access to API Services.
+
 ## Next up
-- Saving the sticker collection between sessions (DataStore).
 - Building your team from your stickers.
 - Coins, the stadium, multiplayer challenges.

@@ -1,14 +1,13 @@
 -- Football Sticker Game: Sticker Book (cards and packs)
 -- This is a LocalScript. It goes in StarterPlayer > StarterPlayerScripts.
--- It needs the FootballData module in ReplicatedStorage.
+-- It needs the FootballData module in ReplicatedStorage and the
+-- StickerServer script in ServerScriptService (packs and saving
+-- happen on the server, so nobody can cheat and nothing gets lost).
 
 ------------------------------------------------------------
 -- SETTINGS
 ------------------------------------------------------------
-local STARTING_PACKS = 3          -- packs you start with
-local PACK_EVERY_SECONDS = 3600   -- a free pack for every hour played (set to 30 to test)
-local CARDS_PER_PACK = 5
-local SHINY_CHANCE = 0.10         -- 1 in 10 cards comes out RARE and shiny
+-- (Packs, odds and the free-pack timer are set in StickerServer.)
 local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
@@ -32,10 +31,6 @@ local LAYOUT = {
 	stats = { x = 0.08, y = 0.895, w = 0.84, h = 0.055 },
 }
 
--- How likely each player is to come out of a pack, by stars
--- (bigger = more common, so 5-star players are the hard ones to find)
-local STAR_WEIGHTS = { [1] = 10, [2] = 8, [3] = 6, [4] = 3, [5] = 1.5 }
-
 ------------------------------------------------------------
 -- SERVICES AND DATA
 ------------------------------------------------------------
@@ -51,43 +46,11 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
-------------------------------------------------------------
--- EVERY COLLECTABLE PLAYER
-------------------------------------------------------------
-local ALL = {}
-for _, club in ipairs(Data.CLUBS) do
-	for _, p in ipairs(club.squad) do
-		table.insert(ALL, {
-			key = club.name .. "|" .. p.name,
-			player = p,
-			club = club,
-			stars = Data.starsFor(p.ovr),
-		})
-	end
-end
-table.sort(ALL, function(a, b)
-	if a.club.name ~= b.club.name then
-		return a.club.name < b.club.name
-	end
-	return a.player.ovr > b.player.ovr
-end)
-
-local totalWeight = 0
-for _, e in ipairs(ALL) do
-	e.weight = STAR_WEIGHTS[e.stars]
-	totalWeight += e.weight
-end
-
-local function drawCard()
-	local roll = math.random() * totalWeight
-	for _, e in ipairs(ALL) do
-		roll -= e.weight
-		if roll <= 0 then
-			return e
-		end
-	end
-	return ALL[#ALL]
-end
+local ALL = Data.ALL
+local remotes = ReplicatedStorage:WaitForChild("StickerRemotes")
+local OpenPackRemote = remotes:WaitForChild("OpenPack")
+local GetStateRemote = remotes:WaitForChild("GetState")
+local StateChanged = remotes:WaitForChild("StateChanged")
 
 ------------------------------------------------------------
 -- LOOKS: turn "dark skin, short black twists, beard" into colours
@@ -576,9 +539,11 @@ end
 ------------------------------------------------------------
 -- STATE
 ------------------------------------------------------------
-local packs = STARTING_PACKS
-local playSeconds = 0
+-- All of this comes from the server
+local packs = 0
+local secondsToNext = 0
 local collection = {} -- key -> { count = n, shiny = n }
+local saving = true
 local busy = false
 
 local function collectedCount()
@@ -590,21 +555,39 @@ local function collectedCount()
 end
 
 local function refreshHud()
-	local left = PACK_EVERY_SECONDS - (playSeconds % PACK_EVERY_SECONDS)
-	info.Text = string.format("Packs: %d\nFree pack in %d:%02d", packs, math.floor(left / 60), math.floor(left % 60))
+	local left = math.max(0, secondsToNext)
+	info.Text = string.format("Packs: %d\nFree pack in %d:%02d%s", packs, math.floor(left / 60), math.floor(left % 60), saving and "" or "\n(not saving!)")
 	openBtn.BackgroundColor3 = packs > 0 and Color3.fromRGB(255, 170, 0) or Color3.fromRGB(110, 110, 110)
 end
 
 ------------------------------------------------------------
 -- OPENING A PACK
 ------------------------------------------------------------
+local function applyState(state)
+	if not state then
+		return
+	end
+	packs = state.packs
+	secondsToNext = state.secondsToNext
+	collection = state.collection
+	saving = state.saving
+	refreshHud()
+end
+
 local function openPack()
 	if busy or packs <= 0 then
 		return
 	end
 	busy = true
-	packs -= 1
-	refreshHud()
+	local ok, result = pcall(function()
+		return OpenPackRemote:InvokeServer()
+	end)
+	if not ok or not result then
+		busy = false
+		return
+	end
+	applyState(result.state)
+	local cardCount = #result.cards
 
 	local o = overlay()
 	local title = label(o, "PACK OPENED!", UDim2.new(1, 0, 0, 50), UDim2.fromOffset(0, 30), Color3.fromRGB(255, 214, 0))
@@ -624,22 +607,13 @@ local function openPack()
 	-- shrink to fit small screens
 	local camera = workspace.CurrentCamera
 	local fit = Instance.new("UIScale")
-	fit.Scale = math.min(1, (camera.ViewportSize.X - 40) / (CARDS_PER_PACK * 194))
+	fit.Scale = math.min(1, (camera.ViewportSize.X - 40) / (cardCount * 194))
 	fit.Parent = row
 
-	for i = 1, CARDS_PER_PACK do
-		local entry = drawCard()
-		local shiny = math.random() < SHINY_CHANCE
-		local rec = collection[entry.key]
-		local isNew = rec == nil
-		if isNew then
-			rec = { count = 0, shiny = 0 }
-			collection[entry.key] = rec
-		end
-		rec.count += 1
-		if shiny then
-			rec.shiny += 1
-		end
+	for i, pulled in ipairs(result.cards) do
+		local entry = Data.BY_KEY[pulled.key]
+		local shiny = pulled.shiny
+		local isNew = pulled.isNew
 
 		local holder = Instance.new("Frame")
 		holder.BackgroundTransparency = 1
@@ -727,16 +701,30 @@ end)
 bookBtn.MouseButton1Click:Connect(openBook)
 
 ------------------------------------------------------------
--- FREE PACK FOR EVERY HOUR PLAYED
+-- STARTING UP: get your saved stickers from the server
 ------------------------------------------------------------
+StateChanged.OnClientEvent:Connect(applyState)
 refreshHud()
+task.spawn(function()
+	-- the server may still be loading your save, so keep asking
+	local state
+	repeat
+		local ok, result = pcall(function()
+			return GetStateRemote:InvokeServer()
+		end)
+		state = ok and result or nil
+		if not state then
+			task.wait(1)
+		end
+	until state
+	applyState(state)
+end)
+
+-- count down to the next free pack between server updates
 task.spawn(function()
 	while true do
 		task.wait(1)
-		playSeconds += 1
-		if playSeconds % PACK_EVERY_SECONDS == 0 then
-			packs += 1
-		end
+		secondsToNext -= 1
 		refreshHud()
 	end
 end)

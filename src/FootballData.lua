@@ -264,4 +264,50 @@ Data.P = P
 Data.MY_SQUAD = MY_SQUAD
 Data.CLUBS = CLUBS
 
+------------------------------------------------------------
+-- STICKERS: every collectable player, and how likely each is
+-- to come out of a pack (bigger = more common, so 5-star
+-- players are the hard ones to find)
+------------------------------------------------------------
+Data.STAR_WEIGHTS = { [1] = 10, [2] = 8, [3] = 6, [4] = 3, [5] = 1.5 }
+
+Data.ALL = {}
+Data.BY_KEY = {}
+for _, club in ipairs(CLUBS) do
+	for _, p in ipairs(club.squad) do
+		local stars = Data.starsFor(p.ovr)
+		local e = {
+			key = club.name .. "|" .. p.name,
+			player = p,
+			club = club,
+			stars = stars,
+			weight = Data.STAR_WEIGHTS[stars],
+		}
+		table.insert(Data.ALL, e)
+		Data.BY_KEY[e.key] = e
+	end
+end
+table.sort(Data.ALL, function(a, b)
+	if a.club.name ~= b.club.name then
+		return a.club.name < b.club.name
+	end
+	return a.player.ovr > b.player.ovr
+end)
+
+local totalWeight = 0
+for _, e in ipairs(Data.ALL) do
+	totalWeight += e.weight
+end
+
+function Data.drawSticker()
+	local roll = math.random() * totalWeight
+	for _, e in ipairs(Data.ALL) do
+		roll -= e.weight
+		if roll <= 0 then
+			return e
+		end
+	end
+	return Data.ALL[#Data.ALL]
+end
+
 return Data

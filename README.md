@@ -9,6 +9,7 @@ Championship Manager style text matches.
 |---|---|---|---|
 | `src/FootballData.lua` | ModuleScript | ReplicatedStorage | `FootballData` (exactly) |
 | `src/MatchSim.lua` | Script | ServerScriptService | any |
+| `src/StickerServer.lua` | Script | ServerScriptService | any |
 | `src/StickerBook.lua` | LocalScript | StarterPlayer > StarterPlayerScripts | any |
 
 ## What's in it so far
@@ -17,7 +18,9 @@ Championship Manager style text matches.
 - Sticker cards and packs: 5 cards a pack, 1 in 10 rare, a free pack every hour played, sticker book with duplicates.
 - Card artwork: set `CARD_IMAGE` and `RARE_IMAGE` in StickerBook to uploaded asset IDs.
 
+## Saving
+Stickers, packs and play time save to a DataStore (StickerServer). In Studio this needs the place saved to Roblox and Game Settings > Security > Enable Studio Access to API Services turned on.
+
 ## Not done yet
-- Saving stickers between sessions
 - Building your team from your stickers
 - Stadium, coins, multiplayer challenges
