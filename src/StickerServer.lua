@@ -29,6 +29,14 @@ local GATE_MONEY_PER_LEVEL = 5    -- extra coins per home match for each stands,
 local COINS_FOR_DEFENDING = 15    -- when someone challenges your ground and you don't lose
 -- Selling spare stickers (you always keep one): coins by stars, rare shiny ones pay double
 local SELL_PRICES = { [1] = 2, [2] = 4, [3] = 7, [4] = 12, [5] = 20 }
+-- Stamina: playing a full match uses this much fitness (out of 100). Attacking
+-- runs the legs off them, defending is easier. Players get it back over time
+-- (even when you're offline) and a bit more for every match they sit out.
+local FITNESS_PER_MATCH = 25
+local STYLE_EFFORT = { ATTACK = 1.2, NEUTRAL = 1.0, DEFEND = 0.8 }
+local FITNESS_BACK_PER_MINUTE = 3 -- real minutes: knackered to fresh in about half an hour
+local FITNESS_BACK_RESTING = 15 -- for each of your matches he sits out
+local HALF_TIME_LIMIT = 180 -- seconds: a match left at half time is finished for you after this
 -- Injuries: a hurt player misses this many of your next matches (picked at random)
 local INJURY_MATCHES_MIN, INJURY_MATCHES_MAX = 1, 2
 
@@ -85,6 +93,9 @@ SetTeamRemote.Parent = remotes
 local PlayMatchRemote = Instance.new("RemoteFunction")
 PlayMatchRemote.Name = "PlayMatch"
 PlayMatchRemote.Parent = remotes
+local SecondHalfRemote = Instance.new("RemoteFunction")
+SecondHalfRemote.Name = "SecondHalf"
+SecondHalfRemote.Parent = remotes
 local BuyPackRemote = Instance.new("RemoteFunction")
 BuyPackRemote.Name = "BuyPack"
 BuyPackRemote.Parent = remotes
@@ -191,6 +202,25 @@ local function injured(profile, key)
 	return (profile.injuries and profile.injuries[key] or 0) > 0
 end
 
+-- Fitness: only tired players are stored (key -> 0..100); everyone else is 100.
+-- Recovery over time is worked out whenever we look.
+local function recover(profile)
+	profile.fitness = profile.fitness or {}
+	local now = os.time()
+	local elapsed = math.max(0, now - (profile.fitnessTime or now))
+	profile.fitnessTime = now
+	local gain = elapsed / 60 * FITNESS_BACK_PER_MINUTE
+	if gain > 0 then
+		for key, fit in pairs(profile.fitness) do
+			fit += gain
+			profile.fitness[key] = fit < 100 and fit or nil
+		end
+	end
+end
+local function fitnessOf(profile, key)
+	return profile.fitness and profile.fitness[key] or 100
+end
+
 -- Best team for a formation from everyone you own (fit players only)
 local function autoTeam(profile, formation, style)
 	local entries = ownedEntries(profile)
@@ -201,9 +231,12 @@ local function autoTeam(profile, formation, style)
 		local name=e.player.name
 		if not injured(profile, e.key) and (not best[name] or best[name].player.ovr<e.player.ovr) then best[name]=e end
 	end
+	recover(profile)
 	for _, e in pairs(best) do
-		byPlayer[e.player] = e.key
-		table.insert(players, e.player)
+		-- a tired man counts for less, so Auto Pick rests him
+		local proxy = setmetatable({ ovr = e.player.ovr * Engine.fitFactor(fitnessOf(profile, e.key)) }, { __index = e.player })
+		byPlayer[proxy] = e.key
+		table.insert(players, proxy)
 	end
 	table.sort(players, function(a, b) return a.name < b.name end) -- same squad, same pick
 	formation = Data.parseFormation(formation) and formation or "4-4-2"
@@ -240,6 +273,7 @@ end
 -- covered by the best fit player left on the bench (the saved team
 -- isn't changed, so he walks back in when he's fit).
 local function myTeamForMatch(profile)
+	recover(profile)
 	local shape = Data.parseFormation(profile.team.formation)
 	local lineup, squad, cover = {}, {}, {}
 	local inTeam = {}
@@ -257,7 +291,7 @@ local function myTeamForMatch(profile)
 		if injured(profile, key) then
 			local best, bestScore
 			for n, e in ipairs(bench) do
-				local score = e.player.ovr * Data.roleFit(Data.roleOf(e.player), role)
+				local score = e.player.ovr * Data.roleFit(Data.roleOf(e.player), role) * Engine.fitFactor(fitnessOf(profile, e.key))
 				if not bestScore or score > bestScore then
 					best, bestScore = n, score
 				end
@@ -269,7 +303,7 @@ local function myTeamForMatch(profile)
 			end
 		end
 		local p = Data.BY_KEY[key].player
-		table.insert(lineup, { player = p, line = Data.lineFor(shape, i), role = role, key = key })
+		table.insert(lineup, { player = p, line = Data.lineFor(shape, i), role = role, key = key, fitness = fitnessOf(profile, key) })
 		table.insert(squad, p)
 	end
 	return { name = profile.clubName, formation = profile.team.formation, style = Data.cleanStyle(profile.team.style),
@@ -347,6 +381,8 @@ local function loadProfile(player)
 		team = nil,
 		history = {}, -- recent results, newest first
 		injuries = {}, -- sticker key -> matches still to miss
+		fitness = {}, -- sticker key -> fitness 0 to 100 (only tired players are listed)
+		fitnessTime = os.time(),
 		ground = { stands = 0, lights = 0, screen = 0, shop = 0 },
 		clubName = player.DisplayName .. " FC", -- display names are already filtered by Roblox
 		lastMatch = -math.huge,
@@ -401,6 +437,15 @@ local function loadProfile(player)
 				if validTeam(profile, saved.team) then
 					profile.team = { formation = saved.team.formation, slots = saved.team.slots, style = Data.cleanStyle(saved.team.style) }
 				end
+				if type(saved.fitness) == "table" then
+					for key, fit in pairs(saved.fitness) do
+						local n = tonumber(fit)
+						if type(key) == "string" and Data.BY_KEY[key] and n and n >= 0 and n < 100 then
+							profile.fitness[key] = n
+						end
+					end
+				end
+				profile.fitnessTime = tonumber(saved.fitnessTime) or os.time()
 				if type(saved.injuries) == "table" then
 					for key, left in pairs(saved.injuries) do
 						local n = tonumber(left)
@@ -453,7 +498,7 @@ local function writeProfile(player,p,pending)
 				version=3,revision=revision,pendingTrade=pending,
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
-				history=p.history,ground=p.ground,injuries=p.injuries,
+				history=p.history,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,
 			}
 		end)
 	end)
@@ -540,6 +585,7 @@ local function stateFor(profile)
 		team = profile.team,
 		history = profile.history,
 		injuries = profile.injuries,
+		fitness = (function() recover(profile) return profile.fitness end)(),
 		sellPrices = SELL_PRICES,
 	}
 end
@@ -621,14 +667,14 @@ local broadcast
 local updateGround -- defined with the grounds below
 
 local function sheet(xi,assigned)
- local keys,out={},{}
- for i,e in ipairs(xi) do keys[i]=e.key or tostring(i) end
- local numbers=Data.lineupNumbers(keys,assigned or {})
- for i,e in ipairs(xi) do
-  out[i]={name=e.player.name,look=e.player.look,line=e.line,role=e.role,shirtNumber=numbers[i],
-   outOfPosition=e.outOfPosition or false}
- end
- return out
+	local keys,out={},{}
+	for i,e in ipairs(xi) do keys[i]=e.key or tostring(i) end
+	local numbers=Data.lineupNumbers(keys,assigned or {})
+	for i, e in ipairs(xi) do
+		table.insert(out, { shirtNumber=numbers[i], name = e.player.name, look=e.player.look, line = e.line, role = e.role, key = e.key,
+			ovr = e.player.ovr, fit = math.floor(e.fit or 100), hurt = e.hurt or false, outOfPosition = e.outOfPosition or false })
+	end
+	return out
 end
 
 local function venueFor(profile,owner,rating)
@@ -637,16 +683,102 @@ local function venueFor(profile,owner,rating)
   pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),
   record=profile.record,rating=rating}
 end
--- Play a match and pay out. opponent is a club, or another player's team.
--- atHome: gate money from your ground is paid on top.
-local function playAndPay(player, profile, opponent, atHome)
+-- After a match: players who played use up fitness, the rest get some back
+local function useFitness(profile, r, side)
+	recover(profile)
+	local effort = STYLE_EFFORT[r.styles and r.styles[side]] or 1
+	local played = {}
+	for _, x in ipairs(r.played and r.played[side] or {}) do
+		if x.key and Data.BY_KEY[x.key] then
+			played[x.key] = true
+			local fit = fitnessOf(profile, x.key) - FITNESS_PER_MATCH * effort * math.clamp(x.minutes, 0, 90) / 90
+			profile.fitness[x.key] = math.max(0, math.floor(fit + 0.5))
+		end
+	end
+	for key, fit in pairs(profile.fitness) do
+		if not played[key] then
+			fit += FITNESS_BACK_RESTING
+			profile.fitness[key] = fit < 100 and fit or nil
+		end
+	end
+	profile.dirty = true
+end
+
+-- Who could come off the bench: owned, fit, not already in the team
+local function benchFor(profile, xiNames)
+	local list = {}
+	local seen = {}
+	for _, e in ipairs(ownedEntries(profile)) do
+		local name = e.player.name
+		if not xiNames[name] and not injured(profile, e.key) and (not seen[name] or seen[name].player.ovr < e.player.ovr) then
+			seen[name] = e
+		end
+	end
+	for _, e in pairs(seen) do
+		table.insert(list, { key = e.key, name = e.player.name, role = Data.roleOf(e.player), ovr = e.player.ovr, fit = math.floor(fitnessOf(profile, e.key)) })
+	end
+	table.sort(list, function(a, b) return a.ovr > b.ovr end)
+	return list
+end
+
+-- What the screen needs to show a match (so far)
+local function payload(profile, live, r)
+	local opponent = live.opponent
+	local myKit,theirKit,myKeeper,theirKeeper=Data.matchStrips(profile.style,opponent,live.atHome)
+	return {
+		strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
+		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
+		homeKeeperKit=myKeeper,awayKeeperKit=theirKeeper,
+		homeCrest=profile.style,awayCrest=opponent.crest,
+		stadium=live.atHome and venueFor(profile,live.ownerName,strength(live.mine.lineup)) or opponent.stadium,
+		weather=live.weather,
+		away = opponent.name,
+		homeGoals = r.homeGoals,
+		awayGoals = r.awayGoals,
+		minute = r.minute,
+		halfTime = not r.finished,
+		events = r.events,
+		notes = r.notes,
+		styles = r.styles,
+		subsUsed = r.subsUsed.home,
+		maxSubs = Engine.MAX_SUBS,
+		homeFormation = live.mine.formation,
+		awayFormation = opponent.formation,
+		stats = r.stats,
+		attacks = r.attacks,
+		homeXI = sheet(r.homeXI,live.mine.shirtNumbers),
+		awayXI = sheet(r.awayXI,opponent.shirtNumbers),
+	}
+end
+
+-- Kick off and play the first half. opponent is a club, or another player's team.
+-- atHome: gate money from your ground is paid at full time.
+local function kickOff(player, profile, opponent, atHome, mode)
 	profile.lastMatch = os.clock()
 	local mine = myTeamForMatch(profile)
-	local r = Engine.simulateMatch(mine, opponent)
+	local m = Engine.startMatch(mine, opponent)
 	for i, line in ipairs(mine.cover) do
-		table.insert(r.notes, i, line)
+		table.insert(m.notes, i, line)
 	end
+	Engine.playTo(m, 45)
+	local live = { m = m, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName,
+		weather = ({"SUN","RAIN","SNOW","NIGHT"})[1 + profile.record.played % 4] }
+	profile.live = live
+	return live
+end
+
+-- Play the second half and pay out
+local function fullTime(player, profile)
+	local live = profile.live
+	profile.live = nil
+	local m, opponent, atHome = live.m, live.opponent, live.atHome
+	if opponent.squad and not opponent.isPlayer then
+		Engine.managerChanges(m, "away", opponent.squad)
+	end
+	Engine.playTo(m, 90)
+	local r = Engine.result(m)
 	local injuryNews = updateInjuries(profile, r, "home")
+	useFitness(profile, r, "home")
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
 	local gate = atHome and gateMoney(profile) or 0
@@ -669,32 +801,22 @@ local function playAndPay(player, profile, opponent, atHome)
 	profile.dirty = true
 	updateGround(player)
 	if atHome then broadcast(player,r) end
+	local out = payload(profile, live, r)
+	out.injuryNews = injuryNews
+	out.coinsEarned = coins
+	out.gateMoney = gate
+	if live.mode then
+		Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)
+		out.competition=profile.season.news
+	end
+	out.state = stateFor(profile)
+	return r, out
+end
 
- local myKit,theirKit,myKeeper,theirKeeper=Data.matchStrips(profile.style,opponent,atHome)
- return r, {
-  strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
-		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
-  homeKeeperKit=myKeeper,awayKeeperKit=theirKeeper,
-  homeCrest=profile.style,awayCrest=opponent.crest,
-  stadium=atHome and venueFor(profile,player.DisplayName,strength(mine.lineup)) or opponent.stadium,
-		weather=({"SUN","RAIN","SNOW","NIGHT"})[1+(profile.record.played-1)%4],
-		away = opponent.name,
-		homeGoals = r.homeGoals,
-		awayGoals = r.awayGoals,
-		events = r.events,
-		notes = r.notes,
-		styles = r.styles,
-		homeFormation = mine.formation,
-		awayFormation = opponent.formation,
-		injuryNews = injuryNews,
-		stats = r.stats,
-		attacks = r.attacks,
-		homeXI = sheet(r.homeXI,mine.shirtNumbers),
-		awayXI = sheet(r.awayXI,opponent.shirtNumbers),
-		coinsEarned = coins,
-		gateMoney = gate,
-		state = stateFor(profile),
-	}
+-- The whole match with no half-time changes (challenges, or a match left at half time)
+local function playAndPay(player, profile, opponent, atHome)
+	kickOff(player, profile, opponent, atHome)
+	return fullTime(player, profile)
 end
 
 local function tooSoon(profile)
@@ -704,25 +826,68 @@ end
 
 PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	local profile = profiles[player]
+	if not profile then return nil end
+	if profile.live then
+		-- a match left at half time: finish it as it stands first
+		fullTime(player, profile)
+	end
 	if mode then
-		if not profile or (mode~="cup" and mode~="league") then return nil end
+		if mode~="cup" and mode~="league" then return nil end
 		clubName=Season.fixture(profile.season,mode,Data.CLUBS)
 	end
 	local club = findClub(clubName)
-	if not profile or not club or profile.opening then
+	if not club or profile.opening then
 		return nil
 	end
 	local wait = tooSoon(profile)
 	if wait then
 		return { tooSoon = wait }
 	end
-	local match, result = playAndPay(player, profile, club, true)
-	if mode then
-		Season.finish(profile.season,mode,match,findClub,Engine.simulateMatch)
-		result.state=stateFor(profile)
-		result.competition=profile.season.news
+	local live = kickOff(player, profile, club, true, mode)
+	local r = Engine.result(live.m)
+	local out = payload(profile, live, r)
+	local names = {}
+	for _, e in ipairs(r.homeXI) do
+		names[e.player.name] = true
 	end
-	return result
+	out.bench = benchFor(profile, names)
+	out.state = stateFor(profile)
+	return out
+end
+
+-- Half time: change style and bring on up to three subs, then play the second half.
+-- changes = { style = "ATTACK", subs = { { slot = 9, key = "Club|Player" }, ... } }
+SecondHalfRemote.OnServerInvoke = function(player, changes)
+	local profile = profiles[player]
+	if not profile or not profile.live then
+		return nil
+	end
+	local m = profile.live.m
+	if type(changes) == "table" then
+		if changes.style ~= nil then
+			Engine.setStyle(m, "home", Data.cleanStyle(changes.style))
+		end
+		if type(changes.subs) == "table" then
+			local onPitch = {}
+			for _, e in ipairs(m.sides[1].xi) do
+				onPitch[e.player.name] = true
+			end
+			for n, sub in ipairs(changes.subs) do
+				if n > Engine.MAX_SUBS then break end
+				local key = type(sub) == "table" and sub.key
+				local slot = type(sub) == "table" and tonumber(sub.slot)
+				local e = type(key) == "string" and Data.BY_KEY[key]
+				if e and slot and slot % 1 == 0 and slot >= 1 and slot <= #m.sides[1].xi
+					and owns(profile, key) and not injured(profile, key) and not onPitch[e.player.name] then
+					if Engine.substitute(m, "home", slot, e.player, key, fitnessOf(profile, key)) then
+						onPitch[e.player.name] = true
+					end
+				end
+			end
+		end
+	end
+	local _, out = fullTime(player, profile)
+	return out
 end
 
 BuyUpgradeRemote.OnServerInvoke = function(player, id)
@@ -917,8 +1082,12 @@ challenge = function(visitor, owner)
 		NoticeEvent:FireClient(visitor, string.format("Your lads need a breather! Challenge again in %d seconds.", wait))
 		return
 	end
+	if vp.live then
+		fullTime(visitor, vp)
+	end
 	local defenders = myTeamForMatch(op)
 	defenders.stadium=venueFor(op,owner.DisplayName,strength(defenders.lineup))
+	defenders.isPlayer = true
 	local r, result = playAndPay(visitor, vp, defenders, false)
 	result.challenge = true
 	ChallengeResultEvent:FireClient(visitor, result)
@@ -947,6 +1116,7 @@ challenge = function(visitor, owner)
 	end
 	op.dirty = true
 	local hurtNews = updateInjuries(op, r, "away")
+	useFitness(op, r, "away")
 	updateGround(owner)
 	broadcast(owner,r)
 	for _, line in ipairs(hurtNews) do
@@ -1146,6 +1316,10 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	local profile = profiles[player]
+	if profile and profile.live then
+		-- left at half time: the match is finished as it stands, so it still counts
+		pcall(fullTime, player, profile)
+	end
 	freePlot(player)
 	if profile then
 		profiles[player] = nil
@@ -1177,6 +1351,13 @@ task.spawn(function()
 		task.wait(1)
 		sinceSave += 1
 		for player, profile in pairs(profiles) do
+			if profile.live and os.clock() - profile.live.started > HALF_TIME_LIMIT then
+				local ok, _, out = pcall(fullTime, player, profile)
+				if ok and out then
+					StateChanged:FireClient(player, out.state)
+					NoticeEvent:FireClient(player, string.format("Your match was finished for you: %s %d - %d %s", out.home, out.homeGoals, out.awayGoals, out.away))
+				end
+			end
 			profile.playSeconds += 1
 			if profile.playSeconds % PACK_EVERY_SECONDS == 0 then
 				profile.packs += 1

@@ -69,7 +69,9 @@ game={GetService=function(_,k)return services[k] end}
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
 workspace={}
 local server=io.open('StickerServer.lua'):read('*a'):match('^(.-)%-%- JOINING AND LEAVING')
-local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
+local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
+-- a whole match: first half, then the second half with no changes
+local function play(p,club,mode,changes) local first=api.match(p,club,mode) if not first or first.tooSoon then return first end assert(first.halfTime) return api.half(p,changes or {}) end
 for i=1,2 do
  local p={Name="Test"..i,DisplayName="Coach"..i,UserId=i}
  people[i]=p;api.p[p]=api.load(p)
@@ -117,7 +119,7 @@ assert(api.p[a].season.youth==12)
 assert(api.team(a,"4-4-2",nil))
 assert(#api.pack(a).cards==5)
 local result
-for i=1,5 do t=t+100;result=api.match(a,'','league');assert(result.events)end
+for i=1,5 do t=t+100;result=play(a,'','league');assert(result.events)end
 assert(api.p[a].season.round==6)
 api.save(a,api.p[a],true)
 local restored=api.load(a)
@@ -129,7 +131,7 @@ print("PASS trade, forged acceptance rejected, replay rejected, academy, team, p
 local md=dofile('MatchDay.lua')
 local goal
 for i=1,60 do
- t=t+100;result=api.match(a,D.CLUBS[2].name)
+ t=t+100;result=play(a,D.CLUBS[2].name)
  for _,e in ipairs(result.events) do if e.kind=='goal' and e.side=='home' and e.passer~=e.shooter then goal=e;break end end
  if goal then break end
 end
@@ -363,7 +365,7 @@ do
  end
  me.injuries[hurtKey]=2
  t=t+100
- local r=api.match(a,D.CLUBS[3].name)
+ local r=play(a,D.CLUBS[3].name)
  local covered=false
  for _,n in ipairs(r.notes) do if n:find("is injured, so") then covered=true end end
  assert(covered,"injured player was not covered")
@@ -372,7 +374,7 @@ do
  api.save(a,me,true)
  assert(api.load(a).injuries[hurtKey]==1)
  t=t+100
- api.match(a,D.CLUBS[3].name)
+ play(a,D.CLUBS[3].name)
  assert(me.injuries[hurtKey]==nil)
  -- injuries really happen, but rarely
  local hurt,games=0,0
@@ -382,6 +384,50 @@ do
   for _,h in ipairs(res.injuries) do hurt=hurt+1 assert(h.minute>=5 and h.minute<=88) end
  end
  assert(hurt>games*0.04 and hurt<games*0.2,hurt)
+
+ -- stamina: the XI get tired, resting men recover, and time heals
+ me.injuries={} me.fitness={}
+ api.team(a,"4-4-2",nil,"ATTACK")
+ local xiKey=me.team.slots[6]
+ t=t+100;play(a,D.CLUBS[3].name)
+ local tiredFit=me.fitness[xiKey]
+ assert(tiredFit and tiredFit<=70 and tiredFit>=65,tostring(tiredFit)) -- 25 x 1.2 for attacking = 30 off
+ me.fitnessTime=os.time()-600 -- ten minutes later
+ local st=api.match(a,'') -- nonsense club: nothing happens, but nothing breaks
+ assert(st==nil)
+ -- auto pick now rests the tired man if someone fresher is about
+ assert(api.team(a,"4-4-2",nil,"NEUTRAL"))
+ local healed=me.fitness[xiKey] or 100
+ assert(healed>=tiredFit+29,healed) -- 3 a minute for ten minutes
+ -- a match left at half time is finished when you start another
+ t=t+100
+ local h1=api.match(a,D.CLUBS[3].name)
+ assert(h1.halfTime)
+ local before=me.record.played
+ t=t+100
+ local h2=api.match(a,D.CLUBS[4].name)
+ assert(me.record.played==before+1 and h2.halfTime)
+ -- forged half-time changes are ignored: not owned, injured, already playing, a fourth sub
+ local notMine=nil
+ for _,e in ipairs(D.ALL) do if not me.collection[e.key] and not e.edition then notMine=e.key break end end
+ local playing=h2.homeXI[2].key
+ local hurtSub=h2.bench[1] and h2.bench[1].key
+ me.injuries[hurtSub]=1
+ local okSubs={}
+ for n=2,5 do if h2.bench[n] then okSubs[#okSubs+1]={slot=11-n,key=h2.bench[n].key} end end
+ local subs={{slot=3,key=notMine},{slot=4,key=hurtSub},{slot=5,key=playing},{slot=0,key=h2.bench[2].key}}
+ for _,x in ipairs(okSubs) do subs[#subs+1]=x end
+ local full=api.half(a,{style="DEFEND",subs=subs})
+ assert(full.subsUsed==0,full.subsUsed) -- only the first three entries are looked at, and all three are bad
+ full=nil
+ me.injuries={}
+ t=t+100
+ api.match(a,D.CLUBS[3].name)
+ local bench=api.p[a].live and true
+ local h3full=api.half(a,{subs=okSubs})
+ assert(h3full.subsUsed==math.min(3,#okSubs),h3full.subsUsed)
+ assert(api.half(a,{})==nil) -- no match waiting
+ print("PASS stamina drain "..(100-tiredFit).." for an attacking 90, back to "..math.floor(healed).." after 10 minutes, half-time finish on next kick-off, forged subs refused, "..h3full.subsUsed.." real subs made")
 
  -- complete a page: gold star arrives once
  local club=D.CLUBS[7]
@@ -413,9 +459,11 @@ do
 end
 
 -- The new screens, driven through their buttons
+local lastHalf
 do
  local mocks={
   SetTeam={InvokeServer=function(_,f,sl,st) return api.team(a,f,sl,st) end},
+  SecondHalf={InvokeServer=function(_,changes) lastHalf=api.half(a,changes) return lastHalf end},
  }
  function remotes:WaitForChild(k) return mocks[k] or k end
  local base=Instance.new
@@ -438,7 +486,7 @@ do
   for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end
  end
  local me=api.p[a]
- me.injuries={}
+ me.injuries={} me.fitness={}
  applyState2(api.team(a,"4-4-2",nil,"NEUTRAL"))
  show2("TACTICS")
  named("StyleATTACK").MouseButton1Click.cb()
@@ -482,9 +530,44 @@ do
  local took=t-started
  local final=named("CommentaryLine").Text
  assert(final:find("FULL TIME"),final)
- assert(named("Score").Text==result.homeGoals.." - "..result.awayGoals)
+ local h=me.history[1]
+ assert(named("Score").Text==h.scored.." - "..h.conceded)
  assert(named("MatchGo").Text=="CONTINUE")
  print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
+
+ -- half time: press DEFEND, take off the number 11 and bring on the first sub, then SECOND HALF
+ me.fitness={}
+ t=t+100
+ local first=api.match(a,D.CLUBS[3].name)
+ assert(first.halfTime and #first.bench>0 and first.maxSubs==3)
+ local benchMan=nil
+ local acted=false
+ local plainWait=task.wait
+ task.wait=function(n)
+  local panel=named("HalfTime")
+  if panel and not acted then
+   acted=true
+   named("HTDEFEND").MouseButton1Click.cb()
+   named("Off11").MouseButton1Click.cb()
+   local on=named("On1")
+   benchMan=on
+   on.MouseButton1Click.cb()
+   named("MatchGo").MouseButton1Click.cb()
+  end
+  plainWait(n)
+ end
+ local playedBefore=me.record.played
+ show2("MATCH",first)
+ task.wait=plainWait
+ assert(acted and me.record.played==playedBefore+1)
+ local sawSub,sawStyle=nil,nil
+ for _,ev in ipairs(lastHalf.events) do
+  if ev.kind=="sub" and ev.side=="home" then sawSub=ev.text end
+  if ev.kind=="tactic" and ev.side=="home" then sawStyle=ev.text end
+ end
+ assert(sawSub and sawStyle and lastHalf.styles.home=="DEFEND" and lastHalf.subsUsed==1,"no sub/style")
+ -- the sub's legs got used, the man he replaced only played half
+ print("PASS half-time talk from the panel: '"..sawStyle.."' / '"..sawSub.."'")
 end
 
 -- Exercise the real Kit Designer callbacks, datastore load and match assembly.

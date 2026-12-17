@@ -30,6 +30,10 @@ matches with commentary and 3D highlights.
 - Injuries are rare (about one in ten matches). The player limps off and misses one or two matches; a bench player covers automatically.
 - Match screen: before kick-off the Team Talk shows the tactics battle; then one big line of commentary at a time across the middle.
 
+## Half time and stamina
+- At half time you can switch style and make up to three subs. The computer managers make changes too.
+- Players get tired: a full match uses about a quarter of their fitness (more if you attack). They get it back over time and by resting, so rotate your squad. Tired players play worse, and everyone fades late in a match, so fresh subs help.
+
 ## Album, gold stars and spares
 - Album: a page for every club with empty spaces for the stickers you're missing. Fill a page to win that club's GOLD STAR player (their best man, boosted), who you can't get from packs.
 - Sell spare stickers for coins (you always keep one).
