@@ -14,7 +14,7 @@ Championship Manager style text matches.
 
 ## What's in it so far
 - Match engine: formations that counter each other, players out of position play worse, luck for upsets, minute-by-minute commentary.
-- 13 parody clubs based on current squads, with ATT/DEF/PAS stats and rough looks.
+- 26 clubs: 22 parody big clubs based on current squads, plus 4 wee local underdogs, with ATT/DEF/PAS stats and rough looks.
 - Sticker cards and packs: 5 cards a pack, 1 in 10 rare, a free pack every hour played, sticker book with duplicates.
 - Card artwork: set `CARD_IMAGE` and `RARE_IMAGE` in StickerBook to uploaded asset IDs.
 

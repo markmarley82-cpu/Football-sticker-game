@@ -17,6 +17,9 @@ wants Claude to do the building; he tests and gives notes.
 - Opponents are parody clubs (Not So Real Madrid, Barcelonely, Celtick...) based on
   the real current squads, with daft names. No real crests, kits copied, or faces.
 - The player names his own club.
+- 26 clubs: 22 parody big clubs, plus 4 wee local underdogs (Linfeeld, Glentoe-Ran,
+  Crustaders, Cliftonvillains) whose players are completely made up. Keep local-club
+  names neutral: nothing that hints at Belfast's sectarian divides.
 - Avatars are blocky Roblox lads with a nod to the real player: skin tone, hair, beard,
   height. Nothing closer than that.
 - Stats are kept simple: ATT, DEF, PAS (keepers have one rating).
