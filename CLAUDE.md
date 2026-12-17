@@ -17,9 +17,14 @@ wants Claude to do the building; he tests and gives notes.
 - Opponents are parody clubs (Not So Real Madrid, Barcelonely, Celtick...) based on
   the real current squads, with daft names. No real crests, kits copied, or faces.
 - The player names his own club.
-- 26 clubs: 22 parody big clubs, plus 4 wee local underdogs (Linfeeld, Glentoe-Ran,
-  Crustaders, Cliftonvillains) whose players are completely made up. Keep local-club
+- 51 clubs, 927 player stickers: 41 parody big clubs with full squads (14 to 26 players,
+  from the real Dec 2026 squads), plus 10 wee local underdogs (Linfeeld, Glentoe-Ran,
+  Crustaders, Cliftonvillains, Larne-ing Curve, Coleraine-Coat, Ballymeanies, Portadoon,
+  Glenavoid, Dungannon Swiftlets) whose players are completely made up. Keep local-club
   names neutral: nothing that hints at Belfast's sectarian divides.
+- Extra players for an existing club go in MORE_PLAYERS; whole new clubs go in NEW_CLUBS.
+  Never rename an existing club or player: the sticker key is "Club|Player", so a rename
+  loses that sticker from everyone's save. Each real player sits at one club only.
 - Avatars are blocky Roblox lads with a nod to the real player: skin tone, hair, beard,
   height. Nothing closer than that.
 - Stats are kept simple: ATT, DEF, PAS (keepers have one rating).
