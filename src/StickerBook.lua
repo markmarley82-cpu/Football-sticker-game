@@ -76,6 +76,7 @@ local SetTeamRemote = remotes:WaitForChild("SetTeam")
 local PlayMatchRemote = remotes:WaitForChild("PlayMatch")
 local SecondHalfRemote = remotes:WaitForChild("SecondHalf")
 local TakeShotRemote = remotes:WaitForChild("TakeShot")
+local PlayOnRemote = remotes:WaitForChild("PlayOn")
 local BuyPackRemote = remotes:WaitForChild("BuyPack")
 local BuyUpgradeRemote = remotes:WaitForChild("BuyUpgrade")
 local OpenManagerEvent = remotes:WaitForChild("OpenManager")
@@ -2300,6 +2301,21 @@ screens.MATCH = function(result)
 	local viewW = PHONE and 66 or 120
 	local viewB = btn(controls, PHONE and "3D" or "3D VIEW", normalW + skipW * 2 + 24, 0, viewW, btnH, nil, PHONE and 15 or 18)
 	viewB.Name = "View3D"
+	-- SUBS: make changes at any time (they happen within a few minutes)
+	local subsW = PHONE and 76 or 110
+	local subsB = btn(controls, "SUBS", normalW + skipW * 2 + viewW + 32, 0, subsW, btnH, nil, PHONE and 15 or 18)
+	subsB.Name = "Subs"
+	local wantChanges = false
+	local queued -- changes made, waiting to go to the server
+	local warned = {} -- tired or hurt men we've already told you about
+	subsB.MouseButton1Click:Connect(function()
+		wantChanges = true
+	end)
+	local function subsAlert(on)
+		subsB.BackgroundColor3 = on and THEME.bad or THEME.panel2
+		subsB.TextColor3 = on and THEME.header or THEME.text
+		subsB.Text = on and "SUBS !" or "SUBS"
+	end
 	local goB = btn(controls, "2ND HALF", W - pad * 2 - goW, 0, goW, btnH, THEME.accent, PHONE and 17 or 20, THEME.header)
 	goB.Name = "Continue"
 	goB.Visible = false
@@ -2963,8 +2979,14 @@ screens.MATCH = function(result)
 
 	-- HALF TIME (GPT's): change your style and bring on up to three fresh subs.
 	-- It covers everything between the scoreboard and the buttons.
-	local function halfTimeTalk()
-		local changes = { style = result.styles and result.styles.home or "NEUTRAL", subs = {} }
+	-- Half time, or the SUBS button: change style and make subs. Changes already
+	-- waiting (queued) start the list. midMatch: back to the match when you're done.
+	local function teamTalk(midMatch)
+		local changes = { style = (queued and queued.style) or (result.styles and result.styles.home) or "NEUTRAL", subs = {} }
+		for _, sub in ipairs(queued and queued.subs or {}) do
+			table.insert(changes.subs, sub)
+		end
+		queued = nil
 		local subsLeft = (result.maxSubs or 3) - (result.subsUsed or 0)
 		local touched = false
 		local offSlot -- the player you've picked to come off
@@ -2975,7 +2997,7 @@ screens.MATCH = function(result)
 		local rowH, size = PHONE and 34 or 27, PHONE and 15 or 14
 		local function draw()
 			panel:ClearAllChildren()
-			text(panel, string.format("HALF TIME   %d - %d", score.home, score.away), 16, 4, 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
+			text(panel, string.format(midMatch and "CHANGES   %d - %d" or "HALF TIME   %d - %d", score.home, score.away), 16, 4, 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
 			local styleW = PHONE and 112 or 120
 			for n, name in ipairs(Data.STYLES) do
 				local on = name == changes.style
@@ -3002,14 +3024,14 @@ screens.MATCH = function(result)
 				row.Name = "Off" .. i
 				row.LayoutOrder = i
 				local swap = coming[i]
-				local fit = x.fit or 100
+				local fit = x.energy or x.fit or 100
 				text(row, x.role or "", 8, 0, 40, rowH, size, THEME.accent, Enum.Font.GothamBlack)
 				local who = text(row, swap and ("↑ " .. swap.name .. "   ↓ " .. x.name) or ((x.hurt and "✚ " or "") .. x.name), 50, 0, PW / 2 - 180, rowH, size,
 					swap and THEME.good or x.hurt and THEME.bad or THEME.text, Enum.Font.GothamBold)
 				who.TextWrapped = false
 				who.TextTruncate = Enum.TextTruncate.AtEnd
 				if not swap then
-					text(row, x.hurt and "INJURED" or ("FIT " .. fit .. "%"), PW / 2 - 136, 0, 104, rowH, 13, x.hurt and THEME.bad or fitColour(fit), Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+					text(row, x.hurt and "INJURED" or ((x.energy and "LEGS " or "FIT ") .. fit .. "%"), PW / 2 - 136, 0, 104, rowH, 13, x.hurt and THEME.bad or fitColour(fit), Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 				end
 				row.MouseButton1Click:Connect(function()
 					if swap or not left then
@@ -3066,8 +3088,9 @@ screens.MATCH = function(result)
 			end
 		end
 		draw()
-		goB.Text = "2ND HALF"
+		goB.Text = midMatch and "BACK TO MATCH" or "2ND HALF"
 		goB.Visible = true
+		subsB.Visible = false
 		paused = true
 		local started = os.clock()
 		-- carries on by itself if nobody touches anything; once you start changing things it waits for you
@@ -3076,12 +3099,34 @@ screens.MATCH = function(result)
 		end
 		paused = false
 		goB.Visible = false
+		subsB.Visible = true
 		panel:Destroy()
 		local send = { style = changes.style, subs = {} }
 		for _, sub in ipairs(changes.subs) do
-			table.insert(send.subs, { slot = sub.slot, key = sub.key })
+			table.insert(send.subs, { slot = sub.slot, key = sub.key, name = sub.name })
 		end
 		return send
+	end
+
+	-- Tell you once about each tired or hurt man, and light up SUBS
+	local function checkLegs(minute)
+		if skipping or (result.subsUsed or 0) >= (result.maxSubs or 3) then
+			return
+		end
+		local waiting = {}
+		for _, sub in ipairs(queued and queued.subs or {}) do
+			waiting[sub.slot] = true
+		end
+		for slot, x in ipairs(result.homeXI or {}) do
+			local tired = x.energy and x.energy < 85
+			if (x.hurt or tired) and not waiting[slot] and not warned[x.name] then
+				warned[x.name] = true
+				say(minute .. "'", x.hurt and "HURT" or "TIRED", x.name, x.hurt and THEME.bad or THEME.draw, "home")
+				caption(x.hurt and (x.name .. " is hurt. Bring someone on?") or (x.name .. " is running out of legs. Sub him?"),
+					"Press SUBS to make a change.", THEME.draw, stripes.home)
+				subsAlert(true)
+			end
+		end
 	end
 
 	updateStats()
@@ -3119,6 +3164,21 @@ screens.MATCH = function(result)
 			break
 		end
 		clockT.Text = minute .. "'"
+		if wantChanges then
+			wantChanges = false
+			if not skipping then
+				queued = teamTalk(true)
+				subsAlert(false)
+				if #queued.subs > 0 then
+					local names = {}
+					for _, sub in ipairs(queued.subs) do
+						table.insert(names, sub.name)
+					end
+					caption("Changes made: " .. table.concat(names, ", ") .. " will come on in the next few minutes.", nil, THEME.good, stripes.home)
+				end
+			end
+		end
+		checkLegs(minute)
 		for _, side in ipairs(attacksByMinute[minute] or {}) do
 			st[side].attacks += 1
 			if not byMinute[minute] and not skipping then
@@ -3151,13 +3211,29 @@ screens.MATCH = function(result)
 			end
 		end
 		-- the list is read afresh each time: half time and your shots bring more of the match
-		local i, shotsHere = 0, 0
+		local i, shotsHere, steppedHere = 0, 0, false
 		while true do
 			i += 1
 			local ev = (byMinute[minute] or {})[i]
 			if not ev then
 				local p = result.pendingShot
-				if p and p.minute == minute and shotsHere == 0 then
+				if not p and not steppedHere and result.minute == minute and minute < 90 and not result.halfTime then
+					-- the server has played this far: ask for the next few minutes (and send your changes)
+					steppedHere = true
+					i -= 1
+					local send = queued
+					queued = nil
+					local ok, rest = pcall(function()
+						return PlayOnRemote:InvokeServer(send)
+					end)
+					if ok and rest then
+						result = rest
+						regroup(result)
+						continue
+					end
+					caption("The match was finished without you.", "Check your results on the CLUB screen.", THEME.bad, THEME.bad)
+					abandoned = true
+				elseif p and p.minute == minute and shotsHere == 0 then
 					shotsHere += 1
 					i -= 1
 					local aim, stage
@@ -3197,7 +3273,9 @@ screens.MATCH = function(result)
 				end
 				if result.halfTime then
 					-- your team talk, then the server plays the second half
-					local changes = skipping and {} or halfTimeTalk()
+					local changes = skipping and (queued or {}) or teamTalk(false)
+					queued = nil
+					subsAlert(false)
 					local ok, rest = pcall(function()
 						return SecondHalfRemote:InvokeServer(changes)
 					end)
@@ -3304,7 +3382,7 @@ screens.MATCH = function(result)
 	end
 
 	if abandoned then
-		normalB.Visible, fastB.Visible, skipB.Visible, viewB.Visible = false, false, false, false
+		normalB.Visible, fastB.Visible, skipB.Visible, viewB.Visible, subsB.Visible = false, false, false, false, false
 		goB.Text = "CONTINUE"
 		goB.Visible = true
 		locked = false
@@ -3362,6 +3440,7 @@ screens.MATCH = function(result)
 	normalB.Visible = false
 	fastB.Visible = false
 	skipB.Visible = false
+	subsB.Visible = false
 	matchOver = true
 	if lastGoal then
 		-- watch the last goal again in 3D

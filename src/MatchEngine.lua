@@ -1020,6 +1020,7 @@ return {
 	YOUR_SHOTS = YOUR_SHOTS,
 	YOUR_SAVES = YOUR_SAVES,
 	fitFactor = fitFactor,
+	energy = energy,
 	MAX_SUBS = MAX_SUBS,
 	parseFormation = parseFormation,
 	pickXI = pickXI,

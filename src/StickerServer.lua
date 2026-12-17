@@ -36,6 +36,7 @@ local FITNESS_PER_MATCH = 25
 local STYLE_EFFORT = { ATTACK = 1.2, NEUTRAL = 1.0, DEFEND = 0.8 }
 local FITNESS_BACK_PER_MINUTE = 3 -- real minutes: knackered to fresh in about half an hour
 local FITNESS_BACK_RESTING = 15 -- for each of your matches he sits out
+local MATCH_STEP = 5 -- the server plays this many minutes ahead of the screen, so subs come on quickly
 local HALF_TIME_LIMIT = 240 -- seconds: a match left waiting (half time or your shot) is finished for you after this
 -- Injuries: a hurt player misses this many of your next matches (picked at random)
 local INJURY_MATCHES_MIN, INJURY_MATCHES_MAX = 1, 2
@@ -96,6 +97,10 @@ PlayMatchRemote.Parent = remotes
 local SecondHalfRemote = Instance.new("RemoteFunction")
 SecondHalfRemote.Name = "SecondHalf"
 SecondHalfRemote.Parent = remotes
+local PlayOnRemote = Instance.new("RemoteFunction")
+PlayOnRemote.Name = "PlayOn"
+PlayOnRemote.Parent = remotes
+local applyChanges -- below: your subs and style changes
 local TakeShotRemote = Instance.new("RemoteFunction")
 TakeShotRemote.Name = "TakeShot"
 TakeShotRemote.Parent = remotes
@@ -669,13 +674,14 @@ end
 local broadcast
 local updateGround -- defined with the grounds below
 
-local function sheet(xi,assigned)
+local function sheet(xi,assigned,minute)
 	local keys,out={},{}
 	for i,e in ipairs(xi) do keys[i]=e.key or tostring(i) end
 	local numbers=Data.lineupNumbers(keys,assigned or {})
 	for i, e in ipairs(xi) do
 		table.insert(out, { shirtNumber=numbers[i], name = e.player.name, look=e.player.look, line = e.line, role = e.role, key = e.key,
-			ovr = e.player.ovr, fit = math.floor(e.fit or 100), hurt = e.hurt or false, outOfPosition = e.outOfPosition or false })
+			ovr = e.player.ovr, fit = math.floor(e.fit or 100), hurt = e.hurt or false, outOfPosition = e.outOfPosition or false,
+			energy = minute and math.floor(100 * Engine.energy(e, minute) + 0.5) or nil })
 	end
 	return out
 end
@@ -739,7 +745,7 @@ local function payload(profile, live, r)
 		homeGoals = r.homeGoals,
 		awayGoals = r.awayGoals,
 		minute = r.minute,
-		halfTime = not r.finished and not live.m.pending,
+		halfTime = live.m.minute == 45 and not live.secondHalf and not live.m.pending,
 		pendingShot = Engine.pendingShot(live.m),
 		lastShot = live.m.lastShot,
 		events = r.events,
@@ -751,7 +757,7 @@ local function payload(profile, live, r)
 		awayFormation = opponent.formation,
 		stats = r.stats,
 		attacks = r.attacks,
-		homeXI = sheet(r.homeXI,live.mine.shirtNumbers),
+		homeXI = sheet(r.homeXI,live.mine.shirtNumbers,live.m.minute),
 		awayXI = sheet(r.awayXI,opponent.shirtNumbers),
 	}
 end
@@ -772,7 +778,7 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
-	Engine.playTo(m, 45)
+	Engine.playTo(m, MATCH_STEP)
 	local live = { m = m, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName,
 		weather = ({"SUN","RAIN","SNOW","NIGHT"})[1 + profile.record.played % 4] }
 	profile.live = live
@@ -797,7 +803,7 @@ local function fullTime(player, profile)
 	profile.live = nil
 	local m, opponent, atHome = live.m, live.opponent, live.atHome
 	startSecondHalf(live)
-	m.youShoot = nil
+	m.youShoot, m.youSave = nil, nil
 	Engine.playTo(m, 90)
 	local r = Engine.result(m)
 	local injuryNews = updateInjuries(profile, r, "home")
@@ -842,20 +848,30 @@ local function playAndPay(player, profile, opponent, atHome)
 	return fullTime(player, profile)
 end
 
--- After any step of a live match: waiting for your shot, half time, or full time (paid)
+-- Where the server stops next: the next few minutes, but never past half time or full time
+local function nextStop(live)
+	local m = live.m
+	return math.min(live.secondHalf and 90 or 45, (math.floor(m.minute / MATCH_STEP) + 1) * MATCH_STEP)
+end
+
+-- After any step of a live match: a few minutes more, your shot, half time, or full time (paid)
 local function respond(player, profile)
 	local live = profile.live
 	local m = live.m
 	live.started = os.clock()
-	if not m.pending and live.secondHalf then
+	if not m.pending and m.minute >= 90 then
 		local _, out = fullTime(player, profile)
 		return out
 	end
 	local r = Engine.result(m)
 	local out = payload(profile, live, r)
 	if not m.pending then
+		-- who could come on: not anyone on the pitch, or already taken off
 		local names = {}
 		for _, e in ipairs(r.homeXI) do
+			names[e.player.name] = true
+		end
+		for _, e in ipairs(m.sides[1].off) do
 			names[e.player.name] = true
 		end
 		out.bench = benchFor(profile, names)
@@ -917,8 +933,40 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 		end
 	end
 	Engine.takeShot(live.m, clean)
-	Engine.playTo(live.m, live.secondHalf and 90 or 45)
+	Engine.playTo(live.m, nextStop(live))
 	return respond(player, profile)
+end
+
+-- Your changes: style, and subs (each only if you own him, he's fit, and he isn't
+-- already on or been taken off; the engine also stops at three subs a match)
+function applyChanges(profile, m, changes)
+	if type(changes) ~= "table" then
+		return
+	end
+	if changes.style ~= nil then
+		Engine.setStyle(m, "home", Data.cleanStyle(changes.style))
+	end
+	if type(changes.subs) == "table" then
+		local onPitch = {}
+		for _, e in ipairs(m.sides[1].xi) do
+			onPitch[e.player.name] = true
+		end
+		for _, e in ipairs(m.sides[1].off) do
+			onPitch[e.player.name] = true
+		end
+		for n, sub in ipairs(changes.subs) do
+			if n > Engine.MAX_SUBS then break end
+			local key = type(sub) == "table" and sub.key
+			local slot = type(sub) == "table" and tonumber(sub.slot)
+			local e = type(key) == "string" and Data.BY_KEY[key]
+			if e and slot and slot % 1 == 0 and slot >= 1 and slot <= #m.sides[1].xi
+				and owns(profile, key) and not injured(profile, key) and not onPitch[e.player.name] then
+				if Engine.substitute(m, "home", slot, e.player, key, fitnessOf(profile, key)) then
+					onPitch[e.player.name] = true
+				end
+			end
+		end
+	end
 end
 
 -- Half time: change style and bring on up to three subs, then play the second half.
@@ -930,31 +978,26 @@ SecondHalfRemote.OnServerInvoke = function(player, changes)
 		return nil
 	end
 	local m = live.m
-	if type(changes) == "table" then
-		if changes.style ~= nil then
-			Engine.setStyle(m, "home", Data.cleanStyle(changes.style))
-		end
-		if type(changes.subs) == "table" then
-			local onPitch = {}
-			for _, e in ipairs(m.sides[1].xi) do
-				onPitch[e.player.name] = true
-			end
-			for n, sub in ipairs(changes.subs) do
-				if n > Engine.MAX_SUBS then break end
-				local key = type(sub) == "table" and sub.key
-				local slot = type(sub) == "table" and tonumber(sub.slot)
-				local e = type(key) == "string" and Data.BY_KEY[key]
-				if e and slot and slot % 1 == 0 and slot >= 1 and slot <= #m.sides[1].xi
-					and owns(profile, key) and not injured(profile, key) and not onPitch[e.player.name] then
-					if Engine.substitute(m, "home", slot, e.player, key, fitnessOf(profile, key)) then
-						onPitch[e.player.name] = true
-					end
-				end
-			end
-		end
-	end
+	applyChanges(profile, m, changes)
 	startSecondHalf(live)
-	Engine.playTo(m, 90)
+	Engine.playTo(m, nextStop(live))
+	return respond(player, profile)
+end
+
+-- Play on a few more minutes, making any changes first (subs any time, or a new style).
+-- changes is the same as at half time, or nil.
+PlayOnRemote.OnServerInvoke = function(player, changes)
+	local profile = profiles[player]
+	local live = profile and profile.live
+	if not live or live.m.pending then
+		return nil
+	end
+	local m = live.m
+	if m.minute == 45 and not live.secondHalf then
+		return respond(player, profile) -- half time: that's SecondHalf's job
+	end
+	applyChanges(profile, m, changes)
+	Engine.playTo(m, nextStop(live))
 	return respond(player, profile)
 end
 
