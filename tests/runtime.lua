@@ -37,7 +37,7 @@ local D=dofile('FootballData.lua')
 local E=dofile('MatchEngine.lua')
 local B=dofile('StadiumBuilder.lua')
 local S=dofile('Season.lua')
-local modules={FootballData=D,Season=S,MatchEngine=E,GroundPreview=B}
+local modules={BadgeDesigner=dofile("BadgeDesigner.lua"),FootballData=D,Season=S,MatchEngine=E,GroundPreview=B}
 local stadium=new();function stadium:Clone()return new()end;modules[stadium]=B
 function require(k)return assert(modules[k],tostring(k))end
 local people={}
@@ -193,3 +193,96 @@ for i=1,2 do
  assert(icons==(i==2 and 9 or 0),icons)
 end
 print("PASS both five-card reveals, four crest crops, Legend last")
+
+-- Render the stadium sign from the same packed style used by the server.
+local design=modules.BadgeDesigner.preset(D.style(),9)
+local packed=modules.BadgeDesigner.key(design)
+all,parts={},{}
+B.build(new(),v(),{stands=1,shop=0,lights=0,screen=0},{
+ clubName="Test Club",ownerName="Test Manager",kit=D.MY_KIT,
+ record={played=0,won=0,drawn=0,lost=0},venue="Belfast Park",crest=packed,
+})
+local sign
+for _,o in ipairs(all) do if o.Name=="SignGui" then sign=o end end
+assert(sign and sign.CrestDesign==packed)
+function sign:IsA(kind) return kind=="SurfaceGui" end
+function sign:FindFirstChild(name)
+ for _,o in ipairs(all) do if o.Parent==self and o.Name==name then return o end end
+end
+local trackSrc=io.open("StickerBook.lua"):read("*a"):match("(local function track%(p%).-)local grounds=workspace")
+local track=assert(load("local Badge,Data=...\n"..trackSrc.."return track"))(modules.BadgeDesigner,D)
+track(sign)
+local mark=assert(sign:FindFirstChild("ClubCrest"))
+local signText=assert(sign:FindFirstChild("SignText"))
+assert(mark.Position.X+mark.Size.X<signText.Position.X)
+local before=#all
+track(sign)
+assert(#all==before)
+print("PASS stadium crest and separate sign text, duplicate mount prevented")
+
+-- Exercise the actual editor callbacks against the mock server.
+local badge=modules.BadgeDesigner
+local nodes={}
+local function connect() return {Connect=function(self,cb) self.cb=cb end} end
+Enum.TextXAlignment={Center="center"}
+Instance.new=function(kind)
+ local o={kind=kind,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect()}
+ function o:Destroy() self.dead=true end
+ function o:ClearAllChildren()
+  for _,child in ipairs(nodes) do if child.Parent==self then child.dead=true end end
+ end
+ nodes[#nodes+1]=o
+ return o
+end
+local function alive(o)
+ while o do
+  if o.dead then return false end
+  o=o.Parent
+ end
+ return true
+end
+local function find(label)
+ for i=#nodes,1,-1 do
+  local o=nodes[i]
+  if o.Text==label and alive(o) then return o end
+ end
+ error('Missing editor control '..label)
+end
+local function press(label)
+ local b=find(label)
+ if b.kind=="TextLabel" then b=b.Parent end
+ assert(b.Activated.cb,label)()
+end
+remotes.ClubAction={InvokeServer=function(_,k,value) return act(a,k,value) end}
+local scriptSrc=io.open("StickerBook.lua"):read("*a"):match("^(.-)screens%.TRADES=function")
+local show,content=assert(load(scriptSrc.."\n return show,content"))()
+local original=D.style()
+show("BADGES",original)
+press("PRESETS")
+press("FOX")
+press("SHAPE")
+press("HEXAGON")
+press("BACKDROP")
+press("WAVES")
+press("LOGO")
+press("DUCK")
+press("FINISH")
+press("RIM DOUBLE")
+press("INSET DISC")
+press("COLOURS")
+press("Logo")
+for _,o in ipairs(nodes) do if o.kind=="TextBox" and alive(o) then o.Text="#41ACFE" end end
+press("USE HEX")
+press("SHUFFLE")
+press("UNDO")
+press("APPLY DESIGN")
+local resultStyle=api.p[a].style
+assert(resultStyle.symbol==0x41ACFE and resultStyle.badge==16 and resultStyle.shape==5 and resultStyle.backdrop==15)
+assert(resultStyle.edge==2 and resultStyle.plate==2 and original.badge==1)
+api.save(a,api.p[a],true)
+assert(badge.key(resultStyle)==badge.key(api.load(a).style))
+press("DESIGN CLUB BADGE")
+press("NO LOGO")
+press("CANCEL")
+assert(api.p[a].style.badge==16)
+print("PASS editor buttons, preset, hex colour, undo, apply, mock reload and cancel")

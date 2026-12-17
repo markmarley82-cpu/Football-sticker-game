@@ -478,20 +478,8 @@ local LINE_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
 -- HEADER, MENU AND CONTENT AREA
 ------------------------------------------------------------
 local header = box(app, 0, 0, APP_W, 60, THEME.header, "Header")
-local function crest(parent,t,x,y,size)
-	local mark=box(parent,x,y,size,size,rgb(Data.colours[t.home]))
-	mark.Rotation=t.shape==3 and 45 or 0
-	corner(mark,t.shape==1 and size/2 or size*.08)
-	local rim=Instance.new("UIStroke")
-	rim.Color=rgb(Data.colours[t.trim])
-	rim.Thickness=size*.055
-	rim.Parent=mark
-	local name=text(mark,Data.mascots[t.badge],0,0,size,size,math.floor(size*.27),THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-	name.Rotation=-mark.Rotation
-	outline(name)
-	return mark
-end
-local clubMark
+local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
+local clubMark,clubKey
 local clubLabel = text(header, string.upper(Data.MY_TEAM_NAME), 68, 0, 365, 60, 28, THEME.accent, Enum.Font.GothamBlack)
 local statusLabel = text(header, "", 440, 0, 760, 60, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 local closeB = btn(header, "✕", APP_W - 52, 10, 40, 40, THEME.bad, 20)
@@ -560,8 +548,13 @@ local function applyState(state)
 		return
 	end
 	manager=state
-	if clubMark then clubMark:Destroy() end
-	clubMark=crest(header,Data.style(state.style),16,12,36)
+	local style=Data.style(state.style)
+	local design=Badge.key(style)
+	if design~=clubKey then
+		if clubMark then clubMark:Destroy() end
+		clubMark=Badge.mount(header,style,10,6,48)
+		clubKey=design
+	end
 	packs = state.packs
 	secondsToNext = state.secondsToNext
 	collection = state.collection
@@ -631,7 +624,7 @@ local function show(name, ...)
 	content:ClearAllChildren()
 	currentScreen = name
 	for n, b in pairs(menuButtons) do
-		local active = n == name
+		local active = n == name or (n=="DESIGN" and name=="BADGES")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
 	end
@@ -1556,12 +1549,14 @@ screens.DESIGN=function(t,msg)
 	cycle("trim","TRIM",24,192)
 	cycle("seats","SEATS",24,250)
 	cycle("pattern","KIT",24,308,Data.patterns)
-	cycle("badge","BADGE",356,76,Data.mascots)
-	cycle("shape","FRAME",356,134,{"ROUND","SQUARE","DIAMOND"})
+	local edit=option("DESIGN CLUB BADGE",356,76,304,function() show("BADGES",t) end)
+	edit.BackgroundColor3=THEME.accent
+	edit.TextColor3=THEME.header
+	heading(356,136,304,"GROUND")
 	cycle("place","STADIUM",356,192,Data.places)
 	cycle("suffix","ENDING",356,250,Data.ends)
 	cycle("pitch","PITCH",356,308,{"BANDS","CHECKS","CROSSWISE"})
-	crest(content,t,760,99,162)
+	Badge.mount(content,t,764,73,218)
 	heading(755,310,300,Data.venue(t))
 	option("APPLY DESIGN",24,398,304,function()
 		local r=action("style",t)
@@ -1569,6 +1564,191 @@ screens.DESIGN=function(t,msg)
 	end)
 	heading(24,460,1000,msg or "Select each option to cycle. Pick different home, away and trim colours.")
 end
+-- The badge draft stays local until Apply. Cancel preserves unsaved kit choices.
+screens.BADGES=function(original)
+	local t=Data.style(original)
+	local history={}
+	local layer=1
+	local tab=1
+	local choices={}
+	local preview
+	local panel=box(content,24,64,324,391,THEME.panel)
+	corner(panel,14)
+	title(content,"BADGE STUDIO")
+	local status=text(content,"Choose a shape, backdrop, logo, finish and colours.",24,548,1020,35,17,THEME.dim)
+	local caption=text(panel,"",10,303,304,36,19,THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	local swatches={}
+	for i=1,5 do
+		swatches[i]=box(panel,34+(i-1)*53,353,44,15,THEME.text)
+		corner(swatches[i],5)
+	end
+	local tabs={}
+	local options=box(content,369,122,687,337,THEME.bg)
+	local refresh
+	local function button(parent,labelText,x,y,w,h,click)
+		local b=btn(parent,labelText,x,y,w,h,THEME.panel2,16)
+		b.Activated:Connect(function() if not locked then click() end end)
+		return b
+	end
+	local function highlight(b,on)
+		b.BackgroundColor3=on and THEME.accent or THEME.panel2
+		b.TextColor3=on and THEME.header or THEME.text
+	end
+	local function remember()
+		history[#history+1]=Data.style(t)
+		if #history>40 then table.remove(history,1) end
+	end
+	local function set(k,v)
+		if t[k]==v then return end
+		remember()
+		t[k]=v
+		local sameGrid=(tab==1 and k=="shape") or (tab==2 and k=="backdrop") or (tab==3 and k=="badge")
+		refresh(sameGrid)
+	end
+	local function tile(k,id,name,x,y,w)
+		local example=Data.style(t)
+		local b=button(options,"",x,y,w,77,function()
+			if k=="template" then
+				remember()
+				Badge.preset(t,id)
+				refresh(true)
+			else
+				set(k,id)
+			end
+		end)
+		if k=="shape" or k=="backdrop" then
+			example.badge=#Data.mascots
+			example.plate=1
+			if k=="backdrop" then example.shape=2 example.edge=5 end
+		elseif k=="badge" then
+			example.shape=1
+			example.plate=1
+			example.backdrop=1
+		end
+		if k=="template" then
+			Badge.preset(example,id)
+			highlight(b,Badge.key(example)==Badge.key(t))
+		else
+			example[k]=id
+			highlight(b,t[k]==id)
+		end
+		Badge.mount(b,example,6,10,56,28)
+		local labelText=text(b,string.upper(name),66,0,w-69,77,14,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		choices[#choices+1]={button=b,label=labelText,key=k,value=id,signature=Badge.key(example)}
+	end
+	local function colours()
+		local key=Badge.layers[layer]
+		for i,k in ipairs(Badge.layers) do
+			local b=button(options,Badge.names[i],(i-1)*138,0,130,44,function() layer=i refresh() end)
+			highlight(b,i==layer)
+			corner(box(b,8,36,114,5,Badge.colour(t[k])),2)
+		end
+		for i,n in ipairs(Badge.palette) do
+			local b=button(options,"",2+(i-1)%8*86,58+math.floor((i-1)/8)*52,78,45,function() set(key,n) end)
+			b.BackgroundColor3=Badge.colour(n)
+			if t[key]==n then
+				local stroke=Instance.new("UIStroke")
+				stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+				stroke.Thickness=3
+				stroke.Color=THEME.text
+				stroke.Parent=b
+			end
+		end
+		local input=Instance.new("TextBox")
+		input.Size=UDim2.fromOffset(171,47)
+		input.Position=UDim2.fromOffset(0,277)
+		input.Font=Enum.Font.GothamBold
+		input.TextSize=19
+		input.TextColor3=THEME.text
+		input.BackgroundColor3=THEME.panel
+		input.Text=string.format("#%06X",t[key])
+		input.ClearTextOnFocus=false
+		input.Parent=options
+		corner(input,8)
+		local function useHex()
+			local hex=input.Text:match("^%s*#?(%x%x%x%x%x%x)%s*$")
+			if not hex then status.Text="Enter six colour digits, for example #FFAD32." return end
+			set(key,tonumber(hex,16))
+		end
+		input.FocusLost:Connect(function(enter) if enter and not locked then useHex() end end)
+		button(options,"USE HEX",180,277,145,47,useHex)
+		button(options,"MATCH MY KIT",336,277,166,47,function()
+			remember()
+			local kit=Data.style({home=t.home,trim=t.trim})
+			t.field,t.rim=kit.field,kit.rim
+			t.motif=Data.style({home=t.away}).field
+			refresh()
+		end)
+		button(options,"SWAP BASES",513,277,168,47,function()
+			remember()
+			t.field,t.motif=t.motif,t.field
+			refresh()
+		end)
+	end
+	refresh=function(reuse)
+		status.Text="Apply saves the whole club design. Keep Draft returns to the kit and stadium controls."
+		if preview then preview:Destroy() end
+		preview=Badge.mount(panel,t,22,14,280)
+		caption.Text=string.upper(Badge.shapes[t.shape].."  /  "..Data.mascots[t.badge])
+		for i,k in ipairs(Badge.layers) do swatches[i].BackgroundColor3=Badge.colour(t[k]) end
+		for i,b in ipairs(tabs) do highlight(b,i==tab) end
+		if reuse then
+			for _,choice in ipairs(choices) do
+				local active=choice.key=="template" and Badge.key(t)==choice.signature or t[choice.key]==choice.value
+				highlight(choice.button,active)
+				choice.label.TextColor3=choice.button.TextColor3
+			end
+			return
+		end
+		choices={}
+		options:ClearAllChildren()
+		if tab==6 then
+			for i=1,16 do tile("template",i,Data.mascots[i],(i-1)%4*172,math.floor((i-1)/4)*84,165) end
+			return
+		end
+		if tab==5 then colours() return end
+		if tab==4 then
+			for j,list in ipairs({Badge.edges,Badge.plates}) do
+				for i,name in ipairs(list) do
+					local idx=i-1+(j-1)*6
+					tile(j==1 and "edge" or "plate",i,(j==1 and "Rim " or "Inset ")..name,idx%3*230,math.floor(idx/3)*84,222)
+				end
+			end
+			return
+		end
+		local k=({"shape","backdrop","badge"})[tab]
+		local list=({Badge.shapes,Badge.fields,Data.mascots})[tab]
+		for i,name in ipairs(list) do
+			if i<=16 then tile(k,i,name,(i-1)%4*172,math.floor((i-1)/4)*84,165) end
+		end
+	end
+	for i,name in ipairs({"SHAPE","BACKDROP","LOGO","FINISH","COLOURS","PRESETS"}) do
+		tabs[i]=button(content,name,369+(i-1)*115,64,108,46,function() tab=i refresh() end)
+	end
+	button(content,"SHUFFLE",24,480,154,48,function()
+		remember()
+		for _,key in ipairs({"shape","backdrop","edge","plate","badge"}) do t[key]=math.random(Data.options[key]) end
+		local palette={}
+		for i,n in ipairs(Badge.palette) do palette[i]=n end
+		for _,key in ipairs(Badge.layers) do t[key]=table.remove(palette,math.random(#palette)) end
+		refresh()
+	end)
+	button(content,"UNDO",190,480,158,48,function()
+		if #history==0 then status.Text="No earlier changes in this edit." return end
+		t=table.remove(history)
+		refresh()
+	end)
+	button(content,"NO LOGO",369,480,144,48,function() set("badge",#Data.mascots) end)
+	button(content,"CANCEL",523,480,138,48,function() show("DESIGN",original) end)
+	button(content,"KEEP DRAFT",671,480,167,48,function() show("DESIGN",t) end)
+	local apply=button(content,"APPLY DESIGN",849,480,202,48,function()
+		local r=action("style",t)
+		if r.applied then show("DESIGN",t,r.message) else status.Text=r.message end
+	end)
+	highlight(apply,true)
+	refresh()
+end
+
 screens.TRADES=function(response)
 	local r=response or action("list")
 	title(content,"TRADE DUPLICATES")
@@ -1743,6 +1923,15 @@ end)
 -- Cheer locally in short waves near the camera. Stop tracking removed parts.
 local crowd={}
 local function track(p)
+	-- Construct the sign locally so the server only replicates ten numbers.
+	if p.Name=="SignGui" and p:IsA("SurfaceGui") then
+		local design=p:GetAttribute("CrestDesign")
+		if design and not p:FindFirstChild("ClubCrest") then
+			local style=Badge.decode(design)
+			if style then Badge.mount(p,Data.style(style),8,9,132) end
+		end
+		return
+	end
 	if p.Name=="Scarf" or p.Name=="AwayFlag" or p.Name=="CheerShirt" or p.Name=="CheerHead" or p.Name=="CheerCap" then
 		crowd[p]=p.CFrame
 	end

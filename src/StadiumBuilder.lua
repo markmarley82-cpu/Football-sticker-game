@@ -122,7 +122,7 @@ function Builder.build(parent, origin, levels, info)
 		for _,edge in ipairs({-5.8,5.8}) do piece("EndPanel",x+edge,3.5,35,.3,4.4,2.6,navy) end
 	end
 	if info.venue then
-		lettering(piece("GroundName",0,14.2,62,22,2.6,.55,navy),info.venue.."  /  "..info.badge)
+		lettering(piece("GroundName",0,14.2,62,22,2.6,.55,navy),info.venue)
 	end
 	-- Arriving coach. The client offsets these pieces along the street.
 	if info.matchAway then
@@ -396,11 +396,17 @@ function Builder.build(parent, origin, levels, info)
 	sg.Name = "SignGui"
 	sg.Face = Enum.NormalId.Back -- faces away from the pitch (+Z), towards visitors
 	sg.PixelsPerStud = 25
+	if info.crest then sg:SetAttribute("CrestDesign",info.crest) end
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	sg.Parent = board
 	local t = Instance.new("TextLabel")
 	t.Name = "SignText"
-	t.Size = UDim2.fromScale(1, 1)
+	if info.crest then
+		t.Position=UDim2.fromOffset(148,6)
+		t.Size=UDim2.fromOffset(294,138)
+	else
+		t.Size = UDim2.fromScale(1, 1)
+	end
 	t.BackgroundTransparency = 1
 	t.TextColor3 = Color3.new(1, 1, 1)
 	t.Font = Enum.Font.GothamBlack

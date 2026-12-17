@@ -41,6 +41,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
+local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local Season=require(script.Parent:WaitForChild("Season"))
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
 local stadiumSource=script.Parent:WaitForChild("StadiumBuilder")
@@ -664,7 +665,7 @@ local function buildGround(player)
 		ownerName = player.DisplayName,
 		record = profile.record,
 		lastResult = lastResultText(profile),
-		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=profile.style.pitch,venue=Data.venue(profile.style),badge=Data.mascots[profile.style.badge],
+		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),
 		rating = strength(myTeamForMatch(profile).lineup),
 	})
 	fillSeats[player]=fill
@@ -845,6 +846,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	throttle[player]=os.clock()+.25
 	local s=p.season
 	local message=""
+	local applied=false
 	if (action=="post" or action=="request" or action=="accept") and not p.canSave then
 		message="Trading needs a saved profile. Rejoin when saving is available."
 	elseif p.writing then
@@ -856,10 +858,11 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		elseif os.clock()<(p.styleTime or 0) then message="Wait a moment before changing the ground."
 		else
 			p.style=t
+			applied=true
 			p.styleTime=os.clock()+5
 			p.dirty=true
 			updateGround(player,true)
-			message="Club design saved."
+			message=p.canSave and "Design applied." or "Design applied for this session only. Saving is off."
 		end
 	elseif action=="next" and Season.advance(s) then
 		Season.setup(s,Data.CLUBS,p.clubName)
@@ -910,7 +913,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			table.insert(board,{name=owner.Name,id=owner.UserId,key=key,incoming=requests[player]~=nil and requests[player].sender==owner})
 		end
 	end
-	return {state=stateFor(p),board=board,mine=offers[player],message=message}
+	return {state=stateFor(p),board=board,mine=offers[player],message=message,applied=applied}
 end
 
 -- JOINING AND LEAVING

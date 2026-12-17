@@ -18,7 +18,7 @@ item(r,'Lighting')
 def add(parent,name,kind='ModuleScript'):
  E.SubElement(item(parent,kind,name).find('Properties'),'ProtectedString',name='Source').text=Path('src/'+name+'.lua').read_text()
 rs=item(r,'ReplicatedStorage')
-for n in ['FootballData','MatchDay','ClubCrests','CardPlayer']:add(rs,n)
+for n in ['FootballData','MatchDay','ClubCrests','CardPlayer','BadgeDesigner']:add(rs,n)
 ss=item(r,'ServerScriptService')
 for n in ['MatchEngine','Season','StadiumBuilder']:add(ss,n)
 add(ss,'StickerServer','Script')

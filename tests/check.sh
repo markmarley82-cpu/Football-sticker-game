@@ -9,6 +9,6 @@ for f in src/*.lua; do
  perl -pe 's/([\w.\[\]]+) ([+*\/-])= /$1 = $1 $2 /g' "$f" >"$temp/$(basename "$f")"
 done
 cd "$temp"
-for suite in testgrounds testcareer cards runtime; do
+for suite in testgrounds testcareer cards badges runtime; do
  texlua "$root/tests/$suite.lua"
 done

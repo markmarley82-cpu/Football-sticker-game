@@ -9,6 +9,7 @@ matches with commentary and 3D highlights.
 |---|---|---|---|
 | `src/FootballData.lua` | ModuleScript | ReplicatedStorage | `FootballData` (exactly) |
 | `src/CardPlayer.lua` | ModuleScript | ReplicatedStorage | `CardPlayer` |
+| `src/BadgeDesigner.lua` | ModuleScript | ReplicatedStorage | `BadgeDesigner` |
 | `src/ClubCrests.lua` | ModuleScript | ReplicatedStorage | `ClubCrests` |
 | `src/MatchDay.lua` | ModuleScript | ReplicatedStorage | `MatchDay` |
 | `src/Season.lua` | ModuleScript | ServerScriptService | `Season` |
@@ -29,6 +30,14 @@ Stickers, packs and play time save to a DataStore (StickerServer). In Studio thi
 ## Team, matches and coins
 My Team lets you pick a formation and your XI from your starting lads and stickers. Play Match plays any club with live commentary and pays coins; coins buy packs.
 
+## Design your club badge
+
+Open Club Studio and choose Design Club Badge. Pick a preset or combine a shape, backdrop, logo, rim and inset. Use Colours to change the base, backdrop, border, symbol and accent individually. Pick a swatch or type a six-digit hex colour. Match My Kit copies the home, away and trim colours to the base, backdrop and border. Shuffle makes a fresh combination. Undo remembers up to 40 changes during this edit.
+
+Keep Draft returns to the club settings with the design. Cancel discards just this edit. Apply Design submits the whole club design, including kit and venue changes. Saving across sessions requires DataStore access. The badge appears in the manager header and on the stadium sign. The hand-drawn pixel symbols use built-in frames and require no Roblox asset uploads. Existing profiles keep their selected mascot, shape and original kit colours.
+
+Run a two-client Studio test to check the visitor view, a rejoin and the frame rate on the target devices. The automated tests use mock UI and storage.
+
 ## Cards and match animation
 
 CardPlayer builds 3D models from each player description and club kit. Optional appearance fields include skin, hair, style, beard, build, boots, face, pose, headband, tape and captain. Packs open with a foil tear, then reveal duplicates, new cards, shinies, weekly editions and Legends in that order. The presentation leaves pack odds and saved sticker keys unchanged.
@@ -37,13 +46,13 @@ MatchDay animates a passing leg, shooting leg and goalkeeper dive with recovery,
 
 ## FCG League matchdays
 
-Use all nine scripts together. Run `python tools/build_place.py` at the repository root to rebuild the place and compare every script with its source. The bundled FCG-League.rbxlx is a separate test place. Open a copy in Studio. Use a separate test experience for DataStore checks to keep live profiles untouched.
+Use all ten scripts together. Run `python tools/build_place.py` at the repository root to rebuild the place and compare every script with its source. The bundled FCG-League.rbxlx is a separate test place. Open a copy in Studio. Use a separate test experience for DataStore checks to keep live profiles untouched.
 
 - Season runs a five-match round robin. The top two move up and the bottom club drops a division within three divisions. Finish the league and cup before advancing. Cup draws require a replay. The museum records division wins and cups.
 - For a daily pack and 25 coins, play twice, score three goals in total and open a pack within one UTC day. The academy charges 30 coins per training step, four steps for each of three players.
 - Each pack slot rolls 1% for a Legend and 5% for Team of the Week. Eleven choices rotate each Thursday UTC. Sticker Book previews the weekly selection. Old editions stay in the album. The 994 keys cover 927 base cards, 51 weekly editions, four Legends and 12 academy stages.
 - Trades require two managers in one server. Each posts a spare, one requests and the other accepts. Refresh to review offers. Shiny copies, academy cards and the last copy are protected. Trading requires two save-enabled profiles. The server records each proposed swap on both profiles before writing one shared decision. Reconnecting applies committed trades and cancels incomplete preparations. If a decision cannot be confirmed, saving stops for both profiles until rejoin. Test in private before enabling public trading. Shut down older test servers before testing this version so older scripts cannot overwrite new records.
-- Club Studio uses preset venue words, mascot names and badge shapes. The away shirt appears when visiting another manager. Weather cycles through sun, rain, snow and night. Playback stages the server events, including the last goal replay. Advertising boards cycle colours.
+- Club Studio combines venue words with custom kits and crests. The away shirt appears when visiting another manager. Weather cycles through sun, rain, snow and night. Playback stages the server events, including the last goal replay. Advertising boards cycle colours.
 - Optional media requires Roblox asset IDs. Import the two PNGs in assets/cards, four 1024×1024 PNGs in assets/ui and four WAVs in assets/audio into the experience. Set CARD_IMAGE, RARE_IMAGE, CREST_IMAGES (A to D) and the four matching soundIds in StickerBook. Use rbxassetid:// followed by the actual numeric ID. Each cropped crest uses a 256×256 cell. The file assets/ui/crest-map.csv lists all 51 cells. Keep any IDs already assigned in Studio. Empty settings use built-in cards and silent matches.
 - Run `bash tests/check.sh` with Perl and texlua from the repository. These tests use mock services and a Lua syntax conversion. They do not run the Roblox client. Test the new buttons, trades, replay, sound permissions and pack persistence after stopping and restarting in Studio.
 

@@ -1362,16 +1362,26 @@ function Data.packDraw(week)
 	return Data.drawSticker()
 end
 Data.colours={{0,190,190},{240,55,56},{31,86,210},{255,197,0},{240,245,250},{26,34,54},{0,142,65},{143,69,208}}
-Data.mascots={"FOX","OWL","BEE","RAM","CAT","BAT"}
+Data.mascots={"Fox","Owl","Bee","Ram","Cat","Bat","Football","Rocket","Star","Cup","Anchor","Paw","Bolt","Skull","Flame","Duck","None"}
 Data.places={"Harbour","Orchard","Riverside","Lantern","Meadow","Summit","Willow","Belfast"}
 Data.ends={"Park","Road","Arena","Ground","Field"}
 Data.patterns={"stripes","sash","hoops","plain"}
-Data.options={home=8,away=8,trim=8,seats=8,badge=6,place=8,suffix=5,pitch=3,pattern=4,shape=3}
+Data.options={home=8,away=8,trim=8,seats=8,badge=#Data.mascots,place=8,suffix=5,pitch=3,pattern=4,shape=12,backdrop=16,edge=6,plate=6}
 function Data.style(raw)
-	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1}
+	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1,backdrop=4,edge=1,plate=1}
 	for k,max in pairs(Data.options) do
 		local n=type(raw)=="table" and raw[k]
 		if type(n)=="number" and n%1==0 and n>=1 and n<=max then t[k]=n end
+	end
+	local function kitColour(index)
+		local col=Data.colours[index]
+		return col[1]*65536+col[2]*256+col[3]
+	end
+	-- Preserve the home and trim colours of badges from older profiles.
+	local defaults={field=kitColour(t.home),motif=0x10305C,rim=kitColour(t.trim),symbol=0xFF9F27,detail=0xEC4149}
+	for k,fallback in pairs(defaults) do
+		local n=type(raw)=="table" and raw[k]
+		t[k]=type(n)=="number" and n%1==0 and n>=0 and n<=0xFFFFFF and n or fallback
 	end
 	return t
 end
