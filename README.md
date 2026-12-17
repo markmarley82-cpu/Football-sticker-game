@@ -9,6 +9,7 @@ Championship Manager style text matches.
 |---|---|---|---|
 | `src/FootballData.lua` | ModuleScript | ReplicatedStorage | `FootballData` (exactly) |
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
+| `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |
 | `src/StickerServer.lua` | Script | ServerScriptService | any |
 | `src/StickerBook.lua` | LocalScript | StarterPlayer > StarterPlayerScripts | any |
 
@@ -25,4 +26,3 @@ Stickers, packs and play time save to a DataStore (StickerServer). In Studio thi
 My Team lets you pick a formation and your XI from your starting lads and stickers. Play Match plays any club with live commentary and pays coins; coins buy packs.
 
 ## Not done yet
-- Stadium, coins, multiplayer challenges

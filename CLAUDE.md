@@ -36,7 +36,8 @@ wants Claude to do the building; he tests and gives notes.
 |---|---|---|
 | src/FootballData.lua | ModuleScript, named exactly `FootballData` | ReplicatedStorage |
 | src/MatchEngine.lua | ModuleScript, named exactly `MatchEngine` | ServerScriptService |
-| src/StickerServer.lua | Script (packs, team, matches, coins, saving) | ServerScriptService |
+| src/StadiumBuilder.lua | ModuleScript, named exactly `StadiumBuilder` | ServerScriptService |
+| src/StickerServer.lua | Script (packs, team, matches, coins, grounds, challenges, saving) | ServerScriptService |
 | src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
 
 ## Working with Mark
@@ -62,6 +63,17 @@ Game Settings > Security > Enable Studio Access to API Services.
   +30 win, +5 a goal. 10s cooldown between matches. A pack costs 100 coins.
 - All checked on the server; the client can't fake teams, matches or coins.
 
+## Grounds and challenges
+- 6 plots (two rows of three). Each player gets one on joining, their stadium is built
+  from parts by StadiumBuilder, and they spawn there. Plot freed when they leave.
+- Upgrades (saved): Stands 0-4, Floodlights 0-2, Big Screen 0-1, Tea Hut & Club Shop 0-2.
+  Costs in StadiumBuilder.UPGRADES. Gate money: +5 coins per home match for each
+  stands, screen and shop level.
+- Club sign at the entrance shows club, manager and record. Its prompt says Manage on
+  your own ground (opens the manager window) and Challenge on anyone else's.
+- Challenge: your saved team v theirs at their ground. You're paid as normal (no gate
+  money); they get +15 if they don't lose and a notice. Both records update.
+- Club name for now is DisplayName + " FC" (display names are already filtered).
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
-- The stadium, upgrades, multiplayer challenges.

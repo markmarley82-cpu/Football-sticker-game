@@ -55,6 +55,10 @@ local StateChanged = remotes:WaitForChild("StateChanged")
 local SetTeamRemote = remotes:WaitForChild("SetTeam")
 local PlayMatchRemote = remotes:WaitForChild("PlayMatch")
 local BuyPackRemote = remotes:WaitForChild("BuyPack")
+local BuyUpgradeRemote = remotes:WaitForChild("BuyUpgrade")
+local OpenManagerEvent = remotes:WaitForChild("OpenManager")
+local ChallengeResultEvent = remotes:WaitForChild("ChallengeResult")
+local NoticeEvent = remotes:WaitForChild("Notice")
 
 ------------------------------------------------------------
 -- LOOKS: turn "dark skin, short black twists, beard" into colours
@@ -675,6 +679,9 @@ local packPrice = 100
 local record = { played = 0, won = 0, drawn = 0, lost = 0 }
 local team = nil -- { formation = "4-4-2", slots = { 11 sticker keys } }
 local history = {}
+local ground = { stands = 0, lights = 0, screen = 0, shop = 0 }
+local upgrades = {}
+local gateMoney = 0
 local locked = false -- true while a pack or a match is playing out
 
 local function collectedCount()
@@ -705,6 +712,12 @@ local function applyState(state)
 	record = state.record or record
 	team = state.team or team
 	history = state.history or history
+	ground = state.ground or ground
+	upgrades = state.upgrades or upgrades
+	gateMoney = state.gateMoney or gateMoney
+	if state.clubName then
+		clubLabel.Text = string.upper(state.clubName)
+	end
 	refreshHeader()
 end
 
@@ -789,11 +802,18 @@ screens.CLUB = function()
 		text(info, l[2], 240, y, 240, 40, 20, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 	end
 
-	local ground = box(content, 548, 56, 508, 220, THEME.panel)
-	text(ground, "YOUR GROUND", 20, 10, 400, 30, 18, THEME.accent, Enum.Font.GothamBlack)
-	text(ground, "A wee ground with one rickety stand and a tea hut.\nWin matches, earn coins, and build it up.", 20, 50, 470, 80, 16, THEME.dim)
-	local pitch = box(ground, 20, 140, 468, 64, THEME.pitch)
-	corner(pitch, 6)
+	local groundPanel = box(content, 548, 56, 508, 220, THEME.panel)
+	text(groundPanel, "YOUR GROUND", 20, 10, 400, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	local built = {}
+	for _, u in ipairs(upgrades) do
+		table.insert(built, string.format("%s %d/%d", u.name, u.level, u.max))
+	end
+	text(groundPanel, table.concat(built, "\n"), 20, 46, 300, 110, 15, THEME.text, Enum.Font.GothamBold)
+	text(groundPanel, string.format("Gate money: +%d coins\nevery home match", gateMoney), 320, 46, 170, 60, 15, THEME.good, Enum.Font.GothamBold)
+	local toGround = btn(groundPanel, "UPGRADE GROUND", 20, 166, 200, 40, THEME.accent, 15, THEME.header)
+	toGround.MouseButton1Click:Connect(function()
+		show("GROUND")
+	end)
 
 	local results = box(content, 548, 292, 508, 284, THEME.panel)
 	text(results, "RECENT RESULTS", 20, 10, 400, 30, 18, THEME.accent, Enum.Font.GothamBlack)
@@ -1115,7 +1135,7 @@ screens.PLAY = function()
 	end
 	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
 	text(side, "PRIZE MONEY", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
-	text(side, "10 coins for playing\n+30 for a win\n+10 for a draw\n+5 for every goal\n\nA pack costs " .. packPrice .. " coins.", 16, 44, CW - 866, 200, 16, THEME.text, Enum.Font.GothamBold)
+	text(side, "10 coins for playing\n+30 for a win\n+10 for a draw\n+5 for every goal\n+" .. gateMoney .. " gate money\n\nA pack costs " .. packPrice .. " coins.\n\nOr walk up to another player's ground and challenge them!", 16, 44, CW - 866, 250, 16, THEME.text, Enum.Font.GothamBold)
 end
 
 ------------------------------------------------------------
@@ -1259,7 +1279,8 @@ screens.MATCH = function(result)
 		verdict, vcol = "YOU LOST", THEME.bad
 	end
 	say(string.format("FULL TIME: %s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away), THEME.accent, true)
-	say(string.format("%s  +%d coins", verdict, result.coinsEarned), vcol, true)
+	say(string.format("%s  +%d coins%s", verdict, result.coinsEarned,
+		(result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or ""), vcol, true)
 	applyState(result.state)
 	normalB.Visible = false
 	fastB.Visible = false
@@ -1353,6 +1374,47 @@ screens.OPENING = function()
 end
 
 ------------------------------------------------------------
+-- GROUND: upgrade your stadium with coins
+------------------------------------------------------------
+screens.GROUND = function()
+	title(content, "YOUR GROUND")
+	text(content, string.format("Coins: %d     Gate money now: +%d coins every home match", coins, gateMoney), 24, 44, 900, 24, 15, THEME.dim, Enum.Font.GothamBold)
+	local msg = text(content, "Close this window and walk round your ground to see it.", 24, CH - 40, 900, 28, 15, THEME.dim, Enum.Font.GothamBold)
+	for i, u in ipairs(upgrades) do
+		local y = 80 + (i - 1) * 118
+		local panel = box(content, 24, y, CW - 48, 106, THEME.panel, "Upgrade_" .. u.id)
+		text(panel, string.upper(u.name), 20, 8, 400, 30, 20, THEME.accent, Enum.Font.GothamBlack)
+		-- level pips
+		for k = 1, u.max do
+			local pip = box(panel, 20 + (k - 1) * 30, 44, 24, 14, k <= u.level and THEME.good or THEME.panel2)
+			corner(pip, 3)
+		end
+		text(panel, u.perk, 20, 66, 560, 30, 14, THEME.dim)
+		if u.cost then
+			text(panel, "Next: " .. u.next, 440, 10, 380, 50, 16, THEME.text, Enum.Font.GothamBold)
+			local afford = coins >= u.cost
+			local b = btn(panel, string.format("BUILD  %d coins", u.cost), CW - 48 - 230, 28, 210, 50,
+				afford and THEME.accent or THEME.panel2, 16, afford and THEME.header or THEME.dim)
+			b.Name = "Build_" .. u.id
+			b.MouseButton1Click:Connect(function()
+				local ok, state = pcall(function()
+					return BuyUpgradeRemote:InvokeServer(u.id)
+				end)
+				if ok and state then
+					applyState(state)
+					show("GROUND")
+				else
+					msg.Text = "Not enough coins yet. Win some matches!"
+					msg.TextColor3 = THEME.draw
+				end
+			end)
+		else
+			text(panel, "FULLY BUILT", CW - 48 - 230, 28, 210, 50, 18, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		end
+	end
+end
+
+------------------------------------------------------------
 -- STICKER BOOK
 ------------------------------------------------------------
 screens.BOOK = function()
@@ -1402,6 +1464,7 @@ local MENU = {
 	{ "SQUAD", "SQUAD" },
 	{ "TACTICS", "TACTICS" },
 	{ "PLAY MATCH", "PLAY" },
+	{ "GROUND", "GROUND" },
 	{ "PACKS", "PACKS" },
 	{ "STICKER BOOK", "BOOK" },
 }
@@ -1423,6 +1486,73 @@ closeB.MouseButton1Click:Connect(function()
 		setWindowOpen(false)
 	end
 end)
+
+------------------------------------------------------------
+-- NOTICES: little messages in the corner, even with the window shut
+------------------------------------------------------------
+local noticeGui = Instance.new("ScreenGui")
+noticeGui.Name = "Notices"
+noticeGui.ResetOnSpawn = false
+noticeGui.DisplayOrder = 5
+noticeGui.Parent = playerGui
+local function notice(message)
+	local f = Instance.new("Frame")
+	f.Name = "Notice"
+	f.AnchorPoint = Vector2.new(1, 0)
+	f.Position = UDim2.new(1, -16, 0, 16)
+	f.Size = UDim2.fromOffset(380, 90)
+	f.BackgroundColor3 = THEME.header
+	f.BorderSizePixel = 0
+	f.Parent = noticeGui
+	corner(f, 8)
+	local t = text(f, message, 12, 6, 356, 78, 16, THEME.text, Enum.Font.GothamBold)
+	t.Name = "NoticeText"
+	task.delay(7, function()
+		f:Destroy()
+	end)
+end
+NoticeEvent.OnClientEvent:Connect(notice)
+
+-- Walking up to your own sign opens the manager window
+OpenManagerEvent.OnClientEvent:Connect(function()
+	setWindowOpen(true)
+	if not locked then
+		show("CLUB")
+	end
+end)
+
+-- You challenged someone's ground: watch the match
+ChallengeResultEvent.OnClientEvent:Connect(function(result)
+	if locked then
+		notice(string.format("Challenge result: %s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away))
+		applyState(result.state)
+		return
+	end
+	setWindowOpen(true)
+	show("MATCH", result)
+end)
+
+-- On your own ground's sign show "Manage", on everyone else's "Challenge"
+local function tidyPrompts()
+	local folder = workspace:FindFirstChild("Grounds")
+	if not folder then
+		return
+	end
+	for _, model in ipairs(folder:GetChildren()) do
+		local sign = model:FindFirstChild("ClubSign")
+		if sign then
+			local mine = model:GetAttribute("OwnerUserId") == localPlayer.UserId
+			local challengeP = sign:FindFirstChild("ChallengePrompt")
+			local manageP = sign:FindFirstChild("ManagePrompt")
+			if challengeP then
+				challengeP.Enabled = not mine
+			end
+			if manageP then
+				manageP.Enabled = mine
+			end
+		end
+	end
+end
 openB.MouseButton1Click:Connect(function()
 	setWindowOpen(true)
 end)
@@ -1458,5 +1588,6 @@ task.spawn(function()
 		secondsToNext -= 1
 		refreshHeader()
 		refit()
+		tidyPrompts()
 	end
 end)

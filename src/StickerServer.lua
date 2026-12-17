@@ -1,7 +1,8 @@
--- Football Sticker Game: Sticker Server (packs, team, matches, coins, saving)
+-- Football Sticker Game: Sticker Server (packs, team, matches, coins,
+-- grounds, upgrades, challenges, saving)
 -- This is a Script. It goes in ServerScriptService.
--- It needs the FootballData module in ReplicatedStorage and the
--- MatchEngine module next to it in ServerScriptService.
+-- It needs the FootballData module in ReplicatedStorage, and the
+-- MatchEngine and StadiumBuilder modules next to it in ServerScriptService.
 --
 -- Saving needs the game saved to Roblox, and in Studio it also needs
 -- Game Settings > Security > "Enable Studio Access to API Services" on.
@@ -24,6 +25,14 @@ local COINS_FOR_A_DRAW = 10       -- on top of playing
 local COINS_FOR_A_WIN = 30        -- on top of playing
 local COINS_PER_GOAL = 5
 local MATCH_COOLDOWN = 10         -- seconds between matches, so coins can't be farmed
+local GATE_MONEY_PER_LEVEL = 5    -- extra coins per home match for each stands, screen and shop level
+local COINS_FOR_DEFENDING = 15    -- when someone challenges your ground and you don't lose
+
+-- Where the grounds go in the world: two rows of three, all facing +Z
+local PLOT_ORIGINS = {
+	Vector3.new(-220, 0, -110), Vector3.new(0, 0, -110), Vector3.new(220, 0, -110),
+	Vector3.new(-220, 0, 110), Vector3.new(0, 0, 110), Vector3.new(220, 0, 110),
+}
 local STORE_NAME = "StickerBook_v1"
 
 ------------------------------------------------------------
@@ -33,6 +42,7 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
+local Builder = require(script.Parent:WaitForChild("StadiumBuilder"))
 
 -- How the sticker screen talks to this script
 local remotes = Instance.new("Folder")
@@ -55,6 +65,18 @@ PlayMatchRemote.Parent = remotes
 local BuyPackRemote = Instance.new("RemoteFunction")
 BuyPackRemote.Name = "BuyPack"
 BuyPackRemote.Parent = remotes
+local BuyUpgradeRemote = Instance.new("RemoteFunction")
+BuyUpgradeRemote.Name = "BuyUpgrade"
+BuyUpgradeRemote.Parent = remotes
+local OpenManagerEvent = Instance.new("RemoteEvent")
+OpenManagerEvent.Name = "OpenManager"
+OpenManagerEvent.Parent = remotes
+local ChallengeResultEvent = Instance.new("RemoteEvent")
+ChallengeResultEvent.Name = "ChallengeResult"
+ChallengeResultEvent.Parent = remotes
+local NoticeEvent = Instance.new("RemoteEvent")
+NoticeEvent.Name = "Notice"
+NoticeEvent.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 local store
@@ -188,7 +210,7 @@ local function myTeamForMatch(profile)
 		table.insert(lineup, { player = p, line = Data.lineFor(shape, i) })
 		table.insert(squad, p)
 	end
-	return { name = Data.MY_TEAM_NAME, formation = profile.team.formation, squad = squad, lineup = lineup }
+	return { name = profile.clubName, formation = profile.team.formation, squad = squad, lineup = lineup }
 end
 
 local function loadProfile(player)
@@ -200,6 +222,8 @@ local function loadProfile(player)
 		record = { played = 0, won = 0, drawn = 0, lost = 0 },
 		team = nil,
 		history = {}, -- recent results, newest first
+		ground = { stands = 0, lights = 0, screen = 0, shop = 0 },
+		clubName = player.DisplayName .. " FC", -- display names are already filtered by Roblox
 		lastMatch = -math.huge,
 		canSave = false, -- only save if we loaded properly, so a failed load never wipes a save
 		dirty = false,
@@ -229,6 +253,11 @@ local function loadProfile(player)
 								conceded = math.max(0, math.floor(tonumber(h.conceded) or 0)),
 							})
 						end
+					end
+				end
+				if type(saved.ground) == "table" then
+					for _, u in ipairs(Builder.UPGRADES) do
+						profile.ground[u.id] = math.clamp(math.floor(tonumber(saved.ground[u.id]) or 0), 0, u.max)
 					end
 				end
 				if validTeam(profile, saved.team) then
@@ -263,6 +292,7 @@ local function saveProfile(player, profile, always)
 			record = profile.record,
 			team = profile.team,
 			history = profile.history,
+			ground = profile.ground,
 		})
 	end)
 	if ok then
@@ -272,8 +302,34 @@ local function saveProfile(player, profile, always)
 	end
 end
 
+local function gateMoney(profile)
+	local g = profile.ground
+	return GATE_MONEY_PER_LEVEL * (g.stands + g.screen + g.shop)
+end
+
+local function upgradeList(profile)
+	local list = {}
+	for _, u in ipairs(Builder.UPGRADES) do
+		local level = profile.ground[u.id]
+		table.insert(list, {
+			id = u.id,
+			name = u.name,
+			level = level,
+			max = u.max,
+			cost = u.costs[level + 1], -- nil when maxed out
+			next = u.about[level + 1],
+			perk = u.perk,
+		})
+	end
+	return list
+end
+
 local function stateFor(profile)
 	return {
+		clubName = profile.clubName,
+		ground = profile.ground,
+		upgrades = upgradeList(profile),
+		gateMoney = gateMoney(profile),
 		packs = profile.packs,
 		secondsToNext = PACK_EVERY_SECONDS - (profile.playSeconds % PACK_EVERY_SECONDS),
 		collection = profile.collection,
@@ -355,19 +411,24 @@ local function findClub(name)
 	return nil
 end
 
-PlayMatchRemote.OnServerInvoke = function(player, clubName)
-	local profile = profiles[player]
-	local club = findClub(clubName)
-	if not profile or not club or profile.opening then
-		return nil
-	end
-	if os.clock() - profile.lastMatch < MATCH_COOLDOWN then
-		return { tooSoon = math.ceil(MATCH_COOLDOWN - (os.clock() - profile.lastMatch)) }
-	end
-	profile.lastMatch = os.clock()
+local updateGround -- defined with the grounds below
 
-	local r = Engine.simulateMatch(myTeamForMatch(profile), club)
+local function sheet(xi)
+	local out = {}
+	for _, e in ipairs(xi) do
+		table.insert(out, { name = e.player.name, line = e.line, outOfPosition = e.outOfPosition or false })
+	end
+	return out
+end
+
+-- Play a match and pay out. opponent is a club, or another player's team.
+-- atHome: gate money from your ground is paid on top.
+local function playAndPay(player, profile, opponent, atHome)
+	profile.lastMatch = os.clock()
+	local r = Engine.simulateMatch(myTeamForMatch(profile), opponent)
 	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
+	local gate = atHome and gateMoney(profile) or 0
+	coins += gate
 	profile.record.played += 1
 	if r.homeGoals > r.awayGoals then
 		coins += COINS_FOR_A_WIN
@@ -379,22 +440,16 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName)
 		profile.record.lost += 1
 	end
 	profile.coins += coins
-	table.insert(profile.history, 1, { opponent = club.name, scored = r.homeGoals, conceded = r.awayGoals })
+	table.insert(profile.history, 1, { opponent = opponent.name, scored = r.homeGoals, conceded = r.awayGoals })
 	while #profile.history > 8 do
 		table.remove(profile.history)
 	end
 	profile.dirty = true
+	updateGround(player)
 
-	local function sheet(xi)
-		local out = {}
-		for _, e in ipairs(xi) do
-			table.insert(out, { name = e.player.name, line = e.line, outOfPosition = e.outOfPosition or false })
-		end
-		return out
-	end
-	return {
-		home = Data.MY_TEAM_NAME,
-		away = club.name,
+	return r, {
+		home = profile.clubName,
+		away = opponent.name,
 		homeGoals = r.homeGoals,
 		awayGoals = r.awayGoals,
 		events = r.events,
@@ -404,8 +459,50 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName)
 		homeXI = sheet(r.homeXI),
 		awayXI = sheet(r.awayXI),
 		coinsEarned = coins,
+		gateMoney = gate,
 		state = stateFor(profile),
 	}
+end
+
+local function tooSoon(profile)
+	local wait = MATCH_COOLDOWN - (os.clock() - profile.lastMatch)
+	return wait > 0 and math.ceil(wait) or nil
+end
+
+PlayMatchRemote.OnServerInvoke = function(player, clubName)
+	local profile = profiles[player]
+	local club = findClub(clubName)
+	if not profile or not club or profile.opening then
+		return nil
+	end
+	local wait = tooSoon(profile)
+	if wait then
+		return { tooSoon = wait }
+	end
+	local _, result = playAndPay(player, profile, club, true)
+	return result
+end
+
+BuyUpgradeRemote.OnServerInvoke = function(player, id)
+	local profile = profiles[player]
+	if not profile then
+		return nil
+	end
+	for _, u in ipairs(Builder.UPGRADES) do
+		if u.id == id then
+			local level = profile.ground[id]
+			local cost = u.costs[level + 1]
+			if not cost or profile.coins < cost then
+				return nil
+			end
+			profile.coins -= cost
+			profile.ground[id] = level + 1
+			profile.dirty = true
+			updateGround(player, true)
+			return stateFor(profile)
+		end
+	end
+	return nil
 end
 
 BuyPackRemote.OnServerInvoke = function(player)
@@ -425,6 +522,163 @@ GetStateRemote.OnServerInvoke = function(player)
 end
 
 ------------------------------------------------------------
+-- GROUNDS: every player gets a plot with their own stadium
+------------------------------------------------------------
+local groundsFolder = Instance.new("Folder")
+groundsFolder.Name = "Grounds"
+groundsFolder.Parent = workspace
+local plotOwner = {} -- plot number -> player
+local plotOf = {} -- player -> plot number
+local groundModel = {} -- player -> Model
+
+local function lastResultText(profile)
+	local h = profile.history[1]
+	if not h then
+		return "WELCOME!"
+	end
+	return string.format("LAST: %d - %d v %s", h.scored, h.conceded, string.upper(h.opponent))
+end
+
+local challenge -- defined below
+
+local function buildGround(player)
+	local profile = profiles[player]
+	local plot = plotOf[player]
+	if not profile or not plot then
+		return
+	end
+	if groundModel[player] then
+		groundModel[player]:Destroy()
+	end
+	local model = Builder.build(groundsFolder, PLOT_ORIGINS[plot], profile.ground, {
+		clubName = profile.clubName,
+		ownerName = player.DisplayName,
+		record = profile.record,
+		lastResult = lastResultText(profile),
+		kit = Data.MY_KIT,
+	})
+	model.Name = "Ground_" .. player.UserId
+	model:SetAttribute("OwnerUserId", player.UserId)
+	groundModel[player] = model
+	local board = model:FindFirstChild("ClubSign")
+	board:FindFirstChild("ChallengePrompt").Triggered:Connect(function(visitor)
+		challenge(visitor, player)
+	end)
+	board:FindFirstChild("ManagePrompt").Triggered:Connect(function(visitor)
+		if visitor == player then
+			OpenManagerEvent:FireClient(player)
+		end
+	end)
+end
+
+-- After a match or upgrade: refresh the sign and screen, or rebuild
+updateGround = function(player, rebuild)
+	local model = groundModel[player]
+	local profile = profiles[player]
+	if not model or not profile then
+		return
+	end
+	if rebuild then
+		buildGround(player)
+		return
+	end
+	local r = profile.record
+	local signText = model:FindFirstChild("ClubSign"):FindFirstChild("SignGui"):FindFirstChild("SignText")
+	signText.Text = string.format("%s\nManager: %s\nP%d  W%d  D%d  L%d", string.upper(profile.clubName), player.DisplayName, r.played, r.won, r.drawn, r.lost)
+	local screen = model:FindFirstChild("BigScreen")
+	if screen then
+		screen:FindFirstChild("ScreenGui"):FindFirstChild("ScreenText").Text = string.upper(profile.clubName) .. "\n" .. lastResultText(profile)
+	end
+end
+
+local function sendHome(player)
+	local model = groundModel[player]
+	local character = player.Character
+	if model and character then
+		local spot = model:FindFirstChild("SpawnSpot")
+		character:PivotTo(spot.CFrame + Vector3.new(0, 3, 0))
+	end
+end
+
+local function claimPlot(player)
+	for i = 1, #PLOT_ORIGINS do
+		if not plotOwner[i] then
+			plotOwner[i] = player
+			plotOf[player] = i
+			buildGround(player)
+			player.CharacterAdded:Connect(function()
+				task.wait(0.2)
+				sendHome(player)
+			end)
+			sendHome(player)
+			return
+		end
+	end
+	warn("[Grounds] No free plot for " .. player.Name)
+end
+
+local function freePlot(player)
+	local plot = plotOf[player]
+	if plot then
+		plotOwner[plot] = nil
+		plotOf[player] = nil
+	end
+	if groundModel[player] then
+		groundModel[player]:Destroy()
+		groundModel[player] = nil
+	end
+end
+
+-- Walk up to someone's sign and challenge them: your team v theirs
+challenge = function(visitor, owner)
+	if visitor == owner then
+		OpenManagerEvent:FireClient(owner)
+		return
+	end
+	local vp, op = profiles[visitor], profiles[owner]
+	if not vp or not op or vp.opening then
+		return
+	end
+	local wait = tooSoon(vp)
+	if wait then
+		NoticeEvent:FireClient(visitor, string.format("Your lads need a breather! Challenge again in %d seconds.", wait))
+		return
+	end
+	local defenders = myTeamForMatch(op)
+	local r, result = playAndPay(visitor, vp, defenders, false)
+	result.challenge = true
+	ChallengeResultEvent:FireClient(visitor, result)
+
+	-- the home side's view of it
+	local verdict
+	op.record.played += 1
+	if r.awayGoals > r.homeGoals then
+		op.record.won += 1
+		verdict = "You won!"
+	elseif r.awayGoals == r.homeGoals then
+		op.record.drawn += 1
+		verdict = "A draw."
+	else
+		op.record.lost += 1
+		verdict = "You lost."
+	end
+	local earned = 0
+	if r.awayGoals >= r.homeGoals then
+		earned = COINS_FOR_DEFENDING
+		op.coins += earned
+	end
+	table.insert(op.history, 1, { opponent = vp.clubName, scored = r.awayGoals, conceded = r.homeGoals })
+	while #op.history > 8 do
+		table.remove(op.history)
+	end
+	op.dirty = true
+	updateGround(owner)
+	NoticeEvent:FireClient(owner, string.format("%s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
+		r.awayGoals, r.homeGoals, verdict, earned > 0 and (" +" .. earned .. " coins") or ""))
+	StateChanged:FireClient(owner, stateFor(op))
+end
+
+------------------------------------------------------------
 -- JOINING AND LEAVING
 ------------------------------------------------------------
 local function onJoin(player)
@@ -432,6 +686,7 @@ local function onJoin(player)
 	if player.Parent then
 		profiles[player] = profile
 		StateChanged:FireClient(player, stateFor(profile))
+		claimPlot(player)
 	end
 end
 
@@ -442,6 +697,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	local profile = profiles[player]
+	freePlot(player)
 	if profile then
 		profiles[player] = nil
 		saveProfile(player, profile, true)
