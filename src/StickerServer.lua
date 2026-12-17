@@ -273,7 +273,7 @@ local function myTeamForMatch(profile)
 		table.insert(squad, p)
 	end
 	return { name = profile.clubName, formation = profile.team.formation, style = Data.cleanStyle(profile.team.style),
-		kit=Data.strip(profile.style,false), squad = squad, lineup = lineup, cover = cover }
+		kit=Data.strip(profile.style,"home"), keeperKit=Data.strip(profile.style,"keeper"), crest=profile.style, squad = squad, lineup = lineup, cover = cover }
 end
 
 -- After a match: injured men count down a match, and anyone new
@@ -458,8 +458,10 @@ local function saveProfile(player,p,always)
 	if not p.canSave or not (p.dirty or always) then return end
 	p.writing=true
 	p.dirty=false
-	if not writeProfile(player,p) then p.dirty=true end
+	local saved=writeProfile(player,p)
+	if not saved then p.dirty=true end
 	p.writing=false
+	return saved
 end
 
 local function swap(a,p,b,q,give,take)
@@ -645,9 +647,22 @@ local function playAndPay(player, profile, opponent, atHome)
 	updateGround(player)
 	if atHome then broadcast(player,r) end
 
-	return r, {
-		strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
-		home = profile.clubName,homeKit=Data.strip(profile.style,not atHome),awayKit=opponent.kit or Data.MY_KIT,
+ local myKit=Data.strip(profile.style,atHome and "home" or "away")
+ local theirKit=opponent.kit or Data.MY_KIT
+ local function close(a,b)
+  return math.abs(a[1]-b[1])+math.abs(a[2]-b[2])+math.abs(a[3]-b[3])<135
+ end
+ -- The visitor's chosen away strip stays intact; use a neutral rival strip if needed.
+ if close(myKit.shirt,theirKit.shirt) then
+  local focal=myKit.shirt
+  local alt=focal[1]+focal[2]+focal[3]>385 and {34,24,78} or {255,229,61}
+  theirKit={shirt=alt,trim={255-alt[1],255-alt[2],255-alt[3]},shorts=theirKit.shorts,pattern="plain"}
+ end
+ return r, {
+  strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
+		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
+  homeKeeperKit=Data.strip(profile.style,"keeper"),awayKeeperKit=opponent.keeperKit,
+  homeCrest=profile.style,awayCrest=opponent.crest,
 		weather=({"SUN","RAIN","SNOW","NIGHT"})[1+(profile.record.played-1)%4],
 		away = opponent.name,
 		homeGoals = r.homeGoals,
@@ -958,10 +973,10 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		message="Trading needs a saved profile. Rejoin when saving is available."
 	elseif p.writing then
 		message="Saving in progress. Try again shortly."
-	elseif action=="style" then
+	elseif action=="style" or action=="kitStyle" then
 		local t=Data.style(value)
-		if t.home==t.away then message="Choose different home and away shirts."
-		elseif t.home==t.trim then message="Choose contrasting trim."
+		if t.kits.home.shirt==t.kits.away.shirt then message="Choose different home and away shirts."
+		elseif action=="kitStyle" and (t.kits.keeper.shirt==t.kits.home.shirt or t.kits.keeper.shirt==t.kits.away.shirt) then message="Choose a different goalkeeper shirt."
 		elseif os.clock()<(p.styleTime or 0) then message="Wait a moment before changing the ground."
 		else
 			p.style=t
@@ -969,7 +984,12 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			p.styleTime=os.clock()+5
 			p.dirty=true
 			updateGround(player,true)
-			message=p.canSave and "Design applied." or "Design applied for this session only. Saving is off."
+			if action=="kitStyle" and p.canSave then
+    local saved=saveProfile(player,p)
+    message=saved and "Kits saved." or "Kits applied. Save not confirmed."
+   else
+    message=p.canSave and "Design applied." or "Design applied for this session only. Saving is off."
+   end
 		end
 	elseif action=="next" and Season.advance(s) then
 		Season.setup(s,Data.CLUBS,p.clubName)

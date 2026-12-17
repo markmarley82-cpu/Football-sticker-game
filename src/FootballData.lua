@@ -1564,6 +1564,55 @@ Data.places={"Harbour","Orchard","Riverside","Lantern","Meadow","Summit","Willow
 Data.ends={"Park","Road","Arena","Ground","Field"}
 Data.patterns={"stripes","sash","hoops","plain"}
 Data.options={home=8,away=8,trim=8,seats=8,badge=#Data.mascots,place=8,suffix=5,pitch=3,pattern=4,shape=16,backdrop=16,edge=6,plate=6,word=12,suffixId=8,lettering=4}
+Data.kitSlots={"home","away","keeper"}
+Data.kitColours={"Teal","Scarlet","Royal blue","Gold","Ice white","Midnight","Grass green","Violet","Tangerine","Sky blue","Claret","Forest"}
+Data.kitPalette={table.unpack(Data.colours)}
+for _,c in ipairs({{255,123,34},{101,193,249},{113,31,51},{16,79,61}}) do table.insert(Data.kitPalette,c) end
+Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro"}
+Data.kitCollars={"V-neck","Round","Contrast"}
+Data.kitSponsors={"None","Pie Time","Boot & Co.","Shin Drop","The Dugout"}
+local sponsorLogos={
+ [2]={"..###..",".#####.","###.###","#.###.#","#######"},
+ [3]={"#......","#......","####...","######.","#######"},
+ [4]={"...##..","...##..","..####.",".######",".######"},
+ [5]={"..###..",".#...#.","#######","#.#.#.#","#######"},
+}
+function Data.kitSponsorMark(n)
+ local rects={}
+ for y,row in ipairs(sponsorLogos[n] or {}) do
+  local start
+  for x=1,8 do
+   if row:sub(x,x)=="#" then start=start or x
+   elseif start then
+    rects[#rects+1]={(start+x-9)/2*.073,(3-y)*.041,(x-start)*.073,.041}
+    start=nil
+   end
+  end
+ end
+ return rects
+end
+local kitLimits={shirt=#Data.kitPalette,trim=#Data.kitPalette,shorts=#Data.kitPalette,socks=#Data.kitPalette,
+ sleeves=#Data.kitPalette,pattern=#Data.kitPatterns,collar=#Data.kitCollars,sponsor=#Data.kitSponsors}
+local function cleanKit(raw,base)
+ local kit={}
+ for k,max in pairs(kitLimits) do
+  local v=type(raw)=="table" and raw[k]
+  kit[k]=type(v)=="number" and v%1==0 and v>=1 and v<=max and v or base[k]
+ end
+ return kit
+end
+-- Normalized chest decals, shared by the rotating preview and moving match actors.
+function Data.kitPanels(pattern)
+ local panels={}
+ local function add(x,y,w,h,r) table.insert(panels,{x,y,w,h,r or 0}) end
+ if pattern=="stripes" then for i=-1,1 do add(i*.32,0,.14,1) end
+ elseif pattern=="sash" then add(0,0,1.11,.16,41)
+ elseif pattern=="hoops" then for i=-1,1 do add(0,i*.31,1,.15) end
+ elseif pattern=="checks" then
+  for y=0,3 do for x=0,3 do if (x+y)%2==0 then add((x-1.5)/4,(y-1.5)/4,.25,.25) end end end
+ elseif pattern=="retro" then add(0,.12,1,.24) add(0,-.08,1,.07) end
+ return panels
+end
 function Data.style(raw)
 	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1,backdrop=4,edge=1,plate=1,word=1,suffixId=1,lettering=2,year=1892}
 	for k,max in pairs(Data.options) do
@@ -1582,11 +1631,25 @@ function Data.style(raw)
 		local n=type(raw)=="table" and raw[k]
 		t[k]=type(n)=="number" and n%1==0 and n>=0 and n<=0xFFFFFF and n or fallback
 	end
-	return t
+ local kits=type(raw)=="table" and type(raw.kits)=="table" and raw.kits or {}
+ t.kits={}
+ for _,slot in ipairs(Data.kitSlots) do
+  local keeper=slot=="keeper"
+  local c=keeper and 9 or t[slot]
+  t.kits[slot]=cleanKit(kits[slot],{shirt=c,trim=keeper and 6 or t.trim,shorts=6,socks=c,sleeves=c,
+   pattern=keeper and 4 or t.pattern,collar=1,sponsor=1})
+ end
+ return t
 end
-function Data.strip(t,away)
-	local primary=away and t.away or t.home
-	return {shirt=Data.colours[primary],trim=Data.colours[t.trim],shorts=Data.colours[6],pattern=Data.patterns[t.pattern]}
+function Data.strip(t,slot)
+ if type(slot)~="string" then slot=slot and "away" or "home" end
+ if not t.kits then t=Data.style(t) end
+ local k=t.kits[slot] or t.kits.home
+ local pattern=Data.kitPatterns[k.pattern]
+ return {shirt=Data.kitPalette[k.shirt],trim=Data.kitPalette[k.trim],shorts=Data.kitPalette[k.shorts],
+  socks=Data.kitPalette[k.socks],sleeves=Data.kitPalette[k.sleeves],pattern=pattern,
+  panels=Data.kitPanels(pattern),collar=k.collar,sponsor=k.sponsor>1 and Data.kitSponsors[k.sponsor] or nil,
+  sponsorMark=Data.kitSponsorMark(k.sponsor)}
 end
 function Data.venue(t) return Data.places[t.place].." "..Data.ends[t.suffix] end
 

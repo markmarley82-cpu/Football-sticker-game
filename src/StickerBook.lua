@@ -617,6 +617,7 @@ end
 local menuButtons = {}
 local currentScreen = nil
 local screens = {}
+local kitOrbit
 
 local function setWindowOpen(open)
 	gui.Enabled = open
@@ -625,10 +626,11 @@ local function setWindowOpen(open)
 end
 
 local function show(name, ...)
+	kitOrbit=nil
 	content:ClearAllChildren()
 	currentScreen = name
 	for n, b in pairs(menuButtons) do
-		local active = n == name or (n=="DESIGN" and name=="BADGES") or (n=="BOOK" and name=="ALBUM")
+		local active = n == name or (n=="DESIGN" and (name=="BADGES" or name=="KITS")) or (n=="BOOK" and name=="ALBUM")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
 	end
@@ -1872,11 +1874,11 @@ screens.DESIGN=function(t,msg)
 			outline(b)
 		end
 	end
-	cycle("home","HOME",24,76)
-	cycle("away","AWAY",24,134)
-	cycle("trim","TRIM",24,192)
-	cycle("seats","SEATS",24,250)
-	cycle("pattern","KIT",24,308,Data.patterns)
+ local kits=option("DESIGN TEAM KITS",24,76,304,function() show("KITS",t) end)
+ kits.BackgroundColor3=THEME.accent
+ kits.TextColor3=THEME.header
+ text(content,"Home, away and goalkeeper",28,123,298,32,15,THEME.dim)
+ cycle("seats","SEATS",24,250)
 	local edit=option("DESIGN CLUB BADGE",356,76,304,function() show("BADGES",t) end)
 	edit.BackgroundColor3=THEME.accent
 	edit.TextColor3=THEME.header
@@ -1890,7 +1892,70 @@ screens.DESIGN=function(t,msg)
 		local r=action("style",t)
 		show("DESIGN",t,r.message)
 	end)
-	heading(24,460,1000,msg or "Select each option to cycle. Pick different home, away and trim colours.")
+	heading(24,460,1000,msg or "Design your kits, badge and ground here.")
+end
+screens.KITS=function(original,slot,draft,message)
+ local t=draft or Data.style(original or manager.style)
+ slot=slot or "home"
+ local k=t.kits[slot]
+ title(content,"KIT DESIGNER")
+ for i,key in ipairs(Data.kitSlots) do
+  local b=option(({home="HOME",away="AWAY",keeper="GOALKEEPER"})[key],24+(i-1)*184,70,174,function() show("KITS",original,key,t) end)
+  if slot==key then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
+ end
+ local function picker(key,label,values,x,y,colour)
+  heading(x,y,275,label)
+  option("<",x,y+28,64,function()
+   k[key]=(k[key]-2)%#values+1
+   show("KITS",original,slot,t)
+  end)
+  local current=option(string.upper(values[k[key]]),x+70,y+28,165,function()
+   k[key]=k[key]%#values+1
+   show("KITS",original,slot,t)
+  end)
+  current.Name="Kit_"..key
+  if colour then
+   local swatch=Data.kitPalette[k[key]]
+   current.BackgroundColor3=rgb(swatch)
+   current.TextColor3=swatch[1]*.299+swatch[2]*.587+swatch[3]*.114>145 and THEME.header or THEME.text
+  end
+  option(">",x+241,y+28,45,function()
+   k[key]=k[key]%#values+1
+   show("KITS",original,slot,t)
+  end)
+ end
+ picker("shirt","Shirt",Data.kitColours,24,130,true)
+ picker("trim","Trim",Data.kitColours,24,214,true)
+ picker("shorts","Shorts",Data.kitColours,24,298,true)
+ picker("socks","Socks",Data.kitColours,24,382,true)
+ picker("sleeves","Sleeves",Data.kitColours,329,130,true)
+ picker("pattern","Pattern",Data.kitPatterns,329,214)
+ picker("collar","Collar",Data.kitCollars,329,298)
+ picker("sponsor","Sponsor",Data.kitSponsors,329,382)
+ local view=Instance.new("ViewportFrame")
+ view.Name="KitPreview"
+ view.Position=UDim2.fromOffset(650,70)
+ view.Size=UDim2.fromOffset(406,374)
+ view.BackgroundColor3=THEME.panel
+ view.BorderSizePixel=0
+ view.Parent=content
+ local selected=Data.strip(t,slot)
+ local crestSamples=14
+ local cam,focus,distance=CardPlayer.mount(view,
+  {key="Kit Preview",player={pos=slot=="keeper" and "GK" or "MID",look="brown hair"},
+   club={kit=selected,keeperKit=selected}},
+  {kit=selected,pose="stand",ball=false,orbit=true,crest=Badge.rects(t,crestSamples),crestSamples=crestSamples})
+ kitOrbit={camera=cam,focus=focus,distance=distance,start=os.clock()}
+ text(content,selected.sponsor and ("SHIRT SPONSOR: "..string.upper(selected.sponsor)) or "CLUB CREST ON CHEST",656,447,394,35,15,THEME.dim)
+ option("BACK WITHOUT SAVING",24,484,280,function() show("DESIGN",original) end)
+ local save=option("SAVE ALL THREE KITS",330,484,287,function()
+  local r=action("kitStyle",t)
+  if r.applied then show("KITS",Data.style(manager.style),slot,nil,r.message)
+  else show("KITS",original,slot,t,r.message) end
+ end)
+ save.BackgroundColor3=THEME.accent
+ save.TextColor3=THEME.header
+ text(content,message or "Each kit has its own colours and pattern.",24,538,1018,34,16,THEME.text)
 end
 -- The badge draft stays local until Apply. Cancel preserves unsaved kit choices.
 screens.BADGES=function(original)
@@ -2006,9 +2071,11 @@ screens.BADGES=function(original)
 		button(options,"USE HEX",180,277,145,47,useHex)
 		button(options,"MATCH MY KIT",336,277,166,47,function()
 			remember()
-			local kit=Data.style({home=t.home,trim=t.trim})
-			t.field,t.rim=kit.field,kit.rim
-			t.motif=Data.style({home=t.away}).field
+			local kit=Data.strip(t,"home")
+   t.field=kit.shirt[1]*65536+kit.shirt[2]*256+kit.shirt[3]
+   t.rim=kit.trim[1]*65536+kit.trim[2]*256+kit.trim[3]
+			local away=Data.strip(t,"away").shirt
+			t.motif=away[1]*65536+away[2]*256+away[3]
 			refresh()
 		end)
 		button(options,"SWAP BASES",513,277,168,47,function()
@@ -2320,6 +2387,13 @@ grounds.DescendantAdded:Connect(track)
 grounds.DescendantRemoving:Connect(function(p) crowd[p]=nil end)
 for _,p in ipairs(grounds:GetDescendants()) do track(p) end
 local elapsed=0
+RunService.RenderStepped:Connect(function()
+ local o=kitOrbit
+ if not o or not gui.Enabled then return end
+ local a=(os.clock()-o.start)*.85
+ local d=o.distance
+ o.camera.CFrame=CFrame.lookAt(o.focus+Vector3.new(math.sin(a)*d,d*.035,math.cos(a)*d),o.focus)
+end)
 RunService.Heartbeat:Connect(function(dt)
 	elapsed=elapsed+dt
 	if elapsed<.08 or not workspace.CurrentCamera then return end

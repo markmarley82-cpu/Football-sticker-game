@@ -55,7 +55,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		o:Play()
 		game:GetService("Debris"):AddItem(o,15)
 	end
-	local builder=require(game:GetService("ReplicatedStorage"):WaitForChild("GroundPreview"))
+	local storage=game:GetService("ReplicatedStorage")
+ local builder=require(storage:WaitForChild("GroundPreview"))
+ local Data=require(storage:WaitForChild("FootballData"))
+ local Badge=require(storage:WaitForChild("BadgeDesigner"))
 	local s=result.state
 	local stadium=builder.build(view,V(),s.ground,{clubName=result.home,kit=result.homeKit,record=s.record,ownerName="FCG",rating=result.strength,
 		seats=result.seats,pitch=s.style.pitch,matchAway=result.awayKit.shirt})
@@ -86,11 +89,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 	end
 	local home,away=rgb(result.homeKit.shirt),rgb(result.awayKit.shirt)
-	if math.abs(home.R-away.R)+math.abs(home.G-away.G)+math.abs(home.B-away.B)<.55 then
-		away=home.R+home.B+home.G>1.5 and C(34,24,78) or C(255,229,61)
-	end
 	local actors={}
-	local function actor(name,shirt,shorts,look,start,base,side,line)
+	local function actor(name,shirt,shorts,look,start,base,side,line,kit,crest)
 		local skin=C(247,185,126)
 		if look:find("dark skin") then skin=C(108,60,41) elseif look:find("brown skin") then skin=C(164,94,48) end
 		local hair=look:find("blond") and C(243,197,92) or look:find("ginger") and C(176,66,27) or C(39,27,28)
@@ -98,22 +98,50 @@ function MatchDay.start(parent,result,soundIds,layout)
 			head=part("Head",1.32,1.3,1.3,skin),short=part("Shorts",1.73,.65,1.05,shorts),limbs={}}
 		if not look:find("shaved") then a.hair=part("Hair",1.43,look:find("curly") and .72 or .43,1.38,hair) end
 		for _,d in ipairs({-1,1}) do
-			a.limbs[d]={part("Sleeve",.55,1.65,.74,shirt),part("Sock",.65,1.34,.8,shirt),part("Boot",.68,.45,1.12,C(26,29,43))}
+			a.limbs[d]={part("Sleeve",.55,1.65,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.65,1.34,.8,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,C(26,29,43))}
 		end
+  if kit then
+   a.decals={}
+   local function decal(name,x,y,w,h,angle,col,z)
+    table.insert(a.decals,{part(name,w,h,.018,col),CF(x,y,z or -.535)*CFrame.Angles(0,0,math.rad(angle or 0))})
+   end
+   local trim=rgb(kit.trim)
+   for _,p in ipairs(kit.panels or Data.kitPanels(kit.pattern)) do
+    decal("Kit Pattern",p[1]*1.76,p[2]*1.78,p[3]*1.76,p[4]*1.78,p[5],trim,-.534)
+   end
+   if kit.collar==2 then decal("Kit Collar",0,.76,.45,.10,0,trim,-.55)
+   elseif kit.collar==3 then decal("Kit Collar",0,.76,.56,.17,0,trim,-.55)
+   elseif kit.collar==1 then
+    for _,d in ipairs({-1,1}) do decal("Kit Collar",d*.15,.735,.39,.095,-d*32,trim,-.55) end
+   end
+   if crest then for _,p in ipairs(crest) do
+    decal("Kit Crest",-.42+(.5-(p[1]+p[3])/12)*.40,.37+(.5-(p[2]+p[4])/12)*.40,
+     (p[3]-p[1])/6*.4,(p[4]-p[2])/6*.4,0,Badge.colour(p[5]),-.55)
+   end end
+   if kit.sponsor then
+    decal("Kit Sponsor",0,-.12,.82,.23,0,rgb(kit.shorts),-.55)
+    for _,r in ipairs(kit.sponsorMark or {}) do
+     decal("Kit Sponsor Logo",-r[1],r[2]-.12,r[3],r[4],0,C(255,255,248),-.57)
+    end
+   end
+  end
 		table.insert(actors,a)
 		return a
 	end
-	local function team(xi,dir,color,kit)
-		local totals,counts={},{}
-		for _,p in ipairs(xi) do totals[p.line]=(totals[p.line] or 0)+1 end
-		for i,p in ipairs(xi) do
-			counts[p.line]=(counts[p.line] or 0)+1
-			local a=actor(p.name,p.line=="GK" and C(255,123,34) or color,rgb(kit.shorts),p.look or "",pose(-dir*2,34+(i-1)*2.5),field(dir,p.line,totals[p.line],counts[p.line]),dir,p.line)
-			if p.line~="GK" and kit.pattern~="plain" then a.pattern=kit.pattern a.stripe=part("Kit",.37,1.7,.06,rgb(kit.trim)) end
-		end
-	end
-	team(result.homeXI,1,home,result.homeKit)
-	team(result.awayXI,-1,away,result.awayKit)
+ local function team(xi,dir,kit,keeperKit,style)
+  local totals,counts={},{}
+  local crest=style and Badge.rects(style,6)
+  local defaultKeeper={shirt={255,123,34},trim={26,34,54},shorts={26,34,54},pattern="plain"}
+  for _,p in ipairs(xi) do totals[p.line]=(totals[p.line] or 0)+1 end
+  for i,p in ipairs(xi) do
+   counts[p.line]=(counts[p.line] or 0)+1
+   local selected=p.line=="GK" and (keeperKit or defaultKeeper) or kit
+   actor(p.name,rgb(selected.shirt),rgb(selected.shorts),p.look or "",pose(-dir*2,34+(i-1)*2.5),
+    field(dir,p.line,totals[p.line],counts[p.line]),dir,p.line,selected,crest)
+  end
+ end
+ team(result.homeXI,1,result.homeKit,result.homeKeeperKit,result.homeCrest)
+ team(result.awayXI,-1,result.awayKit,result.awayKeeperKit,result.awayCrest)
 	local ref=actor("Referee",C(255,247,30),C(15,17,30),"",pose(0,31),pose(-3,-9),0,"REF")
 	for _,d in ipairs({-1,1}) do
 		for i=0,3 do
@@ -134,10 +162,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
 		end
 		a.body.CFrame=cf*CF(0,2.8,0)
-		if a.stripe then
-			local angle=a.pattern=="sash" and .77 or (a.pattern=="band" or a.pattern=="hoops") and math.pi/2 or 0
-			a.stripe.CFrame=a.body.CFrame*CF(0,0,-.55)*CFrame.Angles(0,0,angle)
-		end
+  for _,decal in ipairs(a.decals or {}) do decal[1].CFrame=a.body.CFrame*decal[2] end
 		a.short.CFrame=cf*CF(0,1.72,0)
 		a.head.CFrame=cf*CF(0,4.3,0)
 		if a.hair then a.hair.CFrame=cf*CF(0,4.93,0) end

@@ -78,3 +78,26 @@ Update StadiumBuilder and StickerServer in ServerScriptService and StickerBook i
 - The public big screen plays match events on a shared server timer and returns to the last result. It runs independently of a manager's pause and skip controls.
 
 Studio checks still needed: try two clients, edit a lineup, compare both views of the crowd, trigger a challenge, inspect the big screen, walk through the south entrance and test frame rate at six full stadiums. Check save and reload on a separate test place.
+
+## Kit Designer
+
+Open **Club Studio → Design Team Kits**. The Home, Away and Goalkeeper tabs have
+separate shirt, sleeve, trim, shorts and sock colours, six patterns, three collars,
+and four fictional sponsor marks (or none). The rotating player preview shows the
+club crest and the selected kit. **Save All Three Kits** applies them and reports
+whether the server confirmed the save. Leaving via **Back Without Saving**
+discards the kit edits. Older saves retain their existing home/away colours and
+pattern and receive a tangerine keeper strip.
+
+Your home strip is used in hosted matches, your away strip when challenging another
+ground, and the goalkeeper always uses the separate keeper kit. If the opposing
+shirt is too similar, only the opposition changes to a contrasting strip. No media
+upload is needed for the crest, sponsor marks or kit patterns.
+
+`bash tests/check.sh` drives the editor callbacks, mocks the DataStore rejoin and
+assembles both match views from the loaded profile. For live acceptance in a
+separate Studio test place with DataStore access, save visibly distinct strips,
+stop and rejoin, check the rotating preview, then play a home fixture and a
+two-client away challenge. Verify the saved outfield strips, both keepers, crest
+legibility, and performance at kickoff and during replays. Those live checks are
+not covered by the mock harness.
