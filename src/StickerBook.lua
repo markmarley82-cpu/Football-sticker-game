@@ -1569,7 +1569,7 @@ screens.BADGES=function(original)
 	local t=Data.style(original)
 	local history={}
 	local layer=1
-	local tab=1
+	local tab=7
 	local choices={}
 	local preview
 	local panel=box(content,24,64,324,391,THEME.panel)
@@ -1602,13 +1602,17 @@ screens.BADGES=function(original)
 		if t[k]==v then return end
 		remember()
 		t[k]=v
-		local sameGrid=(tab==1 and k=="shape") or (tab==2 and k=="backdrop") or (tab==3 and k=="badge")
+		local sameGrid=(tab==1 and k=="shape") or (tab==2 and k=="backdrop") or ((tab==3 or tab==8) and k=="badge")
 		refresh(sameGrid)
 	end
 	local function tile(k,id,name,x,y,w)
 		local example=Data.style(t)
 		local b=button(options,"",x,y,w,77,function()
-			if k=="template" then
+			if k=="classic" then
+				remember()
+				Badge.classic(t,id)
+				refresh(true)
+			elseif k=="template" then
 				remember()
 				Badge.preset(t,id)
 				refresh(true)
@@ -1617,7 +1621,7 @@ screens.BADGES=function(original)
 			end
 		end)
 		if k=="shape" or k=="backdrop" then
-			example.badge=#Data.mascots
+			example.badge=17
 			example.plate=1
 			if k=="backdrop" then example.shape=2 example.edge=5 end
 		elseif k=="badge" then
@@ -1625,14 +1629,14 @@ screens.BADGES=function(original)
 			example.plate=1
 			example.backdrop=1
 		end
-		if k=="template" then
-			Badge.preset(example,id)
+		if k=="template" or k=="classic" then
+			if k=="classic" then Badge.classic(example,id) else Badge.preset(example,id) end
 			highlight(b,Badge.key(example)==Badge.key(t))
 		else
 			example[k]=id
 			highlight(b,t[k]==id)
 		end
-		Badge.mount(b,example,6,10,56,28)
+		Badge.mount(b,example,6,10,56,(k=="classic" or id>=18) and 44 or 28)
 		local labelText=text(b,string.upper(name),66,0,w-69,77,14,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		choices[#choices+1]={button=b,label=labelText,key=k,value=id,signature=Badge.key(example)}
 	end
@@ -1685,6 +1689,30 @@ screens.BADGES=function(original)
 			refresh()
 		end)
 	end
+	local function inscriptions()
+		local function picker(titleText,key,values,y)
+			text(options,titleText,4,y,155,52,16,THEME.dim,Enum.Font.GothamBold)
+			local function cycle(step) set(key,(t[key]-1+step)%#values+1) end
+			button(options,"<",163,y,60,52,function() cycle(-1) end)
+			button(options,string.upper(values[t[key]]),232,y,381,52,function() cycle(1) end)
+			button(options,">",621,y,60,52,function() cycle(1) end)
+		end
+		picker("PLACE","word",Badge.clubs,0)
+		picker("CLUB TYPE","suffixId",Badge.suffixes,64)
+		picker("LETTERING","lettering",{"None","Name and year","Initials and year","Name and FC"},128)
+		text(options,"FOUNDED",4,192,152,52,16,THEME.dim,Enum.Font.GothamBold)
+		for i,step in ipairs({-10,-1,1,10}) do
+			local x=({163,251,514,602})[i]
+			button(options,(step>0 and "+" or "")..step,x,192,79,52,function()
+				set("year",math.clamp(t.year+step,1850,2026))
+			end)
+		end
+		text(options,tostring(t.year),334,192,176,52,24,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+		for i=13,16 do
+			local b=button(options,string.upper(Badge.shapes[i]),(i-13)*172,267,165,50,function() set("shape",i) end)
+			highlight(b,t.shape==i)
+		end
+	end
 	refresh=function(reuse)
 		status.Text="Apply saves the whole club design. Keep Draft returns to the kit and stadium controls."
 		if preview then preview:Destroy() end
@@ -1694,7 +1722,7 @@ screens.BADGES=function(original)
 		for i,b in ipairs(tabs) do highlight(b,i==tab) end
 		if reuse then
 			for _,choice in ipairs(choices) do
-				local active=choice.key=="template" and Badge.key(t)==choice.signature or t[choice.key]==choice.value
+				local active=(choice.key=="template" or choice.key=="classic") and Badge.key(t)==choice.signature or t[choice.key]==choice.value
 				highlight(choice.button,active)
 				choice.label.TextColor3=choice.button.TextColor3
 			end
@@ -1702,6 +1730,19 @@ screens.BADGES=function(original)
 		end
 		choices={}
 		options:ClearAllChildren()
+		if tab==7 then
+			for i,a in ipairs(Badge.classics) do
+				tile("classic",i,Badge.clubs[a[4]],(i-1)%3*230,math.floor((i-1)/3)*84,222)
+			end
+			return
+		end
+		if tab==8 then
+			for i=18,25 do
+				tile("badge",i,Data.mascots[i],(i-18)%2*344,math.floor((i-18)/2)*84,335)
+			end
+			return
+		end
+		if tab==9 then inscriptions() return end
 		if tab==6 then
 			for i=1,16 do tile("template",i,Data.mascots[i],(i-1)%4*172,math.floor((i-1)/4)*84,165) end
 			return
@@ -1725,6 +1766,16 @@ screens.BADGES=function(original)
 	for i,name in ipairs({"SHAPE","BACKDROP","LOGO","FINISH","COLOURS","PRESETS"}) do
 		tabs[i]=button(content,name,369+(i-1)*115,64,108,46,function() tab=i refresh() end)
 	end
+	for i,name in ipairs({"CLASSIC","EMBLEMS","LETTERING"}) do
+		tabs[6+i]=button(content,name,369+(i-1)*230,9,222,43,function()
+			tab=6+i
+			if tab==9 and t.shape<13 then
+				remember()
+				t.shape=14
+			end
+			refresh()
+		end)
+	end
 	button(content,"SHUFFLE",24,480,154,48,function()
 		remember()
 		for _,key in ipairs({"shape","backdrop","edge","plate","badge"}) do t[key]=math.random(Data.options[key]) end
@@ -1738,7 +1789,7 @@ screens.BADGES=function(original)
 		t=table.remove(history)
 		refresh()
 	end)
-	button(content,"NO LOGO",369,480,144,48,function() set("badge",#Data.mascots) end)
+	button(content,"NO LOGO",369,480,144,48,function() set("badge",17) end)
 	button(content,"CANCEL",523,480,138,48,function() show("DESIGN",original) end)
 	button(content,"KEEP DRAFT",671,480,167,48,function() show("DESIGN",t) end)
 	local apply=button(content,"APPLY DESIGN",849,480,202,48,function()

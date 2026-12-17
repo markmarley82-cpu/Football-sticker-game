@@ -1,6 +1,6 @@
 -- Shared pixel crest renderer. Numeric design choices only, no external decals.
 local Badge={}
-Badge.shapes={"Round","Square","Diamond","Shield","Hexagon","Arch","Kite","Pennant","Octagon","Ticket","Medal","Tulip"}
+Badge.shapes={"Round","Square","Diamond","Shield","Hexagon","Arch","Kite","Pennant","Octagon","Ticket","Medal","Tulip","Heater","Roundel","Oval","Heritage"}
 Badge.fields={"Solid","Halves","Quarters","Stripes","Hoops","Sash","Cross","Chevrons","Checks","Rays","Bullseye","Peaks","Dots","Diamonds","Waves","Split"}
 Badge.edges={"Classic","Double","Bold","Stitched","Light","Inlaid"}
 Badge.plates={"Open","Disc","Diamond","Box","Burst","Ring"}
@@ -10,7 +10,7 @@ Badge.palette={0x0B132B,0x344057,0x707A8C,0xB0BFCE,0xF8FAFF,0xFFE4B0,0xDB9F57,0x
 	0x820C32,0xCF153A,0xFF4A48,0xFF7831,0xFFB900,0xFFE342,0xC9F641,0x61D646,
 	0x075139,0x009963,0x00DF99,0x35F0D0,0x00AABA,0x72D6FF,0x1290EA,0x254DDA,
 	0x142479,0x48209E,0x803BDF,0xBA99FF,0xE655ED,0xF62C89,0xFF9FB7,0x000000}
-Badge.keys={"shape","badge","backdrop","edge","plate","field","motif","rim","symbol","detail"}
+Badge.keys={"shape","badge","backdrop","edge","plate","field","motif","rim","symbol","detail","word","suffixId","year","lettering"}
 -- Shape, backdrop, edge, inset, then five palette indices.
 local presets={
 {4,4,2,1,24,25,13,12,10},
@@ -53,7 +53,7 @@ function Badge.decode(s)
 		if not Badge.keys[i] then return nil end
 		t[Badge.keys[i]]=tonumber(n)
 	end
-	if i==#Badge.keys then return t end
+	if i==#Badge.keys or i==10 then return t end
 end
 
 -- Original mirrored sprites. Seven columns include the centre pixel.
@@ -155,7 +155,109 @@ local function design(id,x,y)
 	if id==15 then return math.floor((y+2.8*math.cos(x*.42))/6)%2==0 end
 	return x+y>0
 end
+-- Classic badges use curved lettering on the roundel and oval, and a name
+-- band on the two shields. The club words are curated rather than free text.
+Badge.clubs={"Harbour","Eastvale","Forge","Northbank","Oakfield","Mariners","Riverside","Summit","Rosehill","Meadow","Westport","Bridge End"}
+Badge.suffixes={"Athletic","United","Rovers","Town","City","Wanderers","Albion","Sporting"}
+Badge.classics={
+-- shape, emblem, background, club, suffix, year, base, motif, rim, symbol, accent
+ {14,18,1,1,1,1892,0x112943,0x225B85,0xEEC36B,0xFFFAE9,0xE9AF45},
+ {13,19,4,2,4,1908,0x901B33,0xBE2940,0xF4E3BB,0xFFFAE9,0xE6B465},
+ {16,20,1,3,2,1924,0x152334,0x334254,0xCB874F,0xF5C88F,0xF8F0D5},
+ {15,21,1,4,3,1887,0x153C3B,0x007767,0xF7EDCE,0xF7EDCE,0xCE993C},
+ {13,22,2,5,7,1910,0x145133,0x0C3927,0xF5CE7A,0xF6EFCA,0xC38F4C},
+ {16,18,5,6,5,1899,0x173862,0x225280,0xE3EBF4,0xFFFFF0,0xEDBE5D},
+ {14,23,1,7,6,1932,0x12366A,0x4683BB,0xE8F2FF,0xF0FFFF,0x7ECBFF},
+ {13,24,1,8,8,1962,0x411835,0x9B324F,0xF2DDB5,0xFAE4C6,0xE08157},
+ {15,25,1,9,1,1879,0x80243C,0xB82C3F,0xEDC793,0xFFF1CE,0xE59C47},
+ {14,22,1,10,4,1921,0x153D28,0x447247,0xC7A658,0xEACB70,0xFCF2D8},
+ {16,21,2,11,3,1956,0x1F294C,0x344777,0xF2BB49,0xF3EBC7,0xF6B73E},
+ {13,23,1,12,2,1903,0x152E40,0x5689B6,0x88D8E5,0xEAF5F2,0x62BDCF},
+}
+function Badge.classic(t,i)
+	local a=Badge.classics[i]
+	t.shape,t.badge,t.backdrop,t.word,t.suffixId,t.year=a[1],a[2],a[3],a[4],a[5],a[6]
+	t.field,t.motif,t.rim,t.symbol,t.detail=a[7],a[8],a[9],a[10],a[11]
+	t.edge,t.plate,t.lettering=1,1,2
+	return t
+end
+
+local function emblem(t,x,y)
+	local id=t.badge
+	local a=math.abs(x)
+	local s,d=t.symbol,t.detail
+	local f=t.field
+	if id==18 then -- Tall ship with a pennant
+		if y>9 then
+			if a<11 and math.abs(y-11.5-1.0*math.cos(x*.75))<.78 then return s end
+		elseif y>4 then
+			if a<14-(y-4)*1.25 then return d end
+		elseif a<.66 and y>=-15 then return d
+		elseif x>0 and x<8 and y>=-15 and y<-11-x*.45 then return d
+		elseif y<2.9 and y>-12 and x< -1.6 and a<2+(y+12)*.7 then return s
+		elseif y<2.9 and y>-9 and x>1.65 and x<2+(y+9)*.87 then return s end
+	elseif id==19 then -- Three towers, arrow slits and a vaulted gate
+		if a>13 or y>11 then return end
+		local u=a<5 and a or math.abs(a-9)
+		local h=a<5 and -13 or -8
+		if y<h or (y<h+2.6 and u>1 and u<3.1) then return end
+		if a<3 and y>5-math.sqrt(9-a*a) then return f end
+		if u<.95 and y>h+5 and y<h+9 then return d end
+		if y<h+4 or y>9 then return d end
+		if (a>4 and a<5.5) and y<0 then return f end
+		return s
+	elseif id==20 then -- Crossed forge hammers
+		local u,v=(x+y)*.7071,(x-y)*.7071
+		if (math.abs(u)<1.55 and math.abs(v)<16) or (math.abs(v)<1.55 and math.abs(u)<16) then return s end
+		if (math.abs(u)<7 and v>10 and v<15) or (math.abs(v)<7 and u< -10 and u> -15) then return d end
+	elseif id==21 then -- Winged leather football
+		local r=math.sqrt(x*x+(y-1)^2)
+		if r<7.8 then
+			local z=math.atan2(y-1,x)
+			if r>7 then return d end
+			if r<2.6 or (r>5.15 and math.sin(z*5)>.14) or math.sin(z*5)<-.95 then return ink end
+			return s
+		end
+		if a>6 and a<16 and y> -8+(16-a)*.35 and y<6-(a-6)*.83 and (y+a*.49)%3.6<2.65 then return s end
+	elseif id==22 then -- Spreading oak
+		if y>10 and y<11.6 and a<10 then return d end
+		if y> -4 and y<10 and (a<1.15+math.max(0,y-6)*.78 or (a<7 and math.abs(y+a*.88-3)<.8)) then return d end
+		if y> -4 and a<6 and math.abs(y+a*.88-1)<1 then return f end
+		if (a-9)^2+(y+1.9)^2<19 or (a-6)^2+(y+6.6)^2<22 or x*x+(y+9)^2<27 or x*x+(y+4)^2<36 then return s end
+	elseif id==23 then -- Arched bridge over water
+		if a>13 then return end
+		if y>5 then
+			if y<11 and a<12 and (y-1+math.cos(x*.74))%4<1.7 then return d end
+		elseif math.abs(a-10)<1.8 and y> -10 then return s
+		elseif y> -3 and y<4 and y<4-math.sqrt(math.max(0,30-(a-6.7)^2)) then return s
+		elseif math.abs(y+4)<.95 then return s
+		elseif a<10 and math.abs(y+6+a*a*.035)<.72 then return d end
+	elseif id==24 then -- Alpine peaks
+		local ridge=math.min(math.abs(x+3)*1.38-10,math.abs(x-6)*1.5-5)
+		if y>ridge and y<9 and a<15 then
+			if y<ridge+3+math.cos(x*1.4) then return s end
+			if y>ridge+5 then return d end
+		end
+		if (x-7)^2+(y+9)^2<11 then return d end
+	elseif id==25 then -- Double heraldic rose
+		local r=math.sqrt(x*x+y*y)
+		local petals=math.sin(5*math.atan2(y,x))
+		if r<3 then return d end
+		if r<6.9-petals then return s end
+		if r<8.4-petals then return f end
+		if r<12.5+2*petals then return s end
+	end
+end
+local function classicInside(id,x,y)
+	local a=math.abs(x)
+	if a>1 or math.abs(y)>1 then return false end
+	if id==14 then return a*a+y*y<=1 end
+	if id==15 then return (a/.817)^2+y*y<=1 end
+	if id==13 then return a<=.87 and y<1-.67*(a/.87)^1.8 and y>=-1+.055*a end
+	return a<.9-.05*math.cos(4*y) and y<1-.62*a^2 and y>=-1+.17*math.sin(2.4*a)
+end
 local function sprite(t,x,y)
+	if t.badge>=18 then return emblem(t,x,y) end
 	if t.badge==7 then
 		local r=math.sqrt(x*x+y*y)
 		if r>13 then return end
@@ -173,7 +275,104 @@ local function sprite(t,x,y)
 	local v=row:sub(col,col)
 	if v=="X" then return ink elseif v=="A" then return t.symbol elseif v=="B" then return t.detail elseif v=="W" then return white end
 end
+local bands={26,24,23,24.5,26.5,24}
+local function classicPaint(t,x,y)
+	local id=t.shape
+	if not classicInside(id,x/28,y/28) then return end
+	if not classicInside(id,x/27,y/27) then return ink end
+	local band=bands[t.edge]
+	if not classicInside(id,x/band,y/band) then
+		if t.edge==2 and classicInside(id,x/25.7,y/25.7) and not classicInside(id,x/24.8,y/24.8) then return t.field end
+		if t.edge==4 and math.cos(math.atan2(y,x)*32)<0 then return t.detail end
+		if t.edge==6 and classicInside(id,x/25.5,y/25.5) then return t.detail end
+		return t.rim
+	end
+	local ring=id==14 or id==15
+	local labelled=t.lettering>1
+	local u,v=x,y
+	if ring and labelled then
+		if not classicInside(id,x/18.7,y/18.7) then return t.field end
+		if not classicInside(id,x/17.8,y/17.8) then return t.rim end
+		if id==15 then u,v=x/.78,y/.90 end
+	elseif labelled then
+		if y< -12.5 or y>14 then return t.field end
+		if y< -11.5 or y>13 then return t.rim end
+		u,v=x/.80,(y-1)/.80
+	else u,v=x/1.25,y/1.25 end
+	local centre=sprite(t,u,v)
+	if centre then return centre end
+	if t.plate>1 then
+		local radius=math.sqrt(u*u+v*v)
+		if t.plate==3 then radius=.84*(math.abs(u)+math.abs(v))
+		elseif t.plate==4 then radius=1.1*math.max(math.abs(u),math.abs(v))
+		elseif t.plate==5 then radius=radius-1.25*math.cos(10*math.atan2(v,u)) end
+		if radius>15 and radius<16.1 then return t.rim end
+		if radius<=15 and t.plate~=6 then return ink end
+	end
+	return design(t.backdrop,x,y) and t.motif or t.field
+end
+-- Text is drawn by Roblox at the display resolution. At header size omit
+-- the letters and use the larger central mark for legibility.
+local function letterBand(root,t,size)
+	if t.shape<13 or t.lettering==1 or size<96 then return end
+	local word=string.upper(Badge.clubs[t.word])
+	local suffix=string.upper(Badge.suffixes[t.suffixId])
+	local name=t.lettering==3 and word:sub(1,1).." "..suffix:sub(1,1).." F C" or word.." "..suffix
+	local year=t.lettering==4 and "F C" or tostring(t.year)
+	local function brightness(c)
+		return math.floor(c/65536)*.299+math.floor(c/256)%256*.587+(c%256)*.114
+	end
+	local colour=t.rim
+	if math.abs(brightness(colour)-brightness(t.field))<85 then colour=brightness(t.field)<140 and white or ink end
+	local function label(str,x,y,w,h,rot)
+		local f=Instance.new("TextLabel")
+		f.Name="Inscription"
+		f.BackgroundTransparency=1
+		f.AnchorPoint=Vector2.new(.5,.5)
+		f.Position=UDim2.fromOffset(size*x,size*y)
+		f.Size=UDim2.fromOffset(size*w,size*h)
+		f.Font=Enum.Font.GothamBlack
+		f.TextScaled=rot==nil
+		if rot then f.TextSize=math.floor(size*math.min(w,h*.91)+.5) end
+		f.TextColor3=Badge.colour(colour)
+		f.Text=str
+		f.Rotation=rot or 0
+		f.ZIndex=2
+		f.Parent=root
+	end
+	if t.shape==14 or t.shape==15 then
+		local aspect=t.shape==15 and .817 or 1
+		local function arc(str,dir,sweep)
+			local step=math.min(sweep/(#str-1),.26)
+			for i=1,#str do
+				local ch=str:sub(i,i)
+				if ch~=" " then
+					local a=(i-(#str+1)/2)*step
+					local angle=math.deg(math.atan2(math.sin(a),aspect*math.cos(a)))
+					local width=math.min(.077,step*.36*aspect)
+					label(ch,.5+.389*aspect*math.sin(a),.5-dir*.389*math.cos(a),width,.084,dir*angle)
+				end
+			end
+		end
+		arc(name,1,2.7)
+		arc(year,-1,.78)
+		for _,sign in ipairs({-1,1}) do
+			local dot=Instance.new("Frame")
+			dot.Position=UDim2.fromOffset(size*(.5+sign*.338*aspect),size*.694)
+			dot.AnchorPoint=Vector2.new(.5,.5)
+			dot.Size=UDim2.fromOffset(size*.024,size*.024)
+			dot.Rotation=45
+			dot.BorderSizePixel=0
+			dot.BackgroundColor3=Badge.colour(colour)
+			dot.Parent=root
+		end
+	else
+		label(name,.5,.18,.64,.103)
+		label(year,.5,.827,.32,.098)
+	end
+end
 local function paint(t,x,y)
+	if t.shape>=13 then return classicPaint(t,x,y) end
 	local shape=t.shape
 	if not inside(shape,x/28,y/28) then return end
 	if not inside(shape,x/26.5,y/26.5) then return ink end
@@ -233,9 +432,15 @@ function Badge.mount(parent,t,x,y,size,samples)
 	root.Position=UDim2.fromOffset(x,y)
 	root.Size=UDim2.fromOffset(size,size)
 	root.BackgroundTransparency=1
-	local n=samples or math.min(56,size)
+	local n=samples or math.min(t.shape>=13 and 224 or 56,size)
+	local render=t
+	if size<96 and t.shape>=13 then
+		render={}
+		for k,v in pairs(t) do render[k]=v end
+		render.lettering=1
+	end
 	local function px(i) return math.floor(i*size/n+.5) end
-	for _,r in ipairs(Badge.rects(t,n)) do
+	for _,r in ipairs(Badge.rects(render,n)) do
 		local f=Instance.new("Frame")
 		f.BorderSizePixel=0
 		f.BackgroundColor3=Badge.colour(r[5])
@@ -243,6 +448,7 @@ function Badge.mount(parent,t,x,y,size,samples)
 		f.Size=UDim2.fromOffset(px(r[3])-px(r[1]),px(r[4])-px(r[2]))
 		f.Parent=root
 	end
+	letterBand(root,t,size)
 	root.Parent=parent
 	return root
 end

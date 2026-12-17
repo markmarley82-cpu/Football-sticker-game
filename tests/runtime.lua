@@ -286,3 +286,38 @@ press("NO LOGO")
 press("CANCEL")
 assert(api.p[a].style.badge==16)
 print("PASS editor buttons, preset, hex colour, undo, apply, mock reload and cancel")
+
+-- Confirm the classic selector, letter and date controls reach the saved style.
+t=t+10
+press("DESIGN CLUB BADGE")
+press("HARBOUR")
+press("EMBLEMS")
+press("CASTLE")
+press("LETTERING")
+press("HARBOUR")
+press("ATHLETIC")
+press("NAME AND YEAR")
+press("+10")
+press("-1")
+press("OVAL")
+press("APPLY DESIGN")
+local classic=api.p[a].style
+assert(classic.badge==19 and classic.year==1901 and classic.shape==15)
+assert(classic.word==2 and classic.suffixId==2 and classic.lettering==3)
+api.save(a,api.p[a],true)
+assert(badge.key(api.load(a).style)==badge.key(classic))
+local function inscriptions(size)
+ local start=#nodes
+ badge.mount(content,classic,0,0,size)
+ local str=""
+ for i=start+1,#nodes do
+  local o=nodes[i]
+  if o.Name=="Inscription" then str=str..o.Text end
+ end
+ return str
+end
+assert(inscriptions(48)=="")
+assert(inscriptions(132)=="EUFC1901")
+classic.lettering=2
+assert(inscriptions(280)=="EASTVALEUNITED1901")
+print("PASS classic selection, emblem, lettering, year, mock reload, header and sign scales")

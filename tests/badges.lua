@@ -2,7 +2,7 @@ local D=dofile("FootballData.lua")
 local B=dofile("BadgeDesigner.lua")
 local old=D.style({home=2,trim=5,badge=6,shape=3})
 assert(old.field==0xf03738 and old.rim==0xf0f5fa and old.badge==6 and old.shape==3)
-local invalid=D.style({shape=13,edge=-1,plate=1.5,field=0/0,motif=0x1000000,detail="no",badge=math.huge})
+local invalid=D.style({shape=17,edge=-1,plate=1.5,field=0/0,motif=0x1000000,detail="no",badge=math.huge})
 assert(B.key(invalid)==B.key(D.style()))
 assert(D.style({field=0}).field==0)
 assert(#B.shapes==D.options.shape and #B.fields==D.options.backdrop and #B.edges==D.options.edge and #B.plates==D.options.plate)
@@ -26,7 +26,17 @@ for i=1,16 do
  assert(t.home==1 and t.away==5 and t.badge==i)
  for _,n in ipairs({28,48,56}) do check(t,n) end
 end
-for shape=1,12 do for logo=1,17 do
+for shape=1,16 do for logo=1,25 do
  check(D.style({shape=shape,badge=logo,backdrop=1+(logo-1)%16,plate=1+(logo-1)%6,edge=1+(shape-1)%6}),56)
 end end
-print('PASS 204 shape/logo pairs, 16 presets at three resolutions, old and invalid profiles')
+print('PASS 400 shape/logo pairs, 16 presets at three resolutions, old and invalid profiles')
+local legacy=B.decode("4,1,2,1,1,12345,345,42,255,2")
+assert(D.style(legacy).field==12345 and D.style(legacy).shape==4)
+assert(D.style({year=1849,word=13,suffixId=9,lettering=5}).year==1892)
+assert(#B.clubs==D.options.word and #B.suffixes==D.options.suffixId)
+for i=1,#B.classics do
+ local t=B.classic(D.style(),i)
+ assert(t.home==1 and t.away==5)
+ for _,size in ipairs({44,48,132,224}) do check(t,size) end
+end
+print("PASS 12 classic designs at four sizes and previous sign format")

@@ -32,7 +32,9 @@ My Team lets you pick a formation and your XI from your starting lads and sticke
 
 ## Design your club badge
 
-Open Club Studio and choose Design Club Badge. Pick a preset or combine a shape, backdrop, logo, rim and inset. Use Colours to change the base, backdrop, border, symbol and accent individually. Pick a swatch or type a six-digit hex colour. Match My Kit copies the home, away and trim colours to the base, backdrop and border. Shuffle makes a fresh combination. Undo remembers up to 40 changes during this edit.
+Open Club Studio and choose Design Club Badge. Classic offers 12 traditional designs. Emblems adds a ship, castle, crossed hammers, winged football, oak, bridge, peaks and rose. Lettering combines 12 place names and eight club types, with a choice of a full name, initials, founding year from 1850 to 2026, FC or no lettering. These words are decorative and leave the manager and team name unchanged. Opening Lettering with an older shape switches the draft to a roundel. Undo restores the prior shape. Use one of the four classic outlines to keep lettering visible. The smaller header and thumbnails omit lettering so the emblem remains legible.
+
+Presets still contains the original 16 designs. Pick a preset or combine a shape, backdrop, logo, rim and inset. Use Colours to change the base, backdrop, border, symbol and accent individually. Pick a swatch or type a six-digit hex colour. Match My Kit copies the home, away and trim colours to the base, backdrop and border. Shuffle makes a fresh combination. Undo remembers up to 40 changes during this edit.
 
 Keep Draft returns to the club settings with the design. Cancel discards just this edit. Apply Design submits the whole club design, including kit and venue changes. Saving across sessions requires DataStore access. The badge appears in the manager header and on the stadium sign. The hand-drawn pixel symbols use built-in frames and require no Roblox asset uploads. Existing profiles keep their selected mascot, shape and original kit colours.
 
