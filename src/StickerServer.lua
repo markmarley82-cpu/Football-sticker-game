@@ -199,6 +199,7 @@ local function loadProfile(player)
 		coins = STARTING_COINS,
 		record = { played = 0, won = 0, drawn = 0, lost = 0 },
 		team = nil,
+		history = {}, -- recent results, newest first
 		lastMatch = -math.huge,
 		canSave = false, -- only save if we loaded properly, so a failed load never wipes a save
 		dirty = false,
@@ -217,6 +218,17 @@ local function loadProfile(player)
 				if type(saved.record) == "table" then
 					for k in pairs(profile.record) do
 						profile.record[k] = math.max(0, math.floor(tonumber(saved.record[k]) or 0))
+					end
+				end
+				if type(saved.history) == "table" then
+					for _, h in ipairs(saved.history) do
+						if type(h) == "table" and type(h.opponent) == "string" and #profile.history < 8 then
+							table.insert(profile.history, {
+								opponent = h.opponent,
+								scored = math.max(0, math.floor(tonumber(h.scored) or 0)),
+								conceded = math.max(0, math.floor(tonumber(h.conceded) or 0)),
+							})
+						end
 					end
 				end
 				if validTeam(profile, saved.team) then
@@ -250,6 +262,7 @@ local function saveProfile(player, profile, always)
 			coins = profile.coins,
 			record = profile.record,
 			team = profile.team,
+			history = profile.history,
 		})
 	end)
 	if ok then
@@ -269,6 +282,7 @@ local function stateFor(profile)
 		packPrice = PACK_PRICE,
 		record = profile.record,
 		team = profile.team,
+		history = profile.history,
 	}
 end
 
@@ -365,6 +379,10 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName)
 		profile.record.lost += 1
 	end
 	profile.coins += coins
+	table.insert(profile.history, 1, { opponent = club.name, scored = r.homeGoals, conceded = r.awayGoals })
+	while #profile.history > 8 do
+		table.remove(profile.history)
+	end
 	profile.dirty = true
 
 	local function sheet(xi)
@@ -381,6 +399,8 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName)
 		awayGoals = r.awayGoals,
 		events = r.events,
 		notes = r.notes,
+		stats = r.stats,
+		attacks = r.attacks,
 		homeXI = sheet(r.homeXI),
 		awayXI = sheet(r.awayXI),
 		coinsEarned = coins,

@@ -1,4 +1,5 @@
--- Football Sticker Game: Sticker Book (cards and packs)
+-- Football Sticker Game: the game screens (Championship Manager style),
+-- sticker cards and packs
 -- This is a LocalScript. It goes in StarterPlayer > StarterPlayerScripts.
 -- It needs the FootballData module in ReplicatedStorage and the
 -- StickerServer script in ServerScriptService (packs and saving
@@ -9,7 +10,6 @@
 ------------------------------------------------------------
 -- (Packs, odds and the free-pack timer are set in StickerServer.)
 local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
-local MATCH_LINE_DELAY = 0.4      -- seconds between commentary lines
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
@@ -493,78 +493,178 @@ RunService.RenderStepped:Connect(function()
 end)
 
 ------------------------------------------------------------
--- SCREENS
+-- THE GAME SCREENS: Championship Manager style.
+-- A manager window over the 3D world: a header, a menu down the
+-- side, and screens. Close it to walk about, open it with MANAGER.
 ------------------------------------------------------------
+local THEME = {
+	bg = Color3.fromRGB(16, 22, 36),
+	panel = Color3.fromRGB(28, 36, 56),
+	panel2 = Color3.fromRGB(38, 48, 74),
+	rowA = Color3.fromRGB(30, 38, 60),
+	rowB = Color3.fromRGB(24, 31, 50),
+	header = Color3.fromRGB(12, 44, 100),
+	accent = Color3.fromRGB(255, 204, 0),
+	text = Color3.fromRGB(232, 236, 245),
+	dim = Color3.fromRGB(150, 160, 185),
+	good = Color3.fromRGB(80, 200, 110),
+	bad = Color3.fromRGB(220, 80, 80),
+	draw = Color3.fromRGB(230, 170, 60),
+	pitch = Color3.fromRGB(38, 118, 58),
+	pitchLine = Color3.fromRGB(200, 235, 200),
+}
+
+local StarterGui = game:GetService("StarterGui")
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+end)
+
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+-- Dims the 3D world behind the manager window while it's open
+local backdrop = Instance.new("ScreenGui")
+backdrop.Name = "Backdrop"
+backdrop.ResetOnSpawn = false
+backdrop.IgnoreGuiInset = true
+backdrop.DisplayOrder = 0
+local bgFrame = Instance.new("Frame")
+bgFrame.Size = UDim2.fromScale(1, 1)
+bgFrame.BackgroundColor3 = Color3.new(0, 0, 0)
+bgFrame.BackgroundTransparency = 0.45
+bgFrame.BorderSizePixel = 0
+bgFrame.Parent = backdrop
+backdrop.Parent = playerGui
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "StickerBook"
 gui.ResetOnSpawn = false
+gui.DisplayOrder = 1
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = localPlayer:WaitForChild("PlayerGui")
+gui.Parent = playerGui
 
--- Pack and sticker book screens go on their own layer that covers the
--- whole screen, right up under Roblox's own buttons at the top
-local overlayGui = Instance.new("ScreenGui")
-overlayGui.Name = "StickerScreens"
-overlayGui.ResetOnSpawn = false
-overlayGui.IgnoreGuiInset = true
-overlayGui.DisplayOrder = 10
-overlayGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-overlayGui.Parent = gui.Parent
-local TOP = 70 -- keep titles clear of Roblox's buttons at the top
+-- Everything is laid out on a 1280 x 660 board, scaled to fit the screen
+local APP_W, APP_H = 1280, 660
+local app = Instance.new("Frame")
+app.Name = "App"
+app.Size = UDim2.fromOffset(APP_W, APP_H)
+app.AnchorPoint = Vector2.new(0.5, 0.5)
+app.Position = UDim2.fromScale(0.5, 0.5)
+app.BackgroundTransparency = 1
+app.Parent = gui
+local fit = Instance.new("UIScale")
+fit.Parent = app
+local function refit()
+	local vp = workspace.CurrentCamera.ViewportSize
+	fit.Scale = math.clamp(math.min((vp.X - 10) / APP_W, (vp.Y - 70) / APP_H), 0.3, 2)
+end
+refit()
 
-local function button(parent, text, size, pos, color)
+local function box(parent, x, y, w, h, color, name)
+	local f = Instance.new("Frame")
+	f.Name = name or "Box"
+	f.Position = UDim2.fromOffset(x, y)
+	f.Size = UDim2.fromOffset(w, h)
+	f.BackgroundColor3 = color or THEME.panel
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function text(parent, s, x, y, w, h, size, color, font, align)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.fromOffset(x, y)
+	t.Size = UDim2.fromOffset(w, h)
+	t.Text = s
+	t.TextSize = size or 16
+	t.Font = font or Enum.Font.Gotham
+	t.TextColor3 = color or THEME.text
+	t.TextXAlignment = align or Enum.TextXAlignment.Left
+	t.TextYAlignment = Enum.TextYAlignment.Center
+	t.TextWrapped = true
+	t.Parent = parent
+	return t
+end
+
+local function btn(parent, s, x, y, w, h, color, size, textColor)
 	local b = Instance.new("TextButton")
-	b.Size = size
-	b.Position = pos
-	b.BackgroundColor3 = color
-	b.Text = text
-	b.TextScaled = true
-	b.Font = Enum.Font.GothamBlack
-	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Position = UDim2.fromOffset(x, y)
+	b.Size = UDim2.fromOffset(w, h)
+	b.BackgroundColor3 = color or THEME.panel2
+	b.BorderSizePixel = 0
+	b.Text = s
+	b.TextSize = size or 16
+	b.Font = Enum.Font.GothamBold
+	b.TextColor3 = textColor or THEME.text
 	b.AutoButtonColor = true
 	b.Parent = parent
-	corner(b, 10)
-	outline(b)
+	corner(b, 4)
 	return b
 end
 
--- Top bar
-local HUD_WIDTH = 900
-local hud = Instance.new("Frame")
-hud.Size = UDim2.fromOffset(HUD_WIDTH, 60)
-hud.Position = UDim2.new(0.5, -HUD_WIDTH / 2, 0, 10)
-hud.BackgroundColor3 = Color3.fromRGB(15, 25, 60)
-hud.BackgroundTransparency = 0.15
-hud.Parent = gui
-corner(hud, 12)
-local hudFit = Instance.new("UIScale")
-hudFit.Scale = math.min(1, (workspace.CurrentCamera.ViewportSize.X - 20) / HUD_WIDTH)
-hudFit.Parent = hud
-local function hudButton(text, x, color)
-	return button(hud, text, UDim2.fromOffset(128, 44), UDim2.fromOffset(x, 8), color)
-end
-local openBtn = hudButton("OPEN PACK", 8, Color3.fromRGB(255, 170, 0))
-local bookBtn = hudButton("MY STICKERS", 144, Color3.fromRGB(0, 170, 180))
-local teamBtn = hudButton("MY TEAM", 280, Color3.fromRGB(60, 120, 230))
-local matchBtn = hudButton("PLAY MATCH", 416, Color3.fromRGB(40, 170, 70))
-local buyBtn = hudButton("BUY PACK", 552, Color3.fromRGB(200, 80, 200))
-local info = label(hud, "", UDim2.fromOffset(204, 44), UDim2.fromOffset(688, 8), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-
--- Full-screen overlay used for packs and the book
-local function overlay()
-	local o = Instance.new("Frame")
-	o.Size = UDim2.fromScale(1, 1)
-	o.BackgroundColor3 = Color3.fromRGB(10, 15, 35)
-	o.BackgroundTransparency = 0.1
-	o.ZIndex = 10
-	o.Parent = overlayGui
-	hud.Visible = false
-	return o
+local function scroller(parent, x, y, w, h)
+	local s = Instance.new("ScrollingFrame")
+	s.Position = UDim2.fromOffset(x, y)
+	s.Size = UDim2.fromOffset(w, h)
+	s.BackgroundTransparency = 1
+	s.BorderSizePixel = 0
+	s.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	s.CanvasSize = UDim2.new()
+	s.ScrollBarThickness = 8
+	s.Parent = parent
+	local l = Instance.new("UIListLayout")
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = s
+	return s
 end
 
+local function title(parent, s)
+	return text(parent, s, 24, 10, 900, 36, 26, THEME.accent, Enum.Font.GothamBlack)
+end
+
+local function starText(n)
+	return string.rep("★", n) .. string.rep("☆", 5 - n)
+end
+
+local LINE_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
+
 ------------------------------------------------------------
--- STATE
+-- HEADER, MENU AND CONTENT AREA
 ------------------------------------------------------------
+local header = box(app, 0, 0, APP_W, 60, THEME.header, "Header")
+local clubLabel = text(header, string.upper(Data.MY_TEAM_NAME), 20, 0, 420, 60, 28, THEME.accent, Enum.Font.GothamBlack)
+local statusLabel = text(header, "", 440, 0, 760, 60, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+local closeB = btn(header, "✕", APP_W - 52, 10, 40, 40, THEME.bad, 20)
+closeB.Name = "CloseManager"
+
+local sidebar = box(app, 0, 60, 200, APP_H - 60, THEME.panel, "Menu")
+
+-- The button that brings the manager window back when you're walking about
+local openGui = Instance.new("ScreenGui")
+openGui.Name = "ManagerButton"
+openGui.ResetOnSpawn = false
+openGui.DisplayOrder = 2
+openGui.Parent = playerGui
+local openB = Instance.new("TextButton")
+openB.Name = "OpenManager"
+openB.Size = UDim2.fromOffset(200, 54)
+openB.AnchorPoint = Vector2.new(0.5, 1)
+openB.Position = UDim2.new(0.5, 0, 1, -16)
+openB.BackgroundColor3 = THEME.header
+openB.Text = "MANAGER"
+openB.TextSize = 22
+openB.Font = Enum.Font.GothamBlack
+openB.TextColor3 = THEME.accent
+openB.Parent = openGui
+corner(openB, 8)
+local openStroke = Instance.new("UIStroke")
+openStroke.Color = THEME.accent
+openStroke.Thickness = 2
+openStroke.Parent = openB
+local content = box(app, 200, 60, APP_W - 200, APP_H - 60, THEME.bg, "Content")
+content.ClipsDescendants = true
+local CW, CH = APP_W - 200, APP_H - 60
+
 -- All of this comes from the server
 local packs = 0
 local secondsToNext = 0
@@ -574,7 +674,8 @@ local coins = 0
 local packPrice = 100
 local record = { played = 0, won = 0, drawn = 0, lost = 0 }
 local team = nil -- { formation = "4-4-2", slots = { 11 sticker keys } }
-local busy = false
+local history = {}
+local locked = false -- true while a pack or a match is playing out
 
 local function collectedCount()
 	local n = 0
@@ -584,17 +685,13 @@ local function collectedCount()
 	return n
 end
 
-local function refreshHud()
+local function refreshHeader()
 	local left = math.max(0, secondsToNext)
-	info.Text = string.format("Packs: %d   Coins: %d\nFree pack in %d:%02d%s", packs, coins, math.floor(left / 60), math.floor(left % 60), saving and "" or "\n(not saving!)")
-	openBtn.BackgroundColor3 = packs > 0 and Color3.fromRGB(255, 170, 0) or Color3.fromRGB(110, 110, 110)
-	buyBtn.Text = string.format("BUY PACK\n%d coins", packPrice)
-	buyBtn.BackgroundColor3 = coins >= packPrice and Color3.fromRGB(200, 80, 200) or Color3.fromRGB(110, 110, 110)
+	statusLabel.Text = string.format("COINS  %d     PACKS  %d     FREE PACK IN  %d:%02d     P %d  W %d  D %d  L %d%s",
+		coins, packs, math.floor(left / 60), math.floor(left % 60), record.played, record.won, record.drawn, record.lost,
+		saving and "" or "     (NOT SAVING!)")
 end
 
-------------------------------------------------------------
--- OPENING A PACK
-------------------------------------------------------------
 local function applyState(state)
 	if not state then
 		return
@@ -607,103 +704,674 @@ local function applyState(state)
 	packPrice = state.packPrice or packPrice
 	record = state.record or record
 	team = state.team or team
-	refreshHud()
+	history = state.history or history
+	refreshHeader()
 end
 
-local function openPack()
-	if busy or packs <= 0 then
+local function ownedEntries()
+	local list = {}
+	for _, e in ipairs(Data.STARTERS) do
+		table.insert(list, e)
+	end
+	for _, e in ipairs(ALL) do
+		local rec = collection[e.key]
+		if rec and rec.count > 0 then
+			table.insert(list, e)
+		end
+	end
+	return list
+end
+
+local function inTeam(key)
+	if not team then
+		return nil
+	end
+	for i, k in ipairs(team.slots) do
+		if k == key then
+			return i
+		end
+	end
+	return nil
+end
+
+local function setTeam(formation, slots)
+	local ok, state = pcall(function()
+		return SetTeamRemote:InvokeServer(formation, slots)
+	end)
+	if ok and state then
+		applyState(state)
+		return true
+	end
+	return false
+end
+
+local menuButtons = {}
+local currentScreen = nil
+local screens = {}
+
+local function setWindowOpen(open)
+	gui.Enabled = open
+	backdrop.Enabled = open
+	openGui.Enabled = not open
+end
+
+local function show(name, ...)
+	content:ClearAllChildren()
+	currentScreen = name
+	for n, b in pairs(menuButtons) do
+		local active = n == name
+		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
+		b.TextColor3 = active and THEME.header or THEME.text
+	end
+	screens[name](...)
+end
+
+------------------------------------------------------------
+-- CLUB: the overview
+------------------------------------------------------------
+screens.CLUB = function()
+	title(content, "CLUB OVERVIEW")
+	local info = box(content, 24, 56, 500, 520, THEME.panel)
+	local owned = ownedEntries()
+	local lines = {
+		{ "Manager", localPlayer.Name },
+		{ "Formation", team and team.formation or "-" },
+		{ "Squad", string.format("%d players", #owned) },
+		{ "Stickers", string.format("%d / %d", collectedCount(), #ALL) },
+		{ "Coins", tostring(coins) },
+		{ "Packs to open", tostring(packs) },
+		{ "Played", tostring(record.played) },
+		{ "Won / Drawn / Lost", string.format("%d / %d / %d", record.won, record.drawn, record.lost) },
+	}
+	for i, l in ipairs(lines) do
+		local y = 20 + (i - 1) * 52
+		text(info, l[1], 24, y, 220, 40, 18, THEME.dim, Enum.Font.GothamBold)
+		text(info, l[2], 240, y, 240, 40, 20, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+	end
+
+	local ground = box(content, 548, 56, 508, 220, THEME.panel)
+	text(ground, "YOUR GROUND", 20, 10, 400, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	text(ground, "A wee ground with one rickety stand and a tea hut.\nWin matches, earn coins, and build it up.", 20, 50, 470, 80, 16, THEME.dim)
+	local pitch = box(ground, 20, 140, 468, 64, THEME.pitch)
+	corner(pitch, 6)
+
+	local results = box(content, 548, 292, 508, 284, THEME.panel)
+	text(results, "RECENT RESULTS", 20, 10, 400, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	if #history == 0 then
+		text(results, "No matches yet. Pick an opponent in PLAY MATCH.", 20, 50, 470, 40, 16, THEME.dim)
+	end
+	for i, h in ipairs(history) do
+		if i > 6 then
+			break
+		end
+		local y = 44 + (i - 1) * 38
+		local res, col = "D", THEME.draw
+		if h.scored > h.conceded then
+			res, col = "W", THEME.good
+		elseif h.scored < h.conceded then
+			res, col = "L", THEME.bad
+		end
+		local badge = box(results, 20, y + 4, 30, 30, col)
+		corner(badge, 4)
+		text(badge, res, 0, 0, 30, 30, 18, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		text(results, string.format("%d - %d   v %s", h.scored, h.conceded, h.opponent), 64, y, 420, 38, 17, THEME.text, Enum.Font.GothamBold)
+	end
+
+end
+
+------------------------------------------------------------
+-- SQUAD: a sortable table, tap a player to see his sticker
+------------------------------------------------------------
+local squadSort = "ovr"
+local COLUMNS = {
+	{ title = "NAME", key = "name", w = 200 },
+	{ title = "CLUB", key = "club", w = 170 },
+	{ title = "POS", key = "pos", w = 50 },
+	{ title = "ATT", key = "att", w = 50 },
+	{ title = "DEF", key = "def", w = 50 },
+	{ title = "PAS", key = "pas", w = 50 },
+	{ title = "RAT", key = "ovr", w = 50 },
+	{ title = "XI", key = "xi", w = 40 },
+}
+local POS_ORDER = { GK = 1, DEF = 2, MID = 3, FWD = 4 }
+
+local function valueOf(e, key)
+	local p = e.player
+	if key == "name" then
+		return p.name
+	elseif key == "club" then
+		return e.club.name
+	elseif key == "pos" then
+		return POS_ORDER[p.pos]
+	elseif key == "xi" then
+		return inTeam(e.key) and 1 or 0
+	end
+	if p.pos == "GK" and key ~= "ovr" then
+		return -1
+	end
+	return p[key]
+end
+
+screens.SQUAD = function()
+	title(content, "SQUAD")
+	local owned = ownedEntries()
+	table.sort(owned, function(a, b)
+		local va, vb = valueOf(a, squadSort), valueOf(b, squadSort)
+		if va ~= vb then
+			if type(va) == "string" then
+				return va < vb
+			end
+			if squadSort == "pos" then
+				return va < vb
+			end
+			return va > vb
+		end
+		return a.player.ovr > b.player.ovr
+	end)
+	text(content, string.format("%d players. Tap a column to sort, tap a player to see his sticker.", #owned), 24, 44, 700, 24, 14, THEME.dim)
+
+	local tableW = 0
+	for _, c in ipairs(COLUMNS) do
+		tableW += c.w
+	end
+	local head = box(content, 24, 72, tableW, 30, THEME.header)
+	local x = 0
+	for _, c in ipairs(COLUMNS) do
+		local h = btn(head, c.title .. (squadSort == c.key and " ▼" or ""), x, 0, c.w, 30, THEME.header, 14)
+		h.TextXAlignment = Enum.TextXAlignment.Left
+		h.MouseButton1Click:Connect(function()
+			squadSort = c.key
+			show("SQUAD")
+		end)
+		x += c.w
+	end
+
+	local preview = box(content, 24 + tableW + 24, 72, CW - tableW - 72, 470, THEME.panel)
+	text(preview, "Tap a player", 0, 200, CW - tableW - 72, 30, 16, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+
+	local list = scroller(content, 24, 102, tableW + 10, CH - 120)
+	for i, e in ipairs(owned) do
+		local p = e.player
+		local r = Instance.new("TextButton")
+		r.Size = UDim2.fromOffset(tableW, 28)
+		r.BackgroundColor3 = i % 2 == 0 and THEME.rowA or THEME.rowB
+		r.BorderSizePixel = 0
+		r.Text = ""
+		r.AutoButtonColor = true
+		r.LayoutOrder = i
+		r.Parent = list
+		local isGK = p.pos == "GK"
+		local values = {
+			p.name, e.club.name, LINE_NAMES[p.pos],
+			isGK and "-" or tostring(p.att), isGK and "-" or tostring(p.def), isGK and "-" or tostring(p.pas),
+			tostring(p.ovr), inTeam(e.key) and "✓" or "",
+		}
+		local cx = 0
+		for k, c in ipairs(COLUMNS) do
+			local t = text(r, values[k], cx + 6, 0, c.w - 8, 28, 14, k == 1 and THEME.text or THEME.dim, k == 1 and Enum.Font.GothamBold or Enum.Font.Gotham)
+			t.TextWrapped = false
+			cx += c.w
+		end
+		r.MouseButton1Click:Connect(function()
+			preview:ClearAllChildren()
+			local rec = collection[e.key]
+			local holder = box(preview, 18, 10, 290, 435, THEME.panel)
+			holder.BackgroundTransparency = 1
+			local card = makeCard(e, rec ~= nil and rec.shiny > 0)
+			card.Parent = holder
+		end)
+	end
+end
+
+------------------------------------------------------------
+-- TACTICS: formation on a pitch, tap a player to swap him
+------------------------------------------------------------
+screens.TACTICS = function(pickSlot)
+	if not team then
 		return
 	end
-	busy = true
+	title(content, "TACTICS")
+	local shape = Data.parseFormation(team.formation)
+
+	-- formation picker
+	local prev = btn(content, "◀", 24, 56, 40, 36)
+	local formLabel = text(content, team.formation, 70, 56, 120, 36, 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	local nextB = btn(content, "▶", 196, 56, 40, 36)
+	local auto = btn(content, "AUTO PICK", 252, 56, 140, 36, THEME.accent, 16, THEME.header)
+	local function shift(step)
+		local idx = 1
+		for k, f in ipairs(Data.FORMATIONS) do
+			if f == team.formation then
+				idx = k
+			end
+		end
+		idx = (idx - 1 + step) % #Data.FORMATIONS + 1
+		setTeam(Data.FORMATIONS[idx], nil)
+		show("TACTICS")
+	end
+	prev.MouseButton1Click:Connect(function()
+		shift(-1)
+	end)
+	nextB.MouseButton1Click:Connect(function()
+		shift(1)
+	end)
+	auto.MouseButton1Click:Connect(function()
+		setTeam(team.formation, nil)
+		show("TACTICS")
+	end)
+
+	-- the pitch, attacking upwards
+	local PW, PH = 440, 470
+	local pitch = box(content, 24, 104, PW, PH, THEME.pitch, "Pitch")
+	box(pitch, 0, PH / 2 - 1, PW, 2, THEME.pitchLine)
+	box(pitch, PW / 2 - 70, PH - 70, 140, 2, THEME.pitchLine)
+	box(pitch, PW / 2 - 70, 68, 140, 2, THEME.pitchLine)
+	local ROW_Y = { GK = PH - 52, DEF = PH - 150, MID = PH / 2 - 40, FWD = 70 }
+	local counts = { GK = 1, DEF = shape.DEF, MID = shape.MID, FWD = shape.FWD }
+	local seenInLine = { GK = 0, DEF = 0, MID = 0, FWD = 0 }
+	for i, key in ipairs(team.slots) do
+		local line = Data.lineFor(shape, i)
+		seenInLine[line] += 1
+		local e = Data.BY_KEY[key]
+		local p = e.player
+		local cx = PW * seenInLine[line] / (counts[line] + 1)
+		local wrong = p.pos ~= line
+		local dot = btn(pitch, tostring(p.ovr), cx - 22, ROW_Y[line] - 22, 44, 44,
+			wrong and THEME.bad or (pickSlot == i and THEME.accent or rgb(Data.MY_KIT.shirt)), 15, THEME.header)
+		corner(dot, 22)
+		local surname = string.match(p.name, "(%S+)$") or p.name
+		local nameT = text(pitch, surname, cx - 60, ROW_Y[line] + 22, 120, 18, 13, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		outline(nameT)
+		dot.MouseButton1Click:Connect(function()
+			show("TACTICS", i)
+		end)
+	end
+
+	-- right-hand side: the team sheet, or the list to pick from
+	local side = box(content, PW + 48, 56, CW - PW - 72, CH - 76, THEME.panel)
+	if not pickSlot then
+		text(side, "TEAM SHEET", 16, 8, 300, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+		text(side, "Tap a player on the pitch to change him.", 16, 36, 500, 22, 14, THEME.dim)
+		for i, key in ipairs(team.slots) do
+			local line = Data.lineFor(shape, i)
+			local p = Data.BY_KEY[key].player
+			local wrong = p.pos ~= line
+			local y = 64 + (i - 1) * 40
+			text(side, LINE_NAMES[line], 16, y, 50, 36, 15, THEME.dim, Enum.Font.GothamBold)
+			text(side, p.name, 70, y, 300, 36, 16, wrong and THEME.bad or THEME.text, Enum.Font.GothamBold)
+			text(side, wrong and ("plays " .. LINE_NAMES[p.pos] .. "!") or tostring(p.ovr), 380, y, 150, 36, 15,
+				wrong and THEME.bad or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		end
+		return
+	end
+
+	local line = Data.lineFor(shape, pickSlot)
+	text(side, "PICK A " .. (line == "FWD" and "STRIKER" or line == "MID" and "MIDFIELDER" or line == "DEF" and "DEFENDER" or "KEEPER"),
+		16, 8, 400, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	local back = btn(side, "BACK", CW - PW - 72 - 96, 8, 80, 30)
+	back.MouseButton1Click:Connect(function()
+		show("TACTICS")
+	end)
+	local choices = ownedEntries()
+	table.sort(choices, function(a, b)
+		local af, bf = a.player.pos == line, b.player.pos == line
+		if af ~= bf then
+			return af
+		end
+		return a.player.ovr > b.player.ovr
+	end)
+	local list = scroller(side, 8, 48, CW - PW - 88, CH - 136)
+	for n, e in ipairs(choices) do
+		local p = e.player
+		local at = inTeam(e.key)
+		local r = Instance.new("TextButton")
+		r.Size = UDim2.fromOffset(CW - PW - 100, 34)
+		r.BackgroundColor3 = n % 2 == 0 and THEME.rowA or THEME.rowB
+		r.BorderSizePixel = 0
+		r.Text = ""
+		r.LayoutOrder = n
+		r.Parent = list
+		text(r, starText(e.stars), 8, 0, 80, 34, 13, THEME.accent)
+		text(r, p.name, 92, 0, 220, 34, 15, p.pos == line and THEME.text or THEME.dim, Enum.Font.GothamBold)
+		text(r, LINE_NAMES[p.pos] .. "  " .. p.ovr .. (at and "   (in team)" or ""), 316, 0, 180, 34, 14, THEME.dim, Enum.Font.GothamBold)
+		r.MouseButton1Click:Connect(function()
+			local slots = {}
+			for j = 1, 11 do
+				slots[j] = team.slots[j]
+			end
+			if at then
+				slots[at] = slots[pickSlot] -- swap places
+			end
+			slots[pickSlot] = e.key
+			setTeam(team.formation, slots)
+			show("TACTICS")
+		end)
+	end
+end
+
+------------------------------------------------------------
+-- PLAY MATCH: the fixture list
+------------------------------------------------------------
+local function clubRating(club)
+	local total = 0
+	for _, p in ipairs(club.squad) do
+		total += p.ovr
+	end
+	return total / #club.squad
+end
+
+local fixtureMessage = ""
+
+screens.PLAY = function()
+	title(content, "PICK AN OPPONENT")
+	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or "Wee local clubs at the top, the giants at the bottom.", 24, 44, 900, 24, 15,
+		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
+	fixtureMessage = ""
+	local head = box(content, 24, 74, 760, 30, THEME.header)
+	text(head, "CLUB", 10, 0, 300, 30, 14, THEME.text, Enum.Font.GothamBold)
+	text(head, "FORMATION", 330, 0, 120, 30, 14, THEME.text, Enum.Font.GothamBold)
+	text(head, "STRENGTH", 470, 0, 140, 30, 14, THEME.text, Enum.Font.GothamBold)
+	text(head, "RATING", 640, 0, 100, 30, 14, THEME.text, Enum.Font.GothamBold)
+	local clubs = {}
+	for _, c in ipairs(Data.CLUBS) do
+		table.insert(clubs, { club = c, rating = clubRating(c) })
+	end
+	table.sort(clubs, function(a, b)
+		return a.rating < b.rating
+	end)
+	local list = scroller(content, 24, 104, 770, CH - 124)
+	local starting = false
+	for n, c in ipairs(clubs) do
+		local r = Instance.new("TextButton")
+		r.Name = "Fixture"
+		r.Size = UDim2.fromOffset(760, 34)
+		r.BackgroundColor3 = n % 2 == 0 and THEME.rowA or THEME.rowB
+		r.BorderSizePixel = 0
+		r.Text = ""
+		r.LayoutOrder = n
+		r.Parent = list
+		text(r, c.club.name, 10, 0, 310, 34, 16, THEME.text, Enum.Font.GothamBold)
+		text(r, c.club.formation, 330, 0, 120, 34, 15, THEME.dim)
+		text(r, starText(Data.starsFor(math.floor(c.rating + 0.5))), 470, 0, 140, 34, 15, THEME.accent)
+		text(r, string.format("%.0f", c.rating), 640, 0, 100, 34, 15, THEME.dim)
+		r.MouseButton1Click:Connect(function()
+			if starting or locked then
+				return
+			end
+			starting = true
+			local ok, result = pcall(function()
+				return PlayMatchRemote:InvokeServer(c.club.name)
+			end)
+			starting = false
+			if not ok or not result then
+				msg.Text = "Couldn't start the match. Try again."
+			elseif result.tooSoon then
+				msg.Text = string.format("Your lads need a breather! Next match in %d seconds.", result.tooSoon)
+				msg.TextColor3 = THEME.draw
+			else
+				show("MATCH", result)
+			end
+		end)
+	end
+	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
+	text(side, "PRIZE MONEY", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	text(side, "10 coins for playing\n+30 for a win\n+10 for a draw\n+5 for every goal\n\nA pack costs " .. packPrice .. " coins.", 16, 44, CW - 866, 200, 16, THEME.text, Enum.Font.GothamBold)
+end
+
+------------------------------------------------------------
+-- MATCH: scoreboard, clock, stats and live commentary
+------------------------------------------------------------
+local MATCH_SPEEDS = { NORMAL = 0.18, FAST = 0.05 } -- seconds per minute of football
+
+screens.MATCH = function(result)
+	locked = true
+	local board = box(content, 24, 12, CW - 48, 96, THEME.header, "Scoreboard")
+	corner(board, 6)
+	text(board, string.upper(result.home), 20, 10, 380, 50, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+	local scoreT = text(board, "0 - 0", (CW - 48) / 2 - 80, 6, 160, 56, 40, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	text(board, string.upper(result.away), CW - 48 - 400, 10, 380, 50, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+	local clockT = text(board, "KICK OFF", (CW - 48) / 2 - 100, 60, 200, 30, 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+
+	local statsBox = box(content, 24, 120, 300, CH - 132, THEME.panel, "Stats")
+	text(statsBox, "MATCH STATS", 16, 8, 268, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	local statRows = {}
+	for i, name in ipairs({ "POSSESSION", "SHOTS", "ON TARGET" }) do
+		local y = 52 + (i - 1) * 64
+		text(statsBox, name, 16, y, 268, 22, 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		statRows[name] = {
+			home = text(statsBox, "0", 16, y + 22, 80, 30, 22, THEME.text, Enum.Font.GothamBlack),
+			away = text(statsBox, "0", 204, y + 22, 80, 30, 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right),
+		}
+	end
+	local tacticsY = 52 + 3 * 64
+	text(statsBox, "TACTICS", 16, tacticsY, 268, 22, 14, THEME.dim, Enum.Font.GothamBold)
+	local noteText = #result.notes > 0 and table.concat(result.notes, "\n") or "Nothing special about these line-ups."
+	text(statsBox, noteText, 16, tacticsY + 24, 268, 200, 13, THEME.text)
+
+	local feed = scroller(content, 340, 120, CW - 364, CH - 196)
+	local n = 0
+	local function say(s, color, bold)
+		n += 1
+		local t = text(feed, s, 0, 0, CW - 380, 26, 16, color or THEME.text, bold and Enum.Font.GothamBold or Enum.Font.Gotham)
+		t.Size = UDim2.fromOffset(CW - 380, 26)
+		t.LayoutOrder = n
+		feed.CanvasPosition = Vector2.new(0, n * 26)
+	end
+
+	local speed = MATCH_SPEEDS.NORMAL
+	local skipping = false
+	local paused = false
+	local controls = box(content, 340, CH - 64, CW - 364, 52, THEME.bg)
+	local normalB = btn(controls, "NORMAL", 0, 6, 120, 40)
+	local fastB = btn(controls, "FAST", 130, 6, 120, 40)
+	local skipB = btn(controls, "SKIP TO END", 260, 6, 160, 40)
+	local goB = btn(controls, "SECOND HALF", CW - 364 - 200, 6, 200, 40, THEME.accent, 16, THEME.header)
+	goB.Visible = false
+	normalB.MouseButton1Click:Connect(function()
+		speed = MATCH_SPEEDS.NORMAL
+	end)
+	fastB.MouseButton1Click:Connect(function()
+		speed = MATCH_SPEEDS.FAST
+	end)
+	skipB.MouseButton1Click:Connect(function()
+		skipping = true
+		paused = false
+	end)
+	goB.MouseButton1Click:Connect(function()
+		paused = false
+	end)
+
+	local score = { home = 0, away = 0 }
+	local st = { home = { shots = 0, onTarget = 0, attacks = 0 }, away = { shots = 0, onTarget = 0, attacks = 0 } }
+	local function updateStats()
+		local total = math.max(1, st.home.attacks + st.away.attacks)
+		local hp = math.floor(100 * st.home.attacks / total + 0.5)
+		statRows.POSSESSION.home.Text = hp .. "%"
+		statRows.POSSESSION.away.Text = (100 - hp) .. "%"
+		statRows.SHOTS.home.Text = tostring(st.home.shots)
+		statRows.SHOTS.away.Text = tostring(st.away.shots)
+		statRows["ON TARGET"].home.Text = tostring(st.home.onTarget)
+		statRows["ON TARGET"].away.Text = tostring(st.away.onTarget)
+	end
+
+	-- group the events and possession spells by minute
+	local byMinute, attacksByMinute = {}, {}
+	for _, ev in ipairs(result.events) do
+		byMinute[ev.minute] = byMinute[ev.minute] or {}
+		table.insert(byMinute[ev.minute], ev)
+	end
+	for _, a in ipairs(result.attacks or {}) do
+		attacksByMinute[a.minute] = attacksByMinute[a.minute] or {}
+		table.insert(attacksByMinute[a.minute], a.side)
+	end
+
+	say("The teams are out. Kick off!", THEME.accent, true)
+	for minute = 1, 90 do
+		clockT.Text = minute .. "'"
+		for _, side in ipairs(attacksByMinute[minute] or {}) do
+			st[side].attacks += 1
+		end
+		for _, ev in ipairs(byMinute[minute] or {}) do
+			if ev.kind == "halftime" then
+				say("HALF TIME", THEME.accent, true)
+				if not skipping then
+					paused = true
+					goB.Visible = true
+					while paused do
+						task.wait(0.1)
+					end
+					goB.Visible = false
+					say("The second half is under way.", THEME.accent, true)
+				end
+			elseif ev.kind == "score" then
+				-- the score line after a goal: the scoreboard shows it
+			else
+				local side = ev.side
+				if ev.kind == "goal" then
+					score[side] += 1
+					st[side].shots += 1
+					st[side].onTarget += 1
+					scoreT.Text = score.home .. " - " .. score.away
+				elseif ev.kind == "save" then
+					st[side].shots += 1
+					st[side].onTarget += 1
+				elseif ev.kind == "miss" then
+					st[side].shots += 1
+				end
+				local color = ev.kind == "goal" and (side == "home" and THEME.good or THEME.bad) or THEME.text
+				say(minute .. "'   " .. ev.text, color, ev.kind == "goal")
+			end
+		end
+		updateStats()
+		if not skipping then
+			task.wait(speed)
+		end
+	end
+
+	-- full time
+	score.home, score.away = result.homeGoals, result.awayGoals
+	scoreT.Text = score.home .. " - " .. score.away
+	clockT.Text = "FULL TIME"
+	local verdict, vcol = "A DRAW", THEME.draw
+	if result.homeGoals > result.awayGoals then
+		verdict, vcol = "YOU WON!", THEME.good
+	elseif result.homeGoals < result.awayGoals then
+		verdict, vcol = "YOU LOST", THEME.bad
+	end
+	say(string.format("FULL TIME: %s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away), THEME.accent, true)
+	say(string.format("%s  +%d coins", verdict, result.coinsEarned), vcol, true)
+	applyState(result.state)
+	normalB.Visible = false
+	fastB.Visible = false
+	skipB.Visible = false
+	goB.Text = "CONTINUE"
+	goB.Visible = true
+	paused = true
+	locked = false
+	goB.MouseButton1Click:Connect(function()
+		show("CLUB")
+	end)
+end
+
+------------------------------------------------------------
+-- PACKS: open them here, the cards are the treat
+------------------------------------------------------------
+screens.PACKS = function()
+	title(content, "PACKS")
+	local panel = box(content, 24, 56, 500, 300, THEME.panel)
+	text(panel, string.format("You have %d pack%s to open.", packs, packs == 1 and "" or "s"), 20, 20, 460, 40, 22, THEME.text, Enum.Font.GothamBlack)
+	text(panel, string.format("Coins: %d", coins), 20, 64, 460, 30, 18, THEME.dim, Enum.Font.GothamBold)
+	local openB = btn(panel, "OPEN A PACK", 20, 110, 220, 56, packs > 0 and THEME.accent or THEME.panel2, 20, packs > 0 and THEME.header or THEME.dim)
+	local buyB = btn(panel, "BUY A PACK\n" .. packPrice .. " coins", 260, 110, 220, 56, coins >= packPrice and Color3.fromRGB(200, 80, 200) or THEME.panel2, 16,
+		coins >= packPrice and THEME.text or THEME.dim)
+	local msg = text(panel, "A free pack for every hour you play.", 20, 190, 460, 60, 16, THEME.dim)
+	openB.MouseButton1Click:Connect(function()
+		if packs > 0 and not locked then
+			show("OPENING")
+		end
+	end)
+	buyB.MouseButton1Click:Connect(function()
+		local ok, state = pcall(function()
+			return BuyPackRemote:InvokeServer()
+		end)
+		if ok and state then
+			applyState(state)
+			show("PACKS")
+		else
+			msg.Text = "Not enough coins yet. Win some matches!"
+			msg.TextColor3 = THEME.draw
+		end
+	end)
+end
+
+screens.OPENING = function()
+	locked = true
 	local ok, result = pcall(function()
 		return OpenPackRemote:InvokeServer()
 	end)
 	if not ok or not result then
-		busy = false
+		locked = false
+		show("PACKS")
 		return
 	end
 	applyState(result.state)
-	local cardCount = #result.cards
-
-	local o = overlay()
-	local title = label(o, "PACK OPENED!", UDim2.new(1, 0, 0, 50), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0))
-	outline(title)
-
+	title(content, "PACK OPENED!")
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.new(1, 0, 0, 290)
-	row.Position = UDim2.new(0, 0, 0.5, -145)
-	row.Parent = o
+	row.Size = UDim2.fromOffset(CW, 300)
+	row.Position = UDim2.fromOffset(0, 90)
+	row.Parent = content
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.Padding = UDim.new(0, 14)
 	layout.Parent = row
-	-- shrink to fit small screens
-	local camera = workspace.CurrentCamera
-	local fit = Instance.new("UIScale")
-	fit.Scale = math.min(1, (camera.ViewportSize.X - 40) / (cardCount * 194))
-	fit.Parent = row
-
 	for i, pulled in ipairs(result.cards) do
 		local entry = Data.BY_KEY[pulled.key]
-		local shiny = pulled.shiny
-		local isNew = pulled.isNew
-
 		local holder = Instance.new("Frame")
 		holder.BackgroundTransparency = 1
 		holder.Size = UDim2.fromOffset(180, 260)
 		holder.LayoutOrder = i
 		holder.Parent = row
-		local card = makeCard(entry, shiny)
+		local card = makeCard(entry, pulled.shiny)
 		card.Parent = holder
 		local pop = Instance.new("UIScale")
 		pop.Scale = 0
 		pop.Parent = holder
-		if isNew then
+		if pulled.isNew then
 			local tag = label(holder, "NEW!", UDim2.fromOffset(70, 26), UDim2.new(0.5, -35, 1, 4), Color3.fromRGB(90, 255, 140))
 			outline(tag)
 		end
 		TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		task.wait(REVEAL_DELAY)
 	end
-
-	local done = button(o, "DONE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -90), Color3.fromRGB(0, 170, 180))
-	done.MouseButton1Click:Connect(function()
-		o:Destroy()
-		hud.Visible = true
-		busy = false
+	locked = false
+	local again = btn(content, packs > 0 and "OPEN ANOTHER" or "DONE", CW / 2 - 110, CH - 90, 220, 50, THEME.accent, 18, THEME.header)
+	again.MouseButton1Click:Connect(function()
+		show(packs > 0 and "OPENING" or "PACKS")
 	end)
 end
 
 ------------------------------------------------------------
--- THE STICKER BOOK
+-- STICKER BOOK
 ------------------------------------------------------------
-local function openBook()
-	if busy then
-		return
-	end
-	busy = true
-	local o = overlay()
-	local title = label(o, string.format("MY STICKERS  %d / %d", collectedCount(), #ALL), UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0))
-	outline(title)
-
+screens.BOOK = function()
+	title(content, string.format("STICKER BOOK   %d / %d", collectedCount(), #ALL))
 	local scroll = Instance.new("ScrollingFrame")
-	scroll.Size = UDim2.new(1, -40, 1, -(TOP + 140))
-	scroll.Position = UDim2.fromOffset(20, TOP + 54)
+	scroll.Size = UDim2.fromOffset(CW - 24, CH - 60)
+	scroll.Position = UDim2.fromOffset(12, 52)
 	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
-	scroll.ScrollBarThickness = 10
-	scroll.Parent = o
+	scroll.ScrollBarThickness = 8
+	scroll.Parent = content
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(144, 208)
 	grid.CellPadding = UDim2.fromOffset(12, 30)
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = scroll
-
 	local order = 0
 	for _, entry in ipairs(ALL) do
 		local rec = collection[entry.key]
@@ -722,329 +1390,51 @@ local function openBook()
 		end
 	end
 	if order == 0 then
-		label(scroll, "No stickers yet. Open a pack!", UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, 40))
+		text(content, "No stickers yet. Go to PACKS and open one!", 24, 120, 600, 40, 18, THEME.dim, Enum.Font.GothamBold)
 	end
-
-	local close = button(o, "CLOSE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -70), Color3.fromRGB(0, 170, 180))
-	close.MouseButton1Click:Connect(function()
-		o:Destroy()
-		hud.Visible = true
-		busy = false
-	end)
 end
 
 ------------------------------------------------------------
--- SHARED BITS FOR THE NEW SCREENS
+-- THE MENU
 ------------------------------------------------------------
-local function closeOverlay(o)
-	o:Destroy()
-	hud.Visible = true
-	busy = false
-end
-
-local function scrollList(parent, size, pos)
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Size = size
-	scroll.Position = pos
-	scroll.BackgroundTransparency = 1
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.new()
-	scroll.ScrollBarThickness = 10
-	scroll.Parent = parent
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 6)
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = scroll
-	return scroll
-end
-
-local function row(parent, text, order, color)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, -20, 0, 40)
-	b.BackgroundColor3 = color or Color3.fromRGB(30, 45, 95)
-	b.Text = text
-	b.TextScaled = true
-	b.Font = Enum.Font.GothamBold
-	b.TextColor3 = Color3.new(1, 1, 1)
-	b.TextXAlignment = Enum.TextXAlignment.Left
-	b.LayoutOrder = order
-	b.AutoButtonColor = true
-	b.Parent = parent
-	corner(b, 8)
-	return b
-end
-
-local function starText(n)
-	return string.rep("★", n) .. string.rep("☆", 5 - n)
-end
-
-local function ownedEntries()
-	local list = {}
-	for _, e in ipairs(Data.STARTERS) do
-		table.insert(list, e)
-	end
-	for _, e in ipairs(ALL) do
-		local rec = collection[e.key]
-		if rec and rec.count > 0 then
-			table.insert(list, e)
+local MENU = {
+	{ "CLUB", "CLUB" },
+	{ "SQUAD", "SQUAD" },
+	{ "TACTICS", "TACTICS" },
+	{ "PLAY MATCH", "PLAY" },
+	{ "PACKS", "PACKS" },
+	{ "STICKER BOOK", "BOOK" },
+}
+for i, m in ipairs(MENU) do
+	local b = btn(sidebar, m[1], 12, 16 + (i - 1) * 56, 176, 46, THEME.panel2, 17)
+	b.Name = "Menu" .. m[2]
+	menuButtons[m[2]] = b
+	b.MouseButton1Click:Connect(function()
+		if locked then
+			return
 		end
-	end
-	return list
-end
-
-local function setTeam(formation, slots)
-	local ok, state = pcall(function()
-		return SetTeamRemote:InvokeServer(formation, slots)
-	end)
-	if ok and state then
-		applyState(state)
-		return true
-	end
-	return false
-end
-
-------------------------------------------------------------
--- MY TEAM: formation and who plays where
-------------------------------------------------------------
-local LINE_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
-
-local function openTeam()
-	if busy or not team then
-		return
-	end
-	busy = true
-	local o = overlay()
-	outline(label(o, "MY TEAM", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0)))
-
-	local formLabel = label(o, "", UDim2.fromOffset(200, 40), UDim2.new(0.5, -100, 0, TOP + 50), Color3.new(1, 1, 1))
-	outline(formLabel)
-	local prevBtn = button(o, "<", UDim2.fromOffset(50, 40), UDim2.new(0.5, -160, 0, TOP + 50), Color3.fromRGB(60, 120, 230))
-	local nextBtn = button(o, ">", UDim2.fromOffset(50, 40), UDim2.new(0.5, 110, 0, TOP + 50), Color3.fromRGB(60, 120, 230))
-	local autoBtn = button(o, "AUTO PICK", UDim2.fromOffset(150, 40), UDim2.new(0.5, 180, 0, TOP + 50), Color3.fromRGB(255, 170, 0))
-	local recordLabel = label(o, "", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, TOP + 96), Color3.fromRGB(200, 220, 255), Enum.Font.GothamBold)
-
-	local listArea = Instance.new("Frame")
-	listArea.BackgroundTransparency = 1
-	listArea.Size = UDim2.new(0, 640, 1, -(TOP + 210))
-	listArea.Position = UDim2.new(0.5, -320, 0, TOP + 130)
-	listArea.Parent = o
-	local content -- rebuilt every time the team changes
-
-	local render, openPicker
-	render = function()
-		if content then
-			content:Destroy()
-		end
-		content = scrollList(listArea, UDim2.fromScale(1, 1), UDim2.new())
-		formLabel.Text = team.formation
-		recordLabel.Text = string.format("Played %d   Won %d   Drawn %d   Lost %d", record.played, record.won, record.drawn, record.lost)
-		local shape = Data.parseFormation(team.formation)
-		for i, key in ipairs(team.slots) do
-			local line = Data.lineFor(shape, i)
-			local e = Data.BY_KEY[key]
-			local p = e.player
-			local stats = p.pos == "GK" and string.format("SAVING %d", p.ovr) or string.format("ATT %d  DEF %d  PAS %d", p.att, p.def, p.pas)
-			local wrong = p.pos ~= line
-			local b = row(content, string.format("  %s   %s  (%s)   %s%s", LINE_NAMES[line], p.name, e.club.name, stats,
-				wrong and ("   OUT OF POSITION (" .. LINE_NAMES[p.pos] .. ")") or ""), i, wrong and Color3.fromRGB(140, 50, 50) or nil)
-			b.MouseButton1Click:Connect(function()
-				openPicker(i, line)
-			end)
-		end
-	end
-
-	-- Choose who plays in slot i
-	openPicker = function(i, line)
-		if content then
-			content:Destroy()
-		end
-		content = scrollList(listArea, UDim2.fromScale(1, 1), UDim2.new())
-		local cancel = row(content, "  < BACK TO TEAM", 0, Color3.fromRGB(90, 90, 90))
-		cancel.MouseButton1Click:Connect(render)
-		local choices = ownedEntries()
-		table.sort(choices, function(a, b)
-			local aFits, bFits = a.player.pos == line, b.player.pos == line
-			if aFits ~= bFits then
-				return aFits
-			end
-			return a.player.ovr > b.player.ovr
-		end)
-		for n, e in ipairs(choices) do
-			local inTeamAt
-			for j, key in ipairs(team.slots) do
-				if key == e.key then
-					inTeamAt = j
-				end
-			end
-			local p = e.player
-			local b = row(content, string.format("  %s  %s  (%s)  %s %d%s", starText(e.stars), p.name, e.club.name, LINE_NAMES[p.pos], p.ovr,
-				inTeamAt and "   [in team]" or ""), n, p.pos == line and Color3.fromRGB(30, 95, 60) or nil)
-			b.MouseButton1Click:Connect(function()
-				local slots = {}
-				for j = 1, 11 do
-					slots[j] = team.slots[j]
-				end
-				if inTeamAt then
-					slots[inTeamAt] = slots[i] -- swap places
-				end
-				slots[i] = e.key
-				setTeam(team.formation, slots)
-				render()
-			end)
-		end
-	end
-
-	local function shiftFormation(step)
-		local idx = 1
-		for k, f in ipairs(Data.FORMATIONS) do
-			if f == team.formation then
-				idx = k
-			end
-		end
-		idx = (idx - 1 + step) % #Data.FORMATIONS + 1
-		setTeam(Data.FORMATIONS[idx], nil)
-		render()
-	end
-	prevBtn.MouseButton1Click:Connect(function()
-		shiftFormation(-1)
-	end)
-	nextBtn.MouseButton1Click:Connect(function()
-		shiftFormation(1)
-	end)
-	autoBtn.MouseButton1Click:Connect(function()
-		setTeam(team.formation, nil)
-		render()
-	end)
-
-	render()
-	local close = button(o, "CLOSE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -70), Color3.fromRGB(0, 170, 180))
-	close.MouseButton1Click:Connect(function()
-		closeOverlay(o)
+		show(m[2])
 	end)
 end
+text(sidebar, "Football Sticker Game", 12, APP_H - 60 - 40, 176, 30, 12, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Center)
 
-------------------------------------------------------------
--- PLAY A MATCH: pick an opponent, then watch the commentary
-------------------------------------------------------------
-local function clubRating(club)
-	local total = 0
-	for _, p in ipairs(club.squad) do
-		total += p.ovr
+closeB.MouseButton1Click:Connect(function()
+	if not locked then -- stay put while a pack or match is playing out
+		setWindowOpen(false)
 	end
-	return total / #club.squad
-end
-
-local function watchMatch(result)
-	local o = overlay()
-	outline(label(o, string.format("%s  v  %s", string.upper(result.home), string.upper(result.away)), UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0)))
-	local feed = scrollList(o, UDim2.new(0, 760, 1, -(TOP + 200)), UDim2.new(0.5, -380, 0, TOP + 56))
-	local skip = false
-	local skipBtn = button(o, "SKIP", UDim2.fromOffset(160, 44), UDim2.new(0.5, -80, 1, -130), Color3.fromRGB(90, 90, 90))
-	skipBtn.MouseButton1Click:Connect(function()
-		skip = true
-	end)
-	local n = 0
-	local function line(text, color)
-		n += 1
-		local t = label(feed, text, UDim2.new(1, -20, 0, 30), UDim2.new(), color or Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		t.TextXAlignment = Enum.TextXAlignment.Left
-		t.LayoutOrder = n
-		if not skip then
-			task.wait(MATCH_LINE_DELAY)
-		end
-	end
-	for _, note in ipairs(result.notes) do
-		line("TACTICS: " .. note, Color3.fromRGB(150, 200, 255))
-	end
-	line("KICK OFF!", Color3.fromRGB(255, 214, 0))
-	for _, ev in ipairs(result.events) do
-		local isGoal = string.find(ev.text, "GOAL", 1, true) ~= nil
-		line(string.format("%d'  %s", ev.minute, ev.text), isGoal and Color3.fromRGB(90, 255, 140) or nil)
-	end
-	skipBtn:Destroy()
-	local verdict = result.homeGoals > result.awayGoals and "YOU WON!" or (result.homeGoals == result.awayGoals and "A DRAW" or "YOU LOST")
-	local final = label(o, string.format("FULL TIME %d - %d   %s   +%d coins", result.homeGoals, result.awayGoals, verdict, result.coinsEarned), UDim2.new(1, 0, 0, 40), UDim2.new(0, 0, 1, -140), Color3.fromRGB(255, 214, 0))
-	outline(final)
-	applyState(result.state)
-	hud.Visible = false
-	local done = button(o, "DONE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -80), Color3.fromRGB(0, 170, 180))
-	done.MouseButton1Click:Connect(function()
-		closeOverlay(o)
-	end)
-end
-
-local function openMatch()
-	if busy then
-		return
-	end
-	busy = true
-	local o = overlay()
-	outline(label(o, "PICK AN OPPONENT", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0)))
-	local message = label(o, "Wee local clubs at the top, the giants at the bottom", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, TOP + 46), Color3.fromRGB(200, 220, 255), Enum.Font.GothamBold)
-	local list = scrollList(o, UDim2.new(0, 640, 1, -(TOP + 170)), UDim2.new(0.5, -320, 0, TOP + 84))
-	local clubs = {}
-	for _, c in ipairs(Data.CLUBS) do
-		table.insert(clubs, { club = c, rating = clubRating(c) })
-	end
-	table.sort(clubs, function(a, b)
-		return a.rating < b.rating
-	end)
-	local starting = false
-	for n, c in ipairs(clubs) do
-		local b = row(list, string.format("  %s   %s   (%s)", starText(Data.starsFor(math.floor(c.rating + 0.5))), c.club.name, c.club.formation), n)
-		b.MouseButton1Click:Connect(function()
-			if starting then
-				return
-			end
-			starting = true
-			local ok, result = pcall(function()
-				return PlayMatchRemote:InvokeServer(c.club.name)
-			end)
-			starting = false
-			if not ok or not result then
-				message.Text = "Couldn't start the match. Try again."
-			elseif result.tooSoon then
-				message.Text = string.format("Your lads need a breather! Next match in %d seconds.", result.tooSoon)
-			else
-				o:Destroy()
-				watchMatch(result)
-			end
-		end)
-	end
-	local close = button(o, "CLOSE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -70), Color3.fromRGB(0, 170, 180))
-	close.MouseButton1Click:Connect(function()
-		closeOverlay(o)
-	end)
-end
-
-local function buyPack()
-	if busy then
-		return
-	end -- the server checks you can afford it
-	local ok, state = pcall(function()
-		return BuyPackRemote:InvokeServer()
-	end)
-	if ok and state then
-		applyState(state)
-	end
-end
-
-openBtn.MouseButton1Click:Connect(function()
-	task.spawn(openPack)
 end)
-bookBtn.MouseButton1Click:Connect(openBook)
-teamBtn.MouseButton1Click:Connect(openTeam)
-matchBtn.MouseButton1Click:Connect(function()
-	task.spawn(openMatch)
+openB.MouseButton1Click:Connect(function()
+	setWindowOpen(true)
 end)
-buyBtn.MouseButton1Click:Connect(buyPack)
+setWindowOpen(true)
 
 ------------------------------------------------------------
--- STARTING UP: get your saved stickers from the server
+-- STARTING UP: get your save from the server
 ------------------------------------------------------------
-StateChanged.OnClientEvent:Connect(applyState)
-refreshHud()
+StateChanged.OnClientEvent:Connect(function(state)
+	applyState(state)
+end)
+refreshHeader()
 task.spawn(function()
 	-- the server may still be loading your save, so keep asking
 	local state
@@ -1058,13 +1448,15 @@ task.spawn(function()
 		end
 	until state
 	applyState(state)
+	show("CLUB")
 end)
 
--- count down to the next free pack between server updates
+-- count down to the next free pack, and keep the board fitted to the screen
 task.spawn(function()
 	while true do
 		task.wait(1)
 		secondsToNext -= 1
-		refreshHud()
+		refreshHeader()
+		refit()
 	end
 end)

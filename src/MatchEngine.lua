@@ -318,17 +318,19 @@ local function simulateMatch(home, away)
 	local aForm = 1 + (math.random() * 2 - 1) * LUCK
 
 	local sides = {
-		{ team = home, xi = hXI, r = h, form = hForm, goals = 0 },
-		{ team = away, xi = aXI, r = a, form = aForm, goals = 0 },
+		{ team = home, xi = hXI, r = h, form = hForm, goals = 0, side = "home", attacks = 0, shots = 0, onTarget = 0 },
+		{ team = away, xi = aXI, r = a, form = aForm, goals = 0, side = "away", attacks = 0, shots = 0, onTarget = 0 },
 	}
 	local events = {}
-	local function say(minute, text)
-		table.insert(events, { minute = minute, text = text })
+	local attacks = {} -- { minute, side } for every spell of possession, so screens can show possession live
+	-- kind is one of: "halftime", "buildup", "goal", "score", "save", "miss"
+	local function say(minute, text, side, kind)
+		table.insert(events, { minute = minute, text = text, side = side, kind = kind })
 	end
 
 	for minute = 1, 90 do
 		if minute == 46 then
-			say(45, string.format("HALF TIME: %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name))
+			say(45, string.format("HALF TIME: %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), nil, "halftime")
 		end
 		if math.random() < ATTACK_RATE then
 			-- Who has the ball? Midfield control decides.
@@ -340,6 +342,8 @@ local function simulateMatch(home, away)
 			else
 				att, def = sides[2], sides[1]
 			end
+			att.attacks += 1
+			table.insert(attacks, { minute = minute, side = att.side })
 
 			local myAttack = att.r.attack * att.form
 			local theirDefence = def.r.defence * def.form
@@ -347,24 +351,30 @@ local function simulateMatch(home, away)
 				local passer = pickWeighted(att.xi, PASSERS, "pas")
 				local shooter = pickShooter(att.xi)
 				if passer ~= shooter and math.random() < 0.6 then
-					say(minute, string.format(pickOne(BUILD_UP), passer.player.name))
+					say(minute, string.format(pickOne(BUILD_UP), passer.player.name), att.side, "buildup")
 				end
 				local shot = shooter.s.att * att.form
 				local keeper = def.r.keeper * def.form
 				local goalOdds = FINISH_RATE * 2 * edge(shot, keeper)
 				local roll = math.random()
+				att.shots += 1
 				if roll < goalOdds then
 					att.goals += 1
-					say(minute, string.format(pickOne(GOALS), shooter.player.name))
-					say(minute, string.format("    %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name))
+					att.onTarget += 1
+					say(minute, string.format(pickOne(GOALS), shooter.player.name), att.side, "goal")
+					say(minute, string.format("    %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), att.side, "score")
 				elseif roll < goalOdds + 0.45 * (1 - goalOdds) then
-					say(minute, string.format(pickOne(SAVES), shooter.player.name, keeperName(def.xi)))
+					att.onTarget += 1
+					say(minute, string.format(pickOne(SAVES), shooter.player.name, keeperName(def.xi)), att.side, "save")
 				else
-					say(minute, string.format(pickOne(MISSES), shooter.player.name))
+					say(minute, string.format(pickOne(MISSES), shooter.player.name), att.side, "miss")
 				end
 			end
 		end
 	end
+
+	local total = math.max(1, sides[1].attacks + sides[2].attacks)
+	local homePossession = math.floor(100 * sides[1].attacks / total + 0.5)
 
 	return {
 		homeGoals = sides[1].goals,
@@ -373,6 +383,11 @@ local function simulateMatch(home, away)
 		notes = notes,
 		homeXI = hXI,
 		awayXI = aXI,
+		attacks = attacks,
+		stats = {
+			home = { possession = homePossession, shots = sides[1].shots, onTarget = sides[1].onTarget },
+			away = { possession = 100 - homePossession, shots = sides[2].shots, onTarget = sides[2].onTarget },
+		},
 	}
 end
 
