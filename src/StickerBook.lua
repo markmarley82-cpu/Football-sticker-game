@@ -75,6 +75,7 @@ local StateChanged = remotes:WaitForChild("StateChanged")
 local SetTeamRemote = remotes:WaitForChild("SetTeam")
 local PlayMatchRemote = remotes:WaitForChild("PlayMatch")
 local SecondHalfRemote = remotes:WaitForChild("SecondHalf")
+local TakeShotRemote = remotes:WaitForChild("TakeShot")
 local BuyPackRemote = remotes:WaitForChild("BuyPack")
 local BuyUpgradeRemote = remotes:WaitForChild("BuyUpgrade")
 local OpenManagerEvent = remotes:WaitForChild("OpenManager")
@@ -2350,6 +2351,225 @@ screens.MATCH = function(result)
 		goB.Visible = false
 	end
 
+	--------------------------------------------------------
+	-- YOUR SHOT: the match stops at some of your chances. Tap a spot in the
+	-- goal, then stop the power bar in the green. The server decides if it goes in.
+	--------------------------------------------------------
+	local PICK_WAIT, POWER_WAIT = 30, 12 -- seconds before the stats take it for you
+	local COL_X = { 1 / 6, 1 / 2, 5 / 6 }
+	local ROW_Y = { 0.72, 0.28 } -- low, high (down from the crossbar)
+	local function yourShot(info)
+		if skipping then
+			return nil, nil
+		end
+		spotlight("YOUR SHOT!", info.who, "home", THEME.accent)
+		caption(string.format("%s is through on goal! Tap where you want to shoot.", info.who),
+			string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
+		local ow, oh = W - pad * 2, midH
+		local stage = box(content, pad, midY, ow, oh, THEME.bg, "YourShot")
+		stage.ZIndex = 50
+		corner(stage, 8)
+		local titleH = PHONE and 26 or 44
+		local title = text(stage, string.format("YOUR SHOT!   %s v %s", string.upper(info.who), string.upper(info.keeper)),
+			12, 2, ow - 24, titleH, PHONE and 18 or 30, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		title.TextScaled = false
+		local sideW = PHONE and 112 or 200
+		local areaY = titleH + 4
+		local areaH = oh - areaY - 6
+		local fieldW = ow - sideW - 24
+		local field = box(stage, 8, areaY, fieldW, areaH, THEME.pitch, "Field")
+		corner(field, 6)
+		field.ClipsDescendants = true
+
+		-- the goal: as wide as fits, a bit over twice as wide as it's high
+		local gh = math.floor(math.min(areaH * 0.72, (fieldW - 20) / 2.3))
+		local gw = math.floor(gh * 2.3)
+		local goal = box(field, (fieldW - gw) / 2, math.floor(areaH * 0.06), gw, gh, Color3.new(1, 1, 1), "Goal")
+		goal.BackgroundTransparency = 0.85
+		local posts = Instance.new("UIStroke")
+		posts.Color = Color3.new(1, 1, 1)
+		posts.Thickness = PHONE and 4 or 7
+		posts.Parent = goal
+		-- the keeper, in his own colours
+		local kk = result.awayKeeperKit
+		local keeperColour = kk and kk.shirt and rgb(kk.shirt) or Color3.fromRGB(240, 140, 30)
+		local keeper = box(goal, 0, 0, 0, 0, keeperColour, "Keeper")
+		keeper.AnchorPoint = Vector2.new(0.5, 1)
+		keeper.Position = UDim2.fromScale(0.5, 1)
+		keeper.Size = UDim2.fromScale(0.11, 0.62)
+		corner(keeper, 4)
+		local head = box(keeper, 0, 0, 0, 0, Color3.fromRGB(235, 190, 150), "Head")
+		head.Position = UDim2.fromScale(0.18, -0.34)
+		head.Size = UDim2.fromScale(0.64, 0.32)
+		corner(head, 4)
+		for i, x in ipairs({ -0.45, 1.05 }) do
+			local glove = box(keeper, 0, 0, 0, 0, Color3.new(1, 1, 1), "Glove" .. i)
+			glove.Position = UDim2.fromScale(x, 0.05)
+			glove.Size = UDim2.fromScale(0.4, 0.2)
+			corner(glove, 3)
+		end
+		local sway = TweenService:Create(keeper, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromScale(0.56, 1) })
+		keeper.Position = UDim2.fromScale(0.44, 1)
+		sway:Play()
+		-- the ball on the penalty spot
+		local ballS = math.floor(math.max(18, areaH * 0.12))
+		local ball = box(field, 0, 0, ballS, ballS, Color3.new(1, 1, 1), "Ball")
+		ball.AnchorPoint = Vector2.new(0.5, 0.5)
+		local ballHome = UDim2.fromOffset(fieldW / 2, areaH - ballS * 0.9)
+		ball.Position = ballHome
+		ball.ZIndex = 3
+		corner(ball, ballS)
+		ball:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+
+		-- six spots to aim at
+		local picked
+		local spots = {}
+		for row = 1, 2 do
+			for col = 1, 3 do
+				local b = btn(goal, "", 0, 0, 0, 0, THEME.accent)
+				b.Name = "Spot" .. col .. row
+				b.AnchorPoint = Vector2.new(0.5, 0.5)
+				b.Position = UDim2.fromScale(COL_X[col], ROW_Y[row])
+				b.Size = UDim2.fromScale(0.2, 0.36)
+				b.BackgroundTransparency = 0.55
+				b.ZIndex = 2
+				b:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+				local ring = Instance.new("UIStroke")
+				ring.Color = THEME.accent
+				ring.Thickness = 3
+				ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				ring.Parent = b
+				spots[col .. row] = b
+				b.MouseButton1Click:Connect(function()
+					if not picked then
+						picked = { col = col, row = row }
+					end
+				end)
+			end
+		end
+
+		-- the power bar, and the SHOOT button under it
+		local sideX = 8 + fieldW + 8
+		local shootH = PHONE and 40 or 56
+		local barH = areaH - shootH - 8 - (PHONE and 18 or 26)
+		local barW = PHONE and 30 or 44
+		text(stage, "POWER", sideX, areaY, sideW, PHONE and 18 or 26, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local bar = box(stage, sideX + (sideW - barW) / 2, areaY + (PHONE and 18 or 26), barW, barH, THEME.panel2, "PowerBar")
+		corner(bar, 6)
+		local green = box(bar, 0, 0, barW, 0, THEME.good, "Green")
+		local lo, hi = info.sweet[1], info.sweet[2]
+		local function showGreen(top)
+			green.Position = UDim2.fromScale(0, 1 - top)
+			green.Size = UDim2.fromScale(1, top - lo)
+		end
+		showGreen(hi)
+		local marker = box(bar, 0, 0, 0, 0, Color3.new(1, 1, 1), "Marker")
+		marker.AnchorPoint = Vector2.new(0.5, 0.5)
+		marker.Size = UDim2.new(1, 12, 0, PHONE and 5 or 7)
+		marker.Position = UDim2.fromScale(0.5, 1)
+		marker.Visible = false
+		local shootB = btn(stage, "PICK A SPOT", sideX, oh - shootH - 6, sideW, shootH, THEME.panel2, PHONE and 15 or 22, THEME.dim)
+		shootB.Name = "Shoot"
+		local shot = false
+		shootB.MouseButton1Click:Connect(function()
+			if picked then
+				shot = true
+			end
+		end)
+
+		-- 1. pick a spot
+		local started = os.clock()
+		while not picked and not skipping and os.clock() - started < PICK_WAIT do
+			task.wait(0.05)
+		end
+		if not picked then
+			sway:Cancel()
+			stage:Destroy()
+			return nil, nil
+		end
+		for key, b in pairs(spots) do
+			b.Active = false
+			b.AutoButtonColor = false
+			b.BackgroundTransparency = key == picked.col .. picked.row and 0.1 or 0.9
+		end
+		if picked.row == 2 then
+			showGreen(hi - (info.highCut or 0)) -- high shots are harder to keep down
+		end
+		caption("Now SHOOT when the bar is in the green!", picked.row == 2 and "Aiming high: the green is smaller, too much power and it's over the bar."
+			or "Too much power and it's over the bar. Too little and he'll save it.", THEME.accent, homeColor)
+		shootB.Text = "SHOOT!"
+		shootB.BackgroundColor3 = THEME.accent
+		shootB.TextColor3 = THEME.header
+		marker.Visible = true
+
+		-- 2. stop the power bar: up and down, a bit under a second each way
+		local power, t0 = 0, os.clock()
+		started = os.clock()
+		while not shot and not skipping and os.clock() - started < POWER_WAIT do
+			local t = ((os.clock() - t0) / 0.85) % 2
+			power = t < 1 and t or 2 - t
+			marker.Position = UDim2.fromScale(0.5, 1 - power)
+			RunService.RenderStepped:Wait()
+		end
+		sway:Cancel()
+		shootB.Active = false
+		shootB.AutoButtonColor = false
+		if skipping then
+			stage:Destroy()
+			return nil, nil
+		end
+		picked.power = power
+
+		-- 3. once the server says what happened, act it out
+		local acts = {}
+		function acts.play(out)
+			if not out then
+				stage:Destroy()
+				return
+			end
+			local col, row = out.col or picked.col, out.row or picked.row
+			local kc = out.keeperCol or 2
+			-- the keeper dives
+			local dive = (kc - 2) * 70
+			TweenService:Create(keeper, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.fromScale(COL_X[kc], row == 2 and kc == col and 0.75 or 1),
+				Rotation = dive,
+			}):Play()
+			-- the ball flies: in, at the keeper, off the post, or over the bar
+			local gx, gy = goal.Position.X.Offset, goal.Position.Y.Offset
+			local tx, ty = gx + gw * COL_X[col], gy + gh * ROW_Y[row]
+			if out.outcome == "miss" then
+				ty = gy - gh * 0.35
+			elseif out.outcome == "post" then
+				tx = gx + (col == 1 and 0 or col == 3 and gw or gw * 0.5)
+				ty = col == 2 and gy or gy + gh * ROW_Y[row]
+			end
+			TweenService:Create(ball, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.fromOffset(tx, ty),
+				Size = UDim2.fromOffset(ballS * 0.7, ballS * 0.7),
+			}):Play()
+			task.wait(0.45)
+			if out.outcome == "save" or out.outcome == "post" then
+				-- and away it bounces
+				TweenService:Create(ball, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Position = UDim2.fromOffset(tx + (math.random() < 0.5 and -1 or 1) * gw * 0.3, areaH * 0.85),
+				}):Play()
+			end
+			local words = ({ goal = "GOAL!", save = "SAVED!", miss = "OVER THE BAR!", post = "OFF THE POST!" })[out.outcome] or ""
+			local colour = out.outcome == "goal" and THEME.good or THEME.draw
+			local big = text(stage, words, 0, areaY + areaH * 0.3, fieldW + 16, areaH * 0.4, PHONE and 44 or 80, colour, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			big.ZIndex = 5
+			big.TextStrokeTransparency = 0.2
+			task.wait(out.outcome == "goal" and 0.8 or 1.4)
+			stage:Destroy()
+		end
+		function acts.close()
+			stage:Destroy()
+		end
+		return picked, acts
+	end
+
 	local statsX = normalW + skipW * 2 + viewW + 24 + (PHONE and 8 or 30)
 	local statW = math.floor((W - pad * 2 - goW - 10 - statsX) / 3)
 	local statRows = {}
@@ -2805,7 +3025,36 @@ screens.MATCH = function(result)
 				hold("spell", 0.5)
 			end
 		end
-		for i, ev in ipairs(byMinute[minute] or {}) do
+		-- the list is read afresh each time: half time and your shots bring more of the match
+		local i, shotsHere = 0, 0
+		while true do
+			i += 1
+			local ev = (byMinute[minute] or {})[i]
+			if not ev then
+				local p = result.pendingShot
+				if p and p.minute == minute and shotsHere == 0 then
+					shotsHere += 1
+					i -= 1
+					local aim, stage = yourShot(p)
+					local ok, rest = pcall(function()
+						return TakeShotRemote:InvokeServer(aim)
+					end)
+					if ok and rest then
+						result = rest
+						regroup(result)
+						if stage then
+							stage.play(aim and result.lastShot)
+						end
+						continue
+					end
+					if stage then
+						stage.close()
+					end
+					caption("The match was finished without you.", "Check your results on the CLUB screen.", THEME.bad, THEME.bad)
+					abandoned = true
+				end
+				break
+			end
 			if ev.kind == "halftime" then
 				say("", string.format("HALF TIME  %d - %d", score.home, score.away), nil, THEME.accent)
 				if not skipping then
@@ -2863,6 +3112,10 @@ screens.MATCH = function(result)
 							shooter = dots[ev.side][later.who or ""]
 							break
 						end
+					end
+					local waiting = result.pendingShot
+					if not shooter and waiting and waiting.minute == minute and ev.side == "home" then
+						shooter = dots.home[waiting.who]
 					end
 					local before = byMinute[minute][i - 1]
 					ev.fresh = not before or before.kind ~= "buildup"

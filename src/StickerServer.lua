@@ -36,7 +36,7 @@ local FITNESS_PER_MATCH = 25
 local STYLE_EFFORT = { ATTACK = 1.2, NEUTRAL = 1.0, DEFEND = 0.8 }
 local FITNESS_BACK_PER_MINUTE = 3 -- real minutes: knackered to fresh in about half an hour
 local FITNESS_BACK_RESTING = 15 -- for each of your matches he sits out
-local HALF_TIME_LIMIT = 180 -- seconds: a match left at half time is finished for you after this
+local HALF_TIME_LIMIT = 240 -- seconds: a match left waiting (half time or your shot) is finished for you after this
 -- Injuries: a hurt player misses this many of your next matches (picked at random)
 local INJURY_MATCHES_MIN, INJURY_MATCHES_MAX = 1, 2
 
@@ -96,6 +96,9 @@ PlayMatchRemote.Parent = remotes
 local SecondHalfRemote = Instance.new("RemoteFunction")
 SecondHalfRemote.Name = "SecondHalf"
 SecondHalfRemote.Parent = remotes
+local TakeShotRemote = Instance.new("RemoteFunction")
+TakeShotRemote.Name = "TakeShot"
+TakeShotRemote.Parent = remotes
 local BuyPackRemote = Instance.new("RemoteFunction")
 BuyPackRemote.Name = "BuyPack"
 BuyPackRemote.Parent = remotes
@@ -736,7 +739,9 @@ local function payload(profile, live, r)
 		homeGoals = r.homeGoals,
 		awayGoals = r.awayGoals,
 		minute = r.minute,
-		halfTime = not r.finished,
+		halfTime = not r.finished and not live.m.pending,
+		pendingShot = Engine.pendingShot(live.m),
+		lastShot = live.m.lastShot,
 		events = r.events,
 		notes = r.notes,
 		styles = r.styles,
@@ -753,10 +758,15 @@ end
 
 -- Kick off and play the first half. opponent is a club, or another player's team.
 -- atHome: gate money from your ground is paid at full time.
-local function kickOff(player, profile, opponent, atHome, mode)
+-- interactive: some of your chances stop the match so you can take the shot yourself
+local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	profile.lastMatch = os.clock()
 	local mine = myTeamForMatch(profile)
 	local m = Engine.startMatch(mine, opponent)
+	if interactive then
+		m.youShoot = "home"
+		m.shotsLeft = Engine.YOUR_SHOTS
+	end
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
@@ -767,14 +777,25 @@ local function kickOff(player, profile, opponent, atHome, mode)
 	return live
 end
 
--- Play the second half and pay out
+-- The computer manager's half-time changes (once)
+local function startSecondHalf(live)
+	if live.secondHalf then
+		return
+	end
+	live.secondHalf = true
+	local opponent = live.opponent
+	if opponent.squad and not opponent.isPlayer then
+		Engine.managerChanges(live.m, "away", opponent.squad)
+	end
+end
+
+-- Play the rest of the match (nobody takes any more shots) and pay out
 local function fullTime(player, profile)
 	local live = profile.live
 	profile.live = nil
 	local m, opponent, atHome = live.m, live.opponent, live.atHome
-	if opponent.squad and not opponent.isPlayer then
-		Engine.managerChanges(m, "away", opponent.squad)
-	end
+	startSecondHalf(live)
+	m.youShoot = nil
 	Engine.playTo(m, 90)
 	local r = Engine.result(m)
 	local injuryNews = updateInjuries(profile, r, "home")
@@ -819,6 +840,28 @@ local function playAndPay(player, profile, opponent, atHome)
 	return fullTime(player, profile)
 end
 
+-- After any step of a live match: waiting for your shot, half time, or full time (paid)
+local function respond(player, profile)
+	local live = profile.live
+	local m = live.m
+	live.started = os.clock()
+	if not m.pending and live.secondHalf then
+		local _, out = fullTime(player, profile)
+		return out
+	end
+	local r = Engine.result(m)
+	local out = payload(profile, live, r)
+	if not m.pending then
+		local names = {}
+		for _, e in ipairs(r.homeXI) do
+			names[e.player.name] = true
+		end
+		out.bench = benchFor(profile, names)
+	end
+	out.state = stateFor(profile)
+	return out
+end
+
 local function tooSoon(profile)
 	local wait = MATCH_COOLDOWN - (os.clock() - profile.lastMatch)
 	return wait > 0 and math.ceil(wait) or nil
@@ -843,26 +886,40 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	if wait then
 		return { tooSoon = wait }
 	end
-	local live = kickOff(player, profile, club, true, mode)
-	local r = Engine.result(live.m)
-	local out = payload(profile, live, r)
-	local names = {}
-	for _, e in ipairs(r.homeXI) do
-		names[e.player.name] = true
+	kickOff(player, profile, club, true, mode, true)
+	return respond(player, profile)
+end
+
+-- Your shot: aim = { col = 1..3, row = 1..2, power = 0..1 }, or nil to let the stats decide.
+-- Then the match plays on to the next stop.
+TakeShotRemote.OnServerInvoke = function(player, aim)
+	local profile = profiles[player]
+	local live = profile and profile.live
+	if not live or not live.m.pending then
+		return nil
 	end
-	out.bench = benchFor(profile, names)
-	out.state = stateFor(profile)
-	return out
+	local clean
+	if type(aim) == "table" then
+		local col, row, power = tonumber(aim.col), tonumber(aim.row), tonumber(aim.power)
+		if col and row and power and power == power and col % 1 == 0 and row % 1 == 0
+			and col >= 1 and col <= 3 and row >= 1 and row <= 2 then
+			clean = { col = col, row = row, power = math.clamp(power, 0, 1) }
+		end
+	end
+	Engine.takeShot(live.m, clean)
+	Engine.playTo(live.m, live.secondHalf and 90 or 45)
+	return respond(player, profile)
 end
 
 -- Half time: change style and bring on up to three subs, then play the second half.
 -- changes = { style = "ATTACK", subs = { { slot = 9, key = "Club|Player" }, ... } }
 SecondHalfRemote.OnServerInvoke = function(player, changes)
 	local profile = profiles[player]
-	if not profile or not profile.live then
+	local live = profile and profile.live
+	if not live or live.secondHalf or live.m.pending or live.m.minute < 45 then
 		return nil
 	end
-	local m = profile.live.m
+	local m = live.m
 	if type(changes) == "table" then
 		if changes.style ~= nil then
 			Engine.setStyle(m, "home", Data.cleanStyle(changes.style))
@@ -886,8 +943,9 @@ SecondHalfRemote.OnServerInvoke = function(player, changes)
 			end
 		end
 	end
-	local _, out = fullTime(player, profile)
-	return out
+	startSecondHalf(live)
+	Engine.playTo(m, 90)
+	return respond(player, profile)
 end
 
 BuyUpgradeRemote.OnServerInvoke = function(player, id)

@@ -50,6 +50,23 @@ local MAX_SUBS = 3
 local INJURY_CHANCE = 0.10   -- per team per match
 local INJURED_PLAYS = 0.55   -- a hurt man's stats after he goes down (the sub isn't as good)
 
+-- YOUR SHOT: some of your team's chances stop the match so you can take the shot.
+-- You pick a spot in the goal and stop a power bar. The keeper guesses a side.
+local YOUR_SHOTS = 3          -- most per match (no more than 2 before half time)
+local YOUR_SHOT_RATE = 0.6    -- chance one of your chances is yours to take
+local SWEET_START = 0.58      -- the power bar's green zone starts here...
+local SWEET_MIN, SWEET_MAX = 0.10, 0.32 -- ...and is this wide (better shooters get more)
+local HIGH_SHOT = 0.06        -- aiming high makes the green zone this much shorter
+local KEEPER_READS = 0.55     -- how often an equal keeper guesses the right side
+local SAME_AGAIN = 0.15       -- he's more likely to guess it if you go the same side again
+-- chance it goes in: keeper went the wrong way / guessed right (top corner, bottom corner, middle)
+local WRONG_WAY = { clean = 0.90, ok = 0.75, tame = 0.40 }
+local RIGHT_WAY = {
+	clean = { high = 0.35, low = 0.20, middle = 0.05 },
+	ok = { high = 0.18, low = 0.10, middle = 0.02 },
+	tame = { high = 0, low = 0, middle = 0 },
+}
+
 ------------------------------------------------------------
 -- FORMATIONS
 ------------------------------------------------------------
@@ -608,9 +625,50 @@ local function startMatch(home, away)
 	return m
 end
 
+-- How a chance ends: kind is "goal", "save" or "miss". text and why can replace the usual words.
+local function finishChance(m, c, kind, text, why)
+	local att, def, shooter, keeperE = c.att, c.def, c.shooter, c.keeperE
+	local minute, name = c.minute, shooter.player.name
+	local ev
+	if kind == "goal" then
+		att.goals += 1
+		att.onTarget += 1
+		ev = say(m, minute, text or string.format(pickOne(GOALS), name), att.side, "goal",
+			{ who = name, against = keeperE.player.name, why = why or whyGoal(shooter, keeperE) })
+		say(m, minute, string.format("    %s %d - %d %s", m.home.name, m.sides[1].goals, m.sides[2].goals, m.away.name), att.side, "score")
+	elseif kind == "save" then
+		att.onTarget += 1
+		ev = say(m, minute, text or string.format(pickOne(SAVES), name, keeperE.player.name), att.side, "save",
+			{ who = name, against = keeperE.player.name, why = why or whySave(shooter, keeperE) })
+	else
+		ev = say(m, minute, text or string.format(pickOne(MISSES), name), att.side, "miss",
+			{ who = name, against = c.defender.player.name, why = why or string.format("%s did just enough to put the shot off", c.defender.player.name) })
+	end
+	-- the 3D view acts out the last pass and the shot
+	for idx = c.firstShotEvent, #m.events do
+		m.events[idx].passer = c.passer.player.name
+		m.events[idx].shooter = name
+	end
+	return ev
+end
+
+local function endOfMinute(m, minute)
+	if minute == 45 then
+		say(m, 45, string.format("HALF TIME: %s %d - %d %s", m.home.name, m.sides[1].goals, m.sides[2].goals, m.away.name), nil, "halftime")
+	end
+end
+
+local function sweetWidth(shot)
+	return SWEET_MIN + (SWEET_MAX - SWEET_MIN) * math.max(0, math.min(1, (shot - 40) / 60))
+end
+
+local takeShot -- below: playTo needs it
+
 -- Play on up to (and including) a minute: 45 for the first half, 90 for the rest
 local function playTo(m, last)
-	local home, away = m.home, m.away
+	if m.pending then
+		takeShot(m, nil) -- nobody took it: the stats decide
+	end
 	local sides = m.sides
 	for minute = m.minute + 1, last do
 		m.minute = minute
@@ -647,45 +705,107 @@ local function playTo(m, last)
 			local theirDefence = def.r.defence * def.form
 			if math.random() < CHANCE_RATE * 2 * edge(myAttack, theirDefence) then
 				local shooter = pickShooter(att.xi)
-				local passer = pickWeighted(att.xi, PASSERS, "pas") -- for the 3D view: who lays it on
-				local defender = pickWeighted(def.xi, DEFENDERS, "def")
-				local keeperE = keeperOf(def.xi)
-				local firstShotEvent = #m.events + 1
-				local shot = shooter.s.att * att.form
-				local keeper = def.r.keeper * def.form
-				local goalOdds = FINISH_RATE * 2 * edge(shot, keeper)
+				local c = {
+					minute = minute, att = att, def = def, shooter = shooter,
+					passer = pickWeighted(att.xi, PASSERS, "pas"), -- for the 3D view: who lays it on
+					defender = pickWeighted(def.xi, DEFENDERS, "def"),
+					keeperE = keeperOf(def.xi),
+					firstShotEvent = #m.events + 1,
+					shot = shooter.s.att * att.form,
+					keeper = def.r.keeper * def.form,
+				}
+				local goalOdds = FINISH_RATE * 2 * edge(c.shot, c.keeper)
 				local roll = math.random()
 				att.shots += 1
+				-- is this one yours to take? (two at most before half time)
+				local yours = m.youShoot == att.side and (m.shotsLeft or 0) > (minute <= 45 and 1 or 0)
+					and math.random() < YOUR_SHOT_RATE
 				-- every goal gets the full build-up, and so do plenty of near
 				-- misses, so a long move doesn't give the ending away
-				for _, s in ipairs(buildMove(att, def, shooter, defender, roll < goalOdds or math.random() < 0.45)) do
+				for _, s in ipairs(buildMove(att, def, shooter, c.defender, yours or roll < goalOdds or math.random() < 0.45)) do
 					say(m, minute, s.text, att.side, "buildup", { who = s.who, against = s.against, why = s.why, step = s.step })
 				end
-				if roll < goalOdds then
-					att.goals += 1
-					att.onTarget += 1
-					say(m, minute, string.format(pickOne(GOALS), shooter.player.name), att.side, "goal",
-						{ who = shooter.player.name, against = keeperE.player.name, why = whyGoal(shooter, keeperE) })
-					say(m, minute, string.format("    %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), att.side, "score")
-				elseif roll < goalOdds + 0.45 * (1 - goalOdds) then
-					att.onTarget += 1
-					say(m, minute, string.format(pickOne(SAVES), shooter.player.name, keeperE.player.name), att.side, "save",
-						{ who = shooter.player.name, against = keeperE.player.name, why = whySave(shooter, keeperE) })
-				else
-					say(m, minute, string.format(pickOne(MISSES), shooter.player.name), att.side, "miss",
-						{ who = shooter.player.name, against = defender.player.name, why = string.format("%s did just enough to put the shot off", defender.player.name) })
+				if yours then
+					-- stop here: the match waits for takeShot
+					m.shotsLeft -= 1
+					m.pending = c
+					return
 				end
-				-- the 3D view acts out the last pass and the shot
-				for idx = firstShotEvent, #m.events do
-					m.events[idx].passer = passer.player.name
-					m.events[idx].shooter = shooter.player.name
-				end
+				finishChance(m, c, roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss")
 			end
 		end
-		if minute == 45 then
-			say(m, 45, string.format("HALF TIME: %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), nil, "halftime")
-		end
+		endOfMinute(m, minute)
 	end
+end
+
+-- What the screen needs to show the shot you're about to take
+local function pendingShot(m)
+	local c = m.pending
+	if not c then
+		return nil
+	end
+	local width = sweetWidth(c.shot)
+	return {
+		minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name,
+		att = round(c.shot), gk = round(c.keeper),
+		sweet = { SWEET_START, SWEET_START + width }, highCut = HIGH_SHOT,
+	}
+end
+
+-- Take your shot. aim = { col = 1..3 (left to right), row = 1 (low) or 2 (high), power = 0..1 },
+-- or nil to let the players' stats decide, as in any other chance.
+function takeShot(m, aim)
+	local c = m.pending
+	if not c then
+		return
+	end
+	m.pending = nil
+	local shot = { auto = aim == nil }
+	if aim then
+		local col, row, power = aim.col, aim.row, aim.power
+		local top = SWEET_START + sweetWidth(c.shot) - (row == 2 and HIGH_SHOT or 0)
+		local quality = (power > top or power > 0.97) and "over" or power >= SWEET_START and "clean" or power >= 0.33 and "ok" or "tame"
+		-- the keeper guesses: a better shooter fools him more, and he remembers where you went last time
+		local reads = KEEPER_READS - 0.4 * (edge(c.shot, c.keeper) - 0.5) + (m.lastAimCol == col and SAME_AGAIN or 0)
+		local keeperCol = col
+		if math.random() >= reads then
+			repeat
+				keeperCol = math.random(1, 3)
+			until keeperCol ~= col
+		end
+		m.lastAimCol = col
+		shot.col, shot.row, shot.keeperCol, shot.quality = col, row, keeperCol, quality
+		local name = c.shooter.player.name
+		if quality == "over" then
+			shot.outcome = "miss"
+			finishChance(m, c, "miss", string.format("%s leans back and blazes it over the bar!", name), "Too much power!")
+		else
+			local spot = col == 2 and "middle" or row == 2 and "high" or "low"
+			local wrongWay = keeperCol ~= col
+			local chance = wrongWay and WRONG_WAY[quality] or RIGHT_WAY[quality][spot]
+			if math.random() < chance then
+				shot.outcome = "goal"
+				finishChance(m, c, "goal", nil, wrongWay and string.format("%s went the wrong way!", c.keeperE.player.name)
+					or spot == "high" and "Right into the top corner: he couldn't reach it!" or "Too good for him, even though he guessed right!")
+			elseif wrongWay and quality ~= "tame" then
+				shot.outcome = "post"
+				finishChance(m, c, "miss", string.format("%s sends the keeper the wrong way... and hits the post!", name), "So close!")
+			else
+				shot.outcome = "save"
+				finishChance(m, c, "save", nil, quality == "tame" and "Not enough power on it"
+					or string.format("%s guessed the right way!", c.keeperE.player.name))
+			end
+		end
+	else
+		-- nobody's taking it: the stats decide, as in any other chance
+		local goalOdds = FINISH_RATE * 2 * edge(c.shot, c.keeper)
+		local roll = math.random()
+		shot.outcome = roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss"
+		finishChance(m, c, shot.outcome)
+	end
+	shot.who = c.shooter.player.name
+	m.lastShot = shot
+	endOfMinute(m, c.minute)
 end
 
 local function sideOf(m, which)
@@ -819,6 +939,9 @@ return {
 	substitute = substitute,
 	managerChanges = managerChanges,
 	result = result,
+	takeShot = takeShot,
+	pendingShot = pendingShot,
+	YOUR_SHOTS = YOUR_SHOTS,
 	fitFactor = fitFactor,
 	MAX_SUBS = MAX_SUBS,
 	parseFormation = parseFormation,
