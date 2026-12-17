@@ -1072,12 +1072,21 @@ end
 ------------------------------------------------------------
 -- PLAY MATCH: the fixture list
 ------------------------------------------------------------
+-- Average of the club's best 11, so a big bench doesn't drag it down
 local function clubRating(club)
-	local total = 0
+	local ratings = {}
 	for _, p in ipairs(club.squad) do
-		total += p.ovr
+		table.insert(ratings, p.ovr)
 	end
-	return total / #club.squad
+	table.sort(ratings, function(a, b)
+		return a > b
+	end)
+	local n = math.min(11, #ratings)
+	local total = 0
+	for i = 1, n do
+		total += ratings[i]
+	end
+	return total / math.max(n, 1)
 end
 
 local fixtureMessage = ""
