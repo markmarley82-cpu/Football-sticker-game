@@ -8,7 +8,7 @@ Championship Manager style text matches.
 | File | Type | Put it in | Name |
 |---|---|---|---|
 | `src/FootballData.lua` | ModuleScript | ReplicatedStorage | `FootballData` (exactly) |
-| `src/MatchSim.lua` | Script | ServerScriptService | any |
+| `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StickerServer.lua` | Script | ServerScriptService | any |
 | `src/StickerBook.lua` | LocalScript | StarterPlayer > StarterPlayerScripts | any |
 
@@ -21,6 +21,8 @@ Championship Manager style text matches.
 ## Saving
 Stickers, packs and play time save to a DataStore (StickerServer). In Studio this needs the place saved to Roblox and Game Settings > Security > Enable Studio Access to API Services turned on.
 
+## Team, matches and coins
+My Team lets you pick a formation and your XI from your starting lads and stickers. Play Match plays any club with live commentary and pays coins; coins buy packs.
+
 ## Not done yet
-- Building your team from your stickers
 - Stadium, coins, multiplayer challenges

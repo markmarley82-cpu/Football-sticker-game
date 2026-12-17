@@ -470,6 +470,58 @@ for _, e in ipairs(Data.ALL) do
 	totalWeight += e.weight
 end
 
+------------------------------------------------------------
+-- YOUR STARTING LADS: always yours, never in packs
+------------------------------------------------------------
+Data.STARTERS = {}
+for _, p in ipairs(MY_SQUAD) do
+	local e = {
+		key = "MY|" .. p.name,
+		player = p,
+		club = { name = Data.MY_TEAM_NAME, kit = Data.MY_KIT },
+		stars = Data.starsFor(p.ovr),
+		starter = true,
+	}
+	table.insert(Data.STARTERS, e)
+	Data.BY_KEY[e.key] = e
+end
+
+------------------------------------------------------------
+-- FORMATIONS: a team sheet is 11 slots in order:
+-- keeper, then defenders, then midfielders, then forwards
+------------------------------------------------------------
+Data.FORMATIONS = { "4-4-2", "4-3-3", "4-5-1", "3-5-2", "3-4-3", "5-3-2", "5-4-1", "3-3-4", "4-2-4" }
+
+function Data.parseFormation(text)
+	local nums = {}
+	for n in string.gmatch(tostring(text), "%d+") do
+		table.insert(nums, tonumber(n))
+	end
+	if #nums < 3 then
+		return nil
+	end
+	local def, fwd, mid = nums[1], nums[#nums], 0
+	for i = 2, #nums - 1 do
+		mid += nums[i]
+	end
+	if def + mid + fwd ~= 10 then
+		return nil
+	end
+	return { DEF = def, MID = mid, FWD = fwd }
+end
+
+-- Which line slot number i (1 to 11) is in
+function Data.lineFor(shape, i)
+	if i == 1 then
+		return "GK"
+	elseif i <= 1 + shape.DEF then
+		return "DEF"
+	elseif i <= 1 + shape.DEF + shape.MID then
+		return "MID"
+	end
+	return "FWD"
+end
+
 function Data.drawSticker()
 	local roll = math.random() * totalWeight
 	for _, e in ipairs(Data.ALL) do

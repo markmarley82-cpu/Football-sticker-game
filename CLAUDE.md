@@ -30,8 +30,8 @@ wants Claude to do the building; he tests and gives notes.
 | File | Type | Goes in |
 |---|---|---|
 | src/FootballData.lua | ModuleScript, named exactly `FootballData` | ReplicatedStorage |
-| src/MatchSim.lua | Script | ServerScriptService |
-| src/StickerServer.lua | Script (packs + DataStore saving) | ServerScriptService |
+| src/MatchEngine.lua | ModuleScript, named exactly `MatchEngine` | ServerScriptService |
+| src/StickerServer.lua | Script (packs, team, matches, coins, saving) | ServerScriptService |
 | src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
 
 ## Working with Mark
@@ -49,6 +49,13 @@ Packs are opened on the server (StickerServer) and saved to the DataStore
 saved, so a bad load can never wipe a good save. In Studio, saving needs
 Game Settings > Security > Enable Studio Access to API Services.
 
+## Team, matches and coins
+- My Team: pick a formation and who plays where from your starting lads plus any
+  stickers you own. Auto Pick chooses the best. Saved as 11 sticker keys (GK, DEF, MID, FWD order).
+- Play Match: pick any club, watch the commentary. Coins: 10 for playing, +10 draw,
+  +30 win, +5 a goal. 10s cooldown between matches. A pack costs 100 coins.
+- All checked on the server; the client can't fake teams, matches or coins.
+
 ## Next up
-- Building your team from your stickers.
-- Coins, the stadium, multiplayer challenges.
+- Naming your own club (needs Roblox text filtering).
+- The stadium, upgrades, multiplayer challenges.

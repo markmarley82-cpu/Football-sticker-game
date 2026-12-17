@@ -9,6 +9,7 @@
 ------------------------------------------------------------
 -- (Packs, odds and the free-pack timer are set in StickerServer.)
 local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
+local MATCH_LINE_DELAY = 0.4      -- seconds between commentary lines
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
@@ -51,6 +52,9 @@ local remotes = ReplicatedStorage:WaitForChild("StickerRemotes")
 local OpenPackRemote = remotes:WaitForChild("OpenPack")
 local GetStateRemote = remotes:WaitForChild("GetState")
 local StateChanged = remotes:WaitForChild("StateChanged")
+local SetTeamRemote = remotes:WaitForChild("SetTeam")
+local PlayMatchRemote = remotes:WaitForChild("PlayMatch")
+local BuyPackRemote = remotes:WaitForChild("BuyPack")
 
 ------------------------------------------------------------
 -- LOOKS: turn "dark skin, short black twists, beard" into colours
@@ -525,16 +529,26 @@ local function button(parent, text, size, pos, color)
 end
 
 -- Top bar
+local HUD_WIDTH = 900
 local hud = Instance.new("Frame")
-hud.Size = UDim2.fromOffset(560, 60)
-hud.Position = UDim2.new(0.5, -280, 0, 10)
+hud.Size = UDim2.fromOffset(HUD_WIDTH, 60)
+hud.Position = UDim2.new(0.5, -HUD_WIDTH / 2, 0, 10)
 hud.BackgroundColor3 = Color3.fromRGB(15, 25, 60)
 hud.BackgroundTransparency = 0.15
 hud.Parent = gui
 corner(hud, 12)
-local openBtn = button(hud, "OPEN PACK", UDim2.fromOffset(170, 44), UDim2.fromOffset(8, 8), Color3.fromRGB(255, 170, 0))
-local bookBtn = button(hud, "MY STICKERS", UDim2.fromOffset(170, 44), UDim2.fromOffset(186, 8), Color3.fromRGB(0, 170, 180))
-local info = label(hud, "", UDim2.fromOffset(190, 44), UDim2.fromOffset(364, 8), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+local hudFit = Instance.new("UIScale")
+hudFit.Scale = math.min(1, (workspace.CurrentCamera.ViewportSize.X - 20) / HUD_WIDTH)
+hudFit.Parent = hud
+local function hudButton(text, x, color)
+	return button(hud, text, UDim2.fromOffset(128, 44), UDim2.fromOffset(x, 8), color)
+end
+local openBtn = hudButton("OPEN PACK", 8, Color3.fromRGB(255, 170, 0))
+local bookBtn = hudButton("MY STICKERS", 144, Color3.fromRGB(0, 170, 180))
+local teamBtn = hudButton("MY TEAM", 280, Color3.fromRGB(60, 120, 230))
+local matchBtn = hudButton("PLAY MATCH", 416, Color3.fromRGB(40, 170, 70))
+local buyBtn = hudButton("BUY PACK", 552, Color3.fromRGB(200, 80, 200))
+local info = label(hud, "", UDim2.fromOffset(204, 44), UDim2.fromOffset(688, 8), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 
 -- Full-screen overlay used for packs and the book
 local function overlay()
@@ -556,6 +570,10 @@ local packs = 0
 local secondsToNext = 0
 local collection = {} -- key -> { count = n, shiny = n }
 local saving = true
+local coins = 0
+local packPrice = 100
+local record = { played = 0, won = 0, drawn = 0, lost = 0 }
+local team = nil -- { formation = "4-4-2", slots = { 11 sticker keys } }
 local busy = false
 
 local function collectedCount()
@@ -568,8 +586,10 @@ end
 
 local function refreshHud()
 	local left = math.max(0, secondsToNext)
-	info.Text = string.format("Packs: %d\nFree pack in %d:%02d%s", packs, math.floor(left / 60), math.floor(left % 60), saving and "" or "\n(not saving!)")
+	info.Text = string.format("Packs: %d   Coins: %d\nFree pack in %d:%02d%s", packs, coins, math.floor(left / 60), math.floor(left % 60), saving and "" or "\n(not saving!)")
 	openBtn.BackgroundColor3 = packs > 0 and Color3.fromRGB(255, 170, 0) or Color3.fromRGB(110, 110, 110)
+	buyBtn.Text = string.format("BUY PACK\n%d coins", packPrice)
+	buyBtn.BackgroundColor3 = coins >= packPrice and Color3.fromRGB(200, 80, 200) or Color3.fromRGB(110, 110, 110)
 end
 
 ------------------------------------------------------------
@@ -583,6 +603,10 @@ local function applyState(state)
 	secondsToNext = state.secondsToNext
 	collection = state.collection
 	saving = state.saving
+	coins = state.coins or coins
+	packPrice = state.packPrice or packPrice
+	record = state.record or record
+	team = state.team or team
 	refreshHud()
 end
 
@@ -709,10 +733,312 @@ local function openBook()
 	end)
 end
 
+------------------------------------------------------------
+-- SHARED BITS FOR THE NEW SCREENS
+------------------------------------------------------------
+local function closeOverlay(o)
+	o:Destroy()
+	hud.Visible = true
+	busy = false
+end
+
+local function scrollList(parent, size, pos)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = size
+	scroll.Position = pos
+	scroll.BackgroundTransparency = 1
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.ScrollBarThickness = 10
+	scroll.Parent = parent
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 6)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = scroll
+	return scroll
+end
+
+local function row(parent, text, order, color)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -20, 0, 40)
+	b.BackgroundColor3 = color or Color3.fromRGB(30, 45, 95)
+	b.Text = text
+	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.LayoutOrder = order
+	b.AutoButtonColor = true
+	b.Parent = parent
+	corner(b, 8)
+	return b
+end
+
+local function starText(n)
+	return string.rep("★", n) .. string.rep("☆", 5 - n)
+end
+
+local function ownedEntries()
+	local list = {}
+	for _, e in ipairs(Data.STARTERS) do
+		table.insert(list, e)
+	end
+	for _, e in ipairs(ALL) do
+		local rec = collection[e.key]
+		if rec and rec.count > 0 then
+			table.insert(list, e)
+		end
+	end
+	return list
+end
+
+local function setTeam(formation, slots)
+	local ok, state = pcall(function()
+		return SetTeamRemote:InvokeServer(formation, slots)
+	end)
+	if ok and state then
+		applyState(state)
+		return true
+	end
+	return false
+end
+
+------------------------------------------------------------
+-- MY TEAM: formation and who plays where
+------------------------------------------------------------
+local LINE_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
+
+local function openTeam()
+	if busy or not team then
+		return
+	end
+	busy = true
+	local o = overlay()
+	outline(label(o, "MY TEAM", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0)))
+
+	local formLabel = label(o, "", UDim2.fromOffset(200, 40), UDim2.new(0.5, -100, 0, TOP + 50), Color3.new(1, 1, 1))
+	outline(formLabel)
+	local prevBtn = button(o, "<", UDim2.fromOffset(50, 40), UDim2.new(0.5, -160, 0, TOP + 50), Color3.fromRGB(60, 120, 230))
+	local nextBtn = button(o, ">", UDim2.fromOffset(50, 40), UDim2.new(0.5, 110, 0, TOP + 50), Color3.fromRGB(60, 120, 230))
+	local autoBtn = button(o, "AUTO PICK", UDim2.fromOffset(150, 40), UDim2.new(0.5, 180, 0, TOP + 50), Color3.fromRGB(255, 170, 0))
+	local recordLabel = label(o, "", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, TOP + 96), Color3.fromRGB(200, 220, 255), Enum.Font.GothamBold)
+
+	local listArea = Instance.new("Frame")
+	listArea.BackgroundTransparency = 1
+	listArea.Size = UDim2.new(0, 640, 1, -(TOP + 210))
+	listArea.Position = UDim2.new(0.5, -320, 0, TOP + 130)
+	listArea.Parent = o
+	local content -- rebuilt every time the team changes
+
+	local render, openPicker
+	render = function()
+		if content then
+			content:Destroy()
+		end
+		content = scrollList(listArea, UDim2.fromScale(1, 1), UDim2.new())
+		formLabel.Text = team.formation
+		recordLabel.Text = string.format("Played %d   Won %d   Drawn %d   Lost %d", record.played, record.won, record.drawn, record.lost)
+		local shape = Data.parseFormation(team.formation)
+		for i, key in ipairs(team.slots) do
+			local line = Data.lineFor(shape, i)
+			local e = Data.BY_KEY[key]
+			local p = e.player
+			local stats = p.pos == "GK" and string.format("SAVING %d", p.ovr) or string.format("ATT %d  DEF %d  PAS %d", p.att, p.def, p.pas)
+			local wrong = p.pos ~= line
+			local b = row(content, string.format("  %s   %s  (%s)   %s%s", LINE_NAMES[line], p.name, e.club.name, stats,
+				wrong and ("   OUT OF POSITION (" .. LINE_NAMES[p.pos] .. ")") or ""), i, wrong and Color3.fromRGB(140, 50, 50) or nil)
+			b.MouseButton1Click:Connect(function()
+				openPicker(i, line)
+			end)
+		end
+	end
+
+	-- Choose who plays in slot i
+	openPicker = function(i, line)
+		if content then
+			content:Destroy()
+		end
+		content = scrollList(listArea, UDim2.fromScale(1, 1), UDim2.new())
+		local cancel = row(content, "  < BACK TO TEAM", 0, Color3.fromRGB(90, 90, 90))
+		cancel.MouseButton1Click:Connect(render)
+		local choices = ownedEntries()
+		table.sort(choices, function(a, b)
+			local aFits, bFits = a.player.pos == line, b.player.pos == line
+			if aFits ~= bFits then
+				return aFits
+			end
+			return a.player.ovr > b.player.ovr
+		end)
+		for n, e in ipairs(choices) do
+			local inTeamAt
+			for j, key in ipairs(team.slots) do
+				if key == e.key then
+					inTeamAt = j
+				end
+			end
+			local p = e.player
+			local b = row(content, string.format("  %s  %s  (%s)  %s %d%s", starText(e.stars), p.name, e.club.name, LINE_NAMES[p.pos], p.ovr,
+				inTeamAt and "   [in team]" or ""), n, p.pos == line and Color3.fromRGB(30, 95, 60) or nil)
+			b.MouseButton1Click:Connect(function()
+				local slots = {}
+				for j = 1, 11 do
+					slots[j] = team.slots[j]
+				end
+				if inTeamAt then
+					slots[inTeamAt] = slots[i] -- swap places
+				end
+				slots[i] = e.key
+				setTeam(team.formation, slots)
+				render()
+			end)
+		end
+	end
+
+	local function shiftFormation(step)
+		local idx = 1
+		for k, f in ipairs(Data.FORMATIONS) do
+			if f == team.formation then
+				idx = k
+			end
+		end
+		idx = (idx - 1 + step) % #Data.FORMATIONS + 1
+		setTeam(Data.FORMATIONS[idx], nil)
+		render()
+	end
+	prevBtn.MouseButton1Click:Connect(function()
+		shiftFormation(-1)
+	end)
+	nextBtn.MouseButton1Click:Connect(function()
+		shiftFormation(1)
+	end)
+	autoBtn.MouseButton1Click:Connect(function()
+		setTeam(team.formation, nil)
+		render()
+	end)
+
+	render()
+	local close = button(o, "CLOSE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -70), Color3.fromRGB(0, 170, 180))
+	close.MouseButton1Click:Connect(function()
+		closeOverlay(o)
+	end)
+end
+
+------------------------------------------------------------
+-- PLAY A MATCH: pick an opponent, then watch the commentary
+------------------------------------------------------------
+local function clubRating(club)
+	local total = 0
+	for _, p in ipairs(club.squad) do
+		total += p.ovr
+	end
+	return total / #club.squad
+end
+
+local function watchMatch(result)
+	local o = overlay()
+	outline(label(o, string.format("%s  v  %s", string.upper(result.home), string.upper(result.away)), UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0)))
+	local feed = scrollList(o, UDim2.new(0, 760, 1, -(TOP + 200)), UDim2.new(0.5, -380, 0, TOP + 56))
+	local skip = false
+	local skipBtn = button(o, "SKIP", UDim2.fromOffset(160, 44), UDim2.new(0.5, -80, 1, -130), Color3.fromRGB(90, 90, 90))
+	skipBtn.MouseButton1Click:Connect(function()
+		skip = true
+	end)
+	local n = 0
+	local function line(text, color)
+		n += 1
+		local t = label(feed, text, UDim2.new(1, -20, 0, 30), UDim2.new(), color or Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.LayoutOrder = n
+		if not skip then
+			task.wait(MATCH_LINE_DELAY)
+		end
+	end
+	for _, note in ipairs(result.notes) do
+		line("TACTICS: " .. note, Color3.fromRGB(150, 200, 255))
+	end
+	line("KICK OFF!", Color3.fromRGB(255, 214, 0))
+	for _, ev in ipairs(result.events) do
+		local isGoal = string.find(ev.text, "GOAL", 1, true) ~= nil
+		line(string.format("%d'  %s", ev.minute, ev.text), isGoal and Color3.fromRGB(90, 255, 140) or nil)
+	end
+	skipBtn:Destroy()
+	local verdict = result.homeGoals > result.awayGoals and "YOU WON!" or (result.homeGoals == result.awayGoals and "A DRAW" or "YOU LOST")
+	local final = label(o, string.format("FULL TIME %d - %d   %s   +%d coins", result.homeGoals, result.awayGoals, verdict, result.coinsEarned), UDim2.new(1, 0, 0, 40), UDim2.new(0, 0, 1, -140), Color3.fromRGB(255, 214, 0))
+	outline(final)
+	applyState(result.state)
+	hud.Visible = false
+	local done = button(o, "DONE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -80), Color3.fromRGB(0, 170, 180))
+	done.MouseButton1Click:Connect(function()
+		closeOverlay(o)
+	end)
+end
+
+local function openMatch()
+	if busy then
+		return
+	end
+	busy = true
+	local o = overlay()
+	outline(label(o, "PICK AN OPPONENT", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0)))
+	local message = label(o, "Wee local clubs at the top, the giants at the bottom", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, TOP + 46), Color3.fromRGB(200, 220, 255), Enum.Font.GothamBold)
+	local list = scrollList(o, UDim2.new(0, 640, 1, -(TOP + 170)), UDim2.new(0.5, -320, 0, TOP + 84))
+	local clubs = {}
+	for _, c in ipairs(Data.CLUBS) do
+		table.insert(clubs, { club = c, rating = clubRating(c) })
+	end
+	table.sort(clubs, function(a, b)
+		return a.rating < b.rating
+	end)
+	local starting = false
+	for n, c in ipairs(clubs) do
+		local b = row(list, string.format("  %s   %s   (%s)", starText(Data.starsFor(math.floor(c.rating + 0.5))), c.club.name, c.club.formation), n)
+		b.MouseButton1Click:Connect(function()
+			if starting then
+				return
+			end
+			starting = true
+			local ok, result = pcall(function()
+				return PlayMatchRemote:InvokeServer(c.club.name)
+			end)
+			starting = false
+			if not ok or not result then
+				message.Text = "Couldn't start the match. Try again."
+			elseif result.tooSoon then
+				message.Text = string.format("Your lads need a breather! Next match in %d seconds.", result.tooSoon)
+			else
+				o:Destroy()
+				watchMatch(result)
+			end
+		end)
+	end
+	local close = button(o, "CLOSE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -70), Color3.fromRGB(0, 170, 180))
+	close.MouseButton1Click:Connect(function()
+		closeOverlay(o)
+	end)
+end
+
+local function buyPack()
+	if busy then
+		return
+	end -- the server checks you can afford it
+	local ok, state = pcall(function()
+		return BuyPackRemote:InvokeServer()
+	end)
+	if ok and state then
+		applyState(state)
+	end
+end
+
 openBtn.MouseButton1Click:Connect(function()
 	task.spawn(openPack)
 end)
 bookBtn.MouseButton1Click:Connect(openBook)
+teamBtn.MouseButton1Click:Connect(openTeam)
+matchBtn.MouseButton1Click:Connect(function()
+	task.spawn(openMatch)
+end)
+buyBtn.MouseButton1Click:Connect(buyPack)
 
 ------------------------------------------------------------
 -- STARTING UP: get your saved stickers from the server

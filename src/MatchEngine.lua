@@ -1,35 +1,12 @@
--- Football Sticker Game: Match Simulator (step 3)
--- This is a Script. It goes in ServerScriptService. It needs the FootballData module in ReplicatedStorage.
--- The match report appears in the Output window (Window > Output).
-
-------------------------------------------------------------
--- YOUR SETTINGS: change these and press Play again
-------------------------------------------------------------
--- Any shape that adds up to 10 outfield players works, e.g.
--- "4-4-2", "4-3-3", "4-5-1", "3-5-2", "3-4-3", "5-3-2", "5-4-1",
--- "3-3-4", "4-2-4", "4-2-3-1"
-local MY_FORMATION = "4-4-2"
-
--- "random", or type a club name from FootballData, e.g. "Celtick"
-local OPPONENT = "random"
-
--- Seconds between commentary lines (0 = all at once)
-local COMMENTARY_DELAY = 0.6
-
-------------------------------------------------------------
--- PLAYERS AND CLUBS live in the FootballData module
--- (ReplicatedStorage). Your team name is set in there too.
-------------------------------------------------------------
-local Data
-if game then
-	Data = require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData"))
-else
-	Data = require("./FootballData") -- for testing outside Roblox
-end
-local P = Data.P
-local MY_SQUAD = Data.MY_SQUAD
-local CLUBS = Data.CLUBS
-local MY_TEAM_NAME = Data.MY_TEAM_NAME
+-- Football Sticker Game: Match Engine
+-- This is a ModuleScript. It goes in ServerScriptService and MUST be
+-- named MatchEngine. StickerServer uses it to play matches.
+-- (It replaces the old MatchSim script, which can be deleted.)
+--
+-- A team is { name = "...", formation = "4-4-2", squad = { players } }
+-- and can also have lineup = { { player = p, line = "DEF" }, ... }
+-- to say exactly who plays where. Without a lineup, the best
+-- players are picked automatically.
 
 ------------------------------------------------------------
 -- ENGINE SETTINGS (tuned by playing thousands of test matches)
@@ -156,6 +133,20 @@ local function pickXI(squad, shape)
 			need[line] -= 1
 			table.insert(xi, { player = squad[best], line = line, s = statsAs(squad[best], line), outOfPosition = true })
 		end
+	end
+	return xi
+end
+
+-- A team the player picked by hand: a list of { player = p, line = "DEF" }
+local function lineupXI(lineup)
+	local xi = {}
+	for _, slot in ipairs(lineup) do
+		table.insert(xi, {
+			player = slot.player,
+			line = slot.line,
+			s = statsAs(slot.player, slot.line),
+			outOfPosition = slot.player.pos ~= slot.line,
+		})
 	end
 	return xi
 end
@@ -315,7 +306,8 @@ end
 local function simulateMatch(home, away)
 	local hShape = parseFormation(home.formation) or parseFormation("4-4-2")
 	local aShape = parseFormation(away.formation) or parseFormation("4-4-2")
-	local hXI, aXI = pickXI(home.squad, hShape), pickXI(away.squad, aShape)
+	local hXI = home.lineup and lineupXI(home.lineup) or pickXI(home.squad, hShape)
+	local aXI = away.lineup and lineupXI(away.lineup) or pickXI(away.squad, aShape)
 	local h, a = rateTeam(hXI), rateTeam(aXI)
 	local notes = {}
 	applyTactics(h, a, home.name, away.name, notes)
@@ -385,77 +377,11 @@ local function simulateMatch(home, away)
 end
 
 ------------------------------------------------------------
--- RUN IT
-------------------------------------------------------------
-local function wait(seconds)
-	if seconds > 0 and task and task.wait then
-		task.wait(seconds)
-	end
-end
-
-local function printTeamSheet(team, xi)
-	print(string.format("%s (%s)   numbers are ATT/DEF/PAS", team.name, team.formation))
-	for _, line in ipairs(LINE_ORDER) do
-		local names = {}
-		for _, e in ipairs(xi) do
-			if e.line == line then
-				local p = e.player
-				local label
-				if line == "GK" then
-					label = string.format("%s (%d)", p.name, p.ovr)
-				else
-					label = string.format("%s (%d/%d/%d)", p.name, p.att, p.def, p.pas)
-				end
-				if e.outOfPosition then
-					label ..= " [out of position, normally " .. e.player.pos .. "]"
-				end
-				table.insert(names, label)
-			end
-		end
-		if #names > 0 then
-			print(string.format("  %s: %s", line, table.concat(names, ", ")))
-		end
-	end
-end
-
-local function findClub(name)
-	if name ~= "random" then
-		for _, c in ipairs(CLUBS) do
-			if string.lower(c.name) == string.lower(name) then
-				return c
-			end
-		end
-		print("Couldn't find a club called '" .. name .. "', so picking one at random.")
-	end
-	return CLUBS[math.random(1, #CLUBS)]
-end
-
-local function playMatch()
-	if not parseFormation(MY_FORMATION) then
-		print("'" .. MY_FORMATION .. "' doesn't add up to 10 outfield players, so using 4-4-2.")
-		MY_FORMATION = "4-4-2"
-	end
-	local mine = { name = MY_TEAM_NAME, formation = MY_FORMATION, squad = MY_SQUAD }
-	local opp = findClub(OPPONENT)
-	local result = simulateMatch(mine, opp)
-
-	print("==========================================")
-	print(string.format("KICK OFF: %s vs %s", mine.name, opp.name))
-	print("==========================================")
-	printTeamSheet(mine, result.homeXI)
-	printTeamSheet(opp, result.awayXI)
-	print("------------------------------------------")
-	for _, note in ipairs(result.notes) do
-		print("TACTICS: " .. note)
-	end
-	wait(COMMENTARY_DELAY * 2)
-	for _, ev in ipairs(result.events) do
-		print(string.format("%d'  %s", ev.minute, ev.text))
-		wait(COMMENTARY_DELAY)
-	end
-	print("------------------------------------------")
-	print(string.format("FULL TIME: %s %d - %d %s", mine.name, result.homeGoals, result.awayGoals, opp.name))
-	print("==========================================")
-end
-
-playMatch()
+return {
+	simulateMatch = simulateMatch,
+	parseFormation = parseFormation,
+	pickXI = pickXI,
+	positionPenalty = positionPenalty,
+	statsAs = statsAs,
+	FORMATIONS = { "4-4-2", "4-3-3", "4-5-1", "3-5-2", "3-4-3", "5-3-2", "5-4-1", "3-3-4", "4-2-4" },
+}

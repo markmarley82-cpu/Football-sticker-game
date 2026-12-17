@@ -1,6 +1,7 @@
--- Football Sticker Game: Sticker Server (packs and saving)
+-- Football Sticker Game: Sticker Server (packs, team, matches, coins, saving)
 -- This is a Script. It goes in ServerScriptService.
--- It needs the FootballData module in ReplicatedStorage.
+-- It needs the FootballData module in ReplicatedStorage and the
+-- MatchEngine module next to it in ServerScriptService.
 --
 -- Saving needs the game saved to Roblox, and in Studio it also needs
 -- Game Settings > Security > "Enable Studio Access to API Services" on.
@@ -14,6 +15,15 @@ local PACK_EVERY_SECONDS = 3600   -- a free pack for every hour played (set to 3
 local CARDS_PER_PACK = 5
 local SHINY_CHANCE = 0.10         -- 1 in 10 cards comes out RARE and shiny
 local AUTOSAVE_SECONDS = 30       -- save anything new this often
+
+-- Coins: earned by playing matches, spent on packs
+local STARTING_COINS = 0
+local PACK_PRICE = 100
+local COINS_FOR_PLAYING = 10
+local COINS_FOR_A_DRAW = 10       -- on top of playing
+local COINS_FOR_A_WIN = 30        -- on top of playing
+local COINS_PER_GOAL = 5
+local MATCH_COOLDOWN = 10         -- seconds between matches, so coins can't be farmed
 local STORE_NAME = "StickerBook_v1"
 
 ------------------------------------------------------------
@@ -22,6 +32,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
+local Engine = require(script.Parent:WaitForChild("MatchEngine"))
 
 -- How the sticker screen talks to this script
 local remotes = Instance.new("Folder")
@@ -35,6 +46,15 @@ GetStateRemote.Parent = remotes
 local StateChanged = Instance.new("RemoteEvent")
 StateChanged.Name = "StateChanged"
 StateChanged.Parent = remotes
+local SetTeamRemote = Instance.new("RemoteFunction")
+SetTeamRemote.Name = "SetTeam"
+SetTeamRemote.Parent = remotes
+local PlayMatchRemote = Instance.new("RemoteFunction")
+PlayMatchRemote.Name = "PlayMatch"
+PlayMatchRemote.Parent = remotes
+local BuyPackRemote = Instance.new("RemoteFunction")
+BuyPackRemote.Name = "BuyPack"
+BuyPackRemote.Parent = remotes
 remotes.Parent = ReplicatedStorage
 
 local store
@@ -90,11 +110,96 @@ local function cleanCollection(raw)
 	return out
 end
 
+------------------------------------------------------------
+-- YOUR TEAM: 11 sticker keys in formation order
+------------------------------------------------------------
+local function owns(profile, key)
+	local e = Data.BY_KEY[key]
+	if not e then
+		return false
+	end
+	if e.starter then
+		return true
+	end
+	local rec = profile.collection[key]
+	return rec ~= nil and rec.count > 0
+end
+
+local function ownedEntries(profile)
+	local list = {}
+	for _, e in ipairs(Data.STARTERS) do
+		table.insert(list, e)
+	end
+	for key, rec in pairs(profile.collection) do
+		local e = Data.BY_KEY[key]
+		if e and rec.count > 0 then
+			table.insert(list, e)
+		end
+	end
+	return list
+end
+
+-- Best team for a formation from everyone you own
+local function autoTeam(profile, formation)
+	local shape = Data.parseFormation(formation) or Data.parseFormation("4-4-2")
+	local entries = ownedEntries(profile)
+	local byPlayer = {}
+	local players = {}
+	for _, e in ipairs(entries) do
+		byPlayer[e.player] = e.key
+		table.insert(players, e.player)
+	end
+	local xi = Engine.pickXI(players, shape)
+	-- pickXI returns lines in order GK, DEF, MID, FWD
+	local slots = {}
+	for _, line in ipairs({ "GK", "DEF", "MID", "FWD" }) do
+		for _, x in ipairs(xi) do
+			if x.line == line then
+				table.insert(slots, byPlayer[x.player])
+			end
+		end
+	end
+	return { formation = Data.parseFormation(formation) and formation or "4-4-2", slots = slots }
+end
+
+local function validTeam(profile, team)
+	if type(team) ~= "table" or type(team.slots) ~= "table" then
+		return false
+	end
+	if not Data.parseFormation(team.formation) or #team.slots ~= 11 then
+		return false
+	end
+	local seen = {}
+	for i = 1, 11 do
+		local key = team.slots[i]
+		if type(key) ~= "string" or seen[key] or not owns(profile, key) then
+			return false
+		end
+		seen[key] = true
+	end
+	return true
+end
+
+local function myTeamForMatch(profile)
+	local shape = Data.parseFormation(profile.team.formation)
+	local lineup, squad = {}, {}
+	for i, key in ipairs(profile.team.slots) do
+		local p = Data.BY_KEY[key].player
+		table.insert(lineup, { player = p, line = Data.lineFor(shape, i) })
+		table.insert(squad, p)
+	end
+	return { name = Data.MY_TEAM_NAME, formation = profile.team.formation, squad = squad, lineup = lineup }
+end
+
 local function loadProfile(player)
 	local profile = {
 		packs = STARTING_PACKS,
 		playSeconds = 0,
 		collection = {},
+		coins = STARTING_COINS,
+		record = { played = 0, won = 0, drawn = 0, lost = 0 },
+		team = nil,
+		lastMatch = -math.huge,
 		canSave = false, -- only save if we loaded properly, so a failed load never wipes a save
 		dirty = false,
 	}
@@ -108,6 +213,15 @@ local function loadProfile(player)
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
+				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
+				if type(saved.record) == "table" then
+					for k in pairs(profile.record) do
+						profile.record[k] = math.max(0, math.floor(tonumber(saved.record[k]) or 0))
+					end
+				end
+				if validTeam(profile, saved.team) then
+					profile.team = { formation = saved.team.formation, slots = saved.team.slots }
+				end
 				print(string.format("[Stickers] Loaded %s: %d packs", player.Name, profile.packs))
 			else
 				print("[Stickers] New player " .. player.Name .. ", starting with " .. STARTING_PACKS .. " packs")
@@ -115,6 +229,9 @@ local function loadProfile(player)
 		else
 			warn("[Stickers] Couldn't load " .. player.Name .. "'s stickers, so this session won't be saved.")
 		end
+	end
+	if not profile.team then
+		profile.team = autoTeam(profile, "4-4-2")
 	end
 	return profile
 end
@@ -130,6 +247,9 @@ local function saveProfile(player, profile, always)
 			packs = profile.packs,
 			playSeconds = profile.playSeconds,
 			collection = profile.collection,
+			coins = profile.coins,
+			record = profile.record,
+			team = profile.team,
 		})
 	end)
 	if ok then
@@ -145,6 +265,10 @@ local function stateFor(profile)
 		secondsToNext = PACK_EVERY_SECONDS - (profile.playSeconds % PACK_EVERY_SECONDS),
 		collection = profile.collection,
 		saving = profile.canSave,
+		coins = profile.coins,
+		packPrice = PACK_PRICE,
+		record = profile.record,
+		team = profile.team,
 	}
 end
 
@@ -177,6 +301,102 @@ OpenPackRemote.OnServerInvoke = function(player)
 	profile.dirty = true
 	profile.opening = false
 	return { cards = cards, state = stateFor(profile) }
+end
+
+------------------------------------------------------------
+-- TEAM, MATCHES AND COINS
+------------------------------------------------------------
+-- Pick a team. Send slots to set it by hand, or leave them out
+-- to have the best team picked for that formation.
+SetTeamRemote.OnServerInvoke = function(player, formation, slots)
+	local profile = profiles[player]
+	if not profile or not Data.parseFormation(formation) then
+		return nil
+	end
+	local team
+	if slots == nil then
+		team = autoTeam(profile, formation)
+	else
+		team = { formation = formation, slots = slots }
+		if not validTeam(profile, team) then
+			return nil
+		end
+		local copy = {}
+		for i = 1, 11 do
+			copy[i] = slots[i]
+		end
+		team.slots = copy
+	end
+	profile.team = team
+	profile.dirty = true
+	return stateFor(profile)
+end
+
+local function findClub(name)
+	for _, c in ipairs(Data.CLUBS) do
+		if c.name == name then
+			return c
+		end
+	end
+	return nil
+end
+
+PlayMatchRemote.OnServerInvoke = function(player, clubName)
+	local profile = profiles[player]
+	local club = findClub(clubName)
+	if not profile or not club or profile.opening then
+		return nil
+	end
+	if os.clock() - profile.lastMatch < MATCH_COOLDOWN then
+		return { tooSoon = math.ceil(MATCH_COOLDOWN - (os.clock() - profile.lastMatch)) }
+	end
+	profile.lastMatch = os.clock()
+
+	local r = Engine.simulateMatch(myTeamForMatch(profile), club)
+	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
+	profile.record.played += 1
+	if r.homeGoals > r.awayGoals then
+		coins += COINS_FOR_A_WIN
+		profile.record.won += 1
+	elseif r.homeGoals == r.awayGoals then
+		coins += COINS_FOR_A_DRAW
+		profile.record.drawn += 1
+	else
+		profile.record.lost += 1
+	end
+	profile.coins += coins
+	profile.dirty = true
+
+	local function sheet(xi)
+		local out = {}
+		for _, e in ipairs(xi) do
+			table.insert(out, { name = e.player.name, line = e.line, outOfPosition = e.outOfPosition or false })
+		end
+		return out
+	end
+	return {
+		home = Data.MY_TEAM_NAME,
+		away = club.name,
+		homeGoals = r.homeGoals,
+		awayGoals = r.awayGoals,
+		events = r.events,
+		notes = r.notes,
+		homeXI = sheet(r.homeXI),
+		awayXI = sheet(r.awayXI),
+		coinsEarned = coins,
+		state = stateFor(profile),
+	}
+end
+
+BuyPackRemote.OnServerInvoke = function(player)
+	local profile = profiles[player]
+	if not profile or profile.coins < PACK_PRICE then
+		return nil
+	end
+	profile.coins -= PACK_PRICE
+	profile.packs += 1
+	profile.dirty = true
+	return stateFor(profile)
 end
 
 GetStateRemote.OnServerInvoke = function(player)
