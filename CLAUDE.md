@@ -83,5 +83,6 @@ Game Settings > Security > Enable Studio Access to API Services.
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - After the crest/kit branches (crest-studio, classic-crests) are merged into main:
-  sticker book page rewards. Complete a club's page and get a reward (e.g. a free pack
-  and a gold badge on that page). Mark asked for this 17 Dec 2026.
+  sticker book page rewards. Complete a club's page and get a special gold star player
+  sticker from that club (a boosted gold version of one of its stars), plus a gold badge
+  on that page. Mark asked for this 17 Dec 2026.
