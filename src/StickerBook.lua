@@ -497,6 +497,17 @@ gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
+-- Pack and sticker book screens go on their own layer that covers the
+-- whole screen, right up under Roblox's own buttons at the top
+local overlayGui = Instance.new("ScreenGui")
+overlayGui.Name = "StickerScreens"
+overlayGui.ResetOnSpawn = false
+overlayGui.IgnoreGuiInset = true
+overlayGui.DisplayOrder = 10
+overlayGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+overlayGui.Parent = gui.Parent
+local TOP = 70 -- keep titles clear of Roblox's buttons at the top
+
 local function button(parent, text, size, pos, color)
 	local b = Instance.new("TextButton")
 	b.Size = size
@@ -532,7 +543,8 @@ local function overlay()
 	o.BackgroundColor3 = Color3.fromRGB(10, 15, 35)
 	o.BackgroundTransparency = 0.1
 	o.ZIndex = 10
-	o.Parent = gui
+	o.Parent = overlayGui
+	hud.Visible = false
 	return o
 end
 
@@ -590,7 +602,7 @@ local function openPack()
 	local cardCount = #result.cards
 
 	local o = overlay()
-	local title = label(o, "PACK OPENED!", UDim2.new(1, 0, 0, 50), UDim2.fromOffset(0, 30), Color3.fromRGB(255, 214, 0))
+	local title = label(o, "PACK OPENED!", UDim2.new(1, 0, 0, 50), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0))
 	outline(title)
 
 	local row = Instance.new("Frame")
@@ -636,6 +648,7 @@ local function openPack()
 	local done = button(o, "DONE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -90), Color3.fromRGB(0, 170, 180))
 	done.MouseButton1Click:Connect(function()
 		o:Destroy()
+		hud.Visible = true
 		busy = false
 	end)
 end
@@ -649,12 +662,12 @@ local function openBook()
 	end
 	busy = true
 	local o = overlay()
-	local title = label(o, string.format("MY STICKERS  %d / %d", collectedCount(), #ALL), UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 16), Color3.fromRGB(255, 214, 0))
+	local title = label(o, string.format("MY STICKERS  %d / %d", collectedCount(), #ALL), UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, TOP), Color3.fromRGB(255, 214, 0))
 	outline(title)
 
 	local scroll = Instance.new("ScrollingFrame")
-	scroll.Size = UDim2.new(1, -40, 1, -150)
-	scroll.Position = UDim2.fromOffset(20, 70)
+	scroll.Size = UDim2.new(1, -40, 1, -(TOP + 140))
+	scroll.Position = UDim2.fromOffset(20, TOP + 54)
 	scroll.BackgroundTransparency = 1
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
@@ -691,6 +704,7 @@ local function openBook()
 	local close = button(o, "CLOSE", UDim2.fromOffset(200, 50), UDim2.new(0.5, -100, 1, -70), Color3.fromRGB(0, 170, 180))
 	close.MouseButton1Click:Connect(function()
 		o:Destroy()
+		hud.Visible = true
 		busy = false
 	end)
 end
