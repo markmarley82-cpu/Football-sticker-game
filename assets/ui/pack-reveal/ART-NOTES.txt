@@ -1,0 +1,9 @@
+FCG League pack-opening artwork only
+
+Seven independent PNG layers: two 1080x600 stage backdrops, transparent pedestal, masked tear pieces from the existing pack and two transparent bursts. Retain the original STICKER_PACK, CARD_BACK, card frames and live CardPlayer renderer. No replacement packet or card is included. The proof uses the current main assets and the actual player models/kit geometry, rendered offline.
+
+Use the existing LOGO_IMAGE (asset 74708995998614 / assets/ui/FCG_LOGO.png) once in the reveal header at x34, y10, fit within 76 x 76; keep the clean title separate. No duplicate logo on the wrapper, cards or floor. Labels copied from current source: MATCHDAY PACK, SHINY STICKER, PACK OPENED, NEW, DUPLICATE, SHINY / NEW, DONE or OPEN ANOTHER depending on pack count. Preview ends at DONE and shows three new, two duplicates, one shiny. Team and player names/roles come from FootballData.
+
+Suggested backdrop/pedestal layering: behind the existing five 184x276 cards, never over text or layout. Keep the pre-flip background teal even if a shiny was awarded; switch to violet only once the shiny face is visible. If there is no shiny, stay teal. Do not alter opening input lock, award timing, order, results, or Continue. Use a local burst, not a full-screen flash; respect reduced-motion preferences when wiring. No audio is embedded.
+
+Offline preview is a 24 fps silent timeline. Roblox assets and animation hooks are not wired, uploaded or tested.
