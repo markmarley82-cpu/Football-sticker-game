@@ -1310,15 +1310,75 @@ function Data.lineFor(shape, i)
 	return "FWD"
 end
 
+local baseCount=#Data.ALL
 function Data.drawSticker()
 	local roll = math.random() * totalWeight
-	for _, e in ipairs(Data.ALL) do
+	for i=1,baseCount do
+		local e=Data.ALL[i]
 		roll -= e.weight
 		if roll <= 0 then
 			return e
 		end
 	end
-	return Data.ALL[#Data.ALL]
+	return Data.ALL[baseCount]
 end
+
+-- Edition cards have permanent keys. The weekly selection rotates without deleting older pulls.
+Data.editions={}
+Data.academy={}
+local function special(name,pos,rating,edition,look,source)
+	local club=source or {name=edition,kit=Data.MY_KIT}
+	local p=P(name,pos,rating,nil,nil,nil,look)
+	local e={key=edition.."|"..club.name.."|"..name,player=p,club=club,edition=edition,stars=Data.starsFor(rating)}
+	Data.BY_KEY[e.key]=e
+	table.insert(Data.ALL,e)
+	return e
+end
+for _,r in ipairs({{"Leo Longrange","FWD",94},{"Mick Midfield","MID",93},{"Sandy Safehands","GK",92},{"Rocky Block","DEF",93}}) do
+	table.insert(Data.editions,special(r[1],r[2],r[3],"LEGEND","brown skin, curly black hair"))
+end
+Data.weekly={}
+for _,c in ipairs(CLUBS) do
+	local best=c.squad[1]
+	for _,p in ipairs(c.squad) do if p.ovr>best.ovr then best=p end end
+	table.insert(Data.weekly,special(best.name,best.pos,math.min(99,best.ovr+4),"TEAM OF THE WEEK",best.look,c))
+end
+for _,v in ipairs({{"Finn Flash","FWD","light skin, ginger hair"},{"Ari Ace","MID","dark skin, twists"},{"Max Wall","DEF","tan skin, short brown hair"}}) do
+	for step=1,4 do
+		local e=special(v[1],v[2],72+step*4,"ACADEMY "..step,v[3])
+		e.youth=true
+		table.insert(Data.academy,e)
+	end
+end
+function Data.featured(week)
+	local set={}
+	for i=0,10 do set[i+1]=Data.weekly[1+(week*11+i)%#Data.weekly] end
+	return set
+end
+function Data.packDraw(week)
+	local roll=math.random(100)
+	if roll==1 then return Data.editions[math.random(#Data.editions)] end
+	if roll<=6 then return Data.featured(week)[math.random(11)] end
+	return Data.drawSticker()
+end
+Data.colours={{0,190,190},{240,55,56},{31,86,210},{255,197,0},{240,245,250},{26,34,54},{0,142,65},{143,69,208}}
+Data.mascots={"FOX","OWL","BEE","RAM","CAT","BAT"}
+Data.places={"Harbour","Orchard","Riverside","Lantern","Meadow","Summit","Willow","Belfast"}
+Data.ends={"Park","Road","Arena","Ground","Field"}
+Data.patterns={"stripes","sash","hoops","plain"}
+Data.options={home=8,away=8,trim=8,seats=8,badge=6,place=8,suffix=5,pitch=3,pattern=4,shape=3}
+function Data.style(raw)
+	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1}
+	for k,max in pairs(Data.options) do
+		local n=type(raw)=="table" and raw[k]
+		if type(n)=="number" and n%1==0 and n>=1 and n<=max then t[k]=n end
+	end
+	return t
+end
+function Data.strip(t,away)
+	local primary=away and t.away or t.home
+	return {shirt=Data.colours[primary],trim=Data.colours[t.trim],shorts=Data.colours[6],pattern=Data.patterns[t.pattern]}
+end
+function Data.venue(t) return Data.places[t.place].." "..Data.ends[t.suffix] end
 
 return Data

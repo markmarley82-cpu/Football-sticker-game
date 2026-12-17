@@ -41,6 +41,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
+local Season=require(script.Parent:WaitForChild("Season"))
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
 local stadiumSource=script.Parent:WaitForChild("StadiumBuilder")
 local Builder=require(stadiumSource)
@@ -94,6 +95,9 @@ ChallengeResultEvent.Parent = remotes
 local NoticeEvent = Instance.new("RemoteEvent")
 NoticeEvent.Name = "Notice"
 NoticeEvent.Parent = remotes
+local ClubAction=Instance.new("RemoteFunction")
+ClubAction.Name="ClubAction"
+ClubAction.Parent=remotes
 remotes.Parent = ReplicatedStorage
 
 local store
@@ -184,7 +188,12 @@ local function autoTeam(profile, formation)
 	local entries = ownedEntries(profile)
 	local byPlayer = {}
 	local players = {}
-	for _, e in ipairs(entries) do
+	local best={}
+	for _,e in ipairs(entries) do
+		local name=e.player.name
+		if not best[name] or best[name].player.ovr<e.player.ovr then best[name]=e end
+	end
+	for _, e in pairs(best) do
 		byPlayer[e.player] = e.key
 		table.insert(players, e.player)
 	end
@@ -214,6 +223,8 @@ local function validTeam(profile, team)
 		if type(key) ~= "string" or seen[key] or not owns(profile, key) then
 			return false
 		end
+		if seen[Data.BY_KEY[key].player.name] then return false end
+		seen[Data.BY_KEY[key].player.name]=true
 		seen[key] = true
 	end
 	return true
@@ -227,11 +238,12 @@ local function myTeamForMatch(profile)
 		table.insert(lineup, { player = p, line = Data.lineFor(shape, i) })
 		table.insert(squad, p)
 	end
-	return { name = profile.clubName, formation = profile.team.formation, squad = squad, lineup = lineup }
+	return { name = profile.clubName, formation = profile.team.formation, kit=Data.strip(profile.style,false), squad = squad, lineup = lineup }
 end
 
 local function loadProfile(player)
 	local profile = {
+		season=Season.new(),style=Data.style(),
 		packs = STARTING_PACKS,
 		playSeconds = 0,
 		collection = {},
@@ -255,6 +267,8 @@ local function loadProfile(player)
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
+				profile.style=Data.style(saved.style)
+				if type(saved.season)=="table" then profile.season=saved.season end
 				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
 				if type(saved.record) == "table" then
 					for k in pairs(profile.record) do
@@ -288,6 +302,7 @@ local function loadProfile(player)
 			warn("[Stickers] Couldn't load " .. player.Name .. "'s stickers, so this session won't be saved.")
 		end
 	end
+	Season.setup(profile.season,Data.CLUBS,profile.clubName)
 	if not profile.team then
 		profile.team = autoTeam(profile, "4-4-2")
 	end
@@ -301,7 +316,7 @@ local function saveProfile(player, profile, always)
 	profile.dirty = false
 	local ok = tryStore("Saving " .. player.Name, function()
 		store:SetAsync(saveKey(player), {
-			version = 1,
+			version = 2, season=profile.season,style=profile.style,
 			packs = profile.packs,
 			playSeconds = profile.playSeconds,
 			collection = profile.collection,
@@ -342,7 +357,11 @@ local function upgradeList(profile)
 end
 
 local function stateFor(profile)
+	local s=profile.season
+	Season.daily(profile,nil,math.floor(os.time()/86400))
 	return {
+		style=profile.style, season=s,ranking=Season.ranking(s),
+		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
 		clubName = profile.clubName,
 		ground = profile.ground,
 		upgrades = upgradeList(profile),
@@ -371,7 +390,7 @@ OpenPackRemote.OnServerInvoke = function(player)
 	profile.packs -= 1
 	local cards = {}
 	for _ = 1, CARDS_PER_PACK do
-		local e = Data.drawSticker()
+		local e = Data.packDraw(math.floor(os.time()/604800))
 		local shiny = math.random() < SHINY_CHANCE
 		local rec = profile.collection[e.key]
 		local isNew = rec == nil
@@ -386,6 +405,7 @@ OpenPackRemote.OnServerInvoke = function(player)
 		table.insert(cards, { key = e.key, shiny = shiny, isNew = isNew })
 	end
 	profile.dirty = true
+	Season.daily(profile,"pack",math.floor(os.time()/86400))
 	profile.opening = false
 	return { cards = cards, state = stateFor(profile) }
 end
@@ -435,7 +455,7 @@ local updateGround -- defined with the grounds below
 local function sheet(xi)
 	local out = {}
 	for _, e in ipairs(xi) do
-		table.insert(out, { name = e.player.name, line = e.line, outOfPosition = e.outOfPosition or false })
+		table.insert(out, { name = e.player.name, look=e.player.look, line = e.line, outOfPosition = e.outOfPosition or false })
 	end
 	return out
 end
@@ -445,6 +465,7 @@ end
 local function playAndPay(player, profile, opponent, atHome)
 	profile.lastMatch = os.clock()
 	local r = Engine.simulateMatch(myTeamForMatch(profile), opponent)
+	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
 	local gate = atHome and gateMoney(profile) or 0
 	coins += gate
@@ -468,7 +489,9 @@ local function playAndPay(player, profile, opponent, atHome)
 	if atHome then broadcast(player,r) end
 
 	return r, {
-		home = profile.clubName,
+		strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
+		home = profile.clubName,homeKit=Data.strip(profile.style,not atHome),awayKit=opponent.kit or Data.MY_KIT,
+		weather=({"SUN","RAIN","SNOW","NIGHT"})[1+(profile.record.played-1)%4],
 		away = opponent.name,
 		homeGoals = r.homeGoals,
 		awayGoals = r.awayGoals,
@@ -489,8 +512,12 @@ local function tooSoon(profile)
 	return wait > 0 and math.ceil(wait) or nil
 end
 
-PlayMatchRemote.OnServerInvoke = function(player, clubName)
+PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	local profile = profiles[player]
+	if mode then
+		if not profile or (mode~="cup" and mode~="league") then return nil end
+		clubName=Season.fixture(profile.season,mode,Data.CLUBS)
+	end
 	local club = findClub(clubName)
 	if not profile or not club or profile.opening then
 		return nil
@@ -499,7 +526,12 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName)
 	if wait then
 		return { tooSoon = wait }
 	end
-	local _, result = playAndPay(player, profile, club, true)
+	local match, result = playAndPay(player, profile, club, true)
+	if mode then
+		Season.finish(profile.season,mode,match,findClub,Engine.simulateMatch)
+		result.state=stateFor(profile)
+		result.competition=profile.season.news
+	end
 	return result
 end
 
@@ -575,7 +607,7 @@ local function buildGround(player)
 		ownerName = player.DisplayName,
 		record = profile.record,
 		lastResult = lastResultText(profile),
-		kit = Data.MY_KIT,
+		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=profile.style.pitch,venue=Data.venue(profile.style),badge=Data.mascots[profile.style.badge],
 		rating = strength(myTeamForMatch(profile).lineup),
 	})
 	fillSeats[player]=fill
@@ -731,6 +763,97 @@ challenge = function(visitor, owner)
 end
 
 ------------------------------------------------------------
+-- Two managers each post a spare. One asks for the swap, the other confirms.
+local offers,requests,throttle={},{},{}
+local function spare(p,k)
+	local rec=p and p.collection[k]
+	return rec and Data.BY_KEY[k] and not Data.BY_KEY[k].youth and rec.count>1 and rec.count>rec.shiny
+end
+local function cancel(who)
+	offers[who]=nil
+	for other,q in pairs(requests) do
+		if other==who or q.sender==who then requests[other]=nil end
+	end
+end
+local function award(profile,key)
+	local rec=profile.collection[key] or {count=0,shiny=0}
+	rec.count=rec.count+1
+	profile.collection[key]=rec
+	profile.dirty=true
+end
+Players.PlayerRemoving:Connect(function(p) cancel(p) throttle[p]=nil end)
+ClubAction.OnServerInvoke=function(player,action,value)
+	local p=profiles[player]
+	if not p or (throttle[player] or 0)>os.clock() then return nil end
+	throttle[player]=os.clock()+.25
+	local s=p.season
+	local message=""
+	if action=="style" then
+		local t=Data.style(value)
+		if t.home==t.away then message="Choose different home and away shirts."
+		elseif t.home==t.trim then message="Choose contrasting trim."
+		elseif os.clock()<(p.styleTime or 0) then message="Wait a moment before changing the ground."
+		else
+			p.style=t
+			p.styleTime=os.clock()+5
+			p.dirty=true
+			updateGround(player,true)
+			message="Club design saved."
+		end
+	elseif action=="next" and Season.advance(s) then
+		Season.setup(s,Data.CLUBS,p.clubName)
+		p.dirty=true
+	elseif action=="train" then
+		local e=Data.academy[s.youth+1]
+		if not e then message="Academy complete."
+		elseif p.coins<30 then message="Training costs 30 coins."
+		else
+			p.coins=p.coins-30
+			s.youth=s.youth+1
+			if s.youth%4~=1 then
+				local prev=Data.academy[s.youth-1].key
+				for i,k in ipairs(p.team.slots) do if k==prev then p.team.slots[i]=e.key end end
+			end
+			award(p,e.key)
+			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
+			message=e.player.name.." trained to "..e.player.ovr
+		end
+	elseif action=="post" and type(value)=="string" and spare(p,value) then
+		cancel(player)
+		offers[player]=value
+		message="Spare listed. Refresh to see requests."
+	elseif action=="cancel" then cancel(player)
+	elseif (action=="request" or action=="accept") and type(value)=="table" then
+		local other=type(value.id)=="number" and value.id%1==0 and math.abs(value.id)<2^53 and Players:GetPlayerByUserId(value.id)
+		local q=profiles[other]
+		local give,take=offers[player],offers[other]
+		if q and other~=player and give and take and give~=take and give==value.give and take==value.take and spare(p,give) and spare(q,take) then
+			if action=="request" and not requests[other] then
+				requests[other]={sender=player,give=give,take=take}
+				NoticeEvent:FireClient(other,player.Name.." wants to swap. Open Trades to review.")
+				message="Request sent."
+			elseif action=="accept" and requests[player] and requests[player].sender==other and requests[player].give==take and requests[player].take==give then
+				p.collection[give].count=p.collection[give].count-1
+				q.collection[take].count=q.collection[take].count-1
+				award(p,take)
+				award(q,give)
+				cancel(player)
+				cancel(other)
+				StateChanged:FireClient(other,stateFor(q))
+				NoticeEvent:FireClient(other,"Trade complete.")
+				message="Trade complete."
+			else message="Request unavailable. Refresh the board." end
+		else message="Offer changed. Refresh the board." end
+	end
+	local board={}
+	for owner,key in pairs(offers) do
+		if owner~=player and profiles[owner] then
+			table.insert(board,{name=owner.Name,id=owner.UserId,key=key,incoming=requests[player]~=nil and requests[player].sender==owner})
+		end
+	end
+	return {state=stateFor(p),board=board,mine=offers[player],message=message}
+end
+
 -- JOINING AND LEAVING
 ------------------------------------------------------------
 local function onJoin(player)

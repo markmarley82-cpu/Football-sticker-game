@@ -121,6 +121,20 @@ function Builder.build(parent, origin, levels, info)
 		piece("Visor",x,5.8,34.9,12.6,.38,3.1,trim)
 		for _,edge in ipairs({-5.8,5.8}) do piece("EndPanel",x+edge,3.5,35,.3,4.4,2.6,navy) end
 	end
+	if info.venue then
+		lettering(piece("GroundName",0,14.2,62,22,2.6,.55,navy),info.venue.."  /  "..info.badge)
+	end
+	-- Arriving coach. The client offsets these pieces along the street.
+	if info.matchAway then
+		local paint=rgb(info.matchAway)
+		piece("Coach",38,4.7,77,22,5.8,6,paint)
+		piece("Coach",38,7.7,77,22,.45,6,WHITE)
+		for i=-1,1,2 do
+			for j=0,5 do piece("Coach",29+j*3.55,5.8,77+i*3,3,2.35,.15,navy) end
+			for _,x in ipairs({30,45}) do piece("Coach",x,2.35,77+3*i,2.6,2.6,.6,navy) end
+		end
+		piece("Coach",27,5.6,77,.2,2.5,5.5,navy)
+	end
 	piece("Arch",0,12.6,62,19,.6,2,trim)
 	-- An independent five-a-side practice pitch behind the main stand.
 	if s>=2 then
@@ -137,9 +151,15 @@ function Builder.build(parent, origin, levels, info)
 
 	-- pitch with mown stripes
 	local stripes = 10
+	local strips=info.pitch==2 and 8 or 1
 	for i = 1, stripes do
 		local x = -L / 2 + (i - 0.5) * L / stripes
-		block("Pitch", Vector3.new(L / stripes, 0.4, W), Vector3.new(x, 1.2, 0), i % 2 == 0 and GRASS_A or GRASS_B, Enum.Material.Grass)
+		for j=1,strips do
+			local z=(j-.5)*W/strips-W/2
+			local cross=info.pitch==3
+			local size=cross and V(L,.4,W/stripes) or V(L/stripes,.4,W/strips)
+			block("Pitch",size,cross and V(0,1.2,(i-.5)*W/stripes-W/2) or V(x,1.2,z),(i+j)%2==1 and GRASS_A or GRASS_B,Enum.Material.Grass)
+		end
 	end
 
 	-- white lines
@@ -203,7 +223,7 @@ function Builder.build(parent, origin, levels, info)
 			for j=1,bays do
 				local u=(j-.5)*len/bays-len/2
 				local accent=(row+j+variant)%3==0
-				local color=s==0 and WOOD or (accent and trim or club)
+				local color=s==0 and WOOD or (accent and trim or info.seats and rgb(info.seats) or club)
 				slab("Seat",u,y+.25,r,len/bays-1.6,.5,1.85,color)
 				slab("SeatBack",u,y+.9,r+1,len/bays-1.6,1.45,.28,color)
 				-- Seat order is stable. A better side keeps its supporters and adds more.
@@ -212,6 +232,8 @@ function Builder.build(parent, origin, levels, info)
 					local id=#seats+1
 					local skin=({C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)})[1+(id+variant)%4]
 					local shirt=({club,trim,club,navy,WHITE})[1+(id+variant)%5]
+					local visitors=not ends and side<0 and j==bays
+					if visitors then shirt=info.matchAway and rgb(info.matchAway) or C(233,80,48) end
 					local function sit()
 						local cheer=id%5==0
 						local body=slab(cheer and "CheerShirt" or "Supporter",x,y+1.44,r,1.75,1.85,1.16,shirt)
@@ -220,7 +242,13 @@ function Builder.build(parent, origin, levels, info)
 						head.CastShadow=false
 						local cap=slab(cheer and "CheerCap" or "Cap",x,y+3.61,r,1.36,.28,1.45,id%3==0 and trim or navy)
 						cap.CastShadow=false
-						return {body,head,cap}
+						local parts={body,head,cap}
+						if cheer then
+							parts[4]=slab("Scarf",x,y+3.98,r,2.6,.38,.24,visitors and shirt or club)
+						end
+						if visitors and slot==2 then parts[#parts+1]=slab("AwayFlag",x,y+4.6,r,2.3,1.5,.14,shirt) end
+						for _,obj in ipairs(parts) do obj:SetAttribute("Visitors",visitors) end
+						return parts
 					end
 					seats[id]={rank=(id*137+variant*19)%997,sit=sit}
 				end

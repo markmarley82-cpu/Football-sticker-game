@@ -40,6 +40,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
+local MatchDay=require(ReplicatedStorage:WaitForChild("MatchDay"))
+local soundIds={announcement="",whistle="",cheer="",chant=""}
+local manager={}
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local localPlayer = Players.LocalPlayer
 
@@ -467,13 +470,24 @@ local function makeImageCard(entry, shiny, size)
 	return card
 end
 
-local function makeCard(entry, shiny, size)
+local function baseCard(entry, shiny, size)
 	if CARD_IMAGE ~= "" then
 		return makeImageCard(entry, shiny, size)
 	end
 	return makeBuiltCard(entry, shiny, size)
 end
 
+local function makeCard(entry,shiny,size)
+	local card=baseCard(entry,shiny,size)
+	if entry.edition then
+		local tag=label(card,entry.edition,UDim2.fromScale(.84,.085),UDim2.fromScale(.08,.59),Color3.fromRGB(255,226,96))
+		tag.BackgroundTransparency=.08
+		tag.BackgroundColor3=Color3.fromRGB(44,27,90)
+		tag.ZIndex=6
+		corner(tag,5)
+	end
+	return card
+end
 -- spin the rainbows and sweep the shine
 RunService.RenderStepped:Connect(function()
 	local sweep = ((os.clock() * 0.6) % 2) - 1
@@ -636,7 +650,21 @@ local LINE_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
 -- HEADER, MENU AND CONTENT AREA
 ------------------------------------------------------------
 local header = box(app, 0, 0, APP_W, 60, THEME.header, "Header")
-local clubLabel = text(header, string.upper(Data.MY_TEAM_NAME), 20, 0, 420, 60, 28, THEME.accent, Enum.Font.GothamBlack)
+local function crest(parent,t,x,y,size)
+	local mark=box(parent,x,y,size,size,rgb(Data.colours[t.home]))
+	mark.Rotation=t.shape==3 and 45 or 0
+	corner(mark,t.shape==1 and size/2 or size*.08)
+	local rim=Instance.new("UIStroke")
+	rim.Color=rgb(Data.colours[t.trim])
+	rim.Thickness=size*.055
+	rim.Parent=mark
+	local name=text(mark,Data.mascots[t.badge],0,0,size,size,math.floor(size*.27),THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	name.Rotation=-mark.Rotation
+	outline(name)
+	return mark
+end
+local clubMark
+local clubLabel = text(header, string.upper(Data.MY_TEAM_NAME), 68, 0, 365, 60, 28, THEME.accent, Enum.Font.GothamBlack)
 local statusLabel = text(header, "", 440, 0, 760, 60, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 local closeB = btn(header, "✕", APP_W - 52, 10, 40, 40, THEME.bad, 20)
 closeB.Name = "CloseManager"
@@ -703,6 +731,9 @@ local function applyState(state)
 	if not state then
 		return
 	end
+	manager=state
+	if clubMark then clubMark:Destroy() end
+	clubMark=crest(header,Data.style(state.style),16,12,36)
 	packs = state.packs
 	secondsToNext = state.secondsToNext
 	collection = state.collection
@@ -1216,7 +1247,8 @@ screens.MATCH = function(result)
 	local noteText = #result.notes > 0 and table.concat(result.notes, "\n") or "Nothing special about these line-ups."
 	text(statsBox, noteText, 16, tacticsY + 24, 268, 200, 13, THEME.text)
 
-	local feed = scroller(content, 340, 120, CW - 364, CH - 196)
+	local scene=MatchDay.start(content,result,soundIds)
+	local feed = scroller(content, 340, 442, CW - 364, 88)
 	local n = 0
 	local function say(s, color, bold)
 		n += 1
@@ -1273,6 +1305,8 @@ screens.MATCH = function(result)
 		table.insert(attacksByMinute[a.minute], a.side)
 	end
 
+	scene.enter()
+	local lastGoal
 	say("The teams are out. Kick off!", THEME.accent, true)
 	for minute = 1, 90 do
 		clockT.Text = minute .. "'"
@@ -1295,6 +1329,10 @@ screens.MATCH = function(result)
 				-- the score line after a goal: the scoreboard shows it
 			else
 				local side = ev.side
+				if not skipping and (ev.kind=="goal" or ev.kind=="save" or ev.kind=="miss") then
+					scene.shot(ev,speed==MATCH_SPEEDS.FAST,false)
+					end
+				if ev.kind=="goal" then lastGoal=ev end
 				if ev.kind == "goal" then
 					score[side] += 1
 					st[side].shots += 1
@@ -1312,7 +1350,7 @@ screens.MATCH = function(result)
 		end
 		updateStats()
 		if not skipping then
-			task.wait(speed)
+			scene.minute(minute,(attacksByMinute[minute] or {})[1],speed)
 		end
 	end
 
@@ -1320,6 +1358,18 @@ screens.MATCH = function(result)
 	score.home, score.away = result.homeGoals, result.awayGoals
 	scoreT.Text = score.home .. " - " .. score.away
 	clockT.Text = "FULL TIME"
+	scene.finish(scoreT.Text)
+	if result.competition then say(result.competition,THEME.accent,true) end
+	if lastGoal then
+		local replay=btn(controls,"REPLAY GOAL",0,6,185,40)
+		replay.Activated:Connect(function()
+			if locked then return end
+			locked=true
+			scene.shot(lastGoal,false,true)
+			scene.finish(scoreT.Text)
+			locked=false
+		end)
+	end
 	local verdict, vcol = "A DRAW", THEME.draw
 	if result.homeGoals > result.awayGoals then
 		verdict, vcol = "YOU WON!", THEME.good
@@ -1338,7 +1388,7 @@ screens.MATCH = function(result)
 	paused = true
 	locked = false
 	goB.MouseButton1Click:Connect(function()
-		show("CLUB")
+		if not locked then show(result.competition and "SEASON" or "CLUB") end
 	end)
 end
 
@@ -1470,8 +1520,25 @@ end
 ------------------------------------------------------------
 -- STICKER BOOK
 ------------------------------------------------------------
-screens.BOOK = function()
-	title(content, string.format("STICKER BOOK   %d / %d", collectedCount(), #ALL))
+screens.BOOK = function(page,featured)
+	page=page or 1
+	local entries={}
+	for _,entry in ipairs(featured and Data.featured(math.floor(os.time()/604800)) or ALL) do
+		if featured or collection[entry.key] then table.insert(entries,entry) end
+	end
+	local pages=math.max(1,math.ceil(#entries/12))
+	page=math.clamp(page,1,pages)
+	title(content,featured and "TEAM OF THE WEEK" or string.format("STICKER BOOK   %d / %d",#entries,#ALL))
+	local function jump(caption,x,w,dest,weekly)
+		local b=btn(content,caption,x,8,w,36,THEME.panel2,15)
+		b.Activated:Connect(function() show("BOOK",dest,weekly) end)
+	end
+	jump(featured and "MY STICKERS" or "TEAM OF THE WEEK",470,220,1,not featured)
+	if pages>1 then
+		jump("PREVIOUS",704,114,(page-2)%pages+1)
+		text(content,page.." / "..pages,835,8,90,36,17,THEME.accent)
+		jump("NEXT",936,116,page%pages+1)
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Size = UDim2.fromOffset(CW - 24, CH - 60)
 	scroll.Position = UDim2.fromOffset(12, 52)
@@ -1488,9 +1555,10 @@ screens.BOOK = function()
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = scroll
 	local order = 0
-	for _, entry in ipairs(ALL) do
-		local rec = collection[entry.key]
-		if rec then
+	for i=(page-1)*12+1,math.min(page*12,#entries) do
+		local entry=entries[i]
+		local rec = collection[entry.key] or {count=0,shiny=0}
+		if featured or rec.count>0 then
 			order += 1
 			local holder = Instance.new("Frame")
 			holder.BackgroundTransparency = 1
@@ -1498,8 +1566,8 @@ screens.BOOK = function()
 			holder.Parent = scroll
 			local card = makeCard(entry, rec.shiny > 0)
 			card.Parent = holder
-			if rec.count > 1 then
-				local dup = label(holder, "x" .. rec.count, UDim2.fromOffset(60, 24), UDim2.new(0.5, -30, 1, 2), Color3.new(1, 1, 1))
+			if featured or rec.count > 1 then
+				local dup = label(holder, rec.count==0 and "NOT OWNED" or "x" .. rec.count, UDim2.fromOffset(120, 24), UDim2.new(0.5, -60, 1, 2), Color3.new(1, 1, 1))
 				outline(dup)
 			end
 		end
@@ -1512,6 +1580,131 @@ end
 ------------------------------------------------------------
 -- THE MENU
 ------------------------------------------------------------
+local function action(name,value)
+	if locked then return end
+	locked=true
+	local ok,response=pcall(function() return remotes.ClubAction:InvokeServer(name,value) end)
+	locked=false
+	if ok and response then
+		applyState(response.state)
+		return response
+	end
+	return {message="Please retry in a moment.",board={}}
+end
+local function heading(x,y,w,s)
+	return text(content,s,x,y,w,28,17,THEME.accent,Enum.Font.GothamBold)
+end
+local function option(caption,x,y,w,click)
+	local b=btn(content,caption,x,y,w,40,THEME.panel2,16)
+	b.Activated:Connect(function() if not locked then click() end end)
+	return b
+end
+local function playRound(mode)
+	locked=true
+	local ok,r=pcall(function() return PlayMatchRemote:InvokeServer("",mode) end)
+	locked=false
+	if ok and r and r.events then show("MATCH",r)
+	else show("SEASON",ok and r and r.tooSoon and ("Ready in "..r.tooSoon.." seconds.") or "Fixture unavailable.") end
+end
+screens.SEASON=function(message)
+	local s=manager.season
+	if not s then title(content,"Loading season") return end
+	title(content,"SEASON "..s.number.."    /    DIVISION "..s.division)
+	heading(24,53,1020,message or s.news)
+	heading(24,99,540,"LEAGUE                         P           GD          PTS")
+	for i,row in ipairs(manager.ranking) do
+		local panel=box(content,24,130+(i-1)*39,530,37,i%2==1 and THEME.rowA or THEME.rowB)
+		local c=row.name==manager.clubName and THEME.accent or THEME.text
+		text(panel,i.."    "..row.name,12,0,278,37,16,c,Enum.Font.GothamBold)
+		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),210+86*j,0,58,37,16,c) end
+	end
+	if manager.league then option("LEAGUE   /   "..manager.league,24,380,530,function() playRound("league") end) end
+	if manager.cup then
+		option(({"QUARTER-FINAL","SEMI-FINAL","FINAL"})[s.cup].."   /   "..manager.cup,24,430,530,function() playRound("cup") end)
+	elseif not manager.league then option("START NEXT SEASON",24,430,530,function() action("next") show("SEASON") end) end
+	heading(580,99,450,"DAILY CHALLENGE   /   25 COINS + PACK")
+	local d=s.daily
+	text(content,d.claimed and "Reward collected" or string.format("Matches %d/2     Goals %d/3     Pack %d/1",d.played,d.goals,d.opened),580,135,466,32,17,THEME.text)
+	heading(580,194,450,"ACADEMY")
+	local nextCard=Data.academy[s.youth+1]
+	if nextCard then
+		option("TRAIN "..nextCard.player.name.."  →  "..nextCard.player.ovr.."   /   30 COINS",580,230,470,function()
+			local r=action("train") show("SEASON",r.message)
+		end)
+	else heading(580,230,420,"All three graduates fully trained") end
+	heading(580,296,440,"TROPHY MUSEUM")
+	local shelf=scroller(content,580,337,468,224)
+	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,440,35,16,THEME.dim) end
+	for i,t in ipairs(s.trophies) do text(shelf,"★   "..t,0,0,440,34,17,THEME.accent).LayoutOrder=i end
+	text(content,"Top two go up. Last goes down. Finish both competitions to advance.",24,488,515,68,15,THEME.dim)
+end
+screens.DESIGN=function(t,msg)
+	t=t or Data.style(manager.style)
+	title(content,"CLUB STUDIO")
+	local function cycle(k,labelText,x,y,choices)
+		local b=option(labelText.."   /   "..(choices and choices[t[k]] or t[k]),x,y,304,function()
+			t[k]=t[k]%Data.options[k]+1
+			show("DESIGN",t)
+		end)
+		if not choices then
+			b.BackgroundColor3=rgb(Data.colours[t[k]])
+			outline(b)
+		end
+	end
+	cycle("home","HOME",24,76)
+	cycle("away","AWAY",24,134)
+	cycle("trim","TRIM",24,192)
+	cycle("seats","SEATS",24,250)
+	cycle("pattern","KIT",24,308,Data.patterns)
+	cycle("badge","BADGE",356,76,Data.mascots)
+	cycle("shape","FRAME",356,134,{"ROUND","SQUARE","DIAMOND"})
+	cycle("place","STADIUM",356,192,Data.places)
+	cycle("suffix","ENDING",356,250,Data.ends)
+	cycle("pitch","PITCH",356,308,{"BANDS","CHECKS","CROSSWISE"})
+	crest(content,t,760,99,162)
+	heading(755,310,300,Data.venue(t))
+	option("APPLY DESIGN",24,398,304,function()
+		local r=action("style",t)
+		show("DESIGN",t,r.message)
+	end)
+	heading(24,460,1000,msg or "Select each option to cycle. Pick different home, away and trim colours.")
+end
+screens.TRADES=function(response)
+	local r=response or action("list")
+	title(content,"TRADE DUPLICATES")
+	heading(24,50,1000,r.message~="" and r.message or "Only spare standard copies. You keep your last copy and all shiny cards.")
+	option("REFRESH",24,96,160,function() show("TRADES") end)
+	option("WITHDRAW",195,96,164,function() show("TRADES",action("cancel")) end)
+	local function desc(k)
+		local e=Data.BY_KEY[k]
+		return e.player.name.."  /  "..(e.edition or e.club.name)
+	end
+	heading(385,102,666,r.mine and "Offering "..desc(r.mine) or "Select one sticker to offer.")
+	heading(24,148,430,"YOUR SPARES")
+	heading(486,148,560,"MANAGERS IN THIS SERVER")
+	local left=scroller(content,24,188,440,380)
+	local right=scroller(content,486,188,570,380)
+	local n=0
+	for _,e in ipairs(ALL) do
+		local rec=collection[e.key]
+		if rec and rec.count>1 and rec.count>rec.shiny and not e.youth then
+			n=n+1
+			local k=e.key
+			btn(left,desc(k),0,0,424,40,THEME.panel2,14).Activated:Connect(function() show("TRADES",action("post",k)) end)
+		end
+	end
+	if n==0 then text(left,"No spare standard cards yet.",0,0,400,32,16,THEME.dim) end
+	if #r.board==0 then text(right,"No other offers yet. Refresh after a friend lists one.",0,0,540,44,16,THEME.dim) end
+	for _,o in ipairs(r.board) do
+		local caption=(o.incoming and "ACCEPT" or "REQUEST").."   "..o.name.."   /   "..desc(o.key)
+		btn(right,caption,0,0,548,50,o.incoming and THEME.good or THEME.panel2,14).Activated:Connect(function()
+			if r.mine and not locked then
+				show("TRADES",action(o.incoming and "accept" or "request",{id=o.id,give=r.mine,take=o.key}))
+			end
+		end)
+	end
+end
+
 local MENU = {
 	{ "CLUB", "CLUB" },
 	{ "SQUAD", "SQUAD" },
@@ -1520,9 +1713,10 @@ local MENU = {
 	{ "GROUND", "GROUND" },
 	{ "PACKS", "PACKS" },
 	{ "STICKER BOOK", "BOOK" },
+	{"SEASON","SEASON"},{"CLUB STUDIO","DESIGN"},{"TRADES","TRADES"},
 }
 for i, m in ipairs(MENU) do
-	local b = btn(sidebar, m[1], 12, 16 + (i - 1) * 56, 176, 46, THEME.panel2, 17)
+	local b = btn(sidebar, m[1], 12, 10 + (i - 1) * 54, 176, 46, THEME.panel2, 17)
 	b.Name = "Menu" .. m[2]
 	menuButtons[m[2]] = b
 	b.MouseButton1Click:Connect(function()
@@ -1532,7 +1726,7 @@ for i, m in ipairs(MENU) do
 		show(m[2])
 	end)
 end
-text(sidebar, "Football Sticker Game", 12, APP_H - 60 - 40, 176, 30, 12, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Center)
+text(sidebar, "FCG League", 12, APP_H - 60 - 40, 176, 30, 12, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Center)
 
 closeB.MouseButton1Click:Connect(function()
 	if not locked then -- stay put while a pack or match is playing out
@@ -1649,7 +1843,7 @@ end)
 -- Cheer locally in short waves near the camera. Stop tracking removed parts.
 local crowd={}
 local function track(p)
-	if p.Name=="CheerShirt" or p.Name=="CheerHead" or p.Name=="CheerCap" then
+	if p.Name=="Scarf" or p.Name=="AwayFlag" or p.Name=="CheerShirt" or p.Name=="CheerHead" or p.Name=="CheerCap" then
 		crowd[p]=p.CFrame
 	end
 end

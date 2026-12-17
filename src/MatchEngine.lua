@@ -353,6 +353,7 @@ local function simulateMatch(home, away)
 				if passer ~= shooter and math.random() < 0.6 then
 					say(minute, string.format(pickOne(BUILD_UP), passer.player.name), att.side, "buildup")
 				end
+				local firstShotEvent=#events+1
 				local shot = shooter.s.att * att.form
 				local keeper = def.r.keeper * def.form
 				local goalOdds = FINISH_RATE * 2 * edge(shot, keeper)
@@ -368,6 +369,10 @@ local function simulateMatch(home, away)
 					say(minute, string.format(pickOne(SAVES), shooter.player.name, keeperName(def.xi)), att.side, "save")
 				else
 					say(minute, string.format(pickOne(MISSES), shooter.player.name), att.side, "miss")
+				end
+				for idx=firstShotEvent,#events do
+					events[idx].passer=passer.player.name
+					events[idx].shooter=shooter.player.name
 				end
 			end
 		end
