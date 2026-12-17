@@ -321,3 +321,166 @@ assert(inscriptions(132)=="EUFC1901")
 classic.lettering=2
 assert(inscriptions(280)=="EASTVALEUNITED1901")
 print("PASS classic selection, emblem, lettering, year, mock reload, header and sign scales")
+
+-- Positions, playing styles, injuries, gold stars, selling spares and the new screens.
+do
+ for _,c in ipairs(D.CLUBS) do for _,pl in ipairs(c.squad) do assert(D.ROLE_LINE[pl.role]==pl.pos,pl.name) end end
+ for _,f in ipairs(D.FORMATIONS) do
+  local shape=D.parseFormation(f)
+  local roles=E.formationRoles(shape)
+  assert(#roles==11)
+  for i=1,11 do assert(D.roleFor(shape,i)==roles[i],f..i) end
+ end
+ assert(D.roleFit("LB","LB")==1 and D.roleFit("LB","RB")==0.75 and D.roleFit("ST","CB")==0.75 and D.roleFit("GK","ST")<0.5)
+ local pickedRight=0
+ for _,c in ipairs(D.CLUBS) do
+  for _,e in ipairs(E.pickXI(c.squad,c.formation)) do if not e.outOfPosition then pickedRight=pickedRight+1 end end
+ end
+ assert(pickedRight==11*#D.CLUBS,pickedRight) -- every club can field its own formation in position
+ for i=1,2000 do local e=D.packDraw(i) assert(not e.gold) end
+
+ -- style is saved with the team
+ local me=api.p[a]
+ assert(api.team(a,"4-3-3",nil,"DEFEND"))
+ assert(me.team.style=="DEFEND" and me.team.formation=="4-3-3")
+ assert(api.team(a,"4-3-3",me.team.slots,"ATTACK") and me.team.style=="ATTACK")
+ assert(api.team(a,"4-3-3",me.team.slots,"NONSENSE") and me.team.style=="NEUTRAL")
+ api.team(a,"4-4-2",nil,"DEFEND")
+
+ -- an injured man in the saved team is covered, counts down and is saved
+ local hurtKey
+ for _,k in ipairs(me.team.slots) do if not D.BY_KEY[k].starter then hurtKey=k break end end
+ if not hurtKey then
+  local e=D.ALL[5]
+  me.collection[e.key]={count=1,shiny=0}
+  local slots={}
+  for i=1,11 do slots[i]=me.team.slots[i] end
+  slots[11]=e.key
+  assert(api.team(a,"4-4-2",slots))
+  hurtKey=e.key
+ end
+ me.injuries[hurtKey]=2
+ t=t+100
+ local r=api.match(a,D.CLUBS[3].name)
+ local covered=false
+ for _,n in ipairs(r.notes) do if n:find("is injured, so") then covered=true end end
+ assert(covered,"injured player was not covered")
+ for _,x in ipairs(r.homeXI) do assert(x.name~=D.BY_KEY[hurtKey].player.name) end
+ assert(me.injuries[hurtKey]==1)
+ api.save(a,me,true)
+ assert(api.load(a).injuries[hurtKey]==1)
+ t=t+100
+ api.match(a,D.CLUBS[3].name)
+ assert(me.injuries[hurtKey]==nil)
+ -- injuries really happen, but rarely
+ local hurt,games=0,0
+ for i=1,400 do
+  local res=E.simulateMatch(D.CLUBS[1],D.CLUBS[2])
+  games=games+2
+  for _,h in ipairs(res.injuries) do hurt=hurt+1 assert(h.minute>=5 and h.minute<=88) end
+ end
+ assert(hurt>games*0.04 and hurt<games*0.2,hurt)
+
+ -- complete a page: gold star arrives once
+ local club=D.CLUBS[7]
+ for _,k in ipairs(D.CLUB_KEYS[club.name]) do me.collection[k]=me.collection[k] or {count=1,shiny=0} end
+ me.packs=me.packs+2
+ local opened=api.pack(a)
+ assert(#opened.gold>=1 and me.collection[D.gold[club.name].key].count==1)
+ assert(#api.pack(a).gold==0)
+
+ -- sell spares: always keep one, plain copies go first, the listed swap is kept
+ local k=D.CLUB_KEYS[club.name][1]
+ me.collection[k]={count=3,shiny=1}
+ local before=me.coins
+ t=t+1;local res=api.act(a,'sell',k)
+ assert(me.collection[k].count==2 and me.collection[k].shiny==1 and me.coins>before,res.message)
+ t=t+1;api.act(a,'sell',k)
+ assert(me.collection[k].count==1 and me.collection[k].shiny==1)
+ local coins=me.coins
+ t=t+1;assert(api.act(a,'sell',k).message:find("No spares"))
+ assert(me.coins==coins)
+ t=t+1;api.act(a,'sell',D.gold[club.name].key);assert(me.collection[D.gold[club.name].key].count==1)
+ me.collection[k].count=2
+ t=t+1;api.act(a,'post',k)
+ t=t+1;api.act(a,'sellall')
+ assert(me.collection[k].count==2) -- listed for a swap
+ t=t+1;api.act(a,'cancel')
+ for key,rec in pairs(me.collection) do if key~=k then assert(rec.count<=1 or D.BY_KEY[key].youth,key) end end
+ print("PASS roles in all "..#D.CLUBS.." clubs, styles saved, injury cover and countdown, "..hurt.." injuries in "..games.." team-matches, gold star once, selling keeps one")
+end
+
+-- The new screens, driven through their buttons
+do
+ local mocks={
+  SetTeam={InvokeServer=function(_,f,sl,st) return api.team(a,f,sl,st) end},
+ }
+ function remotes:WaitForChild(k) return mocks[k] or k end
+ local base=Instance.new
+ Instance.new=function(kind)
+  local o=base(kind)
+  o.AbsoluteSize=v(160,150)
+  o.GetPropertyChangedSignal=function() return {Connect=function() end} end
+  o.GetChildren=function(self) local list={} for _,c in ipairs(nodes) do if c.Parent==self then list[#list+1]=c end end return list end
+  o.SetAttribute=function(self,k2,val) self[k2]=val end
+  o.GetAttribute=function(self,k2) return self[k2] end
+  o.Clone=function(self) return Instance.new(kind) end
+  o.FindFirstChild=function() return nil end
+  return o
+ end
+ task.wait=function(n) t=t+(n or 0.03) end
+ task.delay=function() end
+ services.RunService.RenderStepped.Wait=function() t=t+1/20 end
+ local show2,applyState2=assert(load(scriptSrc.."\n return show,applyState"))()
+ local function named(name)
+  for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end
+ end
+ local me=api.p[a]
+ me.injuries={}
+ applyState2(api.team(a,"4-4-2",nil,"NEUTRAL"))
+ show2("TACTICS")
+ named("StyleATTACK").MouseButton1Click.cb()
+ assert(me.team.style=="ATTACK")
+ assert(not named("TeamWarning"))
+ named("Slot2").MouseButton1Click.cb()
+ find("PICK A LEFT BACK (LB)")
+ -- put the keeper up front: the screen warns about it
+ local slots={}
+ for i=1,11 do slots[i]=me.team.slots[i] end
+ slots[1],slots[11]=slots[11],slots[1]
+ me.injuries[slots[5]]=1
+ applyState2(api.team(a,"4-4-2",slots))
+ show2("TACTICS")
+ local w=assert(named("TeamWarning"),"no warning").Text
+ assert(w:find("out of position") and w:find("injured"),w)
+ me.injuries={}
+ applyState2(api.team(a,"4-4-2",nil))
+
+ show2("ALBUM")
+ assert(named("Page7"))
+ show2("ALBUM",7)
+ find("GOLD STAR WON!")
+ show2("ALBUM",1)
+ assert(named("EmptySlot"))
+
+ local k=D.CLUB_KEYS[D.CLUBS[7].name][2]
+ me.collection[k]={count=4,shiny=0}
+ t=t+1;applyState2(api.act(a,'cancel').state)
+ show2("BOOK")
+ local before=me.coins
+ t=t+1;find("SELL ALL SPARES").Activated.cb()
+ assert(me.collection[k].count==1 and me.coins>before)
+ assert(named("SellNote").Text:find("Sold"))
+
+ -- watch a whole match on the new screen with nobody pressing anything
+ t=t+100
+ local result=api.match(a,D.CLUBS[3].name)
+ local started=t
+ show2("MATCH",result)
+ local took=t-started
+ local final=named("CommentaryLine").Text
+ assert(final:find("FULL TIME"),final)
+ assert(named("Score").Text==result.homeGoals.." - "..result.awayGoals)
+ assert(named("MatchGo").Text=="CONTINUE")
+ print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
+end

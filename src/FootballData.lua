@@ -1216,6 +1216,170 @@ function Data.starsFor(rating)
 	return 1
 end
 
+
+------------------------------------------------------------
+-- DETAILED POSITIONS (ROLES)
+-- Every player has a line (GK, DEF, MID, FWD) and a role:
+--   GK
+--   LB  CB  RB       (defence: left back, centre back, right back)
+--   LM  CM  RM       (midfield: left, centre, right)
+--   LW  ST  RW       (attack: left wing, striker, right wing)
+-- Play a man in any other role and his stats drop by 25%.
+-- A keeper outfield (or an outfielder in goal) is far worse.
+--
+-- Roles are worked out from each club's squad: the more attacking
+-- defenders become full backs, the more attacking midfielders go
+-- wide, the best passers up front become wingers. To set a role
+-- by hand, put it in ROLE_OVERRIDES: ["Club|Player"] = "LB".
+------------------------------------------------------------
+Data.ROLES = { "GK", "LB", "CB", "RB", "LM", "CM", "RM", "LW", "ST", "RW" }
+Data.ROLE_LINE = { GK = "GK", LB = "DEF", CB = "DEF", RB = "DEF", LM = "MID", CM = "MID", RM = "MID", LW = "FWD", ST = "FWD", RW = "FWD" }
+Data.ROLE_NAMES = {
+	GK = "Goalkeeper", LB = "Left Back", CB = "Centre Back", RB = "Right Back",
+	LM = "Left Midfield", CM = "Centre Midfield", RM = "Right Midfield",
+	LW = "Left Wing", ST = "Striker", RW = "Right Wing",
+}
+Data.DEFAULT_ROLE = { GK = "GK", DEF = "CB", MID = "CM", FWD = "ST" }
+Data.OUT_OF_POSITION = 0.75 -- 25% worse in any other role
+Data.KEEPER_SWAP = 0.30 -- a keeper outfield, or an outfielder in goal
+
+local ROLE_OVERRIDES = {
+	["MY|Big Tam Hedley"] = "CB",
+	["MY|Stevie Slidetackle"] = "LB",
+	["MY|Kevin Clearance"] = "RB",
+	["MY|The Wall"] = "CB",
+	["MY|Desmond Nutmeg"] = "CM",
+	["MY|Wee Gerry Dribble"] = "LM",
+	["MY|Paddy Passmaster"] = "CM",
+	["MY|Lenny Longshot"] = "RM",
+	["MY|Rocket Ronnie"] = "ST",
+	["MY|Hat-trick Harry"] = "ST",
+	["MY|Big Sammy Header"] = "ST",
+}
+
+function Data.parseFormation(text)
+	local nums = {}
+	for n in string.gmatch(tostring(text), "%d+") do
+		table.insert(nums, tonumber(n))
+	end
+	if #nums < 3 then
+		return nil
+	end
+	local def, fwd, mid = nums[1], nums[#nums], 0
+	for i = 2, #nums - 1 do
+		mid += nums[i]
+	end
+	if def + mid + fwd ~= 10 then
+		return nil
+	end
+	return { DEF = def, MID = mid, FWD = fwd }
+end
+
+-- Which role each slot of a formation is, left to right in each line
+local LINE_ROLES = {
+	DEF = { [3] = { "CB", "CB", "CB" }, [4] = { "LB", "CB", "CB", "RB" }, [5] = { "LB", "CB", "CB", "CB", "RB" } },
+	MID = { [2] = { "CM", "CM" }, [3] = { "CM", "CM", "CM" }, [4] = { "LM", "CM", "CM", "RM" }, [5] = { "LM", "CM", "CM", "CM", "RM" } },
+	FWD = { [1] = { "ST" }, [2] = { "ST", "ST" }, [3] = { "LW", "ST", "RW" }, [4] = { "LW", "ST", "ST", "RW" } },
+}
+function Data.lineRoles(line, n)
+	local t = LINE_ROLES[line] and LINE_ROLES[line][n]
+	if t then
+		return t
+	end
+	t = {}
+	for i = 1, n do
+		t[i] = Data.DEFAULT_ROLE[line]
+	end
+	return t
+end
+
+-- How well a player in role `natural` plays in role `playing` (1 = perfect)
+function Data.roleFit(natural, playing)
+	if natural == playing then
+		return 1
+	end
+	if natural == "GK" or playing == "GK" then
+		return Data.KEEPER_SWAP
+	end
+	return Data.OUT_OF_POSITION
+end
+
+-- Share a squad's players out between the roles in each line
+local flip = 0 -- swaps which side gets the odd wide man, club by club
+local function giveRoles(squad, prefix, formation)
+	flip = 1 - flip
+	local byLine = { GK = {}, DEF = {}, MID = {}, FWD = {} }
+	for i, p in ipairs(squad) do
+		local fixed = ROLE_OVERRIDES[prefix .. "|" .. p.name]
+		if fixed and Data.ROLE_LINE[fixed] == p.pos then
+			p.role = fixed
+		elseif p.pos == "GK" then
+			p.role = "GK"
+		else
+			table.insert(byLine[p.pos], { p = p, i = i })
+		end
+	end
+	-- how many wide and central men this club's formation uses in each line
+	local shape = Data.parseFormation(formation) or { DEF = 4, MID = 4, FWD = 2 }
+	local function wideFor(line, list, wideRole)
+		local roles = Data.lineRoles(line, shape[line])
+		local wideNeed = 0
+		for _, r in ipairs(roles) do
+			if r ~= wideRole then
+				wideNeed += 1
+			end
+		end
+		local centreNeed = #roles - wideNeed
+		local n = #list
+		local wide = math.floor(n * wideNeed / math.max(1, #roles) + 0.5)
+		wide = math.min(wide, n - math.min(n, centreNeed))
+		return math.max(wide, math.min(wideNeed, n - math.min(n, centreNeed)))
+	end
+	local function share(list, flair, wideCount, left, right, middle)
+		table.sort(list, function(a, b)
+			local fa, fb = flair(a.p), flair(b.p)
+			if fa ~= fb then
+				return fa > fb
+			end
+			return a.i < b.i
+		end)
+		for n, x in ipairs(list) do
+			if n <= wideCount then
+				x.p.role = ((n + flip) % 2 == 1) and left or right
+			else
+				x.p.role = middle
+			end
+		end
+	end
+	local d, m, f = byLine.DEF, byLine.MID, byLine.FWD
+	-- defenders: the more attacking ones play full back
+	share(d, function(p) return p.att + p.pas - 2 * p.def end, wideFor("DEF", d, "CB"), "LB", "RB", "CB")
+	-- midfielders: the more attacking ones play wide
+	share(m, function(p) return p.att - p.def end, wideFor("MID", m, "CM"), "LM", "RM", "CM")
+	-- forwards: the better passers play on the wing
+	share(f, function(p) return p.pas - p.att end, wideFor("FWD", f, "ST"), "LW", "RW", "ST")
+end
+giveRoles(MY_SQUAD, "MY", "4-4-2")
+for _, club in ipairs(CLUBS) do
+	giveRoles(club.squad, club.name, club.formation)
+end
+
+------------------------------------------------------------
+-- PLAYING STYLE: Attack, Neutral or Defend
+-- Attack beats Neutral (they get pinned back),
+-- Neutral beats Defend (patient passing picks the lock),
+-- Defend beats Attack (hit them on the counter).
+------------------------------------------------------------
+Data.STYLES = { "ATTACK", "NEUTRAL", "DEFEND" }
+Data.STYLE_ABOUT = {
+	ATTACK = "Bombs forward. More goals, but leaves gaps at the back. Beats NEUTRAL teams.",
+	NEUTRAL = "Keeps it tidy and patient. Picks the lock against DEFEND teams.",
+	DEFEND = "Sits deep and hits them on the counter. Beats ATTACK teams.",
+}
+function Data.cleanStyle(s)
+	return (s == "ATTACK" or s == "DEFEND") and s or "NEUTRAL"
+end
+
 Data.P = P
 Data.MY_SQUAD = MY_SQUAD
 Data.CLUBS = CLUBS
@@ -1253,6 +1417,29 @@ table.sort(Data.ALL, function(a, b)
 	return a.player.ovr > b.player.ovr
 end)
 
+-- Each club's playing style: giants attack, wee clubs sit in.
+-- Set style = "ATTACK" / "NEUTRAL" / "DEFEND" on a club to choose it by hand.
+Data.CLUB_KEYS = {} -- club name -> its normal sticker keys, for completing a page
+for _, e in ipairs(Data.ALL) do
+	Data.CLUB_KEYS[e.club.name] = Data.CLUB_KEYS[e.club.name] or {}
+	table.insert(Data.CLUB_KEYS[e.club.name], e.key)
+end
+for _, club in ipairs(CLUBS) do
+	if not club.style then
+		local r = {}
+		for _, p in ipairs(club.squad) do
+			table.insert(r, p.ovr)
+		end
+		table.sort(r, function(a, b) return a > b end)
+		local total, n = 0, math.min(11, #r)
+		for i = 1, n do
+			total += r[i]
+		end
+		local avg = total / math.max(1, n)
+		club.style = avg >= 82 and "ATTACK" or (avg < 70 and "DEFEND" or "NEUTRAL")
+	end
+end
+
 local totalWeight = 0
 for _, e in ipairs(Data.ALL) do
 	totalWeight += e.weight
@@ -1280,23 +1467,6 @@ end
 ------------------------------------------------------------
 Data.FORMATIONS = { "4-4-2", "4-3-3", "4-5-1", "3-5-2", "3-4-3", "5-3-2", "5-4-1", "3-3-4", "4-2-4" }
 
-function Data.parseFormation(text)
-	local nums = {}
-	for n in string.gmatch(tostring(text), "%d+") do
-		table.insert(nums, tonumber(n))
-	end
-	if #nums < 3 then
-		return nil
-	end
-	local def, fwd, mid = nums[1], nums[#nums], 0
-	for i = 2, #nums - 1 do
-		mid += nums[i]
-	end
-	if def + mid + fwd ~= 10 then
-		return nil
-	end
-	return { DEF = def, MID = mid, FWD = fwd }
-end
 
 -- Which line slot number i (1 to 11) is in
 function Data.lineFor(shape, i)
@@ -1308,6 +1478,21 @@ function Data.lineFor(shape, i)
 		return "MID"
 	end
 	return "FWD"
+end
+
+-- Which role slot number i (1 to 11) is in, e.g. slot 2 of a 4-4-2 is LB
+function Data.roleFor(shape, i)
+	local line = Data.lineFor(shape, i)
+	if line == "GK" then
+		return "GK"
+	end
+	local first = (line == "DEF") and 2 or (line == "MID") and 2 + shape.DEF or 2 + shape.DEF + shape.MID
+	return Data.lineRoles(line, shape[line])[i - first + 1]
+end
+
+-- A player's role (older or special stickers fall back to their line)
+function Data.roleOf(p)
+	return p.role or Data.DEFAULT_ROLE[p.pos] or "CM"
 end
 
 local baseCount=#Data.ALL
@@ -1326,9 +1511,10 @@ end
 -- Edition cards have permanent keys. The weekly selection rotates without deleting older pulls.
 Data.editions={}
 Data.academy={}
-local function special(name,pos,rating,edition,look,source)
+local function special(name,pos,rating,edition,look,source,role)
 	local club=source or {name=edition,kit=Data.MY_KIT}
 	local p=P(name,pos,rating,nil,nil,nil,look)
+	p.role=role or Data.DEFAULT_ROLE[pos]
 	local e={key=edition.."|"..club.name.."|"..name,player=p,club=club,edition=edition,stars=Data.starsFor(rating)}
 	Data.BY_KEY[e.key]=e
 	table.insert(Data.ALL,e)
@@ -1341,7 +1527,18 @@ Data.weekly={}
 for _,c in ipairs(CLUBS) do
 	local best=c.squad[1]
 	for _,p in ipairs(c.squad) do if p.ovr>best.ovr then best=p end end
-	table.insert(Data.weekly,special(best.name,best.pos,math.min(99,best.ovr+4),"TEAM OF THE WEEK",best.look,c))
+	table.insert(Data.weekly,special(best.name,best.pos,math.min(99,best.ovr+4),"TEAM OF THE WEEK",best.look,c,best.role))
+end
+-- GOLD STARS: fill a club's whole page and you're given a gold version
+-- of their best player. Never in packs. Key: "GOLD|Club|Player".
+Data.GOLD_BONUS = 6
+Data.gold = {} -- club name -> gold sticker entry
+for _,c in ipairs(CLUBS) do
+	local best=c.squad[1]
+	for _,p in ipairs(c.squad) do if p.ovr>best.ovr then best=p end end
+	local e=special(best.name,best.pos,math.min(99,best.ovr+Data.GOLD_BONUS),"GOLD",best.look,c,best.role)
+	e.gold=true
+	Data.gold[c.name]=e
 end
 for _,v in ipairs({{"Finn Flash","FWD","light skin, ginger hair"},{"Ari Ace","MID","dark skin, twists"},{"Max Wall","DEF","tan skin, short brown hair"}}) do
 	for step=1,4 do

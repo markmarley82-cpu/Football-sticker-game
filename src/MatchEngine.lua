@@ -3,10 +3,10 @@
 -- named MatchEngine. StickerServer uses it to play matches.
 -- (It replaces the old MatchSim script, which can be deleted.)
 --
--- A team is { name = "...", formation = "4-4-2", squad = { players } }
--- and can also have lineup = { { player = p, line = "DEF" }, ... }
+-- A team is { name = "...", formation = "4-4-2", style = "NEUTRAL", squad = { players } }
+-- and can also have lineup = { { player = p, line = "DEF", role = "LB", key = "..." }, ... }
 -- to say exactly who plays where. Without a lineup, the best
--- players are picked automatically.
+-- players are picked automatically, each in his own role if possible.
 
 ------------------------------------------------------------
 -- ENGINE SETTINGS (tuned by playing thousands of test matches)
@@ -23,13 +23,22 @@ local PACKED_MIDFIELD = 1.25 -- two or more extra midfielders
 local BACK_FIVE = 0.75       -- back five against three or more forwards
 local PIN_WINGBACKS = 1.10   -- front two plus 4+ midfielders vs a back five
 local TWO_ON_THREE = 1.12    -- front two against a back three
+local OPEN_FLANK = 1.10      -- a winger with no full back marking him (each side)
 local STAT_POWER = 2.0      -- how much better players beat worse ones
 local LUCK = 0.10           -- how much a team's form can swing on the day
 
--- Playing out of position: rating is multiplied by this
-local NEAR_POSITION = 0.85  -- e.g. a midfielder playing in defence
-local FAR_POSITION = 0.70   -- e.g. a defender playing up front
+-- Playing style: Attack beats Neutral, Neutral beats Defend, Defend beats Attack
+local STYLE_ATTACK = { attack = 1.15, defence = 0.88 }
+local STYLE_DEFEND = { attack = 0.88, defence = 1.15 }
+local STYLE_WIN = 1.30       -- bonus for the style that beats the other one
+
+-- Playing out of position: stats are multiplied by this
+local OUT_OF_POSITION = 0.75 -- any other role: 25% worse
 local GK_OUTFIELD = 0.30    -- a keeper playing outfield, or vice versa
+
+-- Injuries: rare. About one injury every ten matches for each team.
+local INJURY_CHANCE = 0.10   -- per team per match
+local INJURED_PLAYS = 0.55   -- a hurt man's stats after he goes down (the sub isn't as good)
 
 ------------------------------------------------------------
 -- FORMATIONS
@@ -57,8 +66,42 @@ end
 -- PICKING THE TEAM
 ------------------------------------------------------------
 local LINE_ORDER = { "GK", "DEF", "MID", "FWD" }
-local LINE_INDEX = { GK = 0, DEF = 1, MID = 2, FWD = 3 }
+local ROLE_LINE = { GK = "GK", LB = "DEF", CB = "DEF", RB = "DEF", LM = "MID", CM = "MID", RM = "MID", LW = "FWD", ST = "FWD", RW = "FWD" }
+local DEFAULT_ROLE = { GK = "GK", DEF = "CB", MID = "CM", FWD = "ST" }
+local LINE_ROLES = {
+	DEF = { [3] = { "CB", "CB", "CB" }, [4] = { "LB", "CB", "CB", "RB" }, [5] = { "LB", "CB", "CB", "CB", "RB" } },
+	MID = { [2] = { "CM", "CM" }, [3] = { "CM", "CM", "CM" }, [4] = { "LM", "CM", "CM", "RM" }, [5] = { "LM", "CM", "CM", "CM", "RM" } },
+	FWD = { [1] = { "ST" }, [2] = { "ST", "ST" }, [3] = { "LW", "ST", "RW" }, [4] = { "LW", "ST", "ST", "RW" } },
+}
+local function lineRoles(line, n)
+	local t = LINE_ROLES[line] and LINE_ROLES[line][n]
+	if t then
+		return t
+	end
+	t = {}
+	for i = 1, n do
+		t[i] = DEFAULT_ROLE[line]
+	end
+	return t
+end
 
+-- Every role a formation needs, in team-sheet order (GK, defence left to right, ...)
+local function formationRoles(shape)
+	local list = { "GK" }
+	for _, line in ipairs({ "DEF", "MID", "FWD" }) do
+		for _, r in ipairs(lineRoles(line, shape[line])) do
+			table.insert(list, r)
+		end
+	end
+	return list
+end
+
+local function roleOf(p)
+	return p.role or DEFAULT_ROLE[p.pos] or "CM"
+end
+
+-- How well someone plays away from his best spot. Works with roles (LB, ST...)
+-- or with whole lines (DEF, FWD...).
 local function positionPenalty(natural, playing)
 	if natural == playing then
 		return 1
@@ -66,10 +109,7 @@ local function positionPenalty(natural, playing)
 	if natural == "GK" or playing == "GK" then
 		return GK_OUTFIELD
 	end
-	if math.abs(LINE_INDEX[natural] - LINE_INDEX[playing]) == 1 then
-		return NEAR_POSITION
-	end
-	return FAR_POSITION
+	return OUT_OF_POSITION
 end
 
 -- How each line uses a player's rating
@@ -81,71 +121,86 @@ local LINE_JOBS = {
 }
 
 -- A player's own stats, cut down if he's out of position
-local function statsAs(p, line)
-	local k = positionPenalty(p.pos, line)
+local function statsAs(p, role)
+	if role == "DEF" or role == "MID" or role == "FWD" then
+		role = (ROLE_LINE[roleOf(p)] == role) and roleOf(p) or DEFAULT_ROLE[role]
+	end
+	local k = positionPenalty(roleOf(p), role)
 	local gk = 10
-	if line == "GK" then
+	if role == "GK" then
 		gk = (p.pos == "GK") and p.ovr or p.ovr * k
 	end
 	return { att = p.att * k, def = p.def * k, pas = p.pas * k, gk = gk }
 end
 
--- Best players in their own positions first, then fill any gaps
--- with whoever loses the least by playing out of position.
+-- Best man for each role first, then fill any gaps with whoever
+-- loses the least by playing out of position.
+-- shape can be a formation like "4-3-3" or { DEF = 4, MID = 3, FWD = 3 }.
 local function pickXI(squad, shape)
-	local need = { GK = 1, DEF = shape.DEF, MID = shape.MID, FWD = shape.FWD }
-	local used, xi = {}, {}
-
-	for _, line in ipairs(LINE_ORDER) do
-		local cands = {}
+	if type(shape) == "string" then
+		shape = parseFormation(shape)
+	end
+	shape = shape or parseFormation("4-4-2")
+	local roles = formationRoles(shape)
+	local used, filled, xi = {}, {}, {}
+	local function put(slot, i)
+		local role = roles[slot]
+		used[i] = true
+		filled[slot] = { player = squad[i], line = ROLE_LINE[role], role = role, s = statsAs(squad[i], role),
+			outOfPosition = roleOf(squad[i]) ~= role }
+	end
+	-- players in their own role, best first
+	for slot, role in ipairs(roles) do
+		local best
 		for i, p in ipairs(squad) do
-			if p.pos == line then
-				table.insert(cands, i)
+			if not used[i] and roleOf(p) == role and (not best or p.ovr > squad[best].ovr) then
+				best = i
 			end
 		end
-		table.sort(cands, function(a, b)
-			return squad[a].ovr > squad[b].ovr
-		end)
-		for _, i in ipairs(cands) do
-			if need[line] > 0 then
-				used[i] = true
-				need[line] -= 1
-				table.insert(xi, { player = squad[i], line = line, s = statsAs(squad[i], line) })
-			end
+		if best then
+			put(slot, best)
 		end
 	end
-
-	for _, line in ipairs(LINE_ORDER) do
-		while need[line] > 0 do
+	-- gaps: whoever suits it best
+	for slot, role in ipairs(roles) do
+		if not filled[slot] then
 			local best, bestScore = nil, -1
 			for i, p in ipairs(squad) do
 				if not used[i] then
-					local score = p.ovr * positionPenalty(p.pos, line)
+					local score = p.ovr * positionPenalty(roleOf(p), role)
+					if ROLE_LINE[roleOf(p)] == ROLE_LINE[role] then
+						score += 0.5 -- same line breaks ties
+					end
 					if score > bestScore then
 						best, bestScore = i, score
 					end
 				end
 			end
-			if not best then
-				break
+			if best then
+				put(slot, best)
 			end
-			used[best] = true
-			need[line] -= 1
-			table.insert(xi, { player = squad[best], line = line, s = statsAs(squad[best], line), outOfPosition = true })
+		end
+	end
+	for slot = 1, #roles do
+		if filled[slot] then
+			table.insert(xi, filled[slot])
 		end
 	end
 	return xi
 end
 
--- A team the player picked by hand: a list of { player = p, line = "DEF" }
+-- A team picked by hand: a list of { player = p, line = "DEF", role = "LB" }
 local function lineupXI(lineup)
 	local xi = {}
 	for _, slot in ipairs(lineup) do
+		local role = slot.role or DEFAULT_ROLE[slot.line]
 		table.insert(xi, {
 			player = slot.player,
-			line = slot.line,
-			s = statsAs(slot.player, slot.line),
-			outOfPosition = slot.player.pos ~= slot.line,
+			key = slot.key,
+			line = ROLE_LINE[role] or slot.line,
+			role = role,
+			s = statsAs(slot.player, role),
+			outOfPosition = roleOf(slot.player) ~= role,
 		})
 	end
 	return xi
@@ -155,9 +210,10 @@ end
 -- TEAM STRENGTH: midfield control, attack, defence, keeper
 ------------------------------------------------------------
 local function rateTeam(xi)
-	local t = { control = 0, attack = 0, defence = 0, keeper = 10, n = { DEF = 0, MID = 0, FWD = 0 } }
+	local t = { control = 0, attack = 0, defence = 0, keeper = 10, n = { DEF = 0, MID = 0, FWD = 0 }, roles = {} }
 	for _, e in ipairs(xi) do
 		local s = e.s
+		t.roles[e.role] = (t.roles[e.role] or 0) + 1
 		if e.line == "GK" then
 			t.keeper = s.gk
 		else
@@ -171,33 +227,77 @@ local function rateTeam(xi)
 	return t
 end
 
--- Formation match-ups: this is where tactics beat raw quality.
-local function applyTactics(me, opp, myName, oppName, notes)
+local function cleanStyle(s)
+	return (s == "ATTACK" or s == "DEFEND") and s or "NEUTRAL"
+end
+local BEATS = { ATTACK = "NEUTRAL", NEUTRAL = "DEFEND", DEFEND = "ATTACK" }
+
+-- Formation and style match-ups: this is where tactics beat raw quality.
+-- notes can be nil when re-rating a team mid-match (after an injury).
+local function applyTactics(me, opp, myName, oppName, notes, myStyle, oppStyle)
+	local function note(text)
+		if notes then
+			table.insert(notes, text)
+		end
+	end
 	-- Attack-heavy shapes overrun thin back lines...
 	if me.n.FWD >= opp.n.DEF then
 		me.attack *= OVERLOAD
-		table.insert(notes, string.format("%s have %d up front against a back %d. They could overrun them!", myName, me.n.FWD, opp.n.DEF))
+		note(string.format("%s have %d up front against a back %d. They could overrun them!", myName, me.n.FWD, opp.n.DEF))
 	elseif me.n.FWD == 1 and opp.n.DEF >= 4 then
 		me.attack *= LONE_STRIKER
-		table.insert(notes, string.format("%s's lone striker could get crowded out by %s's back %d.", myName, oppName, opp.n.DEF))
+		note(string.format("%s's lone striker could get crowded out by %s's back %d.", myName, oppName, opp.n.DEF))
 	elseif me.n.FWD == 2 and opp.n.DEF == 3 then
 		me.attack *= TWO_ON_THREE
-		table.insert(notes, string.format("%s's front two will go one-on-one with %s's back three.", myName, oppName))
+		note(string.format("%s's front two will go one-on-one with %s's back three.", myName, oppName))
 	end
 	-- ...packed midfields starve balanced teams of the ball...
 	if me.n.MID - opp.n.MID >= 2 then
 		me.control *= PACKED_MIDFIELD
-		table.insert(notes, string.format("%s are packing the midfield, %d against %d.", myName, me.n.MID, opp.n.MID))
+		note(string.format("%s are packing the midfield, %d against %d.", myName, me.n.MID, opp.n.MID))
 	end
 	-- ...and a back five soaks up attack-heavy teams.
 	if me.n.DEF >= 5 and opp.n.FWD >= 3 then
 		opp.attack *= BACK_FIVE
-		table.insert(notes, string.format("%s's back five should soak up %s's front %d.", myName, oppName, opp.n.FWD))
+		note(string.format("%s's back five should soak up %s's front %d.", myName, oppName, opp.n.FWD))
 	end
 	-- Two up top stretch a back five and pin the wing-backs.
 	if opp.n.DEF >= 5 and me.n.FWD == 2 and me.n.MID >= 4 then
 		me.control *= PIN_WINGBACKS
-		table.insert(notes, string.format("%s's front two can pin back %s's wing-backs.", myName, oppName))
+		note(string.format("%s's front two can pin back %s's wing-backs.", myName, oppName))
+	end
+	-- Wingers love a flank with no full back on it.
+	local r, o = me.roles, opp.roles
+	local leftWide = (r.LW or 0) + (r.LM or 0) > 0
+	local rightWide = (r.RW or 0) + (r.RM or 0) > 0
+	if leftWide and (o.RB or 0) == 0 then
+		me.attack *= OPEN_FLANK
+		note(string.format("%s's left wing has acres of space: %s have no right back!", myName, oppName))
+	end
+	if rightWide and (o.LB or 0) == 0 then
+		me.attack *= OPEN_FLANK
+		note(string.format("%s's right wing has acres of space: %s have no left back!", myName, oppName))
+	end
+	-- Playing style
+	myStyle, oppStyle = cleanStyle(myStyle), cleanStyle(oppStyle)
+	if myStyle == "ATTACK" then
+		me.attack *= STYLE_ATTACK.attack
+		me.defence *= STYLE_ATTACK.defence
+	elseif myStyle == "DEFEND" then
+		me.attack *= STYLE_DEFEND.attack
+		me.defence *= STYLE_DEFEND.defence
+	end
+	if BEATS[myStyle] == oppStyle then
+		if myStyle == "ATTACK" then
+			me.control *= STYLE_WIN
+			note(string.format("%s are attacking and pinning %s back!", myName, oppName))
+		elseif myStyle == "NEUTRAL" then
+			me.attack *= STYLE_WIN
+			note(string.format("%s's patient passing could pick %s's defensive lock.", myName, oppName))
+		else
+			me.attack *= STYLE_WIN
+			note(string.format("%s are sitting deep, ready to hit %s on the counter!", myName, oppName))
+		end
 	end
 end
 
@@ -308,10 +408,22 @@ local function simulateMatch(home, away)
 	local aShape = parseFormation(away.formation) or parseFormation("4-4-2")
 	local hXI = home.lineup and lineupXI(home.lineup) or pickXI(home.squad, hShape)
 	local aXI = away.lineup and lineupXI(away.lineup) or pickXI(away.squad, aShape)
-	local h, a = rateTeam(hXI), rateTeam(aXI)
+	local hStyle, aStyle = cleanStyle(home.style), cleanStyle(away.style)
 	local notes = {}
-	applyTactics(h, a, home.name, away.name, notes)
-	applyTactics(a, h, away.name, home.name, notes)
+	local h, a
+	local function rate(withNotes)
+		h, a = rateTeam(hXI), rateTeam(aXI)
+		applyTactics(h, a, home.name, away.name, withNotes, hStyle, aStyle)
+		applyTactics(a, h, away.name, home.name, withNotes, aStyle, hStyle)
+	end
+	rate(notes)
+	for _, pair in ipairs({ { home.name, hXI }, { away.name, aXI } }) do
+		for _, e in ipairs(pair[2]) do
+			if e.outOfPosition then
+				table.insert(notes, string.format("%s: %s is out of position at %s, so he's 25%% worse.", pair[1], e.player.name, e.role))
+			end
+		end
+	end
 
 	-- Form on the day: the luck that lets underdogs win
 	local hForm = 1 + (math.random() * 2 - 1) * LUCK
@@ -323,14 +435,42 @@ local function simulateMatch(home, away)
 	}
 	local events = {}
 	local attacks = {} -- { minute, side } for every spell of possession, so screens can show possession live
-	-- kind is one of: "halftime", "buildup", "goal", "score", "save", "miss"
+	-- kind is one of: "halftime", "buildup", "goal", "score", "save", "miss", "injury"
 	local function say(minute, text, side, kind)
 		table.insert(events, { minute = minute, text = text, side = side, kind = kind })
+		return events[#events]
 	end
+
+	-- Injuries are rare: each team has a small chance of one per match
+	local injuries = {}
+	for _, side in ipairs(sides) do
+		if math.random() < INJURY_CHANCE and #side.xi > 0 then
+			side.injuryMinute = math.random(5, 88)
+			side.injured = side.xi[math.random(1, #side.xi)]
+		end
+	end
+	local OUCH = {
+		"Oh no! %s goes down after a heavy tackle. He's limping off!",
+		"%s pulls up holding his hamstring. He can't carry on!",
+		"Ouch! %s takes a knock and has to come off injured.",
+	}
 
 	for minute = 1, 90 do
 		if minute == 46 then
 			say(45, string.format("HALF TIME: %s %d - %d %s", home.name, sides[1].goals, sides[2].goals, away.name), nil, "halftime")
+		end
+		for _, side in ipairs(sides) do
+			if side.injuryMinute == minute then
+				local e = side.injured
+				for k, v in pairs(e.s) do
+					e.s[k] = v * INJURED_PLAYS
+				end
+				rate(nil)
+				sides[1].r, sides[2].r = h, a
+				local ev = say(minute, string.format(pickOne(OUCH), e.player.name), side.side, "injury")
+				ev.player = e.player.name
+				table.insert(injuries, { side = side.side, name = e.player.name, key = e.key, player = e.player, minute = minute })
+			end
 		end
 		if math.random() < ATTACK_RATE then
 			-- Who has the ball? Midfield control decides.
@@ -389,6 +529,8 @@ local function simulateMatch(home, away)
 		homeXI = hXI,
 		awayXI = aXI,
 		attacks = attacks,
+		injuries = injuries,
+		styles = { home = hStyle, away = aStyle },
 		stats = {
 			home = { possession = homePossession, shots = sides[1].shots, onTarget = sides[1].onTarget },
 			away = { possession = 100 - homePossession, shots = sides[2].shots, onTarget = sides[2].onTarget },
@@ -403,5 +545,8 @@ return {
 	pickXI = pickXI,
 	positionPenalty = positionPenalty,
 	statsAs = statsAs,
+	formationRoles = formationRoles,
+	roleOf = roleOf,
+	rateTeam = rateTeam,
 	FORMATIONS = { "4-4-2", "4-3-3", "4-5-1", "3-5-2", "3-4-3", "5-3-2", "5-4-1", "3-3-4", "4-2-4" },
 }

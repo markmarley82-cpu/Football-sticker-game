@@ -27,6 +27,10 @@ local COINS_PER_GOAL = 5
 local MATCH_COOLDOWN = 10         -- seconds between matches, so coins can't be farmed
 local GATE_MONEY_PER_LEVEL = 5    -- extra coins per home match for each stands, screen and shop level
 local COINS_FOR_DEFENDING = 15    -- when someone challenges your ground and you don't lose
+-- Selling spare stickers (you always keep one): coins by stars, rare shiny ones pay double
+local SELL_PRICES = { [1] = 2, [2] = 4, [3] = 7, [4] = 12, [5] = 20 }
+-- Injuries: a hurt player misses this many of your next matches (picked at random)
+local INJURY_MATCHES_MIN, INJURY_MATCHES_MAX = 1, 2
 
 -- Where the grounds go in the world: two rows of three, all facing +Z
 local PLOT_ORIGINS = {
@@ -52,12 +56,12 @@ local function strength(xi)
 	local total=0
 	for _,slot in ipairs(xi) do
 		local p=slot.player
-		total=total+p.ovr*Engine.positionPenalty(p.pos,slot.line)
+		total=total+p.ovr*Engine.positionPenalty(Engine.roleOf(p),slot.role or slot.line)
 	end
 	return total/#xi
 end
 for i,c in ipairs(Data.CLUBS) do
-	local xi=Engine.pickXI(c.squad,Engine.parseFormation(c.formation))
+	local xi=Engine.pickXI(c.squad,c.formation)
 	preview:SetAttribute("Rating"..i,strength(xi))
 end
 preview.Parent=ReplicatedStorage
@@ -183,32 +187,33 @@ local function ownedEntries(profile)
 	return list
 end
 
--- Best team for a formation from everyone you own
-local function autoTeam(profile, formation)
-	local shape = Data.parseFormation(formation) or Data.parseFormation("4-4-2")
+local function injured(profile, key)
+	return (profile.injuries and profile.injuries[key] or 0) > 0
+end
+
+-- Best team for a formation from everyone you own (fit players only)
+local function autoTeam(profile, formation, style)
 	local entries = ownedEntries(profile)
 	local byPlayer = {}
 	local players = {}
 	local best={}
 	for _,e in ipairs(entries) do
 		local name=e.player.name
-		if not best[name] or best[name].player.ovr<e.player.ovr then best[name]=e end
+		if not injured(profile, e.key) and (not best[name] or best[name].player.ovr<e.player.ovr) then best[name]=e end
 	end
 	for _, e in pairs(best) do
 		byPlayer[e.player] = e.key
 		table.insert(players, e.player)
 	end
-	local xi = Engine.pickXI(players, shape)
-	-- pickXI returns lines in order GK, DEF, MID, FWD
+	table.sort(players, function(a, b) return a.name < b.name end) -- same squad, same pick
+	formation = Data.parseFormation(formation) and formation or "4-4-2"
+	local xi = Engine.pickXI(players, formation)
+	-- pickXI returns the team in slot order: GK, defence, midfield, attack
 	local slots = {}
-	for _, line in ipairs({ "GK", "DEF", "MID", "FWD" }) do
-		for _, x in ipairs(xi) do
-			if x.line == line then
-				table.insert(slots, byPlayer[x.player])
-			end
-		end
+	for _, x in ipairs(xi) do
+		table.insert(slots, byPlayer[x.player])
 	end
-	return { formation = Data.parseFormation(formation) and formation or "4-4-2", slots = slots }
+	return { formation = formation, slots = slots, style = Data.cleanStyle(style or (profile.team and profile.team.style)) }
 end
 
 local function validTeam(profile, team)
@@ -231,15 +236,90 @@ local function validTeam(profile, team)
 	return true
 end
 
+-- The team that takes the field. Injured men in the saved team are
+-- covered by the best fit player left on the bench (the saved team
+-- isn't changed, so he walks back in when he's fit).
 local function myTeamForMatch(profile)
 	local shape = Data.parseFormation(profile.team.formation)
-	local lineup, squad = {}, {}
+	local lineup, squad, cover = {}, {}, {}
+	local inTeam = {}
+	for _, key in ipairs(profile.team.slots) do
+		inTeam[Data.BY_KEY[key].player.name] = true
+	end
+	local bench = {}
+	for _, e in ipairs(ownedEntries(profile)) do
+		if not inTeam[e.player.name] and not injured(profile, e.key) then
+			table.insert(bench, e)
+		end
+	end
 	for i, key in ipairs(profile.team.slots) do
+		local role = Data.roleFor(shape, i)
+		if injured(profile, key) then
+			local best, bestScore
+			for n, e in ipairs(bench) do
+				local score = e.player.ovr * Data.roleFit(Data.roleOf(e.player), role)
+				if not bestScore or score > bestScore then
+					best, bestScore = n, score
+				end
+			end
+			if best then
+				local sub = table.remove(bench, best)
+				table.insert(cover, string.format("%s is injured, so %s plays %s.", Data.BY_KEY[key].player.name, sub.player.name, role))
+				key = sub.key
+			end
+		end
 		local p = Data.BY_KEY[key].player
-		table.insert(lineup, { player = p, line = Data.lineFor(shape, i) })
+		table.insert(lineup, { player = p, line = Data.lineFor(shape, i), role = role, key = key })
 		table.insert(squad, p)
 	end
-	return { name = profile.clubName, formation = profile.team.formation, kit=Data.strip(profile.style,false), squad = squad, lineup = lineup }
+	return { name = profile.clubName, formation = profile.team.formation, style = Data.cleanStyle(profile.team.style),
+		kit=Data.strip(profile.style,false), squad = squad, lineup = lineup, cover = cover }
+end
+
+-- After a match: injured men count down a match, and anyone new
+-- who got hurt (side is "home" or "away") is out for a match or two.
+local function updateInjuries(profile, r, side)
+	profile.injuries = profile.injuries or {}
+	for key, left in pairs(profile.injuries) do
+		profile.injuries[key] = left > 1 and left - 1 or nil
+	end
+	local news = {}
+	for _, hurt in ipairs(r.injuries or {}) do
+		if hurt.side == side and hurt.key and Data.BY_KEY[hurt.key] and not Data.BY_KEY[hurt.key].starter then
+			local out = math.random(INJURY_MATCHES_MIN, INJURY_MATCHES_MAX)
+			profile.injuries[hurt.key] = out
+			table.insert(news, string.format("%s is injured and will miss %d match%s.", hurt.name, out, out == 1 and "" or "es"))
+		elseif hurt.side == side and hurt.key then
+			-- your starting lads are tough: just a knock, back for the next game
+			table.insert(news, string.format("%s took a knock but he'll be fine for the next game.", hurt.name))
+		end
+	end
+	profile.dirty = true
+	return news
+end
+
+-- Fill a club's whole page and you're given its gold star player.
+local function checkGold(profile)
+	local won = {}
+	for clubName, keys in pairs(Data.CLUB_KEYS) do
+		local gold = Data.gold[clubName]
+		if gold and not (profile.collection[gold.key] and profile.collection[gold.key].count > 0) then
+			local full = true
+			for _, k in ipairs(keys) do
+				local rec = profile.collection[k]
+				if not rec or rec.count <= 0 then
+					full = false
+					break
+				end
+			end
+			if full then
+				profile.collection[gold.key] = { count = 1, shiny = 1 }
+				profile.dirty = true
+				table.insert(won, string.format("PAGE COMPLETE! %s's GOLD STAR %s (%d) has joined your club!", clubName, gold.player.name, gold.player.ovr))
+			end
+		end
+	end
+	return won
 end
 
 -- A trade has one immutable decision. If a server stops between the two
@@ -266,6 +346,7 @@ local function loadProfile(player)
 		record = { played = 0, won = 0, drawn = 0, lost = 0 },
 		team = nil,
 		history = {}, -- recent results, newest first
+		injuries = {}, -- sticker key -> matches still to miss
 		ground = { stands = 0, lights = 0, screen = 0, shop = 0 },
 		clubName = player.DisplayName .. " FC", -- display names are already filtered by Roblox
 		lastMatch = -math.huge,
@@ -318,7 +399,15 @@ local function loadProfile(player)
 					end
 				end
 				if validTeam(profile, saved.team) then
-					profile.team = { formation = saved.team.formation, slots = saved.team.slots }
+					profile.team = { formation = saved.team.formation, slots = saved.team.slots, style = Data.cleanStyle(saved.team.style) }
+				end
+				if type(saved.injuries) == "table" then
+					for key, left in pairs(saved.injuries) do
+						local n = tonumber(left)
+						if type(key) == "string" and Data.BY_KEY[key] and n and n >= 1 then
+							profile.injuries[key] = math.min(INJURY_MATCHES_MAX, math.floor(n))
+						end
+					end
 				end
 				print(string.format("[Stickers] Loaded %s: %d packs", player.Name, profile.packs))
 			else
@@ -332,6 +421,7 @@ local function loadProfile(player)
 	if not profile.team then
 		profile.team = autoTeam(profile, "4-4-2")
 	end
+	profile.goldNews = checkGold(profile) -- anyone who completed a page before gold stars existed
 	return profile
 end
 
@@ -351,7 +441,7 @@ local function writeProfile(player,p,pending)
 				version=3,revision=revision,pendingTrade=pending,
 				season=p.season,style=p.style,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
-				history=p.history,ground=p.ground,
+				history=p.history,ground=p.ground,injuries=p.injuries,
 			}
 		end)
 	end)
@@ -433,6 +523,8 @@ local function stateFor(profile)
 		record = profile.record,
 		team = profile.team,
 		history = profile.history,
+		injuries = profile.injuries,
+		sellPrices = SELL_PRICES,
 	}
 end
 
@@ -464,8 +556,9 @@ OpenPackRemote.OnServerInvoke = function(player)
 	end
 	profile.dirty = true
 	Season.daily(profile,"pack",math.floor(os.time()/86400))
+	local gold = checkGold(profile)
 	profile.opening = false
-	return { cards = cards, state = stateFor(profile) }
+	return { cards = cards, gold = gold, state = stateFor(profile) }
 end
 
 ------------------------------------------------------------
@@ -473,16 +566,17 @@ end
 ------------------------------------------------------------
 -- Pick a team. Send slots to set it by hand, or leave them out
 -- to have the best team picked for that formation.
-SetTeamRemote.OnServerInvoke = function(player, formation, slots)
+SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 	local profile = profiles[player]
 	if not profile or not Data.parseFormation(formation) then
 		return nil
 	end
+	style = Data.cleanStyle(style or profile.team.style)
 	local team
 	if slots == nil then
-		team = autoTeam(profile, formation)
+		team = autoTeam(profile, formation, style)
 	else
-		team = { formation = formation, slots = slots }
+		team = { formation = formation, slots = slots, style = style }
 		if not validTeam(profile, team) then
 			return nil
 		end
@@ -513,7 +607,7 @@ local updateGround -- defined with the grounds below
 local function sheet(xi)
 	local out = {}
 	for _, e in ipairs(xi) do
-		table.insert(out, { name = e.player.name, look=e.player.look, line = e.line, outOfPosition = e.outOfPosition or false })
+		table.insert(out, { name = e.player.name, look=e.player.look, line = e.line, role = e.role, outOfPosition = e.outOfPosition or false })
 	end
 	return out
 end
@@ -522,7 +616,12 @@ end
 -- atHome: gate money from your ground is paid on top.
 local function playAndPay(player, profile, opponent, atHome)
 	profile.lastMatch = os.clock()
-	local r = Engine.simulateMatch(myTeamForMatch(profile), opponent)
+	local mine = myTeamForMatch(profile)
+	local r = Engine.simulateMatch(mine, opponent)
+	for i, line in ipairs(mine.cover) do
+		table.insert(r.notes, i, line)
+	end
+	local injuryNews = updateInjuries(profile, r, "home")
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
 	local gate = atHome and gateMoney(profile) or 0
@@ -555,6 +654,10 @@ local function playAndPay(player, profile, opponent, atHome)
 		awayGoals = r.awayGoals,
 		events = r.events,
 		notes = r.notes,
+		styles = r.styles,
+		homeFormation = mine.formation,
+		awayFormation = opponent.formation,
+		injuryNews = injuryNews,
 		stats = r.stats,
 		attacks = r.attacks,
 		homeXI = sheet(r.homeXI),
@@ -813,8 +916,12 @@ challenge = function(visitor, owner)
 		table.remove(op.history)
 	end
 	op.dirty = true
+	local hurtNews = updateInjuries(op, r, "away")
 	updateGround(owner)
 	broadcast(owner,r)
+	for _, line in ipairs(hurtNews) do
+		NoticeEvent:FireClient(owner, line)
+	end
 	NoticeEvent:FireClient(owner, string.format("%s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
 		r.awayGoals, r.homeGoals, verdict, earned > 0 and (" +" .. earned .. " coins") or ""))
 	StateChanged:FireClient(owner, stateFor(op))
@@ -882,6 +989,45 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
 			message=e.player.name.." trained to "..e.player.ovr
 		end
+	elseif action=="sell" or action=="sellall" then
+		-- sell spare copies for coins: you always keep one, and the spare
+		-- you've listed for a swap stays put
+		local function price(k,shiny)
+			local e=Data.BY_KEY[k]
+			return (SELL_PRICES[e.stars] or 2)*(shiny and 2 or 1)
+		end
+		local function sellOne(k)
+			local rec=p.collection[k]
+			local e=Data.BY_KEY[k]
+			if not rec or not e or e.youth or e.gold or rec.count<=1 then return 0 end
+			if offers[player]==k and rec.count<=2 then return 0 end
+			local shiny=rec.count<=rec.shiny -- sell a plain copy first if there is one
+			local earned=price(k,shiny)
+			rec.count=rec.count-1
+			if shiny then rec.shiny=rec.shiny-1 end
+			rec.shiny=math.min(rec.shiny,rec.count)
+			return earned
+		end
+		local total,sold=0,0
+		if action=="sell" and type(value)=="string" then
+			local got=sellOne(value)
+			if got>0 then total,sold=got,1 end
+		elseif action=="sellall" then
+			for k in pairs(p.collection) do
+				while true do
+					local got=sellOne(k)
+					if got==0 then break end
+					total,sold=total+got,sold+1
+				end
+			end
+		end
+		if sold>0 then
+			p.coins=p.coins+total
+			p.dirty=true
+			message=string.format("Sold %d spare sticker%s for %d coins.",sold,sold==1 and "" or "s",total)
+		else
+			message="No spares to sell. You always keep one of each."
+		end
 	elseif action=="post" and type(value)=="string" and spare(p,value) then
 		cancel(player)
 		offers[player]=value
@@ -900,6 +1046,8 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				cancel(player)
 				cancel(other)
 				message=swap(player,p,other,q,give,take)
+				for _,line in ipairs(checkGold(p)) do message=message.."  "..line end
+				for _,line in ipairs(checkGold(q)) do NoticeEvent:FireClient(other,line) end
 				if profiles[other]==q then
 					StateChanged:FireClient(other,stateFor(q))
 					NoticeEvent:FireClient(other,message)
@@ -923,6 +1071,9 @@ local function onJoin(player)
 	if player.Parent then
 		profiles[player] = profile
 		StateChanged:FireClient(player, stateFor(profile))
+		for _, line in ipairs(profile.goldNews or {}) do
+			NoticeEvent:FireClient(player, line)
+		end
 		claimPlot(player)
 	end
 end

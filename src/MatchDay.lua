@@ -16,11 +16,13 @@ function MatchDay.shot(e)
 	local target=V(d*(e.kind=="save" and 47 or 52),e.kind=="goal" and 4.8 or 3,flank*(e.kind=="miss" and 10 or e.kind=="goal" and 4.7 or 3.35))
 	return from,boot,target,d
 end
-function MatchDay.start(parent,result,soundIds)
+-- layout is optional: { x, y, w, h } in pixels inside parent
+function MatchDay.start(parent,result,soundIds,layout)
 	local view=Instance.new("ViewportFrame")
 	view.Name="MatchDay"
-	view.Position=UDim2.fromOffset(340,120)
-	view.Size=UDim2.fromOffset(716,316)
+	layout=layout or {340,120,716,316}
+	view.Position=UDim2.fromOffset(layout[1],layout[2])
+	view.Size=UDim2.fromOffset(layout[3],layout[4])
 	local dark=result.weather=="NIGHT"
 	view.BackgroundColor3=dark and C(14,23,53) or C(147,199,226)
 	view.Ambient=dark and C(108,125,175) or C(174,186,190)

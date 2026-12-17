@@ -185,7 +185,7 @@ local function makeBuiltCard(entry, shiny, size)
 	buildAvatar(view, entry)
 
 	-- position pill and stars
-	local pill = label(inner, POSITION_NAMES[p.pos] or p.pos, UDim2.fromScale(0.22, 0.08), UDim2.fromScale(0.04, 0.715))
+	local pill = label(inner, Data.roleOf(p), UDim2.fromScale(0.22, 0.08), UDim2.fromScale(0.04, 0.715))
 	pill.BackgroundTransparency = 0
 	pill.BackgroundColor3 = Color3.fromRGB(15, 25, 60)
 	corner(pill, 8)
@@ -259,7 +259,7 @@ local function makeImageCard(entry, shiny, size)
 	view.Parent = slot(card, "picture")
 	buildAvatar(view, entry)
 
-	label(slot(card, "position"), POSITION_NAMES[p.pos] or p.pos, UDim2.fromScale(1, 1), UDim2.new())
+	label(slot(card, "position"), Data.roleOf(p), UDim2.fromScale(1, 1), UDim2.new())
 	local stars = label(slot(card, "stars"), string.rep("★", entry.stars), UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(255, 214, 0))
 	stars.TextXAlignment = Enum.TextXAlignment.Center
 	outline(stars)
@@ -527,6 +527,8 @@ local ground = { stands = 0, lights = 0, screen = 0, shop = 0 }
 local upgrades = {}
 local gateMoney = 0
 local locked = false -- true while a pack or a match is playing out
+local injuries = {} -- sticker key -> matches still to miss
+local sellPrices = { 2, 4, 7, 12, 20 }
 
 local function collectedCount()
 	local n = 0
@@ -567,6 +569,8 @@ local function applyState(state)
 	ground = state.ground or ground
 	upgrades = state.upgrades or upgrades
 	gateMoney = state.gateMoney or gateMoney
+	injuries = state.injuries or {}
+	sellPrices = state.sellPrices or sellPrices
 	if state.clubName then
 		clubLabel.Text = string.upper(state.clubName)
 	end
@@ -599,9 +603,9 @@ local function inTeam(key)
 	return nil
 end
 
-local function setTeam(formation, slots)
+local function setTeam(formation, slots, style)
 	local ok, state = pcall(function()
-		return SetTeamRemote:InvokeServer(formation, slots)
+		return SetTeamRemote:InvokeServer(formation, slots, style or (team and team.style))
 	end)
 	if ok and state then
 		applyState(state)
@@ -624,7 +628,7 @@ local function show(name, ...)
 	content:ClearAllChildren()
 	currentScreen = name
 	for n, b in pairs(menuButtons) do
-		local active = n == name or (n=="DESIGN" and name=="BADGES")
+		local active = n == name or (n=="DESIGN" and name=="BADGES") or (n=="BOOK" and name=="ALBUM")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
 	end
@@ -705,7 +709,7 @@ local COLUMNS = {
 	{ title = "RAT", key = "ovr", w = 50 },
 	{ title = "XI", key = "xi", w = 40 },
 }
-local POS_ORDER = { GK = 1, DEF = 2, MID = 3, FWD = 4 }
+local POS_ORDER = { GK = 1, LB = 2, CB = 3, RB = 4, LM = 5, CM = 6, RM = 7, LW = 8, ST = 9, RW = 10 }
 
 local function valueOf(e, key)
 	local p = e.player
@@ -714,7 +718,7 @@ local function valueOf(e, key)
 	elseif key == "club" then
 		return e.club.name
 	elseif key == "pos" then
-		return POS_ORDER[p.pos]
+		return POS_ORDER[Data.roleOf(p)] or 11
 	elseif key == "xi" then
 		return inTeam(e.key) and 1 or 0
 	end
@@ -740,7 +744,7 @@ screens.SQUAD = function()
 		end
 		return a.player.ovr > b.player.ovr
 	end)
-	text(content, string.format("%d players. Tap a column to sort, tap a player to see his sticker.", #owned), 24, 44, 700, 24, 14, THEME.dim)
+	text(content, string.format("%d players. Tap a column to sort, tap a player to see his sticker.  ✚ = injured", #owned), 24, 44, 800, 24, 14, THEME.dim)
 
 	local tableW = 0
 	for _, c in ipairs(COLUMNS) do
@@ -774,7 +778,7 @@ screens.SQUAD = function()
 		r.Parent = list
 		local isGK = p.pos == "GK"
 		local values = {
-			p.name, e.club.name, LINE_NAMES[p.pos],
+			(injuries[e.key] and "✚ " or "") .. p.name, e.club.name, Data.roleOf(p),
 			isGK and "-" or tostring(p.att), isGK and "-" or tostring(p.def), isGK and "-" or tostring(p.pas),
 			tostring(p.ovr), inTeam(e.key) and "✓" or "",
 		}
@@ -798,18 +802,53 @@ end
 ------------------------------------------------------------
 -- TACTICS: formation on a pitch, tap a player to swap him
 ------------------------------------------------------------
+-- How strong the picked team is in each area, with out-of-position men cut by 25%
+local JOBS = {
+	DEF = { att = 0.10, pas = 0.25, def = 1.00 },
+	MID = { att = 0.30, pas = 1.00, def = 0.30 },
+	FWD = { att = 1.00, pas = 0.25, def = 0.10 },
+}
+local function teamRatings(slots, shape)
+	local sum = { att = 0, pas = 0, def = 0 }
+	local weight = { att = 0, pas = 0, def = 0 }
+	local keeper = 0
+	for i, key in ipairs(slots) do
+		local p = Data.BY_KEY[key].player
+		local role = Data.roleFor(shape, i)
+		local k = Data.roleFit(Data.roleOf(p), role)
+		if role == "GK" then
+			keeper = p.pos == "GK" and p.ovr or p.ovr * k
+		else
+			local jobs = JOBS[Data.ROLE_LINE[role]]
+			for stat, w in pairs(jobs) do
+				sum[stat] += w * p[stat] * k
+				weight[stat] += w
+			end
+		end
+	end
+	return {
+		ATTACK = sum.att / math.max(1, weight.att),
+		MIDFIELD = sum.pas / math.max(1, weight.pas),
+		DEFENCE = sum.def / math.max(1, weight.def),
+		KEEPER = keeper,
+	}
+end
+
+local STYLE_COLOURS = { ATTACK = THEME.bad, NEUTRAL = THEME.draw, DEFEND = THEME.good }
+
 screens.TACTICS = function(pickSlot)
 	if not team then
 		return
 	end
 	title(content, "TACTICS")
 	local shape = Data.parseFormation(team.formation)
+	local style = Data.cleanStyle(team.style)
 
 	-- formation picker
-	local prev = btn(content, "◀", 24, 56, 40, 36)
-	local formLabel = text(content, team.formation, 70, 56, 120, 36, 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-	local nextB = btn(content, "▶", 196, 56, 40, 36)
-	local auto = btn(content, "AUTO PICK", 252, 56, 140, 36, THEME.accent, 16, THEME.header)
+	local prev = btn(content, "◀", 180, 10, 40, 36)
+	text(content, team.formation, 222, 10, 100, 36, 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	local nextB = btn(content, "▶", 324, 10, 40, 36)
+	local auto = btn(content, "AUTO PICK", 376, 10, 130, 36, THEME.accent, 16, THEME.header)
 	local function shift(step)
 		local idx = 1
 		for k, f in ipairs(Data.FORMATIONS) do
@@ -832,80 +871,155 @@ screens.TACTICS = function(pickSlot)
 		show("TACTICS")
 	end)
 
+	-- playing style: Attack beats Neutral, Neutral beats Defend, Defend beats Attack
+	text(content, "STYLE", 530, 10, 70, 36, 15, THEME.dim, Enum.Font.GothamBold)
+	for n, name in ipairs(Data.STYLES) do
+		local on = name == style
+		local b = btn(content, name, 596 + (n - 1) * 130, 10, 122, 36, on and STYLE_COLOURS[name] or THEME.panel2, 16, on and THEME.header or THEME.text)
+		b.Name = "Style" .. name
+		b.MouseButton1Click:Connect(function()
+			setTeam(team.formation, team.slots, name)
+			show("TACTICS", pickSlot)
+		end)
+	end
+	text(content, Data.STYLE_ABOUT[style], 24, 50, CW - 48, 22, 15, STYLE_COLOURS[style], Enum.Font.GothamBold)
+
 	-- the pitch, attacking upwards
-	local PW, PH = 440, 470
-	local pitch = box(content, 24, 104, PW, PH, THEME.pitch, "Pitch")
+	local PW, PH = 440, 500
+	local pitch = box(content, 24, 80, PW, PH, THEME.pitch, "Pitch")
 	box(pitch, 0, PH / 2 - 1, PW, 2, THEME.pitchLine)
 	box(pitch, PW / 2 - 70, PH - 70, 140, 2, THEME.pitchLine)
 	box(pitch, PW / 2 - 70, 68, 140, 2, THEME.pitchLine)
-	local ROW_Y = { GK = PH - 52, DEF = PH - 150, MID = PH / 2 - 40, FWD = 70 }
+	local ROW_Y = { GK = PH - 48, DEF = PH - 160, MID = PH / 2 - 30, FWD = 84 }
 	local counts = { GK = 1, DEF = shape.DEF, MID = shape.MID, FWD = shape.FWD }
 	local seenInLine = { GK = 0, DEF = 0, MID = 0, FWD = 0 }
+	local wrongCount, hurtCount = 0, 0
 	for i, key in ipairs(team.slots) do
 		local line = Data.lineFor(shape, i)
+		local role = Data.roleFor(shape, i)
 		seenInLine[line] += 1
 		local e = Data.BY_KEY[key]
 		local p = e.player
 		local cx = PW * seenInLine[line] / (counts[line] + 1)
-		local wrong = p.pos ~= line
-		local dot = btn(pitch, tostring(p.ovr), cx - 22, ROW_Y[line] - 22, 44, 44,
-			wrong and THEME.bad or (pickSlot == i and THEME.accent or rgb(Data.MY_KIT.shirt)), 15, THEME.header)
+		local wrong = Data.roleOf(p) ~= role
+		local hurt = injuries[key]
+		if wrong then
+			wrongCount += 1
+		end
+		if hurt then
+			hurtCount += 1
+		end
+		local roleT = text(pitch, role, cx - 30, ROW_Y[line] - 42, 60, 18, 14, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		outline(roleT)
+		local dot = btn(pitch, tostring(math.floor(p.ovr * Data.roleFit(Data.roleOf(p), role) + 0.5)), cx - 22, ROW_Y[line] - 22, 44, 44,
+			hurt and THEME.panel or wrong and THEME.bad or (pickSlot == i and THEME.accent or rgb(Data.MY_KIT.shirt)), 15, THEME.header)
+		dot.Name = "Slot" .. i
 		corner(dot, 22)
+		if pickSlot == i then
+			local ring = Instance.new("UIStroke")
+			ring.Color = THEME.accent
+			ring.Thickness = 3
+			ring.Parent = dot
+		end
 		local surname = string.match(p.name, "(%S+)$") or p.name
-		local nameT = text(pitch, surname, cx - 60, ROW_Y[line] + 22, 120, 18, 13, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		local nameT = text(pitch, (hurt and "✚ " or "") .. surname, cx - 60, ROW_Y[line] + 22, 120, 18, 13, hurt and THEME.bad or THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		outline(nameT)
 		dot.MouseButton1Click:Connect(function()
 			show("TACTICS", i)
 		end)
 	end
 
-	-- right-hand side: the team sheet, or the list to pick from
-	local side = box(content, PW + 48, 56, CW - PW - 72, CH - 76, THEME.panel)
+	-- right-hand side: the team sheet and strength, or the list to pick from
+	local SW = CW - PW - 72
+	local side = box(content, PW + 48, 80, SW, PH, THEME.panel)
 	if not pickSlot then
-		text(side, "TEAM SHEET", 16, 8, 300, 30, 18, THEME.accent, Enum.Font.GothamBlack)
-		text(side, "Tap a player on the pitch to change him.", 16, 36, 500, 22, 14, THEME.dim)
+		text(side, "TEAM SHEET", 16, 6, 300, 28, 18, THEME.accent, Enum.Font.GothamBlack)
+		text(side, "Tap a player on the pitch to change him.", 220, 6, SW - 236, 28, 14, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Right)
 		for i, key in ipairs(team.slots) do
-			local line = Data.lineFor(shape, i)
+			local role = Data.roleFor(shape, i)
 			local p = Data.BY_KEY[key].player
-			local wrong = p.pos ~= line
-			local y = 64 + (i - 1) * 40
-			text(side, LINE_NAMES[line], 16, y, 50, 36, 15, THEME.dim, Enum.Font.GothamBold)
-			text(side, p.name, 70, y, 300, 36, 16, wrong and THEME.bad or THEME.text, Enum.Font.GothamBold)
-			text(side, wrong and ("plays " .. LINE_NAMES[p.pos] .. "!") or tostring(p.ovr), 380, y, 150, 36, 15,
-				wrong and THEME.bad or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			local wrong = Data.roleOf(p) ~= role
+			local hurt = injuries[key]
+			local y = 36 + (i - 1) * 27
+			text(side, role, 16, y, 44, 26, 15, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack)
+			text(side, p.name, 64, y, 300, 26, 15, (wrong or hurt) and THEME.bad or THEME.text, Enum.Font.GothamBold)
+			local note = tostring(p.ovr)
+			if hurt then
+				note = string.format("INJURED (%d)", hurt)
+			elseif wrong then
+				note = "is a " .. Data.roleOf(p) .. ": -25%"
+			end
+			text(side, note, SW - 196, y, 180, 26, 14, (wrong or hurt) and THEME.bad or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		end
+		-- strength bars
+		local r = teamRatings(team.slots, shape)
+		local y0 = 36 + 11 * 27 + 8
+		for n, name in ipairs({ "ATTACK", "MIDFIELD", "DEFENCE", "KEEPER" }) do
+			local y = y0 + (n - 1) * 24
+			text(side, name, 16, y, 100, 22, 13, THEME.dim, Enum.Font.GothamBold)
+			local back = box(side, 120, y + 5, SW - 190, 12, THEME.rowB)
+			corner(back, 6)
+			local value = math.clamp(r[name], 0, 100)
+			local fill = box(back, 0, 0, math.max(4, (SW - 190) * value / 100), 12, value >= 75 and THEME.good or value >= 60 and THEME.draw or THEME.bad)
+			corner(fill, 6)
+			text(side, tostring(math.floor(value + 0.5)), SW - 62, y, 46, 22, 14, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+		end
+		if wrongCount > 0 or hurtCount > 0 then
+			local warnings = {}
+			if wrongCount > 0 then
+				table.insert(warnings, string.format("%d out of position (25%% worse)", wrongCount))
+			end
+			if hurtCount > 0 then
+				table.insert(warnings, string.format("%d injured (a sub will fill in)", hurtCount))
+			end
+			local w = text(content, "⚠ " .. table.concat(warnings, "   "), 24, CH - 22, CW - 48, 20, 14, THEME.bad, Enum.Font.GothamBold)
+			w.Name = "TeamWarning"
 		end
 		return
 	end
 
-	local line = Data.lineFor(shape, pickSlot)
-	text(side, "PICK A " .. (line == "FWD" and "STRIKER" or line == "MID" and "MIDFIELDER" or line == "DEF" and "DEFENDER" or "KEEPER"),
-		16, 8, 400, 30, 18, THEME.accent, Enum.Font.GothamBlack)
-	local back = btn(side, "BACK", CW - PW - 72 - 96, 8, 80, 30)
+	local role = Data.roleFor(shape, pickSlot)
+	text(side, "PICK A " .. string.upper(Data.ROLE_NAMES[role]) .. " (" .. role .. ")", 16, 8, SW - 120, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	local back = btn(side, "BACK", SW - 96, 8, 80, 30)
 	back.MouseButton1Click:Connect(function()
 		show("TACTICS")
 	end)
 	local choices = ownedEntries()
+	local function rank(e)
+		if injuries[e.key] then
+			return 3
+		end
+		if Data.roleOf(e.player) == role then
+			return 0
+		end
+		return Data.ROLE_LINE[Data.roleOf(e.player)] == Data.ROLE_LINE[role] and 1 or 2
+	end
 	table.sort(choices, function(a, b)
-		local af, bf = a.player.pos == line, b.player.pos == line
-		if af ~= bf then
-			return af
+		local ra, rb = rank(a), rank(b)
+		if ra ~= rb then
+			return ra < rb
 		end
 		return a.player.ovr > b.player.ovr
 	end)
-	local list = scroller(side, 8, 48, CW - PW - 88, CH - 136)
+	local list = scroller(side, 8, 44, SW - 16, PH - 52)
 	for n, e in ipairs(choices) do
 		local p = e.player
 		local at = inTeam(e.key)
+		local fits = Data.roleOf(p) == role
 		local r = Instance.new("TextButton")
-		r.Size = UDim2.fromOffset(CW - PW - 100, 34)
+		r.Size = UDim2.fromOffset(SW - 28, 34)
 		r.BackgroundColor3 = n % 2 == 0 and THEME.rowA or THEME.rowB
 		r.BorderSizePixel = 0
 		r.Text = ""
 		r.LayoutOrder = n
 		r.Parent = list
 		text(r, starText(e.stars), 8, 0, 80, 34, 13, THEME.accent)
-		text(r, p.name, 92, 0, 220, 34, 15, p.pos == line and THEME.text or THEME.dim, Enum.Font.GothamBold)
-		text(r, LINE_NAMES[p.pos] .. "  " .. p.ovr .. (at and "   (in team)" or ""), 316, 0, 180, 34, 14, THEME.dim, Enum.Font.GothamBold)
+		text(r, p.name, 92, 0, 210, 34, 15, fits and THEME.text or THEME.dim, Enum.Font.GothamBold)
+		local here = math.floor(p.ovr * Data.roleFit(Data.roleOf(p), role) + 0.5)
+		local note = injuries[e.key] and string.format("INJURED (%d)", injuries[e.key])
+			or fits and string.format("%s  %d", Data.roleOf(p), p.ovr)
+			or string.format("%s  %d → %d here", Data.roleOf(p), p.ovr, here)
+		text(r, note .. (at and "  (in team)" or ""), 300, 0, SW - 320, 34, 14, injuries[e.key] and THEME.bad or fits and THEME.good or THEME.dim, Enum.Font.GothamBold)
 		r.MouseButton1Click:Connect(function()
 			local slots = {}
 			for j = 1, 11 do
@@ -989,7 +1103,7 @@ screens.PLAY = function()
 	fixtureMessage = ""
 	local head = box(content, 24, 74, 760, 30, THEME.header)
 	text(head, "CLUB", 10, 0, 300, 30, 14, THEME.text, Enum.Font.GothamBold)
-	text(head, "FORMATION", 330, 0, 120, 30, 14, THEME.text, Enum.Font.GothamBold)
+	text(head, "TACTICS", 330, 0, 140, 30, 14, THEME.text, Enum.Font.GothamBold)
 	text(head, "STRENGTH", 470, 0, 140, 30, 14, THEME.text, Enum.Font.GothamBold)
 	text(head, "RATING", 640, 0, 100, 30, 14, THEME.text, Enum.Font.GothamBold)
 	local clubs = {}
@@ -1013,7 +1127,7 @@ screens.PLAY = function()
 		local crestBox=box(r,6,2,30,30,rgb(c.club.kit.shirt))
 		Crests.mount(crestBox,c.club,CREST_IMAGES)
 		text(r, c.club.name, 44, 0, 280, 34, 16, THEME.text, Enum.Font.GothamBold)
-		text(r, c.club.formation, 330, 0, 120, 34, 15, THEME.dim)
+		text(r, c.club.formation .. "  " .. (c.club.style or "NEUTRAL"), 330, 0, 140, 34, 15, STYLE_COLOURS[c.club.style or "NEUTRAL"], Enum.Font.GothamBold)
 		text(r, starText(Data.starsFor(math.floor(c.rating + 0.5))), 470, 0, 140, 34, 15, THEME.accent)
 		text(r, string.format("%.0f", c.rating), 640, 0, 100, 34, 15, THEME.dim)
 		r.MouseButton1Click:Connect(function()
@@ -1036,65 +1150,69 @@ screens.PLAY = function()
 		end)
 	end
 	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
-	text(side, "PRIZE MONEY", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
-	text(side, "10 coins for playing\n+30 for a win\n+10 for a draw\n+5 for every goal\n+" .. gateMoney .. " gate money\n\nA pack costs " .. packPrice .. " coins.\n\nOr walk up to another player's ground and challenge them!", 16, 44, CW - 866, 250, 16, THEME.text, Enum.Font.GothamBold)
+	text(side, "YOUR TACTICS", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
+	local myStyle = Data.cleanStyle(team and team.style)
+	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 38, CW - 866, 26, 18, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
+	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK\n\nCheck their style and pick yours on the TACTICS screen.\n\nWin +30, draw +10, +5 a goal, +" .. gateMoney .. " gate money. A pack is " .. packPrice .. " coins.", 16, 70, CW - 866, 224, 15, THEME.text, Enum.Font.GothamBold)
 end
 
 ------------------------------------------------------------
 -- MATCH: scoreboard, clock, stats and live commentary
 ------------------------------------------------------------
 local MATCH_SPEEDS = { NORMAL = 0.18, FAST = 0.05 } -- seconds per minute of football
+-- How long each line of commentary stays up, so the kids can read it
+local READ_TIME = { NORMAL = 2.4, FAST = 1.1 }
+local BIG_READ_TIME = { NORMAL = 3.4, FAST = 1.6 } -- goals, injuries, half time
+local BREAK_WAIT = 15 -- half time and the team talk carry on by themselves after this
 
 screens.MATCH = function(result)
 	locked = true
-	local board = box(content, 24, 12, CW - 48, 96, THEME.header, "Scoreboard")
+	-- scoreboard along the top
+	local board = box(content, 24, 8, CW - 48, 84, THEME.header, "Scoreboard")
 	corner(board, 6)
-	text(board, string.upper(result.home), 20, 10, 380, 50, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
-	local scoreT = text(board, "0 - 0", (CW - 48) / 2 - 80, 6, 160, 56, 40, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-	text(board, string.upper(result.away), CW - 48 - 400, 10, 380, 50, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
-	local clockT = text(board, "KICK OFF", (CW - 48) / 2 - 100, 60, 200, 30, 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	text(board, string.upper(result.home), 20, 6, 380, 48, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+	local scoreT = text(board, "0 - 0", (CW - 48) / 2 - 80, 2, 160, 56, 44, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	scoreT.Name = "Score"
+	text(board, string.upper(result.away), CW - 48 - 400, 6, 380, 48, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+	local clockT = text(board, "KICK OFF", (CW - 48) / 2 - 100, 54, 200, 26, 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	local styles = result.styles or {}
+	text(board, string.format("%s  %s", result.homeFormation or "", styles.home or ""), 20, 54, 380, 26, 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+	text(board, string.format("%s  %s", result.awayFormation or "", styles.away or ""), CW - 48 - 400, 54, 380, 26, 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 
-	local statsBox = box(content, 24, 120, 300, CH - 132, THEME.panel, "Stats")
-	text(statsBox, "MATCH STATS", 16, 8, 268, 30, 18, THEME.accent, Enum.Font.GothamBlack)
-	local statRows = {}
-	for i, name in ipairs({ "POSSESSION", "SHOTS", "ON TARGET" }) do
-		local y = 52 + (i - 1) * 64
-		text(statsBox, name, 16, y, 268, 22, 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-		statRows[name] = {
-			home = text(statsBox, "0", 16, y + 22, 80, 30, 22, THEME.text, Enum.Font.GothamBlack),
-			away = text(statsBox, "0", 204, y + 22, 80, 30, 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right),
-		}
-	end
-	local tacticsY = 52 + 3 * 64
-	text(statsBox, "TACTICS", 16, tacticsY, 268, 22, 14, THEME.dim, Enum.Font.GothamBold)
-	local noteText = #result.notes > 0 and table.concat(result.notes, "\n") or "Nothing special about these line-ups."
-	text(statsBox, noteText, 16, tacticsY + 24, 268, 200, 13, THEME.text)
+	-- the 3D match in the middle, nice and big
+	local VX, VY, VW, VH = 24, 100, CW - 48, CH - 100 - 92
+	local scene = MatchDay.start(content, result, soundIds, { VX, VY, VW, VH })
 
-	local scene=MatchDay.start(content,result,soundIds)
-	local feed = scroller(content, 340, 442, CW - 364, 88)
-	local n = 0
-	local function say(s, color, bold)
-		n += 1
-		local t = text(feed, s, 0, 0, CW - 380, 26, 16, color or THEME.text, bold and Enum.Font.GothamBold or Enum.Font.Gotham)
-		t.Size = UDim2.fromOffset(CW - 380, 26)
-		t.LayoutOrder = n
-		feed.CanvasPosition = Vector2.new(0, n * 26)
-	end
+	-- the commentary: one line at a time, big and bold, across the middle
+	local band = box(content, VX, VY + VH / 2 - 52, VW, 104, Color3.fromRGB(8, 14, 30), "Commentary")
+	band.BackgroundTransparency = 0.2
+	band.Visible = false
+	local line = text(band, "", 24, 4, VW - 48, 96, 34, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	line.Name = "CommentaryLine"
+	local lineStroke = Instance.new("UIStroke")
+	lineStroke.Color = Color3.fromRGB(0, 0, 0)
+	lineStroke.Thickness = 2
+	lineStroke.Parent = line
 
-	local speed = MATCH_SPEEDS.NORMAL
+	-- small stats strip along the bottom
+	local statsT = text(content, "", 24, CH - 90, CW - 48, 26, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	statsT.Name = "MatchStats"
+
+	local speedName = "NORMAL"
 	local skipping = false
 	local paused = false
-	local controls = box(content, 340, CH - 64, CW - 364, 52, THEME.bg)
+	local controls = box(content, 24, CH - 60, CW - 48, 52, THEME.bg)
 	local normalB = btn(controls, "NORMAL", 0, 6, 120, 40)
 	local fastB = btn(controls, "FAST", 130, 6, 120, 40)
 	local skipB = btn(controls, "SKIP TO END", 260, 6, 160, 40)
-	local goB = btn(controls, "SECOND HALF", CW - 364 - 200, 6, 200, 40, THEME.accent, 16, THEME.header)
+	local goB = btn(controls, "SECOND HALF", CW - 48 - 220, 6, 220, 40, THEME.accent, 16, THEME.header)
+	goB.Name = "MatchGo"
 	goB.Visible = false
 	normalB.MouseButton1Click:Connect(function()
-		speed = MATCH_SPEEDS.NORMAL
+		speedName = "NORMAL"
 	end)
 	fastB.MouseButton1Click:Connect(function()
-		speed = MATCH_SPEEDS.FAST
+		speedName = "FAST"
 	end)
 	skipB.MouseButton1Click:Connect(function()
 		skipping = true
@@ -1104,18 +1222,46 @@ screens.MATCH = function(result)
 		paused = false
 	end)
 
+	-- show a line and keep it up long enough to read
+	local shownUntil = 0
+	local function say(s, color, big)
+		if skipping then
+			return
+		end
+		while os.clock() < shownUntil and not skipping do
+			task.wait(0.05)
+		end
+		band.Visible = true
+		line.Text = s
+		line.TextColor3 = color or THEME.text
+		line.TextSize = big and 40 or 32
+		local hold = (big and BIG_READ_TIME or READ_TIME)[speedName]
+		shownUntil = os.clock() + hold
+	end
+	local function waitForGo(caption)
+		if skipping then
+			return
+		end
+		goB.Text = caption
+		goB.Visible = true
+		paused = true
+		local started = os.clock()
+		while paused and os.clock() - started < BREAK_WAIT do
+			task.wait(0.1)
+		end
+		paused = false
+		goB.Visible = false
+	end
+
 	local score = { home = 0, away = 0 }
 	local st = { home = { shots = 0, onTarget = 0, attacks = 0 }, away = { shots = 0, onTarget = 0, attacks = 0 } }
 	local function updateStats()
 		local total = math.max(1, st.home.attacks + st.away.attacks)
 		local hp = math.floor(100 * st.home.attacks / total + 0.5)
-		statRows.POSSESSION.home.Text = hp .. "%"
-		statRows.POSSESSION.away.Text = (100 - hp) .. "%"
-		statRows.SHOTS.home.Text = tostring(st.home.shots)
-		statRows.SHOTS.away.Text = tostring(st.away.shots)
-		statRows["ON TARGET"].home.Text = tostring(st.home.onTarget)
-		statRows["ON TARGET"].away.Text = tostring(st.away.onTarget)
+		statsT.Text = string.format("POSSESSION  %d%% - %d%%        SHOTS  %d - %d        ON TARGET  %d - %d",
+			hp, 100 - hp, st.home.shots, st.away.shots, st.home.onTarget, st.away.onTarget)
 	end
+	updateStats()
 
 	-- group the events and possession spells by minute
 	local byMinute, attacksByMinute = {}, {}
@@ -1128,9 +1274,25 @@ screens.MATCH = function(result)
 		table.insert(attacksByMinute[a.minute], a.side)
 	end
 
+	-- TEAM TALK: the tactics battle, before kick off
+	local notes = result.notes or {}
+	if #notes > 0 then
+		local talk = box(content, VX + 60, VY + 16, VW - 120, VH - 32, THEME.panel, "TeamTalk")
+		talk.BackgroundTransparency = 0.05
+		corner(talk, 10)
+		text(talk, "TEAM TALK", 0, 8, VW - 120, 40, 30, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local shown = {}
+		for i = 1, math.min(6, #notes) do
+			table.insert(shown, "• " .. notes[i])
+		end
+		text(talk, table.concat(shown, "\n"), 30, 56, VW - 180, VH - 100, 20, THEME.text, Enum.Font.GothamBold)
+		waitForGo("KICK OFF")
+		talk:Destroy()
+	end
+
 	scene.enter()
 	local lastGoal
-	say("The teams are out. Kick off!", THEME.accent, true)
+	say("The teams are out. KICK OFF!", THEME.accent, true)
 	for minute = 1, 90 do
 		clockT.Text = minute .. "'"
 		for _, side in ipairs(attacksByMinute[minute] or {}) do
@@ -1138,25 +1300,20 @@ screens.MATCH = function(result)
 		end
 		for _, ev in ipairs(byMinute[minute] or {}) do
 			if ev.kind == "halftime" then
-				say("HALF TIME", THEME.accent, true)
-				if not skipping then
-					paused = true
-					goB.Visible = true
-					while paused do
-						task.wait(0.1)
-					end
-					goB.Visible = false
-					say("The second half is under way.", THEME.accent, true)
-				end
+				say(string.format("HALF TIME   %d - %d", score.home, score.away), THEME.accent, true)
+				waitForGo("SECOND HALF")
+				say("The second half is under way!", THEME.accent, false)
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
+			elseif ev.kind == "injury" then
+				say(minute .. "'   " .. ev.text, THEME.draw, true)
 			else
 				local side = ev.side
-				if not skipping and (ev.kind=="goal" or ev.kind=="save" or ev.kind=="miss") then
-					scene.shot(ev,speed==MATCH_SPEEDS.FAST,false)
-					end
-				if ev.kind=="goal" then lastGoal=ev end
+				if not skipping and (ev.kind == "goal" or ev.kind == "save" or ev.kind == "miss") then
+					scene.shot(ev, speedName == "FAST", false)
+				end
 				if ev.kind == "goal" then
+					lastGoal = ev
 					score[side] += 1
 					st[side].shots += 1
 					st[side].onTarget += 1
@@ -1173,45 +1330,64 @@ screens.MATCH = function(result)
 		end
 		updateStats()
 		if not skipping then
-			scene.minute(minute,(attacksByMinute[minute] or {})[1],speed)
+			scene.minute(minute, (attacksByMinute[minute] or {})[1], MATCH_SPEEDS[speedName])
 		end
 	end
 
 	-- full time
+	skipping = false
 	score.home, score.away = result.homeGoals, result.awayGoals
 	scoreT.Text = score.home .. " - " .. score.away
 	clockT.Text = "FULL TIME"
 	scene.finish(scoreT.Text)
-	if result.competition then say(result.competition,THEME.accent,true) end
-	if lastGoal then
-		local replay=btn(controls,"REPLAY GOAL",0,6,185,40)
-		replay.Activated:Connect(function()
-			if locked then return end
-			locked=true
-			scene.shot(lastGoal,false,true)
-			scene.finish(scoreT.Text)
-			locked=false
-		end)
-	end
 	local verdict, vcol = "A DRAW", THEME.draw
 	if result.homeGoals > result.awayGoals then
 		verdict, vcol = "YOU WON!", THEME.good
 	elseif result.homeGoals < result.awayGoals then
 		verdict, vcol = "YOU LOST", THEME.bad
 	end
-	say(string.format("FULL TIME: %s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away), THEME.accent, true)
-	say(string.format("%s  +%d coins%s", verdict, result.coinsEarned,
-		(result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or ""), vcol, true)
+	shownUntil = 0
+	say(string.format("FULL TIME!  %s   +%d COINS", verdict, result.coinsEarned), vcol, true)
+	local after = {}
+	for _, s in ipairs(result.injuryNews or {}) do
+		table.insert(after, "✚ " .. s)
+	end
+	if result.competition then
+		table.insert(after, result.competition)
+	end
+	if (result.gateMoney or 0) > 0 then
+		table.insert(after, string.format("(%d of that was gate money)", result.gateMoney))
+	end
+	if #after > 0 then
+		local extra = text(content, table.concat(after, "   "), 24, CH - 90, CW - 48, 26, 15, THEME.draw, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		extra.Name = "AfterMatch"
+		statsT.Visible = false
+	end
 	applyState(result.state)
 	normalB.Visible = false
 	fastB.Visible = false
 	skipB.Visible = false
+	if lastGoal then
+		local replay = btn(controls, "REPLAY GOAL", 0, 6, 185, 40)
+		replay.Activated:Connect(function()
+			if locked then
+				return
+			end
+			locked = true
+			band.Visible = false
+			scene.shot(lastGoal, false, true)
+			scene.finish(scoreT.Text)
+			locked = false
+		end)
+	end
 	goB.Text = "CONTINUE"
 	goB.Visible = true
 	paused = true
 	locked = false
 	goB.MouseButton1Click:Connect(function()
-		if not locked then show(result.competition and "SEASON" or "CLUB") end
+		if not locked then
+			show(result.competition and "SEASON" or "CLUB")
+		end
 	end)
 end
 
@@ -1358,6 +1534,11 @@ screens.OPENING = function()
 		show("BOOK")
 		return
 	end
+	for n, line in ipairs(result.gold or {}) do
+		local banner = box(content, 60, 60 + (n - 1) * 70, CW - 120, 60, Color3.fromRGB(120, 92, 10), "GoldBanner")
+		corner(banner, 8)
+		text(banner, "★ " .. line, 16, 0, CW - 152, 60, 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	end
 	local again = btn(content, packs > 0 and "OPEN ANOTHER" or "DONE", CW / 2 - 110, CH - 90, 220, 50, THEME.accent, 18, THEME.header)
 	again.MouseButton1Click:Connect(function()
 		show(packs > 0 and "OPENING" or "PACKS")
@@ -1421,16 +1602,38 @@ screens.BOOK = function(page,featured)
 	end
 	local pages=math.max(1,math.ceil(#entries/12))
 	page=math.clamp(page,1,pages)
-	title(content,featured and "TEAM OF THE WEEK" or string.format("STICKER BOOK   %d / %d",#entries,#ALL))
+	title(content,featured and "TEAM OF THE WEEK" or string.format("STICKERS  %d / %d",#entries,#ALL))
 	local function jump(caption,x,w,dest,weekly)
 		local b=btn(content,caption,x,8,w,36,THEME.panel2,15)
 		b.Activated:Connect(function() show("BOOK",dest,weekly) end)
+		return b
 	end
-	jump(featured and "MY STICKERS" or "TEAM OF THE WEEK",470,220,1,not featured)
+	jump(featured and "MY STICKERS" or "TEAM OF THE WEEK",330,190,1,not featured)
+	local albumB=btn(content,"ALBUM",526,8,110,36,THEME.accent,15,THEME.header)
+	albumB.Name="OpenAlbum"
+	albumB.Activated:Connect(function() show("ALBUM") end)
+	-- sell spare copies (you always keep one) for coins
+	local sellNote
+	local function sell(kind,key)
+		if locked then return end
+		locked=true
+		local ok,response=pcall(function() return remotes.ClubAction:InvokeServer(kind,key) end)
+		locked=false
+		if ok and response then
+			applyState(response.state)
+			show("BOOK",page,featured)
+			if response.message then sellNote=text(content,response.message,24,CH-24,CW-48,22,15,THEME.draw,Enum.Font.GothamBold) sellNote.Name="SellNote" end
+		end
+	end
+	if not featured then
+		local sellAll=btn(content,"SELL ALL SPARES",642,8,180,36,THEME.panel2,15)
+		sellAll.Name="SellAll"
+		sellAll.Activated:Connect(function() sell("sellall") end)
+	end
 	if pages>1 then
-		jump("PREVIOUS",704,114,(page-2)%pages+1)
-		text(content,page.." / "..pages,835,8,90,36,17,THEME.accent)
-		jump("NEXT",936,116,page%pages+1)
+		jump("◀",830,50,(page-2)%pages+1)
+		text(content,page.." / "..pages,882,8,110,36,17,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		jump("▶",996,50,page%pages+1)
 	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Size = UDim2.fromOffset(CW - 24, CH - 60)
@@ -1459,14 +1662,139 @@ screens.BOOK = function(page,featured)
 			holder.Parent = scroll
 			local card = makeCard(entry, rec.shiny > 0)
 			card.Parent = holder
-			if featured or rec.count > 1 then
+			if featured then
 				local dup = label(holder, rec.count==0 and "NOT OWNED" or "x" .. rec.count, UDim2.fromOffset(120, 24), UDim2.new(0.5, -60, 1, 2), Color3.new(1, 1, 1))
 				outline(dup)
+			elseif rec.count > 1 and not entry.youth and not entry.gold then
+				local worth=(sellPrices[entry.stars] or 2)*((rec.count<=rec.shiny) and 2 or 1)
+				local sb=btn(holder,string.format("x%d   SELL 1  +%d",rec.count,worth),2,210,140,24,THEME.panel2,13)
+				sb.Name="Sell"
+				local key=entry.key
+				sb.Activated:Connect(function() sell("sell",key) end)
 			end
 		end
 	end
 	if order == 0 then
 		text(content, "No stickers yet. Go to PACKS and open one!", 24, 120, 600, 40, 18, THEME.dim, Enum.Font.GothamBold)
+	end
+end
+
+------------------------------------------------------------
+-- ALBUM: a page for every club. Fill a page to win its gold star.
+------------------------------------------------------------
+local function pageProgress(club)
+	local keys=Data.CLUB_KEYS[club.name] or {}
+	local have=0
+	for _,k in ipairs(keys) do
+		local rec=collection[k]
+		if rec and rec.count>0 then have += 1 end
+	end
+	return have,#keys
+end
+
+screens.ALBUM=function(index)
+	if not index then
+		title(content,"ALBUM")
+		text(content,"Fill a club's page to win its GOLD STAR player. You can't get him from packs!",150,8,700,36,15,THEME.dim,Enum.Font.GothamBold)
+		btn(content,"MY STICKERS",CW-190,8,166,36,THEME.panel2,15).Activated:Connect(function() show("BOOK") end)
+		local scroll=Instance.new("ScrollingFrame")
+		scroll.Size=UDim2.fromOffset(CW-24,CH-60)
+		scroll.Position=UDim2.fromOffset(12,52)
+		scroll.BackgroundTransparency=1
+		scroll.BorderSizePixel=0
+		scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
+		scroll.CanvasSize=UDim2.new()
+		scroll.ScrollBarThickness=8
+		scroll.Parent=content
+		local grid=Instance.new("UIGridLayout")
+		grid.CellSize=UDim2.fromOffset(250,62)
+		grid.CellPadding=UDim2.fromOffset(10,10)
+		grid.SortOrder=Enum.SortOrder.LayoutOrder
+		grid.Parent=scroll
+		for n,club in ipairs(Data.CLUBS) do
+			local have,total=pageProgress(club)
+			local done=have>=total and total>0
+			local tile=Instance.new("TextButton")
+			tile.Name="Page"..n
+			tile.Text=""
+			tile.LayoutOrder=n
+			tile.BackgroundColor3=done and Color3.fromRGB(120,92,10) or THEME.panel
+			tile.BorderSizePixel=0
+			tile.Parent=scroll
+			corner(tile,6)
+			local crestBox=box(tile,8,11,40,40,rgb(club.kit.shirt))
+			Crests.mount(crestBox,club,CREST_IMAGES)
+			text(tile,club.name,56,4,190,30,15,THEME.text,Enum.Font.GothamBold)
+			text(tile,done and "★ GOLD STAR WON" or string.format("%d / %d",have,total),56,32,190,24,14,done and THEME.accent or THEME.dim,Enum.Font.GothamBold)
+			local barBack=box(tile,56,54,186,4,THEME.rowB)
+			box(barBack,0,0,math.max(1,186*have/math.max(1,total)),4,done and THEME.accent or THEME.good)
+			tile.Activated:Connect(function() show("ALBUM",n) end)
+		end
+		return
+	end
+	local club=Data.CLUBS[index]
+	local have,total=pageProgress(club)
+	local gold=Data.gold[club.name]
+	local won=gold and collection[gold.key] and collection[gold.key].count>0
+	title(content,string.upper(club.name))
+	btn(content,"◀",560,8,50,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",(index-2)%#Data.CLUBS+1) end)
+	text(content,string.format("%d / %d",have,total),612,8,110,36,18,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	btn(content,"▶",724,8,50,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",index%#Data.CLUBS+1) end)
+	btn(content,"ALL PAGES",CW-170,8,146,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM") end)
+	-- the gold star prize on the left
+	local prize=box(content,12,52,200,CH-64,won and Color3.fromRGB(120,92,10) or THEME.panel,"GoldPrize")
+	corner(prize,8)
+	text(prize,won and "GOLD STAR WON!" or "GOLD STAR PRIZE",0,6,200,28,17,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	if gold then
+		if won then
+			local holder=box(prize,28,40,144,208)
+			holder.BackgroundTransparency=1
+			local card=makeCard(gold,true)
+			card.Parent=holder
+		else
+			local lockBox=box(prize,28,40,144,208,THEME.rowB)
+			corner(lockBox,8)
+			text(lockBox,"?",0,40,144,90,80,THEME.dim,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+		end
+		text(prize,string.format("%s\n%s  %d",gold.player.name,Data.roleOf(gold.player),gold.player.ovr),8,256,184,50,15,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		text(prize,won and "He's in your squad. Pick him on TACTICS!" or string.format("Collect all %d stickers on this page to win him. %d to go!",total,total-have),10,310,180,120,14,THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	end
+	-- the page: stickers you have, and empty spaces for the ones you don't
+	local scroll=Instance.new("ScrollingFrame")
+	scroll.Size=UDim2.fromOffset(CW-236,CH-60)
+	scroll.Position=UDim2.fromOffset(224,52)
+	scroll.BackgroundTransparency=1
+	scroll.BorderSizePixel=0
+	scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
+	scroll.CanvasSize=UDim2.new()
+	scroll.ScrollBarThickness=8
+	scroll.Parent=content
+	local grid=Instance.new("UIGridLayout")
+	grid.CellSize=UDim2.fromOffset(144,208)
+	grid.CellPadding=UDim2.fromOffset(12,30)
+	grid.SortOrder=Enum.SortOrder.LayoutOrder
+	grid.Parent=scroll
+	for n,k in ipairs(Data.CLUB_KEYS[club.name] or {}) do
+		local entry=Data.BY_KEY[k]
+		local rec=collection[k]
+		local holder=Instance.new("Frame")
+		holder.BackgroundTransparency=1
+		holder.LayoutOrder=n
+		holder.Parent=scroll
+		if rec and rec.count>0 then
+			local card=makeCard(entry,rec.shiny>0)
+			card.Parent=holder
+		else
+			local empty=box(holder,0,0,144,208,THEME.rowB,"EmptySlot")
+			corner(empty,8)
+			local stroke=Instance.new("UIStroke")
+			stroke.Color=THEME.panel2
+			stroke.Thickness=2
+			stroke.Parent=empty
+			text(empty,tostring(n),0,30,144,70,54,THEME.panel2,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+			text(empty,entry.player.name,6,120,132,44,14,THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+			text(empty,Data.roleOf(entry.player).."  "..string.rep("★",entry.stars),6,164,132,24,13,THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		end
 	end
 end
 
