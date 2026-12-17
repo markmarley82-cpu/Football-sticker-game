@@ -3117,15 +3117,28 @@ screens.MATCH = function(result)
 		for _, sub in ipairs(queued and queued.subs or {}) do
 			waiting[sub.slot] = true
 		end
+		-- the worst one only (hurt first, then the most tired), and no more than three a match
+		if (warned.count or 0) >= 3 then
+			return
+		end
+		local worst
 		for slot, x in ipairs(result.homeXI or {}) do
 			local tired = x.energy and x.energy < 85
 			if (x.hurt or tired) and not waiting[slot] and not warned[x.name] then
-				warned[x.name] = true
-				say(minute .. "'", x.hurt and "HURT" or "TIRED", x.name, x.hurt and THEME.bad or THEME.draw, "home")
-				caption(x.hurt and (x.name .. " is hurt. Bring someone on?") or (x.name .. " is running out of legs. Sub him?"),
-					"Press SUBS to make a change.", THEME.draw, stripes.home)
-				subsAlert(true)
+				local score = (x.hurt and -100 or 0) + (x.energy or 100)
+				if not worst or score < worst.score then
+					worst = { x = x, score = score }
+				end
 			end
+		end
+		if worst then
+			local x = worst.x
+			warned[x.name] = true
+			warned.count = (warned.count or 0) + 1
+			say(minute .. "'", x.hurt and "HURT" or "TIRED", x.name, x.hurt and THEME.bad or THEME.draw, "home")
+			caption(x.hurt and (x.name .. " is hurt. Bring someone on?") or (x.name .. " is running out of legs. Sub him?"),
+				"Press SUBS to make a change.", THEME.draw, stripes.home)
+			subsAlert(true)
 		end
 	end
 
