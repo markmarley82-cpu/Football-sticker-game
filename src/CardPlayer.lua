@@ -61,25 +61,45 @@ local function geometry(a,part)
 	local shirt,trim,shorts=k.shirt,k.trim,k.shorts
 	local side=a.side
 	local kick,save,run=a.pose=="kick",a.pose=="save",a.pose=="run"
-	local lean=save and -28 or kick and 13 or -9
+	local lean=a.pose=="stand" and 0 or save and -28 or kick and 13 or -9
 	local root=at(0,0,0,0,0,lean*side)
-	local body=root*at(0,.76,0,5,-13*side)
+	local body=root*at(0,.76,0,a.pose=="stand" and 0 or 5,a.pose=="stand" and 0 or -13*side)
 	local w=({broad=1.86,slim=1.4,small=1.48})[a.build] or 1.62
 	local L=({tall=1.19,small=.89})[a.build] or 1.04
 	box("Jersey",body,w,1.6,.88,shirt)
 	local function printKit(x,y,width,height,angle)
 		box("Pattern",body*at(x,y,.446,0,0,angle),width,height,.016,trim)
 	end
-	if k.pattern=="sash" then printKit(0,0,1.84,.33,44)
+	if k.panels then
+		for _,p in ipairs(k.panels) do printKit(p[1]*w,p[2]*1.6,p[3]*w,p[4]*1.6,p[5]) end
+	elseif k.pattern=="sash" then printKit(0,0,1.84,.33,44)
 	elseif k.pattern=="band" then printKit(0,0,w,.42)
 	elseif k.pattern=="stripe" then printKit(0,0,.38,1.6)
 	elseif k.pattern=="stripes" then for i=-1,1 do printKit(i*w*.34,0,w*.16,1.6) end
 	elseif k.pattern=="hoops" then for i=-1,1 do printKit(0,i*.53,w,.24) end end
-	for _,i in ipairs({-1,1}) do
-		box("Collar",body*at(i*.15,.68,.47,0,0,i*32),.39,.095,.035,trim)
-	end
-	box("Badge",body*at(.45,.39,.47,0,0,45),.21,.21,.04,ink)
-	box("BadgeInlay",body*at(.45,.39,.5,0,0,45),.13,.13,.025,trim)
+ if k.collar==2 then box("Collar",body*at(0,.708,.47),.45,.10,.035,trim)
+ elseif k.collar==3 then box("Collar",body*at(0,.706,.47),.56,.17,.035,trim)
+ else for _,i in ipairs({-1,1}) do
+  box("Collar",body*at(i*.15,.68,.47,0,0,i*32),.39,.095,.035,trim)
+ end end
+ if a.crest then
+  local n=a.crestSamples
+  for _,p in ipairs(a.crest) do
+   local rgb=p[5]
+   box("Club Crest",body*at(.39+((p[1]+p[3])/2/n-.5)*.38,.35+(.5-(p[2]+p[4])/2/n)*.38,.49),
+    (p[3]-p[1])/n*.38,(p[4]-p[2])/n*.38,.02,{math.floor(rgb/65536),math.floor(rgb/256)%256,rgb%256})
+  end
+ else
+  box("Badge",body*at(.45,.39,.47,0,0,45),.21,.21,.04,ink)
+  box("BadgeInlay",body*at(.45,.39,.5,0,0,45),.13,.13,.025,trim)
+ end
+ if k.sponsor then
+  local plate=body*at(0,-.12,.47)
+  box("Sponsor",plate,.82,.23,.033,shorts)
+  for _,r in ipairs(k.sponsorMark or {}) do
+   box("Sponsor Logo",plate*at(r[1],r[2],.02),r[3],r[4],.01,white)
+  end
+ end
 	local head=root*at(0,2.24,.08,-5,side*7,-side*lean*.55)
 	box("Face",head,1.48,1.39,1.33,s)
 	local darkHair=shade(h,.68)
@@ -127,21 +147,21 @@ local function geometry(a,part)
 	if a.headband then box("Headband",head*at(0,.407,0),1.685,.135,1.55,a.headband) end
 	for _,i in ipairs({-1,1}) do
 		local lead=i==side
-		local arm=body*at(i*(w/2+.21),.47,0,lead and -19 or 25,0,i*(save and (lead and 147 or 112) or run and 32 or 63))
-		box("Sleeve",arm*at(0,-.19,0),.64,.84,.76,shirt)
+		local arm=body*at(i*(w/2+.21),.47,0,lead and -19 or 25,0,i*(a.pose=="stand" and 7 or save and (lead and 147 or 112) or run and 32 or 63))
+		box("Sleeve",arm*at(0,-.19,0),.64,.84,.76,k.sleeves or shirt)
 		box("Cuff",arm*at(0,-.57,0),.65,.13,.77,trim)
 		if a.captain and i==-1 then box("Captain",arm*at(0,-.32,0),.67,.19,.79,{255,197,14}) end
 		local forearm=arm*at(0,-.61,0,run and -56 or -18)
 		box("Arm",forearm*at(0,-.43,0),.56,.92,.64,a.keeper and shirt or s)
 		if a.tape or a.keeper then box("Tape",forearm*at(0,-.74,0),.59,.18,.67,a.tape or trim) end
 		if a.keeper then box("Glove",forearm*at(0,-1.08,0),.71,.62,.78,white) end
-		local hip=root*at(i*.392,0,0,lead and (kick and -71 or -37) or 29,0,i*(save and 22 or (lead and 10 or 39)))
+		local hip=root*at(i*.392,0,0,a.pose=="stand" and 0 or lead and (kick and -71 or -37) or 29,0,i*(a.pose=="stand" and 3 or save and 22 or (lead and 10 or 39)))
 		box("Shorts",hip*at(0,-.3,0),.79,.78,.85,shorts)
 		box("Knee",hip*at(0,-.745,0),.661,.25,.69,s)
-		local calf=hip*at(0,-.84,0,lead and (kick and 6 or 29) or 53)
+		local calf=hip*at(0,-.84,0,a.pose=="stand" and 0 or lead and (kick and 6 or 29) or 53)
 		box("Sock",calf*at(0,-L/2,0),.658,L,.71,k.socks or shirt)
 		box("SockStripe",calf*at(0,-.19,0),.67,.135,.72,trim)
-		local boot=calf*at(0,-L,.16,lead and -9 or 15)
+		local boot=calf*at(0,-L,.16,a.pose=="stand" and 0 or lead and -9 or 15)
 		box("Boot",boot,.74,.45,1.12,a.boots)
 		box("Sole",boot*at(0,-.22,0),.75,.092,1.13,ink)
 		for _,x in ipairs({-.22,.22}) do
@@ -160,8 +180,10 @@ function Player.mount(viewport,entry,custom)
 	local model=Instance.new("Model")
 	model.Name="CardPlayer"
 	local minX,minY,maxX,maxY=100,100,-100,-100
-	local distance=8.6
-	geometry(Player.resolve(entry,custom),function(name,cf,size,c,round)
+	local radial=0
+	local distance=custom and custom.orbit and 11 or 8.6
+	local appearance=Player.resolve(entry,custom)
+	geometry(appearance,function(name,cf,size,c,round)
 		local p=Instance.new("Part")
 		p.Name=name
 		p.Anchored=true
@@ -176,6 +198,7 @@ function Player.mount(viewport,entry,custom)
 		p.Parent=model
 		for x=-1,1,2 do for y=-1,1,2 do for z=-1,1,2 do
 			local v=cf*Vector3.new(x*size.X/2,y*size.Y/2,z*size.Z/2)
+			radial=math.max(radial,math.sqrt(v.X*v.X+v.Z*v.Z))
 			local f=distance/(distance-v.Z)
 			minX,maxX=math.min(minX,v.X*f),math.max(maxX,v.X*f)
 			minY,maxY=math.min(minY,v.Y*f),math.max(maxY,v.Y*f)
@@ -183,11 +206,13 @@ function Player.mount(viewport,entry,custom)
 	end)
 	local cam=Instance.new("Camera")
 	local cx,cy=(minX+maxX)/2,(minY+maxY)/2
+	if custom and custom.orbit then cx=0 end
 	cam.CFrame=CFrame.new(cx,cy,distance)
 	local function fit()
 		local size=viewport.AbsoluteSize
 		local ratio=size.Y>0 and size.X/size.Y or 1
 		local span=math.max(maxY-minY,(maxX-minX)/math.max(.1,ratio))
+		if custom and custom.orbit then span=math.max(span,2*radial*distance/(distance-radial)/math.max(.1,ratio)) end
 		cam.FieldOfView=math.clamp(math.deg(2*math.atan(span*.566/distance)),1,120)
 	end
 	fit()
@@ -198,5 +223,6 @@ function Player.mount(viewport,entry,custom)
 	viewport.LightColor=Color3.fromRGB(255,242,215)
 	viewport.LightDirection=Vector3.new(.5,-.8,-1)
 	model.Parent=viewport
+	return cam,CFrame.new(cx,cy,0).Position,distance
 end
 return Player

@@ -1564,6 +1564,57 @@ Data.places={"Harbour","Orchard","Riverside","Lantern","Meadow","Summit","Willow
 Data.ends={"Park","Road","Arena","Ground","Field"}
 Data.patterns={"stripes","sash","hoops","plain"}
 Data.options={home=8,away=8,trim=8,seats=8,badge=#Data.mascots,place=8,suffix=5,pitch=3,pattern=4,shape=16,backdrop=16,edge=6,plate=6,word=12,suffixId=8,lettering=4}
+Data.kitSlots={"home","away","keeper"}
+Data.kitColours={"Teal","Scarlet","Royal blue","Gold","Ice white","Midnight","Grass green","Violet","Tangerine","Sky blue","Claret","Forest"}
+Data.kitPalette={table.unpack(Data.colours)}
+for _,c in ipairs({{255,123,34},{101,193,249},{113,31,51},{16,79,61}}) do table.insert(Data.kitPalette,c) end
+Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro"}
+Data.kitCollars={"V-neck","Round","Contrast"}
+Data.kitSponsors={"None","Pie Time","Boot & Co.","Shin Drop","The Dugout"}
+local sponsorLogos={
+ [2]={"..###..",".#####.","###.###","#.###.#","#######"},
+ [3]={"#......","#......","####...","######.","#######"},
+ [4]={"...##..","...##..","..####.",".######",".######"},
+ [5]={"..###..",".#...#.","#######","#.#.#.#","#######"},
+}
+function Data.kitSponsorMark(n)
+ local rects={}
+ for y,row in ipairs(sponsorLogos[n] or {}) do
+  local start
+  for x=1,8 do
+   if row:sub(x,x)=="#" then start=start or x
+   elseif start then
+    rects[#rects+1]={(start+x-9)/2*.073,(3-y)*.041,(x-start)*.073,.041}
+    start=nil
+   end
+  end
+ end
+ return rects
+end
+local kitLimits={shirt=#Data.kitPalette,trim=#Data.kitPalette,shorts=#Data.kitPalette,socks=#Data.kitPalette,
+ sleeves=#Data.kitPalette,pattern=#Data.kitPatterns,collar=#Data.kitCollars,sponsor=#Data.kitSponsors}
+local function cleanKit(raw,base)
+ local kit={}
+ for k,max in pairs(kitLimits) do
+  local v=type(raw)=="table" and raw[k]
+  kit[k]=type(v)=="number" and v%1==0 and v>=1 and v<=max and v or base[k]
+ end
+ return kit
+end
+-- Normalized chest decals, shared by the rotating preview and moving match actors.
+function Data.kitPanels(pattern)
+ local panels={}
+ local function add(x,y,w,h,r) table.insert(panels,{x,y,w,h,r or 0}) end
+ if pattern=="stripes" then for i=-1,1 do add(i*.32,0,.14,1) end
+ elseif pattern=="sash" then add(0,0,1.11,.16,41)
+ elseif pattern=="hoops" then for i=-1,1 do add(0,i*.31,1,.15) end
+ elseif pattern=="checks" then
+  for y=0,3 do for x=0,3 do if (x+y)%2==0 then add((x-1.5)/4,(y-1.5)/4,.25,.25) end end end
+ elseif pattern=="retro" then add(0,.12,1,.24) add(0,-.08,1,.07)
+ elseif pattern=="stripe" then add(0,0,.21,1)
+ elseif pattern=="band" then add(0,0,1,.24) end
+ return panels
+end
 function Data.style(raw)
 	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1,backdrop=4,edge=1,plate=1,word=1,suffixId=1,lettering=2,year=1892}
 	for k,max in pairs(Data.options) do
@@ -1582,11 +1633,114 @@ function Data.style(raw)
 		local n=type(raw)=="table" and raw[k]
 		t[k]=type(n)=="number" and n%1==0 and n>=0 and n<=0xFFFFFF and n or fallback
 	end
-	return t
+ local kits=type(raw)=="table" and type(raw.kits)=="table" and raw.kits or {}
+ t.kits={}
+ for _,slot in ipairs(Data.kitSlots) do
+  local keeper=slot=="keeper"
+  local c=keeper and 9 or t[slot]
+  t.kits[slot]=cleanKit(kits[slot],{shirt=c,trim=keeper and 6 or t.trim,shorts=6,socks=c,sleeves=c,
+   pattern=keeper and 4 or t.pattern,collar=1,sponsor=1})
+ end
+ return t
 end
-function Data.strip(t,away)
-	local primary=away and t.away or t.home
-	return {shirt=Data.colours[primary],trim=Data.colours[t.trim],shorts=Data.colours[6],pattern=Data.patterns[t.pattern]}
+function Data.strip(t,slot)
+ if type(slot)~="string" then slot=slot and "away" or "home" end
+ if not t.kits then t=Data.style(t) end
+ local k=t.kits[slot] or t.kits.home
+ local pattern=Data.kitPatterns[k.pattern]
+ return {shirt=Data.kitPalette[k.shirt],trim=Data.kitPalette[k.trim],shorts=Data.kitPalette[k.shorts],
+  socks=Data.kitPalette[k.socks],sleeves=Data.kitPalette[k.sleeves],pattern=pattern,
+  panels=Data.kitPanels(pattern),collar=k.collar,sponsor=k.sponsor>1 and Data.kitSponsors[k.sponsor] or nil,
+  sponsorMark=Data.kitSponsorMark(k.sponsor)}
+end
+-- Choose a match variant without ever mutating a club template or saved design.
+local function shirtDistance(a,b)
+ return math.abs(a[1]-b[1])+math.abs(a[2]-b[2])+math.abs(a[3]-b[3])
+end
+local function minContrast(shirt,others)
+ local score=765
+ for _,other in ipairs(others) do score=math.min(score,shirtDistance(shirt,other)) end
+ return score
+end
+local function withContrast(kit,alternates,otherShirts)
+ if minContrast(kit.shirt,otherShirts)>=135 then return kit end
+ for _,alt in ipairs(alternates) do
+  if minContrast(alt.shirt,otherShirts)>=135 then return alt end
+ end
+ local picked,score=kit.shirt,-1
+ for _,c in ipairs(Data.kitPalette) do
+  local v=minContrast(c,otherShirts)
+  if v>score then picked,score=c,v end
+ end
+ local copy={}
+ for k,v in pairs(kit) do copy[k]=v end
+ copy.shirt,copy.sleeves,copy.socks=picked,picked,picked
+ if shirtDistance(picked,copy.trim)<135 then
+  copy.trim=picked[1]+picked[2]+picked[3]>382 and {26,34,54} or {240,245,250}
+ end
+ return copy
+end
+function Data.matchStrips(style,opponent,atHome)
+ local ours=Data.strip(style,atHome and "home" or "away")
+ local keeper=Data.strip(style,"keeper")
+ local theirs=withContrast(opponent.kit or Data.MY_KIT,{opponent.awayKit},{ours.shirt})
+ local defaultKeeper=Data.strip(Data.style(),"keeper")
+ local otherKeeper=withContrast(opponent.keeperKit or defaultKeeper,{},
+  {ours.shirt,theirs.shirt,keeper.shirt})
+ return ours,theirs,keeper,otherKeeper
+end
+function Data.validShirtNumber(n)
+ return type(n)=="number" and n%1==0 and n>=1 and n<=99
+end
+function Data.lineupNumbers(keys,assigned)
+ local result,used={},{}
+ for i,key in ipairs(keys) do
+  local n=assigned[key]
+  if Data.validShirtNumber(n) and not used[n] then result[i],used[n]=n,true end
+ end
+ local nextFree=1
+ for i in ipairs(keys) do
+  if not result[i] then
+   while used[nextFree] do nextFree=nextFree+1 end
+   local n=used[i] and nextFree or i
+   result[i],used[n]=n,true
+  end
+ end
+ return result
+end
+local digits={
+ ["0"]={"###","#.#","#.#","#.#","###"},["1"]={".#.","##.",".#.",".#.","###"},
+ ["2"]={"###","..#","###","#..","###"},["3"]={"###","..#","###","..#","###"},
+ ["4"]={"#.#","#.#","###","..#","..#"},["5"]={"###","#..","###","..#","###"},
+ ["6"]={"###","#..","###","#.#","###"},["7"]={"###","..#","..#",".#.",".#."},
+ ["8"]={"###","#.#","###","#.#","###"},["9"]={"###","#.#","###","..#","###"},
+}
+function Data.shirtNumberRects(n)
+ local out={}
+ if not Data.validShirtNumber(n) then return out end
+ local str=tostring(n)
+ local width=#str*4-1
+ local used={}
+ for i=1,#str do
+  for y,row in ipairs(digits[str:sub(i,i)]) do
+   for x=1,3 do if row:sub(x,x)=="#" then used[(i-1)*4+x+y*10]=true end end
+  end
+ end
+ local unit=.118
+ for y=1,5 do for x=1,width do
+  if used[x+y*10] then
+   local w,h=1,1
+   while used[x+w+y*10] and x+w<=width do w=w+1 end
+   local extend=true
+   while y+h<=5 and extend do
+    for dx=0,w-1 do if not used[x+dx+(y+h)*10] then extend=false break end end
+    if extend then h=h+1 end
+   end
+   for dy=0,h-1 do for dx=0,w-1 do used[x+dx+(y+dy)*10]=nil end end
+   out[#out+1]={(x+(w-1)/2-(width+1)/2)*unit,(3-y-(h-1)/2)*unit,w*unit,h*unit}
+  end
+ end end
+ return out
 end
 function Data.venue(t) return Data.places[t.place].." "..Data.ends[t.suffix] end
 
