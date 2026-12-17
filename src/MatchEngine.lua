@@ -61,6 +61,13 @@ local KEEPER_READS = 0.55     -- how often an equal keeper guesses the right sid
 local SAME_AGAIN = 0.15       -- he's more likely to guess it if you go the same side again
 -- chance it goes in: keeper went the wrong way / guessed right (top corner, bottom corner, middle)
 local WRONG_WAY = { clean = 0.90, ok = 0.75, tame = 0.40 }
+-- YOUR SAVE: some of their chances stop the match so you can be the keeper. A hint says
+-- where the shooter is looking; dive left, middle or right when it says NOW.
+local YOUR_SAVES = 3          -- most per match (no more than 2 before half time)
+local TELL_TRUE = 0.65        -- how often the hint is right with an equal keeper
+-- chance they score: you went the right way in time / right way but late / wrong way
+local SAVE_GOOD, SAVE_LATE, SAVE_WRONG = 0.12, 0.45, 0.72
+local SAVE_POST = 0.12        -- wrong way, but it hits the post (the rest go wide)
 local RIGHT_WAY = {
 	clean = { high = 0.35, low = 0.20, middle = 0.05 },
 	ok = { high = 0.18, low = 0.10, middle = 0.02 },
@@ -720,14 +727,23 @@ local function playTo(m, last)
 				-- is this one yours to take? (two at most before half time)
 				local yours = m.youShoot == att.side and (m.shotsLeft or 0) > (minute <= 45 and 1 or 0)
 					and math.random() < YOUR_SHOT_RATE
+				-- or is it yours to save?
+				local saving = not yours and m.youSave == def.side and (m.savesLeft or 0) > (minute <= 45 and 1 or 0)
+					and math.random() < YOUR_SHOT_RATE
 				-- every goal gets the full build-up, and so do plenty of near
 				-- misses, so a long move doesn't give the ending away
-				for _, s in ipairs(buildMove(att, def, shooter, c.defender, yours or roll < goalOdds or math.random() < 0.45)) do
+				for _, s in ipairs(buildMove(att, def, shooter, c.defender, yours or saving or roll < goalOdds or math.random() < 0.45)) do
 					say(m, minute, s.text, att.side, "buildup", { who = s.who, against = s.against, why = s.why, step = s.step })
 				end
-				if yours then
+				if yours or saving then
 					-- stop here: the match waits for takeShot
-					m.shotsLeft -= 1
+					if saving then
+						m.savesLeft -= 1
+						c.defend = true
+						c.tell = math.random(1, 3) -- where he's looking
+					else
+						m.shotsLeft -= 1
+					end
 					m.pending = c
 					return
 				end
@@ -743,6 +759,12 @@ local function pendingShot(m)
 	local c = m.pending
 	if not c then
 		return nil
+	end
+	if c.defend then
+		return {
+			defend = true, minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name,
+			att = round(c.shot), gk = round(c.keeper), hint = c.tell,
+		}
 	end
 	local width = sweetWidth(c.shot)
 	return {
@@ -760,8 +782,45 @@ function takeShot(m, aim)
 		return
 	end
 	m.pending = nil
-	local shot = { auto = aim == nil }
-	if aim then
+	local shot = { auto = aim == nil, defend = c.defend }
+	if c.defend and aim then
+		-- YOUR SAVE. aim = { col = 1..3, timing = "early" / "good" / "late" }
+		local col, timing = aim.col, aim.timing
+		local trueTell = TELL_TRUE + 0.4 * (edge(c.keeper, c.shot) - 0.5)
+		local ballCol = c.tell
+		if timing == "early" or math.random() >= trueTell then
+			-- he saw you go early, or he was kidding you all along
+			repeat
+				ballCol = math.random(1, 3)
+			until ballCol ~= (timing == "early" and col or c.tell)
+		end
+		shot.col, shot.row, shot.keeperCol, shot.timing = ballCol, math.random(1, 2), col, timing
+		local right = ballCol == col
+		local keeperName = c.keeperE.player.name
+		local roll = math.random()
+		if right then
+			if roll < (timing == "good" and SAVE_GOOD or SAVE_LATE) then
+				shot.outcome = "goal"
+				finishChance(m, c, "goal", nil, "Right way, but a fraction too late!")
+			else
+				shot.outcome = "save"
+				finishChance(m, c, "save", string.format("%s goes the right way and keeps it out!", keeperName),
+					timing == "good" and "You read him perfectly!" or "Right way, and just in time!")
+			end
+		else
+			local why = timing == "early" and "You went too early, and he saw you go!" or "He put it the other way!"
+			if roll < SAVE_WRONG then
+				shot.outcome = "goal"
+				finishChance(m, c, "goal", nil, why)
+			elseif roll < SAVE_WRONG + SAVE_POST then
+				shot.outcome = "post"
+				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... and hits the post!", c.shooter.player.name, keeperName), "Lucky escape!")
+			else
+				shot.outcome = "miss"
+				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... and drags it wide!", c.shooter.player.name, keeperName), "Phew!")
+			end
+		end
+	elseif aim then
 		local col, row, power = aim.col, aim.row, aim.power
 		local top = SWEET_START + sweetWidth(c.shot) - (row == 2 and HIGH_SHOT or 0)
 		local quality = (power > top or power > 0.97) and "over" or power >= SWEET_START and "clean" or power >= 0.33 and "ok" or "tame"
@@ -802,8 +861,16 @@ function takeShot(m, aim)
 		local roll = math.random()
 		shot.outcome = roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss"
 		finishChance(m, c, shot.outcome)
+		-- where it went and where the keeper dived, for the 3D view
+		shot.col, shot.row = math.random(1, 3), math.random(1, 2)
+		shot.keeperCol = shot.col
+		if shot.outcome ~= "save" then
+			repeat
+				shot.keeperCol = math.random(1, 3)
+			until shot.keeperCol ~= shot.col
+		end
 	end
-	if aim then
+	if aim or c.defend then
 		-- the screen already acted this one out, so it isn't played twice
 		for idx = c.firstShotEvent, #m.events do
 			local kind = m.events[idx].kind
@@ -951,6 +1018,7 @@ return {
 	takeShot = takeShot,
 	pendingShot = pendingShot,
 	YOUR_SHOTS = YOUR_SHOTS,
+	YOUR_SAVES = YOUR_SAVES,
 	fitFactor = fitFactor,
 	MAX_SUBS = MAX_SUBS,
 	parseFormation = parseFormation,

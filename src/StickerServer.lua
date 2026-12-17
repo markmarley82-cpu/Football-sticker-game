@@ -766,6 +766,8 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	if interactive then
 		m.youShoot = "home"
 		m.shotsLeft = Engine.YOUR_SHOTS
+		m.youSave = "home"
+		m.savesLeft = Engine.YOUR_SAVES
 	end
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
@@ -891,6 +893,7 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 end
 
 -- Your shot: aim = { col = 1..3, row = 1..2, power = 0..1 }, or nil to let the stats decide.
+-- Your save (pendingShot.defend): aim = { col = 1..3, timing = "early" / "good" / "late" }.
 -- Then the match plays on to the next stop.
 TakeShotRemote.OnServerInvoke = function(player, aim)
 	local profile = profiles[player]
@@ -899,7 +902,14 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 		return nil
 	end
 	local clean
-	if type(aim) == "table" then
+	if type(aim) == "table" and live.m.pending.defend then
+		-- your save: which way you dived, and when
+		local col = tonumber(aim.col)
+		local timing = aim.timing
+		if col and col % 1 == 0 and col >= 1 and col <= 3 and (timing == "early" or timing == "good" or timing == "late") then
+			clean = { col = col, timing = timing }
+		end
+	elseif type(aim) == "table" then
 		local col, row, power = tonumber(aim.col), tonumber(aim.row), tonumber(aim.power)
 		if col and row and power and power == power and col % 1 == 0 and row % 1 == 0
 			and col >= 1 and col <= 3 and row >= 1 and row <= 2 then

@@ -2540,6 +2540,153 @@ screens.MATCH = function(result)
 		return picked, acts
 	end
 
+	-- YOUR SAVE: one of their chances, and you're the keeper. The hint says where
+	-- he's looking (usually right). Dive left, middle or right when it says NOW:
+	-- too early and he sees you go, too late and you might not get there.
+	local RUN_UP, NOW_AT, LATE_AT, DIVE_WAIT = 1.7, 1.0, 1.95, 2.6 -- seconds from the start of his run
+	local SIDE_WORDS = { "LEFT", "MIDDLE", "RIGHT" }
+	local function yourSave(info)
+		if skipping then
+			return nil, nil
+		end
+		local hint = SIDE_WORDS[info.hint or 2]
+		spotlight("SAVE IT!", info.keeper, "home", THEME.accent)
+		caption(string.format("%s is through! He's looking at your %s%s...", info.who, hint, hint == "MIDDLE" and "" or " corner"),
+			"Tap LEFT, MIDDLE or RIGHT to dive, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
+		if not scene then
+			scene = MatchDay.start(content, result, soundIds, { pad, midY, feedX - gap - pad, midH })
+			view3D = content:FindFirstChild("MatchDay")
+			if view3D then
+				corner(view3D, 6)
+			end
+		end
+		if not view3D then
+			return nil, nil
+		end
+		local ow, oh = W - pad * 2, midH
+		local sideW = PHONE and 104 or 190
+		local viewW = ow - sideW - gap
+		view3D.Position = UDim2.fromOffset(pad, midY)
+		view3D.Size = UDim2.fromOffset(viewW, oh)
+		view3D.ZIndex = 49
+		view3D.Visible = true
+		local function restoreView()
+			view3D.Position = UDim2.fromOffset(pad, midY)
+			view3D.Size = UDim2.fromOffset(feedX - gap - pad, midH)
+			view3D.ZIndex = 4
+			view3D.Visible = want3D
+		end
+		task.wait()
+		local goalOnScreen = scene.lineUpSave(info.who, info.hint)
+		if not goalOnScreen then
+			restoreView()
+			return nil, nil
+		end
+
+		local stage = box(content, pad, midY, ow, oh, THEME.bg, "YourSave")
+		stage.BackgroundTransparency = 1
+		stage.ZIndex = 50
+		local titleH = PHONE and 26 or 40
+		local title = text(stage, string.format("SAVE IT!  %s v %s", string.upper(info.keeper), string.upper(info.who)),
+			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		title.BackgroundColor3 = THEME.bg
+		title.BackgroundTransparency = 0.25
+		-- three big buttons over the goal: left, middle, right
+		local area = box(stage, 0, 0, viewW, oh, THEME.bg, "Goal")
+		area.BackgroundTransparency = 1
+		local tl, br = goalOnScreen.topLeft, goalOnScreen.bottomRight
+		local gx0, gx1 = tl.X * viewW, br.X * viewW
+		local gy0, gy1 = math.max(titleH + 4, tl.Y * oh), br.Y * oh
+		local thirdW = (gx1 - gx0) / 3
+		local dived, divedAt
+		local divers = {}
+		for col = 1, 3 do
+			local b = btn(area, SIDE_WORDS[col], gx0 + (col - 1) * thirdW + 3, gy0, thirdW - 6, math.max(30, gy1 - gy0), THEME.accent, PHONE and 14 or 22, THEME.header)
+			b.Name = "Dive" .. col
+			b.BackgroundTransparency = 0.6
+			b.TextTransparency = 0.1
+			divers[col] = b
+		end
+		-- the side column: WAIT... then NOW!
+		local side = box(stage, viewW + gap, 0, sideW, oh, THEME.panel, "Side")
+		corner(side, 6)
+		local cue = text(side, "GET READY", 0, 0, sideW, oh, PHONE and 20 or 34, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		cue.Name = "Cue"
+		local started
+		for col, b in ipairs(divers) do
+			b.MouseButton1Click:Connect(function()
+				if not dived and started then
+					dived, divedAt = col, os.clock() - started
+					for c2, other in ipairs(divers) do
+						other.BackgroundTransparency = c2 == col and 0.1 or 0.9
+						other.TextTransparency = c2 == col and 0 or 0.7
+					end
+				end
+			end)
+		end
+		local function giveUp()
+			scene.endShot()
+			stage:Destroy()
+			restoreView()
+			return nil, nil
+		end
+
+		-- a moment to read the hint, then he runs up
+		task.wait(1.4)
+		if skipping then
+			return giveUp()
+		end
+		started = os.clock()
+		task.spawn(scene.runUp, RUN_UP)
+		while not skipping do
+			local t = os.clock() - started
+			if t >= DIVE_WAIT or (dived and t >= RUN_UP) then
+				break
+			end
+			if t < NOW_AT then
+				cue.Text, cue.TextColor3 = "WAIT...", THEME.dim
+			elseif t < LATE_AT then
+				cue.Text, cue.TextColor3 = "NOW!", THEME.good
+			else
+				cue.Text, cue.TextColor3 = "QUICK!", THEME.bad
+			end
+			RunService.RenderStepped:Wait()
+		end
+		if skipping then
+			return giveUp()
+		end
+		cue.Text = ""
+		local aim
+		if dived then
+			aim = { col = dived, timing = divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
+		end
+
+		local acts = {}
+		function acts.play(out)
+			area:Destroy()
+			if out then
+				scene.save(out)
+				local words = ({ save = "SAVED!", miss = "MISSED!", post = "OFF THE POST!" })[out.outcome]
+				if words then
+					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, out.outcome == "save" and THEME.good or THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					big.TextStrokeTransparency = 0.2
+					task.wait(0.9)
+				end
+			else
+				scene.endShot()
+			end
+			stage:Destroy()
+			restoreView()
+		end
+		function acts.close()
+			scene.endShot()
+			stage:Destroy()
+			restoreView()
+		end
+		-- not diving at all: the stats decide, but the 3D view still shows it
+		return aim, acts
+	end
+
 	local statsX = normalW + skipW * 2 + viewW + 24 + (PHONE and 8 or 30)
 	local statW = math.floor((W - pad * 2 - goW - 10 - statsX) / 3)
 	local statRows = {}
@@ -3005,7 +3152,12 @@ screens.MATCH = function(result)
 				if p and p.minute == minute and shotsHere == 0 then
 					shotsHere += 1
 					i -= 1
-					local aim, stage = yourShot(p)
+					local aim, stage
+					if p.defend then
+						aim, stage = yourSave(p)
+					else
+						aim, stage = yourShot(p)
+					end
 					local ok, rest = pcall(function()
 						return TakeShotRemote:InvokeServer(aim)
 					end)
@@ -3013,7 +3165,8 @@ screens.MATCH = function(result)
 						result = rest
 						regroup(result)
 						if stage then
-							stage.play(aim and result.lastShot)
+							-- a save you didn't dive for is still shown, as the stats decided it
+							stage.play((aim or p.defend) and result.lastShot)
 						end
 						continue
 					end
@@ -3084,8 +3237,8 @@ screens.MATCH = function(result)
 						end
 					end
 					local waiting = result.pendingShot
-					if not shooter and waiting and waiting.minute == minute and ev.side == "home" then
-						shooter = dots.home[waiting.who]
+					if not shooter and waiting and waiting.minute == minute and ev.side == (waiting.defend and "away" or "home") then
+						shooter = dots[ev.side][waiting.who]
 					end
 					local before = byMinute[minute][i - 1]
 					ev.fresh = not before or before.kind ~= "buildup"
