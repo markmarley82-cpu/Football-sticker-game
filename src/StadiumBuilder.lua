@@ -462,8 +462,8 @@ function Builder.build(parent, origin, levels, info)
 										local f=Instance.new("Frame")
 										f.BorderSizePixel=0
 										f.BackgroundColor3=C(math.floor(n/65536),math.floor(n/256)%256,n%256)
-										f.Position=UDim2.fromOffset(40+r[1]*4.5,6+r[2]*5.4)
-										f.Size=UDim2.fromOffset((r[3]-r[1])*4.5,(r[4]-r[2])*5.4)
+										f.Position=UDim2.fromOffset(35+r[1]*5.4,6+r[2]*5.4)
+										f.Size=UDim2.fromOffset((r[3]-r[1])*5.4,(r[4]-r[2])*5.4)
 										f.Parent=gui
 									end
 									gui.Parent=p
