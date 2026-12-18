@@ -1331,7 +1331,7 @@ screens.TACTICS = function(pickSlot)
 	local style = Data.cleanStyle(team.style)
 
 	-- formation picker (on a phone it takes the place of the title)
-	local px, py, ph = 180, 10, 36
+	local px, py, ph = 350, 6, 36 -- clear of the header bar
 	if PHONE then
 		px, py, ph = 8, 4, 38
 	else
@@ -3932,13 +3932,12 @@ screens.BOOK = function(page,featured)
 	local heading=featured and "TEAM OF THE WEEK" or string.format("STICKERS  %d / %d",#entries,#ALL)
 	-- where the buttons along the top go: { x, width } on a computer, then on a phone
 	local at=PHONE and {week={8,128},album={140,80},sell={224,130},prev={358,40},page={400,66},next={468,40}}
-		or {week={330,190},album={526,110},sell={642,180},prev={830,50},page={882,110},next={996,50}}
+		or {week={420,170},album={596,100},sell={702,150},prev={858,44},page={906,96},next={1008,44}}
 	local barY,barH=PHONE and 4 or 8,PHONE and 34 or 36
 	if PHONE then
 		text(content,featured and "THIS WEEK" or string.format("%d / %d",#entries,#ALL),514,barY,CW-522,barH,15,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
 	else
-		title(content,heading)
-		picture(content, BOOK_IMAGE, CW - 34, 6, 28, 40, "BookIcon")
+		title(content,heading) -- the header bar has the book icon on it
 	end
 	local function jump(caption,x,w,dest,weekly)
 		local b=btn(content,caption,x,barY,w,barH,THEME.panel2,PHONE and 14 or 15)
