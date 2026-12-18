@@ -362,5 +362,15 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Older GPT branches (51 crests, menus, dugouts, town/TV/supporters, league UI,
   expanded roster, card players) are already in main in later forms.
 
+## GPT's scene plates (branch scene-plates, from PR #15)
+- 16 JPEGs in assets/ui/illustrated-scenes (desk 1600x900, phone 1504x738). Wired via
+  SCENE_ART / SCREEN_SCENE / scenePlate() at the top of StickerBook: Club+Season, Tactics,
+  Ground+Tour, Packs+Shop behind the content; Kickoff behind the Team Talk; HalfTime behind
+  the half-time panel (not mid-match changes); FullTime behind the result card (removed
+  with it). Fixture is not used: there is no fixture preview screen yet.
+- IDs are "" until uploaded: nothing changes until they're pasted in. Copies of the
+  files are on Mark's PC in Downloads\FCG-scenes for Asset Manager > Bulk Import.
+- Not checked: compiled or run anywhere (no Luau runner in the cloud session), not in Studio.
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.

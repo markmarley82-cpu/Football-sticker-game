@@ -41,6 +41,20 @@ local FULL_TIME_ART = {
 	draw = { desk = "rbxassetid://140306304592233", phone = "rbxassetid://111758795002214" },
 	loss = { desk = "rbxassetid://76218252845759", phone = "rbxassetid://103224084519424" },
 }
+-- GPT's background plates (assets/ui/illustrated-scenes, guide in its README/ROUTES).
+-- Paste each uploaded image's ID in; "" keeps the plain background as now.
+local SCENE_ART = {
+	CLUB = { desk = "", phone = "" },     -- Club and Season screens
+	TACTICS = { desk = "", phone = "" },
+	GROUND = { desk = "", phone = "" },   -- Your Ground and the Tour menu
+	PACKS = { desk = "", phone = "" },    -- Packs and the Robux shop
+	KICKOFF = { desk = "", phone = "" },  -- behind the Team Talk before kick off
+	HALFTIME = { desk = "", phone = "" }, -- behind the half-time panel
+	FULLTIME = { desk = "", phone = "" }, -- behind the win/draw/loss card
+	FIXTURE = { desk = "", phone = "" },  -- not used yet: there's no fixture preview screen
+}
+-- Which plate goes behind which screen (Pack Opening, Odds, the album and the live pitch get none)
+local SCREEN_SCENE = { CLUB = "CLUB", SEASON = "CLUB", TACTICS = "TACTICS", GROUND = "GROUND", TOUR = "GROUND", PACKS = "PACKS", SHOP = "PACKS" }
 local PACK_IMAGE = "rbxassetid://88094457496130"       -- sticker pack, on the PACKS screen
 local BOOK_IMAGE = "rbxassetid://108974985117711"       -- sticker book, on the STICKER BOOK screen
 local CARD_BACK_IMAGE = "rbxassetid://109347148470237"  -- back of a card, before it flips over
@@ -1142,6 +1156,25 @@ local function relayout()
 end
 
 
+-- A background plate filling a frame, behind everything else in it. Nothing if not uploaded.
+local function scenePlate(parent, key, zindex)
+	local art = SCENE_ART[key]
+	local id = art and art[PHONE and "phone" or "desk"]
+	if not id or id == "" then
+		return nil
+	end
+	local plate = Instance.new("ImageLabel")
+	plate.Name = "ScenePlate"
+	plate.Image = id
+	plate.ScaleType = Enum.ScaleType.Crop
+	plate.BackgroundTransparency = 1
+	plate.Size = UDim2.fromScale(1, 1)
+	plate.ZIndex = zindex or -10
+	plate.Active = false
+	plate.Parent = parent
+	return plate
+end
+
 local function show(name, ...)
 	if currentScreen == "MATCH" or currentScreen == "OPENING" then
 		currentScreen = nil -- finished with, so the layout is free to change
@@ -1157,6 +1190,9 @@ local function show(name, ...)
 		local active = n == name or (name == "TOUR" and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS")) or (n == "BOOK" and name == "ALBUM")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
+	end
+	if SCREEN_SCENE[name] then
+		scenePlate(content, SCREEN_SCENE[name], -10)
 	end
 	screens[name](...)
 end
@@ -3411,6 +3447,9 @@ screens.MATCH = function(result)
 		local rowH, size = PHONE and 34 or 27, PHONE and 15 or 14
 		local function draw()
 			panel:ClearAllChildren()
+			if not midMatch then
+				scenePlate(panel, "HALFTIME", 1)
+			end
 			text(panel, string.format(midMatch and "CHANGES   %d - %d" or "HALF TIME   %d - %d", score.home, score.away), 16, 4, 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
 			local styleW = PHONE and 112 or 120
 			for n, name in ipairs(Data.STYLES) do
@@ -3569,6 +3608,7 @@ screens.MATCH = function(result)
 		local talk = box(content, pad, midY, W - pad * 2, capY - gap - midY, THEME.panel, "TeamTalk")
 		talk.ZIndex = 8
 		corner(talk, 10)
+		scenePlate(talk, "KICKOFF", 1)
 		local tw = W - pad * 2
 		text(talk, "TEAM TALK", 0, 6, tw, PHONE and 30 or 40, PHONE and 22 or 30, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		local shown = {}
@@ -3922,8 +3962,17 @@ screens.MATCH = function(result)
 		local areaW, areaH = W, controlsY - 4
 		local scale = math.min((areaW - (PHONE and 12 or 60)) / artW, (areaH - (PHONE and 8 or 40)) / artH)
 		local pw, ph = math.floor(artW * scale), math.floor(artH * scale)
+		-- GPT's full-time plate behind the card; it goes when the card does
+		local plate = scenePlate(f, "FULLTIME", 6)
 		local card = Instance.new("ImageLabel")
 		card.Name = "FullTimeCard"
+		if plate then
+			card.AncestryChanged:Connect(function()
+				if not card.Parent then
+					plate:Destroy()
+				end
+			end)
+		end
 		card.BackgroundTransparency = 1
 		card.AnchorPoint = Vector2.new(0.5, 0.5)
 		card.Position = UDim2.fromOffset(areaW / 2, areaH / 2)
