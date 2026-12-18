@@ -2162,108 +2162,281 @@ screens.TACTICS = function(pickSlot)
 		text(content, Data.STYLE_ABOUT[style], 24, 50, CW - 48, 22, 15, STYLE_COLOURS[style], Enum.Font.GothamBold)
 	end
 
-	-- the pitch, attacking upwards
-	local PW, PH, dotS, top = 440, 500, 44, 80
+	-- the pitch, attacking upwards, with a wee sticker card in every position
+	local PW, PH, top = 520, 466, 80
 	if PHONE then
-		PW, PH, dotS, top = math.floor(CW * 0.46), CH - 50, 36, 46
+		PW, PH, top = math.floor(CW * 0.6), CH - 50, 46
 	end
+	local RED = Color3.fromRGB(200, 40, 40) -- deeper than THEME.bad, so white writing on it is easy to read
+	local TIRED = Color3.fromRGB(240, 140, 30)
+	local NAVY = Color3.fromRGB(15, 25, 60)
+	local GOLD = Color3.fromRGB(255, 214, 0)
 	local pitch = box(content, PHONE and 8 or 24, top, PW, PH, THEME.pitch, "Pitch")
 	local areaY = PHONE and 44 or 70
 	box(pitch, 0, PH / 2 - 1, PW, 2, THEME.pitchLine)
 	box(pitch, PW / 2 - 70, PH - areaY, 140, 2, THEME.pitchLine)
 	box(pitch, PW / 2 - 70, areaY - 2, 140, 2, THEME.pitchLine)
-	local ROW_Y = { GK = PH - 48, DEF = PH - 160, MID = PH / 2 - 30, FWD = 84 }
-	if PHONE then
-		local step = (PH - 70) / 3
-		ROW_Y = { FWD = 34, MID = 34 + step, DEF = 34 + step * 2, GK = 34 + step * 3 }
-	end
+	-- the cards sit on their own clear layer over the pitch markings
+	local layer = Instance.new("Frame")
+	layer.Name = "Cards"
+	layer.BackgroundTransparency = 1
+	layer.Position = UDim2.fromOffset(0, 0)
+	layer.Size = UDim2.fromOffset(PW, PH)
+	layer.Parent = pitch
+	local most = math.max(shape.DEF, shape.MID, shape.FWD)
+	local cardW = math.min(PHONE and 74 or 92, math.floor(PW / most) - (PHONE and 6 or 12))
+	local cardH = math.min(PHONE and 84 or 106, math.floor((PH - 8) / 4) - (PHONE and 4 or 10))
+	local gap = (PH - 4 * cardH) / 5
+	local ROW = { FWD = 0, MID = 1, DEF = 2, GK = 3 }
 	local counts = { GK = 1, DEF = shape.DEF, MID = shape.MID, FWD = shape.FWD }
 	local seenInLine = { GK = 0, DEF = 0, MID = 0, FWD = 0 }
-	local wrongCount, hurtCount, tiredCount = 0, 0, 0
-	local design=Data.style(manager.style)
-	local homeStrip,keeperStrip=Data.strip(design,"home"),Data.strip(design,"keeper")
-	for i, key in ipairs(team.slots) do
+	local wrongCount, hurtCount, tiredCount, keeperSwap = 0, 0, 0, false
+
+	-- a small label on a card: one line, shrinks to fit, never under 10
+	local function cardText(parent, s, x, y, w, h, maxSize, colour, font, align, name)
+		local t = text(parent, s, x, y, w, h, maxSize, colour, font or Enum.Font.GothamBlack, align or Enum.TextXAlignment.Center)
+		t.Name = name or "CardText"
+		t.TextWrapped = false
+		t.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize, cap.MinTextSize = maxSize, 10
+		cap.Parent = t
+		return t
+	end
+
+	-- a surname for a card: one line if it fits at the smallest size, otherwise two lines,
+	-- broken at the hyphen nearest the middle (the joke half of most names stays whole)
+	local function nameLines(s, room)
+		local most = math.max(3, math.floor(room / 7)) -- about 0.7 of 10px a capital
+		local function cut(line)
+			if utf8.len(line) and utf8.len(line) > most then
+				return string.sub(line, 1, most - 1) .. "."
+			end
+			return line
+		end
+		if #s <= most then
+			return s, 1
+		end
+		local best
+		for at in string.gmatch(s, "()%-") do
+			if not best or math.abs(at - #s / 2) < math.abs(best - #s / 2) then
+				best = at
+			end
+		end
+		if best then
+			return cut(string.sub(s, 1, best)) .. "\n" .. cut(string.sub(s, best + 1)), 2
+		end
+		return string.sub(s, 1, most - 1) .. "-\n" .. cut(string.sub(s, most)), 2
+	end
+
+	-- one position's card: overall, position, the lad himself, his surname, and what's wrong
+	local function slotCard(i, key)
 		local line = Data.lineFor(shape, i)
 		local role = Data.roleFor(shape, i)
 		seenInLine[line] += 1
 		local e = Data.BY_KEY[key]
 		local p = e.player
-		local cx = PW * seenInLine[line] / (counts[line] + 1)
-		local wrong = Data.roleOf(p) ~= role
+		local natural = Data.roleOf(p)
+		local wrong = natural ~= role
 		local hurt = injuries[key]
+		local fit = fitOf(key)
+		local tired = fit < 60
 		if wrong then
 			wrongCount += 1
+			if natural == "GK" or role == "GK" then
+				keeperSwap = true
+			end
 		end
 		if hurt then
 			hurtCount += 1
 		end
-		if fitOf(key) < 60 then
+		if tired then
 			tiredCount += 1
 		end
-		local roleT = text(pitch, role, cx - 30, ROW_Y[line] - dotS / 2 - (PHONE and 16 or 20), 60, PHONE and 16 or 18, 14, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		outline(roleT)
-		local dot = btn(pitch, tostring((manager.shirtNumbers or {})[i] or i), cx - dotS / 2, ROW_Y[line] - dotS / 2, dotS, dotS,
-			rgb(line=="GK" and keeperStrip.shirt or homeStrip.shirt), 15, THEME.header)
-		local c=line=="GK" and keeperStrip.shirt or homeStrip.shirt
-  dot.TextColor3=c[1]*.299+c[2]*.587+c[3]*.114>145 and THEME.header or THEME.text
-  dot.Name = "Slot" .. i
-		corner(dot, dotS / 2)
-		if pickSlot == i then
-			local ring = Instance.new("UIStroke")
-			ring.Color = THEME.accent
-			ring.Thickness = 3
-			ring.Parent = dot
+		local cx = PW / counts[line] * (seenInLine[line] - 0.5)
+		local x = math.floor(cx - cardW / 2)
+		local y = math.floor(gap + ROW[line] * (cardH + gap))
+		local inner = cardW - 6
+
+		local card = Instance.new("TextButton")
+		card.Name = "Slot" .. i
+		card.Text = ""
+		card.AutoButtonColor = false
+		card.Position = UDim2.fromOffset(x, y)
+		card.Size = UDim2.fromOffset(cardW, cardH)
+		card.BackgroundColor3 = Color3.fromRGB(0, 170, 180)
+		card.BorderSizePixel = 0
+		card.Parent = layer
+		corner(card, 8)
+		local border = Instance.new("UIStroke")
+		border.Name = "Border"
+		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		border.Thickness = (wrong or pickSlot == i) and 4 or 2
+		border.Color = pickSlot == i and THEME.accent or wrong and RED or GOLD
+		border.Parent = card
+		card:SetAttribute("OutOfPosition", wrong)
+
+		-- surname on the yellow banner along the bottom, like the real stickers
+		local surname = string.upper(string.match(p.name, "(%S+)$") or p.name)
+		local words, lines = nameLines(surname, inner - 4)
+		local nameH = (PHONE and 14 or 18) + (lines - 1) * (PHONE and 10 or 12)
+		local banner = box(card, 3, cardH - 3 - nameH, inner, nameH, GOLD, "NameBanner")
+		corner(banner, 4)
+		local nameT = cardText(banner, words, 2, 0, inner - 4, nameH, PHONE and 12 or 14, NAVY, nil, nil, "Surname")
+		nameT.TextWrapped = lines > 1
+
+		-- the picture: sky to grass with the lad in it
+		local picH = cardH - 6 - nameH
+		local pic = box(card, 3, 3, inner, picH, Color3.new(1, 1, 1), "Picture")
+		pic.ClipsDescendants = true
+		corner(pic, 6)
+		local sky = Instance.new("UIGradient")
+		sky.Rotation = 90
+		sky.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 150, 240)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(150, 205, 255)),
+			ColorSequenceKeypoint.new(0.56, Color3.fromRGB(60, 170, 60)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(35, 120, 40)),
+		})
+		sky.Parent = pic
+		local view = Instance.new("ViewportFrame")
+		view.Name = "Face"
+		view.BackgroundTransparency = 1
+		view.Position = UDim2.fromOffset(0, 0)
+		view.Size = UDim2.fromOffset(inner, picH)
+		view.Parent = pic
+		buildAvatar(view, e)
+		if hurt then
+			local shade = box(pic, 0, 0, inner, picH, Color3.new(0, 0, 0), "HurtShade")
+			shade.BackgroundTransparency = 0.45
 		end
-		local surname = string.match(p.name, "(%S+)$") or p.name
-		-- each name gets only the room up to its neighbours, and shrinks to fit it
-		local nameW = math.min(120, math.floor(PW / (counts[line] + 1)) - 4)
-		local nameT = text(pitch, (hurt and "✚ " or "") .. surname, cx - nameW / 2, ROW_Y[line] + dotS / 2, nameW, PHONE and 16 or 18, 13, hurt and THEME.bad or THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-		nameT.TextWrapped = false
-		nameT.TextScaled = true
-		local fitCap = Instance.new("UITextSizeConstraint")
-		fitCap.MaxTextSize, fitCap.MinTextSize = 13, 8
-		fitCap.Parent = nameT
-		outline(nameT)
-		dot.MouseButton1Click:Connect(function()
+
+		-- top row over the picture, like a real card: overall, then the position this spot wants
+		-- (red if he isn't one), and his shirt number in the far corner if there's room
+		local rowH = PHONE and 15 or 18
+		local rateW = PHONE and 19 or 24
+		local rate = box(pic, 0, 0, rateW, rowH, NAVY, "RatingBox")
+		corner(rate, 4)
+		cardText(rate, tostring(p.ovr), 0, 0, rateW, rowH, PHONE and 12 or 15, GOLD, nil, nil, "Rating")
+		local pillW = PHONE and 21 or 26
+		local pill = box(pic, rateW + 1, 0, pillW, rowH, wrong and RED or THEME.accent, "RolePill")
+		corner(pill, 4)
+		cardText(pill, role, 0, 0, pillW, rowH, PHONE and 11 or 13, wrong and THEME.text or NAVY, nil, nil, "Role")
+		local numW = PHONE and 16 or 20
+		if inner - (rateW + 1 + pillW) >= numW + 2 then
+			local num = cardText(pic, tostring((manager.shirtNumbers or {})[i] or i), inner - numW, 0, numW, rowH, PHONE and 11 or 13, THEME.text, nil, nil, "ShirtNumber")
+			outline(num)
+		end
+
+		-- what's wrong, across the bottom of the picture: injured, then out of position, then tired
+		local stripH = PHONE and 14 or 16
+		local stripC, say, ink
+		if hurt then
+			stripC, say, ink = Color3.new(1, 1, 1), "✚ INJURED", RED
+		elseif wrong then
+			local lose = math.floor((1 - Data.roleFit(natural, role)) * 100 + 0.5)
+			stripC, say, ink = RED, (PHONE and "⚠ " .. natural or "⚠ IS A " .. natural) .. " -" .. lose .. "%", THEME.text
+		elseif tired then
+			stripC, say, ink = TIRED, "TIRED " .. fit .. "%", NAVY
+		end
+		local bottom = picH
+		if stripC then
+			local s = box(pic, 0, picH - stripH, inner, stripH, stripC, "Warning")
+			cardText(s, say, 1, 0, inner - 2, stripH, PHONE and 11 or 12, ink, nil, nil, "WarningText")
+			bottom = picH - stripH
+		end
+		-- legs left: a wee bar (orange when he's tired), and the number too on a computer
+		if fit < 100 and not hurt then
+			local track = box(pic, 0, bottom - 4, inner, 4, NAVY, "FitBar")
+			box(track, 0, 0, math.max(2, math.floor(inner * fit / 100)), 4, tired and TIRED or fitColour(fit), "FitFill")
+			if not PHONE and bottom - 4 - 16 >= rowH + 2 then
+				local chip = box(pic, inner - 36, bottom - 4 - 16, 36, 15, tired and TIRED or fitColour(fit), "FitChip")
+				corner(chip, 4)
+				cardText(chip, fit .. "%", 0, 0, 36, 15, 12, NAVY, nil, nil, "Fit")
+			end
+		end
+
+		card.MouseButton1Click:Connect(function()
 			show("TACTICS", i)
 		end)
+	end
+	for i, key in ipairs(team.slots) do
+		slotCard(i, key)
 	end
 
 	-- right-hand side: the team sheet and strength, or the list to pick from
 	local SW = PHONE and CW - PW - 24 or CW - PW - 72
 	local side = box(content, PHONE and PW + 16 or PW + 48, top, SW, PH, THEME.panel)
-	local rowH = PHONE and math.floor((PH - 30) / 11) or 27
 	if not pickSlot then
-		text(side, "TEAM SHEET", PHONE and 10 or 16, PHONE and 2 or 6, 300, PHONE and 26 or 28, PHONE and 16 or 18, THEME.accent, Enum.Font.GothamBlack)
-		if not PHONE then
-			text(side, "Tap a player on the pitch to change him.", 220, 6, SW - 236, 28, 14, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Right)
+		local penalty = keeperSwap and "25-70%" or "25%"
+		local others = {}
+		if hurtCount > 0 then
+			table.insert(others, PHONE and string.format("✚ %d injured: a sub fills in", hurtCount) or string.format("✚ %d injured (a sub will fill in)", hurtCount))
 		end
+		if tiredCount > 0 then
+			table.insert(others, PHONE and string.format("%d tired: AUTO rests %s", tiredCount, tiredCount == 1 and "him" or "them") or string.format("%d tired (rest %s: AUTO PICK will)", tiredCount, tiredCount == 1 and "him" or "them"))
+		end
+		local r = teamRatings(team.slots, shape)
+		if PHONE then
+			-- on a phone the cards are the team sheet: this side is the warning, a hint and the strength bars
+			text(side, "YOUR TEAM", 10, 4, SW - 20, 24, 16, THEME.accent, Enum.Font.GothamBlack)
+			local y = 32
+			if wrongCount > 0 or #others > 0 then
+				local lines = {}
+				if wrongCount > 0 then
+					table.insert(lines, string.format("⚠ %d out of position", wrongCount))
+					table.insert(lines, "They play " .. penalty .. " worse.")
+					table.insert(lines, "Tap AUTO or a red card.")
+				end
+				for _, s in ipairs(others) do
+					table.insert(lines, s)
+				end
+				local bh = #lines * 16 + 8
+				local banner = box(side, 6, y, SW - 12, bh, wrongCount > 0 and RED or TIRED, "WarningBanner")
+				corner(banner, 6)
+				local w = text(banner, table.concat(lines, "\n"), 8, 4, SW - 28, bh - 8, 13, wrongCount > 0 and THEME.text or NAVY, Enum.Font.GothamBold)
+				w.TextWrapped = false
+				w.Name = "TeamWarning"
+				y += bh + 6
+			end
+			text(side, "Tap a card to change a player.", 10, y, SW - 20, 34, 13, THEME.dim, Enum.Font.Gotham)
+			for n, name in ipairs({ "ATTACK", "MIDFIELD", "DEFENCE", "KEEPER" }) do
+				local by = PH - 4 * 24 - 6 + (n - 1) * 24
+				text(side, name, 10, by, 78, 22, 12, THEME.dim, Enum.Font.GothamBold)
+				local back = box(side, 90, by + 6, SW - 136, 10, THEME.rowB)
+				corner(back, 5)
+				local value = math.clamp(r[name], 0, 100)
+				local fill = box(back, 0, 0, math.max(4, (SW - 136) * value / 100), 10, value >= 75 and THEME.good or value >= 60 and THEME.draw or THEME.bad)
+				corner(fill, 5)
+				text(side, tostring(math.floor(value + 0.5)), SW - 42, by, 34, 22, 13, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+			end
+			return
+		end
+		local rowH = 27
+		text(side, "TEAM SHEET", 16, 6, 200, 28, 18, THEME.accent, Enum.Font.GothamBlack)
+		text(side, "Tap a card to change a player.", 220, 6, SW - 236, 28, 14, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Right)
 		for i, key in ipairs(team.slots) do
 			local role = Data.roleFor(shape, i)
 			local p = Data.BY_KEY[key].player
 			local wrong = Data.roleOf(p) ~= role
 			local hurt = injuries[key]
-			local y = (PHONE and 28 or 36) + (i - 1) * rowH
-			text(side, role, PHONE and 10 or 16, y, 44, rowH - 1, PHONE and 14 or 15, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack)
-			local nameT = text(side, p.name, PHONE and 50 or 64, y, PHONE and SW - 160 or 300, rowH - 1, PHONE and 14 or 15, (wrong or hurt) and THEME.bad or THEME.text, Enum.Font.GothamBold)
+			local y = 36 + (i - 1) * rowH
+			text(side, role, 16, y, 44, rowH - 1, 15, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack)
+			local nameT = text(side, p.name, 64, y, SW - 270, rowH - 1, 15, (wrong or hurt) and THEME.bad or THEME.text, Enum.Font.GothamBold)
 			nameT.TextWrapped = false
 			nameT.TextTruncate = Enum.TextTruncate.AtEnd
 			local fit = fitOf(key)
 			local note = fit < 100 and string.format("%d   FIT %d%%", p.ovr, fit) or tostring(p.ovr)
-			if PHONE and fit < 100 then
-				note = string.format("%d  %d%%", p.ovr, fit)
-			end
 			if hurt then
-				note = PHONE and "INJURED" or string.format("INJURED (%d)", hurt)
+				note = string.format("INJURED (%d)", hurt)
 			elseif wrong then
-				note = PHONE and Data.roleOf(p) .. "  -25%" or "is a " .. Data.roleOf(p) .. ": -25%"
+				note = string.format("is a %s: -%d%%", Data.roleOf(p), math.floor((1 - Data.roleFit(Data.roleOf(p), role)) * 100 + 0.5))
 			end
-			text(side, note, PHONE and SW - 110 or SW - 196, y, PHONE and 100 or 180, rowH - 1, PHONE and 13 or 14, (wrong or hurt) and THEME.bad or fit < 100 and fitColour(fit) or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			text(side, note, SW - 196, y, 180, rowH - 1, 14, (wrong or hurt) and THEME.bad or fit < 100 and fitColour(fit) or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		end
-		-- strength bars (no room on a phone)
-		local r = PHONE and {} or teamRatings(team.slots, shape)
-		local y0 = 36 + 11 * 27 + 8
-		for n, name in ipairs(PHONE and {} or { "ATTACK", "MIDFIELD", "DEFENCE", "KEEPER" }) do
+		-- strength bars
+		local y0 = 36 + 11 * rowH + 8
+		for n, name in ipairs({ "ATTACK", "MIDFIELD", "DEFENCE", "KEEPER" }) do
 			local y = y0 + (n - 1) * 24
 			text(side, name, 16, y, 100, 22, 13, THEME.dim, Enum.Font.GothamBold)
 			local back = box(side, 120, y + 5, SW - 190, 12, THEME.rowB)
@@ -2273,31 +2446,27 @@ screens.TACTICS = function(pickSlot)
 			corner(fill, 6)
 			text(side, tostring(math.floor(value + 0.5)), SW - 62, y, 46, 22, 14, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
 		end
-		if wrongCount > 0 or hurtCount > 0 or tiredCount > 0 then
-			local warnings = {}
+		-- the big warning under the pitch: never blocks anything, just says what's wrong and how to fix it
+		if wrongCount > 0 or #others > 0 then
+			local lines = {}
 			if wrongCount > 0 then
-				table.insert(warnings, string.format("%d out of position (25%% worse)", wrongCount))
+				table.insert(lines, string.format("⚠ %d %s out of position: %s %s worse. Tap AUTO PICK or tap the red cards to fix.",
+					wrongCount, wrongCount == 1 and "player" or "players", wrongCount == 1 and "he plays" or "they play", penalty))
 			end
-			if hurtCount > 0 then
-				table.insert(warnings, string.format("%d injured (a sub will fill in)", hurtCount))
+			if #others > 0 then
+				table.insert(lines, table.concat(others, "     "))
 			end
-			if tiredCount > 0 then
-				table.insert(warnings, string.format("%d tired (rest them, AUTO PICK will)", tiredCount))
-			end
-			local w
-			if PHONE then
-				-- next to TEAM SHEET, the short version
-				w = text(side, "⚠ " .. (wrongCount + hurtCount + tiredCount) .. " to fix", SW - 130, 2, 120, 26, 14, THEME.bad, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
-			else
-				w = text(content, "⚠ " .. table.concat(warnings, "   "), 24, CH - 22, CW - 48, 20, 14, THEME.bad, Enum.Font.GothamBold)
-			end
+			local banner = box(content, 24, top + PH + 6, CW - 48, 42, wrongCount > 0 and RED or TIRED, "WarningBanner")
+			corner(banner, 6)
+			local w = text(banner, table.concat(lines, "\n"), 12, 2, CW - 72, 38, #lines > 1 and 14 or 16, wrongCount > 0 and THEME.text or NAVY, Enum.Font.GothamBold)
+			w.TextWrapped = false
 			w.Name = "TeamWarning"
 		end
 		return
 	end
 
 	local role = Data.roleFor(shape, pickSlot)
-	text(side, PHONE and "PICK A " .. role or "PICK A " .. string.upper(Data.ROLE_NAMES[role]) .. " (" .. role .. ")", PHONE and 8 or 16, PHONE and 4 or 8, SW - 120, PHONE and 36 or 30, PHONE and 16 or 18, THEME.accent, Enum.Font.GothamBlack)
+	text(side, PHONE and "PICK A " .. role or "PICK A " .. string.upper(Data.ROLE_NAMES[role]) .. " (" .. role .. ")", PHONE and 8 or 16, PHONE and 4 or 8, SW - (PHONE and 96 or 120), PHONE and 36 or 30, PHONE and 16 or 18, THEME.accent, Enum.Font.GothamBlack)
 	local back = btn(side, "BACK", SW - (PHONE and 84 or 96), PHONE and 4 or 8, PHONE and 78 or 80, PHONE and 36 or 30)
 	back.MouseButton1Click:Connect(function()
 		show("TACTICS")
@@ -2320,32 +2489,70 @@ screens.TACTICS = function(pickSlot)
 		return a.player.ovr > b.player.ovr
 	end)
 	local list = scroller(side, PHONE and 4 or 8, 44, SW - (PHONE and 8 or 16), PH - 52)
-	for n, e in ipairs(choices) do
+	local rowW = SW - (PHONE and 20 or 28)
+	local order, lastGroup = 0, nil
+	local GROUPS = {
+		[0] = { "✓ PLAYS " .. role .. ": NO PENALTY", THEME.good, "GroupRight" },
+		[1] = { PHONE and "⚠ OTHERS: WORSE HERE" or "⚠ OTHER POSITIONS: PLAY WORSE HERE", THEME.bad, "GroupWrong" },
+		[2] = { PHONE and "⚠ OTHERS: WORSE HERE" or "⚠ OTHER POSITIONS: PLAY WORSE HERE", THEME.bad, "GroupWrong" },
+		[3] = { "✚ INJURED", THEME.bad, "GroupInjured" },
+	}
+	for _, e in ipairs(choices) do
 		local p = e.player
 		local at = inTeam(e.key)
-		local fits = Data.roleOf(p) == role
+		local natural = Data.roleOf(p)
+		local fits = natural == role
+		local group = rank(e)
+		local g = GROUPS[group]
+		if lastGroup ~= g[3] then
+			lastGroup = g[3]
+			order += 1
+			local head = Instance.new("TextLabel")
+			head.Name = g[3]
+			head.BackgroundTransparency = 1
+			head.Size = UDim2.fromOffset(rowW, PHONE and 22 or 26)
+			head.Text = g[1]
+			head.TextColor3 = g[2]
+			head.Font = Enum.Font.GothamBlack
+			head.TextSize = PHONE and 13 or 15
+			head.TextXAlignment = Enum.TextXAlignment.Left
+			head.TextWrapped = false
+			head.LayoutOrder = order
+			head.Parent = list
+		end
+		order += 1
 		local r = Instance.new("TextButton")
 		local rh = PHONE and 46 or 34
-		r.Size = UDim2.fromOffset(SW - (PHONE and 20 or 28), rh)
-		r.BackgroundColor3 = n % 2 == 0 and THEME.rowA or THEME.rowB
+		r.Name = fits and "PickRight" or "PickWrong"
+		r.Size = UDim2.fromOffset(rowW, rh)
+		r.BackgroundColor3 = order % 2 == 0 and THEME.rowA or THEME.rowB
 		r.BorderSizePixel = 0
 		r.Text = ""
-		r.LayoutOrder = n
+		r.LayoutOrder = order
 		r.Parent = list
-		if not PHONE then
-			text(r, starText(e.stars), 8, 0, 80, 34, 13, THEME.accent)
+		if not fits and not injuries[e.key] then
+			box(r, 0, 0, 4, rh, RED, "WrongMark") -- a red edge on every wrong-position choice
 		end
-		local nameT = text(r, e.me and ("★ " .. p.name .. " (YOU)") or p.name, PHONE and 8 or 92, PHONE and 2 or 0, PHONE and SW - 36 or 210, PHONE and 22 or 34, 15, fits and THEME.text or THEME.dim, Enum.Font.GothamBold)
+		if not PHONE then
+			text(r, starText(e.stars), 8, 0, 66, 34, 13, THEME.accent)
+		end
+		local nameT = text(r, e.me and ("★ " .. p.name .. " (YOU)") or p.name, PHONE and 8 or 78, PHONE and 2 or 0, PHONE and rowW - 16 or 172, PHONE and 22 or 34, 15, fits and THEME.text or THEME.dim, Enum.Font.GothamBold)
 		nameT.TextWrapped = false
 		nameT.TextTruncate = Enum.TextTruncate.AtEnd
-		local here = math.floor(p.ovr * Data.roleFit(Data.roleOf(p), role) + 0.5)
+		local cut = math.floor((1 - Data.roleFit(natural, role)) * 100 + 0.5)
+		local here = math.floor(p.ovr * Data.roleFit(natural, role) + 0.5)
 		local note = injuries[e.key] and string.format("INJURED (%d)", injuries[e.key])
-			or fits and string.format("%s  %d", Data.roleOf(p), p.ovr)
-			or string.format("%s  %d → %d here", Data.roleOf(p), p.ovr, here)
+			or fits and string.format("✓ %s  %d", natural, p.ovr)
+			or string.format("%s  %d → %d  -%d%%", natural, p.ovr, here, cut)
 		if not injuries[e.key] and fitOf(e.key) < 100 then
 			note = note .. string.format("  FIT %d%%", fitOf(e.key))
 		end
-		text(r, note .. (at and "  (in team)" or ""), PHONE and 8 or 300, PHONE and 22 or 0, PHONE and SW - 36 or SW - 320, PHONE and 22 or 34, PHONE and 13 or 14, injuries[e.key] and THEME.bad or fits and THEME.good or THEME.dim, Enum.Font.GothamBold)
+		local noteT = text(r, note .. (at and "  IN TEAM" or ""), PHONE and 8 or 254, PHONE and 22 or 0, PHONE and rowW - 16 or rowW - 260, PHONE and 22 or 34, PHONE and 13 or 14, (injuries[e.key] or not fits) and THEME.bad or THEME.good, Enum.Font.GothamBold)
+		noteT.TextWrapped = false
+		noteT.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize, cap.MinTextSize = PHONE and 13 or 14, 10
+		cap.Parent = noteT
 		r.MouseButton1Click:Connect(function()
 			local slots = {}
 			for j = 1, 11 do
