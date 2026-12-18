@@ -454,3 +454,20 @@ Game Settings > Security > Enable Studio Access to API Services.
 ## Live game (18 Dec 2026, 05:09)
 - Published as version 64: TV-style 3D match view, kits on avatars, player levelling (branch
   kits-and-levels, which also has main's notes). Main itself has not had this code merged yet.
+
+## Celebrations in 3D (branch celebs-anim)
+- MatchDay `scene.celebrate(e, key, fast)`: after a goal has been shown, the scorer (side
+  e.side, name e.shooter or e.who) does move `key` from Celebrations.MOVES. Not wired into
+  StickerBook yet: call it after scene.shot for a goal, with the scorer's chosen move.
+- He is dressed as his card self (dress, same as shots/saves: real kit, badge, face) and
+  his parts are put on CardPlayer's joints: root = pelvis, arms = shoulders, elbows,
+  legs = hips, knees (index 1 = CardPlayer's i = -1 side). REST in MatchDay must match
+  CardPlayer's "stand" pose; change one, change the other.
+- The four key poses are eased one into the next (times x1.6, about 2-2.5 s with a 0.4 s
+  hold); fast = about 1 s. Each frame he is lifted so his lowest point sits on the turf,
+  plus the pose's lift. Close camera from the touchline side; up to 3 nearest team-mates
+  jog over. Then back to the plain match man and live play. Looks only.
+- Missing module, unknown key, no scorer or a closed view: it just returns.
+- Checked offline only (texlua with a CFrame stand-in): parts land on the right joints
+  for 6 looks incl. keepers, all 36 moves run. Not checked in Studio yet: how any move
+  looks, the camera, team-mates' runs, a sub or away scorer.

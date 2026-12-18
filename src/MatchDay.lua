@@ -422,7 +422,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- Your shot and your save: swap the plain match man for his sticker-card self (face,
 	-- hair, beard, kit) in a pose: stand, run, kick or save. side 1/-1 = which way he leans.
-	local function dress(a,poseName,side)
+	-- keep (optional): a list that gets {part, name, cf} for every part, for posing him later.
+	local function dress(a,poseName,side,keep)
 		if not cardOk or not a then return end
 		if a.star and a.starPose==poseName and a.starSide==side then return end
 		if a.star then a.star:Destroy() end
@@ -444,6 +445,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			p.CFrame=cf
 			p.Color=Color3.fromRGB(c[1],c[2],c[3])
 			p.Parent=model
+			if keep then table.insert(keep,{p,name,cf}) end
 		end)
 		model.WorldPivot=CFrame.new()
 		model.Parent=view
@@ -728,6 +730,182 @@ function MatchDay.start(parent,result,soundIds,layout)
 		cam.FieldOfView=TV_FOV
 		banner.Visible=true
 		camera(pos)
+		banner.Text=result.weather.."   /   LIVE"
+	end
+	-- GOAL CELEBRATIONS: after a goal the scorer, as his sticker-card self (his own kit,
+	-- badge, face), does one of GPT's moves from Celebrations.MOVES. Each move has four key
+	-- poses; the angles go on the same joints CardPlayer uses, so REST below must match
+	-- CardPlayer's "stand" pose (side 1) exactly.
+	local Celebrations
+	local REST={root={0,0,0},arms={{25,0,-7},{-19,0,7}},legs={{0,0,-3},{0,0,3}},
+		elbows={-18,-18},knees={0,0},lift=0,t=0}
+	local HEAD={Face=true,Eye=true,Glint=true,Brow=true,Sideburn=true,Jaw=true,Mouth=true,Teeth=true,
+		Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true}
+	local LIMB={Sleeve="arm",Cuff="arm",Captain="arm",Arm="fore",Tape="fore",Glove="fore",
+		Shorts="hip",Knee="hip",Sock="calf",SockStripe="calf",Boot="calf",Sole="calf",Stud="calf"}
+	local function deg(x,y,z) return CFrame.Angles(math.rad(x),math.rad(y),math.rad(z)) end
+	-- the joint frames for a pose, in the card's own space (w = shirt width)
+	local function joints(q,w)
+		local root=deg(q.root[1],q.root[2],q.root[3])
+		local body=root*CF(0,.76,0)
+		local j={body=body,head=body*CF(0,1.48,.08)*deg(-5,7,0)}
+		for k,i in ipairs({-1,1}) do
+			local arm=body*CF(i*(w/2+.21),.47,0)*deg(q.arms[k][1],q.arms[k][2],q.arms[k][3])
+			local hip=root*CF(i*.392,0,0)*deg(q.legs[k][1],q.legs[k][2],q.legs[k][3])
+			j[k]={arm=arm,fore=arm*CF(0,-.61,0)*deg(q.elbows[k],0,0),hip=hip,calf=hip*CF(0,-.84,0)*deg(q.knees[k],0,0)}
+		end
+		return j
+	end
+	-- lowest point of boots, knees, hands, head and body, so we can keep him on the turf
+	local function lowest(j,L)
+		local y=math.huge
+		local function pt(cf,x,py,z) y=math.min(y,(cf*V(x,py,z)).Y) end
+		for k=1,2 do
+			pt(j[k].calf,0,-L-.37,-.4)
+			pt(j[k].calf,0,-L-.37,.72)
+			pt(j[k].calf,0,0,0)
+			pt(j[k].fore,0,-1.2,0)
+		end
+		pt(j.head,0,.83,0)
+		pt(j.head,0,-.7,0)
+		pt(j.body,0,-.8,0)
+		pt(j.body,0,.8,0)
+		return y
+	end
+	-- tidy one key pose from the data, filling anything missing from REST
+	local function num(v,d) return type(v)=="number" and v or d end
+	local function list(v,d)
+		v=type(v)=="table" and v or {}
+		local out={}
+		for i=1,#d do out[i]=num(v[i],d[i]) end
+		return out
+	end
+	local function tidy(p)
+		p=type(p)=="table" and p or {}
+		local arms=type(p.arms)=="table" and p.arms or {}
+		local legs=type(p.legs)=="table" and p.legs or {}
+		return {root=list(p.root,REST.root),arms={list(arms[1],REST.arms[1]),list(arms[2],REST.arms[2])},
+			legs={list(legs[1],REST.legs[1]),list(legs[2],REST.legs[2])},elbows=list(p.elbows,REST.elbows),
+			knees=list(p.knees,REST.knees),lift=num(p.lift,0),t=num(p.t,0)}
+	end
+	local function blend(a,b,u)
+		local function mix(p,q)
+			local out={}
+			for i=1,#p do out[i]=p[i]+(q[i]-p[i])*u end
+			return out
+		end
+		return {root=mix(a.root,b.root),arms={mix(a.arms[1],b.arms[1]),mix(a.arms[2],b.arms[2])},
+			legs={mix(a.legs[1],b.legs[1]),mix(a.legs[2],b.legs[2])},elbows=mix(a.elbows,b.elbows),
+			knees=mix(a.knees,b.knees),lift=a.lift+(b.lift-a.lift)*u}
+	end
+	local function smooth(u) return u*u*(3-2*u) end
+	-- e = the goal event (side, shooter or who), key = which move, fast = about a second
+	function scene.celebrate(e,key,fast)
+		if not view.Parent or type(e)~="table" or not cardOk then return end
+		if Celebrations==nil then
+			local mod=storage:FindFirstChild("Celebrations")
+			local ok,got=pcall(function() return mod and require(mod) end)
+			Celebrations=ok and type(got)=="table" and got or false
+		end
+		if not Celebrations then return end
+		local mv
+		for _,m in ipairs(Celebrations.MOVES or {}) do if m.key==key then mv=m end end
+		if not mv or type(mv.poses)~="table" or #mv.poses==0 then return end
+		local d=(e.side=="home" or e.side==1) and 1 or -1
+		local name=e.shooter or e.who
+		local scorer
+		for _,a in ipairs(actors) do
+			if a.side==d and a.name==name and a.line~="BENCH" then scorer=a end
+		end
+		if not scorer then return end
+		-- where he is, and a close TV camera on him from the touchline side
+		local spot=pose(scorer.p.X,scorer.p.Z)
+		local camPos=V(spot.X-d*6,7,math.min(spot.Z+15,32))
+		local look=spot+V(0,2.2,0)
+		local toCam=V(camPos.X-spot.X,0,camPos.Z-spot.Z)
+		toCam=toCam.Magnitude>.01 and toCam.Unit or V(0,0,1)
+		local yaw=math.atan2(-toCam.X,-toCam.Z)
+		move(scorer,spot,0,false,nil,nil,yaw)
+		-- dress him and sort his parts onto CardPlayer's joints
+		local parts={}
+		undress(scorer,false)
+		dress(scorer,"stand",1,parts)
+		if not scorer.star or #parts==0 then
+			undress(scorer)
+			showActor(scorer,true)
+			return
+		end
+		local w,L=1.62,1.04
+		for _,r in ipairs(parts) do
+			if r[2]=="Jersey" then w=r[1].Size.X end
+			if r[2]=="Sock" then L=r[1].Size.Y end
+		end
+		local rest=joints(REST,w)
+		local limb=0
+		for _,r in ipairs(parts) do
+			if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
+			local group=HEAD[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
+			r.limb=(group=="head" or group=="body") and 0 or limb
+			r.group=group
+			local from=r.limb==0 and rest[group] or rest[r.limb][group]
+			r.rel=from:Inverse()*r[3]
+		end
+		local ground=lowest(rest,L)
+		-- the timeline: ease from standing into pose 1, through the rest, then hold
+		local slow=fast and .6/math.max(.3,tidy(mv.poses[#mv.poses]).t) or 1.6
+		local into=fast and .12 or .3
+		local keys,times={tidy(REST)},{0}
+		for _,p in ipairs(mv.poses) do
+			local q=tidy(p)
+			table.insert(keys,q)
+			table.insert(times,math.max(times[#times]+.05,into+q.t*slow))
+		end
+		local total=times[#times]+(fast and .25 or .4)
+		local function poseAt(s)
+			for k=2,#keys do
+				if s<times[k] then
+					return blend(keys[k-1],keys[k],smooth((s-times[k-1])/(times[k]-times[k-1])))
+				end
+			end
+			return keys[#keys]
+		end
+		-- a few team-mates jog over to him
+		local mates={}
+		for _,a in ipairs(actors) do
+			if a~=scorer and a.side==d and a.line~="BENCH" and a.line~="GK" then table.insert(mates,a) end
+		end
+		table.sort(mates,function(x,y) return (x.p-spot).Magnitude<(y.p-spot).Magnitude end)
+		local right=V(toCam.Z,0,-toCam.X)
+		local spots={spot-toCam*2.6+right*3.2,spot-toCam*2.6-right*3.2,spot-toCam*4.2}
+		local runs={}
+		for i=1,math.min(3,#mates) do runs[i]={mates[i],mates[i].p,spots[i]} end
+		local base=CF(spot)*CFrame.Angles(0,yaw,0)*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)
+		local camFrom,fovFrom=cam.CFrame,cam.FieldOfView
+		local camTo=CFrame.lookAt(camPos,look)
+		banner.Text=tostring(mv.name or "")
+		frame(total,function(f,t)
+			local s=f*total
+			local q=poseAt(s)
+			local j=joints(q,w)
+			local lift=ground-lowest(j,L)+q.lift
+			local here=base*CF(0,lift,0)
+			for _,r in ipairs(parts) do
+				local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
+				r[1].CFrame=here*joint*r.rel
+			end
+			local c=smooth(math.min(1,f/.35))
+			cam.CFrame=camFrom:Lerp(camTo,c)
+			cam.FieldOfView=fovFrom+(34-fovFrom)*c
+			local jog=math.min(1,f/.7)
+			for _,r in ipairs(runs) do
+				local there=jog>=1
+				local toHim=spot-r[1].p
+				local face=there and toHim.Magnitude>.01 and math.atan2(-toHim.X,-toHim.Z) or nil
+				move(r[1],r[2]:Lerp(r[3],smooth(jog)),t,there,nil,nil,face)
+			end
+			atmosphere(t,d)
+		end)
+		undress(scorer)
 		banner.Text=result.weather.."   /   LIVE"
 	end
 	function scene.finish(score)
