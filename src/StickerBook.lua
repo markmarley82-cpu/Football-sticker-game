@@ -68,6 +68,8 @@ local CREST_IMAGES = {
 	B = "rbxassetid://99920539147708",
 	C = "rbxassetid://128702642559409",
 	D = "rbxassetid://94970912839835",
+	E = "", -- not drawn yet: plain kit-colour badges for the newer clubs
+	F = "",
 }
 
 -- Where things sit on the artwork, as fractions of the card

@@ -120,6 +120,8 @@ local CREST_IMAGES={
 	B="rbxassetid://99920539147708",
 	C="rbxassetid://128702642559409",
 	D="rbxassetid://94970912839835",
+	E="", -- not drawn yet: plain kit-colour badges for the newer clubs
+	F="",
 }
 local Season=require(script.Parent:WaitForChild("Season"))
 -- Server cups and the weekly Champions League (ModuleScript "Competitions" next to this
