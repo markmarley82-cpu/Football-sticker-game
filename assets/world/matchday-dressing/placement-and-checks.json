@@ -1,0 +1,177 @@
+{
+  "requires": "PR #16",
+  "space": "Roblox world studs; no stadium origin translation",
+  "street": [
+    155,
+    6
+  ],
+  "stadium": [
+    49,
+    13
+  ],
+  "details": {
+    "shops": 3,
+    "turnstiles": 2,
+    "standNames": 2,
+    "adBoards": 8,
+    "clearCentralWalkupStuds": 12.68,
+    "neutralVenueFascia": 1,
+    "studioTested": false
+  },
+  "boundsXYZ": {
+    "FinalWhistlePub": [
+      [
+        406.675,
+        419.325
+      ],
+      [
+        0.56,
+        12.67
+      ],
+      [
+        20.99,
+        36.2
+      ]
+    ],
+    "ExtraTimeChippy": [
+      [
+        419.675,
+        432.325
+      ],
+      [
+        0.56,
+        12.67
+      ],
+      [
+        21.39,
+        36.2
+      ]
+    ],
+    "TouchlineClubShop": [
+      [
+        432.675,
+        445.325
+      ],
+      [
+        0.56,
+        12.67
+      ],
+      [
+        22.99,
+        36.2
+      ]
+    ],
+    "MatchdayTerracePaving": [
+      [
+        406.5,
+        445.5
+      ],
+      [
+        0.905,
+        1.12
+      ],
+      [
+        11.975,
+        25.325
+      ]
+    ],
+    "TurnstileBankA": [
+      [
+        758.105,
+        759.895
+      ],
+      [
+        1.1,
+        4.935
+      ],
+      [
+        -11.26,
+        -6.34
+      ]
+    ],
+    "TurnstileBankB": [
+      [
+        758.105,
+        759.895
+      ],
+      [
+        1.1,
+        4.935
+      ],
+      [
+        6.34,
+        11.26
+      ]
+    ],
+    "NorthStand": [
+      [
+        839.8,
+        860.2
+      ],
+      [
+        4.77,
+        6.82
+      ],
+      [
+        -50.665,
+        -50.015
+      ]
+    ],
+    "SouthStand": [
+      [
+        839.8,
+        860.2
+      ],
+      [
+        4.77,
+        6.82
+      ],
+      [
+        50.015,
+        50.665
+      ]
+    ],
+    "NeutralVenueEntranceLettering": [
+      [
+        757.04,
+        757.2
+      ],
+      [
+        12.935,
+        15.065
+      ],
+      [
+        -18.05,
+        18.05
+      ]
+    ],
+    "NorthPitchsideAds": [
+      [
+        803.45,
+        896.55
+      ],
+      [
+        1.03,
+        2.675
+      ],
+      [
+        -36.82,
+        -35.58
+      ]
+    ],
+    "SouthPitchsideAds": [
+      [
+        803.45,
+        896.55
+      ],
+      [
+        1.03,
+        2.675
+      ],
+      [
+        35.58,
+        36.82
+      ]
+    ]
+  }
+}
