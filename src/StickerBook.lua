@@ -729,6 +729,18 @@ local function collectedCount()
 	return n
 end
 
+-- Shrink the club name until it fits its space on one line (never below 11)
+local function fitClubName()
+	local full = PHONE and 18 or 28
+	local room = clubLabel.Size.X.Offset
+	local size = full
+	while size > 11 and TextService:GetTextSize(clubLabel.Text, size, clubLabel.Font, Vector2.new(4000, 200)).X > room do
+		size -= 1
+	end
+	clubLabel.TextSize = size
+end
+clubLabel:GetPropertyChangedSignal("Text"):Connect(fitClubName)
+
 local function refreshHeader()
 	local left = math.max(0, secondsToNext)
 	if PHONE then
@@ -1028,10 +1040,7 @@ local function relayout()
 	clubLabel.TextSize = phone and 18 or 28
 	-- a long club name shrinks to fit on one line instead of breaking in two
 	clubLabel.TextWrapped = false
-	clubLabel.TextScaled = phone
-	local cap = clubLabel:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize, cap.MinTextSize = phone and 18 or 28, 10
-	cap.Parent = clubLabel
+	fitClubName()
 	statusLabel.TextWrapped = not phone
 	local statusX = phone and headL + 196 or 440
 	statusLabel.Position = UDim2.fromOffset(statusX, 0)
