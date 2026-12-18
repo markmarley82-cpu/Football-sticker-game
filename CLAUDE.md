@@ -241,6 +241,18 @@ Game Settings > Security > Enable Studio Access to API Services.
   promotion/relegation chips in divisions 1-2, the flag crest (left blank).
 - The place needs saving in Studio (File > Save / Publish) so the two new modules stay.
 
+## Phone check (branch phone-fixes, Dec 2026)
+- Checked with Studio's Device Simulator as an iPhone 13 held sideways: all 10 menu
+  screens, opening a pack, a match (team talk, your shot, full-time card), the league TV.
+- Fixed: the header's club name shrinks to one line (fitClubName) and the phone status
+  line is short (coins, packs, free pack; the record is on Club); match stats under the
+  big KICK OFF / CONTINUE button hide while it shows; shorter Play Match hint; Season
+  table headings sit over their numbers (all screens); league TV screen brighter.
+- Still small on phones: Season, Club Studio and Trades use the shrunk computer board
+  (DESK_ONLY), so their writing is small but readable. Not checked on a real phone.
+- Note: the Studio mouse tool clicks in the wrong place across a row of buttons while
+  the simulator is on; menu buttons (one column) are fine.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
