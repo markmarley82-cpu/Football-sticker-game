@@ -191,6 +191,19 @@ Game Settings > Security > Enable Studio Access to API Services.
   full time with pay, card players at the shot line-up and in the TV-camera dive, no
   errors in Output. Not checked: a real phone (bar widths worked out, not seen).
 
+## GPT's approved art (branch gpt-art)
+- GPT's pack (art/approved-fcg-pack) is merged in: pictures and two Roblox models only.
+  All 54 runtime PNGs are uploaded to Mark's account; ids in docs/art/roblox-asset-ids.md
+  and as HEADER_ART / TILE_ART / FULL_TIME_ART at the top of StickerBook.
+- Wired in: a coloured header bar behind every screen title (title() picks it from
+  currentScreen; nine-slice so the icon end keeps its shape), three picture tiles on the
+  Club home (Play Match, Packs, Your Ground; the whole tile is the button), and the
+  full-time card (win/draw/loss art, both badges, score, verdict, coins; tap or 6s to clear).
+- Checked in Studio: all 10 menu screens plus the album with no text under a header bar,
+  the tiles, and a win at full time. Not checked: draw and loss cards (same code, other
+  picture), phones.
+- Still to wire: pack-opening stage, the big-screen casing, dugouts, button skins.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
