@@ -384,5 +384,24 @@ Game Settings > Security > Enable Studio Access to API Services.
   too. Right side wrong height = SAVE_HALF odds. Tuned so following the hint is no easier
   than before (~18.5% goal v 18.8%).
 
+## Kit on your avatar (branch avatar-kits)
+- Walking about the world you wear your HOME kit (StickerServer dressKit): your own
+  Shirt/Pants/ShirtGraphic come off, BodyColors put the shirt on the body, sleeves on the
+  arms, shorts on the legs; socks on the lower legs and feet (R15) or painted on the bottom
+  half of each leg (R6). Shirt pattern (kit.panels) front and back and your badge
+  (Badge.mount) on the left chest, all SurfaceGuis called KitWear. Head, face, hair and
+  accessories are left alone.
+- Put on when the character's look loads (CharacterAppearanceLoaded, and again 1s after
+  spawning) and whenever a kit or badge is saved (ClubAction "style" / "kitStyle").
+- Club Studio WEAR KIT ON/OFF button: ClubAction "wearKit" (true/false, one change every
+  3s), saved as profile.wearKit (default on). OFF reloads the character (LoadCharacter) and
+  puts you back where you were standing (profile.respawnAt), not at your ground.
+- Done on the server, so other players see it. Looks only: never touches a match.
+- Not checked in Studio yet: R6 and R15, mesh bodies (Rthro etc.), how the badge and
+  pattern sit on UpperTorso, a second player seeing it, the OFF reload.
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
+
+## Ideas for later
+- Ready-made kits to buy on the Roblox Marketplace (real avatar clothing): a later idea.

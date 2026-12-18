@@ -466,6 +466,7 @@ local function loadProfile(player)
 		passes = {},
 		randomOk = false,
 		tradeOk = false,
+		wearKit = true, -- wear your home kit on your avatar (Club Studio's WEAR KIT button)
 	}
 	if store then
 		local ok, saved = tryStore("Loading " .. player.Name, function()
@@ -496,6 +497,7 @@ local function loadProfile(player)
 					end
 				end
 				profile.paid=saved.paid==true
+				profile.wearKit=saved.wearKit~=false
 				if type(saved.season)=="table" then profile.season=saved.season end
 				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
 				if type(saved.record) == "table" then
@@ -591,7 +593,7 @@ local function writeProfile(player,p,pending)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,
-				nameText=p.nameText,receipts=p.receipts,paid=p.paid,
+				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,
 			}
 		end)
 	end)
@@ -664,6 +666,7 @@ local function stateFor(profile)
 		style=profile.style, shirtNumbers=Data.lineupNumbers(profile.team.slots,profile.shirtNumbers), season=s,ranking=Season.ranking(s),
 		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
 		clubName = profile.clubName,
+		wearKit = profile.wearKit,
 		ground = profile.ground,
 		groundCapacity=Builder.capacity(profile.ground.stands),
 		upgrades = upgradeList(profile),
@@ -1432,9 +1435,16 @@ local function claimPlot(player)
 			plotOwner[i] = player
 			plotOf[player] = i
 			buildGround(player)
-			player.CharacterAdded:Connect(function()
+			player.CharacterAdded:Connect(function(character)
 				task.wait(0.2)
-				sendHome(player)
+				local p = profiles[player]
+				local spot = p and p.respawnAt
+				if spot then -- just took the kit off: stay where you were
+					p.respawnAt = nil
+					character:PivotTo(spot)
+				else
+					sendHome(player)
+				end
 			end)
 			sendHome(player)
 			return
@@ -1453,6 +1463,174 @@ local function freePlot(player)
 		groundModel[player]:Destroy()
 		groundModel[player] = nil
 		fillSeats[player]=nil
+	end
+end
+
+------------------------------------------------------------
+-- YOUR KIT ON YOUR AVATAR: walk about the world in your home kit with your badge on
+-- the chest. Done on the server so everyone sees it. Looks only, never touches a match.
+-- WEAR KIT in Club Studio turns it off (saved as profile.wearKit).
+------------------------------------------------------------
+local KIT_PIXELS = 100 -- picture detail on the body, per stud
+local CLOTHES = { Shirt = true, Pants = true, ShirtGraphic = true } -- your own clothes come off
+
+local function kitColour(c)
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+-- a picture on one face of a body part; everything the kit adds is called KitWear
+local function kitFace(part, face)
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "KitWear"
+	sg.Face = face
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = KIT_PIXELS
+	sg.LightInfluence = 1
+	sg.ClipsDescendants = true
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	sg.Parent = part
+	return sg
+end
+
+-- a block of colour, placed by fractions of the face (0.5, 0.5 is the middle)
+local function kitBlock(parent, x, y, w, h, colour, angle)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = colour
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(x, y)
+	f.Size = UDim2.fromScale(w, h)
+	f.Rotation = angle or 0
+	f.Parent = parent
+	return f
+end
+
+local function dressKit(player)
+	local p = profiles[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not p or not p.wearKit or not humanoid then
+		return
+	end
+	local kit = Data.strip(p.style, "home")
+	local shirt, sleeves, shorts, socks, trim =
+		kitColour(kit.shirt), kitColour(kit.sleeves or kit.shirt), kitColour(kit.shorts), kitColour(kit.socks or kit.shirt), kitColour(kit.trim)
+
+	-- take off their own clothes and anything from the last kit
+	for _, thing in ipairs(character:GetChildren()) do
+		if CLOTHES[thing.ClassName] then
+			thing:Destroy()
+		end
+	end
+	for _, thing in ipairs(character:GetDescendants()) do
+		if thing.Name == "KitWear" then
+			thing:Destroy()
+		end
+	end
+
+	-- body colours: shirt on the body, sleeves on the arms, shorts on the legs. The head stays as it was.
+	local all = {}
+	for _, thing in ipairs(character:GetChildren()) do
+		if thing:IsA("BodyColors") then
+			table.insert(all, thing)
+		end
+	end
+	if #all == 0 then
+		local colours = Instance.new("BodyColors")
+		local head = character:FindFirstChild("Head")
+		if head then
+			colours.HeadColor3 = head.Color
+		end
+		colours.Parent = character
+		all[1] = colours
+	end
+	for _, colours in ipairs(all) do
+		colours.TorsoColor3 = shirt
+		colours.LeftArmColor3, colours.RightArmColor3 = sleeves, sleeves
+		colours.LeftLegColor3, colours.RightLegColor3 = shorts, shorts
+	end
+
+	-- shirt pattern front and back, badge on the left chest (the right as you look at him)
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if torso then
+		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+			local sg = kitFace(torso, face)
+			for _, panel in ipairs(kit.panels or {}) do
+				kitBlock(sg, 0.5 + panel[1], 0.5 - panel[2], panel[3], panel[4], trim, -panel[5])
+			end
+			if face == Enum.NormalId.Front then
+				local size = math.max(16, math.floor(math.min(torso.Size.X, torso.Size.Y) * KIT_PIXELS * 0.26))
+				local holder = Instance.new("Frame")
+				holder.BackgroundTransparency = 1
+				holder.AnchorPoint = Vector2.new(0.5, 0.5)
+				holder.Position = UDim2.fromScale(0.72, 0.3)
+				holder.Size = UDim2.fromOffset(size, size)
+				holder.ZIndex = 2
+				holder.Parent = sg
+				pcall(Badge.mount, holder, p.style, 0, 0, size) -- a badge that won't draw just leaves a plain shirt
+			end
+		end
+	end
+
+	-- socks: R15 has its own lower legs and feet; R6 legs are one block, so paint the bottom half
+	local function socksOn()
+		if player.Character ~= character or not p.wearKit then
+			return
+		end
+		for _, name in ipairs({ "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" }) do
+			local part = character:FindFirstChild(name)
+			if part then
+				part.Color = socks
+			end
+		end
+	end
+	if humanoid.RigType == Enum.HumanoidRigType.R15 then
+		socksOn()
+		task.delay(0.2, socksOn) -- again once BodyColors has done its work, so it doesn't paint over them
+	else
+		for _, name in ipairs({ "Left Leg", "Right Leg" }) do
+			local leg = character:FindFirstChild(name)
+			if leg then
+				for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }) do
+					local sg = kitFace(leg, face)
+					kitBlock(sg, 0.5, 0.76, 1, 0.48, socks)
+					kitBlock(sg, 0.5, 0.55, 1, 0.05, trim)
+				end
+			end
+		end
+	end
+end
+
+-- dress each new character once Roblox has put their own look on it
+local function onCharacter(player, character)
+	character.ChildAdded:Connect(function(child)
+		local p = profiles[player]
+		if p and p.wearKit and CLOTHES[child.ClassName] then
+			task.defer(function()
+				if child.Parent == character then
+					child:Destroy()
+				end
+			end)
+		end
+	end)
+	-- in case their look was already on before we were listening
+	task.delay(1, function()
+		if player.Character == character then
+			dressKit(player)
+		end
+	end)
+end
+
+local function watchKit(player)
+	player.CharacterAppearanceLoaded:Connect(function()
+		dressKit(player)
+	end)
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	if player.Character then
+		onCharacter(player, player.Character)
+		dressKit(player)
 	end
 end
 
@@ -1602,12 +1780,34 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			p.styleTime=os.clock()+5
 			p.dirty=true
 			updateGround(player,true)
+			dressKit(player) -- new kit or badge: put it on
 			if action=="kitStyle" and p.canSave then
     local saved=saveProfile(player,p)
     message=saved and "Kits saved." or "Kits applied. Save not confirmed."
    else
     message=p.canSave and "Design applied." or "Design applied for this session only. Saving is off."
    end
+		end
+	elseif action=="wearKit" then
+		if type(value)~="boolean" then message="Choose on or off."
+		elseif os.clock()<(p.wearTime or 0) then message="Wait a moment before changing again."
+		else
+			p.wearTime=os.clock()+3
+			applied=true
+			if p.wearKit~=value then
+				p.wearKit=value
+				p.dirty=true
+			end
+			if value then
+				dressKit(player)
+				message="You're wearing your club kit."
+			else
+				-- back to your own clothes: a fresh character, standing where you were
+				local character=player.Character
+				if character and character.Parent then p.respawnAt=character:GetPivot() end
+				task.spawn(function() player:LoadCharacter() end)
+				message="Back in your own clothes."
+			end
 		end
 	elseif action=="clubName" then
 		local text,why=cleanName(value)
@@ -1778,6 +1978,7 @@ local function onJoin(player)
 			NoticeEvent:FireClient(player, line)
 		end
 		claimPlot(player)
+		watchKit(player)
 		claimStreak(player, profile)
 	end
 end

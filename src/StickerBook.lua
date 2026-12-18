@@ -5066,6 +5066,17 @@ screens.DESIGN=function(t,msg)
 	rename.BackgroundColor3=THEME.accent
 	rename.TextColor3=THEME.header
  cycle("seats","SEATS",24,250)
+	-- wear your home kit on your avatar while walking about (the server dresses you)
+	local wearing=manager.wearKit~=false
+	local wear=option(wearing and "WEAR KIT   /   ON" or "WEAR KIT   /   OFF",24,308,304,function()
+		local r=action("wearKit",not wearing)
+		show("DESIGN",t,r.message)
+	end)
+	wear.Name="WearKit"
+	if wearing then
+		wear.BackgroundColor3=THEME.accent
+		wear.TextColor3=THEME.header
+	end
 	local edit=option("DESIGN CLUB BADGE",356,76,304,function() show("BADGES",t) end)
 	edit.BackgroundColor3=THEME.accent
 	edit.TextColor3=THEME.header
