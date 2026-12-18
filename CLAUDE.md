@@ -212,6 +212,16 @@ Game Settings > Security > Enable Studio Access to API Services.
   grades by card position) and two real packs with no errors. Not checked: phones.
 - Still to wire: the big-screen casing, dugouts, button skins.
 
+## Your kit everywhere (branch player-kits)
+- Your starting lads and academy cards wear the kit you designed in Club Studio (home, or
+  the keeper kit for a GK) with your badge, not the old teal Data.MY_KIT: buildAvatar and
+  the card frames use ourStrip(entry). Starters' stickers carry your club's name.
+- The match ON THE BALL picture dresses whoever has the ball in today's strip for his side
+  (home or away kit, keeper kits too), not the kit on his sticker.
+- Note: Data.style({}) defaults to the same teal as MY_KIT, so a save with no design still
+  looks teal. Checked in Studio with Mark's real kit design copied to the test save: the
+  squad kit view, a starter's sticker, and home and away ON THE BALL pictures. No errors.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
