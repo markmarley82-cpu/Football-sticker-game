@@ -1,5 +1,6 @@
 math.clamp=function(n,a,b)return math.min(b,math.max(a,n))end
 math.atan2=math.atan2 or math.atan
+math.randomseed(9214)
 local t=0
 os.clock=function()return t end
 local mt={}
@@ -21,7 +22,11 @@ mt.__mul=function(a,b)
 end
 Vector3={new=v};Color3={fromRGB=v,new=v,fromHSV=function()return v(23,64,90) end}
 CFrame={new=cf,Angles=function(x,y,z)local a=v();a.yaw=y;a.tilt=x;return a end,lookAt=function(a,b)a.target=b;return a end}
-Vector2={new=v};UDim2={fromScale=v,fromOffset=v}
+Vector2={new=v}
+local umt={}
+local function udim2(xs,xo,ys,yo) return setmetatable({X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}},umt) end
+function umt.__add(a,b) return udim2(a.X.Scale+b.X.Scale,a.X.Offset+b.X.Offset,a.Y.Scale+b.Y.Scale,a.Y.Offset+b.Y.Offset) end
+UDim2={new=udim2,fromScale=function(x,y)return udim2(x,0,y,0)end,fromOffset=function(x,y)return udim2(0,x,0,y)end}
 Enum=setmetatable({},{__index=function()return {}end})
 local all,parts,cam={},{}
 local function new(kind)
@@ -35,10 +40,9 @@ end
 Instance={new=new}
 local D=dofile('FootballData.lua')
 local E=dofile('MatchEngine.lua')
-local B=dofile('StadiumBuilder.lua')
 local S=dofile('Season.lua')
-local modules={BadgeDesigner=dofile("BadgeDesigner.lua"),FootballData=D,Season=S,MatchEngine=E,GroundPreview=B}
-local stadium=new();function stadium:Clone()return new()end;modules[stadium]=B
+local modules={BadgeDesigner=dofile("BadgeDesigner.lua"),FootballData=D,Season=S,MatchEngine=E,ClubCrests=dofile('ClubCrests.lua'),Supporters=dofile('Supporters.lua'),GroundArt=dofile('GroundArt.lua')}
+local stadium=new();function stadium:Clone()return new()end;
 function require(k)return assert(modules[k],tostring(k))end
 local people={}
 local players={PlayerRemoving=new(),GetPlayerByUserId=function(_,id)return people[id] end}
@@ -52,7 +56,7 @@ end
 local nonce=0
 local http={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end}
 local fail
-task={wait=function() end}
+task={wait=function(n) return n or 0.03 end,delay=function() end,spawn=function(f,...) f(...) end}
 warn=function() end
 function store:GetAsync(k)return copy(self[k]) end
 function store:UpdateAsync(k,fn)
@@ -64,14 +68,34 @@ function store:UpdateAsync(k,fn)
  return copy(nextValue)
 end
 local storage=new()
+function storage:FindFirstChild(k) return modules[k] and k or nil end
 local services={HttpService=http,Players=players,DataStoreService={GetDataStore=function()return store end},ReplicatedStorage=storage}
 game={GetService=function(_,k)return services[k] end}
+local B=dofile('StadiumBuilder.lua')
+modules[stadium]=B
+modules.GroundPreview=B
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
 workspace={}
 local server=io.open('StickerServer.lua'):read('*a'):match('^(.-)%-%- JOINING AND LEAVING')
-local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
+local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
 -- a whole match: first half, then the second half with no changes
-local function play(p,club,mode,changes) local first=api.match(p,club,mode) if not first or first.tooSoon then return first end assert(first.halfTime) return api.half(p,changes or {}) end
+local function advance(p,result,stopAtHalf,changes)
+ for _=1,100 do
+  assert(result,"match failed to advance")
+  if result.tooSoon or result.coinsEarned~=nil or (stopAtHalf and result.halfTime) then return result end
+  if result.pendingShot then result=api.shot(p,nil)
+  elseif result.halfTime then result=api.half(p,changes or {})
+  else result=api.on(p) end
+ end
+ error("match did not reach the expected stop")
+end
+local function play(p,club,mode,changes)
+ local first=api.match(p,club,mode)
+ return first and advance(p,first,false,changes)
+end
+local function toHalf(p,club)
+ return advance(p,api.match(p,club),true)
+end
 for i=1,2 do
  local p={Name="Test"..i,DisplayName="Coach"..i,UserId=i}
  people[i]=p;api.p[p]=api.load(p)
@@ -163,6 +187,11 @@ modules.MatchDay=md
 modules.CardPlayer=dofile('CardPlayer.lua')
 modules.ClubCrests=dofile('ClubCrests.lua')
 services.Players.LocalPlayer=new()
+services.GuiService={ReducedMotionEnabled=false}
+services.SoundService=new()
+services.TextService={GetTextSize=function()return v(75,16)end}
+local playerGui=new()
+function services.Players.LocalPlayer:WaitForChild(k) assert(k=="PlayerGui");return playerGui end
 services.RunService.RenderStepped.Connect=function() end
 services.TweenService={Create=function(_,obj,_,props)
  return {Play=function()for k,v in pairs(props) do obj[k]=v end end,Completed={Wait=function()end}}
@@ -171,29 +200,34 @@ services.Debris={AddItem=function()end}
 local remotes=new()
 function storage:WaitForChild(k) if k=="StickerRemotes" then return remotes end return k end
 workspace.CurrentCamera={ViewportSize=v(1280,720)}
-UDim2.new=v
 UDim,TweenInfo,ColorSequence,ColorSequenceKeypoint,NumberSequence,NumberSequenceKeypoint=Vector2,Vector2,Vector2,Vector2,Vector2,Vector2
-local icons=0
+Rect=Vector2
 Instance.new=function(kind)
  local o=new(kind)
- if kind=="ImageLabel" then icons=icons+1 end
- o.AbsoluteSize=v(160,150)
+ o.AbsoluteSize=v(1280,720);o.AbsolutePosition=v()
  o.GetPropertyChangedSignal=function()return {Connect=function()end} end
  return o
 end
 local src=io.open('StickerBook.lua'):read('*a'):match('^(.-)screens%.OPENING = function')
 local reveal,images=assert(load(src..[[
-return revealPack,function()
- CARD_IMAGE="normal"
- RARE_IMAGE="rare"
- for k in pairs(CREST_IMAGES) do CREST_IMAGES[k]="test" end
+return revealPack,function(enabled)
+ CARD_IMAGE=enabled and "normal" or ""
+ RARE_IMAGE=enabled and "rare" or ""
+ for k in pairs(CREST_IMAGES) do CREST_IMAGES[k]=enabled and "test" or "" end
 end]]))()
 for i=1,2 do
- if i==2 then images() end
+ images(i==2)
+ local before=#all
  local batch={{key=D.editions[1].key},{key=D.ALL[1].key,isNew=true},{key=D.weekly[1].key},{key=D.ALL[3].key,shiny=true},{key=D.ALL[2].key}}
  reveal(batch)
  assert(batch[5].key==D.editions[1].key and batch[4].key==D.weekly[1].key and batch[3].shiny)
- assert(icons==(i==2 and 9 or 0),icons)
+ local normal,rare,crest=0,0,0
+ for j=before+1,#all do
+  local img=all[j].Image
+  if img=="normal" then normal+=1 elseif img=="rare" then rare+=1 elseif img=="test" then crest+=1 end
+ end
+ assert(normal==(i==2 and 4 or 0) and rare==(i==2 and 1 or 0) and crest==(i==2 and 4 or 0),
+  string.format("normal=%d rare=%d crest=%d",normal,rare,crest))
 end
 print("PASS both five-card reveals, four crest crops, Legend last")
 
@@ -217,7 +251,7 @@ local track=assert(load("local Badge,Data=...\n"..trackSrc.."return track"))(mod
 track(sign)
 local mark=assert(sign:FindFirstChild("ClubCrest"))
 local signText=assert(sign:FindFirstChild("SignText"))
-assert(mark.Position.X+mark.Size.X<signText.Position.X)
+assert(mark.Position.X.Offset+mark.Size.X.Offset<signText.Position.X.Offset)
 local before=#all
 track(sign)
 assert(#all==before)
@@ -226,11 +260,17 @@ print("PASS stadium crest and separate sign text, duplicate mount prevented")
 -- Exercise the actual editor callbacks against the mock server.
 local badge=modules.BadgeDesigner
 local nodes={}
+local halfPanel
 local function connect() return {Connect=function(self,cb) self.cb=cb end} end
+services.RunService.Heartbeat=connect()
 Enum.TextXAlignment={Center="center"}
 Instance.new=function(kind)
- local o={kind=kind,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect(),AbsoluteSize=v(406,374)}
+ local o={kind=kind,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect(),AbsoluteSize=v(1280,720),AbsolutePosition=v()}
+ if kind=="AudioPlayer" then o.Play=function()end;o.Stop=function()end end
  function o:GetPropertyChangedSignal() return connect() end
+ function o:IsA(class) return class==kind or (class=="GuiObject" and (kind=="Frame" or kind=="ImageLabel" or kind=="TextLabel" or kind=="TextButton")) end
+ function o:GetDescendants() local list={} for _,node in ipairs(nodes) do local p=node.Parent;while p do if p==self then if not node.dead then list[#list+1]=node end;break end;p=p.Parent end end;return list end
+ setmetatable(o,{__newindex=function(self,key,value) rawset(self,key,value);if key=="Name" and value=="HalfTime" then halfPanel=self end end,__index=function(self,key) if key~="UIStroke" then return nil end; for _,n in ipairs(nodes) do if n.Parent==self and (n.Name or n.kind)==key and not n.dead then return n end end end})
  function o:Destroy() self.dead=true end
  function o:ClearAllChildren()
   for _,child in ipairs(nodes) do if child.Parent==self then child.dead=true end end
@@ -401,11 +441,11 @@ do
  assert(healed>=tiredFit+29,healed) -- 3 a minute for ten minutes
  -- a match left at half time is finished when you start another
  t=t+100
- local h1=api.match(a,D.CLUBS[3].name)
+ local h1=toHalf(a,D.CLUBS[3].name)
  assert(h1.halfTime)
  local before=me.record.played
  t=t+100
- local h2=api.match(a,D.CLUBS[4].name)
+ local h2=toHalf(a,D.CLUBS[4].name)
  assert(me.record.played==before+1 and h2.halfTime)
  -- forged half-time changes are ignored: not owned, injured, already playing, a fourth sub
  local notMine=nil
@@ -422,11 +462,10 @@ do
  full=nil
  me.injuries={}
  t=t+100
- api.match(a,D.CLUBS[3].name)
- local bench=api.p[a].live and true
+ toHalf(a,D.CLUBS[3].name)
  local h3full=api.half(a,{subs=okSubs})
  assert(h3full.subsUsed==math.min(3,#okSubs),h3full.subsUsed)
- assert(api.half(a,{})==nil) -- no match waiting
+ assert(api.half(a,{})==nil) -- already started the second half
  print("PASS stamina drain "..(100-tiredFit).." for an attacking 90, back to "..math.floor(healed).." after 10 minutes, half-time finish on next kick-off, forged subs refused, "..h3full.subsUsed.." real subs made")
 
  -- complete a page: gold star arrives once
@@ -463,22 +502,25 @@ local lastHalf
 do
  local mocks={
   SetTeam={InvokeServer=function(_,f,sl,st) return api.team(a,f,sl,st) end},
+  PlayOn={InvokeServer=function(_,changes) return api.on(a,changes) end},
+  TakeShot={InvokeServer=function(_,aim) return api.shot(a,aim) end},
   SecondHalf={InvokeServer=function(_,changes) lastHalf=api.half(a,changes) return lastHalf end},
  }
  function remotes:WaitForChild(k) return mocks[k] or k end
  local base=Instance.new
  Instance.new=function(kind)
   local o=base(kind)
-  o.AbsoluteSize=v(160,150)
+  o.AbsoluteSize=v(1280,720);o.AbsolutePosition=v()
   o.GetPropertyChangedSignal=function() return {Connect=function() end} end
   o.GetChildren=function(self) local list={} for _,c in ipairs(nodes) do if c.Parent==self then list[#list+1]=c end end return list end
   o.SetAttribute=function(self,k2,val) self[k2]=val end
   o.GetAttribute=function(self,k2) return self[k2] end
   o.Clone=function(self) return Instance.new(kind) end
   o.FindFirstChild=function() return nil end
+  o.FindFirstChildOfClass=function(self,class) for _,n in ipairs(nodes) do if n.Parent==self and n.kind==class and not n.dead then return n end end end
   return o
  end
- task.wait=function(n) t=t+(n or 0.03) end
+ task.wait=function(n) n=n or 0.03;t=t+n;assert(t<100000,"mock match clock exceeded");return n end
  task.delay=function() end
  services.RunService.RenderStepped.Wait=function() t=t+1/20 end
  local show2,applyState2=assert(load(scriptSrc.."\n return show,applyState"))()
@@ -528,33 +570,31 @@ do
  local started=t
  show2("MATCH",result)
  local took=t-started
- local final=named("CommentaryLine").Text
+ local final=named("Clock").Text
  assert(final:find("FULL TIME"),final)
  local h=me.history[1]
- assert(named("Score").Text==h.scored.." - "..h.conceded)
- assert(named("MatchGo").Text=="CONTINUE")
+ assert(named("Score").Text==h.scored.."-"..h.conceded)
+ assert(named("Continue").Text=="CONTINUE")
  print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
 
  -- half time: press DEFEND, take off the number 11 and bring on the first sub, then SECOND HALF
  me.fitness={}
  t=t+100
- local first=api.match(a,D.CLUBS[3].name)
+ local first=toHalf(a,D.CLUBS[3].name)
  assert(first.halfTime and #first.bench>0 and first.maxSubs==3)
- local benchMan=nil
+ halfPanel=nil
  local acted=false
  local plainWait=task.wait
  task.wait=function(n)
-  local panel=named("HalfTime")
-  if panel and not acted then
+  if halfPanel and not acted then
    acted=true
    named("HTDEFEND").MouseButton1Click.cb()
    named("Off11").MouseButton1Click.cb()
    local on=named("On1")
-   benchMan=on
    on.MouseButton1Click.cb()
-   named("MatchGo").MouseButton1Click.cb()
+   named("Continue").MouseButton1Click.cb()
   end
-  plainWait(n)
+  return plainWait(n)
  end
  local playedBefore=me.record.played
  show2("MATCH",first)

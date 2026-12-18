@@ -1,14 +1,14 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/.."
-root="$PWD"
+runner="${LUAU:-luau}"
+if ! command -v "$runner" >/dev/null 2>&1; then
+ echo "Install the Luau CLI or set LUAU to its path." >&2
+ exit 1
+fi
 temp="$(mktemp -d)"
 trap 'rm -rf "$temp"' EXIT
-# Convert Luau compound assignments for the Lua 5.3 harness.
-for f in src/*.lua; do
- perl -pe 's/([\w.\[\]]+) ([+*\/-])= /$1 = $1 $2 /g' "$f" >"$temp/$(basename "$f")"
-done
-cd "$temp"
 for suite in testgrounds testcareer cards badges runtime; do
- texlua "$root/tests/$suite.lua"
+ python3 tests/bundle.py "tests/$suite.lua" >"$temp/$suite.luau"
+ "$runner" "$temp/$suite.luau"
 done

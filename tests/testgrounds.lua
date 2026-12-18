@@ -2,12 +2,25 @@ math.clamp=function(n,a,b)return math.min(b,math.max(a,n))end
 local mt={}
 local function v(x,y,z)return setmetatable({X=x or 0,Y=y or 0,Z=z or 0},mt)end
 mt.__add=function(a,b)return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z)end
-mt.__mul=function(a,b)a.angle=b return a end
+mt.__mul=function(a,b)
+ if type(b)=="number" then local c=v(a.X,a.Y,a.Z);c.angle=b;return c end
+ local c=math.cos(a.angle or 0)
+ local d=math.sin(a.angle or 0)
+ return v(a.X+b.X*c+b.Z*d,a.Y+b.Y,a.Z-b.X*d+b.Z*c)
+end
+mt.__index=function(a,k) if k=="Position" then return a end end
 local parts
-Vector3={new=v};Color3={fromRGB=v,new=v};CFrame={new=function(p)return p end,Angles=function(_,a)return a end}
-Vector2={new=v};UDim2={fromScale=v}
+Vector3={new=v};Color3={fromRGB=v,new=v};CFrame={new=function(p,y,z)return type(p)=="table" and p or v(p,y,z) end,Angles=function(_,a)return a end}
+Vector2={new=v};UDim2={fromScale=v,fromOffset=v}
 Enum=setmetatable({},{__index=function()return {}end})
 Instance={new=function(kind)local p={SetAttribute=function(o,k,v)o[k]=v end,Destroy=function(o)o.dead=true end};if kind=='Part' then table.insert(parts,p) end;return p end}
+local function findArt(_, name)
+ return ({Supporters="Supporters",GroundArt="GroundArt"})[name]
+end
+local storage={FindFirstChild=findArt,WaitForChild=findArt}
+game={GetService=function(_,name) assert(name=="ReplicatedStorage");return storage end}
+local modules={Supporters=dofile("Supporters.lua"),GroundArt=dofile("GroundArt.lua")}
+function require(name) return assert(modules[name],name) end
 local B=dofile('StadiumBuilder.lua')
 local D=dofile('FootballData.lua')
 local max=0
@@ -42,15 +55,25 @@ local function rate(c)local xi=E.pickXI(c.squad,E.parseFormation(c.formation));l
 local names={}
 for i,c in ipairs(D.CLUBS)do parts={} B.visit({},c,rate(c));local name=B.VENUES[c.name][1];assert(not names[name]);names[name]=true;check('club'..i)end
 print(count,#D.CLUBS,max)
-for _,n in ipairs({'StickerBook','StickerServer'}) do assert(loadfile(''..n..'.lua'))end
 parts={}
 local m,fill=B.build({},v(),{stands=4,lights=2,screen=1,shop=2},{rating=55,clubName="FCG",ownerName="Mark",record={played=0,won=0,drawn=0,lost=0},kit=D.MY_KIT})
+local function countSupporters()
+ local seats={}
+ local count=0
+ for _,p in ipairs(parts) do
+  if not p.dead then
+   if p.Seat then
+    local k=string.format("%.5f,%.5f,%.5f",p.Seat.X,p.Seat.Y,p.Seat.Z)
+    if not seats[k] then seats[k]=true;count=count+1 end
+   elseif p.Name=="Fan" or p.Name=="CheerHead" then count=count+1 end
+  end
+ end
+ return count
+end
 local n=0
 for r=55,90 do fill(r);assert(m.Attendance>n); n=m.Attendance; if r==55 or r==75 or r==90 then print(r,n,m.Capacity);check('rating'..r)end end
 fill(55)
-local left=0
-for _,p in ipairs(parts)do if not p.dead and (p.Name=="Fan" or p.Name=="CheerHead") then left=left+1 end end
-assert(left==m.Attendance)
+assert(countSupporters()==m.Attendance)
 
 local Badge=dofile("BadgeDesigner.lua")
 local crest=Badge.rects(D.style(),12)
@@ -71,7 +94,7 @@ for level=0,4 do
  end
  assert(found.SeatInitial and found.EntranceCrest==#crest)
  assert((found.StandCrest or 0)==(level>0 and 2*#crest or 0))
- assert((found.Fan or 0)+(found.CheerHead or 0)==built.Attendance)
+ assert(countSupporters()==built.Attendance)
  lastCapacity,lastCrowd=built.Capacity,built.Attendance
  capacity[#capacity+1]=lastCapacity
  attendance[#attendance+1]=lastCrowd
