@@ -744,7 +744,7 @@ end
 local LEAGUE_TV_FACE = "rbxassetid://116448951314121"
 local tvFaces = {}
 local function drawLeagueTV()
-	local tv = workspace:FindFirstChild("LeagueTableTV")
+	local tv = workspace:WaitForChild("LeagueTableTV", 15)
 	if not tv then return end
 	local s = manager.season
 	local rows = manager.ranking
