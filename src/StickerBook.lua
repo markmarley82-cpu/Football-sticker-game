@@ -1026,6 +1026,7 @@ local menuButtons = {}
 local screens = {}
 local action
 local kitOrbit
+local redrawKit
 
 local menuOrder = {} -- the menu buttons, top to bottom
 local menuExtras = {} -- logo and footer: computer only
@@ -1039,7 +1040,7 @@ end
 
 -- Work out the size of the board for this screen: is it a phone, how big
 -- is the board, and how much is it scaled by?
-local DESK_ONLY = { ALBUM = true, DESIGN = true, KITS = true, BADGES = true, TRADES = true }
+local DESK_ONLY = { ALBUM = true, DESIGN = true, BADGES = true, TRADES = true }
 local forceDesk = false
 local function measure()
 	local vp = workspace.CurrentCamera.ViewportSize
@@ -1081,7 +1082,8 @@ local function relayout()
 			headR = math.min(w, math.floor((top.Max.X - safeArea.AbsolutePosition.X) / scale))
 		end
 	end
-	local layout = table.concat({ tostring(phone), w, h, headH, headL, headR }, " ")
+	local kitPixels = currentScreen == "KITS" and phone and math.ceil(44/math.max(scale,.01)) or 0
+	local layout = table.concat({ tostring(phone), w, h, headH, headL, headR, kitPixels }, " ")
 	if layout == currentLayout then
 		fit.Scale = scale
 		return false
@@ -1145,11 +1147,12 @@ local function show(name, ...)
 		currentScreen = nil -- finished with, so the layout is free to change
 	end
 	kitOrbit = nil
+	redrawKit = nil
 	forceDesk = DESK_ONLY[name] == true
 	relayout()
 	content:ClearAllChildren()
 	currentScreen = name
-	setWide(name == "MATCH" or (PHONE and name == "OPENING"))
+	setWide(name == "MATCH" or (PHONE and (name == "OPENING" or name == "KITS")))
 	for n, b in pairs(menuButtons) do
 		local active = n == name or (name == "TOUR" and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS")) or (n == "BOOK" and name == "ALBUM")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
@@ -4976,10 +4979,186 @@ screens.DESIGN=function(t,msg)
 	end)
 	heading(24,460,1000,msg or "Design your kits, badge and ground here.")
 end
-screens.KITS=function(original,slot,draft,message)
- local t=draft or Data.style(original or manager.style)
+screens.KITS=function(original,slot,draft,message,screenState)
+ original=original or Data.style(manager.style)
+ local t=draft or Data.style(original)
  slot=slot or "home"
  local k=t.kits[slot]
+ redrawKit=function() show("KITS",original,slot,t,message,screenState) end
+ local function mountKitPreview(x,y,w,h)
+  local board=box(content,x,y,w,h,THEME.panel,"KitPreviewBay")
+  corner(board,10)
+  board.ClipsDescendants=true
+  local dressingRoom=script:GetAttribute("KitStudioImage")
+  local room
+  if typeof(dressingRoom)=="string" and dressingRoom:match("^rbxassetid://[1-9]%d*$") then
+   room=picture(board,dressingRoom,0,0,w,h,"KitStudioBackdrop")
+   room.ScaleType=Enum.ScaleType.Crop
+  end
+  local view=Instance.new("ViewportFrame")
+  view.Name="KitPreview"
+  view.Size=UDim2.fromOffset(w,room and math.floor(h*.84) or h)
+  view.BackgroundTransparency=1
+  view.BorderSizePixel=0
+  view.ZIndex=(room and room.ZIndex or board.ZIndex)+1
+  view.Parent=board
+  local selected=Data.strip(t,slot)
+  local crestSamples=14
+  local cam,focus,distance=CardPlayer.mount(view,
+   {key="Kit Preview",player={pos=slot=="keeper" and "GK" or "MID",look="brown hair"},
+    club={kit=selected,keeperKit=selected}},
+   {kit=selected,pose="stand",ball=false,orbit=true,crest=Badge.rects(t,crestSamples),crestSamples=crestSamples})
+  if not GuiService.ReducedMotionEnabled then
+   kitOrbit={camera=cam,focus=focus,distance=distance,start=os.clock()}
+  end
+  return selected
+ end
+
+ if PHONE then
+  screenState=screenState or {panel="overview",channel="shirt"}
+  local state=screenState
+  local channels={"shirt","trim","shorts","socks","sleeves"}
+  local labels={shirt="Shirt",trim="Trim",shorts="Shorts",socks="Socks",sleeves="Sleeves"}
+  local display={home="HOME",away="AWAY",keeper="KEEPER"}
+  local pane
+  local function redraw(nextSlot,panel,channel,keepScroll)
+   state.panel=panel or state.panel
+   state.channel=channel or state.channel
+   state.scroll=keepScroll and pane and pane.CanvasPosition.Y or 0
+   show("KITS",original,nextSlot or slot,t,nil,state)
+  end
+  local tap=math.max(48,math.ceil(44/math.max(fit.Scale,.01)))
+  local gap=6
+  local inset=10
+  local footerY=CH-tap-inset
+  local tabY=32
+  local bodyY=tabY+tap+8
+  local bodyH=math.max(36,footerY-bodyY-28)
+  local previewW=math.floor((CW-2*inset-gap)*.41)
+  local settingsX=inset+previewW+gap
+  local settingsW=CW-settingsX-inset
+  local tabW=math.floor((CW-2*inset-2*gap)/3)
+  local function tapButton(parent,caption,x,y,w,callback,bg,ink)
+   local b=btn(parent,caption,x,y,w,tap,bg or THEME.panel2,16,ink or THEME.text)
+   b.TextWrapped=false
+   b.TextTruncate=Enum.TextTruncate.AtEnd
+   b.Activated:Connect(function() if not locked then callback() end end)
+   return b
+  end
+  title(content,"KIT DESIGNER")
+  for i,key in ipairs(Data.kitSlots) do
+   local selected=key==slot
+   tapButton(content,display[key],inset+(i-1)*(tabW+gap),tabY,tabW,function()
+    redraw(key,"overview","shirt",false)
+   end, selected and THEME.accent or nil,selected and THEME.header or nil)
+  end
+  mountKitPreview(inset,bodyY,previewW,bodyH)
+
+  local function isKitDirty()
+   for _,key in ipairs(Data.kitSlots) do
+    local before,after=original.kits[key],t.kits[key]
+    for field,value in pairs(after) do
+     if before[field]~=value then return true end
+    end
+   end
+   return false
+  end
+  local detail=state.panel~="overview"
+  local styleDetail=state.panel=="pattern" or state.panel=="collar"
+  local footerW=math.min(math.floor((CW-inset*2-gap)/2),math.max(175,tap*3))
+  tapButton(content,styleDetail and "BACK TO STYLE" or detail and "BACK TO KIT" or "BACK",inset,footerY,footerW,function()
+   if detail then redraw(slot,styleDetail and "style" or "overview",nil,false)
+   elseif isKitDirty() then redraw(slot,"discard",nil,false)
+   else show("DESIGN",original) end
+  end)
+  tapButton(content,"SAVE ALL KITS",CW-inset-footerW,footerY,footerW,function()
+   local response=action("kitStyle",t)
+   if response.applied then
+    show("KITS",Data.style(manager.style),slot,nil,response.message,state)
+   else
+    state.scroll=pane and pane.CanvasPosition.Y or 0
+    show("KITS",original,slot,t,response.message,state)
+   end
+  end,THEME.accent,THEME.header)
+
+  if message then
+   local resultLabel=text(content,message,settingsX,footerY-24,settingsW,24,15,THEME.text,Enum.Font.GothamBold)
+   resultLabel.TextWrapped=false
+   resultLabel.TextTruncate=Enum.TextTruncate.AtEnd
+  end
+
+  pane=Instance.new("ScrollingFrame")
+  pane.Name="PhoneKitChoices"
+  pane.Position=UDim2.fromOffset(settingsX,bodyY)
+  pane.Size=UDim2.fromOffset(settingsW,bodyH)
+  pane.BackgroundTransparency=1
+  pane.BorderSizePixel=0
+  pane.ScrollBarThickness=5
+  pane.ScrollingDirection=Enum.ScrollingDirection.Y
+  pane.Parent=content
+  local listW=settingsW-8
+  local y=0
+  local function row(caption,fn)
+   local b=tapButton(pane,caption,0,y,listW,fn)
+   y+=tap+gap
+   return b
+  end
+  if state.panel=="overview" then
+   row("Colours  /  "..Data.kitColours[k.shirt],function() redraw(slot,"colour","shirt",false) end)
+   row("Pattern & collar",function() redraw(slot,"style",nil,false) end)
+   row("Sponsor  /  "..Data.kitSponsors[k.sponsor],function() redraw(slot,"sponsor",nil,false) end)
+  elseif state.panel=="colour" then
+   local count=math.clamp(math.floor((listW+gap)/(tap+gap)),1,5)
+   local gridW=math.floor((listW-(count-1)*gap)/count)
+   for i,key in ipairs(channels) do
+    local c,r=(i-1)%count,math.floor((i-1)/count)
+    local selected=state.channel==key
+    tapButton(pane,labels[key],c*(gridW+gap),r*(tap+gap),gridW,function()
+     redraw(slot,"colour",key,true)
+    end,selected and THEME.accent or nil,selected and THEME.header or nil)
+   end
+   y=math.ceil(#channels/count)*(tap+gap)
+   local key=state.channel
+   text(pane,labels[key]..": "..Data.kitColours[k[key]],0,y,listW,26,15,THEME.text,Enum.Font.GothamBold)
+   y+=28
+   count=math.clamp(math.floor((listW+gap)/(tap+gap)),1,6)
+   gridW=math.floor((listW-(count-1)*gap)/count)
+   for i,colour in ipairs(Data.kitPalette) do
+    local swatch=i
+    local c,r=(i-1)%count,math.floor((i-1)/count)
+    local active=k[key]==i
+    local b=tapButton(pane,active and "✓" or "",c*(gridW+gap),y+r*(tap+gap),gridW,function()
+     k[key]=swatch
+     redraw(slot,"colour",key,true)
+    end,rgb(colour),(colour[1]*.299+colour[2]*.587+colour[3]*.114>145) and THEME.header or THEME.text)
+    b.Name=Data.kitColours[i]
+   end
+   y+=math.ceil(#Data.kitPalette/count)*(tap+gap)
+  elseif state.panel=="style" then
+   row("Pattern  /  "..Data.kitPatterns[k.pattern],function() redraw(slot,"pattern",nil,false) end)
+   row("Collar  /  "..Data.kitCollars[k.collar],function() redraw(slot,"collar",nil,false) end)
+  elseif state.panel=="pattern" or state.panel=="collar" or state.panel=="sponsor" then
+   local key=state.panel
+   local values=key=="pattern" and Data.kitPatterns or key=="collar" and Data.kitCollars or Data.kitSponsors
+   for i,value in ipairs(values) do
+    local choice=i
+    local b=row((k[key]==i and "✓  " or "")..value,function()
+     k[key]=choice
+     redraw(slot,key,nil,true)
+    end)
+    if k[key]==i then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
+   end
+  elseif state.panel=="discard" then
+   text(pane,"Discard unsaved kit changes?",0,0,listW,38,17,THEME.text,Enum.Font.GothamBold)
+   y=41
+   row("KEEP EDITING",function() redraw(slot,"overview",nil,false) end)
+   row("DISCARD CHANGES",function() show("DESIGN",original) end)
+  end
+  pane.CanvasSize=UDim2.fromOffset(0,math.max(0,y-gap))
+  local requested=state.scroll or 0
+  pane.CanvasPosition=Vector2.new(0,math.min(requested,math.max(0,y-gap-bodyH)))
+  return
+ end
  title(content,"KIT DESIGNER")
  for i,key in ipairs(Data.kitSlots) do
   local b=option(({home="HOME",away="AWAY",keeper="GOALKEEPER"})[key],24+(i-1)*184,70,174,function() show("KITS",original,key,t) end)
@@ -5014,20 +5193,7 @@ screens.KITS=function(original,slot,draft,message)
  picker("pattern","Pattern",Data.kitPatterns,329,214)
  picker("collar","Collar",Data.kitCollars,329,298)
  picker("sponsor","Sponsor",Data.kitSponsors,329,382)
- local view=Instance.new("ViewportFrame")
- view.Name="KitPreview"
- view.Position=UDim2.fromOffset(650,70)
- view.Size=UDim2.fromOffset(406,374)
- view.BackgroundColor3=THEME.panel
- view.BorderSizePixel=0
- view.Parent=content
- local selected=Data.strip(t,slot)
- local crestSamples=14
- local cam,focus,distance=CardPlayer.mount(view,
-  {key="Kit Preview",player={pos=slot=="keeper" and "GK" or "MID",look="brown hair"},
-   club={kit=selected,keeperKit=selected}},
-  {kit=selected,pose="stand",ball=false,orbit=true,crest=Badge.rects(t,crestSamples),crestSamples=crestSamples})
- kitOrbit={camera=cam,focus=focus,distance=distance,start=os.clock()}
+ local selected=mountKitPreview(650,70,406,374)
  text(content,selected.sponsor and ("SHIRT SPONSOR: "..string.upper(selected.sponsor)) or "CLUB CREST ON CHEST",656,447,394,35,15,THEME.dim)
  option("BACK WITHOUT SAVING",24,484,280,function() show("DESIGN",original) end)
  local save=option("SAVE ALL THREE KITS",330,484,287,function()
@@ -5446,7 +5612,7 @@ task.spawn(function()
 		secondsToNext -= 1
 		refreshHeader()
 		if relayout() and currentScreen then
-			show(currentScreen)
+			if currentScreen == "KITS" and redrawKit then redrawKit() else show(currentScreen) end
 		end
 		tidyPrompts()
 	end
