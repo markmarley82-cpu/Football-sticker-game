@@ -109,9 +109,11 @@ local B=dofile('StadiumBuilder.lua')
 modules[stadium]=B
 modules.GroundPreview=B
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
-workspace={}
 local archLog={}
-setArch=function(title,home,away,score,status) table.insert(archLog,{title,home,away,score,status}) end
+-- StickerServer's own setArch writes these workspace attributes (status last): log each call
+workspace={SetAttribute=function(self,k,v) self["@"..k]=v
+ if k=="ArchStatus" then table.insert(archLog,{self["@ArchTitle"],self["@ArchHome"],self["@ArchAway"],self["@ArchScore"],v}) end
+end,GetAttribute=function(self,k) return self["@"..k] end}
 local src=io.open('StickerServer.lua'):read('*a')
 local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local block=src:match('(%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-\n%-%- COMPETITIONS:.-)Players%.PlayerAdded:Connect%(onJoin%)')

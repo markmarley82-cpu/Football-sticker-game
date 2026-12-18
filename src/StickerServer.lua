@@ -264,7 +264,7 @@ local function cleanCollection(raw)
 		return out
 	end
 	for key, rec in pairs(raw) do
-		if type(key) == "string" and type(rec) == "table" then
+		if type(key) == "string" and type(rec) == "table" and not Data.isMe(key) then -- your own card is never a sticker
 			out[key] = {
 				count = math.max(0, math.floor(tonumber(rec.count) or 0)),
 				shiny = math.max(0, math.floor(tonumber(rec.shiny) or 0)),
@@ -282,6 +282,9 @@ local function owns(profile, key)
 	if not e then
 		return false
 	end
+	if e.me then
+		return key == profile.meKey -- only your own player-manager card, never someone else's
+	end
 	if e.starter then
 		return true
 	end
@@ -293,6 +296,10 @@ local function ownedEntries(profile)
 	local list = {}
 	for _, e in ipairs(Data.STARTERS) do
 		table.insert(list, e)
+	end
+	local me = profile.meKey and Data.BY_KEY[profile.meKey]
+	if me then
+		table.insert(list, me) -- you, the player-manager
 	end
 	for key, rec in pairs(profile.collection) do
 		local e = Data.BY_KEY[key]
@@ -352,6 +359,90 @@ local function levelled(profile, key, p)
 	return boosted(p, levelOf(profile, key))
 end
 
+------------------------------------------------------------
+-- YOUR PLAYER-MANAGER CARD: you, in your own team. Key "ME|<UserId>" (Data.meEntry).
+-- profile.me = { id, name, role, xp, matches, changedAt, picked, always, hair, skin }.
+-- His stats come from his own long XP ladder (Data.ME_XP_LEVELS), so he never gets
+-- the sticker levels' boost (profile.xp never holds his key).
+------------------------------------------------------------
+local function newMe(player)
+	return { id = player.UserId, name = player.DisplayName, role = "CM", xp = 0, matches = 0, changedAt = 0,
+		picked = false, always = true, hair = "dark", skin = nil }
+end
+local function cleanMe(saved, player)
+	local me = newMe(player)
+	if type(saved) == "table" then
+		if Data.ROLE_LINE[saved.role] then me.role = saved.role end
+		me.xp = math.clamp(math.floor(tonumber(saved.xp) or 0), 0, Data.ME_XP_LEVELS[Data.ME_MAX_LEVEL])
+		me.matches = math.max(0, math.floor(tonumber(saved.matches) or 0))
+		me.changedAt = math.max(0, math.floor(tonumber(saved.changedAt) or 0))
+		me.picked = saved.picked == true
+		me.always = saved.always ~= false
+		for _, h in ipairs(Data.ME_HAIR) do
+			if h.name == saved.hair then me.hair = h.name end
+		end
+		me.skin = Data.cleanRGB(saved.skin)
+	end
+	return me
+end
+local function meInfo(profile)
+	local me = profile.me
+	return { id = me.id, name = me.name, role = me.role, xp = me.xp, skin = me.skin, hair = me.hair, club = profile.clubName }
+end
+-- (re)make his card in Data.BY_KEY after any change (level, position, looks)
+local function refreshMe(profile)
+	local e = Data.registerMe(meInfo(profile))
+	profile.meKey = e.key
+	return e
+end
+-- seconds until you can change position again (free until his first match)
+local function meWait(profile)
+	local me = profile.me
+	if not me.picked or me.matches == 0 then return 0 end
+	return math.max(0, me.changedAt + Data.ME_ROLE_WAIT - os.time())
+end
+local function waitText(seconds)
+	if seconds >= 86400 then
+		local d = math.ceil(seconds / 86400)
+		return d .. (d == 1 and " day" or " days")
+	elseif seconds >= 3600 then
+		local h = math.ceil(seconds / 3600)
+		return h .. (h == 1 and " hour" or " hours")
+	end
+	local m = math.max(1, math.ceil(seconds / 60))
+	return m .. (m == 1 and " minute" or " minutes")
+end
+-- what the screen needs to draw him (it builds the same card with Data.meEntry)
+local function meState(profile)
+	local info = meInfo(profile)
+	info.picked, info.always, info.matches = profile.me.picked, profile.me.always, profile.me.matches
+	info.changeIn = meWait(profile)
+	return info
+end
+-- Put him into a team (slots in formation order): a slot of his own role if there is one,
+-- else his line, else any outfield slot (a keeper only goes in goal), in place of the
+-- weakest man there. Returns the name of the man he replaced, or nil.
+local function putMeIn(profile, slots, formation)
+	local me = profile.meKey and Data.BY_KEY[profile.meKey]
+	local shape = Data.parseFormation(formation)
+	if not me or not shape or table.find(slots, me.key) then return nil end
+	local role = Data.roleOf(me.player)
+	local best, bestScore
+	for i, key in ipairs(slots) do
+		local slotRole = Data.roleFor(shape, i)
+		local tier = slotRole == role and 0 or Data.ROLE_LINE[slotRole] == Data.ROLE_LINE[role] and 1 or 2
+		local e = Data.BY_KEY[key]
+		if tier < 2 or (role ~= "GK" and slotRole ~= "GK") then
+			local score = tier * 1000 + (e and levelled(profile, key, e.player).ovr or -1) -- an empty slot first
+			if not bestScore or score < bestScore then best, bestScore = i, score end
+		end
+	end
+	if not best then return nil end
+	local out = Data.BY_KEY[slots[best]]
+	slots[best] = me.key
+	return out and out.player.name or nil
+end
+
 -- Best team for a formation from everyone you own (fit players only)
 local function autoTeam(profile, formation, style)
 	local entries = ownedEntries(profile)
@@ -377,6 +468,9 @@ local function autoTeam(profile, formation, style)
 	for _, x in ipairs(xi) do
 		table.insert(slots, byPlayer[x.player])
 	end
+	if profile.me and profile.me.always and #slots == 11 then
+		putMeIn(profile, slots, formation) -- "always pick me" (YOUR PLAYER screen)
+	end
 	return { formation = formation, slots = slots, style = Data.cleanStyle(style or (profile.team and profile.team.style)) }
 end
 
@@ -398,6 +492,60 @@ local function validTeam(profile, team)
 		seen[key] = true
 	end
 	return true
+end
+
+-- After you pick (or change) your position: if you're in the team and a slot suits your
+-- new position better, move there (the best fit off the bench takes your old place);
+-- if you're not in it and "always pick me" is on, come in for the weakest man in your
+-- position. Returns a short line for the screen, or nil.
+local function placeMe(profile)
+	local team = profile.team
+	local shape = team and Data.parseFormation(team.formation)
+	local me = profile.meKey and Data.BY_KEY[profile.meKey]
+	if not shape or not me then return nil end
+	local role = Data.roleOf(me.player)
+	local slots = table.clone(team.slots)
+	local function tier(i)
+		local r = Data.roleFor(shape, i)
+		return r == role and 0 or Data.ROLE_LINE[r] == Data.ROLE_LINE[role] and 1 or 2
+	end
+	local at = table.find(slots, me.key)
+	local line
+	if at then
+		local bestTier = 2
+		for i = 1, 11 do
+			if i ~= at then bestTier = math.min(bestTier, tier(i)) end
+		end
+		if tier(at) <= bestTier then return nil end -- already in the right place
+		slots[at] = "" -- move out, then in where he fits
+		putMeIn(profile, slots, team.formation)
+		-- fill his old place with the best fit who isn't playing
+		local playing = {}
+		for _, k in ipairs(slots) do
+			local e = Data.BY_KEY[k]
+			if e then playing[e.player.name] = true end
+		end
+		local oldRole = Data.roleFor(shape, at)
+		local best, bestScore
+		for _, e in ipairs(ownedEntries(profile)) do
+			if not playing[e.player.name] and not injured(profile, e.key) then
+				local score = levelled(profile, e.key, e.player).ovr * Data.roleFit(Data.roleOf(e.player), oldRole)
+				if not bestScore or score > bestScore then best, bestScore = e, score end
+			end
+		end
+		if not best then return nil end
+		slots[at] = best.key
+		line = string.format("You moved to %s. %s plays %s.", Data.roleFor(shape, table.find(slots, me.key)), best.player.name, oldRole)
+	elseif profile.me.always then
+		local out = putMeIn(profile, slots, team.formation)
+		if not out then return nil end
+		line = string.format("You're in the team at %s, in for %s.", Data.roleFor(shape, table.find(slots, me.key)), out)
+	else
+		return nil
+	end
+	if not validTeam(profile, { formation = team.formation, slots = slots }) then return nil end
+	team.slots = slots
+	return line
 end
 
 -- The team that takes the field. Injured men in the saved team are
@@ -480,10 +628,22 @@ local function giveXP(profile, r, side)
 	for _, x in ipairs(r.played and r.played[side] or {}) do
 		local e = x.key and Data.BY_KEY[x.key]
 		local minutes = math.clamp(tonumber(x.minutes) or 0, 0, 90)
-		if e and minutes > 0 then
+		local gain = e and Data.XP_PER_MATCH * minutes / 90 + Data.XP_PER_GOAL * (goals[e.player.name] or 0)
+			+ (ours > theirs and Data.XP_FOR_A_WIN or 0)
+		if e and e.me then
+			-- you: your own long ladder (only your own card, on your own profile)
+			if minutes > 0 and x.key == profile.meKey and profile.me then
+				local me = profile.me
+				local before = Data.meLevelOf(me.xp)
+				me.xp = math.min(Data.ME_XP_LEVELS[Data.ME_MAX_LEVEL], math.floor(me.xp + gain + 0.5))
+				me.matches += 1
+				local after = refreshMe(profile).level
+				if after > before then
+					table.insert(news, { name = e.player.name, level = after })
+				end
+			end
+		elseif e and minutes > 0 then
 			local before = levelOf(profile, x.key)
-			local gain = Data.XP_PER_MATCH * minutes / 90 + Data.XP_PER_GOAL * (goals[e.player.name] or 0)
-				+ (ours > theirs and Data.XP_FOR_A_WIN or 0)
 			local xp = math.floor((profile.xp[x.key] or 0) + gain + 0.5)
 			profile.xp[x.key] = math.min(Data.XP_LEVELS[Data.MAX_LEVEL], xp) -- no need to count past the top level
 			local after = levelOf(profile, x.key)
@@ -650,7 +810,9 @@ local function loadProfile(player)
 		tester = isTester(player), -- testers own every celebration (not saved)
 		trophies = { serverCups = 0, championsLeagues = 0 }, -- won in competitions (Club screen)
 		cl = Comp and Comp.cleanCL(nil) or nil, -- Champions League: this week's points, matches counted today
+		me = newMe(player), -- your own player-manager card (old saves get a new one)
 	}
+	refreshMe(profile)
 	if store then
 		local ok, saved = tryStore("Loading " .. player.Name, function()
 			return store:GetAsync(saveKey(player))
@@ -669,6 +831,8 @@ local function loadProfile(player)
 			profile.canSave = true
 			if type(saved) == "table" then
 				profile.revision=saved.revision
+				profile.me=cleanMe(saved.me,player)
+				refreshMe(profile) -- before the team is checked, so a team with you in it is kept
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
@@ -768,6 +932,7 @@ local function loadProfile(player)
 		profile.clubName = filterName(profile.nameText, player) or profile.clubName
 	end
 	Season.setup(profile.season,Data.CLUBS,profile.clubName)
+	refreshMe(profile) -- the club name may have changed
 	if not profile.team then
 		profile.team = autoTeam(profile, "4-4-2")
 	end
@@ -795,6 +960,8 @@ local function writeProfile(player,p,pending)
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,
 				trophies=p.trophies,cl=p.cl,
+				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
+					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
 			}
 		end)
 	end)
@@ -889,6 +1056,7 @@ local function stateFor(profile)
 		shop = {randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
 		celebs = celebState(profile),
 		trophies = profile.trophies,
+		me = meState(profile), -- your own player-manager card
 	}
 end
 
@@ -2074,6 +2242,47 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			p.dirty=true
 			applied=true
 		end
+	elseif action=="meRole" then
+		-- YOUR PLAYER: where you play. Free until your first match, then once a week.
+		local me=p.me
+		local wait=meWait(p)
+		if type(value)~="string" or not Data.ROLE_LINE[value] then message="Pick a position."
+		elseif value==me.role and me.picked then message="You already play "..value.."."
+		elseif wait>0 and value~=me.role then message="You can change position again in "..waitText(wait).."."
+		else
+			if me.picked and me.matches>0 then me.changedAt=os.time() end
+			me.role=value
+			me.picked=true
+			refreshMe(p)
+			local line=placeMe(p)
+			p.dirty=true
+			applied=true
+			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
+			message="You play "..string.upper(Data.ROLE_NAMES[value]).." ("..value..")!"..(line and ("  "..line) or "")
+		end
+	elseif action=="meAlways" then
+		-- "always pick me": AUTO PICK puts you in even when someone's better
+		if type(value)~="boolean" then message="Choose on or off."
+		else
+			p.me.always=value
+			p.dirty=true
+			applied=true
+			local line=value and placeMe(p) or nil
+			if line and fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
+			message=(value and "AUTO PICK will always pick you." or "AUTO PICK only picks you when you're one of the best.")..(line and ("  "..line) or "")
+		end
+	elseif action=="meHair" then
+		-- looks only
+		local ok=false
+		for _,h in ipairs(Data.ME_HAIR) do if h.name==value then ok=true end end
+		if not ok then message="Pick a hair colour."
+		else
+			p.me.hair=value
+			refreshMe(p)
+			p.dirty=true
+			applied=true
+			message="Looking sharp!"
+		end
 	elseif action=="next" and Season.advance(s) then
 		Season.setup(s,Data.CLUBS,p.clubName)
 		p.dirty=true
@@ -2209,6 +2418,21 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	return {state=stateFor(p),board=board,mine=offers[player],message=message,applied=applied}
 end
 
+-- Your player-manager card takes your Roblox avatar's skin colour (head colour). Saved, so a
+-- failed look-up keeps the last one (or the default tan).
+local function readSkin(player, profile)
+	local ok, desc = pcall(function() return Players:GetHumanoidDescriptionFromUserId(player.UserId) end)
+	local c = ok and desc and desc.HeadColor
+	if not c then return false end
+	local rgb = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
+	local old = profile.me.skin
+	if old and old[1] == rgb[1] and old[2] == rgb[2] and old[3] == rgb[3] then return false end
+	profile.me.skin = rgb
+	profile.dirty = true
+	refreshMe(profile)
+	return true
+end
+
 -- JOINING AND LEAVING
 ------------------------------------------------------------
 -- What Roblox's rules allow this player, and which shop passes they own. If Roblox can't be
@@ -2243,6 +2467,11 @@ local function onJoin(player)
 		watchKit(player)
 		claimStreak(player, profile)
 		if Comp and profile.cl then Comp.joined(player, profile) end
+		task.spawn(function()
+			if readSkin(player, profile) and profiles[player] == profile then
+				StateChanged:FireClient(player, stateFor(profile))
+			end
+		end)
 	end
 end
 
@@ -2343,7 +2572,8 @@ local function snapshot(player)
 	local levels = {}
 	for i, key in ipairs(p.team.slots) do levels[i] = levelOf(p, key) end
 	return { id = player.UserId, name = p.clubName, style = p.style, formation = p.team.formation,
-		teamStyle = p.team.style, slots = table.clone(p.team.slots), levels = levels, at = os.time() }
+		teamStyle = p.team.style, slots = table.clone(p.team.slots), levels = levels, at = os.time(),
+		me = p.me and meInfo(p) or nil } -- your own card, so other servers can build him
 end
 -- a snapshot back into a team for MatchEngine (fresh legs, no injuries). nil if it's broken.
 local function teamFromSnapshot(snap)
@@ -2353,6 +2583,11 @@ local function teamFromSnapshot(snap)
 	local lineup, squad = {}, {}
 	for i, key in ipairs(snap.slots) do
 		local e = Data.BY_KEY[key]
+		if Data.isMe(key) then
+			-- a player-manager is built from the snapshot (he may not be on this server)
+			local info = type(snap.me) == "table" and snap.me
+			e = info and Data.ME_PREFIX .. math.floor(tonumber(info.id) or 0) == key and Data.meEntry(info) or nil
+		end
 		if not e then return nil end
 		local level = math.clamp(math.floor(tonumber(snap.levels and snap.levels[i]) or 1), 1, Data.MAX_LEVEL)
 		local p = boosted(e.player, level)
@@ -2411,6 +2646,12 @@ Players.PlayerRemoving:Connect(function(player)
 		profiles[player] = nil
 		saveProfile(player, profile, true)
 	end
+	-- his card goes with him (snapshots carry their own copy), unless he's already back on
+	local back = false
+	for _, other in pairs(profiles) do
+		if other.me and other.me.id == player.UserId then back = true end
+	end
+	if not back then Data.forgetMe(player.UserId) end
 end)
 
 game:BindToClose(function()

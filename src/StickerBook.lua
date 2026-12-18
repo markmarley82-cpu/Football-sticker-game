@@ -454,13 +454,39 @@ local function makeCard(entry,shiny,size)
 		tag.ZIndex=6
 		corner(tag,5)
 	end
+	-- your own player-manager card: a gold-to-red frame and a PLAYER-MANAGER ribbon
+	if entry.me then
+		corner(card,12)
+		local frame=Instance.new("UIStroke")
+		frame.Name="ManagerFrame"
+		frame.Thickness=5
+		frame.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+		frame.Color=Color3.new(1,1,1)
+		frame.Parent=card
+		local g=Instance.new("UIGradient")
+		g.Color=ColorSequence.new(Color3.fromRGB(255,214,0),Color3.fromRGB(255,70,40))
+		g.Rotation=45
+		g.Parent=frame
+		table.insert(shinyGradients,g) -- it turns slowly, like the shiny ones
+		local tag=label(card,"PLAYER-MANAGER",UDim2.fromScale(.84,.06),UDim2.fromScale(.08,.645),Color3.new(1,1,1))
+		tag.Name="ManagerRibbon"
+		tag.BackgroundTransparency=0
+		tag.BackgroundColor3=Color3.fromRGB(200,30,40)
+		tag.ZIndex=7
+		corner(tag,6)
+		outline(tag)
+		local pad=Instance.new("UIPadding")
+		pad.PaddingTop,pad.PaddingBottom=UDim.new(.1,0),UDim.new(.1,0)
+		pad.Parent=tag
+	end
 	-- a bright LV ribbon once he's levelled up by playing matches for you
-	local level=levelOf(entry.key)
-	if level>1 then
+	-- (your own card always shows his level: LV 1 to 30)
+	local level=entry.me and entry.level or levelOf(entry.key)
+	if level>1 or entry.me then
 		local ribbon=label(card,"LV "..level,UDim2.fromScale(.24,.066),UDim2.fromScale(.7,.205),Color3.new(1,1,1))
 		ribbon.Name="LevelRibbon"
 		ribbon.BackgroundTransparency=0
-		ribbon.BackgroundColor3=level>=Data.MAX_LEVEL and Color3.fromRGB(255,170,0) or Color3.fromRGB(255,95,60)
+		ribbon.BackgroundColor3=entry.me and Color3.fromRGB(120,50,200) or level>=Data.MAX_LEVEL and Color3.fromRGB(255,170,0) or Color3.fromRGB(255,95,60)
 		ribbon.Rotation=-6
 		ribbon.ZIndex=7
 		corner(ribbon,6)
@@ -474,6 +500,15 @@ end
 
 -- "LV 3   120 XP (30 to LV 4)" for the squad details
 local function levelLine(key)
+	local me=Data.isMe(key) and Data.BY_KEY[key]
+	if me then
+		-- your own card: his long ladder, LV 1 to 30
+		local need=Data.ME_XP_LEVELS[me.level+1]
+		if not need then
+			return string.format("LV %d/%d (TOP LEVEL)   %d XP", me.level, Data.ME_MAX_LEVEL, me.xp)
+		end
+		return string.format("LV %d/%d   %d XP (%d to LV %d)", me.level, Data.ME_MAX_LEVEL, me.xp, need-me.xp, me.level+1)
+	end
 	local xp=math.floor(cardXP[key] or 0)
 	local level=levelOf(key)
 	local nextNeed=Data.XP_LEVELS[level+1]
@@ -1027,11 +1062,15 @@ local function drawLeagueTV()
 	end
 end
 
+local meEntry -- your own player-manager card (Data.registerMe, from state.me)
 local function applyState(state)
 	if not state then
 		return
 	end
 	manager=state
+	if state.me then
+		meEntry = Data.registerMe(state.me) -- first, so team slots with you in them can find you
+	end
 	task.spawn(function()
 		local ok, err = pcall(drawLeagueTV)
 		if not ok then warn("[LeagueTV] " .. tostring(err)) end
@@ -1069,6 +1108,9 @@ end
 
 local function ownedEntries()
 	local list = {}
+	if meEntry then
+		table.insert(list, meEntry) -- you
+	end
 	for _, e in ipairs(Data.STARTERS) do
 		table.insert(list, e)
 	end
@@ -1274,10 +1316,42 @@ screens.CLUB = function()
 		if PHONE then
 			text(info, l[1], 12, y, iw - 24, rowStep, 15, THEME.dim, Enum.Font.GothamBold)
 			text(info, l[2], iw / 2, y, iw / 2 - 12, rowStep, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		elseif meEntry then
+			-- narrower, to leave room for your own card on the right
+			text(info, l[1], 18, y, 200, 40, 16, THEME.dim, Enum.Font.GothamBold)
+			text(info, l[2], 150, y, 150, 40, 17, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		else
 			text(info, l[1], 24, y, 220, 40, 18, THEME.dim, Enum.Font.GothamBold)
 			text(info, l[2], 240, y, 240, 40, 20, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		end
+	end
+	-- YOU, the player-manager: a big card (computer) with your level; tap it for YOUR PLAYER
+	local function meCard(parent, x, y, w, h)
+		local holder = btn(parent, "", x, y, w, h, THEME.panel)
+		holder.Name = "YourPlayerCard"
+		holder.BackgroundTransparency = 1
+		holder.AutoButtonColor = false
+		makeCard(meEntry, false).Parent = holder
+		holder.MouseButton1Click:Connect(function()
+			if not locked then show("YOURPLAYER") end
+		end)
+		return holder
+	end
+	if meEntry and not PHONE then
+		local cw = 176
+		meCard(info, 312, 14, cw, math.floor(cw / 0.69))
+		local y = 14 + math.floor(cw / 0.69) + 6
+		text(info, levelLine(meEntry.key), 306, y, 188, 36, 13, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "YourPlayerLevel"
+		local back = box(info, 316, y + 40, 168, 10, THEME.rowB)
+		corner(back, 5)
+		local lo, hi = Data.ME_XP_LEVELS[meEntry.level], Data.ME_XP_LEVELS[meEntry.level + 1]
+		local fill = box(back, 0, 0, math.max(6, 168 * (hi and (meEntry.xp - lo) / (hi - lo) or 1)), 10, THEME.good)
+		corner(fill, 5)
+		local go = btn(info, "YOUR PLAYER", 316, y + 60, 168, 40, THEME.accent, 16, THEME.header)
+		go.Name = "YourPlayerButton"
+		go.MouseButton1Click:Connect(function()
+			if not locked then show("YOURPLAYER") end
+		end)
 	end
 
 	local rx, rw, pad = 548, 508, PHONE and 12 or 20
@@ -1339,6 +1413,16 @@ screens.CLUB = function()
 	local results = box(content, rx, resultsY, rw, math.max(60, (PHONE and CH - 8 or 576) - resultsY), THEME.panel)
 	local rowH, badgeS = PHONE and 30 or 38, PHONE and 24 or 30
 	local firstY = PHONE and 32 or 44
+	if PHONE and meEntry then
+		-- phone: your card sits at the left of this box (tap it for YOUR PLAYER), results beside it
+		local h = results.Size.Y.Offset - 8
+		local w = math.floor(h * 0.69)
+		meCard(results, 4, 4, w, h)
+		local area = box(content, rx + w + 8, resultsY, rw - w - 8, results.Size.Y.Offset, THEME.panel)
+		area.BackgroundTransparency = 1
+		text(area, "YOU  LV " .. meEntry.level, 0, 4, rw - w - 12, 22, 14, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right).Name = "YourPlayerLevel"
+		results, rw, pad = area, rw - w - 8, 2
+	end
 	text(results, "RECENT RESULTS", pad, PHONE and 4 or 10, 400, PHONE and 26 or 30, PHONE and 16 or 18, THEME.accent, Enum.Font.GothamBlack)
 	if #history == 0 then
 		text(results, "No matches yet. Pick an opponent in PLAY MATCH.", pad, firstY + 6, rw - pad * 2, 40, 16, THEME.dim)
@@ -1362,6 +1446,120 @@ screens.CLUB = function()
 		t.TextTruncate = Enum.TextTruncate.AtEnd
 	end
 
+end
+
+------------------------------------------------------------
+-- YOUR PLAYER: you're the player-manager. Pick where you play (free until your first
+-- match, then once a week), your hair colour, and whether AUTO PICK always picks you.
+-- Your skin colour comes from your Roblox avatar. Level up only by playing.
+------------------------------------------------------------
+local ME_ROWS = { { "LW", "ST", "RW" }, { "LM", "CM", "RM" }, { "LB", "CB", "RB" }, { "GK" } } -- like a pitch, attack at the top
+screens.YOURPLAYER = function(message)
+	title(content, "YOUR PLAYER")
+	if not meEntry or not manager.me then
+		text(content, "Loading your player...", 24, 60, 400, 30, 16, THEME.dim)
+		return
+	end
+	local me = manager.me
+	local top = PHONE and 36 or 56
+	local ch = CH - top - (PHONE and 6 or 20)
+	local cardW = math.min(math.floor(ch * 0.69), PHONE and math.floor(CW * 0.34) or 300)
+	local cardH = math.floor(cardW / 0.69)
+	local left = box(content, PHONE and 6 or 24, top, cardW, cardH)
+	left.BackgroundTransparency = 1
+	makeCard(meEntry, false).Parent = left
+	local px = (PHONE and 6 or 24) + cardW + (PHONE and 8 or 20)
+	local pw = CW - px - (PHONE and 6 or 24)
+	local panel = box(content, px, top, pw, ch, THEME.panel, "YourPlayerPanel")
+	corner(panel, 8)
+	local pad = PHONE and 8 or 16
+	local y = PHONE and 4 or 10
+	local function line(words, h, size, colour, font)
+		local t = text(panel, words, pad, y, pw - pad * 2, h, size, colour or THEME.text, font or Enum.Font.GothamBold)
+		y += h
+		return t
+	end
+	line(me.picked and "You're the player-manager: you play for your own club!" or "You're the player-manager! Pick where you play:", PHONE and 22 or 30, PHONE and 14 or 18, THEME.accent, Enum.Font.GothamBlack)
+	line(levelLine(meEntry.key), PHONE and 18 or 24, PHONE and 13 or 16, THEME.text).Name = "YourPlayerLevel"
+	-- XP to the next level
+	local back = box(panel, pad, y + 2, pw - pad * 2, PHONE and 8 or 12, THEME.rowB)
+	corner(back, 6)
+	local lo, hi = Data.ME_XP_LEVELS[meEntry.level], Data.ME_XP_LEVELS[meEntry.level + 1]
+	local fill = box(back, 0, 0, math.max(6, (pw - pad * 2) * (hi and (meEntry.xp - lo) / (hi - lo) or 1)), PHONE and 8 or 12, THEME.good)
+	corner(fill, 6)
+	y += PHONE and 14 or 22
+	-- positions, laid out like a pitch
+	local wait = tonumber(me.changeIn) or 0
+	local bh, gap = PHONE and 30 or 44, PHONE and 4 or 8
+	local bw = math.floor((pw - pad * 2 - gap * 2) / 3)
+	for _, row in ipairs(ME_ROWS) do
+		for i, role in ipairs(row) do
+			local x = #row == 1 and pad + bw + gap or pad + (i - 1) * (bw + gap)
+			local on = me.picked and me.role == role
+			local b = btn(panel, PHONE and role or (role .. "  " .. string.upper(Data.ROLE_NAMES[role])), x, y, bw, bh,
+				on and THEME.accent or THEME.panel2, PHONE and 14 or 15, on and THEME.header or THEME.text)
+			b.Name = "MeRole_" .. role
+			b.MouseButton1Click:Connect(function()
+				if locked then return end
+				local reply = action("meRole", role)
+				show("YOURPLAYER", reply and reply.message)
+			end)
+		end
+		y += bh + gap
+	end
+	local rule
+	if not me.picked or (me.matches or 0) == 0 then
+		rule = "Change it as much as you like until your first match, then once a week."
+	elseif wait > 0 then
+		rule = string.format("Next change in %s.", wait >= 86400 and (math.ceil(wait / 86400) .. " days") or (math.ceil(wait / 3600) .. " hours"))
+	else
+		rule = "You can change position once a week. You can change now."
+	end
+	line(rule, PHONE and 16 or 22, PHONE and 12 or 14, THEME.dim, Enum.Font.Gotham)
+	-- hair colour (looks only)
+	local sw = PHONE and 24 or 30
+	text(panel, "HAIR", pad, y, 50, sw, PHONE and 12 or 14, THEME.dim, Enum.Font.GothamBold)
+	for i, h in ipairs(Data.ME_HAIR) do
+		local b = btn(panel, "", pad + 52 + (i - 1) * (sw + 6), y, sw, sw, rgb(h.rgb))
+		b.Name = "MeHair_" .. h.name
+		b.AutoButtonColor = true
+		if me.hair == h.name then
+			local ring = Instance.new("UIStroke")
+			ring.Color = THEME.accent
+			ring.Thickness = 3
+			ring.Parent = b
+		end
+		b.MouseButton1Click:Connect(function()
+			if locked then return end
+			local reply = action("meHair", h.name)
+			show("YOURPLAYER", reply and reply.message)
+		end)
+	end
+	y += sw + (PHONE and 4 or 10)
+	-- bottom row: always pick me, and done
+	local by = ch - (PHONE and 36 or 48)
+	local half = math.floor((pw - pad * 2 - gap) / 2)
+	local always = btn(panel, me.always and "ALWAYS PICK ME: ON" or "ALWAYS PICK ME: OFF", pad, by, half, PHONE and 32 or 40,
+		me.always and THEME.good or THEME.panel2, PHONE and 13 or 15, me.always and THEME.header or THEME.text)
+	always.Name = "MeAlways"
+	always.MouseButton1Click:Connect(function()
+		if locked then return end
+		local reply = action("meAlways", not me.always)
+		show("YOURPLAYER", reply and reply.message)
+	end)
+	local done = btn(panel, me.picked and "DONE" or "PICK A POSITION", pad + half + gap, by, half, PHONE and 32 or 40, THEME.accent, PHONE and 14 or 16, THEME.header)
+	done.Name = "MeDone"
+	done.MouseButton1Click:Connect(function()
+		if not locked and manager.me and manager.me.picked then show("CLUB") end
+	end)
+	if message and message ~= "" then
+		local m = text(panel, message, pad, y, pw - pad * 2, math.max(16, by - y - 2), PHONE and 12 or 15, THEME.text, Enum.Font.GothamBold)
+		m.Name = "MeMessage"
+		m.TextYAlignment = Enum.TextYAlignment.Top
+	elseif not PHONE then
+		text(panel, "Your skin colour comes from your Roblox avatar. You earn XP in every match you play (more for goals and wins), up to LV 30.",
+			pad, y, pw - pad * 2, math.max(16, by - y - 2), 14, THEME.dim).TextYAlignment = Enum.TextYAlignment.Top
+	end
 end
 
 ------------------------------------------------------------
@@ -1491,6 +1689,9 @@ screens.SQUAD = function()
 	end
 	local owned = ownedEntries()
 	table.sort(owned, function(a, b)
+		if (a.me == true) ~= (b.me == true) then
+			return a.me == true -- you always sit on the first row
+		end
 		local va, vb = valueOf(a, squadSort), valueOf(b, squadSort)
 		if va ~= vb then
 			if type(va) == "string" then
@@ -1548,7 +1749,7 @@ screens.SQUAD = function()
 		local p = e.player
 		local r = Instance.new("TextButton")
 		r.Size = UDim2.fromOffset(tableW, rowH)
-		r.BackgroundColor3 = i % 2 == 0 and THEME.rowA or THEME.rowB
+		r.BackgroundColor3 = e.me and Color3.fromRGB(70, 40, 110) or i % 2 == 0 and THEME.rowA or THEME.rowB
 		r.BorderSizePixel = 0
 		r.Text = ""
 		r.AutoButtonColor = true
@@ -1556,7 +1757,7 @@ screens.SQUAD = function()
 		r.Parent = list
 		local isGK = p.pos == "GK"
 		local values = {
-			(injuries[e.key] and "✚ " or "") .. p.name, clubNameOf(e), Data.roleOf(p),
+			(injuries[e.key] and "✚ " or "") .. (e.me and "★ " or "") .. p.name .. (e.me and string.format(" (YOU, LV %d)", e.level) or ""), clubNameOf(e), Data.roleOf(p),
 			isGK and "-" or tostring(p.att), isGK and "-" or tostring(p.def), isGK and "-" or tostring(p.pas),
 			tostring(p.ovr), fitOf(e.key) .. "%", inTeam(e.key) and "✓" or "",
 		}
@@ -1903,7 +2104,7 @@ screens.TACTICS = function(pickSlot)
 		if not PHONE then
 			text(r, starText(e.stars), 8, 0, 80, 34, 13, THEME.accent)
 		end
-		local nameT = text(r, p.name, PHONE and 8 or 92, PHONE and 2 or 0, PHONE and SW - 36 or 210, PHONE and 22 or 34, 15, fits and THEME.text or THEME.dim, Enum.Font.GothamBold)
+		local nameT = text(r, e.me and ("★ " .. p.name .. " (YOU)") or p.name, PHONE and 8 or 92, PHONE and 2 or 0, PHONE and SW - 36 or 210, PHONE and 22 or 34, 15, fits and THEME.text or THEME.dim, Enum.Font.GothamBold)
 		nameT.TextWrapped = false
 		nameT.TextTruncate = Enum.TextTruncate.AtEnd
 		local here = math.floor(p.ovr * Data.roleFit(Data.roleOf(p), role) + 0.5)
@@ -2431,6 +2632,9 @@ for _, list in ipairs({ ALL, Data.STARTERS }) do
 	end
 end
 local function findSticker(name, side)
+	if side == "home" and meEntry and meEntry.player.name == name then
+		return meEntry -- you scored (or made the save)!
+	end
 	if side == "home" and team then
 		for _, key in ipairs(team.slots) do
 			local e = Data.BY_KEY[key]
@@ -6395,7 +6599,8 @@ task.spawn(function()
 		end
 	until state
 	applyState(state)
-	show("CLUB")
+	-- first time (or an old save): pick your player-manager's position first
+	if state.me and not state.me.picked then show("YOURPLAYER") else show("CLUB") end
 end)
 
 -- count down to the next free pack, and keep the board fitted to the screen

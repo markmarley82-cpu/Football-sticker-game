@@ -1576,6 +1576,114 @@ function Data.levelOf(xp)
 	return level
 end
 
+------------------------------------------------------------
+-- PLAYER-MANAGER: every manager has his own card, himself (his Roblox display name).
+-- Key "ME|<UserId>". Made in code, never in Data.ALL, so he's never in packs, the
+-- album, gold stars, selling or swaps. He plays for your club and has his own long
+-- ladder: LV 1 = 55 overall up to LV 30 = 90, earned only by playing (same XP rules
+-- as stickers: minutes, goals, wins). Stats are shaped by his position.
+------------------------------------------------------------
+Data.ME_PREFIX = "ME|"
+Data.ME_START = 55 -- overall at LV 1
+Data.ME_TOP = 90 -- overall at the top level
+Data.ME_MAX_LEVEL = 30
+Data.ME_XP_LEVELS = {} -- total XP for LV 1 to 30: each step 5 more than the last (25, 30, 35 ...)
+do
+	local total = 0
+	for n = 1, Data.ME_MAX_LEVEL do
+		if n > 1 then
+			total += 25 + 5 * (n - 2)
+		end
+		Data.ME_XP_LEVELS[n] = total
+	end
+end
+Data.ME_ROLE_WAIT = 7 * 86400 -- after your first match, change position once a week
+-- hair colours you can pick (CardPlayer's names, and a word its look reader knows)
+Data.ME_HAIR = {
+	{ name = "black", rgb = {26,20,25}, word = "black hair" },
+	{ name = "dark", rgb = {49,31,25}, word = "dark hair" },
+	{ name = "brown", rgb = {102,57,32}, word = "brown hair" },
+	{ name = "lightbrown", rgb = {151,98,65}, word = "light brown hair" },
+	{ name = "blond", rgb = {246,194,78}, word = "blond hair" },
+	{ name = "fair", rgb = {211,163,92}, word = "fair hair" },
+	{ name = "ginger", rgb = {186,69,23}, word = "ginger hair" },
+	{ name = "silver", rgb = {190,198,211}, word = "dark hair" },
+}
+local ME_SKIN_WORDS = { -- nearest of these names the skin for the 3D match man
+	{ "light skin", {248,195,151} }, { "tan skin", {211,143,86} }, { "brown skin", {158,88,46} }, { "dark skin", {97,53,36} },
+}
+function Data.isMe(key)
+	return type(key) == "string" and key:sub(1, 3) == Data.ME_PREFIX
+end
+function Data.meLevelOf(xp)
+	local level = 1
+	for i, need in ipairs(Data.ME_XP_LEVELS) do
+		if (tonumber(xp) or 0) >= need then
+			level = i
+		end
+	end
+	return level
+end
+function Data.meOverall(level)
+	local steps = math.clamp(math.floor(tonumber(level) or 1), 1, Data.ME_MAX_LEVEL) - 1
+	return Data.ME_START + math.floor(steps * (Data.ME_TOP - Data.ME_START) / (Data.ME_MAX_LEVEL - 1) + 0.5)
+end
+local function cleanRGB(t)
+	if type(t) ~= "table" then return nil end
+	local out = {}
+	for i = 1, 3 do
+		local n = tonumber(t[i])
+		if not n or n ~= n then return nil end
+		out[i] = math.clamp(math.floor(n), 0, 255)
+	end
+	return out
+end
+Data.cleanRGB = cleanRGB
+-- info = { id, name, role, xp, skin = {r,g,b}, hair = "blond", club }
+-- Same on the server and the screen, so both see the same man.
+function Data.meEntry(info)
+	info = type(info) == "table" and info or {}
+	local id = math.floor(tonumber(info.id) or 0)
+	local role = Data.ROLE_LINE[info.role] and info.role or "CM"
+	local xp = math.clamp(math.floor(tonumber(info.xp) or 0), 0, Data.ME_XP_LEVELS[Data.ME_MAX_LEVEL])
+	local level = Data.meLevelOf(xp)
+	local ovr = Data.meOverall(level)
+	local skin = cleanRGB(info.skin) or { 211, 143, 86 }
+	local hair = Data.ME_HAIR[2]
+	for _, h in ipairs(Data.ME_HAIR) do
+		if h.name == info.hair then hair = h end
+	end
+	local skinWord, best = "tan skin", math.huge
+	for _, s in ipairs(ME_SKIN_WORDS) do
+		local d = (s[2][1] - skin[1]) ^ 2 + (s[2][2] - skin[2]) ^ 2 + (s[2][3] - skin[3]) ^ 2
+		if d < best then skinWord, best = s[1], d end
+	end
+	local name = type(info.name) == "string" and info.name ~= "" and info.name:sub(1, 30) or "You"
+	local p = P(name, Data.ROLE_LINE[role], ovr, nil, nil, nil, skinWord .. ", short " .. hair.word)
+	p.role = role
+	p.appearance = { skin = skin, hair = hair.rgb, face = "grin", captain = true } -- the gaffer wears the armband
+	return {
+		key = Data.ME_PREFIX .. id,
+		player = p,
+		club = { name = type(info.club) == "string" and info.club or Data.MY_TEAM_NAME, kit = Data.MY_KIT },
+		stars = Data.starsFor(ovr),
+		starter = true, -- always yours, plays for your club, only takes knocks
+		me = true,
+		userId = id,
+		level = level,
+		xp = xp,
+	}
+end
+-- Put (or refresh) a manager's card in BY_KEY so team slots can find it. Never in ALL.
+function Data.registerMe(info)
+	local e = Data.meEntry(info)
+	Data.BY_KEY[e.key] = e
+	return e
+end
+function Data.forgetMe(userId)
+	Data.BY_KEY[Data.ME_PREFIX .. math.floor(tonumber(userId) or 0)] = nil
+end
+
 function Data.featured(week)
 	local set={}
 	for i=0,10 do set[i+1]=Data.weekly[1+(week*11+i)%#Data.weekly] end
