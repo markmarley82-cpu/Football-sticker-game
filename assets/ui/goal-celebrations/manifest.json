@@ -1,0 +1,6725 @@
+{
+  "artOnly": true,
+  "imageFormat": "PNG",
+  "cardSize": [
+    512,
+    512
+  ],
+  "header": {
+    "file": "celebrations-header.png",
+    "size": [
+      960,
+      128
+    ],
+    "liveTitle": "CELEBRATIONS"
+  },
+  "style": "No real clubs, crests, kits or players. Cosmetics only.",
+  "posesAreReferenceNotAnimations": true,
+  "geometry": "CardPlayer.geometry called via MatchDay.dress in-game",
+  "referenceRoster": [
+    "Rocket Ronnie",
+    "Vinny Junior Junior",
+    "Gavvy",
+    "Bernardo Silvery",
+    "Wee Gerry Dribble",
+    "Karim Adeyummy",
+    "Kylian Mbappay",
+    "Arda Guller",
+    "Gabriel Jesters",
+    "Hat-trick Harry",
+    "Fede Valverdish",
+    "Anthony Gordonzola",
+    "Bryan Mbeehive",
+    "Dominik Sobbyslai",
+    "Noni Maddukey",
+    "Cole Palmtree",
+    "Luis Dizzy",
+    "Matheus Cuna-Matata",
+    "Danny Wellbake",
+    "Rodrigo Bentancurd",
+    "Cody Gakpoo",
+    "Chris Sole-Is",
+    "Morgan Rogerthat",
+    "Mo Kuddles",
+    "Matheus Cuna-Matata",
+    "Mo Kuddles",
+    "Florian Wurtz",
+    "Danny Wellbake",
+    "Moises Kayceedo",
+    "Mason Mountain",
+    "Luis Dizzy",
+    "Noni Maddukey",
+    "Martin Odegood",
+    "Victor Munchoz",
+    "Rodrigo Bentancurd",
+    "Michael Olisay"
+  ],
+  "moves": [
+    {
+      "key": "knee-slide",
+      "displayName": "KNEE SLIDE",
+      "card": "cards/knee-slide.png",
+      "locked": "cards/knee-slide-locked.png",
+      "r6PoseReference": "poses/knee-slide-r6.png",
+      "poses": [
+        {
+          "root": [
+            12,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -35,
+              0,
+              -20
+            ],
+            [
+              39,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              -35,
+              0,
+              -2
+            ],
+            [
+              33,
+              0,
+              2
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.1,
+          "name": "Run in",
+          "note": "Plant",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            -29,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -90,
+              0,
+              -42
+            ],
+            [
+              -80,
+              0,
+              39
+            ]
+          ],
+          "legs": [
+            [
+              81,
+              0,
+              -6
+            ],
+            [
+              76,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            52,
+            54
+          ],
+          "lift": 0.04,
+          "name": "Drop",
+          "note": "Drop low; feet behind",
+          "seconds": 0.22
+        },
+        {
+          "root": [
+            -28,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              15,
+              0,
+              -79
+            ],
+            [
+              15,
+              0,
+              79
+            ]
+          ],
+          "legs": [
+            [
+              103,
+              0,
+              -7
+            ],
+            [
+              99,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            19,
+            21
+          ],
+          "lift": 0.0,
+          "name": "Slide",
+          "note": "Low forward travel",
+          "seconds": 0.47
+        },
+        {
+          "root": [
+            -8,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -18,
+              0,
+              -21
+            ],
+            [
+              -20,
+              0,
+              20
+            ]
+          ],
+          "legs": [
+            [
+              -22,
+              0,
+              -8
+            ],
+            [
+              23,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.02,
+          "name": "Stand",
+          "note": "Feet under body",
+          "seconds": 0.86
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "backflip",
+      "displayName": "BACKFLIP",
+      "card": "cards/backflip.png",
+      "locked": "cards/backflip-locked.png",
+      "r6PoseReference": "poses/backflip-r6.png",
+      "poses": [
+        {
+          "root": [
+            20,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              42,
+              0,
+              -13
+            ],
+            [
+              42,
+              0,
+              13
+            ]
+          ],
+          "legs": [
+            [
+              -35,
+              0,
+              -2
+            ],
+            [
+              -35,
+              0,
+              2
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Load",
+          "note": "Dip before lift",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            -42,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -164,
+              0,
+              -17
+            ],
+            [
+              -160,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              19,
+              0,
+              -2
+            ],
+            [
+              20,
+              0,
+              2
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.72,
+          "name": "Lift",
+          "note": "Jump up, arms lead",
+          "seconds": 0.24
+        },
+        {
+          "root": [
+            -197,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -72,
+              0,
+              -19
+            ],
+            [
+              -72,
+              0,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              -73,
+              0,
+              -6
+            ],
+            [
+              -69,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            53,
+            55
+          ],
+          "lift": 1.05,
+          "name": "Inverted",
+          "note": "R6 tuck illusion",
+          "seconds": 0.49
+        },
+        {
+          "root": [
+            -345,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -61,
+              0,
+              -26
+            ],
+            [
+              -61,
+              0,
+              26
+            ]
+          ],
+          "legs": [
+            [
+              -25,
+              0,
+              -4
+            ],
+            [
+              -29,
+              0,
+              4
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.02,
+          "name": "Land",
+          "note": "Face forward, absorb",
+          "seconds": 0.81
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "aeroplane",
+      "displayName": "AEROPLANE ARMS",
+      "card": "cards/aeroplane.png",
+      "locked": "cards/aeroplane-locked.png",
+      "r6PoseReference": "poses/aeroplane-r6.png",
+      "poses": [
+        {
+          "root": [
+            9,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -24,
+              0,
+              -22
+            ],
+            [
+              23,
+              0,
+              18
+            ]
+          ],
+          "legs": [
+            [
+              -25,
+              0,
+              -3
+            ],
+            [
+              24,
+              0,
+              2
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Gather",
+          "note": "Run through",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            19,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              0,
+              0,
+              -79
+            ],
+            [
+              0,
+              0,
+              79
+            ]
+          ],
+          "legs": [
+            [
+              -42,
+              0,
+              -4
+            ],
+            [
+              47,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.12,
+          "name": "Spread",
+          "note": "Open wings",
+          "seconds": 0.24
+        },
+        {
+          "root": [
+            22,
+            0,
+            20
+          ],
+          "arms": [
+            [
+              -5,
+              0,
+              -96
+            ],
+            [
+              3,
+              0,
+              87
+            ]
+          ],
+          "legs": [
+            [
+              42,
+              0,
+              -5
+            ],
+            [
+              -47,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.13,
+          "name": "Bank",
+          "note": "Tilt as feet alternate",
+          "seconds": 0.48
+        },
+        {
+          "root": [
+            14,
+            0,
+            -12
+          ],
+          "arms": [
+            [
+              1,
+              0,
+              -91
+            ],
+            [
+              0,
+              0,
+              91
+            ]
+          ],
+          "legs": [
+            [
+              -28,
+              0,
+              -3
+            ],
+            [
+              34,
+              0,
+              3
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.12,
+          "name": "Glide",
+          "note": "Bank to other side",
+          "seconds": 0.77
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "robot-dance",
+      "displayName": "ROBOT DANCE",
+      "card": "cards/robot-dance.png",
+      "locked": "cards/robot-dance-locked.png",
+      "r6PoseReference": "poses/robot-dance-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -10,
+              0,
+              -9
+            ],
+            [
+              -12,
+              0,
+              7
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -7
+            ],
+            [
+              1,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Square up",
+          "note": "Rigid neutral",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            0,
+            21,
+            0
+          ],
+          "arms": [
+            [
+              -90,
+              0,
+              -16
+            ],
+            [
+              0,
+              0,
+              72
+            ]
+          ],
+          "legs": [
+            [
+              -11,
+              0,
+              -9
+            ],
+            [
+              2,
+              0,
+              3
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Lock left",
+          "note": "Hard stop; no easing",
+          "seconds": 0.19
+        },
+        {
+          "root": [
+            0,
+            -23,
+            -8
+          ],
+          "arms": [
+            [
+              0,
+              0,
+              -88
+            ],
+            [
+              -91,
+              0,
+              12
+            ]
+          ],
+          "legs": [
+            [
+              9,
+              0,
+              -13
+            ],
+            [
+              -11,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Switch",
+          "note": "Snap to other side",
+          "seconds": 0.38
+        },
+        {
+          "root": [
+            6,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -26,
+              0,
+              -22
+            ],
+            [
+              -26,
+              0,
+              21
+            ]
+          ],
+          "legs": [
+            [
+              4,
+              0,
+              -7
+            ],
+            [
+              4,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Power down",
+          "note": "Settle",
+          "seconds": 0.71
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "belly-flop",
+      "displayName": "BELLY FLOP",
+      "card": "cards/belly-flop.png",
+      "locked": "cards/belly-flop-locked.png",
+      "r6PoseReference": "poses/belly-flop-r6.png",
+      "poses": [
+        {
+          "root": [
+            18,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              70,
+              0,
+              -19
+            ],
+            [
+              70,
+              0,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              -30,
+              0,
+              -4
+            ],
+            [
+              41,
+              0,
+              4
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Wind up",
+          "note": "Small running start",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            65,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -145,
+              0,
+              -21
+            ],
+            [
+              -145,
+              0,
+              21
+            ]
+          ],
+          "legs": [
+            [
+              23,
+              0,
+              -10
+            ],
+            [
+              31,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.63,
+          "name": "Dive",
+          "note": "Arms reach ahead",
+          "seconds": 0.29
+        },
+        {
+          "root": [
+            88,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -157,
+              0,
+              -17
+            ],
+            [
+              -157,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              5,
+              0,
+              -11
+            ],
+            [
+              12,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.03,
+          "name": "Flop",
+          "note": "Chest near turf; coast",
+          "seconds": 0.55
+        },
+        {
+          "root": [
+            27,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -79,
+              0,
+              -22
+            ],
+            [
+              -65,
+              0,
+              21
+            ]
+          ],
+          "legs": [
+            [
+              -18,
+              0,
+              -8
+            ],
+            [
+              31,
+              0,
+              5
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Recover",
+          "note": "Hands press up",
+          "seconds": 0.86
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "cup-your-ear",
+      "displayName": "CUP YOUR EAR",
+      "card": "cards/cup-your-ear.png",
+      "locked": "cards/cup-your-ear-locked.png",
+      "r6PoseReference": "poses/cup-your-ear-r6.png",
+      "poses": [
+        {
+          "root": [
+            4,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -18,
+              0,
+              -19
+            ],
+            [
+              -35,
+              0,
+              21
+            ]
+          ],
+          "legs": [
+            [
+              -22,
+              0,
+              -3
+            ],
+            [
+              20,
+              0,
+              3
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Turn",
+          "note": "Turn toward stand",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            -5,
+            18,
+            -5
+          ],
+          "arms": [
+            [
+              -63,
+              0,
+              -19
+            ],
+            [
+              -12,
+              0,
+              23
+            ]
+          ],
+          "legs": [
+            [
+              -8,
+              0,
+              -7
+            ],
+            [
+              12,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -75,
+            -12
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Raise",
+          "note": "Slight lean",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            0,
+            6,
+            -9
+          ],
+          "arms": [
+            [
+              -125,
+              8,
+              9
+            ],
+            [
+              -1,
+              0,
+              27
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -12
+            ],
+            [
+              4,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -39,
+            -12
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Listen",
+          "note": "Hand beside ear; hold",
+          "seconds": 0.43
+        },
+        {
+          "root": [
+            0,
+            -12,
+            -5
+          ],
+          "arms": [
+            [
+              -65,
+              0,
+              -22
+            ],
+            [
+              -5,
+              0,
+              24
+            ]
+          ],
+          "legs": [
+            [
+              -12,
+              0,
+              -7
+            ],
+            [
+              18,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Release",
+          "note": "Drop hand and rejoin",
+          "seconds": 0.89
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "fist-pump",
+      "displayName": "FIST PUMP",
+      "card": "cards/fist-pump.png",
+      "locked": "cards/fist-pump-locked.png",
+      "r6PoseReference": "poses/fist-pump-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -28,
+              0,
+              -12
+            ],
+            [
+              8,
+              0,
+              13
+            ]
+          ],
+          "legs": [
+            [
+              -13,
+              0,
+              -5
+            ],
+            [
+              17,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Plant",
+          "note": "Plant the forward foot",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            6,
+            12,
+            -14
+          ],
+          "arms": [
+            [
+              -47,
+              0,
+              -18
+            ],
+            [
+              6,
+              0,
+              14
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -94,
+            -28
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Wind up",
+          "note": "Bring the fist in",
+          "seconds": 0.2
+        },
+        {
+          "root": [
+            -9,
+            -9,
+            12
+          ],
+          "arms": [
+            [
+              -157,
+              0,
+              -26
+            ],
+            [
+              19,
+              0,
+              25
+            ]
+          ],
+          "legs": [
+            [
+              -25,
+              0,
+              -9
+            ],
+            [
+              22,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -15,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.2,
+          "name": "Punch up",
+          "note": "One sharp upward punch",
+          "seconds": 0.43
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -42,
+              0,
+              -14
+            ],
+            [
+              3,
+              0,
+              18
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -55,
+            -15
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Settle",
+          "note": "Drop into the run",
+          "seconds": 0.77
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "take-a-bow",
+      "displayName": "TAKE A BOW",
+      "card": "cards/take-a-bow.png",
+      "locked": "cards/take-a-bow-locked.png",
+      "r6PoseReference": "poses/take-a-bow-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -18,
+              0,
+              -20
+            ],
+            [
+              -23,
+              0,
+              23
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Face crowd",
+          "note": "Feet together",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            19,
+            6,
+            3
+          ],
+          "arms": [
+            [
+              -62,
+              20,
+              -10
+            ],
+            [
+              13,
+              0,
+              7
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -53,
+            -14
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Fold in",
+          "note": "Bring one hand in",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            51,
+            3,
+            0
+          ],
+          "arms": [
+            [
+              -73,
+              16,
+              -14
+            ],
+            [
+              20,
+              0,
+              18
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -5
+            ],
+            [
+              0,
+              0,
+              5
+            ]
+          ],
+          "elbows": [
+            -50,
+            -24
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Bow",
+          "note": "Bow from the waist",
+          "seconds": 0.51
+        },
+        {
+          "root": [
+            8,
+            0,
+            -2
+          ],
+          "arms": [
+            [
+              -18,
+              0,
+              -33
+            ],
+            [
+              -15,
+              0,
+              29
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Rise",
+          "note": "Return upright",
+          "seconds": 0.92
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "binoculars",
+      "displayName": "BINOCULARS",
+      "card": "cards/binoculars.png",
+      "locked": "cards/binoculars-locked.png",
+      "r6PoseReference": "poses/binoculars-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            14,
+            0
+          ],
+          "arms": [
+            [
+              -21,
+              0,
+              -23
+            ],
+            [
+              -25,
+              0,
+              22
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Look out",
+          "note": "Pick a stand",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -58,
+              0,
+              -14
+            ],
+            [
+              -62,
+              0,
+              12
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -52,
+            -51
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Hands up",
+          "note": "Hands travel up",
+          "seconds": 0.22
+        },
+        {
+          "root": [
+            4,
+            -6,
+            0
+          ],
+          "arms": [
+            [
+              -121,
+              17,
+              19
+            ],
+            [
+              -121,
+              -17,
+              -19
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -6
+            ],
+            [
+              0,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -45,
+            -45
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Spot the fans",
+          "note": "Hands beside the eyes",
+          "seconds": 0.43
+        },
+        {
+          "root": [
+            1,
+            3,
+            6
+          ],
+          "arms": [
+            [
+              -120,
+              0,
+              -30
+            ],
+            [
+              -21,
+              0,
+              22
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -20,
+            -17
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Wave out",
+          "note": "One quick wave",
+          "seconds": 0.95
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "shrug",
+      "displayName": "THE SHRUG",
+      "card": "cards/shrug.png",
+      "locked": "cards/shrug-locked.png",
+      "r6PoseReference": "poses/shrug-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -8,
+              0,
+              -12
+            ],
+            [
+              8,
+              0,
+              12
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Stand",
+          "note": "Settle into stance",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -26,
+              0,
+              -46
+            ],
+            [
+              -27,
+              0,
+              44
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -55,
+            -56
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Elbows out",
+          "note": "Open the shoulders",
+          "seconds": 0.19
+        },
+        {
+          "root": [
+            -5,
+            -2,
+            5
+          ],
+          "arms": [
+            [
+              -25,
+              0,
+              -69
+            ],
+            [
+              -25,
+              0,
+              69
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -9
+            ],
+            [
+              0,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -63,
+            -63
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Who, me?",
+          "note": "Hold the shrug",
+          "seconds": 0.36
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -10,
+              0,
+              -17
+            ],
+            [
+              -8,
+              0,
+              11
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Drop",
+          "note": "Relax arms",
+          "seconds": 0.81
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "dab",
+      "displayName": "THE DAB",
+      "card": "cards/dab.png",
+      "locked": "cards/dab-locked.png",
+      "r6PoseReference": "poses/dab-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -19,
+              0,
+              -19
+            ],
+            [
+              17,
+              0,
+              15
+            ]
+          ],
+          "legs": [
+            [
+              -17,
+              0,
+              -3
+            ],
+            [
+              19,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Step in",
+          "note": "Take one side step",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            6,
+            -14,
+            -8
+          ],
+          "arms": [
+            [
+              -43,
+              0,
+              -38
+            ],
+            [
+              -20,
+              0,
+              22
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -48,
+            -22
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Wind",
+          "note": "Bring the arms across",
+          "seconds": 0.19
+        },
+        {
+          "root": [
+            15,
+            -13,
+            -15
+          ],
+          "arms": [
+            [
+              -148,
+              0,
+              -45
+            ],
+            [
+              -76,
+              25,
+              1
+            ]
+          ],
+          "legs": [
+            [
+              -10,
+              0,
+              -9
+            ],
+            [
+              23,
+              0,
+              11
+            ]
+          ],
+          "elbows": [
+            -14,
+            -105
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Dab",
+          "note": "One arm extends, one bends",
+          "seconds": 0.42
+        },
+        {
+          "root": [
+            4,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -32,
+              0,
+              -18
+            ],
+            [
+              -28,
+              0,
+              24
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Reset",
+          "note": "Return to neutral",
+          "seconds": 0.79
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "star-jump",
+      "displayName": "STAR JUMP",
+      "card": "cards/star-jump.png",
+      "locked": "cards/star-jump-locked.png",
+      "r6PoseReference": "poses/star-jump-r6.png",
+      "poses": [
+        {
+          "root": [
+            12,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -23,
+              0,
+              -26
+            ],
+            [
+              -22,
+              0,
+              26
+            ]
+          ],
+          "legs": [
+            [
+              -30,
+              0,
+              -5
+            ],
+            [
+              -27,
+              0,
+              5
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            36,
+            37
+          ],
+          "lift": 0,
+          "name": "Load",
+          "note": "Bend knees, both feet down",
+          "seconds": 0.0
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -50,
+              0,
+              -58
+            ],
+            [
+              -52,
+              0,
+              57
+            ]
+          ],
+          "legs": [
+            [
+              -9,
+              0,
+              -11
+            ],
+            [
+              -12,
+              0,
+              12
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.42,
+          "name": "Take off",
+          "note": "Push up evenly",
+          "seconds": 0.23
+        },
+        {
+          "root": [
+            2,
+            0,
+            -7
+          ],
+          "arms": [
+            [
+              -10,
+              0,
+              -144
+            ],
+            [
+              -10,
+              0,
+              144
+            ]
+          ],
+          "legs": [
+            [
+              5,
+              0,
+              -39
+            ],
+            [
+              5,
+              0,
+              39
+            ]
+          ],
+          "elbows": [
+            -4,
+            -4
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.93,
+          "name": "Star",
+          "note": "Spread arms and legs",
+          "seconds": 0.46
+        },
+        {
+          "root": [
+            13,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -26,
+              0,
+              -38
+            ],
+            [
+              -22,
+              0,
+              38
+            ]
+          ],
+          "legs": [
+            [
+              -31,
+              0,
+              -9
+            ],
+            [
+              -30,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            35,
+            35
+          ],
+          "lift": 0,
+          "name": "Land",
+          "note": "Land softly",
+          "seconds": 0.84
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "archer",
+      "displayName": "THE ARCHER",
+      "card": "cards/archer.png",
+      "locked": "cards/archer-locked.png",
+      "r6PoseReference": "poses/archer-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            15,
+            0
+          ],
+          "arms": [
+            [
+              -19,
+              0,
+              -14
+            ],
+            [
+              -18,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              -11,
+              0,
+              -8
+            ],
+            [
+              14,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Set feet",
+          "note": "Turn side-on",
+          "seconds": 0
+        },
+        {
+          "root": [
+            0,
+            36,
+            0
+          ],
+          "arms": [
+            [
+              -68,
+              0,
+              -43
+            ],
+            [
+              -56,
+              10,
+              23
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -14,
+            -45
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Raise bow",
+          "note": "Extend one arm",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            3,
+            46,
+            -5
+          ],
+          "arms": [
+            [
+              -9,
+              6,
+              -95
+            ],
+            [
+              -84,
+              25,
+              28
+            ]
+          ],
+          "legs": [
+            [
+              -3,
+              0,
+              -12
+            ],
+            [
+              1,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -8,
+            -93
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Draw",
+          "note": "Draw the other hand back",
+          "seconds": 0.47
+        },
+        {
+          "root": [
+            1,
+            44,
+            2
+          ],
+          "arms": [
+            [
+              -69,
+              2,
+              -43
+            ],
+            [
+              -103,
+              13,
+              77
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -11,
+            -28
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Release",
+          "note": "Release and lower",
+          "seconds": 0.84
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "air-guitar",
+      "displayName": "AIR GUITAR",
+      "card": "cards/air-guitar.png",
+      "locked": "cards/air-guitar-locked.png",
+      "r6PoseReference": "poses/air-guitar-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -17,
+              0,
+              -17
+            ],
+            [
+              -14,
+              0,
+              14
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Find the beat",
+          "note": "Feet apart",
+          "seconds": 0
+        },
+        {
+          "root": [
+            -4,
+            -11,
+            12
+          ],
+          "arms": [
+            [
+              -32,
+              -20,
+              -20
+            ],
+            [
+              -53,
+              11,
+              53
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -49,
+            -57
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Grab the neck",
+          "note": "Raise an imaginary neck",
+          "seconds": 0.22
+        },
+        {
+          "root": [
+            -8,
+            -17,
+            20
+          ],
+          "arms": [
+            [
+              -50,
+              -28,
+              -4
+            ],
+            [
+              -80,
+              9,
+              67
+            ]
+          ],
+          "legs": [
+            [
+              -17,
+              0,
+              -8
+            ],
+            [
+              26,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -72,
+            -45
+          ],
+          "knees": [
+            28,
+            5
+          ],
+          "lift": 0,
+          "name": "Strum",
+          "note": "Strum across the waist",
+          "seconds": 0.43
+        },
+        {
+          "root": [
+            -2,
+            -8,
+            5
+          ],
+          "arms": [
+            [
+              -114,
+              5,
+              -25
+            ],
+            [
+              -60,
+              3,
+              49
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -12,
+            -24
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Finish",
+          "note": "Finish with a flourish",
+          "seconds": 0.84
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "heart-hands",
+      "displayName": "HEART HANDS",
+      "card": "cards/heart-hands.png",
+      "locked": "cards/heart-hands-locked.png",
+      "r6PoseReference": "poses/heart-hands-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -20,
+              0,
+              -22
+            ],
+            [
+              -22,
+              0,
+              18
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Face stand",
+          "note": "Look at the fans",
+          "seconds": 0
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -69,
+              3,
+              10
+            ],
+            [
+              -71,
+              -3,
+              -12
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -52,
+            -55
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Raise both hands",
+          "note": "Raise both forearms",
+          "seconds": 0.22
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -55,
+              16,
+              19
+            ],
+            [
+              -55,
+              -16,
+              -19
+            ]
+          ],
+          "legs": [
+            [
+              -2,
+              0,
+              -5
+            ],
+            [
+              0,
+              0,
+              4
+            ]
+          ],
+          "elbows": [
+            -65,
+            -65
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Make heart",
+          "note": "Hands meet at the chest",
+          "seconds": 0.48
+        },
+        {
+          "root": [
+            0,
+            0,
+            4
+          ],
+          "arms": [
+            [
+              -42,
+              0,
+              -55
+            ],
+            [
+              -43,
+              0,
+              57
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -14,
+            -13
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Open arms",
+          "note": "Open and drop",
+          "seconds": 0.96
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "salute",
+      "displayName": "THE SALUTE",
+      "card": "cards/salute.png",
+      "locked": "cards/salute-locked.png",
+      "r6PoseReference": "poses/salute-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -10,
+              0,
+              -12
+            ],
+            [
+              -14,
+              0,
+              13
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Attention",
+          "note": "Stop upright",
+          "seconds": 0
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -63,
+              7,
+              -22
+            ],
+            [
+              -2,
+              0,
+              8
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -77,
+            -8
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Hand up",
+          "note": "Raise one forearm",
+          "seconds": 0.2
+        },
+        {
+          "root": [
+            0,
+            7,
+            1
+          ],
+          "arms": [
+            [
+              -104,
+              17,
+              -16
+            ],
+            [
+              -8,
+              0,
+              8
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -73,
+            -7
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Salute",
+          "note": "Hand angles across brow",
+          "seconds": 0.41
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -57,
+              0,
+              -18
+            ],
+            [
+              5,
+              0,
+              9
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -28,
+            -8
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Stand down",
+          "note": "Lower cleanly",
+          "seconds": 0.83
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "disco-point",
+      "displayName": "DISCO POINT",
+      "card": "cards/disco-point.png",
+      "locked": "cards/disco-point-locked.png",
+      "r6PoseReference": "poses/disco-point-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -27,
+              0,
+              -20
+            ],
+            [
+              -20,
+              0,
+              24
+            ]
+          ],
+          "legs": [
+            [
+              -10,
+              0,
+              -8
+            ],
+            [
+              10,
+              0,
+              5
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Start beat",
+          "note": "Step onto outside foot",
+          "seconds": 0
+        },
+        {
+          "root": [
+            14,
+            7,
+            9
+          ],
+          "arms": [
+            [
+              -47,
+              -20,
+              -20
+            ],
+            [
+              -22,
+              12,
+              27
+            ]
+          ],
+          "legs": [
+            [
+              -29,
+              0,
+              -10
+            ],
+            [
+              -21,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -70,
+            -16
+          ],
+          "knees": [
+            39,
+            28
+          ],
+          "lift": 0,
+          "name": "Dip",
+          "note": "Dip before the point",
+          "seconds": 0.18
+        },
+        {
+          "root": [
+            -2,
+            10,
+            -17
+          ],
+          "arms": [
+            [
+              -127,
+              0,
+              -80
+            ],
+            [
+              11,
+              6,
+              34
+            ]
+          ],
+          "legs": [
+            [
+              -13,
+              0,
+              -12
+            ],
+            [
+              21,
+              0,
+              14
+            ]
+          ],
+          "elbows": [
+            -3,
+            -58
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Diagonal point",
+          "note": "Point high and away",
+          "seconds": 0.37
+        },
+        {
+          "root": [
+            1,
+            -8,
+            13
+          ],
+          "arms": [
+            [
+              -18,
+              0,
+              -37
+            ],
+            [
+              -119,
+              5,
+              75
+            ]
+          ],
+          "legs": [
+            [
+              19,
+              0,
+              -11
+            ],
+            [
+              -13,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -50,
+            -3
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Switch",
+          "note": "Switch the diagonal",
+          "seconds": 0.68
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "muscle-flex",
+      "displayName": "MUSCLE FLEX",
+      "card": "cards/muscle-flex.png",
+      "locked": "cards/muscle-flex-locked.png",
+      "r6PoseReference": "poses/muscle-flex-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -19,
+              0,
+              -19
+            ],
+            [
+              -18,
+              0,
+              16
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Square up",
+          "note": "Feet planted",
+          "seconds": 0
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -26,
+              0,
+              -69
+            ],
+            [
+              -28,
+              0,
+              71
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -40,
+            -42
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Elbows wide",
+          "note": "Lift elbows outward",
+          "seconds": 0.22
+        },
+        {
+          "root": [
+            -6,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -35,
+              -14,
+              -94
+            ],
+            [
+              -34,
+              14,
+              94
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -13
+            ],
+            [
+              0,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -115,
+            -115
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Double flex",
+          "note": "Hold the double biceps",
+          "seconds": 0.46
+        },
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -17,
+              0,
+              -26
+            ],
+            [
+              -21,
+              0,
+              26
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -17,
+            -17
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Drop",
+          "note": "Drop shoulders together",
+          "seconds": 0.94
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "penguin-waddle",
+      "displayName": "PENGUIN WADDLE",
+      "card": "cards/penguin-waddle.png",
+      "locked": "cards/penguin-waddle-locked.png",
+      "r6PoseReference": "poses/penguin-waddle-r6.png",
+      "poses": [
+        {
+          "root": [
+            11,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              8,
+              0,
+              -29
+            ],
+            [
+              8,
+              0,
+              29
+            ]
+          ],
+          "legs": [
+            [
+              -9,
+              0,
+              -8
+            ],
+            [
+              -8,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Flippers out",
+          "note": "Flippers low; feet out",
+          "seconds": 0
+        },
+        {
+          "root": [
+            13,
+            3,
+            16
+          ],
+          "arms": [
+            [
+              9,
+              0,
+              -36
+            ],
+            [
+              9,
+              0,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              -31,
+              0,
+              -18
+            ],
+            [
+              14,
+              0,
+              12
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            17,
+            27
+          ],
+          "lift": 0,
+          "name": "Waddle left",
+          "note": "Tilt over left boot",
+          "seconds": 0.2
+        },
+        {
+          "root": [
+            14,
+            -3,
+            -18
+          ],
+          "arms": [
+            [
+              9,
+              0,
+              -19
+            ],
+            [
+              9,
+              0,
+              36
+            ]
+          ],
+          "legs": [
+            [
+              14,
+              0,
+              -12
+            ],
+            [
+              -32,
+              0,
+              18
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            27,
+            17
+          ],
+          "lift": 0,
+          "name": "Waddle right",
+          "note": "Tilt over right boot",
+          "seconds": 0.42
+        },
+        {
+          "root": [
+            8,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              8,
+              0,
+              -27
+            ],
+            [
+              6,
+              0,
+              28
+            ]
+          ],
+          "legs": [
+            [
+              -6,
+              0,
+              -10
+            ],
+            [
+              -6,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Settle",
+          "note": "End upright",
+          "seconds": 0.79
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "spin-and-point",
+      "displayName": "SPIN & POINT",
+      "card": "cards/spin-and-point.png",
+      "locked": "cards/spin-and-point-locked.png",
+      "r6PoseReference": "poses/spin-and-point-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            -30,
+            -5
+          ],
+          "arms": [
+            [
+              -25,
+              0,
+              -44
+            ],
+            [
+              -19,
+              0,
+              33
+            ]
+          ],
+          "legs": [
+            [
+              -10,
+              0,
+              -7
+            ],
+            [
+              19,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Load turn",
+          "note": "Plant the turning foot",
+          "seconds": 0
+        },
+        {
+          "root": [
+            -3,
+            151,
+            4
+          ],
+          "arms": [
+            [
+              -37,
+              0,
+              -14
+            ],
+            [
+              -37,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              -11,
+              0,
+              -2
+            ],
+            [
+              23,
+              0,
+              2
+            ]
+          ],
+          "elbows": [
+            -71,
+            -73
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Half turn",
+          "note": "Tuck arms through turn",
+          "seconds": 0.24
+        },
+        {
+          "root": [
+            0,
+            350,
+            2
+          ],
+          "arms": [
+            [
+              -91,
+              18,
+              5
+            ],
+            [
+              -18,
+              0,
+              35
+            ]
+          ],
+          "legs": [
+            [
+              -13,
+              0,
+              -7
+            ],
+            [
+              15,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -4,
+            -61
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Point to stand",
+          "note": "Unfold the pointing arm",
+          "seconds": 0.57
+        },
+        {
+          "root": [
+            0,
+            360,
+            0
+          ],
+          "arms": [
+            [
+              -18,
+              0,
+              -22
+            ],
+            [
+              -23,
+              0,
+              18
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Return",
+          "note": "Settle facing forward",
+          "seconds": 0.89
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "air-drums",
+      "displayName": "AIR DRUMS",
+      "card": "cards/air-drums.png",
+      "locked": "cards/air-drums-locked.png",
+      "r6PoseReference": "poses/air-drums-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -48,
+              0,
+              -22
+            ],
+            [
+              -48,
+              0,
+              24
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -62,
+            -62
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Ready",
+          "note": "Raise two imaginary sticks",
+          "seconds": 0
+        },
+        {
+          "root": [
+            9,
+            5,
+            7
+          ],
+          "arms": [
+            [
+              -78,
+              -12,
+              -16
+            ],
+            [
+              -59,
+              10,
+              20
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -6
+            ],
+            [
+              -6,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -22,
+            -92
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Left hit",
+          "note": "Left down, right up",
+          "seconds": 0.2
+        },
+        {
+          "root": [
+            10,
+            -5,
+            -8
+          ],
+          "arms": [
+            [
+              -58,
+              -8,
+              -19
+            ],
+            [
+              -79,
+              13,
+              16
+            ]
+          ],
+          "legs": [
+            [
+              -6,
+              0,
+              -8
+            ],
+            [
+              0,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -92,
+            -20
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Right hit",
+          "note": "Right down, left up",
+          "seconds": 0.43
+        },
+        {
+          "root": [
+            -5,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -137,
+              0,
+              -49
+            ],
+            [
+              -133,
+              0,
+              49
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -12,
+            -12
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Cymbal",
+          "note": "Hit the cymbals wide",
+          "seconds": 0.75
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "double-stomp",
+      "displayName": "DOUBLE STOMP",
+      "card": "cards/double-stomp.png",
+      "locked": "cards/double-stomp-locked.png",
+      "r6PoseReference": "poses/double-stomp-r6.png",
+      "poses": [
+        {
+          "root": [
+            12,
+            0,
+            -4
+          ],
+          "arms": [
+            [
+              -24,
+              0,
+              -45
+            ],
+            [
+              -24,
+              0,
+              30
+            ]
+          ],
+          "legs": [
+            [
+              -65,
+              0,
+              -11
+            ],
+            [
+              8,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -28,
+            -26
+          ],
+          "knees": [
+            83,
+            8
+          ],
+          "lift": 0,
+          "name": "Lift left",
+          "note": "Raise the first boot",
+          "seconds": 0
+        },
+        {
+          "root": [
+            24,
+            0,
+            7
+          ],
+          "arms": [
+            [
+              -39,
+              0,
+              -19
+            ],
+            [
+              -30,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              -19,
+              0,
+              -6
+            ],
+            [
+              -11,
+              0,
+              11
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            23,
+            16
+          ],
+          "lift": 0,
+          "name": "First stamp",
+          "note": "Stamp left on the beat",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            12,
+            0,
+            7
+          ],
+          "arms": [
+            [
+              -23,
+              0,
+              -23
+            ],
+            [
+              -22,
+              0,
+              41
+            ]
+          ],
+          "legs": [
+            [
+              8,
+              0,
+              -6
+            ],
+            [
+              -65,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -31,
+            -27
+          ],
+          "knees": [
+            8,
+            83
+          ],
+          "lift": 0,
+          "name": "Lift right",
+          "note": "Raise the other boot",
+          "seconds": 0.42
+        },
+        {
+          "root": [
+            24,
+            0,
+            -6
+          ],
+          "arms": [
+            [
+              -46,
+              0,
+              -31
+            ],
+            [
+              -45,
+              0,
+              29
+            ]
+          ],
+          "legs": [
+            [
+              -17,
+              0,
+              -9
+            ],
+            [
+              -22,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            15,
+            23
+          ],
+          "lift": 0,
+          "name": "Second stamp",
+          "note": "Stamp right, then release",
+          "seconds": 0.66
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "one-knee-point",
+      "displayName": "ONE-KNEE POINT",
+      "card": "cards/one-knee-point.png",
+      "locked": "cards/one-knee-point-locked.png",
+      "r6PoseReference": "poses/one-knee-point-r6.png",
+      "poses": [
+        {
+          "root": [
+            10,
+            5,
+            0
+          ],
+          "arms": [
+            [
+              -24,
+              0,
+              -18
+            ],
+            [
+              -19,
+              0,
+              23
+            ]
+          ],
+          "legs": [
+            [
+              -26,
+              0,
+              -9
+            ],
+            [
+              31,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Plant forward",
+          "note": "Plant one foot",
+          "seconds": 0
+        },
+        {
+          "root": [
+            8,
+            12,
+            -6
+          ],
+          "arms": [
+            [
+              -54,
+              0,
+              -33
+            ],
+            [
+              -45,
+              0,
+              29
+            ]
+          ],
+          "legs": [
+            [
+              -56,
+              0,
+              -10
+            ],
+            [
+              38,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -31,
+            -28
+          ],
+          "knees": [
+            69,
+            51
+          ],
+          "lift": 0,
+          "name": "Lower",
+          "note": "Take the back knee down",
+          "seconds": 0.25
+        },
+        {
+          "root": [
+            -8,
+            8,
+            2
+          ],
+          "arms": [
+            [
+              -156,
+              0,
+              -27
+            ],
+            [
+              14,
+              0,
+              29
+            ]
+          ],
+          "legs": [
+            [
+              -79,
+              0,
+              -8
+            ],
+            [
+              26,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -15,
+            -40
+          ],
+          "knees": [
+            89,
+            68
+          ],
+          "lift": 0,
+          "name": "Point up",
+          "note": "Point up from one knee",
+          "seconds": 0.52
+        },
+        {
+          "root": [
+            13,
+            2,
+            0
+          ],
+          "arms": [
+            [
+              -68,
+              0,
+              -24
+            ],
+            [
+              -38,
+              0,
+              22
+            ]
+          ],
+          "legs": [
+            [
+              -49,
+              0,
+              -7
+            ],
+            [
+              24,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -26,
+            -29
+          ],
+          "knees": [
+            53,
+            34
+          ],
+          "lift": 0,
+          "name": "Rise",
+          "note": "Stand on the front boot",
+          "seconds": 0.96
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "heel-click",
+      "displayName": "HEEL CLICK",
+      "card": "cards/heel-click.png",
+      "locked": "cards/heel-click-locked.png",
+      "r6PoseReference": "poses/heel-click-r6.png",
+      "poses": [
+        {
+          "root": [
+            10,
+            0,
+            1
+          ],
+          "arms": [
+            [
+              -35,
+              0,
+              -33
+            ],
+            [
+              -37,
+              0,
+              33
+            ]
+          ],
+          "legs": [
+            [
+              -21,
+              0,
+              -9
+            ],
+            [
+              -22,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            32,
+            33
+          ],
+          "lift": 0,
+          "name": "Dip",
+          "note": "Load both feet",
+          "seconds": 0
+        },
+        {
+          "root": [
+            3,
+            4,
+            19
+          ],
+          "arms": [
+            [
+              -69,
+              0,
+              -86
+            ],
+            [
+              -43,
+              0,
+              83
+            ]
+          ],
+          "legs": [
+            [
+              -9,
+              0,
+              -13
+            ],
+            [
+              23,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -17,
+            -16
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.55,
+          "name": "Jump sideways",
+          "note": "Hop side-on",
+          "seconds": 0.25
+        },
+        {
+          "root": [
+            7,
+            5,
+            29
+          ],
+          "arms": [
+            [
+              -63,
+              0,
+              -106
+            ],
+            [
+              -60,
+              0,
+              94
+            ]
+          ],
+          "legs": [
+            [
+              -22,
+              0,
+              13
+            ],
+            [
+              -25,
+              0,
+              -14
+            ]
+          ],
+          "elbows": [
+            -13,
+            -13
+          ],
+          "knees": [
+            15,
+            19
+          ],
+          "lift": 1.0,
+          "name": "Click heels",
+          "note": "Bring both heels together",
+          "seconds": 0.47
+        },
+        {
+          "root": [
+            13,
+            0,
+            4
+          ],
+          "arms": [
+            [
+              -31,
+              0,
+              -38
+            ],
+            [
+              -25,
+              0,
+              33
+            ]
+          ],
+          "legs": [
+            [
+              -22,
+              0,
+              -15
+            ],
+            [
+              -29,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            24,
+            34
+          ],
+          "lift": 0,
+          "name": "Land",
+          "note": "Land with feet apart",
+          "seconds": 0.82
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "cartwheel",
+      "displayName": "CARTWHEEL",
+      "card": "cards/cartwheel.png",
+      "locked": "cards/cartwheel-locked.png",
+      "r6PoseReference": "poses/cartwheel-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            17
+          ],
+          "arms": [
+            [
+              -65,
+              0,
+              -62
+            ],
+            [
+              -41,
+              0,
+              53
+            ]
+          ],
+          "legs": [
+            [
+              -14,
+              0,
+              -13
+            ],
+            [
+              20,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Step sideways",
+          "note": "Take a side step",
+          "seconds": 0
+        },
+        {
+          "root": [
+            0,
+            0,
+            91
+          ],
+          "arms": [
+            [
+              -142,
+              0,
+              -29
+            ],
+            [
+              -140,
+              0,
+              33
+            ]
+          ],
+          "legs": [
+            [
+              -11,
+              0,
+              -17
+            ],
+            [
+              17,
+              0,
+              20
+            ]
+          ],
+          "elbows": [
+            -6,
+            -7
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Reach turf",
+          "note": "Hands lead to turf",
+          "seconds": 0.22
+        },
+        {
+          "root": [
+            0,
+            0,
+            150
+          ],
+          "arms": [
+            [
+              -148,
+              0,
+              -52
+            ],
+            [
+              -164,
+              0,
+              11
+            ]
+          ],
+          "legs": [
+            [
+              -17,
+              0,
+              -46
+            ],
+            [
+              15,
+              0,
+              48
+            ]
+          ],
+          "elbows": [
+            -3,
+            -4
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0.05,
+          "name": "Scissor over",
+          "note": "Split the legs overhead",
+          "seconds": 0.48
+        },
+        {
+          "root": [
+            4,
+            0,
+            361
+          ],
+          "arms": [
+            [
+              -64,
+              0,
+              -62
+            ],
+            [
+              -67,
+              0,
+              65
+            ]
+          ],
+          "legs": [
+            [
+              -24,
+              0,
+              -11
+            ],
+            [
+              13,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            36,
+            14
+          ],
+          "lift": 0,
+          "name": "Finish upright",
+          "note": "Land one foot at a time",
+          "seconds": 0.82
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "rock-the-baby",
+      "displayName": "ROCK THE BABY",
+      "card": "cards/rock-the-baby.png",
+      "locked": "cards/rock-the-baby-locked.png",
+      "r6PoseReference": "poses/rock-the-baby-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -28,
+              0,
+              -14
+            ],
+            [
+              -29,
+              0,
+              14
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Set arms",
+          "note": "Settle both feet",
+          "seconds": 0
+        },
+        {
+          "root": [
+            8,
+            8,
+            0
+          ],
+          "arms": [
+            [
+              -56,
+              -17,
+              14
+            ],
+            [
+              -50,
+              16,
+              -15
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -92,
+            -82
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Cradle",
+          "note": "Bring arms into a cradle",
+          "seconds": 0.22
+        },
+        {
+          "root": [
+            10,
+            10,
+            13
+          ],
+          "arms": [
+            [
+              -58,
+              -19,
+              19
+            ],
+            [
+              -51,
+              17,
+              -18
+            ]
+          ],
+          "legs": [
+            [
+              -6,
+              0,
+              -9
+            ],
+            [
+              3,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -93,
+            -86
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Rock",
+          "note": "Gently rock to one side",
+          "seconds": 0.48
+        },
+        {
+          "root": [
+            8,
+            -10,
+            -12
+          ],
+          "arms": [
+            [
+              -55,
+              -16,
+              18
+            ],
+            [
+              -53,
+              18,
+              -19
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -85,
+            -90
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Rock back",
+          "note": "Rock back once",
+          "seconds": 0.83
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "moonwalk",
+      "displayName": "MOONWALK",
+      "card": "cards/moonwalk.png",
+      "locked": "cards/moonwalk-locked.png",
+      "r6PoseReference": "poses/moonwalk-r6.png",
+      "poses": [
+        {
+          "root": [
+            5,
+            9,
+            -5
+          ],
+          "arms": [
+            [
+              -17,
+              0,
+              -25
+            ],
+            [
+              11,
+              0,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              -15,
+              0,
+              -5
+            ],
+            [
+              26,
+              0,
+              6
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            8,
+            42
+          ],
+          "lift": 0,
+          "name": "Plant toe",
+          "note": "One heel up",
+          "seconds": 0
+        },
+        {
+          "root": [
+            -6,
+            8,
+            1
+          ],
+          "arms": [
+            [
+              -31,
+              0,
+              -18
+            ],
+            [
+              10,
+              0,
+              14
+            ]
+          ],
+          "legs": [
+            [
+              44,
+              0,
+              -7
+            ],
+            [
+              -16,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            3,
+            25
+          ],
+          "lift": 0,
+          "name": "Slide back",
+          "note": "Flat foot slides backwards",
+          "seconds": 0.19
+        },
+        {
+          "root": [
+            -5,
+            7,
+            -7
+          ],
+          "arms": [
+            [
+              12,
+              0,
+              -24
+            ],
+            [
+              -27,
+              0,
+              18
+            ]
+          ],
+          "legs": [
+            [
+              -14,
+              0,
+              -8
+            ],
+            [
+              43,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            29,
+            2
+          ],
+          "lift": 0,
+          "name": "Switch feet",
+          "note": "Switch heel and sole",
+          "seconds": 0.42
+        },
+        {
+          "root": [
+            0,
+            6,
+            0
+          ],
+          "arms": [
+            [
+              -13,
+              0,
+              -16
+            ],
+            [
+              -19,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              12,
+              0,
+              -7
+            ],
+            [
+              -17,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            9,
+            9
+          ],
+          "lift": 0,
+          "name": "Stop",
+          "note": "Bring feet back together",
+          "seconds": 0.87
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "take-a-seat",
+      "displayName": "TAKE A SEAT",
+      "card": "cards/take-a-seat.png",
+      "locked": "cards/take-a-seat-locked.png",
+      "r6PoseReference": "poses/take-a-seat-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -19,
+              0,
+              -14
+            ],
+            [
+              -18,
+              0,
+              14
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Prepare",
+          "note": "Feet under hips",
+          "seconds": 0
+        },
+        {
+          "root": [
+            17,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -62,
+              0,
+              -27
+            ],
+            [
+              -63,
+              0,
+              24
+            ]
+          ],
+          "legs": [
+            [
+              -43,
+              0,
+              -8
+            ],
+            [
+              -46,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            56,
+            63
+          ],
+          "lift": 0,
+          "name": "Lower",
+          "note": "Sit back over the turf",
+          "seconds": 0.23
+        },
+        {
+          "root": [
+            -10,
+            9,
+            0
+          ],
+          "arms": [
+            [
+              -38,
+              11,
+              -25
+            ],
+            [
+              -34,
+              -9,
+              27
+            ]
+          ],
+          "legs": [
+            [
+              -92,
+              0,
+              -11
+            ],
+            [
+              -88,
+              0,
+              11
+            ]
+          ],
+          "elbows": [
+            -62,
+            -60
+          ],
+          "knees": [
+            19,
+            25
+          ],
+          "lift": 0,
+          "name": "Sit",
+          "note": "Legs out in front",
+          "seconds": 0.51
+        },
+        {
+          "root": [
+            28,
+            1,
+            7
+          ],
+          "arms": [
+            [
+              -75,
+              0,
+              -29
+            ],
+            [
+              -81,
+              0,
+              32
+            ]
+          ],
+          "legs": [
+            [
+              -61,
+              0,
+              -11
+            ],
+            [
+              -31,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            73,
+            48
+          ],
+          "lift": 0,
+          "name": "Push up",
+          "note": "Push back to standing",
+          "seconds": 1.05
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "shadowbox",
+      "displayName": "SHADOWBOX",
+      "card": "cards/shadowbox.png",
+      "locked": "cards/shadowbox-locked.png",
+      "r6PoseReference": "poses/shadowbox-r6.png",
+      "poses": [
+        {
+          "root": [
+            9,
+            12,
+            0
+          ],
+          "arms": [
+            [
+              -68,
+              -10,
+              -20
+            ],
+            [
+              -67,
+              9,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              -13,
+              0,
+              -7
+            ],
+            [
+              16,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -76,
+            -78
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Gloves up",
+          "note": "Hands up; no target",
+          "seconds": 0
+        },
+        {
+          "root": [
+            13,
+            22,
+            -5
+          ],
+          "arms": [
+            [
+              -91,
+              -12,
+              -7
+            ],
+            [
+              -63,
+              14,
+              20
+            ]
+          ],
+          "legs": [
+            [
+              -13,
+              0,
+              -8
+            ],
+            [
+              20,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -6,
+            -80
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Jab left",
+          "note": "Quick left into empty air",
+          "seconds": 0.16
+        },
+        {
+          "root": [
+            13,
+            -14,
+            6
+          ],
+          "arms": [
+            [
+              -66,
+              -12,
+              -20
+            ],
+            [
+              -89,
+              9,
+              5
+            ]
+          ],
+          "legs": [
+            [
+              -10,
+              0,
+              -9
+            ],
+            [
+              15,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -80,
+            -6
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Jab right",
+          "note": "Return left, jab right",
+          "seconds": 0.33
+        },
+        {
+          "root": [
+            4,
+            4,
+            0
+          ],
+          "arms": [
+            [
+              -48,
+              0,
+              -19
+            ],
+            [
+              -50,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -62,
+            -63
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Reset",
+          "note": "Drop the guard",
+          "seconds": 0.74
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "raise-the-roof",
+      "displayName": "RAISE THE ROOF",
+      "card": "cards/raise-the-roof.png",
+      "locked": "cards/raise-the-roof-locked.png",
+      "r6PoseReference": "poses/raise-the-roof-r6.png",
+      "poses": [
+        {
+          "root": [
+            7,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              7,
+              0,
+              -38
+            ],
+            [
+              8,
+              0,
+              38
+            ]
+          ],
+          "legs": [
+            [
+              -18,
+              0,
+              -10
+            ],
+            [
+              -18,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -94,
+            -94
+          ],
+          "knees": [
+            30,
+            30
+          ],
+          "lift": 0,
+          "name": "Load",
+          "note": "Hands low, palms up",
+          "seconds": 0
+        },
+        {
+          "root": [
+            -7,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -151,
+              0,
+              -44
+            ],
+            [
+              -151,
+              0,
+              44
+            ]
+          ],
+          "legs": [
+            [
+              1,
+              0,
+              -10
+            ],
+            [
+              1,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -15,
+            -15
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Press up",
+          "note": "Press both hands high",
+          "seconds": 0.2
+        },
+        {
+          "root": [
+            7,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -61,
+              0,
+              -44
+            ],
+            [
+              -61,
+              0,
+              44
+            ]
+          ],
+          "legs": [
+            [
+              -14,
+              0,
+              -10
+            ],
+            [
+              -14,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -86,
+            -86
+          ],
+          "knees": [
+            26,
+            26
+          ],
+          "lift": 0,
+          "name": "Bring back",
+          "note": "Bring arms back to chest",
+          "seconds": 0.45
+        },
+        {
+          "root": [
+            -4,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -158,
+              0,
+              -43
+            ],
+            [
+              -158,
+              0,
+              43
+            ]
+          ],
+          "legs": [
+            [
+              2,
+              0,
+              -10
+            ],
+            [
+              2,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -14,
+            -14
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Press again",
+          "note": "Second planted press",
+          "seconds": 0.68
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "high-kick",
+      "displayName": "HIGH KICK",
+      "card": "cards/high-kick.png",
+      "locked": "cards/high-kick-locked.png",
+      "r6PoseReference": "poses/high-kick-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -19,
+              0,
+              -21
+            ],
+            [
+              -17,
+              0,
+              22
+            ]
+          ],
+          "legs": [
+            [
+              -12,
+              0,
+              -7
+            ],
+            [
+              11,
+              0,
+              7
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Ready",
+          "note": "Stay centred",
+          "seconds": 0
+        },
+        {
+          "root": [
+            -9,
+            11,
+            0
+          ],
+          "arms": [
+            [
+              -19,
+              0,
+              -41
+            ],
+            [
+              -20,
+              0,
+              44
+            ]
+          ],
+          "legs": [
+            [
+              -74,
+              0,
+              -11
+            ],
+            [
+              11,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            87,
+            9
+          ],
+          "lift": 0,
+          "name": "Lift knee",
+          "note": "Lift one knee first",
+          "seconds": 0.23
+        },
+        {
+          "root": [
+            -12,
+            12,
+            0
+          ],
+          "arms": [
+            [
+              -5,
+              0,
+              -66
+            ],
+            [
+              -41,
+              0,
+              46
+            ]
+          ],
+          "legs": [
+            [
+              -113,
+              0,
+              -10
+            ],
+            [
+              9,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -9,
+            -20
+          ],
+          "knees": [
+            5,
+            8
+          ],
+          "lift": 0,
+          "name": "Kick up",
+          "note": "Flick one boot up",
+          "seconds": 0.46
+        },
+        {
+          "root": [
+            7,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -32,
+              0,
+              -36
+            ],
+            [
+              -31,
+              0,
+              32
+            ]
+          ],
+          "legs": [
+            [
+              -34,
+              0,
+              -10
+            ],
+            [
+              -7,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            28,
+            14
+          ],
+          "lift": 0,
+          "name": "Set boot",
+          "note": "Set boot down",
+          "seconds": 0.81
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "forward-roll",
+      "displayName": "FORWARD ROLL",
+      "card": "cards/forward-roll.png",
+      "locked": "cards/forward-roll-locked.png",
+      "r6PoseReference": "poses/forward-roll-r6.png",
+      "poses": [
+        {
+          "root": [
+            21,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -66,
+              0,
+              -17
+            ],
+            [
+              -67,
+              0,
+              17
+            ]
+          ],
+          "legs": [
+            [
+              -53,
+              0,
+              -8
+            ],
+            [
+              -53,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            66,
+            68
+          ],
+          "lift": 0,
+          "name": "Squat",
+          "note": "Squat before rolling",
+          "seconds": 0
+        },
+        {
+          "root": [
+            94,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -108,
+              0,
+              -15
+            ],
+            [
+              -109,
+              0,
+              15
+            ]
+          ],
+          "legs": [
+            [
+              -60,
+              0,
+              -10
+            ],
+            [
+              -57,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            91,
+            89
+          ],
+          "lift": 0,
+          "name": "Tuck in",
+          "note": "Hands near turf",
+          "seconds": 0.2
+        },
+        {
+          "root": [
+            248,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -57,
+              0,
+              -19
+            ],
+            [
+              -58,
+              0,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              -72,
+              0,
+              -12
+            ],
+            [
+              -72,
+              0,
+              12
+            ]
+          ],
+          "elbows": [
+            -65,
+            -65
+          ],
+          "knees": [
+            89,
+            89
+          ],
+          "lift": 0,
+          "name": "Roll through",
+          "note": "Stay tucked as back rolls",
+          "seconds": 0.47
+        },
+        {
+          "root": [
+            372,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -64,
+              0,
+              -29
+            ],
+            [
+              -65,
+              0,
+              29
+            ]
+          ],
+          "legs": [
+            [
+              -53,
+              0,
+              -9
+            ],
+            [
+              -56,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            54,
+            58
+          ],
+          "lift": 0,
+          "name": "Up again",
+          "note": "Feet down, then stand",
+          "seconds": 0.86
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "hopscotch",
+      "displayName": "HOPSCOTCH",
+      "card": "cards/hopscotch.png",
+      "locked": "cards/hopscotch-locked.png",
+      "r6PoseReference": "poses/hopscotch-r6.png",
+      "poses": [
+        {
+          "root": [
+            5,
+            0,
+            8
+          ],
+          "arms": [
+            [
+              -41,
+              0,
+              -51
+            ],
+            [
+              -27,
+              0,
+              49
+            ]
+          ],
+          "legs": [
+            [
+              -49,
+              0,
+              -8
+            ],
+            [
+              3,
+              0,
+              12
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            73,
+            9
+          ],
+          "lift": 0,
+          "name": "One foot",
+          "note": "Balance on one foot",
+          "seconds": 0
+        },
+        {
+          "root": [
+            11,
+            5,
+            15
+          ],
+          "arms": [
+            [
+              -54,
+              0,
+              -64
+            ],
+            [
+              -32,
+              0,
+              57
+            ]
+          ],
+          "legs": [
+            [
+              -48,
+              0,
+              -18
+            ],
+            [
+              -18,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            60,
+            18
+          ],
+          "lift": 0.72,
+          "name": "Hop",
+          "note": "A quick single-foot hop",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            10,
+            0,
+            2
+          ],
+          "arms": [
+            [
+              -43,
+              0,
+              -43
+            ],
+            [
+              -39,
+              0,
+              45
+            ]
+          ],
+          "legs": [
+            [
+              -16,
+              0,
+              -36
+            ],
+            [
+              -14,
+              0,
+              34
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            35,
+            32
+          ],
+          "lift": 0,
+          "name": "Feet apart",
+          "note": "Land on two wide feet",
+          "seconds": 0.49
+        },
+        {
+          "root": [
+            5,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -16,
+              0,
+              -20
+            ],
+            [
+              -14,
+              0,
+              24
+            ]
+          ],
+          "legs": [
+            [
+              -12,
+              0,
+              -7
+            ],
+            [
+              -8,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            13,
+            9
+          ],
+          "lift": 0,
+          "name": "Feet together",
+          "note": "Finish with feet together",
+          "seconds": 0.85
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "freeze-frame",
+      "displayName": "FREEZE FRAME",
+      "card": "cards/freeze-frame.png",
+      "locked": "cards/freeze-frame-locked.png",
+      "r6PoseReference": "poses/freeze-frame-r6.png",
+      "poses": [
+        {
+          "root": [
+            5,
+            14,
+            8
+          ],
+          "arms": [
+            [
+              -33,
+              0,
+              -34
+            ],
+            [
+              -17,
+              0,
+              38
+            ]
+          ],
+          "legs": [
+            [
+              -23,
+              0,
+              -11
+            ],
+            [
+              19,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Step across",
+          "note": "Step into a dramatic stop",
+          "seconds": 0
+        },
+        {
+          "root": [
+            4,
+            19,
+            17
+          ],
+          "arms": [
+            [
+              -43,
+              0,
+              -61
+            ],
+            [
+              -62,
+              0,
+              36
+            ]
+          ],
+          "legs": [
+            [
+              -56,
+              0,
+              -17
+            ],
+            [
+              4,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            67,
+            12
+          ],
+          "lift": 0,
+          "name": "Find balance",
+          "note": "Raise one boot and hold",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            4,
+            22,
+            17
+          ],
+          "arms": [
+            [
+              -47,
+              0,
+              -86
+            ],
+            [
+              -109,
+              1,
+              21
+            ]
+          ],
+          "legs": [
+            [
+              -68,
+              0,
+              -17
+            ],
+            [
+              3,
+              0,
+              13
+            ]
+          ],
+          "elbows": [
+            -13,
+            -66
+          ],
+          "knees": [
+            72,
+            9
+          ],
+          "lift": 0,
+          "name": "Freeze",
+          "note": "Keep this asymmetrical pose",
+          "seconds": 0.46
+        },
+        {
+          "root": [
+            2,
+            6,
+            1
+          ],
+          "arms": [
+            [
+              -39,
+              0,
+              -32
+            ],
+            [
+              -36,
+              0,
+              25
+            ]
+          ],
+          "legs": [
+            [
+              -19,
+              0,
+              -8
+            ],
+            [
+              10,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            28,
+            12
+          ],
+          "lift": 0,
+          "name": "Unfreeze",
+          "note": "Break the pose cleanly",
+          "seconds": 1.03
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "badge-tap",
+      "displayName": "BADGE TAP",
+      "card": "cards/badge-tap.png",
+      "locked": "cards/badge-tap-locked.png",
+      "r6PoseReference": "poses/badge-tap-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            5,
+            3
+          ],
+          "arms": [
+            [
+              -17,
+              0,
+              -22
+            ],
+            [
+              -14,
+              0,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Face crowd",
+          "note": "Turn front toward fans",
+          "seconds": 0
+        },
+        {
+          "root": [
+            2,
+            4,
+            5
+          ],
+          "arms": [
+            [
+              -60,
+              24,
+              22
+            ],
+            [
+              -14,
+              0,
+              29
+            ]
+          ],
+          "legs": [
+            [
+              -6,
+              0,
+              -7
+            ],
+            [
+              5,
+              0,
+              10
+            ]
+          ],
+          "elbows": [
+            -65,
+            -20
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Reach across",
+          "note": "Bring one hand to chest",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            -4,
+            6,
+            3
+          ],
+          "arms": [
+            [
+              -67,
+              36,
+              31
+            ],
+            [
+              -14,
+              0,
+              22
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              -8
+            ],
+            [
+              1,
+              0,
+              9
+            ]
+          ],
+          "elbows": [
+            -70,
+            -20
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Tap crest",
+          "note": "Two short taps at the badge",
+          "seconds": 0.42
+        },
+        {
+          "root": [
+            -3,
+            5,
+            0
+          ],
+          "arms": [
+            [
+              -35,
+              0,
+              -53
+            ],
+            [
+              -29,
+              0,
+              42
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -30,
+            -20
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Show badge",
+          "note": "Open arms after the taps",
+          "seconds": 0.81
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    },
+    {
+      "key": "sprinkler",
+      "displayName": "THE SPRINKLER",
+      "card": "cards/sprinkler.png",
+      "locked": "cards/sprinkler-locked.png",
+      "r6PoseReference": "poses/sprinkler-r6.png",
+      "poses": [
+        {
+          "root": [
+            0,
+            0,
+            0
+          ],
+          "arms": [
+            [
+              -18,
+              0,
+              -23
+            ],
+            [
+              -18,
+              0,
+              23
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -18,
+            -18
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Ready",
+          "note": "Feet under shoulders",
+          "seconds": 0
+        },
+        {
+          "root": [
+            0,
+            -19,
+            3
+          ],
+          "arms": [
+            [
+              -56,
+              -2,
+              -61
+            ],
+            [
+              -94,
+              1,
+              19
+            ]
+          ],
+          "legs": [
+            [
+              -6,
+              0,
+              -8
+            ],
+            [
+              8,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -11,
+            -93
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Set the pose",
+          "note": "Hand near head, arm out",
+          "seconds": 0.21
+        },
+        {
+          "root": [
+            2,
+            26,
+            4
+          ],
+          "arms": [
+            [
+              -79,
+              5,
+              -77
+            ],
+            [
+              -93,
+              0,
+              20
+            ]
+          ],
+          "legs": [
+            [
+              -7,
+              0,
+              -8
+            ],
+            [
+              9,
+              0,
+              8
+            ]
+          ],
+          "elbows": [
+            -7,
+            -94
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Sweep",
+          "note": "Sweep the long arm",
+          "seconds": 0.49
+        },
+        {
+          "root": [
+            0,
+            7,
+            0
+          ],
+          "arms": [
+            [
+              -40,
+              0,
+              -28
+            ],
+            [
+              -52,
+              0,
+              21
+            ]
+          ],
+          "legs": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "elbows": [
+            -23,
+            -37
+          ],
+          "knees": [
+            0,
+            0
+          ],
+          "lift": 0,
+          "name": "Release",
+          "note": "Bring both arms down",
+          "seconds": 0.87
+        }
+      ],
+      "directions": [
+        "front",
+        "side"
+      ]
+    }
+  ],
+  "collectionCapstone": {
+    "key": "grand-finale",
+    "metadata": "grand-finale/reward-and-effect.json",
+    "standardTotal": 36,
+    "excludedFromStandardTotal": true
+  }
+}
