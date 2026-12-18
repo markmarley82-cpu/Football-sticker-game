@@ -3981,7 +3981,16 @@ local function revealPack(cards)
 		if pull.isNew then fresh=fresh+1 end
 		if pull.shiny then rare=rare+1 end
 		local tag=pull.isNew and "NEW" or "DUPLICATE"
-		text(stage,(pull.shiny and "SHINY  /  " or "")..tag,x,425,184,28,16,pull.shiny and THEME.accent or pull.isNew and THEME.good or THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		-- the label sits on a dark tag so it reads on the bright pedestal
+		local words=(pull.shiny and "SHINY  /  " or "")..tag
+		local tagW=pull.shiny and 150 or 112
+		local pill=box(stage,x+92-tagW/2,424,tagW,28,Color3.fromRGB(16,22,52),"Tag")
+		corner(pill,14)
+		local ring=Instance.new("UIStroke")
+		ring.Color=pull.shiny and Color3.fromRGB(190,110,255) or pull.isNew and THEME.good or THEME.dim
+		ring.Thickness=2
+		ring.Parent=pill
+		text(pill,words,0,0,tagW,28,15,pull.shiny and THEME.accent or pull.isNew and THEME.good or THEME.dim,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 		task.wait(REVEAL_DELAY-.13)
 	end
 	heading.Text=string.format("PACK OPENED     %d NEW     %d DUPLICATES     %d SHINY",fresh,#cards-fresh,rare)
