@@ -805,3 +805,13 @@ Not checked in Studio yet. Mark's call (18 Dec): a Legendary Pack, COINS ONLY (n
   OPENING (OPEN ANOTHER, then DONE); the legendary reveal (gold wrapper and strip, label).
 - Not checked: anything in Studio, how the gold button, odds table and gold opening look, a real phone,
   the blocked-country view.
+
+## Live game (18 Dec 2026, 22:39)
+- Published as version 71: 488 new stickers and 28 new clubs (Lionel Messy, Ronaldough...), player-manager
+  card, shorter matches (MATCH_PACE), tutorial (HOW TO PLAY), tap-to-sprint, coins-only Legendary Pack.
+- Checked in Studio: YOUR PLAYER pick (ST) and his card; he scored in a match (14 XP after it); tutorial
+  steps 1-2 and BRILLIANT after a pack; new clubs in a pack; a normal match ~2.5 min with auto half
+  time; sprint 16->32 on a tap; Legendary Pack bought (2320->1320 coins) and opened (gold, LEGENDARY).
+  No errors in Output.
+- Not checked: phones, 3D view with the new timings, a brand-new account tutorial end to end,
+  crest sheets E/F (GPT to draw; plain badges till then).
