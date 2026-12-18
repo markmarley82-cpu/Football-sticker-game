@@ -576,17 +576,18 @@ local function skin(b)
 		label.TextScaled, label.TextWrapped, label.RichText = b.TextScaled, b.TextWrapped, b.RichText
 		label.TextXAlignment, label.TextYAlignment, label.TextTruncate = b.TextXAlignment, b.TextYAlignment, b.TextTruncate
 	end
-	local mine, own = false, false -- own: the screen styles this button itself (see-through etc.)
+	-- own: the screen styles this button itself (see-through etc.). Change events come
+	-- a moment late, so compare with what the skin last set rather than using a flag.
+	local expected, own = b.BackgroundTransparency, false
 	local function look()
 		local c = b.BackgroundColor3
 		local set = not own and ((c == THEME.accent and (b:GetAttribute("Nav") and SKINS.navOn or SKINS.primary))
 			or (c == THEME.panel2 and SKINS.nav)) or nil
 		art.Visible, label.Visible = set ~= nil, set ~= nil
 		if own then return end
-		mine = true
-		b.TextTransparency = set and 1 or 0
-		b.BackgroundTransparency = set and 1 or 0
-		mine = false
+		expected = set and 1 or 0
+		b.TextTransparency = expected
+		b.BackgroundTransparency = expected
 		if set then
 			local state = b.GuiState
 			art.Image = set[state == Enum.GuiState.Press and 3 or state == Enum.GuiState.Hover and 2 or 1]
@@ -597,7 +598,7 @@ local function skin(b)
 	end
 	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(look)
 	b:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
-		if not mine and not own then
+		if not own and b.BackgroundTransparency ~= expected then
 			own = true -- someone else set it: leave this button plain
 			b.TextTransparency = 0
 			look()
