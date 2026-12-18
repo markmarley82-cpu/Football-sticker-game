@@ -1027,7 +1027,7 @@ end
 
 -- Work out the size of the board for this screen: is it a phone, how big
 -- is the board, and how much is it scaled by?
-local DESK_ONLY = { ALBUM = true, SEASON = true, DESIGN = true, KITS = true, BADGES = true, TRADES = true }
+local DESK_ONLY = { ALBUM = true, DESIGN = true, KITS = true, BADGES = true, TRADES = true }
 local forceDesk = false
 local function measure()
 	local vp = workspace.CurrentCamera.ViewportSize
@@ -1677,7 +1677,14 @@ screens.TACTICS = function(pickSlot)
 			ring.Parent = dot
 		end
 		local surname = string.match(p.name, "(%S+)$") or p.name
-		local nameT = text(pitch, (hurt and "✚ " or "") .. surname, cx - 60, ROW_Y[line] + dotS / 2, 120, PHONE and 16 or 18, 13, hurt and THEME.bad or THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		-- each name gets only the room up to its neighbours, and shrinks to fit it
+		local nameW = math.min(120, math.floor(PW / (counts[line] + 1)) - 4)
+		local nameT = text(pitch, (hurt and "✚ " or "") .. surname, cx - nameW / 2, ROW_Y[line] + dotS / 2, nameW, PHONE and 16 or 18, 13, hurt and THEME.bad or THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		nameT.TextWrapped = false
+		nameT.TextScaled = true
+		local fitCap = Instance.new("UITextSizeConstraint")
+		fitCap.MaxTextSize, fitCap.MinTextSize = 13, 8
+		fitCap.Parent = nameT
 		outline(nameT)
 		dot.MouseButton1Click:Connect(function()
 			show("TACTICS", i)
@@ -4610,9 +4617,60 @@ local function playRound(mode)
 	if ok and r and r.events then show("MATCH",r)
 	else show("SEASON",ok and r and r.tooSoon and ("Ready in "..r.tooSoon.." seconds.") or "Fixture unavailable.") end
 end
+-- Season on a phone: the same things, laid out for the small board with bigger writing
+local function phoneSeason(s,message)
+	title(content,"SEASON "..s.number.." / DIV "..s.division)
+	local tw=math.floor(CW*.56)
+	local news=text(content,message or s.news,8,34,CW-16,22,13,THEME.accent,Enum.Font.GothamBold)
+	news.TextTruncate=Enum.TextTruncate.AtEnd
+	news.TextWrapped=false
+	local cols={tw-118,tw-78,tw-38}
+	for j,name in ipairs({"P","GD","PTS"}) do
+		text(content,name,8+cols[j],58,36,20,13,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	end
+	for i,row in ipairs(manager.ranking) do
+		local panel=box(content,8,78+(i-1)*28,tw,27,i%2==1 and THEME.rowA or THEME.rowB)
+		local c=row.name==manager.clubName and THEME.accent or THEME.text
+		text(panel,tostring(i),2,0,18,27,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		if row.name==manager.clubName and manager.style then
+			Badge.mount(panel,Data.style(manager.style),22,3,21)
+		else
+			local club
+			for _,k in ipairs(Data.CLUBS) do if k.name==row.name then club=k break end end
+			clubBadge(panel,club or {name=row.name,kit={shirt={90,110,140}}},22,3,21)
+		end
+		local name=text(panel,row.name,48,0,cols[1]-50,27,14,c,Enum.Font.GothamBold)
+		name.TextWrapped=false
+		name.TextTruncate=Enum.TextTruncate.AtEnd
+		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),cols[j],0,36,27,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center) end
+	end
+	local y=78+#manager.ranking*28+6
+	if manager.league then option("LEAGUE / "..manager.league,8,y,tw,function() playRound("league") end) y+=44 end
+	if manager.cup then
+		option(({"QUARTER-FINAL","SEMI-FINAL","FINAL"})[s.cup].." / "..manager.cup,8,y,tw,function() playRound("cup") end)
+	elseif not manager.league then option("START NEXT SEASON",8,y,tw,function() action("next") show("SEASON") end) end
+	local rx,rw=tw+18,CW-tw-26
+	heading(rx,56,rw,"DAILY: 25 COINS + PACK")
+	local d=s.daily
+	text(content,d.claimed and "Reward collected" or string.format("Matches %d/2   Goals %d/3\nPack %d/1",d.played,d.goals,d.opened),rx,84,rw,36,14,THEME.text,Enum.Font.GothamBold)
+	heading(rx,124,rw,"ACADEMY")
+	local nextCard=Data.academy[s.youth+1]
+	if nextCard then
+		local b=option("TRAIN "..nextCard.player.name.." → "..nextCard.player.ovr.." / 30",rx,152,rw,function()
+			local r=action("train") show("SEASON",r.message)
+		end)
+		b.TextScaled=true
+	else text(content,"All three graduates trained",rx,152,rw,30,13,THEME.dim,Enum.Font.GothamBold) end
+	heading(rx,200,rw,"TROPHY MUSEUM")
+	local shelf=scroller(content,rx,230,rw,math.max(60,CH-236))
+	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,rw-10,30,13,THEME.dim) end
+	for i,t in ipairs(s.trophies) do text(shelf,"★ "..t,0,0,rw-10,28,14,THEME.accent).LayoutOrder=i end
+end
+
 screens.SEASON=function(message)
 	local s=manager.season
 	if not s then title(content,"Loading season") return end
+	if PHONE then phoneSeason(s,message) return end
 	title(content,"SEASON "..s.number.."    /    DIVISION "..s.division)
 	heading(24,53,1020,message or s.news)
 	heading(24,99,260,"LEAGUE")
