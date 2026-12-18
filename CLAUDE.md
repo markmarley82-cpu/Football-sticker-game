@@ -879,3 +879,12 @@ Coins only: no Robux anywhere in the market. Testers pay like anyone.
 - Not checked: anything in Studio (how the grid, badges and countdown look, the Legendary art on PACKS and in the
   reveal, a real phone), two players trading through the new tab, the list rolling over at 6 hours live,
   real DataStores.
+
+## Live game (18 Dec 2026, 23:01)
+- Published as version 73: player market (BUY list + TRADE & SELL), packs coins only (150), Robux shop
+  coins and looks only, Legendary Pack 3500 with GPT's purple-and-gold art, market prices (1*75 2*150
+  3*400 4*1200 5*6000, refresh 150).
+- Checked in Studio: market list, bought a 3-star for 400 (1320->920, SOLD, OWNED), Trade & Sell tab,
+  Packs screen with both packs, Robux shop without packs. No errors.
+- Not checked: opening a Legendary Pack with the new wrapper, a real two-player swap, the 6-hour list
+  roll-over, phones.
