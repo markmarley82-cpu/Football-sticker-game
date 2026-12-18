@@ -546,6 +546,69 @@ local function text(parent, s, x, y, w, h, size, color, font, align)
 	return t
 end
 
+-- GPT's button skins (assets/ui/illustrated-menu/controls, 320 x 96, nine-slice).
+-- A yellow (accent) button wears the yellow skin, a navy (panel2) one the navy skin,
+-- and the selected side-menu button the teal one. Other colours stay plain.
+local SKINS = {
+	primary = { "rbxassetid://110215761846034", "rbxassetid://111468547270777", "rbxassetid://73179387541125" },
+	nav = { "rbxassetid://111763534618294", "rbxassetid://105408490192390", "rbxassetid://72035423606000" },
+	navOn = { "rbxassetid://129263747286526", "rbxassetid://129263747286526", "rbxassetid://72035423606000" },
+}
+local function skin(b)
+	local art = Instance.new("ImageLabel")
+	art.Name = "Skin"
+	art.Size = UDim2.fromScale(1, 1)
+	art.BackgroundTransparency = 1
+	art.ScaleType = Enum.ScaleType.Slice
+	art.SliceCenter = Rect.new(24, 24, 296, 72)
+	art.SliceScale = 0.5
+	art.ZIndex = -5 -- under anything else put on the button
+	art.Parent = b
+	-- the words sit on top of the picture; they copy the button's own text
+	local label = Instance.new("TextLabel")
+	label.Name = "Label"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.ZIndex = -4
+	label.Parent = b
+	local function words()
+		label.Text, label.TextColor3, label.TextSize, label.Font = b.Text, b.TextColor3, b.TextSize, b.Font
+		label.TextScaled, label.TextWrapped, label.RichText = b.TextScaled, b.TextWrapped, b.RichText
+		label.TextXAlignment, label.TextYAlignment, label.TextTruncate = b.TextXAlignment, b.TextYAlignment, b.TextTruncate
+	end
+	local mine, own = false, false -- own: the screen styles this button itself (see-through etc.)
+	local function look()
+		local c = b.BackgroundColor3
+		local set = not own and ((c == THEME.accent and (b:GetAttribute("Nav") and SKINS.navOn or SKINS.primary))
+			or (c == THEME.panel2 and SKINS.nav)) or nil
+		art.Visible, label.Visible = set ~= nil, set ~= nil
+		if own then return end
+		mine = true
+		b.TextTransparency = set and 1 or 0
+		b.BackgroundTransparency = set and 1 or 0
+		mine = false
+		if set then
+			local state = b.GuiState
+			art.Image = set[state == Enum.GuiState.Press and 3 or state == Enum.GuiState.Hover and 2 or 1]
+		end
+	end
+	for _, prop in ipairs({ "Text", "TextColor3", "TextSize", "Font", "TextScaled", "TextWrapped", "RichText", "TextXAlignment", "TextYAlignment", "TextTruncate" }) do
+		b:GetPropertyChangedSignal(prop):Connect(words)
+	end
+	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(look)
+	b:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+		if not mine and not own then
+			own = true -- someone else set it: leave this button plain
+			b.TextTransparency = 0
+			look()
+		end
+	end)
+	b:GetPropertyChangedSignal("GuiState"):Connect(look)
+	b:GetAttributeChangedSignal("Nav"):Connect(look)
+	words()
+	look()
+end
+
 local function btn(parent, s, x, y, w, h, color, size, textColor)
 	local b = Instance.new("TextButton")
 	b.Position = UDim2.fromOffset(x, y)
@@ -559,6 +622,7 @@ local function btn(parent, s, x, y, w, h, color, size, textColor)
 	b.AutoButtonColor = true
 	b.Parent = parent
 	corner(b, 4)
+	skin(b)
 	return b
 end
 
@@ -5006,6 +5070,7 @@ local MENU = {
 for i, m in ipairs(MENU) do
 	local b = btn(sidebar, m[1], 12, 10 + (i - 1) * 54, 176, 46, THEME.panel2, 17)
 	b.Name = "Menu" .. m[2]
+	b:SetAttribute("Nav", true) -- the selected one wears GPT's teal
 	menuButtons[m[2]] = b
 	menuOrder[i] = b
 	b.MouseButton1Click:Connect(function()
