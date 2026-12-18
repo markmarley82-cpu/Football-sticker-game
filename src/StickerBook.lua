@@ -42,16 +42,16 @@ local FULL_TIME_ART = {
 	loss = { desk = "rbxassetid://76218252845759", phone = "rbxassetid://103224084519424" },
 }
 -- GPT's background plates (assets/ui/illustrated-scenes, guide in its README/ROUTES).
--- Paste each uploaded image's ID in; "" keeps the plain background as now.
+-- Uploaded 18 Dec 2026 (ids also in docs/art/roblox-asset-ids.md). "" = plain background.
 local SCENE_ART = {
-	CLUB = { desk = "", phone = "" },     -- Club and Season screens
-	TACTICS = { desk = "", phone = "" },
-	GROUND = { desk = "", phone = "" },   -- Your Ground and the Tour menu
-	PACKS = { desk = "", phone = "" },    -- Packs and the Robux shop
-	KICKOFF = { desk = "", phone = "" },  -- behind the Team Talk before kick off
-	HALFTIME = { desk = "", phone = "" }, -- behind the half-time panel
-	FULLTIME = { desk = "", phone = "" }, -- behind the win/draw/loss card
-	FIXTURE = { desk = "", phone = "" },  -- not used yet: there's no fixture preview screen
+	CLUB = { desk = "rbxassetid://82585816550101", phone = "rbxassetid://88328391590582" },     -- Club and Season screens
+	TACTICS = { desk = "rbxassetid://133674255291095", phone = "rbxassetid://70545000095612" },
+	GROUND = { desk = "rbxassetid://88165563151994", phone = "rbxassetid://74954505239628" },   -- Your Ground and the Tour menu
+	PACKS = { desk = "rbxassetid://98034312559868", phone = "rbxassetid://106551651016787" },    -- Packs and the Robux shop
+	KICKOFF = { desk = "rbxassetid://128159929382783", phone = "rbxassetid://78442789313755" },  -- behind the Team Talk before kick off
+	HALFTIME = { desk = "rbxassetid://114990317333075", phone = "rbxassetid://83765930978919" }, -- behind the half-time panel
+	FULLTIME = { desk = "rbxassetid://95104939021823", phone = "rbxassetid://92786946837931" }, -- behind the win/draw/loss card
+	FIXTURE = { desk = "rbxassetid://111114219042256", phone = "rbxassetid://114225590768694" },  -- not used yet: there's no fixture preview screen
 }
 -- Which plate goes behind which screen (Pack Opening, Odds, the album and the live pitch get none)
 local SCREEN_SCENE = { CLUB = "CLUB", SEASON = "CLUB", TACTICS = "TACTICS", GROUND = "GROUND", TOUR = "GROUND", PACKS = "PACKS", SHOP = "PACKS" }

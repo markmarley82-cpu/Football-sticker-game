@@ -58,3 +58,24 @@ Uploaded 18 Dec 2026 from branch art/approved-fcg-pack (062f8e0) to Mark's accou
 | controls/surface-header-teal.png | 131585409878013 |
 | controls/surface-pack-chip-violet.png | 109133424380106 |
 | controls/surface-panel-navy.png | 85101224625572 |
+
+## Scene plates (PR #15, art/matchday-manager-scenes), uploaded 18 Dec 2026
+
+| File | Asset |
+|---|---|
+| FCG_Menu_Club_desk.jpg | 82585816550101 |
+| FCG_Menu_Club_phone.jpg | 88328391590582 |
+| FCG_Menu_Tactics_desk.jpg | 133674255291095 |
+| FCG_Menu_Tactics_phone.jpg | 70545000095612 |
+| FCG_Menu_Ground_desk.jpg | 88165563151994 |
+| FCG_Menu_Ground_phone.jpg | 74954505239628 |
+| FCG_Menu_Packs_desk.jpg | 98034312559868 |
+| FCG_Menu_Packs_phone.jpg | 106551651016787 |
+| FCG_Kickoff_desk.jpg | 128159929382783 |
+| FCG_Kickoff_phone.jpg | 78442789313755 |
+| FCG_HalfTime_desk.jpg | 114990317333075 |
+| FCG_HalfTime_phone.jpg | 83765930978919 |
+| FCG_FullTime_desk.jpg | 95104939021823 |
+| FCG_FullTime_phone.jpg | 92786946837931 |
+| FCG_Fixture_desk.jpg | 111114219042256 |
+| FCG_Fixture_phone.jpg | 114225590768694 |
