@@ -159,9 +159,9 @@ ChallengeResultEvent.Parent = remotes
 -- Testers get everything in the Robux shop free, and a quiet edge in matches:
 -- their team plays a little better on the day. Nothing on screen says so.
 local TESTERS = {
-	-- [0000000000] = true, -- son 1
-	-- [0000000000] = true, -- son 2
-	-- [0000000000] = true, -- son 3
+	[4898169271] = true, -- Markiepoo9009
+	[8220737144] = true, -- JohnathonClothingFan
+	[4898204210] = true, -- Matthewpoo9009
 }
 local TESTER_EDGE = 1.08 -- how much better a tester's team plays (1 = no edge)
 local function isTester(player)

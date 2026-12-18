@@ -377,8 +377,8 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Daily login streak (STREAK_REWARDS in StickerServer): 20/30/40/50 coins, day 5 +1 pack,
   75, day 7 100 + 2 packs, then the week repeats. Miss a day: back to 1. Claimed on join and
   at midnight GMT if still on. Big card (StreakEvent) with the FCG logo faded behind.
-- TESTERS (user IDs, top of StickerServer): Mark's boys. Robux shop items free (packs, coins,
-  passes), all passes unlocked, and TESTER_EDGE (x1.08 form) in their matches. IDs still to fill in.
+- TESTERS (user IDs, top of StickerServer): Markiepoo9009, JohnathonClothingFan, Matthewpoo9009. Robux shop items free (packs, coins,
+  passes), all passes unlocked, and TESTER_EDGE (x1.08 form) in their matches.
 - Card backs: the FCG League logo (LOGO_IMAGE) instead of plain "FCG LEAGUE" lettering.
 - Your save: six dive spots (high/low x left/middle/right), same as shooting. Hint says height
   too. Right side wrong height = SAVE_HALF odds. Tuned so following the hint is no easier
