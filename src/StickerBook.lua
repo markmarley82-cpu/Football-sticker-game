@@ -403,6 +403,17 @@ end
 
 local function makeCard(entry,shiny,size)
 	local card=baseCard(entry,shiny,size)
+	-- the FCG League logo stamped in the top corner of the picture, like a real sticker
+	local logo=Instance.new("ImageLabel")
+	logo.Name="FCGLogo"
+	logo.BackgroundTransparency=1
+	logo.Image=LOGO_IMAGE
+	logo.ScaleType=Enum.ScaleType.Fit
+	logo.AnchorPoint=Vector2.new(0,0)
+	logo.Position=UDim2.fromScale(.06,.14)
+	logo.Size=UDim2.fromScale(.2,.14)
+	logo.ZIndex=6
+	logo.Parent=card
 	if entry.edition then
 		local tag=label(card,entry.edition,UDim2.fromScale(.84,.085),UDim2.fromScale(.08,.59),Color3.fromRGB(255,226,96))
 		tag.BackgroundTransparency=.08
