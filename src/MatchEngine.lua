@@ -62,11 +62,13 @@ local SAME_AGAIN = 0.15       -- he's more likely to guess it if you go the same
 -- chance it goes in: keeper went the wrong way / guessed right (top corner, bottom corner, middle)
 local WRONG_WAY = { clean = 0.90, ok = 0.75, tame = 0.40 }
 -- YOUR SAVE: some of their chances stop the match so you can be the keeper. A hint says
--- where the shooter is looking; dive left, middle or right when it says NOW.
+-- where the shooter is looking; dive to one of six spots (left, middle or right, high or
+-- low: the same spots you aim at when shooting) when it says NOW.
 local YOUR_SAVES = 3          -- most per match (no more than 2 before half time)
 local TELL_TRUE = 0.80        -- how often the hint is right with an equal keeper
 -- chance they score: you went the right way in time / right way but late / wrong way
 local SAVE_GOOD, SAVE_LATE, SAVE_WRONG = 0.08, 0.45, 0.62
+local SAVE_HALF_GOOD, SAVE_HALF_LATE = 0.55, 0.70 -- right side, wrong height: a fingertip at best
 local SAVE_POST = 0.12        -- wrong way, but it hits the post (the rest go wide)
 local RIGHT_WAY = {
 	clean = { high = 0.35, low = 0.20, middle = 0.05 },
@@ -623,7 +625,7 @@ local function startMatch(home, away)
 			end
 		end
 		-- Form on the day: the luck that lets underdogs win
-		side.form = 1 + (math.random() * 2 - 1) * LUCK
+		side.form = (1 + (math.random() * 2 - 1) * LUCK) * (side.team.edge or 1)
 		-- Injuries are rare: each team has a small chance of one per match
 		if math.random() < INJURY_CHANCE then
 			side.injuryMinute = math.random(5, 88)
@@ -740,7 +742,8 @@ local function playTo(m, last)
 					if saving then
 						m.savesLeft -= 1
 						c.defend = true
-						c.tell = math.random(1, 3) -- where he's looking
+						c.tell = math.random(1, 3) -- where he's looking: left, middle or right...
+						c.tellRow = math.random(1, 2) -- ...low or high
 					else
 						m.shotsLeft -= 1
 					end
@@ -763,7 +766,7 @@ local function pendingShot(m)
 	if c.defend then
 		return {
 			defend = true, minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name,
-			att = round(c.shot), gk = round(c.keeper), hint = c.tell,
+			att = round(c.shot), gk = round(c.keeper), hint = c.tell, hintRow = c.tellRow,
 		}
 	end
 	local width = sweetWidth(c.shot)
@@ -784,21 +787,34 @@ function takeShot(m, aim)
 	m.pending = nil
 	local shot = { auto = aim == nil, defend = c.defend }
 	if c.defend and aim then
-		-- YOUR SAVE. aim = { col = 1..3, timing = "early" / "good" / "late" }
-		local col, timing = aim.col, aim.timing
+		-- YOUR SAVE. aim = { col = 1..3, row = 1 (low) or 2 (high), timing = "early" / "good" / "late" }
+		local col, row, timing = aim.col, aim.row or 1, aim.timing
 		local trueTell = TELL_TRUE + 0.4 * (edge(c.keeper, c.shot) - 0.5)
-		local ballCol = c.tell
+		local ballCol, ballRow = c.tell, c.tellRow or math.random(1, 2)
 		if timing == "early" or math.random() >= trueTell then
-			-- he saw you go early, or he was kidding you all along
+			-- he saw you go early, or he was kidding you all along: any other of the six spots
+			local avoidCol, avoidRow = ballCol, ballRow
+			if timing == "early" then
+				avoidCol, avoidRow = col, row
+			end
 			repeat
-				ballCol = math.random(1, 3)
-			until ballCol ~= (timing == "early" and col or c.tell)
+				ballCol, ballRow = math.random(1, 3), math.random(1, 2)
+			until ballCol ~= avoidCol or ballRow ~= avoidRow
 		end
-		shot.col, shot.row, shot.keeperCol, shot.timing = ballCol, math.random(1, 2), col, timing
-		local right = ballCol == col
+		shot.col, shot.row, shot.keeperCol, shot.keeperRow, shot.timing = ballCol, ballRow, col, row, timing
+		local right = ballCol == col and ballRow == row
+		local half = ballCol == col and ballRow ~= row
 		local keeperName = c.keeperE.player.name
 		local roll = math.random()
-		if right then
+		if half then
+			if roll < (timing == "good" and SAVE_HALF_GOOD or SAVE_HALF_LATE) then
+				shot.outcome = "goal"
+				finishChance(m, c, "goal", nil, ballRow == 2 and "Right side, but he put it over your hands!" or "Right side, but he kept it low under you!")
+			else
+				shot.outcome = "save"
+				finishChance(m, c, "save", string.format("%s gets a fingertip to it!", keeperName), "Right side, and you stretched just enough!")
+			end
+		elseif right then
 			if roll < (timing == "good" and SAVE_GOOD or SAVE_LATE) then
 				shot.outcome = "goal"
 				finishChance(m, c, "goal", nil, "Right way, but a fraction too late!")

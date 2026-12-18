@@ -638,7 +638,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local leap=math.max(0,(f-.15-late)/.6)
 			if leap>0 and diveSign~=0 then star(keeper,"save",-diveSign) end
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
-			local up=row==2 and kc==col and 1.4 or .5
+			local up=(shot.keeperRow or (kc==col and row) or 1)==2 and 1.4 or .5
 			move(keeper,keeperFrom:Lerp(pose(-gx+1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
 				diveSign~=0 and diveSign*reach*1.39 or nil,-math.pi/2)
 			atmosphere(t)

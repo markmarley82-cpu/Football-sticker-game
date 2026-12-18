@@ -3013,7 +3013,8 @@ screens.MATCH = function(result)
 	end
 
 	-- YOUR SAVE: one of their chances, and you're the keeper. The hint says where
-	-- he's looking (usually right). Dive left, middle or right when it says NOW:
+	-- he's looking (usually right). Dive to one of six spots (high or low, left,
+	-- middle or right: the same as when you shoot) when it says NOW:
 	-- too early and he sees you go, too late and you might not get there.
 	local RUN_UP, NOW_AT, LATE_AT, DIVE_WAIT = 1.7, 1.0, 1.95, 2.6 -- seconds from the start of his run
 	local SIDE_WORDS = { "LEFT", "MIDDLE", "RIGHT" }
@@ -3022,9 +3023,10 @@ screens.MATCH = function(result)
 			return nil, nil
 		end
 		local hint = SIDE_WORDS[info.hint or 2]
+		local hintHeight = info.hintRow == 2 and "TOP" or "BOTTOM"
 		spotlight("SAVE IT!", info.keeper, "home", THEME.accent)
-		caption(string.format("%s is through! He's looking at your %s%s...", info.who, hint, hint == "MIDDLE" and "" or " corner"),
-			"Tap LEFT, MIDDLE or RIGHT to dive, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
+		caption(string.format("%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
+			"Tap where to dive, high or low, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
 		if not scene then
 			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH })
 			view3D = content:FindFirstChild("MatchDay")
@@ -3065,16 +3067,20 @@ screens.MATCH = function(result)
 			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		title.BackgroundColor3 = THEME.bg
 		title.BackgroundTransparency = 0.25
-		-- three big buttons across the view, you're looking out from your goal:
-		-- left, middle, right. The words sit along the bottom, out of his way.
+		-- six buttons across the view, you're looking out from your goal: top row
+		-- high, bottom row low; left, middle, right. Same spots as when you shoot.
 		local area = box(stage, 0, 0, viewW, oh, THEME.bg, "Goal")
 		area.BackgroundTransparency = 1
 		local thirdW = viewW / 3
-		local dived, divedAt
+		local rowH = (oh - titleH - 8) / 2
+		local dived, divedRow, divedAt
 		local divers = {}
-		for col = 1, 3 do
-			local b = btn(area, SIDE_WORDS[col], (col - 1) * thirdW + 3, titleH + 4, thirdW - 6, oh - titleH - 8, THEME.accent, PHONE and 16 or 26, THEME.header)
-			b.Name = "Dive" .. col
+		for n = 1, 6 do
+			local col, row = (n - 1) % 3 + 1, n <= 3 and 2 or 1
+			local b = btn(area, (row == 2 and "HIGH " or "LOW ") .. SIDE_WORDS[col], (col - 1) * thirdW + 3, titleH + 4 + (row == 2 and 0 or rowH), thirdW - 6, rowH - 4, THEME.accent, PHONE and 13 or 22, THEME.header)
+			b.Name = "Dive" .. col .. (row == 2 and "High" or "Low")
+			b:SetAttribute("Col", col)
+			b:SetAttribute("Row", row)
 			b.BackgroundTransparency = 0.88
 			b.TextYAlignment = Enum.TextYAlignment.Bottom
 			b.TextStrokeTransparency = 0.4
@@ -3085,7 +3091,7 @@ screens.MATCH = function(result)
 			ring.Transparency = 0.3
 			ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			ring.Parent = b
-			divers[col] = b
+			divers[n] = b
 		end
 		-- the side column: WAIT... then NOW!
 		local side = box(stage, viewW, 0, ow - viewW, oh, THEME.panel, "Side")
@@ -3093,13 +3099,13 @@ screens.MATCH = function(result)
 		local cue = text(side, "GET READY", gap, 0, sideW, oh, PHONE and 20 or 34, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		cue.Name = "Cue"
 		local started
-		for col, b in ipairs(divers) do
+		for n, b in ipairs(divers) do
 			b.MouseButton1Click:Connect(function()
 				if not dived and started then
-					dived, divedAt = col, os.clock() - started
-					for c2, other in ipairs(divers) do
-						other.BackgroundTransparency = c2 == col and 0.55 or 1
-						other.TextTransparency = c2 == col and 0 or 0.8
+					dived, divedRow, divedAt = b:GetAttribute("Col"), b:GetAttribute("Row"), os.clock() - started
+					for n2, other in ipairs(divers) do
+						other.BackgroundTransparency = n2 == n and 0.55 or 1
+						other.TextTransparency = n2 == n and 0 or 0.8
 					end
 				end
 			end)
@@ -3138,7 +3144,7 @@ screens.MATCH = function(result)
 		cue.Text = ""
 		local aim
 		if dived then
-			aim = { col = dived, timing = divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
+			aim = { col = dived, row = divedRow, timing = divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
 		end
 
 		local acts = {}
@@ -4273,9 +4279,22 @@ local function foil(parent,x,y,w,h)
 	})
 	grad.Parent=wrap
 	wrap.ClipsDescendants=true
-	local band=box(wrap,0,h*.31,w,h*.38,THEME.header)
-	text(band,"FCG",0,0,w,h*.23,math.floor(w*.3),THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-	text(band,"L E A G U E",0,h*.22,w,h*.12,math.floor(w*.09),THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	-- the proper FCG League logo in the middle of the back (plain lettering if it isn't uploaded)
+	if LOGO_IMAGE~="" then
+		local logo=Instance.new("ImageLabel")
+		logo.Name="BackLogo"
+		logo.BackgroundTransparency=1
+		logo.Image=LOGO_IMAGE
+		logo.ScaleType=Enum.ScaleType.Fit
+		logo.AnchorPoint=Vector2.new(.5,.5)
+		logo.Position=UDim2.fromScale(.5,.5)
+		logo.Size=UDim2.fromOffset(w*.86,h*.62)
+		logo.Parent=wrap
+	else
+		local band=box(wrap,0,h*.31,w,h*.38,THEME.header)
+		text(band,"FCG",0,0,w,h*.23,math.floor(w*.3),THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+		text(band,"L E A G U E",0,h*.22,w,h*.12,math.floor(w*.09),THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	end
 	for _,offset in ipairs({9,h-14}) do box(wrap,6,offset,w-12,5,THEME.accent) end
 	return wrap
 end

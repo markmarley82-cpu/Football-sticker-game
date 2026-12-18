@@ -154,6 +154,20 @@ OpenManagerEvent.Parent = remotes
 local ChallengeResultEvent = Instance.new("RemoteEvent")
 ChallengeResultEvent.Name = "ChallengeResult"
 ChallengeResultEvent.Parent = remotes
+-- TESTERS: Mark's three boys. Put their Roblox user IDs in here (the number in the
+-- address of their Roblox profile page), e.g. [123456789] = true.
+-- Testers get everything in the Robux shop free, and a quiet edge in matches:
+-- their team plays a little better on the day. Nothing on screen says so.
+local TESTERS = {
+	-- [0000000000] = true, -- son 1
+	-- [0000000000] = true, -- son 2
+	-- [0000000000] = true, -- son 3
+}
+local TESTER_EDGE = 1.08 -- how much better a tester's team plays (1 = no edge)
+local function isTester(player)
+	return player and TESTERS[player.UserId] == true
+end
+
 -- Daily login streak: come back each day for a bigger reward. Miss a day and it
 -- starts again at day 1. Day 7 is the big one, then the week starts over (the
 -- streak count keeps going up for bragging rights). Days change at midnight GMT.
@@ -868,6 +882,9 @@ end
 local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	profile.lastMatch = os.clock()
 	local mine = myTeamForMatch(profile)
+	if isTester(player) then
+		mine.edge = TESTER_EDGE
+	end
 	local m = Engine.startMatch(mine, opponent)
 	if interactive then
 		m.youShoot = "home"
@@ -1009,7 +1026,7 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 end
 
 -- Your shot: aim = { col = 1..3, row = 1..2, power = 0..1 }, or nil to let the stats decide.
--- Your save (pendingShot.defend): aim = { col = 1..3, timing = "early" / "good" / "late" }.
+-- Your save (pendingShot.defend): aim = { col = 1..3, row = 1..2, timing = "early" / "good" / "late" }.
 -- Then the match plays on to the next stop.
 TakeShotRemote.OnServerInvoke = function(player, aim)
 	local profile = profiles[player]
@@ -1020,10 +1037,11 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 	local clean
 	if type(aim) == "table" and live.m.pending.defend then
 		-- your save: which way you dived, and when
-		local col = tonumber(aim.col)
+		local col, row = tonumber(aim.col), tonumber(aim.row or 1)
 		local timing = aim.timing
-		if col and col % 1 == 0 and col >= 1 and col <= 3 and (timing == "early" or timing == "good" or timing == "late") then
-			clean = { col = col, timing = timing }
+		if col and row and col % 1 == 0 and row % 1 == 0 and col >= 1 and col <= 3 and row >= 1 and row <= 2
+			and (timing == "early" or timing == "good" or timing == "late") then
+			clean = { col = col, row = row, timing = timing }
 		end
 	elseif type(aim) == "table" then
 		local col, row, power = tonumber(aim.col), tonumber(aim.row), tonumber(aim.power)
@@ -1459,6 +1477,9 @@ challenge = function(visitor, owner)
 	local defenders = myTeamForMatch(op)
 	defenders.stadium=venueFor(op,owner.DisplayName,strength(defenders.lineup))
 	defenders.isPlayer = true
+	if isTester(owner) then
+		defenders.edge = TESTER_EDGE
+	end
 	local r, result = playAndPay(visitor, vp, defenders, false)
 	result.challenge = true
 	ChallengeResultEvent:FireClient(visitor, result)
@@ -1672,6 +1693,17 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		for _,x in ipairs(Data.SHOP.products) do if x.key==value then item=x end end
 		for _,x in ipairs(Data.SHOP.passes) do if x.key==value then item,isPass=x,true end end
 		if not item then message="That isn't in the shop."
+		elseif isTester(player) then
+			-- the boys get it free: no Robux asked
+			if isPass then
+				p.passes[item.key] = true
+				if item.key == "pitch" then buildGround(player) end
+			else
+				p.packs += item.packs or 0
+				p.coins += item.coins or 0
+			end
+			p.dirty = true
+			message = item.name .. " added. On the house!"
 		elseif isPass then
 			if p.passes[item.key] then message="You already have "..item.name.."."
 			else MarketplaceService:PromptGamePassPurchase(player,item.id) end
@@ -1726,6 +1758,13 @@ local function checkShop(player, profile)
 	for _, pass in ipairs(Data.SHOP.passes) do
 		local asked, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, pass.id)
 		profile.passes[pass.key] = (asked and owns) or nil
+	end
+	if isTester(player) then
+		-- testers: every pass unlocked, and the shop works for them wherever they live
+		for _, pass in ipairs(Data.SHOP.passes) do
+			profile.passes[pass.key] = true
+		end
+		profile.randomOk = true
 	end
 end
 

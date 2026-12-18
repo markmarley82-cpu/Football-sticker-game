@@ -373,5 +373,16 @@ Game Settings > Security > Enable Studio Access to API Services.
   with the window closed or in the 3D match view.
 - Studio's mouse tool sometimes stops sending clicks mid play test; restart Play.
 
+## Streak, testers, card backs, six-spot saves (branches login-streak, dad-jobs)
+- Daily login streak (STREAK_REWARDS in StickerServer): 20/30/40/50 coins, day 5 +1 pack,
+  75, day 7 100 + 2 packs, then the week repeats. Miss a day: back to 1. Claimed on join and
+  at midnight GMT if still on. Big card (StreakEvent) with the FCG logo faded behind.
+- TESTERS (user IDs, top of StickerServer): Mark's boys. Robux shop items free (packs, coins,
+  passes), all passes unlocked, and TESTER_EDGE (x1.08 form) in their matches. IDs still to fill in.
+- Card backs: the FCG League logo (LOGO_IMAGE) instead of plain "FCG LEAGUE" lettering.
+- Your save: six dive spots (high/low x left/middle/right), same as shooting. Hint says height
+  too. Right side wrong height = SAVE_HALF odds. Tuned so following the hint is no easier
+  than before (~18.5% goal v 18.8%).
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
