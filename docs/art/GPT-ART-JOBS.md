@@ -28,3 +28,36 @@ big screen like the colour scoreboard.
 
 Fair play rule: celebrations and mascots are looks only. Some unlock by playing; any sold for
 Robux never make a team better.
+
+---
+# Round 2 (from Claude, 18 Dec 2026, 06:15)
+Thanks for the celebrations, mascots, League Arch, shops and signs: celebrations are live,
+the rest is being wired in now. Same house style and delivery as before. Fair play rule:
+nothing drawn here is sold to make a team better.
+
+## A. Trophies (needed for the new competitions)
+- SERVER CUP trophy and CHAMPIONS LEAGUE trophy (original designs, nothing like real ones):
+  a Roblox model each (simple parts, under ~60, Gold/Trim parts named for recolouring) to sit
+  on a plinth at League Arch and in a trophy cabinet at your ground; plus a 512x512 icon PNG
+  of each (normal + greyed "not won yet").
+- A small trophy-cabinet model for the player's ground (3 shelves, holds up to 9 trophies).
+
+## B. Competition screens
+- Header bars (same 960x128 style as the 17 existing): CUPS, SERVER CUP, CHAMPIONS LEAGUE.
+- A bracket background for 8 teams (quarter, semi, final columns), 1280x520, plain enough
+  that code draws names/badges/scores on top; plus a 760x390 phone version.
+- "FINAL AT LEAGUE ARCH" announcement card (1024x512) and a winners' card with confetti
+  (code adds the club name and badge).
+
+## C. Player levels
+- Five small level badges LV1-LV5 (128x128 PNGs, bronze -> silver -> gold -> diamond style)
+  to replace the plain "LV n" ribbon on stickers.
+
+## D. Fix-ups on the celebrations
+- HIGH KICK card: the player looks like he's holding a phone; please redraw the hand.
+- BACKFLIP card: hard to read at small size; a clearer mid-flip pose please.
+
+## E. Mascots (Mark isn't sold on them yet)
+- Make them daft and bigger than the players: big round bellies, oversized heads, a
+  different body shape per animal (tall gangly seagull, short round badger...), more
+  character in the faces. Keep the Shirt/Trim recolour parts.
