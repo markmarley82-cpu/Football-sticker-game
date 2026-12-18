@@ -418,6 +418,12 @@ local function baseCard(entry, shiny, size)
 	return makeBuiltCard(entry, shiny, size)
 end
 
+-- Player levels: sticker key -> XP, sent by the server (it alone hands XP out)
+local cardXP = {}
+local function levelOf(key)
+	return Data.levelOf(cardXP[key] or 0)
+end
+
 local function makeCard(entry,shiny,size)
 	local card=baseCard(entry,shiny,size)
 	-- the FCG League logo stamped in the top corner of the picture, like a real sticker
@@ -438,7 +444,33 @@ local function makeCard(entry,shiny,size)
 		tag.ZIndex=6
 		corner(tag,5)
 	end
+	-- a bright LV ribbon once he's levelled up by playing matches for you
+	local level=levelOf(entry.key)
+	if level>1 then
+		local ribbon=label(card,"LV "..level,UDim2.fromScale(.24,.066),UDim2.fromScale(.7,.205),Color3.new(1,1,1))
+		ribbon.Name="LevelRibbon"
+		ribbon.BackgroundTransparency=0
+		ribbon.BackgroundColor3=level>=Data.MAX_LEVEL and Color3.fromRGB(255,170,0) or Color3.fromRGB(255,95,60)
+		ribbon.Rotation=-6
+		ribbon.ZIndex=7
+		corner(ribbon,6)
+		outline(ribbon)
+		local pad=Instance.new("UIPadding")
+		pad.PaddingTop,pad.PaddingBottom=UDim.new(.12,0),UDim.new(.12,0)
+		pad.Parent=ribbon
+	end
 	return card
+end
+
+-- "LV 3   120 XP (30 to LV 4)" for the squad details
+local function levelLine(key)
+	local xp=math.floor(cardXP[key] or 0)
+	local level=levelOf(key)
+	local nextNeed=Data.XP_LEVELS[level+1]
+	if not nextNeed then
+		return string.format("LV %d (TOP LEVEL)   %d XP", level, xp)
+	end
+	return string.format("LV %d   %d XP (%d to LV %d)", level, xp, nextNeed-xp, level+1)
 end
 -- spin the rainbows and sweep the shine
 RunService.RenderStepped:Connect(function()
@@ -1017,6 +1049,7 @@ local function applyState(state)
 	injuries = state.injuries or {}
 	streak = state.streak or streak
 	fitness = state.fitness or {}
+	cardXP = state.xp or {}
 	sellPrices = state.sellPrices or sellPrices
 	if state.clubName then
 		clubLabel.Text = string.upper(state.clubName)
@@ -1389,6 +1422,7 @@ local function phoneDetails(e)
 			text(right, string.format("%s   %s\n%s", Data.roleOf(p), e.club.name,
 				isGK and ("RATING " .. p.ovr) or string.format("ATT %d   DEF %d   PAS %d", p.att, p.def, p.pas)), 10, 40, rw - 20, 60, 15, THEME.dim, Enum.Font.GothamBold)
 			text(right, string.format("FIT %d%%%s", fitOf(e.key), injuries[e.key] and "   INJURED" or ""), 10, 104, rw - 20, 26, 15, injuries[e.key] and THEME.bad or fitColour(fitOf(e.key)), Enum.Font.GothamBold)
+			text(right, levelLine(e.key), 10, 132, rw - 20, 26, 15, THEME.accent, Enum.Font.GothamBold)
 			if selected then
 				btn(right, "SHOW CLUB KIT", 10, ch - 96, rw - 20, 40, THEME.panel2, 16).Activated:Connect(function()
 					showKit = true
@@ -1538,9 +1572,10 @@ screens.SQUAD = function()
    local function sticker()
     preview:ClearAllChildren()
     local rec=collection[e.key]
-    local holder=box(preview,18,8,width-36,selected and 395 or 435,THEME.panel)
+    local holder=box(preview,18,8,width-36,selected and 371 or 411,THEME.panel)
     holder.BackgroundTransparency=1
     makeCard(e,rec~=nil and rec.shiny>0).Parent=holder
+    text(preview,levelLine(e.key),12,selected and 381 or 431,width-24,24,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="LevelLine"
    end
    if not selected then sticker() return end
    local function clubKit(message)
@@ -3927,6 +3962,9 @@ screens.MATCH = function(result)
 	for _, s in ipairs(result.injuryNews or {}) do
 		table.insert(news, "✚ " .. s)
 	end
+	if result.levelNews then
+		table.insert(news, "▲ " .. result.levelNews)
+	end
 	if result.competition then
 		table.insert(news, result.competition)
 	end
@@ -5733,6 +5771,9 @@ end)
 ChallengeResultEvent.OnClientEvent:Connect(function(result)
 	if locked then
 		notice(string.format("Challenge result: %s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away))
+		if result.levelNews then
+			notice(result.levelNews)
+		end
 		applyState(result.state)
 		return
 	end

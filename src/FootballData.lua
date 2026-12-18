@@ -1554,6 +1554,28 @@ for _,v in ipairs({{"Finn Flash","FWD","light skin, ginger hair"},{"Ari Ace","MI
 		table.insert(Data.academy,e)
 	end
 end
+------------------------------------------------------------
+-- PLAYER LEVELS: every match a sticker plays for you earns it XP.
+-- A full 90 minutes = 10 XP (subs by minutes on the pitch), +2 for each
+-- goal he scores, +2 if you win. Only the server hands out XP and saves it;
+-- these numbers are here so the screens can show levels too.
+------------------------------------------------------------
+Data.XP_PER_MATCH = 10
+Data.XP_PER_GOAL = 2
+Data.XP_FOR_A_WIN = 2
+Data.XP_LEVELS = { 0, 50, 150, 300, 500 } -- XP for LV 1 to 5 (about 0, 5, 15, 30, 50 full matches)
+Data.MAX_LEVEL = #Data.XP_LEVELS
+Data.LEVEL_BOOST = 1 -- each level after LV 1 adds this to ATT, DEF and PAS (a keeper's rating)
+function Data.levelOf(xp)
+	local level = 1
+	for i, need in ipairs(Data.XP_LEVELS) do
+		if (tonumber(xp) or 0) >= need then
+			level = i
+		end
+	end
+	return level
+end
+
 function Data.featured(week)
 	local set={}
 	for i=0,10 do set[i+1]=Data.weekly[1+(week*11+i)%#Data.weekly] end

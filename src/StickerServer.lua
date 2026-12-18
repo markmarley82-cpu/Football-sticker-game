@@ -29,6 +29,7 @@ local GATE_MONEY_PER_LEVEL = 5    -- extra coins per home match for each stands,
 local COINS_FOR_DEFENDING = 15    -- when someone challenges your ground and you don't lose
 -- Selling spare stickers (you always keep one): coins by stars, rare shiny ones pay double
 local SELL_PRICES = { [1] = 2, [2] = 4, [3] = 7, [4] = 12, [5] = 20 }
+local SELL_PER_LEVEL = 3 -- a levelled copy (if one is ever sold) pays this much more for each level after LV 1
 -- Stamina: playing a full match uses this much fitness (out of 100). Attacking
 -- runs the legs off them, defending is easier. Players get it back over time
 -- (even when you're offline) and a bit more for every match they sit out.
@@ -291,6 +292,28 @@ local function fitnessOf(profile, key)
 	return profile.fitness and profile.fitness[key] or 100
 end
 
+-- Player levels: XP is saved per sticker (key -> XP, missing = 0). Levels are
+-- worked out here on the server only, so the screen can't fake them.
+local function levelOf(profile, key)
+	return Data.levelOf(profile.xp and profile.xp[key] or 0)
+end
+-- The player as he plays for you: a copy with his level's small boost
+-- (ATT, DEF and PAS, or a keeper's one rating), or just himself at LV 1
+local function levelled(profile, key, p)
+	local bonus = Data.LEVEL_BOOST * (levelOf(profile, key) - 1)
+	if bonus <= 0 then
+		return p
+	end
+	local copy = table.clone(p)
+	copy.ovr = math.min(99, p.ovr + bonus)
+	if p.pos ~= "GK" then
+		copy.att = math.min(99, p.att + bonus)
+		copy.def = math.min(99, p.def + bonus)
+		copy.pas = math.min(99, p.pas + bonus)
+	end
+	return copy
+end
+
 -- Best team for a formation from everyone you own (fit players only)
 local function autoTeam(profile, formation, style)
 	local entries = ownedEntries(profile)
@@ -299,12 +322,12 @@ local function autoTeam(profile, formation, style)
 	local best={}
 	for _,e in ipairs(entries) do
 		local name=e.player.name
-		if not injured(profile, e.key) and (not best[name] or best[name].player.ovr<e.player.ovr) then best[name]=e end
+		if not injured(profile, e.key) and (not best[name] or levelled(profile, best[name].key, best[name].player).ovr<levelled(profile, e.key, e.player).ovr) then best[name]=e end
 	end
 	recover(profile)
 	for _, e in pairs(best) do
-		-- a tired man counts for less, so Auto Pick rests him
-		local proxy = setmetatable({ ovr = e.player.ovr * Engine.fitFactor(fitnessOf(profile, e.key)) }, { __index = e.player })
+		-- a tired man counts for less, so Auto Pick rests him (a levelled-up man counts a bit more)
+		local proxy = setmetatable({ ovr = levelled(profile, e.key, e.player).ovr * Engine.fitFactor(fitnessOf(profile, e.key)) }, { __index = e.player })
 		byPlayer[proxy] = e.key
 		table.insert(players, proxy)
 	end
@@ -361,7 +384,7 @@ local function myTeamForMatch(profile)
 		if injured(profile, key) then
 			local best, bestScore
 			for n, e in ipairs(bench) do
-				local score = e.player.ovr * Data.roleFit(Data.roleOf(e.player), role) * Engine.fitFactor(fitnessOf(profile, e.key))
+				local score = levelled(profile, e.key, e.player).ovr * Data.roleFit(Data.roleOf(e.player), role) * Engine.fitFactor(fitnessOf(profile, e.key))
 				if not bestScore or score > bestScore then
 					best, bestScore = n, score
 				end
@@ -372,7 +395,7 @@ local function myTeamForMatch(profile)
 				key = sub.key
 			end
 		end
-		local p = Data.BY_KEY[key].player
+		local p = levelled(profile, key, Data.BY_KEY[key].player) -- his level's boost counts in the match
 		table.insert(lineup, { player = p, line = Data.lineFor(shape, i), role = role, key = key, fitness = fitnessOf(profile, key) })
 		table.insert(squad, p)
 	end
@@ -400,6 +423,47 @@ local function updateInjuries(profile, r, side)
 	end
 	profile.dirty = true
 	return news
+end
+
+-- After a match: everyone who played for you (side is "home" or "away") earns XP for his
+-- sticker, by minutes on the pitch, plus a bit for his goals and for a win. Only playing
+-- earns it. Returns one short line if anyone went up a level (e.g. "X is now LV 2!").
+local function giveXP(profile, r, side)
+	profile.xp = profile.xp or {}
+	local ours = side == "away" and r.awayGoals or r.homeGoals
+	local theirs = side == "away" and r.homeGoals or r.awayGoals
+	local goals = {} -- player name -> goals he scored for us
+	for _, ev in ipairs(r.events or {}) do
+		if ev.kind == "goal" and ev.side == side and ev.who then
+			goals[ev.who] = (goals[ev.who] or 0) + 1
+		end
+	end
+	local news = {}
+	for _, x in ipairs(r.played and r.played[side] or {}) do
+		local e = x.key and Data.BY_KEY[x.key]
+		local minutes = math.clamp(tonumber(x.minutes) or 0, 0, 90)
+		if e and minutes > 0 then
+			local before = levelOf(profile, x.key)
+			local gain = Data.XP_PER_MATCH * minutes / 90 + Data.XP_PER_GOAL * (goals[e.player.name] or 0)
+				+ (ours > theirs and Data.XP_FOR_A_WIN or 0)
+			local xp = math.floor((profile.xp[x.key] or 0) + gain + 0.5)
+			profile.xp[x.key] = math.min(Data.XP_LEVELS[Data.MAX_LEVEL], xp) -- no need to count past the top level
+			local after = levelOf(profile, x.key)
+			if after > before then
+				table.insert(news, { name = e.player.name, level = after })
+			end
+		end
+	end
+	profile.dirty = true
+	-- one short line, even when the whole team goes up together
+	if #news == 1 then
+		return string.format("%s is now LV %d!", news[1].name, news[1].level)
+	elseif #news == 2 then
+		return string.format("%s and %s levelled up!", news[1].name, news[2].name)
+	elseif #news > 2 then
+		return string.format("%s, %s and %d more levelled up!", news[1].name, news[2].name, #news - 2)
+	end
+	return nil
 end
 
 -- Fill a club's whole page and you're given its gold star player.
@@ -454,6 +518,7 @@ local function loadProfile(player)
 		injuries = {}, -- sticker key -> matches still to miss
 		fitness = {}, -- sticker key -> fitness 0 to 100 (only tired players are listed)
 		fitnessTime = os.time(),
+		xp = {}, -- sticker key -> experience from matches played (missing = 0, LV 1)
 		ground = { stands = 0, lights = 0, screen = 0, shop = 0 },
 		clubName = player.DisplayName .. " FC", -- display names are already filtered by Roblox
 		lastMatch = -math.huge,
@@ -535,6 +600,14 @@ local function loadProfile(player)
 					end
 				end
 				profile.fitnessTime = tonumber(saved.fitnessTime) or os.time()
+				if type(saved.xp) == "table" then
+					for key, xp in pairs(saved.xp) do
+						local n = tonumber(xp)
+						if type(key) == "string" and Data.BY_KEY[key] and n and n > 0 then
+							profile.xp[key] = math.min(Data.XP_LEVELS[Data.MAX_LEVEL], math.floor(n))
+						end
+					end
+				end
 				if type(saved.injuries) == "table" then
 					for key, left in pairs(saved.injuries) do
 						local n = tonumber(left)
@@ -590,7 +663,7 @@ local function writeProfile(player,p,pending)
 				version=3,revision=revision,pendingTrade=pending,
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
-				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,
+				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,
 			}
 		end)
@@ -680,6 +753,7 @@ local function stateFor(profile)
 		streak = profile.streak,
 		injuries = profile.injuries,
 		fitness = (function() recover(profile) return profile.fitness end)(),
+		xp = profile.xp,
 		sellPrices = SELL_PRICES,
 		shop = {randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
 	}
@@ -833,12 +907,12 @@ local function benchFor(profile, xiNames)
 	local seen = {}
 	for _, e in ipairs(ownedEntries(profile)) do
 		local name = e.player.name
-		if not xiNames[name] and not injured(profile, e.key) and (not seen[name] or seen[name].player.ovr < e.player.ovr) then
+		if not xiNames[name] and not injured(profile, e.key) and (not seen[name] or levelled(profile, seen[name].key, seen[name].player).ovr < levelled(profile, e.key, e.player).ovr) then
 			seen[name] = e
 		end
 	end
 	for _, e in pairs(seen) do
-		table.insert(list, { key = e.key, name = e.player.name, role = Data.roleOf(e.player), ovr = e.player.ovr, fit = math.floor(fitnessOf(profile, e.key)) })
+		table.insert(list, { key = e.key, name = e.player.name, role = Data.roleOf(e.player), ovr = levelled(profile, e.key, e.player).ovr, fit = math.floor(fitnessOf(profile, e.key)) })
 	end
 	table.sort(list, function(a, b) return a.ovr > b.ovr end)
 	return list
@@ -925,6 +999,7 @@ local function fullTime(player, profile)
 	local r = Engine.result(m)
 	local injuryNews = updateInjuries(profile, r, "home")
 	useFitness(profile, r, "home")
+	local levelNews = giveXP(profile, r, "home")
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
 	local gate = atHome and gateMoney(profile) or 0
@@ -949,6 +1024,7 @@ local function fullTime(player, profile)
 	if atHome then broadcast(player,r,"home",{name=opponent.name,club=opponent}) end
 	local out = payload(profile, live, r)
 	out.injuryNews = injuryNews
+	out.levelNews = levelNews
 	out.coinsEarned = coins
 	out.gateMoney = gate
 	if live.mode then
@@ -1079,7 +1155,7 @@ function applyChanges(profile, m, changes)
 			local e = type(key) == "string" and Data.BY_KEY[key]
 			if e and slot and slot % 1 == 0 and slot >= 1 and slot <= #m.sides[1].xi
 				and owns(profile, key) and not injured(profile, key) and not onPitch[e.player.name] then
-				if Engine.substitute(m, "home", slot, e.player, key, fitnessOf(profile, key)) then
+				if Engine.substitute(m, "home", slot, levelled(profile, key, e.player), key, fitnessOf(profile, key)) then
 					onPitch[e.player.name] = true
 				end
 			end
@@ -1509,10 +1585,14 @@ challenge = function(visitor, owner)
 	op.dirty = true
 	local hurtNews = updateInjuries(op, r, "away")
 	useFitness(op, r, "away")
+	local levelNews = giveXP(op, r, "away") -- the defenders played too, so they earn XP
 	updateGround(owner)
 	broadcast(owner,r,"away",{name=vp.clubName,style=vp.style}) -- the challenger is the "home" side of the result
 	for _, line in ipairs(hurtNews) do
 		NoticeEvent:FireClient(owner, line)
+	end
+	if levelNews then
+		NoticeEvent:FireClient(owner, levelNews)
 	end
 	NoticeEvent:FireClient(owner, string.format("%s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
 		r.awayGoals, r.homeGoals, verdict, earned > 0 and (" +" .. earned .. " coins") or ""))
@@ -1642,6 +1722,11 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			if s.youth%4~=1 then
 				local prev=Data.academy[s.youth-1].key
 				for i,k in ipairs(p.team.slots) do if k==prev then p.team.slots[i]=e.key end end
+				-- he's the same lad, trained up: his XP comes with him
+				if p.xp[prev] then
+					p.xp[e.key]=math.min(Data.XP_LEVELS[Data.MAX_LEVEL],(p.xp[e.key] or 0)+p.xp[prev])
+					p.xp[prev]=nil
+				end
 			end
 			award(p,e.key)
 			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
@@ -1650,17 +1735,20 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	elseif action=="sell" or action=="sellall" then
 		-- sell spare copies for coins: you always keep one, and the spare
 		-- you've listed for a swap stays put
-		local function price(k,shiny)
+		local function price(k,shiny,level)
 			local e=Data.BY_KEY[k]
-			return (SELL_PRICES[e.stars] or 2)*(shiny and 2 or 1)
+			return (SELL_PRICES[e.stars] or 2)*(shiny and 2 or 1)+SELL_PER_LEVEL*((level or 1)-1)
 		end
+		-- Levels: a sticker's XP stays on the copy you keep, so the spare sold is
+		-- always a plain un-levelled one (level 1 below). If a levelled copy is
+		-- ever sold, pass its level to price() for SELL_PER_LEVEL more per level.
 		local function sellOne(k)
 			local rec=p.collection[k]
 			local e=Data.BY_KEY[k]
 			if not rec or not e or e.youth or e.gold or rec.count<=1 then return 0 end
 			if offers[player]==k and rec.count<=2 then return 0 end
 			local shiny=rec.count<=rec.shiny -- sell a plain copy first if there is one
-			local earned=price(k,shiny)
+			local earned=price(k,shiny,1) -- a spare, never the levelled copy you keep
 			rec.count=rec.count-1
 			if shiny then rec.shiny=rec.shiny-1 end
 			rec.shiny=math.min(rec.shiny,rec.count)
