@@ -312,5 +312,11 @@ Game Settings > Security > Enable Studio Access to API Services.
   walking every street, the Roblox filter on a live server (Studio lets most names
   through), promotion/relegation chips, a real phone.
 
+## FCG logo on the cards (branch card-logo)
+- makeCard stamps the FCG League logo (LOGO_IMAGE, ImageLabel FCGLogo) in the top-left
+  corner of the picture on every card: packs, sticker book, anywhere makeCard is used.
+- Checked in Studio: a real pack (5 cards incl. a shiny) and sticker book page 1, no errors.
+  Not checked: phones.
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
