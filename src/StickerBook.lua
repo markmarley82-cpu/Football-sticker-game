@@ -5633,6 +5633,19 @@ StreakEvent.OnClientEvent:Connect(function(info)
 	ring.Color = THEME.accent
 	ring.Thickness = 4
 	ring.Parent = card
+	-- the FCG League logo, faded into the background of the card
+	if LOGO_IMAGE ~= "" then
+		local logo = Instance.new("ImageLabel")
+		logo.Name = "StreakLogo"
+		logo.BackgroundTransparency = 1
+		logo.Image = LOGO_IMAGE
+		logo.ImageTransparency = 0.8
+		logo.ScaleType = Enum.ScaleType.Fit
+		logo.AnchorPoint = Vector2.new(0.5, 0.5)
+		logo.Position = UDim2.fromScale(0.5, 0.5)
+		logo.Size = UDim2.fromOffset(300, 300)
+		logo.Parent = card
+	end
 	local fit = Instance.new("UIScale") -- shrink to fit a phone
 	fit.Scale = 1
 	fit.Parent = card
