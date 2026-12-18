@@ -664,3 +664,40 @@ Comp.start(ctx) near the bottom; numbers are at the top of Competitions.lua.
 - To check in Studio: a brand new save (tour starts after the streak card), every step's arrow on the
   computer board and the iPhone 13 simulator, opening the pack from step 2, a match from step 4, SKIP,
   HOW TO PLAY replay, the flag saved after rejoining, an old save with matches never seeing it.
+## Player-manager card (branch player-manager)
+Not checked in Studio yet. The boys' idea: you are a player in your own team, with your own card that levels up.
+- Every manager gets his own card: himself. Key "ME|<UserId>" (never "Club|Player", so it can't clash with or be
+  renamed like a sticker). Name = Roblox DisplayName, club = your club, wears your kit and badge (ourStrip, starter = true).
+  Made in code by Data.meEntry/registerMe (FootballData), never in Data.ALL: so never in packs, the album, gold stars,
+  selling or swaps (cleanCollection also drops any ME key). owns() only accepts your OWN ME key.
+- Saved as profile.me = { role, xp, matches, changedAt, picked, always, hair, skin } (UpdateAsync revision save as
+  usual). Old saves get a fresh one on join (LV 1, not picked); their saved team is kept as it was.
+- YOUR PLAYER screen (shown on join until a position is picked; also from the Club card / YOUR PLAYER button):
+  10 position buttons laid out like a pitch, hair colour (8, looks only), ALWAYS PICK ME on/off (default ON), DONE.
+  Position is free until your first match, then one change a week (Data.ME_ROLE_WAIT). ClubAction "meRole",
+  "meAlways", "meHair". Picking a position moves you into a slot for it (best bench man takes your old slot), or,
+  with ALWAYS on, brings you in for the weakest man in that position. Skin colour = your Roblox avatar's head colour
+  (Players:GetHumanoidDescriptionFromUserId on join, saved; failure keeps the last one / tan).
+- Numbers (FootballData): LV 1 = 55 overall, LV 30 = 90 (+1.2 a level, every level goes up). Stats shaped by line
+  (FootballData PROFILE: a striker at LV 1 is ATT 55 DEF 19 PAS 39; a CB at LV 30 DEF 90). XP rules as stickers
+  (10 a full match by minutes, +2 a goal, +2 a win). Ladder Data.ME_XP_LEVELS: LV 2 at 25 XP, each step 5 more
+  (25, 30, 35 ...), LV 30 at 2755 XP = about 230 full matches. His XP never goes in profile.xp (so no sticker boost).
+  Earned only by playing (normal matches, challenges both sides, cups, CL ties). Nothing extra for testers.
+- Matches: plays like any sticker; AUTO PICK always includes him while ALWAYS is on (putMeIn); off = only if good enough.
+  Only takes knocks (starter), gets tired like anyone. Commentary uses his name. In 3D he's a normal match man in your
+  kit (his look words give the your-shot/celebration man his skin and hair).
+- Card: gold-to-red turning frame, red PLAYER-MANAGER ribbon, purple "LV n" (from LV 1), captain's armband, his skin
+  and hair. Squad: first row (purple, "★ Name (YOU, LV n)"), details show "LV 3/30  80 XP (30 to LV 4)". Tactics pick
+  list says (YOU). Club: big card + level line + XP bar + YOUR PLAYER button (computer); on a phone a small card at the
+  left of the Recent Results box (tap it).
+- Cups / Champions League: snapshots carry `me` (his card info) so other servers build him (teamFromSnapshot);
+  a snapshot can only use the card of its own user id. The server forgets a leaver's card from Data.BY_KEY.
+- Checked offline only: tests/playermanager.lua (in check.sh, 2358 checks: ladder, card stats, never in packs/album,
+  another's card refused, positions incl. keeper swap, hair, always pick, Auto Pick, 12 matches to LV 5 (142 XP),
+  commentary names him, once-a-week rule, knocks only, never sold/swapped, save/load, old and bad saves, challenge
+  XP, snapshot with him offline, skin from avatar, card picture). Client mock (scratch copy of tests/runtime.lua):
+  Club card, YOUR PLAYER on computer and phone boards (every button inside the panel, picking/hair/always work),
+  Squad first row, Tactics pick list. tests/competitions.lua mock fixed (workspace attributes; arch log read from them):
+  76 checks pass again.
+- Not checked: anything in Studio (how the card, ribbons and screen look, phone sizes on a real phone, the
+  avatar skin look-up on a live server), a real cup/CL week with him in it, two players on a server.
