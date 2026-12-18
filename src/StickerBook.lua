@@ -1188,7 +1188,9 @@ local function show(name, ...)
 	relayout()
 	content:ClearAllChildren()
 	if SCENE_FOR[name] then
-		scenePlate(content, SCENE_FOR[name], 0)
+		-- dimmed, so writing that sits straight on the room stays easy to read
+		local room = scenePlate(content, SCENE_FOR[name], 0)
+		room.ImageColor3 = Color3.fromRGB(105, 110, 130)
 	end
 	currentScreen = name
 	setWide(name == "MATCH" or (PHONE and (name == "OPENING" or name == "KITS")))
