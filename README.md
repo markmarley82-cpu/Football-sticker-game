@@ -25,7 +25,7 @@ matches with commentary and 3D highlights.
 
 ## What's in it so far
 - Match engine: formations that counter each other, players out of position play worse, luck for upsets, minute-by-minute commentary.
-- 51 clubs and 927 player stickers: 41 parody big clubs with full squads based on the current (Dec 2026) squads, plus 10 wee local underdogs, with ATT/DEF/PAS stats and rough looks. Each club picks its best XI for its formation.
+- 79 clubs and 1415 player stickers: 69 parody pro clubs with full squads based on the current (Dec 2026) squads (Europe, plus the Saudi Pro League, Turkey, MLS and Brazil, where Messy, Ronaldough, Neymarmalade and Mo Salad play), plus 10 wee local underdogs, with ATT/DEF/PAS stats and rough looks. Each club picks its best XI for its formation.
 - Sticker cards and packs: 5 cards a pack, 1 in 10 rare, a free pack every hour played, sticker book with duplicates.
 - Card artwork: set `CARD_IMAGE` and `RARE_IMAGE` in StickerBook to uploaded asset IDs.
 
@@ -71,7 +71,7 @@ Use all ten scripts together. Run `python tools/build_place.py` at the repositor
 
 - Season runs a five-match round robin. The top two move up and the bottom club drops a division within three divisions. Finish the league and cup before advancing. Cup draws require a replay. The museum records division wins and cups.
 - For a daily pack and 25 coins, play twice, score three goals in total and open a pack within one UTC day. The academy charges 30 coins per training step, four steps for each of three players.
-- Each pack slot rolls 1% for a Legend and 5% for Team of the Week. Eleven choices rotate each Thursday UTC. Sticker Book previews the weekly selection. Old editions stay in the album. The 994 keys cover 927 base cards, 51 weekly editions, four Legends and 12 academy stages.
+- Each pack slot rolls 1% for a Legend and 5% for Team of the Week. Eleven choices rotate each Thursday UTC. Sticker Book previews the weekly selection. Old editions stay in the album. The 1510 keys cover 1415 base cards, 79 weekly editions, four Legends and 12 academy stages.
 - Trades require two managers in one server. Each posts a spare, one requests and the other accepts. Refresh to review offers. Shiny copies, academy cards and the last copy are protected. Trading requires two save-enabled profiles. The server records each proposed swap on both profiles before writing one shared decision. Reconnecting applies committed trades and cancels incomplete preparations. If a decision cannot be confirmed, saving stops for both profiles until rejoin. Test in private before enabling public trading. Shut down older test servers before testing this version so older scripts cannot overwrite new records.
 - Club Studio combines venue words with custom kits and crests. The away shirt appears when visiting another manager. Weather cycles through sun, rain, snow and night. Playback stages the server events, including the last goal replay. Advertising boards cycle colours.
 - Optional media requires Roblox asset IDs. Import the two PNGs in assets/cards, four 1024×1024 PNGs in assets/ui and four WAVs in assets/audio into the experience. Set CARD_IMAGE, RARE_IMAGE, CREST_IMAGES (A to D) and the four matching soundIds in StickerBook. Use rbxassetid:// followed by the actual numeric ID. Each cropped crest uses a 256×256 cell. The file assets/ui/crest-map.csv lists all 51 cells. Keep any IDs already assigned in Studio. Empty settings use built-in cards and silent matches.

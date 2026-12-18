@@ -33,7 +33,11 @@ function Season.setup(s,clubs,name)
 	end)
 	local function row(n) return {name=n,points=0,diff=0,played=0} end
 	s.tableRows[1]=row(name)
-	for j=1,5 do s.tableRows[j+1]=row(sorted[(3-s.division)*17+1+((s.number-1)*5+j-1)%17].name) end
+	-- three divisions by strength, weakest in Division 3 (17 each with 51 clubs);
+	-- any odd clubs left over go in Division 1, so nobody drops out
+	local size=math.floor(#sorted/3)
+	local count=s.division==1 and #sorted-2*size or size
+	for j=1,5 do s.tableRows[j+1]=row(sorted[(3-s.division)*size+1+((s.number-1)*5+j-1)%count].name) end
 end
 function Season.fixture(s,mode,clubs)
 	if mode=="league" and schedule[s.round] then return s.tableRows[schedule[s.round][1]].name end

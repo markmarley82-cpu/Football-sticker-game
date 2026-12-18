@@ -17,8 +17,8 @@ wants Claude to do the building; he tests and gives notes.
 - Opponents are parody clubs (Not So Real Madrid, Barcelonely, Celtick...) based on
   the real current squads, with daft names. No real crests, kits copied, or faces.
 - The player names his own club.
-- 51 clubs, 927 player stickers: 41 parody big clubs with full squads (14 to 26 players,
-  from the real Dec 2026 squads), plus 10 wee local underdogs (Linfeeld, Glentoe-Ran,
+- 79 clubs, 1415 player stickers: 69 parody pro clubs with full squads (14 to 27 players,
+  from the real Dec 2026 squads; see "More stars" below), plus 10 wee local underdogs (Linfeeld, Glentoe-Ran,
   Crustaders, Cliftonvillains, Larne-ing Curve, Coleraine-Coat, Ballymeanies, Portadoon,
   Glenavoid, Dungannon Swiftlets) whose players are completely made up. Keep local-club
   names neutral: nothing that hints at Belfast's sectarian divides.
@@ -630,3 +630,39 @@ Comp.start(ctx) near the bottom; numbers are at the top of Competitions.lua.
 - Checked in Studio: League Arch from above and inside (sponsor boards show), shop row and signs,
   Cups screen (sign-up started, waiting for 2+), Champions League screen, Club trophies line. No errors.
 - Not checked: a whole cup (needs 2 players), watching a final, a real CL week, walking/pads, phones.
+
+## More stars (branch more-stars, Dec 2026)
+- Not checked in Studio yet. Boys' note: more recognisable players, still parody (Messi -> Messy).
+- 28 new clubs in NEW_CLUBS (476 players), squads from Wikipedia's Sep-Dec 2026 squad lists:
+  Saudi: Al Gnasher (Ronaldough, Sadio Many, Joao Felix-the-Cat), Al Hilarious (Theo, Martinelli,
+  Bounou, Koulibaly), Al Itty-Bitty, Al Ahoy-li (Ivan Tonic), Al Quesadilla (Quinones, Reijnders,
+  Retegui). Turkey: Trabzonsprout (Mo Salad), Beshiktickles (Vlahovic, Trossard). MLS: Inter Miaowmi
+  (Lionel Messy, Luis Swarez, De Pole, Case-Me-Row), Los Angelfish FC (Son Heung-Mint), Chicago Fire
+  Engines (Lewan-goal-ski), Orlando Silly SC (Greasemann), Vancouver Nightcaps (Thomas Muddler).
+  Brazil: Flamingo, Santoast (Neymarmalade). England: West Ham Sandwich, Fullhamster, Breadford,
+  Thunderland, Leeks United, Woolves. Spain: Real Socks-iedad, Athletic Bilbow (Nico Willy-Wonka).
+  Germany: Eintracht Frankfurters, VfB Stuttgrrr. Italy: Lazy-o, Como Komodo (Nico Pizzazz),
+  Fiorentiny. France: Olympique Lie-On.
+- MORE_STARS (a second table next to MORE_PLAYERS, merged the same way): 12 summer 2026 signings for
+  clubs already in (Spurz, Chelsea Buns, Not So Real Madrid, Manchester Kitty, Newcastle Unitea,
+  Bayern Munchies, Sporting Lisbonk). Players already in the game at an old club were left there.
+- Crests: the new clubs sit on sheets E and F in ClubCrests (cells and assets/ui/crest-map.csv).
+  Those sheets aren't drawn yet, so CREST_IMAGES E/F = "" and the clubs show the shirt-coloured
+  badge (the existing fallback). Draw CRESTS_E (16) and CRESTS_F (12), upload, set the two ids in
+  StickerBook and StickerServer. (CRESTS_D's 13 empty cells are blank in the picture, so not used.)
+- VENUES: a line for each new club (variants 52-79). Season.setup now splits the clubs into three
+  equal divisions by strength (17 each with 51 clubs, as before; odd ones go in Division 1); the
+  10 wee local clubs are still the 10 weakest, so server cups still fill with them.
+- Packs: odds still come from packDraw (no change to the rules), but there are many more 2-star
+  cards, so a 5-star is now 0.88% a card (was 1.42%) and 4-star 10.2% (was 14.1%).
+- Existing clubs' best players (gold stars, Team of the Week) are unchanged. A page someone had
+  finished (e.g. Spurz, now 30) shows gaps again, but a gold star already won is kept.
+  The weekly Team of the Week rotation now cycles 79 clubs, so this week's eleven change.
+- Avoided on purpose: Mason Greenwood (kids' game). Not added (club unclear): Benzema, Darwin Nunez.
+- New offline test tests/roster.lua (in check.sh): no duplicate clubs/keys/names, every club has a
+  VENUES line, crest cell, kit, formation, gold star and a full side, stats 1-99, odds add to 100%
+  and match 200,000 draws, every club turns up in a season division.
+- Checked offline: Luau compile; roster, testgrounds, testcareer, cards, badges, runtime pass.
+  tests/competitions.lua already failed on main (its workspace mock has no GetAttribute, then
+  archLog is nil at line 201); same failure with and without this branch.
+
