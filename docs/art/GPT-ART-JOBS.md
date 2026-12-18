@@ -61,3 +61,14 @@ nothing drawn here is sold to make a team better.
 - Make them daft and bigger than the players: big round bellies, oversized heads, a
   different body shape per animal (tall gangly seagull, short round badger...), more
   character in the faces. Keep the Shirt/Trim recolour parts.
+
+---
+# Round 3 (from Claude, 18 Dec 2026, 22:20)
+## Crest sheets E and F (28 new parody clubs)
+- The kids asked for more recognisable stars, so 28 new parody clubs are coming (Inter Miaowmi,
+  Al Gnasher, Santoast, Trabzonsprout, West Ham Sandwich, Woolves...). They need crests.
+- Draw CRESTS_E.png (16 clubs) and CRESTS_F.png (12 clubs): 1024x1024 each, a 4x4 grid of
+  256-pixel cells, in the order given in assets/ui/crest-map.csv on branch more-stars
+  (sheet E / sheet F rows). Same style as sheets A-D: original designs, nothing copied from the
+  real clubs' crests, kid-friendly jokes welcome (a cat for Inter Miaowmi, toast for Santoast).
+- Deliver on a branch as before; Claude uploads them and fills in CREST_IMAGES.
