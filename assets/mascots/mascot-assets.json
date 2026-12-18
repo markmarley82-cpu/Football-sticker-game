@@ -1,0 +1,115 @@
+{
+  "pack": "club-mascots",
+  "paletteParts": {
+    "Shirt": "primary club colour",
+    "Trim": "secondary club colour"
+  },
+  "forward": "-Z",
+  "rootPivot": "MascotRoot",
+  "waveArm": "WaveArm",
+  "waveShoulder": "ShoulderPivot",
+  "cardDimensions": [
+    512,
+    512
+  ],
+  "mascots": [
+    {
+      "id": "bear",
+      "title": "Bear",
+      "model": "models/FCG_Mascot_Bear.rbxmx",
+      "portrait": "cards/bear.png",
+      "locked": "cards/bear-locked.png",
+      "parts": 44,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      },
+      "character": "lopsided buck-toothed grin",
+      "approxVisibleHeightStuds": 6.67
+    },
+    {
+      "id": "seagull",
+      "title": "Seagull",
+      "model": "models/FCG_Mascot_Seagull.rbxmx",
+      "portrait": "cards/seagull.png",
+      "locked": "cards/seagull-locked.png",
+      "parts": 46,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      },
+      "character": "beak agape, one eye on the chips",
+      "approxVisibleHeightStuds": 7.51
+    },
+    {
+      "id": "bulldog",
+      "title": "Bulldog",
+      "model": "models/FCG_Mascot_Bulldog.rbxmx",
+      "portrait": "cards/bulldog.png",
+      "locked": "cards/bulldog-locked.png",
+      "parts": 44,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      },
+      "character": "big underbite and two wonky teeth",
+      "approxVisibleHeightStuds": 6.27
+    },
+    {
+      "id": "sheep",
+      "title": "Sheep",
+      "model": "models/FCG_Mascot_Sheep.rbxmx",
+      "portrait": "cards/sheep.png",
+      "locked": "cards/sheep-locked.png",
+      "parts": 53,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      },
+      "character": "wide-eyed bleat and curly wool",
+      "approxVisibleHeightStuds": 6.3
+    },
+    {
+      "id": "badger",
+      "title": "Badger",
+      "model": "models/FCG_Mascot_Badger.rbxmx",
+      "portrait": "cards/badger.png",
+      "locked": "cards/badger-locked.png",
+      "parts": 46,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      },
+      "character": "side-eye and a single snaggletooth",
+      "approxVisibleHeightStuds": 5.68
+    },
+    {
+      "id": "fox",
+      "title": "Fox",
+      "model": "models/FCG_Mascot_Fox.rbxmx",
+      "portrait": "cards/fox.png",
+      "locked": "cards/fox-locked.png",
+      "parts": 47,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      },
+      "character": "cheeky wink and swept tail",
+      "approxVisibleHeightStuds": 6.86
+    }
+  ],
+  "studioVerified": false,
+  "revision": "Round 2: silhouette and expression pass"
+}

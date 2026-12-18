@@ -1,0 +1,1829 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Model" referent="RBXFOX00001">
+    <Properties>
+      <string name="Name">FCG_Mascot_Fox</string>
+      <Ref name="PrimaryPart">RBXFOX00004</Ref>
+    </Properties>
+    <Item class="Model" referent="RBXFOX00002">
+      <Properties>
+        <string name="Name">WaveArm</string>
+        <Ref name="PrimaryPart">RBXFOX00026</Ref>
+      </Properties>
+      <Item class="Part" referent="RBXFOX00026">
+        <Properties>
+          <string name="Name">ShoulderPivot</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">false</bool>
+          <float name="Transparency">1</float>
+          <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.2</X>
+            <Y>0.2</Y>
+            <Z>0.2</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>1.3209</X>
+            <Y>3.2694</Y>
+            <Z>0</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBXFOX00027">
+        <Properties>
+          <string name="Name">Shirt</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">true</bool>
+          <Color3uint8 name="Color3uint8">4290068375</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>1.1645</X>
+            <Y>1.047618</Y>
+            <Z>0.8946</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>1.5065</X>
+            <Y>3.547788</Y>
+            <Z>-0.01</Z>
+            <R00>0.743144825</R00>
+            <R01>0.669130606</R01>
+            <R02>0</R02>
+            <R10>-0.669130606</R10>
+            <R11>0.743144825</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBXFOX00028">
+        <Properties>
+          <string name="Name">Trim</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">true</bool>
+          <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.3425</X>
+            <Y>1.095237</Y>
+            <Z>0.9198</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>2.1273</X>
+            <Y>3.899436</Y>
+            <Z>-0.01</Z>
+            <R00>0.743144825</R00>
+            <R01>0.669130606</R01>
+            <R02>0</R02>
+            <R10>-0.669130606</R10>
+            <R11>0.743144825</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBXFOX00029">
+        <Properties>
+          <string name="Name">Raised Paw</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">true</bool>
+          <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>1</Y>
+            <Z>1</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>2.3961</X>
+            <Y>4.251084</Y>
+            <Z>-0.02</Z>
+            <R00>0.838670568</R00>
+            <R01>0.544639035</R01>
+            <R02>0</R02>
+            <R10>-0.544639035</R10>
+            <R11>0.838670568</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+        <Item class="SpecialMesh" referent="RBXFOXS0003">
+          <Properties>
+            <token name="MeshType">3</token>
+            <Vector3 name="Scale">
+              <X>0.7809</X>
+              <Y>1.047618</Y>
+              <Z>0.7056</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="Model" referent="RBXFOX00003">
+      <Properties>
+        <string name="Name">RestArm</string>
+        <Ref name="PrimaryPart">RBXFOX00022</Ref>
+      </Properties>
+      <Item class="Part" referent="RBXFOX00022">
+        <Properties>
+          <string name="Name">ShoulderPivot</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">false</bool>
+          <float name="Transparency">1</float>
+          <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.2</X>
+            <Y>0.2</Y>
+            <Z>0.2</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1.3209</X>
+            <Y>3.2694</Y>
+            <Z>0</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBXFOX00023">
+        <Properties>
+          <string name="Name">Shirt</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">true</bool>
+          <Color3uint8 name="Color3uint8">4290068375</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>1.0001</X>
+            <Y>1.539681</Y>
+            <Z>0.9576</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1.4937</X>
+            <Y>2.94195</Y>
+            <Z>0.01</Z>
+            <R00>0.933580426</R00>
+            <R01>-0.35836795</R01>
+            <R02>0</R02>
+            <R10>0.35836795</R10>
+            <R11>0.933580426</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBXFOX00024">
+        <Properties>
+          <string name="Name">Trim</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">true</bool>
+          <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>0.9864</X>
+            <Y>0.31746</Y>
+            <Z>0.9702</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1.8585</X>
+            <Y>2.522814</Y>
+            <Z>0.01</Z>
+            <R00>0.933580426</R00>
+            <R01>-0.35836795</R01>
+            <R02>0</R02>
+            <R10>0.35836795</R10>
+            <R11>0.933580426</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="RBXFOX00025">
+        <Properties>
+          <string name="Name">Resting Paw</string>
+          <bool name="Anchored">true</bool>
+          <bool name="CanCollide">false</bool>
+          <bool name="CanTouch">false</bool>
+          <bool name="CanQuery">false</bool>
+          <bool name="CastShadow">true</bool>
+          <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+          <token name="TopSurface">0</token>
+          <token name="BottomSurface">0</token>
+          <token name="shape">1</token>
+          <Vector3 name="size">
+            <X>1</X>
+            <Y>1</Y>
+            <Z>1</Z>
+          </Vector3>
+          <CoordinateFrame name="CFrame">
+            <X>-1.9609</X>
+            <Y>2.169168</Y>
+            <Z>-0.02</Z>
+            <R00>1.0</R00>
+            <R01>-0.0</R01>
+            <R02>0</R02>
+            <R10>0.0</R10>
+            <R11>1.0</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+        </Properties>
+        <Item class="SpecialMesh" referent="RBXFOXS0007">
+          <Properties>
+            <token name="MeshType">3</token>
+            <Vector3 name="Scale">
+              <X>0.7672</X>
+              <Y>0.920634</Y>
+              <Z>0.693</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00004">
+      <Properties>
+        <string name="Name">MascotRoot</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <float name="Transparency">1</float>
+        <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.25</X>
+          <Y>0.25</Y>
+          <Z>0.25</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>0.13</Y>
+          <Z>0</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00005">
+      <Properties>
+        <string name="Name">Boot Sole</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.5974</X>
+          <Y>0.11</Y>
+          <Z>-0.16</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0009">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.2915</X>
+            <Y>0.22</Y>
+            <Z>1.6095</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00006">
+      <Properties>
+        <string name="Name">Boot Upper</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4285020985</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.5974</X>
+          <Y>0.36</Y>
+          <Z>-0.19</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0010">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.2177</X>
+            <Y>0.43</Y>
+            <Z>1.5846</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00007">
+      <Properties>
+        <string name="Name">Trim</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1.0086</X>
+          <Y>0.1998</Y>
+          <Z>0.72</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.5974</X>
+          <Y>0.5388</Y>
+          <Z>0.05</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00008">
+      <Properties>
+        <string name="Name">Mascot Leg</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.978096</X>
+          <Y>1.9647</Y>
+          <Z>0.66</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.5974</X>
+          <Y>1.45455</Y>
+          <Z>0.03</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00009">
+      <Properties>
+        <string name="Name">Boot Lace</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.492</X>
+          <Y>0.035</Y>
+          <Z>0.18</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.5974</X>
+          <Y>0.59</Y>
+          <Z>-0.51</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00010">
+      <Properties>
+        <string name="Name">Boot Sole</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.5974</X>
+          <Y>0.11</Y>
+          <Z>-0.16</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0014">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.2915</X>
+            <Y>0.22</Y>
+            <Z>1.6095</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00011">
+      <Properties>
+        <string name="Name">Boot Upper</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4285020985</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.5974</X>
+          <Y>0.36</Y>
+          <Z>-0.19</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0015">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.2177</X>
+            <Y>0.43</Y>
+            <Z>1.5846</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00012">
+      <Properties>
+        <string name="Name">Trim</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1.0086</X>
+          <Y>0.1998</Y>
+          <Z>0.72</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.5974</X>
+          <Y>0.5388</Y>
+          <Z>0.05</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00013">
+      <Properties>
+        <string name="Name">Mascot Leg</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.978096</X>
+          <Y>1.9647</Y>
+          <Z>0.66</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.5974</X>
+          <Y>1.45455</Y>
+          <Z>0.03</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00014">
+      <Properties>
+        <string name="Name">Boot Lace</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.492</X>
+          <Y>0.035</Y>
+          <Z>0.18</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.5974</X>
+          <Y>0.59</Y>
+          <Z>-0.51</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00015">
+      <Properties>
+        <string name="Name">Shirt</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4290068375</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>2.8254</Y>
+          <Z>0</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0019">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>2.4276</X>
+            <Y>2.55411</Y>
+            <Z>1.8056</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00016">
+      <Properties>
+        <string name="Name">Trim</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>2.084708</Y>
+          <Z>0</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0020">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>2.039184</X>
+            <Y>0.2553</Y>
+            <Z>1.53476</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00017">
+      <Properties>
+        <string name="Name">Trim</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>3.7023</Y>
+          <Z>0</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0021">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.114035</X>
+            <Y>0.3885</Y>
+            <Z>1.191696</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00018">
+      <Properties>
+        <string name="Name">Trim</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.504</X>
+          <Y>0.410256</Y>
+          <Z>0.17</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.3332</X>
+          <Y>3.293376</Y>
+          <Z>-0.8276086</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00019">
+      <Properties>
+        <string name="Name">Trim</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.3248</X>
+          <Y>0.733488</Y>
+          <Z>0.1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.46648</X>
+          <Y>3.059388</Y>
+          <Z>-0.8418877</Z>
+          <R00>0.987688341</R00>
+          <R01>-0.156434465</R01>
+          <R02>0</R02>
+          <R10>0.156434465</R10>
+          <R11>0.987688341</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00020">
+      <Properties>
+        <string name="Name">Trim</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294563678</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.3472</X>
+          <Y>0.385392</Y>
+          <Z>0.044</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.50456</X>
+          <Y>3.086916</Y>
+          <Z>-0.8250203</Z>
+          <R00>0.707106781</R00>
+          <R01>-0.707106781</R01>
+          <R02>0</R02>
+          <R10>0.707106781</R10>
+          <R11>0.707106781</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00021">
+      <Properties>
+        <string name="Name">Mascot Neck</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>3.694521</Y>
+          <Z>0</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0025">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.1684</X>
+            <Y>1.092293</Y>
+            <Z>1.10998</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00030">
+      <Properties>
+        <string name="Name">Mascot Head</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>4.8678</Y>
+          <Z>-0.035</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0026">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>2.8565</X>
+            <Y>2.200464</Y>
+            <Z>1.8476</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00031">
+      <Properties>
+        <string name="Name">Eye White</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294965487</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.6235</X>
+          <Y>4.939062</Y>
+          <Z>-0.9939686</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0027">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.66729</X>
+            <Y>0.7040175</Y>
+            <Z>0.1054</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00032">
+      <Properties>
+        <string name="Name">Pupil</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.605</X>
+          <Y>4.912866</Y>
+          <Z>-1.083969</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0028">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.32886</X>
+            <Y>0.32745</Y>
+            <Z>0.09796</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00033">
+      <Properties>
+        <string name="Name">Eye Glint</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294965487</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.65575</X>
+          <Y>5.004552</Y>
+          <Z>-1.139969</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0029">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.09135</X>
+            <Y>0.0812076</Y>
+            <Z>0.03224</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00034">
+      <Properties>
+        <string name="Name">Eye White</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4284687895</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.6235</X>
+          <Y>5.360862</Y>
+          <Z>-0.9150342</Z>
+          <R00>0.9743700648</R00>
+          <R01>-0.2249510543</R01>
+          <R02>0</R02>
+          <R10>0.2249510543</R10>
+          <R11>0.9743700648</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0030">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.66729</X>
+            <Y>0.1332</Y>
+            <Z>0.1054</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00035">
+      <Properties>
+        <string name="Name">Pupil</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.555</X>
+          <Y>5.268066</Y>
+          <Z>-1.005034</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Transparency">1</float>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0031">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.32886</X>
+            <Y>0.32745</Y>
+            <Z>0.09796</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00036">
+      <Properties>
+        <string name="Name">Eye Glint</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294965487</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.50425</X>
+          <Y>5.359752</Y>
+          <Z>-1.061034</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <float name="Transparency">1</float>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0032">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.09135</X>
+            <Y>0.0812076</Y>
+            <Z>0.03224</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00037">
+      <Properties>
+        <string name="Name">Pointed Fox Ear</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.783</X>
+          <Y>1.597039</Y>
+          <Z>0.6448</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-1.073</X>
+          <Y>5.835942</Y>
+          <Z>-0.0682</Z>
+          <R00>0.920504853</R00>
+          <R01>-0.390731128</R01>
+          <R02>0</R02>
+          <R10>0.390731128</R10>
+          <R11>0.920504853</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00038">
+      <Properties>
+        <string name="Name">Inner Fox Ear</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.348</X>
+          <Y>0.628704</Y>
+          <Z>0.124</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-1.102</X>
+          <Y>5.91453</Y>
+          <Z>-0.4216</Z>
+          <R00>0.920504853</R00>
+          <R01>-0.390731128</R01>
+          <R02>0</R02>
+          <R10>0.390731128</R10>
+          <R11>0.920504853</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00039">
+      <Properties>
+        <string name="Name">White Cheek</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.841</X>
+          <Y>4.618938</Y>
+          <Z>-1.0024</Z>
+          <R00>0.939692621</R00>
+          <R01>0.342020143</R01>
+          <R02>0</R02>
+          <R10>-0.342020143</R10>
+          <R11>0.939692621</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0035">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.3485</X>
+            <Y>0.628704</Y>
+            <Z>0.682</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00040">
+      <Properties>
+        <string name="Name">Fox Brow</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4285020985</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.5365</X>
+          <Y>0.1613674</Y>
+          <Z>0.12028</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.609</X>
+          <Y>5.253414</Y>
+          <Z>-1.0796</Z>
+          <R00>0.9902680687</R00>
+          <R01>0.139173101</R01>
+          <R02>0</R02>
+          <R10>-0.139173101</R10>
+          <R11>0.9902680687</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00041">
+      <Properties>
+        <string name="Name">Pointed Fox Ear</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.783</X>
+          <Y>1.597039</Y>
+          <Z>0.6448</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>1.073</X>
+          <Y>5.969142</Y>
+          <Z>-0.0682</Z>
+          <R00>0.920504853</R00>
+          <R01>0.390731128</R01>
+          <R02>0</R02>
+          <R10>-0.390731128</R10>
+          <R11>0.920504853</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00042">
+      <Properties>
+        <string name="Name">Inner Fox Ear</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.348</X>
+          <Y>0.628704</Y>
+          <Z>0.124</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>1.102</X>
+          <Y>6.04773</Y>
+          <Z>-0.4216</Z>
+          <R00>0.920504853</R00>
+          <R01>0.390731128</R01>
+          <R02>0</R02>
+          <R10>-0.390731128</R10>
+          <R11>0.920504853</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00043">
+      <Properties>
+        <string name="Name">White Cheek</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.841</X>
+          <Y>4.618938</Y>
+          <Z>-1.0024</Z>
+          <R00>0.939692621</R00>
+          <R01>-0.342020143</R01>
+          <R02>0</R02>
+          <R10>0.342020143</R10>
+          <R11>0.939692621</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0039">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.3485</X>
+            <Y>0.628704</Y>
+            <Z>0.682</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00044">
+      <Properties>
+        <string name="Name">Fox Brow</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4285020985</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>0.5365</X>
+          <Y>0.1613674</Y>
+          <Z>0.12028</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.609</X>
+          <Y>5.608614</Y>
+          <Z>-1.0796</Z>
+          <R00>0.8480480962</R00>
+          <R01>-0.5299192642</R01>
+          <R02>0</R02>
+          <R10>0.5299192642</R10>
+          <R11>0.8480480962</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBXFOX00045">
+      <Properties>
+        <string name="Name">Pointed Muzzle</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>4.658232</Y>
+          <Z>-1.3496</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0041">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.1455</X>
+            <Y>0.615606</Y>
+            <Z>0.8928</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00046">
+      <Properties>
+        <string name="Name">Nose</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4279704621</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0</X>
+          <Y>4.776114</Y>
+          <Z>-1.7836</Z>
+          <R00>1.0</R00>
+          <R01>-0.0</R01>
+          <R02>0</R02>
+          <R10>0.0</R10>
+          <R11>1.0</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0042">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.435</X>
+            <Y>0.288156</Y>
+            <Z>0.1984</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00047">
+      <Properties>
+        <string name="Name">Bushy Fox Tail</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293493300</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>1.3936</X>
+          <Y>3.0696</Y>
+          <Z>1.19</Z>
+          <R00>0.857167301</R00>
+          <R01>-0.515038075</R01>
+          <R02>0</R02>
+          <R10>0.515038075</R10>
+          <R11>0.857167301</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0043">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>1.74</X>
+            <Y>1.046064</Y>
+            <Z>0.975</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOX00048">
+      <Properties>
+        <string name="Name">Pale Tail Tip</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4294964183</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>2.2646</X>
+          <Y>3.0696</Y>
+          <Z>1.27</Z>
+          <R00>0.857167301</R00>
+          <R01>-0.515038075</R01>
+          <R02>0</R02>
+          <R10>0.515038075</R10>
+          <R11>0.857167301</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0044">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.84</X>
+            <Y>0.743256</Y>
+            <Z>0.7625</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOXR20040">
+      <Properties>
+        <string name="Name">Open Mouth</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4281932575</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.12</X>
+          <Y>4.291488</Y>
+          <Z>-1.6356</Z>
+          <R00>0.9702957263</R00>
+          <R01>-0.2419218956</R01>
+          <R02>0</R02>
+          <R10>0.2419218956</R10>
+          <R11>0.9702957263</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0045">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.47</X>
+            <Y>0.2109</Y>
+            <Z>0.15</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="RBXFOXR20041">
+      <Properties>
+        <string name="Name">Tongue</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">true</bool>
+        <Color3uint8 name="Color3uint8">4293557640</Color3uint8>
+        <token name="TopSurface">0</token>
+        <token name="BottomSurface">0</token>
+        <token name="shape">1</token>
+        <Vector3 name="size">
+          <X>1</X>
+          <Y>1</Y>
+          <Z>1</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.09</X>
+          <Y>4.211568</Y>
+          <Z>-1.7116</Z>
+          <R00>0.9876883406</R00>
+          <R01>-0.156434465</R01>
+          <R02>0</R02>
+          <R10>0.156434465</R10>
+          <R11>0.9876883406</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+      <Item class="SpecialMesh" referent="RBXFOXS0046">
+        <Properties>
+          <token name="MeshType">3</token>
+          <Vector3 name="Scale">
+            <X>0.15</X>
+            <Y>0.1443</Y>
+            <Z>0.045</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
