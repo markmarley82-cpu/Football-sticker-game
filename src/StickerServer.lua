@@ -863,6 +863,8 @@ local function loadProfile(player)
 		tradeOk = false,
 		wearKit = true, -- wear your home kit on your avatar (Club Studio's WEAR KIT button)
 		tutorialDone = false, -- seen (or skipped) the HOW TO PLAY tour; anyone who has played a match counts as done
+		clubCreated = false, -- CREATE YOUR CLUB wizard finished (or skipped); old saves with matches or a rename count as done
+		clubStep = 1, -- the wizard step reached (1-5), so leaving half way starts there next time
 		celebs = newCelebs(), -- goal celebrations: owned, pick, goals scored for you, want (to buy)
 		tester = isTester(player), -- testers own every celebration (not saved)
 		trophies = { serverCups = 0, championsLeagues = 0 }, -- won in competitions (Club screen)
@@ -926,6 +928,13 @@ local function loadProfile(player)
 						profile.record[k] = math.max(0, math.floor(tonumber(saved.record[k]) or 0))
 					end
 				end
+				-- CREATE YOUR CLUB: saves from before the wizard count as done if they've played or renamed
+				if saved.clubCreated ~= nil then
+					profile.clubCreated = saved.clubCreated == true
+				else
+					profile.clubCreated = profile.record.played > 0 or profile.nameText ~= nil
+				end
+				profile.clubStep = math.clamp(math.floor(tonumber(saved.clubStep) or 1), 1, 5)
 				if type(saved.streak) == "table" then
 					profile.streak.day = math.max(0, math.floor(tonumber(saved.streak.day) or 0))
 					profile.streak.count = math.max(0, math.floor(tonumber(saved.streak.count) or 0))
@@ -1025,6 +1034,7 @@ local function writeProfile(player,p,pending)
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
+				clubCreated=p.clubCreated,clubStep=p.clubStep,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
 				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
@@ -1103,6 +1113,8 @@ local function stateFor(profile)
 		clubName = profile.clubName,
 		wearKit = profile.wearKit,
 		tutorialDone = profile.tutorialDone or profile.record.played > 0, -- old saves with matches played count as done
+		clubCreated = profile.clubCreated or profile.record.played > 0, -- CREATE YOUR CLUB wizard done (see loadProfile)
+		clubStep = profile.clubStep,
 		ground = profile.ground,
 		groundCapacity=Builder.capacity(profile.ground.stands),
 		upgrades = upgradeList(profile),
@@ -2536,6 +2548,25 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		if not p.tutorialDone then
 			p.tutorialDone=true
 			p.dirty=true
+		end
+	elseif action=="clubSetup" then
+		-- CREATE YOUR CLUB (first join): the step reached, so leaving half way starts there
+		-- next time, or "done". The name, badge, kit and ground are saved by the usual actions.
+		if value=="done" then
+			applied=true
+			if not p.clubCreated then
+				p.clubCreated=true
+				p.dirty=true
+				saveProfile(player,p)
+			end
+		elseif type(value)=="number" and value%1==0 and value>=1 and value<=5 then
+			applied=true
+			if p.clubStep~=value then
+				p.clubStep=value
+				p.dirty=true
+			end
+		else
+			message="Pick a step."
 		end
 	elseif action=="clubName" then
 		local text,why=cleanName(value)
