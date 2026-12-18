@@ -5,8 +5,21 @@
 --
 -- Everything is built around the centre of the pitch (origin), with the
 -- pitch running along X. Plots never rotate, so positions are simple sums.
+-- Supporters come from the Supporters module (ReplicatedStorage), see FanArt below.
 
 local Builder = {}
+
+-- ChatGPT's supporters (a ModuleScript "Supporters" in ReplicatedStorage). If it isn't
+-- there the stands fall back to the plain block fans, so a ground always builds.
+local FanArt
+do
+	local storage = game:GetService("ReplicatedStorage")
+	local module = storage:FindFirstChild("Supporters") or storage:WaitForChild("Supporters", 3)
+	if module then
+		local ok, art = pcall(require, module)
+		if ok then FanArt = art end
+	end
+end
 
 -- What can be upgraded, how far, and what each level costs
 Builder.UPGRADES = {
@@ -305,6 +318,44 @@ function Builder.build(parent, origin, levels, info)
 					if visitors then shirt=info.matchAway and rgb(info.matchAway) or C(233,80,48) end
 					local function sit()
 						local cheer=id%5==0
+						if FanArt then
+							-- Near (full pose) on the front two rows of the side stands, the light
+							-- Far look everywhere else. Cheering poses are kept to one fan in five.
+							local set=(not ends and row<=2) and FanArt.NEAR or FanArt.FAR
+							local flag=visitors and slot==2
+							local pick=flag and 6 or cheer and (id%2==0 and 3 or 6) or ({1,2,4,5,7,8})[1+(id*7+variant)%6]
+							cheer=cheer or flag
+							local primary,second=club,trim
+							if visitors then primary,second=shirt,info.matchAwayTrim and rgb(info.matchAwayTrim) or WHITE
+							elseif (id+variant)%4==3 then primary,second=trim,club end
+							local hair=({C(39,27,28),C(92,58,34),C(176,110,52),C(222,190,120)})[1+(id*3)%4]
+							-- face the pitch: side stands look along Z, end stands along X
+							local yaw=ends and (side>0 and math.pi/2 or -math.pi/2) or (side<0 and math.pi or 0)
+							local a,b=mid+x,side*(base+r)
+							local seat=CFrame.new(origin+V(ends and b or a,y+.5,ends and a or b))*CFrame.Angles(0,yaw,0)
+							local parts={}
+							for _,d in ipairs(set[pick].parts) do
+								local role=d[1]
+								local p=Instance.new("Part")
+								p.Name=cheer and "Cheer"..role or "Supporter"
+								p.Anchored=true
+								p.CanCollide=false
+								p.CanTouch=false
+								p.CanQuery=false
+								p.CastShadow=false
+								p.Material=Enum.Material.SmoothPlastic
+								p.TopSurface=Enum.SurfaceType.Smooth
+								p.BottomSurface=Enum.SurfaceType.Smooth
+								p.Size=V(d[2][1],d[2][2],d[2][3])
+								p.CFrame=seat*CFrame.new(d[3][1],d[3][2],d[3][3])
+								p.Color=role=="KitPrimary" and primary or role=="KitTrim" and second
+									or role=="Skin" and skin or role=="Hair" and hair or C(d[4][1],d[4][2],d[4][3])
+								p:SetAttribute("Visitors",visitors)
+								p.Parent=model
+								parts[#parts+1]=p
+							end
+							return parts
+						end
 						local body=slab(cheer and "CheerShirt" or "Supporter",x,y+1.44,r,1.75,1.85,1.16,shirt)
 						local head=slab(cheer and "CheerHead" or "Fan",x,y+2.94,r,1.27,1.27,1.27,skin)
 						body.CastShadow=false

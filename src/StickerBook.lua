@@ -736,11 +736,130 @@ local function refreshHeader()
 		saving and "" or "     (NOT SAVING!)")
 end
 
+--------------------------------------------------------
+-- The league-table TV in the world (ChatGPT's art). Each player sees their own
+-- division on both faces; nobody else's names or badges. Positions from GPT's
+-- league-tv-layout.json on a 1200 x 670 face.
+--------------------------------------------------------
+local LEAGUE_TV_FACE = "rbxassetid://116448951314121"
+local tvFaces = {}
+local function drawLeagueTV()
+	local tv = workspace:FindFirstChild("LeagueTableTV")
+	if not tv then return end
+	local s = manager.season
+	local rows = manager.ranking
+	for _, side in ipairs({ { "Display -Z", Enum.NormalId.Front }, { "Display +Z", Enum.NormalId.Back } }) do
+		local screen = tv:FindFirstChild(side[1])
+		if screen then
+			local gui = tvFaces[side[1]]
+			if not gui or not gui.Parent then
+				gui = Instance.new("SurfaceGui")
+				gui.Name = "LeagueTVFace"
+				gui.ResetOnSpawn = false
+				gui.Face = side[2]
+				gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+				gui.CanvasSize = Vector2.new(1200, 670)
+				gui.LightInfluence = 0
+				gui.MaxDistance = 260
+				gui.Parent = localPlayer:WaitForChild("PlayerGui")
+				tvFaces[side[1]] = gui
+			end
+			gui.Adornee = screen
+			gui:ClearAllChildren()
+			local face = Instance.new("ImageLabel")
+			face.Name = "Face"
+			face.Size = UDim2.fromScale(1, 1)
+			face.BackgroundTransparency = 1
+			face.Image = LEAGUE_TV_FACE
+			face.Parent = gui
+			local white = Color3.fromRGB(245, 248, 255)
+			local logo = Instance.new("ImageLabel")
+			logo.BackgroundTransparency = 1
+			logo.Image = LOGO_IMAGE
+			logo.ScaleType = Enum.ScaleType.Fit
+			logo.Position = UDim2.fromOffset(30, 28)
+			logo.Size = UDim2.fromOffset(86, 70)
+			logo.Parent = face
+			text(face, "LEAGUE TABLE", 149, 38, 500, 56, 48, white, Enum.Font.GothamBlack)
+			local columns = Color3.fromRGB(150, 205, 220)
+			text(face, "#", 34, 138, 60, 32, 22, columns, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			text(face, "CLUB", 172, 138, 300, 32, 22, columns, Enum.Font.GothamBlack)
+			for _, c in ipairs({ { "P", 826 }, { "GD", 947 }, { "PTS", 1086 } }) do
+				text(face, c[1], c[2] - 60, 138, 120, 32, 22, columns, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			end
+			if not s or not rows or #rows == 0 then
+				local wait = text(face, "WAITING FOR SEASON STANDINGS", 349, 283, 501, 149, 30, white, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				wait.BackgroundColor3 = Color3.fromRGB(19, 37, 61)
+				wait.BackgroundTransparency = 0
+				corner(wait, 14)
+			else
+				text(face, "DIVISION " .. s.division, 911, 30, 240, 38, 30, white, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				text(face, "SEASON " .. (s.number or 1), 911, 64, 240, 26, 20, columns, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+				local rowY = { 208, 277, 346, 415, 484, 553 }
+				local ink = Color3.fromRGB(14, 22, 40)
+				for i, r in ipairs(rows) do
+					local cy = rowY[i]
+					if not cy then break end
+					local mine = r.name == manager.clubName
+					if mine then
+						local glow = box(face, 21, cy - 30, 1158, 60, Color3.fromRGB(0, 0, 0), "YourRow")
+						glow.BackgroundTransparency = 1
+						corner(glow, 8)
+						local ring = Instance.new("UIStroke")
+						ring.Color = Color3.fromRGB(64, 226, 205)
+						ring.Thickness = 4
+						ring.Parent = glow
+						local tag = text(face, "YOUR CLUB", 652, cy - 14, 114, 28, 16, ink, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+						tag.BackgroundColor3 = Color3.fromRGB(64, 226, 205)
+						tag.BackgroundTransparency = 0
+						corner(tag, 8)
+					end
+					text(face, tostring(i), 34, cy - 22, 60, 44, 28, i <= 2 and ink or white, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					-- badge: your own design on your row, the club crest for everyone else
+					if mine and manager.style then
+						Badge.mount(face, Data.style(manager.style), 106, cy - 22, 44)
+					else
+						local club
+						for _, c in ipairs(Data.CLUBS) do if c.name == r.name then club = c break end end
+						clubBadge(face, club or { name = r.name, kit = { shirt = { 90, 110, 140 } } }, 106, cy - 22, 44)
+					end
+					local name = text(face, r.name, 172, cy - 22, mine and 461 or 590, 44, 28, white, Enum.Font.GothamBlack)
+					name.TextWrapped = false
+					name.TextTruncate = Enum.TextTruncate.AtEnd
+					text(face, tostring(r.played or 0), 766, cy - 22, 120, 44, 28, white, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					local d = r.diff or 0
+					text(face, (d > 0 and "+" or "") .. d, 887, cy - 22, 120, 44, 28,
+						d > 0 and Color3.fromRGB(110, 230, 150) or d < 0 and Color3.fromRGB(255, 120, 120) or white,
+						Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					text(face, tostring(r.points or 0), 1026, cy - 22, 120, 44, 30, Color3.fromRGB(255, 214, 90), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				end
+				-- top two go up (not from division 1), bottom one goes down (not from division 3)
+				local chips = {}
+				if s.division > 1 then table.insert(chips, { "TOP TWO GO UP", 197, Color3.fromRGB(64, 226, 205) }) end
+				if s.division < 3 then table.insert(chips, { "BOTTOM ONE GOES DOWN", 250, Color3.fromRGB(255, 120, 120) }) end
+				local x = 26
+				for _, c in ipairs(chips) do
+					local chip = text(face, c[1], x, 613, c[2], 35, 17, ink, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					chip.BackgroundColor3 = c[3]
+					chip.BackgroundTransparency = 0
+					corner(chip, 10)
+					x += c[2] + 17
+				end
+				text(face, "P PLAYED    GD GOAL DIFFERENCE    PTS POINTS", 640, 613, 534, 35, 17, columns, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			end
+		end
+	end
+end
+
 local function applyState(state)
 	if not state then
 		return
 	end
 	manager=state
+	task.spawn(function()
+		local ok, err = pcall(drawLeagueTV)
+		if not ok then warn("[LeagueTV] " .. tostring(err)) end
+	end)
 	local style=Data.style(state.style)
 	local design=Badge.key(style)
 	if design~=clubKey then
@@ -4943,7 +5062,7 @@ local function track(p)
 		end
 		return
 	end
-	if p.Name=="Scarf" or p.Name=="AwayFlag" or p.Name=="CheerShirt" or p.Name=="CheerHead" or p.Name=="CheerCap" then
+	if p.Name=="Scarf" or p.Name=="AwayFlag" or p.Name:sub(1,5)=="Cheer" then -- a cheering fan moves as one
 		crowd[p]=p.CFrame
 	end
 end

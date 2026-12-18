@@ -1045,6 +1045,17 @@ end
 local groundsFolder = Instance.new("Folder")
 groundsFolder.Name = "Grounds"
 groundsFolder.Parent = workspace
+
+-- ChatGPT's league-table TV, beside the spawn between the two rows of grounds. Only the
+-- casing is built here; each player's own screen shows their own division on it.
+local LEAGUE_TV_SPOT = Vector3.new(30, 0, 19)
+do
+	local module = ReplicatedStorage:FindFirstChild("LeagueTV")
+	local ok, LeagueTV = pcall(require, module)
+	if module and ok and not workspace:FindFirstChild("LeagueTableTV") then
+		LeagueTV.build(workspace, LEAGUE_TV_SPOT)
+	end
+end
 local plotOwner = {} -- plot number -> player
 local plotOf = {} -- player -> plot number
 local groundModel = {} -- player -> Model

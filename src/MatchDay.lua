@@ -67,7 +67,8 @@ function MatchDay.start(parent,result,soundIds,layout)
  local stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
   rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,
   crestRects=design and Badge.rects(Data.style(design),12),
-  matchAway=(result.challenge and result.homeKit or result.awayKit).shirt})
+  matchAway=(result.challenge and result.homeKit or result.awayKit).shirt,
+  matchAwayTrim=(result.challenge and result.homeKit or result.awayKit).trim})
 	local fans,coach,ads={},{},{}
 	for _,p in ipairs(stadium:GetChildren()) do
 		if p.Name=="Coach" then table.insert(coach,{p,p.CFrame}) end
