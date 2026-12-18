@@ -330,7 +330,7 @@ function Builder.build(parent, origin, levels, info)
 		for i=1,nx do
 			for j=1,nz do
 				local x,z=(i-.5)*L/nx-L/2,(j-.5)*W/nz-W/2
-				block("Pitch",V(L/nx,.4,W/nz),V(x,1.2,z),fancy(x,z)==1 and GRASS_A or GRASS_B,Enum.Material.Grass)
+				block("Pitch",V(L/nx,.4,W/nz),V(x,1.2,z),fancy(x,z)==1 and C(98,186,86) or C(44,118,50),Enum.Material.Grass)
 			end
 		end
 	end

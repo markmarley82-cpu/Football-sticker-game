@@ -318,5 +318,34 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Checked in Studio: a real pack (5 cards incl. a shiny) and sticker book page 1, no errors.
   Not checked: phones.
 
+## Robux shop (branch shop, Dec 2026)
+- Made on Mark's game with Open Cloud (can't be deleted, only renamed/repriced/off sale):
+  developer products 1 Sticker Pack 3747419413 (25 R$), 5 Sticker Packs 3747419455 (99),
+  500 Coins 3747419457 (99), 1200 Coins 3747419463 (199); game passes Gold Kit Colours
+  2132726323 (75), Pitch Patterns 2128812533 (75), Goal Fireworks 2130446511 (99).
+  Ids live in Data.SHOP (FootballData). Prices shown come from Roblox (GetProductInfo).
+- Screens: PACKS has ROBUX SHOP and PACK ODDS / DETAILS buttons. SHOP lists everything;
+  ODDS (Data.packOdds) shows every kind of card's chance, plain and shiny, adding to 100%.
+  Data.packOdds must match Data.packDraw: change one, change the other.
+- Roblox rules for paid random items: packs AND coins count (coins buy packs). On join
+  PolicyService decides randomOk / tradeOk (failure = not allowed). Not randomOk: packs
+  and coins for Robux are hidden with a sorry message. A player who has paid (profile.paid)
+  and isn't tradeOk can't swap stickers at all.
+- ProcessReceipt: hands over packs/coins once per PurchaseId (profile.receipts, last 50,
+  saved) and only says PurchaseGranted once the save worked; otherwise it takes it back
+  and Roblox retries. Never grants while saving is off.
+- Passes: UserOwnsGamePassAsync on join, PromptGamePassPurchaseFinished mid-game. The
+  game's creator owns every pass automatically (so Mark sees OWNED). Kit colours 13-16
+  (★ in the picker) and pitches 4-6 (★ DIAGONAL / RINGS / DIAMONDS, bolder greens) are
+  refused by the server without the pass; a ground only draws a ★ pitch while the pass
+  is owned (pitchFor). Fireworks: broadcast() fires 6 rockets in club colours on each
+  home goal at the owner's ground.
+- Checked in Studio (test save): shop and odds screens, 200,000 test draws match the
+  shown odds (within 0.13%), a test purchase of 1 pack (0 -> 1) and 500 coins
+  (2905 -> 3405), both saved with receipts, all three ★ pitches, rockets launched at
+  the home ground on a goal (server saw them). Not checked: how the firework bursts
+  look in play, the blocked-country view (Player Emulator), a pass bought by someone
+  who isn't the creator, phones.
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
