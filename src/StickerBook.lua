@@ -2119,14 +2119,14 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- The scoreboard, with the scorers under each team
 	--------------------------------------------------------
-	local boardH = PHONE and 60 or 108
+	local boardH = PHONE and 44 or 108
 	local bw = W - pad * 2
 	local board = box(content, pad, PHONE and 4 or 12, bw, boardH, THEME.header, "Scoreboard")
 	corner(board, 6)
-	local badgeS = PHONE and 44 or 76
-	local mid = PHONE and 126 or 220
+	local badgeS = PHONE and 34 or 76
+	local mid = PHONE and 192 or 220
 	local nameW = (bw - mid) / 2 - badgeS - 26
-	local nameH = PHONE and 30 or 52
+	local nameH = PHONE and 40 or 52
 	-- a player's club wears its own designed badge; the computer clubs have their crests
 	local function badgeFor(crest, club, x)
 		if crest and type(crest) == "table" and not crest.name then
@@ -2153,30 +2153,41 @@ screens.MATCH = function(result)
 	}
 	for _, t in pairs(scorerT) do
 		t.TextYAlignment = Enum.TextYAlignment.Top
+		t.Visible = not PHONE -- score events on phone are in Match Details
 		t.TextTruncate = Enum.TextTruncate.AtEnd
 	end
-	local scoreT = text(board, "0 - 0", bw / 2, PHONE and 20 or 36, mid, PHONE and 36 or 64, PHONE and 34 or 58, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	local scoreT = text(board, "0 - 0", PHONE and bw / 2 - 43 or bw / 2, PHONE and 22 or 36, PHONE and 98 or mid, PHONE and 40 or 64, PHONE and 27 or 58, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	scoreT.Name = "Score"
 	scoreT.AnchorPoint = Vector2.new(0.5, 0.5)
 	local scorePop = Instance.new("UIScale")
 	scorePop.Parent = scoreT
-	local clockT = text(board, "KICK OFF", bw / 2 - mid / 2, PHONE and 38 or 72, mid, PHONE and 20 or 30, PHONE and 15 or 22, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	local clockT = text(board, "KICK OFF", PHONE and bw / 2 + 10 or bw / 2 - mid / 2, PHONE and 3 or 72, PHONE and 82 or mid, PHONE and 38 or 30, PHONE and 14 or 22, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 	clockT.Name = "Clock"
 
 	--------------------------------------------------------
 	-- Where everything else goes
 	--------------------------------------------------------
-	local btnH = PHONE and 42 or 46
+	local btnH = PHONE and math.max(46, math.ceil(44 / math.max(fit.Scale,.01))) or 46
 	local controlsY = H - btnH - (PHONE and 4 or 12)
-	local capH = PHONE and 62 or 92
+	local capH = PHONE and 34 or 92
 	local capY = controlsY - capH - gap
 	local midY = board.Position.Y.Offset + boardH + gap
 	local midH = capY - midY - gap
-	local pitchW = math.floor(PHONE and W * 0.38 or 540)
+	local pitchW = math.floor(PHONE and bw or 540)
 	local spotW = PHONE and 118 or 230
 	local spotX = pad + pitchW + gap
 	local feedX = spotX + spotW + gap
-	local feedW = W - feedX - pad
+	local feedW = PHONE and math.min(bw, math.max(350, math.floor(bw * .61))) - 18 or W - feedX - pad
+ local sceneW = PHONE and pitchW or feedX - gap - pad
+ local phoneHud
+ if PHONE then
+  local drawer = box(content, W-pad-feedW-18, midY, feedW+18, midH, THEME.header, "MatchDetailsDrawer")
+  drawer.ClipsDescendants = true
+  drawer.ZIndex = 10
+  drawer.Visible = false
+  corner(drawer, 10)
+  phoneHud={drawer=drawer,open=false,blocked=false,finished=false,abandoned=false,subsAlert=false}
+ end
 
 	--------------------------------------------------------
 	-- The pitch: you attack to the right, they attack to the left
@@ -2442,6 +2453,7 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	local spot = box(content, spotX, midY, spotW, midH, THEME.panel, "Spotlight")
 	corner(spot, 6)
+	spot.Visible = not PHONE
 	local headH, nameBarH = PHONE and 22 or 38, PHONE and 24 or 42
 	local spotHead = text(spot, "", 0, 0, spotW, headH, PHONE and 13 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	local spotPic = box(spot, 4, headH, spotW - 8, midH - headH - nameBarH, THEME.panel2, "PlayerPicture")
@@ -2450,6 +2462,7 @@ screens.MATCH = function(result)
 	spotName.TextWrapped = false
 	spotName.TextTruncate = Enum.TextTruncate.AtEnd
 	local function spotlight(heading, name, side, color)
+		if PHONE then return end -- do not create hidden player viewports on a phone
 		spotHead.Text = heading
 		spotHead.TextColor3 = color or THEME.accent
 		spotName.Text = name and (PHONE and surnameOf(name) or name) or ""
@@ -2482,8 +2495,14 @@ screens.MATCH = function(result)
 	local cap = box(content, pad, capY, W - pad * 2, capH, THEME.panel, "Caption")
 	corner(cap, 6)
 	local capStripe = box(cap, 0, 0, PHONE and 6 or 10, capH, THEME.accent)
-	local capMain = text(cap, "", PHONE and 16 or 26, 4, W - pad * 2 - 40, capH * 0.6, PHONE and 18 or 28, THEME.text, Enum.Font.GothamBlack)
-	local capWhy = text(cap, "", PHONE and 16 or 26, capH * 0.62, W - pad * 2 - 40, capH * 0.32, PHONE and 14 or 18, THEME.dim, Enum.Font.GothamBold)
+	local capMain = text(cap, "", PHONE and 14 or 26, PHONE and 0 or 4, W - pad * 2 - 40, PHONE and capH or capH * 0.6, PHONE and 16 or 28, THEME.text, Enum.Font.GothamBlack)
+ if PHONE then
+  capMain.TextWrapped = false
+  capMain.TextTruncate = Enum.TextTruncate.AtEnd
+ end
+	local capWhy = text(PHONE and phoneHud.drawer or cap, "", PHONE and 10 or 26,
+  PHONE and midH - 36 or capH * 0.62, PHONE and feedW - 2 or W - pad * 2 - 40,
+  PHONE and 34 or capH * 0.32, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBold)
 	local function caption(main, why, color, stripe)
 		capMain.Text = main
 		capMain.TextColor3 = color or THEME.text
@@ -2494,10 +2513,13 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- Key moments, newest at the top
 	--------------------------------------------------------
-	local feedBox = box(content, feedX, midY, feedW, midH, THEME.panel, "KeyMoments")
+	local feedTop = PHONE and btnH + 51 or 0
+ local feedH = PHONE and math.max(22, midH - feedTop - 42) or midH
+ local feedBox = box(PHONE and phoneHud.drawer or content, PHONE and 9 or feedX,
+  PHONE and feedTop or midY, feedW, feedH, THEME.panel, "KeyMoments")
 	corner(feedBox, 6)
 	text(feedBox, "KEY MOMENTS", 10, 0, feedW - 20, headH, PHONE and 14 or 20, THEME.accent, Enum.Font.GothamBlack)
-	local feed = scroller(feedBox, 8, headH, feedW - 12, midH - headH - 6)
+	local feed = scroller(feedBox, 8, headH, feedW - 12, math.max(12, feedH - headH - 6))
 	feed:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, PHONE and 3 or 5)
 	local n = 0
 	-- One big line each: the minute, what happened, and who. A stripe shows whose it was.
@@ -2533,10 +2555,11 @@ screens.MATCH = function(result)
 	-- The 3D view (GPT's MatchDay): built the first time you ask for it
 	--------------------------------------------------------
 	local want3D, scene, view3D = false, nil, nil
+	local skipping = false
 	local function sync3D(intro)
 		-- called between moments of the match, so the 3D players never get two orders at once
 		if want3D and not scene then
-			scene = MatchDay.start(content, result, soundIds, { pad, midY, feedX - gap - pad, midH })
+			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH })
 			view3D = content:FindFirstChild("MatchDay")
 			if view3D then
 				corner(view3D, 6)
@@ -2558,7 +2581,6 @@ screens.MATCH = function(result)
 	-- Speed buttons and live stats along the bottom
 	--------------------------------------------------------
 	local speed = MATCH_SPEEDS.NORMAL
-	local skipping = false
 	local paused = false
 	local controls = box(content, pad, controlsY, W - pad * 2, btnH, THEME.bg, "Controls")
 	local normalW, skipW, goW = PHONE and 84 or 120, PHONE and 66 or 100, PHONE and 150 or 220
@@ -2580,6 +2602,7 @@ screens.MATCH = function(result)
 		wantChanges = true
 	end)
 	local function subsAlert(on)
+  if PHONE then phoneHud.subsAlert=on;phoneHud.refresh() end
 		subsB.BackgroundColor3 = on and THEME.bad or THEME.panel2
 		subsB.TextColor3 = on and THEME.header or THEME.text
 		subsB.Text = on and "SUBS !" or "SUBS"
@@ -2587,6 +2610,36 @@ screens.MATCH = function(result)
 	local goB = btn(controls, "2ND HALF", W - pad * 2 - goW, 0, goW, btnH, THEME.accent, PHONE and 17 or 20, THEME.header)
 	goB.Name = "Continue"
 	goB.Visible = false
+ if PHONE then
+  local toggler=btn(controls,"MATCH CONTROLS",0,0,173,btnH,THEME.panel2,15)
+  toggler.Name="MatchControls"
+  phoneHud.toggle=toggler
+  local keys={normalB,fastB,skipB,viewB,subsB}
+  local w=math.floor((feedW-gap*(#keys-1))/#keys)
+  for i,b in ipairs(keys) do
+   b.Parent=phoneHud.drawer
+   b.Size=UDim2.fromOffset(w,btnH)
+   b.Position=UDim2.fromOffset(9+(i-1)*(w+gap),6)
+  end
+  phoneHud.refresh=function()
+   local blocked=phoneHud.blocked or (goB.Visible and not phoneHud.finished)
+   if blocked or phoneHud.abandoned then phoneHud.open=false end
+   phoneHud.drawer.Visible=phoneHud.open
+   toggler.Visible=not blocked and not phoneHud.abandoned
+   toggler.Text=phoneHud.open and "CLOSE CONTROLS" or phoneHud.finished and "MATCH DETAILS"
+    or phoneHud.subsAlert and "CONTROLS  /  SUBS !" or "MATCH CONTROLS"
+   toggler.BackgroundColor3=phoneHud.subsAlert and not phoneHud.finished and THEME.bad or THEME.panel2
+  end
+  phoneHud.setBlocked=function(on)
+   phoneHud.blocked=on
+   phoneHud.refresh()
+  end
+  toggler.Activated:Connect(function()
+   if toggler.Visible then phoneHud.open=not phoneHud.open;phoneHud.refresh() end
+  end)
+  goB:GetPropertyChangedSignal("Visible"):Connect(phoneHud.refresh)
+  phoneHud.refresh()
+ end
 	local function setSpeed(which)
 		speed = MATCH_SPEEDS[which]
 		tempo = which == "FAST" and 2.6 or 1
@@ -2650,7 +2703,7 @@ screens.MATCH = function(result)
 			string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
 		-- the 3D stadium, made big for the shot
 		if not scene then
-			scene = MatchDay.start(content, result, soundIds, { pad, midY, feedX - gap - pad, midH })
+			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH })
 			view3D = content:FindFirstChild("MatchDay")
 			if view3D then
 				corner(view3D, 6)
@@ -2659,6 +2712,7 @@ screens.MATCH = function(result)
 		if not view3D then
 			return nil, nil
 		end
+  if PHONE then phoneHud.setBlocked(true) end
 		local ow, oh = W - pad * 2, midH
 		local sideW = PHONE and 104 or 190
 		local viewW = ow - sideW - gap
@@ -2668,9 +2722,10 @@ screens.MATCH = function(result)
 		view3D.Visible = true
 		local function restoreView()
 			view3D.Position = UDim2.fromOffset(pad, midY)
-			view3D.Size = UDim2.fromOffset(feedX - gap - pad, midH)
+			view3D.Size = UDim2.fromOffset(sceneW, midH)
 			view3D.ZIndex = 4
 			view3D.Visible = want3D
+   if PHONE then phoneHud.setBlocked(false) end
 		end
 		task.wait() -- let the view take its new size before working out where the goal is
 		local goalOnScreen = scene.lineUp(info.who)
@@ -2839,7 +2894,7 @@ screens.MATCH = function(result)
 		caption(string.format("%s is through! He's looking at your %s%s...", info.who, hint, hint == "MIDDLE" and "" or " corner"),
 			"Tap LEFT, MIDDLE or RIGHT to dive, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
 		if not scene then
-			scene = MatchDay.start(content, result, soundIds, { pad, midY, feedX - gap - pad, midH })
+			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH })
 			view3D = content:FindFirstChild("MatchDay")
 			if view3D then
 				corner(view3D, 6)
@@ -2848,6 +2903,7 @@ screens.MATCH = function(result)
 		if not view3D then
 			return nil, nil
 		end
+  if PHONE then phoneHud.setBlocked(true) end
 		local ow, oh = W - pad * 2, midH
 		local sideW = PHONE and 104 or 190
 		local viewW = ow - sideW - gap
@@ -2857,9 +2913,10 @@ screens.MATCH = function(result)
 		view3D.Visible = true
 		local function restoreView()
 			view3D.Position = UDim2.fromOffset(pad, midY)
-			view3D.Size = UDim2.fromOffset(feedX - gap - pad, midH)
+			view3D.Size = UDim2.fromOffset(sceneW, midH)
 			view3D.ZIndex = 4
 			view3D.Visible = want3D
+   if PHONE then phoneHud.setBlocked(false) end
 		end
 		task.wait()
 		local goalOnScreen = scene.lineUpSave(info.who, info.hint)
@@ -2979,27 +3036,16 @@ screens.MATCH = function(result)
 		return aim, acts
 	end
 
-	local statsX = normalW + skipW * 2 + viewW + subsW + 32 + (PHONE and 8 or 30)
-	local statW = math.floor((W - pad * 2 - (PHONE and 0 or goW) - 10 - statsX) / 3) -- on a phone the big button covers them only at breaks
-	local statRows = {}
-	local underButton = {} -- on a phone: the stats the big button sits on at breaks
-	for i, stat in ipairs({ { "BALL", "POSSESSION" }, { "SHOTS", "SHOTS" }, { "ON TARGET", "ON TARGET" } }) do
-		local x = statsX + (i - 1) * statW
-		local head = text(controls, PHONE and stat[1] or stat[2], x, 0, statW, btnH * 0.42, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-		statRows[stat[2]] = text(controls, "0 - 0", x, btnH * 0.42, statW, btnH * 0.58, PHONE and 15 or 21, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		if PHONE and x + statW > W - pad * 2 - goW then
-			table.insert(underButton, head)
-			table.insert(underButton, statRows[stat[2]])
-		end
-	end
-	if PHONE then
-		-- hide them while the button is up, so its words aren't printed over numbers
-		local function tidy()
-			for _, t in ipairs(underButton) do t.Visible = not goB.Visible end
-		end
-		goB:GetPropertyChangedSignal("Visible"):Connect(tidy)
-		tidy()
-	end
+ local statsX = PHONE and 9 or normalW + skipW * 2 + viewW + subsW + 62
+ local statW = math.floor((PHONE and feedW or W - pad * 2 - goW - 10 - statsX) / 3)
+ local statsY = PHONE and btnH+10 or 0
+ local statRows = {}
+ for i, stat in ipairs({ { "BALL", "POSSESSION" }, { "SHOTS", "SHOTS" }, { "ON TARGET", "ON TARGET" } }) do
+  local x = statsX + (i - 1) * statW
+  local parent = PHONE and phoneHud.drawer or controls
+  text(parent, PHONE and stat[1] or stat[2], x, statsY, statW, btnH * 0.42, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+  statRows[stat[2]]=text(parent, "0 - 0", x, statsY+btnH * 0.42, statW, btnH * 0.58, PHONE and 15 or 21, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+ end
 
 	local score = { home = 0, away = 0 }
 	local scorers = { home = {}, away = {} }
@@ -3676,6 +3722,7 @@ screens.MATCH = function(result)
 	end
 
 	if abandoned then
+  if PHONE then phoneHud.abandoned=true;phoneHud.refresh() end
 		normalB.Visible, fastB.Visible, skipB.Visible, viewB.Visible, subsB.Visible = false, false, false, false, false
 		goB.Text = "CONTINUE"
 		goB.Visible = true
@@ -3736,17 +3783,24 @@ screens.MATCH = function(result)
 	skipB.Visible = false
 	subsB.Visible = false
 	matchOver = true
+ if PHONE then
+  phoneHud.finished=true
+  phoneHud.open=false
+  phoneHud.refresh()
+  viewB.Parent=controls -- the end-of-match replay stays visible outside the drawer
+ end
 	if lastGoal then
 		-- watch the last goal again in 3D
 		viewB.Text = PHONE and "REPLAY" or "REPLAY GOAL"
 		viewB.Size = UDim2.fromOffset(PHONE and 90 or 160, btnH)
-		viewB.Position = UDim2.fromOffset(0, 0)
+		viewB.Position = UDim2.fromOffset(PHONE and 183 or 0, 0)
 		local busy = false
 		viewB.MouseButton1Click:Connect(function()
 			if busy then
 				return
 			end
 			busy = true
+   if PHONE then phoneHud.open=false;phoneHud.refresh() end
 			want3D = true
 			sync3D()
 			scene.shot(lastGoal, false, true)
