@@ -3829,19 +3829,24 @@ local function revealPack(cards)
 			fan.Parent=stage
 			local long=grade==4 and 900 or 640
 			for b=1,g.beams do
+				-- a see-through arm turned about the card's middle; the beam is its top half
+				local arm=Instance.new("Frame")
+				arm.BackgroundTransparency=1
+				arm.AnchorPoint=Vector2.new(.5,.5)
+				arm.Position=UDim2.fromScale(.5,.5)
+				arm.Size=UDim2.fromOffset(grade==4 and 30 or 22,long)
+				arm.Rotation=360*b/g.beams
+				arm.Parent=fan
 				local beam=Instance.new("Frame")
 				beam.BorderSizePixel=0
 				beam.BackgroundColor3=g.colours[(b-1)%#g.colours+1]
-				beam.AnchorPoint=Vector2.new(.5,1)
-				beam.Position=UDim2.fromScale(.5,.5)
-				beam.Size=UDim2.fromOffset(grade==4 and 30 or 22,long/2)
-				beam.Rotation=360*b/g.beams
+				beam.Size=UDim2.fromScale(1,.5)
 				beam.BackgroundTransparency=1
 				local fade=Instance.new("UIGradient")
-				fade.Rotation=90
+				fade.Rotation=90 -- faint at the tip, bright near the card
 				fade.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.6,.45),NumberSequenceKeypoint.new(1,.15)})
 				fade.Parent=beam
-				beam.Parent=fan
+				beam.Parent=arm
 				animate(beam,.3,{BackgroundTransparency=0})
 				task.delay(1.5,function()
 					if beam.Parent then animate(beam,.5,{BackgroundTransparency=1}) end
