@@ -623,3 +623,10 @@ Comp.start(ctx) near the bottom; numbers are at the top of Competitions.lua.
   Play Match button, Club trophies line, a watched match to full time with no SUBS.
 - Not checked: anything in Studio, how the screens look, phones, two real players on a server,
   the 3D view of the final, real DataStores across servers, setArch (not in this branch).
+
+## Live game (18 Dec 2026, 21:59)
+- Published as version 68: League Arch (East Town, tunnel, finalists display, sponsors), shop row,
+  signs, server cups and the weekly Champions League (branch arch-and-cups, now main).
+- Checked in Studio: League Arch from above and inside (sponsor boards show), shop row and signs,
+  Cups screen (sign-up started, waiting for 2+), Champions League screen, Club trophies line. No errors.
+- Not checked: a whole cup (needs 2 players), watching a final, a real CL week, walking/pads, phones.
