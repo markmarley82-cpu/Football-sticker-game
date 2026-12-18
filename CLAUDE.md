@@ -347,5 +347,20 @@ Game Settings > Security > Enable Studio Access to API Services.
   look in play, the blocked-country view (Player Emulator), a pass bought by someone
   who isn't the creator, phones.
 
+## GPT's phone match and phone kit editor (branch gpt-phone, Dec 2026)
+- Merged GPT's fix/phone-match-layout, feature/phone-kit-studio and fix/offline-luau-tests.
+- Phone match: the pitch fills the screen; NORMAL/FAST/SKIP/3D/SUBS sit in a drawer
+  behind MATCH CONTROLS. Phone Kit Designer: HOME/AWAY/KEEPER tabs, Colours, Pattern &
+  collar, Sponsor, a dressing-room picture (rbxassetid://104309081151528, GPT's
+  assets/ui/KIT_STUDIO_BG.jpg; the KitStudioImage attribute can override it). KITS is no
+  longer DESK_ONLY.
+- tests/ needs the standalone Luau CLI (not installed on Mark's PC), so not run.
+- Checked in Studio as an iPhone 13 sideways: kit editor (tabs, colours with all 16
+  swatches, both Back buttons), a match (team talk, controls drawer, your shot), no
+  errors. Not checked: kit save from the phone editor, a whole match to full time,
+  a real phone.
+- Older GPT branches (51 crests, menus, dugouts, town/TV/supporters, league UI,
+  expanded roster, card players) are already in main in later forms.
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
