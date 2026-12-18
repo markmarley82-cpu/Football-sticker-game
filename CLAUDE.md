@@ -374,13 +374,27 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Studio's mouse tool sometimes stops sending clicks mid play test; restart Play.
 
 ## Next up
-- Mark's notes, 18 Dec 2026 (early hours), still to do:
-  1. Merge branch login-streak (daily 7-day login streak; built on scene-art + tactics-header-fix,
-     already in Studio except the AWESOME button fix). Then tactics-header-fix if not already in.
-  2. The three tester accounts (Mark's sons) get the Robux shop items free, and a quiet advantage
-     in matches. Nothing on screen should give it away. Ask Mark for their Roblox usernames.
-  3. Card backs: replace the plain "FCG" text with the proper FCG League logo (LOGO_IMAGE).
-  4. Saving a shot: the keeper only has three choices (left, middle, right). Give the keeper the
-     same aim grid as the shooter (high/low, corners), at both ends. Keep it fair: more spots means
-     harder to guess, so it shouldn't get too easy for the home side.
+- Done 18 Dec 2026 (branches login-streak, dad-jobs, published): login streak, testers' free shop
+  and edge, logo card backs, six-spot saves. Branch tv-view (full-width TV 3D match view, live
+  players, goal replay) is in Studio, not published yet.
+
+## Fair play rule (Mark, 18 Dec 2026)
+- It's a kids' game: nothing predatory. Anything that makes your team better is earned by
+  playing, never only by paying. Robux buys looks only (kits, celebrations, mascots, pitches).
+  No countdown timers, "last chance" offers or pressure pop-ups.
+- (Existing paid packs/coins came before this rule; check them against it before adding more.)
+
+## Ideas list (Mark, 18 Dec 2026 call) - not started
+1. Wembley-style national stadium (GPT is drawing it). Server cups: players on the same server
+   sign up, knockout rounds between their teams, the final is played at Wembley.
+2. Weekly Champions League: the top 8 TEAMS each week (by results, not goals, so it isn't just
+   who plays most hours) go in automatically. Few players on a server: top 4.
+3. Goal celebrations to unlock and collect (knee slide, backflip, daft dance); your scorer does
+   it in the 3D view. Art and poses: ask GPT.
+4. Club mascot: a daft big animal in your colours, picked and named by you, wanders round your
+   ground waving. New ones unlock as you go up. Art: ask GPT.
+5. Player levelling: experience for every match played; level up = small stat boost and a
+   star or shinier border on the sticker; a levelled player sells for a bit more.
+6. Players wear their own club kit and badge on their avatar in game; maybe ready-made kits
+   in the Marketplace (looks only, see fair play rule).
 - Merge `consolidated` into main once Mark is happy with it.
