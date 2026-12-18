@@ -1665,11 +1665,11 @@ screens.TACTICS = function(pickSlot)
 
 	-- playing style: Attack beats Neutral, Neutral beats Defend, Defend beats Attack
 	if not PHONE then
-		text(content, "STYLE", 530, 10, 70, 36, 15, THEME.dim, Enum.Font.GothamBold)
+		text(content, "STYLE", 688, py, 52, ph, 15, THEME.dim, Enum.Font.GothamBold)
 	end
 	for n, name in ipairs(Data.STYLES) do
 		local on = name == style
-		local b = btn(content, name, PHONE and 262 + (n - 1) * 122 or 596 + (n - 1) * 130, py, PHONE and 116 or 122, ph, on and STYLE_COLOURS[name] or THEME.panel2, PHONE and 15 or 16, on and THEME.header or THEME.text)
+		local b = btn(content, name, PHONE and 262 + (n - 1) * 122 or 744 + (n - 1) * 112, py, PHONE and 116 or 106, ph, on and STYLE_COLOURS[name] or THEME.panel2, PHONE and 15 or 16, on and THEME.header or THEME.text)
 		b.Name = "Style" .. name
 		b.MouseButton1Click:Connect(function()
 			setTeam(team.formation, team.slots, name)
