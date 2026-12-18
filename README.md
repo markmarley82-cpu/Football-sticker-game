@@ -13,6 +13,9 @@ matches with commentary and 3D highlights.
 | `src/ClubCrests.lua` | ModuleScript | ReplicatedStorage | `ClubCrests` |
 | `src/MatchDay.lua` | ModuleScript | ReplicatedStorage | `MatchDay` |
 | `src/Celebrations.lua` | ModuleScript | ReplicatedStorage | `Celebrations` |
+| `src/WorldArt.lua` | ModuleScript | ReplicatedStorage | `WorldArt` |
+| `src/EastTownArt.lua` | ModuleScript | ReplicatedStorage | `EastTownArt` |
+| `src/LeagueArchArt.lua` | ModuleScript | ReplicatedStorage | `LeagueArchArt` |
 | `src/Season.lua` | ModuleScript | ServerScriptService | `Season` |
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |

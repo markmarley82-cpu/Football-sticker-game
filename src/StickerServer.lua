@@ -75,6 +75,22 @@ local PolicyService = game:GetService("PolicyService")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 
+-- LEAGUE ARCH DISPLAY: the big screen over the players' tunnel at League Arch (and the
+-- FINALS WELCOME sign) show whatever is set here, as workspace attributes ArchTitle,
+-- ArchHome, ArchAway, ArchScore, ArchStatus. status: "NEXT FINAL", "LIVE", "FULL TIME",
+-- or "" = no final on (the screen then says LEAGUE ARCH / FINALS VENUE).
+-- e.g. setArch("SERVER CUP FINAL", "Linfeeld", "Mark's FC", "2-1", "LIVE")
+local function setArch(title, home, away, score, status)
+	workspace:SetAttribute("ArchTitle", tostring(title or ""))
+	workspace:SetAttribute("ArchHome", tostring(home or ""))
+	workspace:SetAttribute("ArchAway", tostring(away or ""))
+	workspace:SetAttribute("ArchScore", tostring(score or ""))
+	workspace:SetAttribute("ArchStatus", tostring(status or ""))
+end
+if workspace:GetAttribute("ArchStatus") == nil then
+	setArch("", "", "", "", "") -- idle until a final is on
+end
+
 -- Your own club name. What the player typed is saved; everyone sees it only after
 -- Roblox's filter has passed it (checked again every time they join). A name that
 -- comes back with any #s, or a filter that fails, means the old name stays.
@@ -1355,6 +1371,15 @@ do
 	local ok, TownArt = pcall(require, module)
 	if module and ok and not workspace:FindFirstChild("Town") then
 		task.spawn(TownArt.build, workspace)
+	end
+end
+-- ChatGPT's East Town, League Arch finals stadium, shop row, signs and the two
+-- TO LEAGUE ARCH / BACK TO TOWN pads (WorldArt, EastTownArt, LeagueArchArt in ReplicatedStorage).
+do
+	local module = ReplicatedStorage:FindFirstChild("WorldArt")
+	local ok, WorldArt = pcall(require, module)
+	if module and ok and not workspace:FindFirstChild("LeagueArch") then
+		task.spawn(WorldArt.buildAll, workspace)
 	end
 end
 local plotOwner = {} -- plot number -> player

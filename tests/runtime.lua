@@ -75,7 +75,7 @@ local B=dofile('StadiumBuilder.lua')
 modules[stadium]=B
 modules.GroundPreview=B
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
-workspace={}
+workspace={SetAttribute=function(self,k,v) self["@"..k]=v end,GetAttribute=function(self,k) return self["@"..k] end} -- StickerServer sets the League Arch attributes
 local server=io.open('StickerServer.lua'):read('*a'):match('^(.-)%-%- JOINING AND LEAVING')
 local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
 -- a whole match: first half, then the second half with no changes

@@ -424,10 +424,9 @@ Game Settings > Security > Enable Studio Access to API Services.
 - studio/celebrations-patch.json was a one-off patch file Studio fetched; not part of the game.
 - Known gap: Studio's MatchDay had a small difference from git (a backToMatch line); check
   Studio against main before big MatchDay changes.
-- GPT art waiting to be wired in: art/matchday-shops-and-stadium (shop row, 4 parody sponsors
-  on the ad boards), art/football-town-matchday-signage, art/east-town-league-arch-finals and
-  art/league-arch-walkout (League Arch = the Wembley-style finals ground, tunnel, display),
-  art/club-mascots-collection (Mark not sure about the mascots yet).
+- GPT art waiting to be wired in: art/club-mascots-collection (Mark not sure about the mascots
+  yet). The shop row, sponsors, signs, East Town and League Arch are wired in on branch
+  world-art (not merged, not checked in Studio yet: see "World art" below).
 
 ## Fair play rule (Mark, 18 Dec 2026)
 - It's a kids' game: nothing predatory. Anything that makes your team better is earned by
@@ -519,3 +518,45 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Not checked: other moves, away/sub scorers, an unlock at 5 goals, testers, phones.
 - Published as version 66 (18 Dec, 06:02): Robux unlock live, product 3747466966 at R$ 25 (Mark set
   the price). Checked in Studio: BUY R$ 25 on every locked card. No test purchase made.
+
+## World art: East Town, League Arch, shops, signs (branch world-art)
+- Not checked in Studio yet. Checked offline only: Luau compile of every changed file, a mock
+  build of everything (part counts below, display states, both pads, sponsor boards with id 0
+  and with an id), tests/testgrounds, and a mock ground with the four sponsor boards.
+- GPT's branches merged in: art/east-town-league-arch-finals, art/league-arch-walkout,
+  art/matchday-shops-and-stadium, art/football-town-matchday-signage (files in assets/world/).
+  Their .rbxmx models are turned into part lists (converter kept out of the repo):
+  src/EastTownArt.lua and src/LeagueArchArt.lua (data), src/WorldArt.lua (builder, sponsors,
+  pictures, display, pads). All three are ModuleScripts in ReplicatedStorage, named exactly
+  WorldArt, EastTownArt, LeagueArchArt. Save the place in Studio after adding them.
+- StickerServer builds it all once (WorldArt.buildAll), like the town:
+  workspace.EastTown (road on from X 354 to the finals walk-up, lamps, crossing 04: 92 parts;
+  shop row on East Promenade X 406-445, Z 12-36: 155; eight East/finals signs: 48),
+  workspace.TownSigns (four signs in the old town: 24), workspace.LeagueArch at X 850
+  (stadium 279, tunnel and display 53, dressing 49 = 381; the arch is 78 studs high),
+  workspace.LeagueArchPads (8). About 710 parts, the old town is 787.
+- Small changes to GPT's files: the new road starts at X 354 and its grass at X 400 so they
+  don't sit in the same plane as the old town's; West Park sign moved 0.6 east off a tree;
+  the Club Turnoff sign says STRAIGHT ON ALONG THE MAIN ROAD (not USE CROSSING 04).
+- GPT's two extra owned plots at (530, 0, +-110) are NOT added (still 6 plots); the two short
+  road links to them at X 530 lead nowhere for now.
+- Getting there: walk east along the main road (about a minute from the west grounds; GPT's
+  signs point the way), or the pads: TO LEAGUE ARCH beside League Square (58, 0, 20) and
+  BACK TO TOWN on the arch forecourt (742, 1, -15). Step on one; 4s wait before another.
+- League Arch display (CupFinalScreen over the tunnel) and the FINALS WELCOME sign follow
+  workspace attributes ArchTitle, ArchHome, ArchAway, ArchScore, ArchStatus. Set them with
+  `setArch(title, home, away, score, status)` in StickerServer (near the top; WorldArt.setArch
+  is the same). status "NEXT FINAL" (scores show a dash), "LIVE", "FULL TIME", or "" = idle
+  (LEAGUE ARCH / FINALS VENUE). score like "2-1". The two crest squares stay plain for now.
+- Sponsors: WorldArt.SPONSORS (Crossbar Cola, Offside O's, Nutmeg Mobile, VAR-Vision). Every
+  ground's four "Board"s get one each (WorldArt.adBoard, from StadiumBuilder); the two
+  ClubBoards keep the club name. The front of each board is covered in the sponsor's colour, so
+  MatchDay's colour cycling now only shows on the edges. League Arch's eight boards use GPT's
+  own artwork. Without WorldArt the boards keep the old words.
+- Pictures to upload (ids 0 until then, in WorldArt.WORLD_IMAGES; 0 = lettered stand-in):
+  crossbar-cola.png, offside-os.png, nutmeg-mobile.png, var-vision.png
+  (assets/world/matchday-dressing/sponsor-campaigns, 1376 x 102 each).
+- Not done: a finals match view at League Arch (MatchDay's job), finalist crests on the display.
+- To check in Studio: walk the road to League Arch and back, both pads, the shop row and all 12
+  signs, the arch display in all four states, sponsor boards on a ground and in the 3D match
+  view, frame rate with the arch in view, phones.

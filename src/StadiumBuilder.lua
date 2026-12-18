@@ -33,6 +33,18 @@ do
 	end
 end
 
+-- ChatGPT's world art (a ModuleScript "WorldArt" in ReplicatedStorage): its four parody
+-- sponsors go on the pitchside ad boards. Without it the boards keep their old words.
+local WorldArt
+do
+	local storage = game:GetService("ReplicatedStorage")
+	local module = storage:FindFirstChild("WorldArt") or storage:WaitForChild("WorldArt", 3)
+	if module then
+		local ok, art = pcall(require, module)
+		if ok then WorldArt = art end
+	end
+end
+
 -- What can be upgraded, how far, and what each level costs
 Builder.UPGRADES = {
 	{ id = "stands", name = "Stands", max = 4, costs = { 150, 300, 600, 1000 },
@@ -553,7 +565,11 @@ function Builder.build(parent, origin, levels, info)
 		for j=1,3 do
 			-- the two middle boards carry the club's own name in its colours
 			local ad=piece(j==1 and "ClubBoard" or "Board",i*(j*15-7.5),2.38,-35,14.8,2.5,.45,j==1 and club or navy) -- ClubBoard keeps its colours in the match
-			lettering(ad,j==1 and string.upper(info.clubName or "FCG LEAGUE") or ({"","FCG LEAGUE","CHIP SHOT"})[j])
+			if j>1 and WorldArt then
+				WorldArt.adBoard(ad,(i<0 and 0 or 2)+j-1) -- the other four boards: one of each sponsor
+			else
+				lettering(ad,j==1 and string.upper(info.clubName or "FCG LEAGUE") or ({"","FCG LEAGUE","CHIP SHOT"})[j])
+			end
 		end
 		for j=1,2+s do
 			local x=i*(8+j*6)
