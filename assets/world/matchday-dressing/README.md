@@ -13,12 +13,14 @@ until those locations exist.
   rear building hulls and the continuous pavement are solid.
 - **FCG_League_Arch_Dressing.rbxmx:** two numbered turnstile banks sit on either shoulder
   of the main entry, under a neutral venue nameplate and around a clear central route. North and South Stand plates mount at
-  the first tier. Eight low boards sit outside the touchlines and advertise the fictional
-  matchday shops and FCG League. Gates and advertising are scenery, not mechanics.
+  the first tier. Eight low boards sit outside the touchlines and carry four fictional parody sponsors on each touchline: Crossbar Cola,
+  Offside O’s, Nutmeg Mobile and VAR-Vision. No real logos, sponsor deals, or asset uploads. Gates and advertising are scenery, not mechanics.
 - **placement-and-checks.json:** world-space bounds for every module, counts, and the
   measured clear gap. Preserve world transforms; do not offset 850 studs a second time.
 - **FCG-Matchday-Scenery.jpg:** render of the actual models with existing #16 geometry.
-  The camera is cropped for detail; this is not a live screenshot.
+  The camera is cropped for detail and shows the original board faces. See the
+  updated **FCG-Parody-Sponsors.jpg** for the current eight pitchside faces
+  (four designs, repeated once on the opposite touchline). Neither is a Studio capture.
 
 Offline checks: 3/3 shops clear of the promenade and reserved plot strip, 2/2 turnstile
 banks leave 12.68 studs clear between them, 8/8 adverts lie outside the pitch,

@@ -173,5 +173,16 @@
         36.82
       ]
     ]
+  },
+  "sponsorFaces": {
+    "perTouchline": [
+      "CROSSBAR COLA",
+      "OFFSIDE O\u2019S",
+      "NUTMEG MOBILE",
+      "VAR-VISION"
+    ],
+    "facesChecked": 8,
+    "WorldPartsUnchanged": 49,
+    "note": "Artwork only: colour and editable GUI; geometry and footprints unchanged."
   }
 }
