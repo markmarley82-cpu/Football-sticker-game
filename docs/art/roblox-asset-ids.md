@@ -58,3 +58,7 @@ Uploaded 18 Dec 2026 from branch art/approved-fcg-pack (062f8e0) to Mark's accou
 | controls/surface-header-teal.png | 131585409878013 |
 | controls/surface-pack-chip-violet.png | 109133424380106 |
 | controls/surface-panel-navy.png | 85101224625572 |
+
+## Goal celebrations (uploaded 18 Dec 2026)
+Header celebrations-header 119489306979031. The 36 card ids are in src/Celebrations.lua (image=).
+Locked cards are not uploaded: the screen greys the normal card.
