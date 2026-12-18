@@ -435,10 +435,12 @@ Game Settings > Security > Enable Studio Access to API Services.
 - (Existing paid packs/coins came before this rule; check them against it before adding more.)
 
 ## Ideas list (Mark, 18 Dec 2026 call) - not started
-1. Wembley-style national stadium (GPT is drawing it). Server cups: players on the same server
-   sign up, knockout rounds between their teams, the final is played at Wembley.
-2. Weekly Champions League: the top 8 TEAMS each week (by results, not goals, so it isn't just
-   who plays most hours) go in automatically. Few players on a server: top 4.
+1. [x built, not checked in Studio: branch competitions] Wembley-style national stadium (GPT is
+   drawing it). Server cups: players on the same server sign up, knockout rounds between their
+   teams, the final is played at Wembley.
+2. [x built, not checked in Studio: branch competitions] Weekly Champions League: the top 8 TEAMS
+   each week (by results, not goals, so it isn't just who plays most hours) go in automatically.
+   Few players on a server: top 4.
 3. Goal celebrations to unlock and collect (knee slide, backflip, daft dance); your scorer does
    it in the 3D view. Art and poses: ask GPT.
 4. Club mascot: a daft big animal in your colours, picked and named by you, wanders round your
@@ -560,3 +562,64 @@ Game Settings > Security > Enable Studio Access to API Services.
 - To check in Studio: walk the road to League Arch and back, both pads, the shop row and all 12
   signs, the arch display in all four states, sponsor boards on a ground and in the 3D match
   view, frame rate with the arch in view, phones.
+## Server cups and Champions League (branch competitions)
+Not checked in Studio yet. New ModuleScript src/Competitions.lua -> ServerScriptService, named
+exactly `Competitions` (missing = no cups, the rest still runs). StickerServer starts it with
+Comp.start(ctx) near the bottom; numbers are at the top of Competitions.lua.
+- Way in: Play Match > CUPS & CHAMPIONS LEAGUE (top of the list on a phone). CUPS and CL screens
+  are DESK_ONLY (the computer board shrunk on a phone). Club screen: "Trophies (Cup / CL)" line
+  (profile.trophies.serverCups / championsLeagues, saved).
+- SERVER CUP (one at a time per server): START A SERVER CUP opens sign-ups for 90 s; everyone on
+  the server gets a notice with JOIN. The starter can START NOW with 2+. 2-8 players, filled to 4
+  (2-4 players) or 8 (5-8) with clubs picked at random from the 10 weakest (the wee local clubs);
+  players go on odd slots first so they meet clubs in round one. Entry free. Each player's saved
+  team plays (myTeamForMatch, TESTER_EDGE as usual); someone who leaves still plays with the team
+  he entered with. First round 8 s after the draw, then a round every 45 s, played by MatchEngine
+  (no your-shot/your-save), draws go to penalties (5 each at 75%, then sudden death). Cup matches
+  give XP to players still on, but no fitness, injuries, coins, record or CL points.
+- Final: announced 30 s ahead ("NEXT FINAL" at League Arch), then played. Everyone gets a WATCH
+  notice; WATCH plays the finished match in the normal match screen (flat or 3D) at League Arch
+  (a stands-4 ground called LEAGUE ARCH) with result.watch = true: no SUBS, no celebrations,
+  "X WIN!" at full time, CONTINUE goes to CUPS. Nothing a watcher presses reaches the server. WATCH
+  FINAL on CUPS replays the last final. The arch shows LIVE with the score over 100 s, then FULL
+  TIME; only then do the bracket, notices and prizes show the result (so they don't spoil it).
+- Cup prizes: everyone who entered 30 coins; runner-up +100; winner +300, +1 pack and a Server
+  Cup trophy. Online: straight into the profile (saved). Left already: kept in Competitions_v1
+  key prize_<UserId> and handed over next time they join.
+- CHAMPIONS LEAGUE: every normal match (incl. auto-finished ones) and challenge (the challenger
+  only) earns weekly points: 3 win, 1 draw, 0 loss; only the first 10 matches a UTC day count.
+  profile.cl = { week, points, day, today, prized } (saved). Weeks start Monday 00:00 UTC.
+- DataStores: OrderedDataStore `CLPoints_v1`, scope "w<week>", key "<UserId>" = that week's points
+  (SetAsync of the total, every ~minute and on leaving). DataStore `CLTeams_v1`, key "u<UserId>" =
+  saved team snapshot { id, name, style (kit/badge), formation, teamStyle, slots (11 keys), levels }
+  (refreshed at most once a minute after a match, and on leaving). DataStore `Competitions_v1`:
+  "cl_<week>" = the draw { week, size, seeds {id,name,style,points}, slots, res {t1..t7} },
+  "prize_<UserId>" = prizes waiting.
+- The draw: made by the first server to look in a new week, from last week's top 8 by points (top 4
+  if fewer than 8 have points; none if fewer than 4), UpdateAsync so every server gets the same.
+  Seeded 1v8, 4v5, 2v7, 3v6 (1 and 2 only meet in the final). A tie is played when either player
+  presses PLAY TIE on the CL screen: his team now v the other's snapshot, written with UpdateAsync
+  so only the first result is ever kept. Semis/final open as soon as both ties feeding them are
+  done. Ties nobody played are simulated from snapshots on Wednesday (QF), Friday (SF), Sunday
+  (final); a missing snapshot loses (walkover). Played ties give XP to the player who played.
+- CL prizes (by how far you got, paid once a week when you're on): QF 50, SF 100, final 200, winner
+  500 + 2 packs + Champions League trophy. The CL final shows at League Arch on every server
+  ("CHAMPIONS LEAGUE FINAL", NEXT FINAL then FULL TIME); a server cup final takes the arch first.
+- League Arch: the league-arch branch adds setArch(title, home, away, score, status). StickerServer
+  calls it only through archShow (`if setArch then ... end`, pcall), so this branch works without
+  it. After merging, setArch must be defined ABOVE archShow in StickerServer (or be a global).
+- Remotes: RemoteFunction `Competition` (actions cup, start, join, go, watch, cl, clPlay);
+  RemoteEvent `CompetitionNews` (kind cup / signup / finalSoon / final). Full time shows a
+  "Champions League: +3 points" line (clNews).
+- DataStore failures: every call is pcalled; a failed tie save means the match didn't count;
+  points stay in the profile and are sent again. Studio with API access off: the CL screen says
+  "not available in Studio"; server cups still work.
+- Checked offline only (tests/competitions.lua, 76 checks; run by tests/check.sh): brackets, week maths, penalties, the 10 a
+  day cap, 3- and 5-player cups by the clock (prizes, trophy, a leaver's prize kept and claimed on
+  rejoin, the arch LIVE/FULL TIME calls, watch payload), save/load, points and snapshots in the
+  stores, a full CL week (draw, seeding, PLAY TIE, no second result, failed save, simulated QFs on
+  Wednesday and the rest by Sunday, prizes paid once, a 7th seed paid on rejoin, CL final on the
+  arch), a failed read, the Studio message. Client mock (scratch copy of tests/runtime.lua): CUPS in 4 states, CL screen, PLAY TIE,
+  Play Match button, Club trophies line, a watched match to full time with no SUBS.
+- Not checked: anything in Studio, how the screens look, phones, two real players on a server,
+  the 3D view of the final, real DataStores across servers, setArch (not in this branch).

@@ -19,6 +19,7 @@ matches with commentary and 3D highlights.
 | `src/Season.lua` | ModuleScript | ServerScriptService | `Season` |
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |
+| `src/Competitions.lua` | ModuleScript | ServerScriptService | `Competitions` (server cups, Champions League) |
 | `src/StickerServer.lua` | Script | ServerScriptService | any |
 | `src/StickerBook.lua` | LocalScript | StarterPlayer > StarterPlayerScripts | any |
 

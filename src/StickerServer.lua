@@ -122,6 +122,13 @@ local CREST_IMAGES={
 	D="rbxassetid://94970912839835",
 }
 local Season=require(script.Parent:WaitForChild("Season"))
+-- Server cups and the weekly Champions League (ModuleScript "Competitions" next to this
+-- script). Missing = no competitions; everything else still works.
+local Comp
+do
+	local ok, m = pcall(function() return require(script.Parent:FindFirstChild("Competitions")) end)
+	if ok and type(m) == "table" and m.start then Comp = m else warn("[Stickers] No Competitions module: cups are off.") end
+end
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
 local stadiumSource=script.Parent:WaitForChild("StadiumBuilder")
 local Builder=require(stadiumSource)
@@ -324,10 +331,10 @@ end
 local function levelOf(profile, key)
 	return Data.levelOf(profile.xp and profile.xp[key] or 0)
 end
--- The player as he plays for you: a copy with his level's small boost
+-- A player at a level: a copy with the level's small boost
 -- (ATT, DEF and PAS, or a keeper's one rating), or just himself at LV 1
-local function levelled(profile, key, p)
-	local bonus = Data.LEVEL_BOOST * (levelOf(profile, key) - 1)
+local function boosted(p, level)
+	local bonus = Data.LEVEL_BOOST * ((tonumber(level) or 1) - 1)
 	if bonus <= 0 then
 		return p
 	end
@@ -339,6 +346,10 @@ local function levelled(profile, key, p)
 		copy.pas = math.min(99, p.pas + bonus)
 	end
 	return copy
+end
+-- The player as he plays for you, with his level's boost
+local function levelled(profile, key, p)
+	return boosted(p, levelOf(profile, key))
 end
 
 -- Best team for a formation from everyone you own (fit players only)
@@ -637,6 +648,8 @@ local function loadProfile(player)
 		wearKit = true, -- wear your home kit on your avatar (Club Studio's WEAR KIT button)
 		celebs = newCelebs(), -- goal celebrations: owned, pick, goals scored for you, want (to buy)
 		tester = isTester(player), -- testers own every celebration (not saved)
+		trophies = { serverCups = 0, championsLeagues = 0 }, -- won in competitions (Club screen)
+		cl = Comp and Comp.cleanCL(nil) or nil, -- Champions League: this week's points, matches counted today
 	}
 	if store then
 		local ok, saved = tryStore("Loading " .. player.Name, function()
@@ -669,6 +682,13 @@ local function loadProfile(player)
 				profile.paid=saved.paid==true
 				profile.wearKit=saved.wearKit~=false
 				profile.celebs=cleanCelebs(saved.celebs)
+				if type(saved.trophies)=="table" then
+					for k in pairs(profile.trophies) do
+						profile.trophies[k]=math.max(0,math.floor(tonumber(saved.trophies[k]) or 0))
+					end
+				end
+				-- no Competitions module: keep the saved points as they are
+				if Comp then profile.cl=Comp.cleanCL(saved.cl) elseif type(saved.cl)=="table" then profile.cl=saved.cl end
 				if type(saved.season)=="table" then profile.season=saved.season end
 				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
 				if type(saved.record) == "table" then
@@ -774,6 +794,7 @@ local function writeProfile(player,p,pending)
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,
+				trophies=p.trophies,cl=p.cl,
 			}
 		end)
 	end)
@@ -867,6 +888,7 @@ local function stateFor(profile)
 		sellPrices = SELL_PRICES,
 		shop = {randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
 		celebs = celebState(profile),
+		trophies = profile.trophies,
 	}
 end
 
@@ -1127,6 +1149,8 @@ local function fullTime(player, profile)
 		profile.record.lost += 1
 	end
 	profile.coins += coins
+	-- Champions League points for this week (normal matches and challenges you play)
+	local clNews = Comp and profile.cl and Comp.matchPlayed(player, profile, r.homeGoals, r.awayGoals) or nil
 	table.insert(profile.history, 1, { opponent = opponent.name, scored = r.homeGoals, conceded = r.awayGoals })
 	while #profile.history > 8 do
 		table.remove(profile.history)
@@ -1138,6 +1162,7 @@ local function fullTime(player, profile)
 	out.injuryNews = injuryNews
 	out.levelNews = levelNews
 	out.celebNews = celebNews
+	out.clNews = clNews
 	out.coinsEarned = coins
 	out.gateMoney = gate
 	if live.mode then
@@ -2217,6 +2242,7 @@ local function onJoin(player)
 		claimPlot(player)
 		watchKit(player)
 		claimStreak(player, profile)
+		if Comp and profile.cl then Comp.joined(player, profile) end
 	end
 end
 
@@ -2288,6 +2314,84 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	end
 end)
 
+------------------------------------------------------------
+-- COMPETITIONS: server cups and the weekly Champions League (src/Competitions.lua)
+------------------------------------------------------------
+-- League Arch's display. The league-arch branch adds setArch(title, home, away, score, status)
+-- (status "NEXT FINAL", "LIVE", "FULL TIME" or "" for idle); until then this does nothing.
+-- After merging, setArch must be defined above this point (a local or a global).
+local function archShow(title, home, away, score, status)
+	if setArch then
+		local ok, err = pcall(setArch, title, home, away, score, status)
+		if not ok then warn("[Competitions] setArch: " .. tostring(err)) end
+	end
+end
+
+-- your saved team as it takes the field now (testers' TESTER_EDGE as in any match)
+local function teamFor(player)
+	local profile = profiles[player]
+	if not profile or not profile.team then return nil end
+	local t = myTeamForMatch(profile)
+	t.isPlayer = true
+	if isTester(player) then t.edge = TESTER_EDGE end
+	return t
+end
+-- what other servers need to play your team when you're not on: keys, levels, style, badge
+local function snapshot(player)
+	local p = profiles[player]
+	if not p or not p.team then return nil end
+	local levels = {}
+	for i, key in ipairs(p.team.slots) do levels[i] = levelOf(p, key) end
+	return { id = player.UserId, name = p.clubName, style = p.style, formation = p.team.formation,
+		teamStyle = p.team.style, slots = table.clone(p.team.slots), levels = levels, at = os.time() }
+end
+-- a snapshot back into a team for MatchEngine (fresh legs, no injuries). nil if it's broken.
+local function teamFromSnapshot(snap)
+	local shape = Data.parseFormation(snap.formation)
+	if not shape or type(snap.slots) ~= "table" or #snap.slots ~= 11 then return nil end
+	local style = Data.style(snap.style)
+	local lineup, squad = {}, {}
+	for i, key in ipairs(snap.slots) do
+		local e = Data.BY_KEY[key]
+		if not e then return nil end
+		local level = math.clamp(math.floor(tonumber(snap.levels and snap.levels[i]) or 1), 1, Data.MAX_LEVEL)
+		local p = boosted(e.player, level)
+		lineup[i] = { player = p, line = Data.lineFor(shape, i), role = Data.roleFor(shape, i), key = key, fitness = 100 }
+		squad[i] = p
+	end
+	return { name = tostring(snap.name or "Club"), formation = snap.formation, style = Data.cleanStyle(snap.teamStyle),
+		kit = Data.strip(style, "home"), awayKit = Data.strip(style, "away"), keeperKit = Data.strip(style, "keeper"),
+		crest = style, squad = squad, lineup = lineup, cover = {}, isPlayer = true,
+		edge = TESTERS[tonumber(snap.id) or 0] and TESTER_EDGE or nil }
+end
+-- league clubs, weakest first (the wee local ones fill a server cup)
+local clubsByStrength = {}
+do
+	local rated = {}
+	for i, c in ipairs(Data.CLUBS) do rated[i] = { club = c, rating = strength(Engine.pickXI(c.squad, c.formation)) } end
+	table.sort(rated, function(a, b) return a.rating < b.rating end)
+	for i, x in ipairs(rated) do clubsByStrength[i] = x.club end
+end
+if Comp then
+	local ok, err = pcall(Comp.start, {
+		Data = Data, Engine = Engine, Players = Players, remotes = remotes, profiles = profiles,
+		DataStoreService = store and DataStoreService or nil, -- saving off = no Champions League
+		isStudio = game:GetService("RunService"):IsStudio(),
+		teamFor = teamFor, snapshot = snapshot, teamFromSnapshot = teamFromSnapshot,
+		giveXP = giveXP, sheet = sheet, strength = strength, stateFor = stateFor,
+		clubsByStrength = clubsByStrength, arch = archShow,
+		notice = function(player, msg) NoticeEvent:FireClient(player, msg) end,
+		pushState = function(player)
+			local p = profiles[player]
+			if p then StateChanged:FireClient(player, stateFor(p)) end
+		end,
+	})
+	if not ok then
+		warn("[Stickers] Competitions didn't start: " .. tostring(err))
+		Comp = nil
+	end
+end
+
 Players.PlayerAdded:Connect(onJoin)
 for _, p in ipairs(Players:GetPlayers()) do
 	task.spawn(onJoin, p)
@@ -2300,6 +2404,9 @@ Players.PlayerRemoving:Connect(function(player)
 		pcall(fullTime, player, profile)
 	end
 	freePlot(player)
+	if profile and Comp and profile.cl then
+		Comp.leaving(player, profile) -- this week's points and team, for the Champions League
+	end
 	if profile then
 		profiles[player] = nil
 		saveProfile(player, profile, true)
