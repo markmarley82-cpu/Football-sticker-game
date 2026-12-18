@@ -1236,7 +1236,7 @@ local function fireworks(player)
 		table.insert(colours, Color3.fromRGB(c[1], c[2], c[3]))
 	end
 	task.spawn(function()
-		for i = 1, 6 do
+		for i = 1, 8 do
 			local colour = colours[(i - 1) % #colours + 1]
 			local x, z = math.random(-45, 45), math.random(-28, 28)
 			local top = origin + Vector3.new(x, math.random(55, 72), z)
@@ -1245,34 +1245,60 @@ local function fireworks(player)
 			rocket.Anchored, rocket.CanCollide, rocket.CanQuery, rocket.CanTouch = true, false, false, false
 			rocket.Material = Enum.Material.Neon
 			rocket.Color = colour
-			rocket.Size = Vector3.new(0.5, 1.4, 0.5)
+			rocket.Size = Vector3.new(0.8, 2, 0.8)
 			rocket.Position = origin + Vector3.new(x, 4, z)
 			rocket.Parent = workspace
+			-- a bright tail on the way up, so the rocket is easy to follow
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Position, a1.Position = Vector3.new(0, -0.8, 0), Vector3.new(0, 0.8, 0)
+			a0.Parent, a1.Parent = rocket, rocket
+			local tail = Instance.new("Trail")
+			tail.Attachment0, tail.Attachment1 = a0, a1
+			tail.Color = ColorSequence.new(colour, Color3.new(1, 1, 1))
+			tail.LightEmission = 1
+			tail.Lifetime = 0.4
+			tail.WidthScale = NumberSequence.new(1, 0)
+			tail.FaceCamera = true
+			tail.Parent = rocket
 			local burst = Instance.new("ParticleEmitter")
 			burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 			burst.Color = ColorSequence.new(colour)
 			burst.LightEmission = 1
-			burst.Brightness = 2
-			burst.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0)})
+			burst.Brightness = 6
+			burst.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(0.25, 4.5), NumberSequenceKeypoint.new(1, 0)})
 			burst.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1)})
-			burst.Lifetime = NumberRange.new(1.2, 2)
-			burst.Speed = NumberRange.new(26, 38)
+			burst.Lifetime = NumberRange.new(1.6, 2.6)
+			burst.Speed = NumberRange.new(38, 56)
 			burst.SpreadAngle = Vector2.new(180, 180)
 			burst.Drag = 2.5
 			burst.Acceleration = Vector3.new(0, -12, 0)
 			burst.Rate = 0
 			burst.Parent = rocket
+			-- one soft glow at the middle of each burst (no harsh flash)
+			local core = Instance.new("ParticleEmitter")
+			core.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			core.Color = ColorSequence.new(colour)
+			core.LightEmission = 1
+			core.Brightness = 3
+			core.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 10), NumberSequenceKeypoint.new(1, 18)})
+			core.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1)})
+			core.Lifetime = NumberRange.new(0.5)
+			core.Speed = NumberRange.new(0)
+			core.Rate = 0
+			core.Parent = rocket
 			local up = TweenService:Create(rocket, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = top})
 			up:Play()
 			up.Completed:Connect(function()
 				rocket.Transparency = 1
-				burst:Emit(80)
+				tail.Enabled = false
+				burst:Emit(150)
+				core:Emit(1)
 				local glow = Instance.new("PointLight")
 				glow.Color, glow.Range, glow.Brightness = colour, 40, 2
 				glow.Parent = rocket
 				task.delay(0.35, function() glow.Enabled = false end)
 			end)
-			Debris:AddItem(rocket, 4)
+			Debris:AddItem(rocket, 4.5)
 			task.wait(0.5)
 		end
 	end)
