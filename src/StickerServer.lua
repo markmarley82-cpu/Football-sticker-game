@@ -55,6 +55,14 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
+local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
+-- the club crest sheets (same as CREST_IMAGES in StickerBook)
+local CREST_IMAGES={
+	A="rbxassetid://123104366844157",
+	B="rbxassetid://99920539147708",
+	C="rbxassetid://128702642559409",
+	D="rbxassetid://94970912839835",
+}
 local Season=require(script.Parent:WaitForChild("Season"))
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
 local stadiumSource=script.Parent:WaitForChild("StadiumBuilder")
@@ -829,7 +837,7 @@ local function fullTime(player, profile)
 	end
 	profile.dirty = true
 	updateGround(player)
-	if atHome then broadcast(player,r,"home") end
+	if atHome then broadcast(player,r,"home",{name=opponent.name,club=opponent}) end
 	local out = payload(profile, live, r)
 	out.injuryNews = injuryNews
 	out.coinsEarned = coins
@@ -1118,20 +1126,53 @@ updateGround = function(player, rebuild)
 	signText.Text = string.format("%s\nManager: %s\nP%d  W%d  D%d  L%d", string.upper(profile.clubName), player.DisplayName, r.played, r.won, r.drawn, r.lost)
 	local screen = model:FindFirstChild("BigScreen")
 	if screen then
-		screen:FindFirstChild("ScreenGui"):FindFirstChild("ScreenText").Text = string.upper(profile.clubName) .. "\n" .. lastResultText(profile)
+		local sg = screen:FindFirstChild("ScreenGui")
+		if sg:FindFirstChild("Face") then
+			sg.ScreenText.Text = lastResultText(profile)
+		else
+			sg:FindFirstChild("ScreenText").Text = string.upper(profile.clubName) .. "\n" .. lastResultText(profile)
+		end
 	end
+end
+
+-- GPT's colour scoreboard: put the visitors' name and badge in the right-hand well,
+-- or clear it (no opponent). away = { name, club = a league club } or { name, style }
+local function boardVisitors(sg, away)
+	local well = sg:FindFirstChild("AwayWell")
+	if not well then
+		return
+	end
+	well:ClearAllChildren()
+	well.BackgroundTransparency = 1
+	sg.AwayName.Text = away and string.upper(away.name) or ""
+	if not away then
+		return
+	end
+	pcall(function() -- a badge that won't draw just leaves the well empty
+		if away.style then
+			Badge.mount(well, Data.style(away.style), 0, 0, 72)
+		elseif away.club and away.club.kit then
+			Crests.mount(well, away.club, CREST_IMAGES)
+		end
+	end)
 end
 
 -- Play the match on the ground's big screen, on the server's clock, so anyone
 -- standing there sees the same thing. us is which side the ground's owner was.
-broadcast = function(player, result, us)
+broadcast = function(player, result, us, away)
 	local model = groundModel[player]
 	local screen = model and model:FindFirstChild("BigScreen")
 	if not screen then
 		return
 	end
-	local words = screen.ScreenGui.ScreenText
+	local sg = screen.ScreenGui
+	local words = sg.ScreenText
 	local final = words.Text
+	local board = sg:FindFirstChild("Face") ~= nil
+	if board then
+		boardVisitors(sg, away)
+		sg.HomeScore.Text, sg.AwayScore.Text, sg.Phase.Text = "0", "0", "LIVE"
+	end
 	local showing = (model:GetAttribute("Feed") or 0) + 1
 	model:SetAttribute("Feed", showing)
 	local function stopped() -- the ground was rebuilt, or a newer match has started
@@ -1154,8 +1195,17 @@ broadcast = function(player, result, us)
 						theirs += 1
 					end
 				end
-				words.Text = string.format("%d'   %d - %d\n%s", last, ours, theirs, e.kind == "halftime" and "HALF TIME" or e.text)
+				if board then
+					sg.HomeScore.Text, sg.AwayScore.Text = tostring(ours), tostring(theirs)
+					sg.Phase.Text = e.kind == "halftime" and "HALF TIME" or (last .. "'")
+					words.Text = e.kind == "halftime" and "HALF TIME" or e.text
+				else
+					words.Text = string.format("%d'   %d - %d\n%s", last, ours, theirs, e.kind == "halftime" and "HALF TIME" or e.text)
+				end
 			end
+		end
+		if board and not stopped() then
+			sg.Phase.Text = "FULL TIME"
 		end
 		task.wait(3)
 		if not stopped() then
@@ -1254,7 +1304,7 @@ challenge = function(visitor, owner)
 	local hurtNews = updateInjuries(op, r, "away")
 	useFitness(op, r, "away")
 	updateGround(owner)
-	broadcast(owner,r,"away") -- the challenger is the "home" side of the result
+	broadcast(owner,r,"away",{name=vp.clubName,style=vp.style}) -- the challenger is the "home" side of the result
 	for _, line in ipairs(hurtNews) do
 		NoticeEvent:FireClient(owner, line)
 	end

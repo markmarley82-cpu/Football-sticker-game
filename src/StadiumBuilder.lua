@@ -21,6 +21,18 @@ do
 	end
 end
 
+-- ChatGPT's dugouts and scoreboard casing (a ModuleScript "GroundArt" in ReplicatedStorage).
+-- Without it the old benches and plain big screen are built instead.
+local GroundArt
+do
+	local storage = game:GetService("ReplicatedStorage")
+	local module = storage:FindFirstChild("GroundArt") or storage:WaitForChild("GroundArt", 3)
+	if module then
+		local ok, art = pcall(require, module)
+		if ok then GroundArt = art end
+	end
+end
+
 -- What can be upgraded, how far, and what each level costs
 Builder.UPGRADES = {
 	{ id = "stands", name = "Stands", max = 4, costs = { 150, 300, 600, 1000 },
@@ -82,6 +94,70 @@ function Builder.capacity(level)
 end
 function Builder.expectedCrowd(capacity,rating)
  return math.max(1,math.floor(capacity*Builder.attendance(rating)+.5))
+end
+
+-- GPT's scoreboard face (1100 x 600 drawing, here at half size on a 550 x 300 screen).
+-- Named labels the server fills in: Header, HomeWell/AwayWell (badges), HomeName,
+-- AwayName, Phase, HomeScore, AwayScore and ScreenText (the commentary line).
+-- The home well is the ground's own club; with no opponent the away well stays empty.
+function Builder.scoreboardFace(sg, info)
+	local k = .5
+	local function label(name, x0, y0, x1, y1, size, colour)
+		local t = Instance.new("TextLabel")
+		t.Name = name
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromOffset(x0 * k, y0 * k)
+		t.Size = UDim2.fromOffset((x1 - x0) * k, (y1 - y0) * k)
+		t.Font = Enum.Font.GothamBlack
+		t.TextColor3 = colour or Color3.new(1, 1, 1)
+		t.TextScaled = true
+		t.TextWrapped = true
+		t.Text = ""
+		t.ZIndex = 2
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = size
+		cap.Parent = t
+		t.Parent = sg
+		return t
+	end
+	local face = Instance.new("ImageLabel")
+	face.Name = "Face"
+	face.Size = UDim2.fromScale(1, 1)
+	face.BackgroundColor3 = Color3.fromRGB(16, 34, 74)
+	face.Image = GroundArt.SCOREBOARD_FACE
+	face.Parent = sg
+	local navy = Color3.fromRGB(14, 34, 70)
+	label("Header", 80, 50, 1020, 100, 30, navy).Text = string.upper(info.clubName)
+	label("Phase", 446, 160, 654, 205, 20, navy)
+	label("HomeScore", 404, 232, 528, 382, 70, navy).Text = "-"
+	label("AwayScore", 572, 232, 696, 382, 70, navy).Text = "-"
+	label("HomeName", 60, 385, 336, 428, 18).Text = string.upper(info.clubName)
+	label("AwayName", 764, 385, 1040, 428, 18)
+	local words = label("ScreenText", 80, 480, 1020, 548, 22, Color3.fromRGB(255, 224, 85))
+	words.Text = info.lastResult or "WELCOME!"
+	for _, side in ipairs({ { "HomeWell", 198 }, { "AwayWell", 902 } }) do
+		local well = Instance.new("Frame")
+		well.Name = side[1]
+		well.BackgroundTransparency = 1
+		well.Position = UDim2.fromOffset((side[2] - 72) * k, (272 - 72) * k)
+		well.Size = UDim2.fromOffset(144 * k, 144 * k)
+		well.ZIndex = 2
+		well.Parent = sg
+	end
+	-- the home badge from its pixel squares (the same ones painted on the stands)
+	if info.crestRects then
+		local well = sg.HomeWell
+		for _, r in ipairs(info.crestRects) do
+			local n = r[5]
+			local f = Instance.new("Frame")
+			f.BorderSizePixel = 0
+			f.BackgroundColor3 = Color3.fromRGB(math.floor(n / 65536), math.floor(n / 256) % 256, n % 256)
+			f.Position = UDim2.fromScale(r[1] / 12, r[2] / 12)
+			f.Size = UDim2.fromScale((r[3] - r[1]) / 12, (r[4] - r[2]) / 12)
+			f.ZIndex = 3
+			f.Parent = well
+		end
+	end
 end
 
 -- Build a stadium. levels = { stands = 0..4, lights = 0..2, screen = 0..1, shop = 0..2 }
@@ -199,10 +275,19 @@ function Builder.build(parent, origin, levels, info)
 		end
 		-- Dugouts face the field.
 		local x=dir*22
-		piece("Bench",x,2,35,12,.65,1.5,club)
-		piece("BenchBack",x,3.4,36,12,4.5,.3,steel)
-		piece("Visor",x,5.8,34.9,12.6,.38,3.1,trim)
-		for _,edge in ipairs({-5.8,5.8}) do piece("EndPanel",x+edge,3.5,35,.3,4.4,2.6,navy) end
+		if GroundArt then
+			-- GPT's dugouts grow with the ground: bench, covered bench, club dugout
+			local kind=s>=3 and "Club Dugout" or s==2 and "Covered Bench" or "Touchline Bench"
+			local holder=Instance.new("Model")
+			holder.Name="Dugout"
+			holder.Parent=model
+			GroundArt.place(GroundArt.DUGOUTS[kind],holder,CFrame.new(origin+V(x,1.2,35.4)),club,trim)
+		else
+			piece("Bench",x,2,35,12,.65,1.5,club)
+			piece("BenchBack",x,3.4,36,12,4.5,.3,steel)
+			piece("Visor",x,5.8,34.9,12.6,.38,3.1,trim)
+			for _,edge in ipairs({-5.8,5.8}) do piece("EndPanel",x+edge,3.5,35,.3,4.4,2.6,navy) end
+		end
 	end
 	if info.venue then
 		lettering(piece("GroundName",0,14.2,62,22,2.6,.55,navy),info.venue)
@@ -463,26 +548,38 @@ function Builder.build(parent, origin, levels, info)
 	-- big screen behind the west goal, showing your last result
 	if (levels.screen or 0) >= 1 then
 		local x = -L / 2 - 24
-		block("ScreenPost", Vector3.new(1.5, 18, 1.5), Vector3.new(x, 10, -8), CONCRETE, Enum.Material.Metal)
-		block("ScreenPost", Vector3.new(1.5, 18, 1.5), Vector3.new(x, 10, 8), CONCRETE, Enum.Material.Metal)
+		if GroundArt then
+			-- GPT's colourful casing; the screen itself is the same BigScreen part
+			local holder=Instance.new("Model")
+			holder.Name="ScoreboardCasing"
+			holder.Parent=model
+			GroundArt.place(GroundArt.SCOREBOARD,holder,CFrame.new(origin+V(x,24,0)),club,trim)
+		else
+			block("ScreenPost", Vector3.new(1.5, 18, 1.5), Vector3.new(x, 10, -8), CONCRETE, Enum.Material.Metal)
+			block("ScreenPost", Vector3.new(1.5, 18, 1.5), Vector3.new(x, 10, 8), CONCRETE, Enum.Material.Metal)
+			piece("ScreenTrim",x,30.4,0,1.3,.8,23,trim,neon)
+		end
 		local screen = block("BigScreen", Vector3.new(1, 12, 22), Vector3.new(x, 24, 0), Color3.fromRGB(15, 15, 20))
 		local sg = Instance.new("SurfaceGui")
 		sg.Name = "ScreenGui"
-		piece("ScreenTrim",x,30.4,0,1.3,.8,23,trim,neon)
 		sg.Face = Enum.NormalId.Right -- faces the pitch (+X)
 		sg.PixelsPerStud = 25
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		sg.Parent = screen
-		local t = Instance.new("TextLabel")
-		t.Name = "ScreenText"
-		t.TextWrapped=true
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundColor3 = Color3.fromRGB(10, 20, 40)
-		t.TextColor3 = Color3.fromRGB(255, 204, 0)
-		t.Font = Enum.Font.GothamBlack
-		t.TextScaled = true
-		t.Text = string.upper(info.clubName) .. "\n" .. (info.lastResult or "WELCOME!")
-		t.Parent = sg
+		if GroundArt then
+			Builder.scoreboardFace(sg, info)
+		else
+			local t = Instance.new("TextLabel")
+			t.Name = "ScreenText"
+			t.TextWrapped=true
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundColor3 = Color3.fromRGB(10, 20, 40)
+			t.TextColor3 = Color3.fromRGB(255, 204, 0)
+			t.Font = Enum.Font.GothamBlack
+			t.TextScaled = true
+			t.Text = string.upper(info.clubName) .. "\n" .. (info.lastResult or "WELCOME!")
+			t.Parent = sg
+		end
 	end
 
 	-- tea hut and club shop by the entrance
