@@ -451,6 +451,36 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Not checked: R6 avatars, the LV ribbon on a card (nobody at LV 2 yet), the full-time
   level-up line, challenges, phones, other players seeing the kit.
 
+## Goal celebrations (branch celebs-ui)
+- GPT's 36 moves are in src/Celebrations.lua (ModuleScript `Celebrations` in ReplicatedStorage;
+  card image ids are 0 until uploaded, HEADER_IMAGE too). Looks only: never changes a match.
+- Saved as profile.celebs = { owned, pick, goals, want } (old saves get the defaults). Everyone
+  owns KNEE SLIDE, FIST PUMP and AEROPLANE ARMS; KNEE SLIDE is picked to start.
+- Unlocks by playing: every 5 goals your team scores (normal matches, challenges both sides,
+  counted at full time) unlocks the next locked move in MOVES order: 33 to unlock = 165 goals.
+  Full time says "New celebration: THE DAB!" (a notice for challenges / auto-finished matches).
+  Numbers: CELEBS_START and GOALS_PER_CELEB at the top of StickerServer.
+- ClubAction "celebPick" (must own it) and "celebWant" (the locked one you'd like to buy).
+- Robux fast forward: one developer product, Data.SHOP.celebration (key "celeb", id 0 for now:
+  TODO make the product and fill in the id). ProcessReceipt gives the wanted move (or the next
+  locked one), once per PurchaseId, only after the save works (same as the shop). It doesn't
+  set profile.paid (not a sticker, not random). Id 0 = no BUY button, and "buy" "celeb" is refused.
+- Testers own every move (profile.tester, not saved) and get FREE buttons (unlocks it for real).
+- Screen: Club Studio > GOAL CELEBRATIONS (356,398, beside APPLY DESIGN) opens CELEBRATIONS: a
+  scrolling grid of the 36 cards (a coloured tile with the name until the art is uploaded).
+  Owned: tap to pick, the picked one says IN USE. Locked: grey, padlock, the next one says
+  "x more goals", BUY R$ (or FREE) when allowed. Own phone layout (fewer columns), not DESK_ONLY.
+- Match: after one of your goals (your shot too) in the 3D view, StickerBook calls
+  scene.celebrate(ev, pick, fast) if MatchDay has it (pcall). Not when skipping; FAST passes fast.
+- Checked: Luau compile of all changed files; offline mock (scratch copy of tests/runtime.lua):
+  pick/want refusals, shop closed at id 0, goals counted over 12 matches with unlock lines,
+  save/load, a tester (all 36, free unlock, pick kept); the screen in the mock on the computer
+  board (36 cards, 1 IN USE, padlocks on the locked ones, TAP TO PICK, no BUY at id 0, BUY on
+  every locked card with an id, BACK). Not checked in Studio yet: how the screen looks on
+  computer or phone, a real Robux purchase, the celebration in a match, a challenge.
+- Note: tests/runtime.lua already fails on MatchDay.start (mock has no Connect) and its
+  StickerBook mocks lack GetAttributeChangedSignal; both from before this branch.
+
 ## Live game (18 Dec 2026, 05:09)
 - Published as version 64: TV-style 3D match view, kits on avatars, player levelling (branch
   kits-and-levels, which also has main's notes). Main itself has not had this code merged yet.
