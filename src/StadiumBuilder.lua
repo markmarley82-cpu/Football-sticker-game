@@ -445,7 +445,7 @@ function Builder.build(parent, origin, levels, info)
 								p.BottomSurface=Enum.SurfaceType.Smooth
 								p.Size=V(d[2][1],d[2][2],d[2][3])
 								-- the flag (pole, cloth and stripe) is lifted clear of the head so it shows
-								local flagBit=set[pick].name=="Flag Waver" and (d[2][3]<.1 or (role=="Fixed" and d[2][1]<.1 and d[2][2]>2))
+								local flagBit=set[pick].name=="Flag Waver" and (((role=="KitPrimary" or role=="KitTrim") and d[2][3]<.1) or (role=="Fixed" and d[2][1]<.1 and d[2][2]>2))
 								p.CFrame=seat*CFrame.new(d[3][1],d[3][2]+(flagBit and .75 or 0),d[3][3])
 								p.Color=role=="KitPrimary" and primary or role=="KitTrim" and second
 									or role=="Skin" and skin or role=="Hair" and hair or C(d[4][1],d[4][2],d[4][3])
