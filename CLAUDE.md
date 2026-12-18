@@ -400,6 +400,20 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Not checked in Studio yet: R6 and R15, mesh bodies (Rthro etc.), how the badge and
   pattern sit on UpperTorso, a second player seeing it, the OFF reload.
 
+## Player levelling (branch player-levelling)
+- Every match a sticker plays for you earns XP (profile.xp["Club|Player"], saved like
+  fitness; old saves = none). Full 90 minutes 10 XP (subs by minutes), +2 a goal, +2 a win.
+  Challenges count for both sides. Numbers in FootballData (XP_LEVELS, LEVEL_BOOST...).
+- LV 1-5 at 0/50/150/300/500 XP (about 0/5/15/30/50 matches). Each level after 1 adds +1
+  to ATT, DEF and PAS (keepers +1 rating), so LV 5 = +4. Only on the server (levelled() in
+  StickerServer, used for the match team, subs, cover, bench and Auto Pick).
+- Cards show a bright "LV n" ribbon from LV 2; squad details show "LV 3  180 XP (120 to LV 4)".
+  Full time says who went up in one line. Starters, academy (XP carries over when
+  trained) and gold stars level too. Never sold or traded: XP stays on the copy you keep,
+  spares sell at the plain price (SELL_PER_LEVEL is there if a levelled copy is ever sold).
+- Checked with the offline Luau tests and mocks only (boost, 12 matches, save/load, bad
+  saves, selling, challenge, academy). Not checked in Studio yet.
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
 
