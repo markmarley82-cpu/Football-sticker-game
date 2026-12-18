@@ -414,10 +414,20 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Checked with the offline Luau tests and mocks only (boost, 12 matches, save/load, bad
   saves, selling, challenge, academy). Checked in Studio 18 Dec (branch kits-and-levels, see below).
 
-## Next up
-- Done 18 Dec 2026 (branches login-streak, dad-jobs, published): login streak, testers' free shop
-  and edge, logo card backs, six-spot saves. Branch tv-view (full-width TV 3D match view, live
-  players, goal replay) is in Studio, not published yet.
+## Where things are (18 Dec 2026, 06:10)
+- main = the live game (published v66): everything from tonight is merged in (match-day
+  upgrades, half time/stamina, scene art, tactics fix, streak, testers, card backs, six-spot
+  saves, TV 3D view, kits on avatars, levelling, goal celebrations + Robux unlock).
+- Work branches from tonight (merged, safe to delete later): match-day-upgrades,
+  halftime-stamina, tactics-header-fix, login-streak, dad-jobs, tv-view, avatar-kits,
+  player-levelling, kits-and-levels, celebs-anim, celebs-ui, celebrations, scene-plates.
+- studio/celebrations-patch.json was a one-off patch file Studio fetched; not part of the game.
+- Known gap: Studio's MatchDay had a small difference from git (a backToMatch line); check
+  Studio against main before big MatchDay changes.
+- GPT art waiting to be wired in: art/matchday-shops-and-stadium (shop row, 4 parody sponsors
+  on the ad boards), art/football-town-matchday-signage, art/east-town-league-arch-finals and
+  art/league-arch-walkout (League Arch = the Wembley-style finals ground, tunnel, display),
+  art/club-mascots-collection (Mark not sure about the mascots yet).
 
 ## Fair play rule (Mark, 18 Dec 2026)
 - It's a kids' game: nothing predatory. Anything that makes your team better is earned by
@@ -438,7 +448,6 @@ Game Settings > Security > Enable Studio Access to API Services.
    star or shinier border on the sticker; a levelled player sells for a bit more.
 6. Players wear their own club kit and badge on their avatar in game; maybe ready-made kits
    in the Marketplace (looks only, see fair play rule).
-- Merge `consolidated` into main once Mark is happy with it.
 
 ## Ideas for later
 - Ready-made kits to buy on the Roblox Marketplace (real avatar clothing): a later idea.
