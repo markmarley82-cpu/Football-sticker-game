@@ -4989,7 +4989,8 @@ screens.KITS=function(original,slot,draft,message,screenState)
   local board=box(content,x,y,w,h,THEME.panel,"KitPreviewBay")
   corner(board,10)
   board.ClipsDescendants=true
-  local dressingRoom=script:GetAttribute("KitStudioImage")
+  -- GPT's dressing room (assets/ui/KIT_STUDIO_BG.jpg, uploaded Dec 2026); an attribute can override it
+  local dressingRoom=script:GetAttribute("KitStudioImage") or "rbxassetid://104309081151528"
   local room
   if typeof(dressingRoom)=="string" and dressingRoom:match("^rbxassetid://[1-9]%d*$") then
    room=picture(board,dressingRoom,0,0,w,h,"KitStudioBackdrop")
