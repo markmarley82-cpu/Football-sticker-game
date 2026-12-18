@@ -586,7 +586,8 @@ local function title(parent, s)
 	local t
 	if art then
 		local textW = TextService:GetTextSize(s, size, Enum.Font.GothamBlack, Vector2.new(2000, h)).X
-		local w = math.min(CW - x * 2, math.max(h * 7, textW + h * 2.6))
+		local iconW = (960 - 720) * h / 128 -- the right-hand end with the icon, kept as drawn
+		local w = math.min(CW - x * 2, math.max(h * 8, textW + h * 0.6 + iconW + 12))
 		local bar = Instance.new("ImageLabel")
 		bar.Name = "HeaderArt"
 		bar.BackgroundTransparency = 1
@@ -597,7 +598,7 @@ local function title(parent, s)
 		bar.SliceCenter = Rect.new(140, 10, 720, 118)
 		bar.SliceScale = h / 128
 		bar.Parent = parent
-		t = text(bar, s, h * 0.35, 0, w - h * 1.6, h, size, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		t = text(bar, s, h * 0.35, 0, w - h * 0.35 - iconW - 6, h, size, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
 		t.TextWrapped = false
 		t.TextTruncate = Enum.TextTruncate.AtEnd
 		local stroke = Instance.new("UIStroke")
@@ -949,7 +950,7 @@ screens.CLUB = function()
 		b.ScaleType = Enum.ScaleType.Stretch
 		b.AutoButtonColor = false
 		b.Parent = content
-		local bigT = text(b, big, h * 0.12, h * 0.1, w * 0.56, h * 0.36, PHONE and math.max(14, math.floor(h * 0.2)) or math.floor(h * 0.2), Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		local bigT = text(b, big, h * 0.12, h * 0.1, w * 0.48, h * 0.36, PHONE and math.max(14, math.floor(h * 0.2)) or math.floor(h * 0.2), Color3.new(1, 1, 1), Enum.Font.GothamBlack)
 		bigT.TextScaled = true
 		local sizer = Instance.new("UITextSizeConstraint")
 		sizer.MaxTextSize = PHONE and 26 or 40
