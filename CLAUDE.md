@@ -1042,3 +1042,36 @@ straight into it and then have to edit it afterwards. You get to pick your kit, 
 - StickerBook's main chunk is near Luau's 200-local limit (compile error "Out of local registers").
   New screens go inside their own (function() ... end)() block, not a bare do...end (a do block
   shares the chunk's registers). The CREATE YOUR CLUB wizard is wrapped that way.
+## Club screens tidy (branch club-screen-tidy)
+Not checked in Studio yet. Mark (18 Dec): "a really overcrowded scene. It's running off the edges".
+Layout only: same buttons, same names (HowToPlay, TilePlay/TilePacks/TileGround, YourPlayerCard,
+YourPlayerButton, ClubNameInput, RenameClub, WearKit, Celebrations), same actions.
+- CLUB, computer: left panel ClubInfo = your badge + club name (shrinks to fit) + key facts (Manager,
+  Formation, Played, Won/Drawn/Lost, Coins, Login streak, Trophies) + a MORE line (squad, stickers,
+  packs to open). Centre YouPanel = your card (176 wide) + level line + XP bar + YOUR PLAYER.
+  Right = the three picture tiles, RECENT RESULTS under them (up to 5-6 rows, opponent names shrink to
+  fit). HOW TO PLAY sits top right beside the title (the tour still finds it by name).
+- CLUB, phone: one scrolling sheet (ClubScroll). First screenful: facts (left) + tiles (right); scroll
+  down for your card (tap it for YOUR PLAYER) and RECENT RESULTS.
+- Facts come from clubFacts() inside screens.CLUB: one entry per row { label, value, name }. The derby
+  record goes in at the "DERBY ROW" comment (name it DerbyRow); 8 rows fit on every board (checked with a
+  long rival name), and the phone panel grows if there are more.
+- CLUB STUDIO: sections on a grid, all buttons 328 x 40 on the computer: YOUR CLUB (name box + RENAME,
+  DESIGN CLUB BADGE), KITS (DESIGN TEAM KITS, WEAR KIT), GROUND (STADIUM, ENDING, PITCH, SEATS),
+  EXTRAS (GOAL CELEBRATIONS); right: your badge, the ground's name, APPLY DESIGN; message line under.
+  Long button words shrink to fit. DESIGN is no longer DESK_ONLY: phones get the same sections in two
+  columns on a scrolling sheet (StudioScroll), with the message line on top.
+- New helpers live inside the screen functions (no new top-level locals: StickerBook is near Luau's
+  200-local limit).
+- Checked offline only: luau-compile; tests playermanager (3390), market (10964), roster pass;
+  tests/runtime.lua still stops at MatchDay.start's Connect as before. A scratch copy of tests/runtime.lua
+  (not in the repo) measured every element on CLUB and CLUB STUDIO with a busy save (24-letter club name,
+  1234567 coins, 128-day streak, 8 results) on the computer board and phones 760x390, 844x390, 760x430,
+  900x414 and 844x390 / 760x390 with a 58 px top bar. Before: computer 0 found; Club on phones 4-10
+  problems each (RECENT RESULTS label running out of its box, the level line under HOW TO PLAY, result
+  lines cut off, streak wrapping); Club Studio on phones was the shrunk computer board, all 16 words at
+  9-11 px. After: 0 outside a panel or the screen, 0 overlaps, 0 cut off, nothing under 11 px on all 7
+  boards (with and without matches, and with a derby row). Same buttons on every board; 13-14 pressed on
+  each board and all go where they did before.
+- Not checked: how it looks in Studio (real Gotham widths, the picture tiles, the scroll on a real
+  phone), the badge preview size on phones, the YOUR PLAYER screen and other screens (unchanged).
