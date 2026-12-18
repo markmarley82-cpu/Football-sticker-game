@@ -1,0 +1,1096 @@
+-- Football Sticker Game: Competitions (server cups and the weekly Champions League)
+-- This is a ModuleScript. It goes in ServerScriptService and MUST be named
+-- Competitions. StickerServer starts it with Comp.start(ctx) (see the bottom of
+-- StickerServer for what ctx holds). If it's missing the game still runs.
+--
+-- SERVER CUP: players on the same server sign up (90 s), the server fills the
+-- draw to 4 or 8 with wee league clubs and plays a round every 45 s. The final is
+-- announced 30 s ahead and played at League Arch; everyone can watch it.
+-- CHAMPIONS LEAGUE: every normal match and challenge earns weekly points (3 a win,
+-- 1 a draw, 10 matches a day counted). Each Monday last week's top 8 (or top 4)
+-- go into a knockout, one tie per round, played by whichever player plays it first.
+-- Fair play: nothing bought helps. Prizes are coins, packs and trophies.
+
+local Comp = {}
+
+------------------------------------------------------------
+-- NUMBERS
+------------------------------------------------------------
+Comp.SIGNUP_SECONDS = 90     -- server cup sign-ups stay open this long
+Comp.ROUND_GAP = 45          -- seconds between rounds
+Comp.FIRST_ROUND_WAIT = 8    -- after sign-ups close, the first round
+Comp.FINAL_WARNING = 30      -- the final is announced this long before kick-off
+Comp.FINAL_SHOW_SECONDS = 100 -- League Arch's display runs the final over this long, then FULL TIME
+Comp.CUP_KEEP = 300          -- a finished cup stays on the CUPS screen this long
+Comp.MIN_HUMANS, Comp.MAX_HUMANS = 2, 8
+Comp.CUP_ENTRY_COINS = 30    -- everyone who entered
+Comp.CUP_RUNNER_UP_COINS = 100 -- on top of the entry coins
+Comp.CUP_WIN_COINS, Comp.CUP_WIN_PACKS = 300, 1 -- on top of the entry coins, plus a trophy
+
+Comp.CL_WIN, Comp.CL_DRAW = 3, 1 -- weekly points
+Comp.CL_DAILY_CAP = 10       -- matches a day that count (so it isn't just hours played)
+-- prize by how far you got (not added together); the winner also gets packs and a trophy
+Comp.CL_PRIZES = { QF = 50, SF = 100, F = 200, W = 500 }
+Comp.CL_WIN_PACKS = 2
+Comp.CL_PLAY_COOLDOWN = 10
+-- day of the UTC week (0 = Monday) when a round's unplayed ties are simulated by the
+-- server: quarter finals on Wednesday, semis on Friday, the final on Sunday
+local SIM_DAY = { [4] = 2, [2] = 4, [1] = 6 } -- by number of ties in the round
+
+-- DataStores
+Comp.POINTS_STORE = "CLPoints_v1"   -- OrderedDataStore, scope "w<week>", key "<UserId>" = points
+Comp.TEAMS_STORE = "CLTeams_v1"     -- DataStore, key "u<UserId>" = saved team snapshot
+Comp.MAIN_STORE = "Competitions_v1" -- DataStore, key "cl_<week>" = draw + results, "prize_<UserId>" = prizes waiting
+
+------------------------------------------------------------
+-- PURE HELPERS (no Roblox needed: the offline tests use these)
+------------------------------------------------------------
+local WEEK_START = 4 * 86400 -- 5 Jan 1970 was a Monday
+function Comp.weekOf(t) return math.floor((t - WEEK_START) / 604800) end
+function Comp.dayOf(t) return math.floor(((t - WEEK_START) % 604800) / 86400) end -- 0 Mon .. 6 Sun
+
+-- A knockout for n = 4 or 8 slots. ties in play order: round 1 pairs the slots
+-- (1v2, 3v4 ...), later ties take the winners of two earlier ties.
+function Comp.bracket(n)
+	local ties, prev = {}, {}
+	for i = 1, n / 2 do
+		table.insert(ties, { round = 1, a = 2 * i - 1, b = 2 * i })
+		prev[i] = #ties
+	end
+	local round = 1
+	while #prev > 1 do
+		round += 1
+		local nxt = {}
+		for i = 1, #prev, 2 do
+			table.insert(ties, { round = round, from = { prev[i], prev[i + 1] } })
+			table.insert(nxt, #ties)
+		end
+		prev = nxt
+	end
+	for _, t in ipairs(ties) do
+		t.size = math.floor(2 ^ (round - t.round) + 0.5) -- ties in this round: 4, 2 or 1
+	end
+	return ties, round
+end
+-- seeds into bracket slots so 1 and 2 can only meet in the final
+Comp.SEED_SLOTS = { [8] = { 1, 8, 4, 5, 2, 7, 3, 6 }, [4] = { 1, 4, 2, 3 } }
+
+function Comp.roundName(size)
+	return size == 4 and "QUARTER FINALS" or size == 2 and "SEMI FINALS" or "FINAL"
+end
+
+-- which slots play in tie i (nil while an earlier tie isn't decided). res[i] = { win = "a"/"b", ... }
+function Comp.sides(ties, res, i)
+	local t = ties[i]
+	if t.a then return t.a, t.b end
+	local function winner(j)
+		local r = res[j]
+		if not r then return nil end
+		local a, b = Comp.sides(ties, res, j)
+		return r.win == "a" and a or b
+	end
+	return winner(t.from[1]), winner(t.from[2])
+end
+
+-- a penalty shoot-out: five each, then sudden death
+function Comp.penalties(rand)
+	rand = rand or math.random
+	local a, b = 0, 0
+	for _ = 1, 5 do
+		if rand() < 0.75 then a += 1 end
+		if rand() < 0.75 then b += 1 end
+	end
+	while a == b do
+		if rand() < 0.75 then a += 1 end
+		if rand() < 0.75 then b += 1 end
+	end
+	return a, b
+end
+
+-- the result of a tie from a match: { ag, bg, pa, pb, win }
+function Comp.tieResult(ag, bg)
+	local res = { ag = ag, bg = bg }
+	if ag == bg then
+		res.pa, res.pb = Comp.penalties()
+		res.win = res.pa > res.pb and "a" or "b"
+	else
+		res.win = ag > bg and "a" or "b"
+	end
+	return res
+end
+
+function Comp.scoreText(res)
+	if not res then return "" end
+	local s = res.ag .. " - " .. res.bg
+	if res.pa then s ..= string.format(" (%d-%d pens)", res.pa, res.pb) end
+	if res.by == "walkover" then s = "walkover" end
+	return s
+end
+
+-- weekly points: count one match (goals for / against). Returns points earned (0 once
+-- the day's cap is reached) and whether it counted. cl = profile.cl
+function Comp.countMatch(cl, now, gf, ga)
+	local week, day = Comp.weekOf(now), math.floor(now / 86400)
+	if cl.week ~= week then cl.week, cl.points = week, 0 end
+	if cl.day ~= day then cl.day, cl.today = day, 0 end
+	if cl.today >= Comp.CL_DAILY_CAP then return 0, false end
+	cl.today += 1
+	local got = gf > ga and Comp.CL_WIN or gf == ga and Comp.CL_DRAW or 0
+	cl.points += got
+	return got, true
+end
+
+-- a clean profile.cl from a save (old saves: nothing yet)
+function Comp.cleanCL(saved)
+	local cl = { week = -1, points = 0, day = -1, today = 0, prized = {} }
+	if type(saved) ~= "table" then return cl end
+	local function int(x, lo) return math.max(lo, math.floor(tonumber(x) or lo)) end
+	cl.week, cl.points = int(saved.week, -1), int(saved.points, 0)
+	cl.day, cl.today = int(saved.day, -1), int(saved.today, 0)
+	if type(saved.prized) == "table" then
+		for _, w in ipairs(saved.prized) do
+			if type(w) == "number" and #cl.prized < 8 then table.insert(cl.prized, math.floor(w)) end
+		end
+	end
+	return cl
+end
+
+-- how far a player got in a finished-or-running draw: nil (still in, or not in it),
+-- or "QF" / "SF" / "F" (lost there) or "W" (won it)
+function Comp.finishOf(ties, res, slot)
+	for i, t in ipairs(ties) do
+		local a, b = Comp.sides(ties, res, i)
+		if (a == slot or b == slot) and res[i] then
+			local won = (res[i].win == "a") == (a == slot)
+			if not won then return t.size == 4 and "QF" or t.size == 2 and "SF" or "F" end
+			if t.size == 1 then return "W" end
+		end
+	end
+	return nil
+end
+
+------------------------------------------------------------
+-- EVERYTHING BELOW NEEDS THE GAME (Comp.start)
+------------------------------------------------------------
+local ctx, Data, Engine
+local Players
+local NewsEvent
+local cup, lastCup, lastFinal -- the one server cup, the one before, and the last final to watch
+
+local function now() return os.clock() end
+local function notice(player, msg) if player and player.Parent then ctx.notice(player, msg) end end
+
+-- League Arch's display (the helper is added by the league-arch branch; safe without it)
+local archCup -- what a server cup wants shown, or nil
+local archCL -- what the Champions League final wants shown, or nil
+local function archRefresh()
+	local a = archCup or archCL
+	if a then
+		ctx.arch(a[1], a[2], a[3], a[4], a[5])
+	else
+		ctx.arch("LEAGUE ARCH", "", "", "", "")
+	end
+end
+
+-- Kits for a neutral ground: a player's team uses the game's usual clash rules
+local WHITE = { shirt = { 240, 240, 240 }, trim = { 30, 34, 54 }, shorts = { 240, 240, 240 }, socks = { 240, 240, 240 } }
+local function kitsFor(home, away)
+	if type(home.crest) == "table" then
+		return Data.matchStrips(home.crest, away, true)
+	end
+	local keeper = Data.strip(Data.style(), "keeper")
+	local hk, ak = home.kit or Data.MY_KIT, away.kit or WHITE
+	local d = math.abs(hk.shirt[1] - ak.shirt[1]) + math.abs(hk.shirt[2] - ak.shirt[2]) + math.abs(hk.shirt[3] - ak.shirt[3])
+	if d < 135 then ak = away.awayKit or WHITE end
+	return hk, ak, home.keeperKit or keeper, away.keeperKit or keeper
+end
+
+-- What the match screen needs to play a finished match back (nobody can change it)
+local ARCH_GROUND = { levels = { stands = 4, lights = 2, screen = 1, shop = 2 }, clubName = "LEAGUE ARCH", ownerName = "FCG",
+	record = { played = 0, won = 0, drawn = 0, lost = 0 }, rating = 95, seats = { 200, 200, 210 }, pitch = 1, venue = "League Arch" }
+local function matchView(r, home, away, extra)
+	local hk, ak, hkk, akk = kitsFor(home, away)
+	local out = {
+		strength = ctx.strength(r.homeXI), seats = { 200, 200, 210 },
+		home = home.name, away = away.name, homeKit = hk, awayKit = ak, homeKeeperKit = hkk, awayKeeperKit = akk,
+		homeCrest = home.crest, awayCrest = away.crest,
+		stadium = table.clone(ARCH_GROUND), weather = "NIGHT",
+		homeGoals = r.homeGoals, awayGoals = r.awayGoals, minute = 90, halfTime = false,
+		events = r.events, notes = r.notes, styles = r.styles, subsUsed = r.subsUsed.home, maxSubs = Engine.MAX_SUBS,
+		homeFormation = home.formation, awayFormation = away.formation, stats = r.stats, attacks = r.attacks,
+		homeXI = ctx.sheet(r.homeXI, home.shirtNumbers), awayXI = ctx.sheet(r.awayXI, away.shirtNumbers),
+		coinsEarned = 0,
+	}
+	out.stadium.kit = hk
+	for k, v in pairs(extra or {}) do out[k] = v end
+	return out
+end
+
+-- Give prizes: online = straight into the profile (saved with it); offline = waiting in
+-- the DataStore until they next join. what = { coins, packs, serverCups, championsLeagues }
+local mainStore, teamStore -- DataStores (nil = not available)
+local function addPrize(profile, what)
+	profile.coins += what.coins or 0
+	profile.packs += what.packs or 0
+	profile.trophies.serverCups += what.serverCups or 0
+	profile.trophies.championsLeagues += what.championsLeagues or 0
+	profile.dirty = true
+end
+local function givePrize(userId, what, line)
+	local player = Players:GetPlayerByUserId(userId)
+	local profile = player and ctx.profiles[player]
+	if profile then
+		addPrize(profile, what)
+		ctx.pushState(player)
+		if line then notice(player, line) end
+		return
+	end
+	if not mainStore then
+		warn("[Competitions] Prize for " .. userId .. " not given: saving is off.")
+		return
+	end
+	task.spawn(function()
+		local ok, err = pcall(function()
+			mainStore:UpdateAsync("prize_" .. userId, function(old)
+				old = type(old) == "table" and old or {}
+				for k, v in pairs(what) do old[k] = (tonumber(old[k]) or 0) + v end
+				return old
+			end)
+		end)
+		if not ok then warn("[Competitions] Couldn't keep a prize for " .. userId .. ": " .. tostring(err)) end
+	end)
+end
+
+------------------------------------------------------------
+-- SERVER CUP
+------------------------------------------------------------
+local function humansIn(c)
+	local n = 0
+	for _ in pairs(c.humans) do n += 1 end
+	return n
+end
+
+-- names and results for the screen's bracket (hideLast = the final isn't shown yet)
+local function bracketView(ties, res, nameOf, mySlot, hideFinal)
+	local rounds = {}
+	for i, t in ipairs(ties) do
+		local r = rounds[t.round]
+		if not r then
+			r = { name = Comp.roundName(t.size), ties = {} }
+			rounds[t.round] = r
+		end
+		local a, b = Comp.sides(ties, res, i)
+		local done = res[i] and not (hideFinal and t.size == 1)
+		table.insert(r.ties, {
+			a = a and nameOf(a) or "?", b = b and nameOf(b) or "?",
+			score = done and Comp.scoreText(res[i]) or "", win = done and res[i].win or nil,
+			you = mySlot ~= nil and (a == mySlot or b == mySlot),
+		})
+	end
+	return rounds
+end
+
+local function cupStatus(c)
+	if c.phase == "signup" then
+		return string.format("Sign-ups close in %d s. %d of %d joined.", math.max(0, math.ceil(c.closes - now())), humansIn(c), Comp.MAX_HUMANS)
+	elseif c.phase == "playing" then
+		if c.finalAt then
+			return string.format("Final at League Arch in %d s!", math.max(0, math.ceil(c.finalAt - now())))
+		end
+		return string.format("%s in %d s.", Comp.roundName(c.nextSize or 4), math.max(0, math.ceil(c.nextAt - now())))
+	elseif c.phase == "final" then
+		return "The final is LIVE at League Arch! Press WATCH FINAL."
+	elseif c.phase == "done" then
+		return c.champion and (c.champion .. " won the Server Cup!") or "The Server Cup is over."
+	end
+	return ""
+end
+
+local function cupView(player)
+	local c = cup or lastCup
+	local v = { phase = c and c.phase or "none", canWatch = lastFinal ~= nil, canStart = cup == nil or cup.phase == "done",
+		rules = string.format("%d-%d players on this server. Free to enter. Your saved team plays. Wee league clubs fill the gaps. A round every %d s; the final is at League Arch. Prizes: everyone %d coins, runner-up +%d, winner +%d and %d pack and a trophy.",
+			Comp.MIN_HUMANS, Comp.MAX_HUMANS, Comp.ROUND_GAP, Comp.CUP_ENTRY_COINS, Comp.CUP_RUNNER_UP_COINS, Comp.CUP_WIN_COINS, Comp.CUP_WIN_PACKS) }
+	if not c then return v end
+	v.status = cupStatus(c)
+	v.starter = c.starterName
+	v.isStarter = player.UserId == c.starter and c.phase == "signup"
+	v.joined = c.humans[player.UserId] ~= nil
+	v.humans = humansIn(c)
+	v.minHumans = Comp.MIN_HUMANS
+	-- seconds to the next thing (sign-ups closing, the next round, the final), for the countdown
+	local nextAt = c.phase == "signup" and c.closes or c.phase == "playing" and (c.finalAt or c.nextAt) or nil
+	v.secs = nextAt and math.max(0, nextAt - now()) or nil
+	v.entrants = {}
+	for _, e in ipairs(c.order) do table.insert(v.entrants, { name = e.name, human = true, you = e.id == player.UserId }) end
+	if c.ties then
+		local mine
+		for slot, e in ipairs(c.slots) do if e.id == player.UserId then mine = slot end end
+		v.bracket = bracketView(c.ties, c.res, function(s) return c.slots[s].name end, mine, not c.revealed)
+	end
+	return v
+end
+
+local function pushCup()
+	for _, p in ipairs(Players:GetPlayers()) do
+		if ctx.profiles[p] then NewsEvent:FireClient(p, { kind = "cup", cup = cupView(p) }) end
+	end
+end
+
+-- a cup entrant's team for this match: a player still here plays his saved team as it is
+-- now, one who has left plays the team he entered with; a club is a league club
+local function cupTeam(e)
+	if e.club then return e.club end
+	local player = Players:GetPlayerByUserId(e.id)
+	if player and ctx.profiles[player] then
+		local t = ctx.teamFor(player)
+		if t then e.team = t end
+	end
+	return e.team
+end
+
+-- flip: show it the other way round (b at home); the result is always kept a v b
+local function playCupTie(c, i, flip)
+	local a, b = Comp.sides(c.ties, c.res, i)
+	local ea, eb = c.slots[a], c.slots[b]
+	local ta, tb = cupTeam(ea), cupTeam(eb)
+	local home, away = ta, tb
+	if flip then home, away = tb, ta end
+	local r = Engine.simulateMatch(home, away)
+	local ag, bg = r.homeGoals, r.awayGoals
+	if flip then ag, bg = bg, ag end
+	local res = Comp.tieResult(ag, bg)
+	-- playing earns XP for anyone still here (nothing else: no fitness or injuries)
+	for side, e in pairs({ home = flip and eb or ea, away = flip and ea or eb }) do
+		local player = e.id and Players:GetPlayerByUserId(e.id)
+		local profile = player and ctx.profiles[player]
+		if profile then
+			local line = ctx.giveXP(profile, r, side)
+			if line then notice(player, line) end
+		end
+	end
+	return res, r, ea, eb, home, away
+end
+
+local function cupLine(ea, eb, res)
+	return string.format("%s %s %s", ea.name, Comp.scoreText(res), eb.name)
+end
+
+local function playCupRound(c)
+	local round = c.round
+	local lines = {}
+	for i, t in ipairs(c.ties) do
+		if t.round == round and not c.res[i] then
+			local res, _, ea, eb = playCupTie(c, i)
+			c.res[i] = res
+			table.insert(lines, cupLine(ea, eb, res))
+			for _, e in ipairs({ ea, eb }) do
+				local player = e.id and Players:GetPlayerByUserId(e.id)
+				if player then
+					local won = (res.win == "a") == (e == ea)
+					notice(player, string.format("Server Cup %s: %s. %s", string.lower(Comp.roundName(t.size)), cupLine(ea, eb, res),
+						won and "You're through!" or "You're out. Unlucky!"))
+				end
+			end
+		end
+	end
+	c.round += 1
+	local nextSize
+	for _, t in ipairs(c.ties) do if t.round == c.round then nextSize = t.size end end
+	c.nextSize = nextSize
+	if nextSize == 1 then
+		c.finalAt = now() + Comp.ROUND_GAP
+	else
+		c.nextAt = now() + Comp.ROUND_GAP
+	end
+	pushCup()
+end
+
+local function closeSignup(c)
+	if humansIn(c) < Comp.MIN_HUMANS then
+		for _, e in ipairs(c.order) do
+			notice(Players:GetPlayerByUserId(e.id), "Not enough players joined the Server Cup, so it's off. Try again!")
+		end
+		cup = nil
+		pushCup()
+		return
+	end
+	local humans = {}
+	for _, e in ipairs(c.order) do table.insert(humans, e) end
+	for i = #humans, 2, -1 do -- shuffle
+		local j = math.random(i)
+		humans[i], humans[j] = humans[j], humans[i]
+	end
+	local size = #humans <= 4 and 4 or 8
+	-- humans on the odd slots first so they meet the wee clubs in round one
+	local order = size == 4 and { 1, 3, 2, 4 } or { 1, 3, 5, 7, 2, 4, 6, 8 }
+	local slots = {}
+	for i, e in ipairs(humans) do slots[order[i]] = e end
+	-- fill with the weakest league clubs (the wee local ones), in a random order
+	local pool = {}
+	for i = 1, math.min(10, #ctx.clubsByStrength) do pool[i] = ctx.clubsByStrength[i] end
+	for i = #pool, 2, -1 do
+		local j = math.random(i)
+		pool[i], pool[j] = pool[j], pool[i]
+	end
+	local n = 0
+	for s = 1, size do
+		if not slots[s] then
+			n += 1
+			slots[s] = { club = pool[n], name = pool[n].name }
+		end
+	end
+	c.slots, c.ties, c.res = slots, Comp.bracket(size), {}
+	c.round, c.phase = 1, "playing"
+	c.nextSize = size == 8 and 4 or 2
+	c.nextAt = now() + Comp.FIRST_ROUND_WAIT
+	for _, e in ipairs(c.order) do
+		notice(Players:GetPlayerByUserId(e.id), string.format("Server Cup draw made: %d teams. Open CUPS to see the bracket.", size))
+	end
+	pushCup()
+end
+
+local function playFinal(c)
+	c.phase = "final"
+	local fi = #c.ties
+	local a, b = Comp.sides(c.ties, c.res, fi)
+	local ea, eb = c.slots[a], c.slots[b]
+	-- a player's team at home on the screen if there is one (only for show)
+	local flip = ea.club ~= nil and eb.club == nil
+	local res, r, _, _, home, away = playCupTie(c, fi, flip)
+	local winner = res.win == "a" and ea or eb
+	local scoreLine = Comp.scoreText(res)
+	local view = matchView(r, home, away, {
+		watch = true, backTo = "CUPS", winnerName = winner.name,
+		competition = "Server Cup final at League Arch: " .. cupLine(ea, eb, res) .. ". " .. winner.name .. " win the cup!",
+	})
+	lastFinal = view
+	c.finalRes = res
+	pushCup()
+	for _, p in ipairs(Players:GetPlayers()) do
+		NewsEvent:FireClient(p, { kind = "final", home = home.name, away = away.name })
+	end
+	-- League Arch's display: LIVE with the score as it goes, then FULL TIME
+	task.spawn(function()
+		local hg, ag, at = 0, 0, 1
+		local events = r.events or {}
+		local step = Comp.FINAL_SHOW_SECONDS / 90
+		archCup = { "SERVER CUP FINAL", home.name, away.name, "0 - 0", "LIVE" }
+		archRefresh()
+		for minute = 1, 90 do
+			task.wait(step)
+			while events[at] and (events[at].minute or 0) <= minute do
+				local e = events[at]
+				if e.kind == "goal" then
+					if e.side == "home" then hg += 1 else ag += 1 end
+					archCup = { "SERVER CUP FINAL", home.name, away.name, hg .. " - " .. ag, "LIVE" }
+					archRefresh()
+				end
+				at += 1
+			end
+		end
+		local shown = r.homeGoals .. " - " .. r.awayGoals
+		if res.pa then
+			local hp, ap = res.pa, res.pb
+			if flip then hp, ap = ap, hp end
+			shown ..= string.format(" (%d-%d P)", hp, ap)
+		end
+		archCup = { "SERVER CUP FINAL", home.name, away.name, shown, "FULL TIME" }
+		archRefresh()
+		-- now everyone can know: results, prizes, trophy
+		c.res[fi] = res
+		c.revealed = true
+		c.phase = "done"
+		c.champion = winner.name
+		c.clearAt = now() + Comp.CUP_KEEP
+		local loser = res.win == "a" and eb or ea
+		for _, e in ipairs(c.order) do
+			local what = { coins = Comp.CUP_ENTRY_COINS }
+			local line = string.format("Server Cup: %s won the final %s. +%d coins for playing.", winner.name, scoreLine, Comp.CUP_ENTRY_COINS)
+			if e == winner then
+				what.coins += Comp.CUP_WIN_COINS
+				what.packs = Comp.CUP_WIN_PACKS
+				what.serverCups = 1
+				line = string.format("YOU WON THE SERVER CUP! +%d coins, %d pack and the trophy for your Club.", what.coins, Comp.CUP_WIN_PACKS)
+			elseif e == loser then
+				what.coins += Comp.CUP_RUNNER_UP_COINS
+				line = string.format("Server Cup runners-up! +%d coins.", what.coins)
+			end
+			givePrize(e.id, what, line)
+		end
+		for _, p in ipairs(Players:GetPlayers()) do
+			if not c.humans[p.UserId] then
+				notice(p, string.format("Server Cup final: %s %s %s. %s win the cup!", ea.name, scoreLine, eb.name, winner.name))
+			end
+		end
+		pushCup()
+	end)
+end
+
+local function cupTick()
+	local c = cup
+	if not c then return end
+	local t = now()
+	if c.phase == "signup" and t >= c.closes then
+		closeSignup(c)
+	elseif c.phase == "playing" then
+		if c.finalAt then
+			if not c.announced and t >= c.finalAt - Comp.FINAL_WARNING then
+				c.announced = true
+				local a, b = Comp.sides(c.ties, c.res, #c.ties)
+				local ea, eb = c.slots[a], c.slots[b]
+				archCup = { "SERVER CUP FINAL", ea.name, eb.name, "", "NEXT FINAL" }
+				archRefresh()
+				for _, p in ipairs(Players:GetPlayers()) do
+					NewsEvent:FireClient(p, { kind = "finalSoon", home = ea.name, away = eb.name, seconds = Comp.FINAL_WARNING })
+				end
+				pushCup()
+			end
+			if t >= c.finalAt then playFinal(c) end
+		elseif t >= c.nextAt then
+			playCupRound(c)
+		end
+	elseif c.phase == "done" and t >= (c.clearAt or 0) then
+		lastCup = c
+		cup = nil
+		archCup = nil
+		archRefresh()
+	end
+end
+
+local function joinCup(player)
+	local c = cup
+	local profile = ctx.profiles[player]
+	if not c or c.phase ~= "signup" then return "Sign-ups are closed." end
+	if not profile then return "Your club is still loading." end
+	if c.humans[player.UserId] then return "You're already in." end
+	if humansIn(c) >= Comp.MAX_HUMANS then return "The Server Cup is full (8 players)." end
+	local team = ctx.teamFor(player)
+	if not team then return "Pick your team first." end
+	local e = { id = player.UserId, name = profile.clubName, team = team }
+	c.humans[player.UserId] = e
+	table.insert(c.order, e)
+	pushCup()
+	return "You're in the Server Cup!"
+end
+
+local function startCup(player)
+	if cup and cup.phase ~= "done" then return "There's already a Server Cup on. Only one at a time." end
+	local profile = ctx.profiles[player]
+	if not profile then return "Your club is still loading." end
+	if cup then lastCup = cup end
+	cup = { phase = "signup", starter = player.UserId, starterName = profile.clubName, closes = now() + Comp.SIGNUP_SECONDS,
+		humans = {}, order = {} }
+	archCup = nil
+	archRefresh()
+	joinCup(player)
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
+			NewsEvent:FireClient(p, { kind = "signup", by = profile.clubName, seconds = Comp.SIGNUP_SECONDS })
+		end
+	end
+	return "Server Cup sign-ups are open for 90 s. Everyone on the server can JOIN."
+end
+
+------------------------------------------------------------
+-- CHAMPIONS LEAGUE (across all servers)
+------------------------------------------------------------
+local clOff -- why it can't run here (nil = fine)
+local drawCache = {} -- week -> { draw = table or false, at = os.clock() }
+local tableCache = nil -- { week, rows = { {id, points} }, at }
+local nameCache = {} -- userId -> { name, style, at }
+
+local function storeCall(what, fn)
+	if clOff then return false end
+	local ok, result = pcall(fn)
+	if not ok then
+		warn("[Competitions] " .. what .. " failed: " .. tostring(result))
+		local msg = tostring(result)
+		if ctx.isStudio and (msg:find("Studio") or msg:find("API") or msg:find("403")) then
+			clOff = "The Champions League is not available in Studio (turn on API access in Game Settings > Security)."
+		end
+	end
+	return ok, result
+end
+
+local function pointsStore(week)
+	local ok, s = storeCall("Points store", function()
+		return ctx.DataStoreService:GetOrderedDataStore(Comp.POINTS_STORE, "w" .. week)
+	end)
+	return ok and s or nil
+end
+
+-- names and badges of the top clubs come from their team snapshots
+local function nameOf(userId)
+	local c = nameCache[userId]
+	if c and now() - c.at < 300 then return c end
+	local ok, snap = storeCall("Reading a team", function() return teamStore:GetAsync("u" .. userId) end)
+	if ok then
+		c = { name = type(snap) == "table" and snap.name or ("Club " .. userId), style = type(snap) == "table" and snap.style or nil, at = now() }
+		nameCache[userId] = c
+	end
+	return c or { name = "Club " .. userId }
+end
+
+-- the top 50 for a week: { { id, points } } (cached for a minute)
+local function readTable(week, fresh)
+	if not fresh and tableCache and tableCache.week == week and now() - tableCache.at < 60 then return tableCache.rows end
+	local ordered = pointsStore(week)
+	if not ordered then return nil end
+	local ok, rows = storeCall("Reading the table", function()
+		local page = ordered:GetSortedAsync(false, 50):GetCurrentPage()
+		local out = {}
+		for _, item in ipairs(page) do
+			local id = tonumber(item.key)
+			if id and (tonumber(item.value) or 0) > 0 then table.insert(out, { id = id, points = item.value }) end
+		end
+		return out
+	end)
+	if not ok then return nil end
+	tableCache = { week = week, rows = rows, at = now() }
+	return rows
+end
+
+-- this week's draw: made by the first server to look, from last week's top 8 (or 4)
+local function newDraw(week)
+	local rows = readTable(week - 1, true)
+	tableCache = nil
+	if not rows then return nil end
+	local n = #rows >= 8 and 8 or #rows >= 4 and 4 or 0
+	local draw = { week = week, size = n, seeds = {}, slots = {}, res = {} }
+	for i = 1, n do
+		local who = nameOf(rows[i].id)
+		draw.seeds[i] = { id = rows[i].id, name = who.name, style = who.style, points = rows[i].points }
+	end
+	if n > 0 then
+		for s, seed in ipairs(Comp.SEED_SLOTS[n]) do draw.slots[s] = seed end
+	end
+	return draw
+end
+
+local function readDraw(week, fresh)
+	local c = drawCache[week]
+	if not fresh and c and now() - c.at < 30 then return c.draw or nil end
+	if not mainStore then return nil end
+	local ok, draw = storeCall("Reading the draw", function() return mainStore:GetAsync("cl_" .. week) end)
+	if not ok then return c and c.draw or nil end
+	if draw == nil and week == Comp.weekOf(os.time()) then
+		local made = newDraw(week)
+		if made then
+			ok, draw = storeCall("Making the draw", function()
+				return mainStore:UpdateAsync("cl_" .. week, function(old) return old or made end)
+			end)
+			if not ok then draw = nil end
+		end
+	end
+	drawCache[week] = { draw = draw or false, at = now() }
+	return draw
+end
+
+-- results live under string keys ("t1".."t7") so the DataStore keeps them safely
+local function resList(draw)
+	local res = {}
+	for i = 1, 7 do res[i] = draw.res and draw.res["t" .. i] or nil end
+	return res
+end
+
+-- store one tie's result. Only the first result is ever kept; returns the kept one
+local function commitTie(week, i, result)
+	local kept
+	local ok = storeCall("Saving a tie", function()
+		mainStore:UpdateAsync("cl_" .. week, function(old)
+			if type(old) ~= "table" then return nil end
+			old.res = old.res or {}
+			if not old.res["t" .. i] then old.res["t" .. i] = result end
+			kept = old.res["t" .. i]
+			return old
+		end)
+	end)
+	drawCache[week] = nil
+	return ok and kept or nil
+end
+
+local function snapTeam(userId)
+	local ok, snap = storeCall("Reading a team", function() return teamStore:GetAsync("u" .. userId) end)
+	if not ok then return nil, false end
+	return type(snap) == "table" and ctx.teamFromSnapshot(snap) or nil, true
+end
+
+-- the server plays a tie nobody played in time (both teams from their snapshots)
+local function simulateTie(week, draw, i, ties)
+	local res = resList(draw)
+	local a, b = Comp.sides(ties, res, i)
+	local sa, sb = draw.seeds[draw.slots[a]], draw.seeds[draw.slots[b]]
+	local ta, okA = snapTeam(sa.id)
+	local tb, okB = snapTeam(sb.id)
+	if not okA or not okB then return false end
+	local result
+	if ta and tb then
+		local r = Engine.simulateMatch(ta, tb)
+		result = Comp.tieResult(r.homeGoals, r.awayGoals)
+		result.by = "sim"
+	else
+		-- a team that can't be found loses (both missing: the higher seed goes through)
+		result = { ag = 0, bg = 0, by = "walkover", win = (ta or (not tb and draw.slots[a] < draw.slots[b])) and "a" or "b" }
+	end
+	result.at = os.time()
+	return commitTie(week, i, result) ~= nil
+end
+
+local function tieOpen(ties, res, i)
+	local a, b = Comp.sides(ties, res, i)
+	return a ~= nil and b ~= nil and res[i] == nil
+end
+
+-- play out anything left too long: past its round's simulation day (a past week: everything)
+local function settle(week)
+	local draw = readDraw(week)
+	if not draw or (draw.size or 0) == 0 then return draw end
+	local day = week < Comp.weekOf(os.time()) and 7 or Comp.dayOf(os.time())
+	local ties = Comp.bracket(draw.size)
+	local changed = false
+	for i, t in ipairs(ties) do
+		local res = resList(draw)
+		if tieOpen(ties, res, i) and day >= SIM_DAY[t.size] then
+			if simulateTie(week, draw, i, ties) then
+				changed = true
+				draw = readDraw(week, true) or draw
+			end
+		end
+	end
+	return draw, changed
+end
+
+local function seedSlotOf(draw, userId)
+	for s, seed in ipairs(draw.slots or {}) do
+		if draw.seeds[seed] and draw.seeds[seed].id == userId then return s end
+	end
+	return nil
+end
+
+-- prizes for a week you were in, once it's decided how far you got
+local function checkPrizes(player, profile, week)
+	local draw = readDraw(week)
+	if not draw or (draw.size or 0) == 0 or table.find(profile.cl.prized, week) then return end
+	local slot = seedSlotOf(draw, player.UserId)
+	if not slot then return end
+	local finish = Comp.finishOf(Comp.bracket(draw.size), resList(draw), slot)
+	if not finish then return end
+	table.insert(profile.cl.prized, week)
+	while #profile.cl.prized > 8 do table.remove(profile.cl.prized, 1) end
+	local what = { coins = Comp.CL_PRIZES[finish] }
+	local line
+	if finish == "W" then
+		what.packs, what.championsLeagues = Comp.CL_WIN_PACKS, 1
+		line = string.format("CHAMPIONS LEAGUE WINNERS! +%d coins, %d packs and the trophy.", what.coins, what.packs)
+	else
+		line = string.format("Champions League: out in the %s. +%d coins for getting there.",
+			finish == "QF" and "quarter finals" or finish == "SF" and "semi finals" or "final", what.coins)
+	end
+	addPrize(profile, what)
+	ctx.pushState(player)
+	notice(player, line)
+end
+
+-- what the final shows at League Arch on every server
+local function clArch(draw)
+	archCL = nil
+	if draw and (draw.size or 0) > 0 then
+		local ties = Comp.bracket(draw.size)
+		local res = resList(draw)
+		local fi = #ties
+		local a, b = Comp.sides(ties, res, fi)
+		if a and b then
+			local ha, hb = draw.seeds[draw.slots[a]].name, draw.seeds[draw.slots[b]].name
+			archCL = { "CHAMPIONS LEAGUE FINAL", ha, hb, res[fi] and Comp.scoreText(res[fi]) or "", res[fi] and "FULL TIME" or "NEXT FINAL" }
+		end
+	end
+	archRefresh()
+end
+
+-- PLAY your tie: your saved team now v their snapshot. The first result is the one kept.
+local function playTie(player)
+	local profile = ctx.profiles[player]
+	if clOff or not mainStore then return { message = clOff or "The Champions League is resting just now. Try later." } end
+	if not profile or profile.clBusy then return { message = "Just a moment..." } end
+	if now() - (profile.clPlayAt or -math.huge) < Comp.CL_PLAY_COOLDOWN then return { message = "Your lads need a breather. Try again in a few seconds." } end
+	profile.clBusy = true
+	profile.clPlayAt = now()
+	local out = (function()
+		local week = Comp.weekOf(os.time())
+		local draw = readDraw(week, true)
+		if not draw or (draw.size or 0) == 0 then return { message = "There's no Champions League this week." } end
+		local slot = seedSlotOf(draw, player.UserId)
+		if not slot then return { message = "You're not in this week's Champions League." } end
+		local ties = Comp.bracket(draw.size)
+		local res = resList(draw)
+		local i
+		for j in ipairs(ties) do
+			local a, b = Comp.sides(ties, res, j)
+			if (a == slot or b == slot) and not res[j] then i = j end
+		end
+		if not i then return { message = "You've no tie to play just now." } end
+		local a, b = Comp.sides(ties, res, i)
+		if not (a and b) then return { message = "Your next opponent isn't known yet." } end
+		local meA = a == slot
+		local other = draw.seeds[draw.slots[meA and b or a]]
+		local theirs, okRead = snapTeam(other.id)
+		local mine = ctx.teamFor(player)
+		if not okRead or not mine then return { message = "Couldn't get the teams. Try again in a minute." } end
+		local result, r
+		if theirs then
+			r = Engine.simulateMatch(mine, theirs) -- you're the home side on screen
+			local mg, tg = r.homeGoals, r.awayGoals
+			result = Comp.tieResult(meA and mg or tg, meA and tg or mg)
+		else
+			result = { ag = 0, bg = 0, by = "walkover", win = meA and "a" or "b" }
+		end
+		result.by = result.by or "play"
+		result.who = player.UserId
+		result.at = os.time()
+		local kept = commitTie(week, i, result)
+		if not kept then return { message = "Couldn't save the result, so it didn't count. Try again in a minute." } end
+		if kept.who ~= player.UserId or kept.at ~= result.at then
+			return { message = "Your tie was just played: " .. Comp.scoreText(kept) }
+		end
+		local won = (result.win == "a") == meA
+		local name = Comp.roundName(ties[i].size)
+		local pens = result.pa and string.format(" (%d-%d on penalties)", meA and result.pa or result.pb, meA and result.pb or result.pa) or ""
+		local line = string.format("Champions League %s: %s%s", string.lower(name),
+			won and (ties[i].size == 1 and "CHAMPIONS!" or "you're through!") or "you're out.", pens)
+		if not r then
+			return { message = "Your opponent's team couldn't be found, so you go through on a walkover." }
+		end
+		local xp = ctx.giveXP(profile, r, "home")
+		checkPrizes(player, profile, week)
+		clArch(readDraw(week, true))
+		local view = matchView(r, mine, theirs, { backTo = "CL", competition = line, levelNews = xp, state = ctx.stateFor(profile) })
+		return { match = view }
+	end)()
+	profile.clBusy = false
+	return out
+end
+
+local function clView(player)
+	local profile = ctx.profiles[player]
+	local v = { rules = string.format("Every normal match and challenge earns points: %d a win, %d a draw (%d matches a day count). Each Monday last week's top 8 (top 4 if fewer) play a knockout: quarter finals open Monday, semis Wednesday, final Friday. Play your tie whenever you like; one left unplayed is simulated. Prizes: quarter finals %d, semis %d, final %d, winners %d coins + %d packs + trophy.",
+		Comp.CL_WIN, Comp.CL_DRAW, Comp.CL_DAILY_CAP, Comp.CL_PRIZES.QF, Comp.CL_PRIZES.SF, Comp.CL_PRIZES.F, Comp.CL_PRIZES.W, Comp.CL_WIN_PACKS) }
+	if clOff or not mainStore then
+		v.off = clOff or "The Champions League is resting just now. Try again later."
+		return v
+	end
+	if not profile then return v end
+	local t = os.time()
+	local week = Comp.weekOf(t)
+	local cl = profile.cl
+	v.points = cl.week == week and cl.points or 0
+	v.today = cl.day == math.floor(t / 86400) and cl.today or 0
+	v.cap = Comp.CL_DAILY_CAP
+	v.day = Comp.dayOf(t)
+	local rows = readTable(week)
+	if rows then
+		v.table = {}
+		for i, row in ipairs(rows) do
+			if row.id == player.UserId then v.rank = i end
+			if i <= 8 then
+				local who = nameOf(row.id)
+				table.insert(v.table, { rank = i, name = who.name, style = who.style, points = row.points, you = row.id == player.UserId })
+			end
+		end
+		v.ranked = #rows
+	end
+	local draw = readDraw(week)
+	if draw then
+		v.size = draw.size or 0
+		if v.size > 0 then
+			local ties = Comp.bracket(draw.size)
+			local res = resList(draw)
+			local slot = seedSlotOf(draw, player.UserId)
+			v.bracket = bracketView(ties, res, function(s) return draw.seeds[draw.slots[s]].name end, slot, false)
+			if slot then
+				for i, tie in ipairs(ties) do
+					local a, b = Comp.sides(ties, res, i)
+					if (a == slot or b == slot) and not res[i] then
+						v.myTie = { round = Comp.roundName(tie.size), open = a ~= nil and b ~= nil,
+							opponent = (a and b) and draw.seeds[draw.slots[a == slot and b or a]].name or nil }
+					end
+				end
+				v.finish = Comp.finishOf(ties, res, slot)
+			end
+		end
+	end
+	return v
+end
+
+-- a normal match or challenge finished: count its points (StickerServer's fullTime calls this).
+-- Returns a short line for full time, or nil.
+function Comp.matchPlayed(player, profile, gf, ga)
+	local got, counted = Comp.countMatch(profile.cl, os.time(), gf, ga)
+	profile.clSnapDirty = true
+	profile.dirty = true
+	if not counted then
+		return string.format("Champions League: %d matches a day count, so this one didn't.", Comp.CL_DAILY_CAP)
+	end
+	profile.clPointsDirty = true
+	if got > 0 then
+		return string.format("Champions League: +%d points (%d this week).", got, profile.cl.points)
+	end
+	return nil
+end
+
+-- send weekly points and the team snapshot to the DataStores (only what changed)
+local function flush(player, profile, force)
+	if clOff or not teamStore then return end
+	if profile.clPointsDirty then
+		local ordered = pointsStore(profile.cl.week)
+		local points = profile.cl.points
+		if ordered and storeCall("Saving points", function() ordered:SetAsync(tostring(player.UserId), points) end) then
+			profile.clPointsDirty = false
+		end
+	end
+	if profile.clSnapDirty and (force or now() - (profile.clSnapAt or -math.huge) > 60) then
+		local snap = ctx.snapshot(player)
+		if snap and storeCall("Saving a team", function() teamStore:SetAsync("u" .. player.UserId, snap) end) then
+			profile.clSnapDirty = false
+			profile.clSnapAt = now()
+		end
+	end
+end
+
+-- a prize kept for you while you were away (server cup) comes back when you join
+local function claimWaiting(player, profile)
+	if not mainStore or not profile.canSave then return end
+	local got
+	local ok = storeCall("Claiming prizes", function()
+		mainStore:UpdateAsync("prize_" .. player.UserId, function(old)
+			if type(old) ~= "table" or next(old) == nil then
+				got = nil
+				return nil
+			end
+			got = old
+			return {}
+		end)
+	end)
+	if ok and got then
+		addPrize(profile, {
+			coins = math.max(0, math.floor(tonumber(got.coins) or 0)), packs = math.max(0, math.floor(tonumber(got.packs) or 0)),
+			serverCups = math.max(0, math.floor(tonumber(got.serverCups) or 0)),
+			championsLeagues = math.max(0, math.floor(tonumber(got.championsLeagues) or 0)),
+		})
+		ctx.pushState(player)
+		notice(player, string.format("Prizes from while you were away: +%d coins.", math.floor(tonumber(got.coins) or 0)))
+	end
+end
+
+function Comp.joined(player, profile)
+	task.spawn(function()
+		claimWaiting(player, profile)
+		local week = Comp.weekOf(os.time())
+		checkPrizes(player, profile, week)
+		checkPrizes(player, profile, week - 1)
+		if cup then NewsEvent:FireClient(player, { kind = "cup", cup = cupView(player) }) end
+	end)
+end
+
+function Comp.leaving(player, profile)
+	pcall(flush, player, profile, true)
+end
+
+-- every half second: the server cup moves on
+function Comp.cupTick()
+	local ok, err = pcall(cupTick)
+	if not ok then warn("[Competitions] Cup: " .. tostring(err)) end
+end
+-- every minute: save points and teams, settle old ties, prizes, League Arch
+function Comp.clTick()
+	if clOff or not mainStore then return end
+	local ok, err = pcall(function()
+		for player, profile in pairs(ctx.profiles) do flush(player, profile) end
+		local week = Comp.weekOf(os.time())
+		settle(week - 1)
+		local draw = settle(week)
+		for player, profile in pairs(ctx.profiles) do
+			checkPrizes(player, profile, week)
+			checkPrizes(player, profile, week - 1)
+		end
+		clArch(draw)
+	end)
+	if not ok then warn("[Competitions] Champions League: " .. tostring(err)) end
+end
+
+------------------------------------------------------------
+-- START: ctx comes from StickerServer
+------------------------------------------------------------
+function Comp.start(c)
+	ctx = c
+	Data, Engine, Players = c.Data, c.Engine, c.Players
+	local remotes = c.remotes
+	local action = Instance.new("RemoteFunction")
+	action.Name = "Competition"
+	action.Parent = remotes
+	NewsEvent = Instance.new("RemoteEvent")
+	NewsEvent.Name = "CompetitionNews"
+	NewsEvent.Parent = remotes
+
+	if not c.DataStoreService then
+		clOff = c.isStudio and "The Champions League is not available in Studio (turn on API access in Game Settings > Security)."
+			or "The Champions League is resting just now (saving is off). Try again later."
+	else
+		local ok, err = pcall(function()
+			mainStore = c.DataStoreService:GetDataStore(Comp.MAIN_STORE)
+			teamStore = c.DataStoreService:GetDataStore(Comp.TEAMS_STORE)
+		end)
+		if not ok then
+			mainStore, teamStore = nil, nil
+			clOff = c.isStudio and "The Champions League is not available in Studio (turn on API access in Game Settings > Security)."
+				or "The Champions League is resting just now. Try again later."
+			warn("[Competitions] Champions League is off: " .. tostring(err))
+		end
+	end
+
+	local busy = {}
+	action.OnServerInvoke = function(player, what)
+		if busy[player] then return { message = "Just a moment..." } end
+		busy[player] = true
+		local ok, out = pcall(function()
+			if what == "cup" then return { cup = cupView(player) }
+			elseif what == "start" then local m = startCup(player); return { message = m, cup = cupView(player) }
+			elseif what == "join" then local m = joinCup(player); return { message = m, cup = cupView(player) }
+			elseif what == "go" then
+				local cc = cup
+				if cc and cc.phase == "signup" and cc.starter == player.UserId and humansIn(cc) >= Comp.MIN_HUMANS then
+					closeSignup(cc)
+					return { message = "Sign-ups closed. The draw is made!", cup = cupView(player) }
+				end
+				return { message = "You need at least 2 players to start.", cup = cupView(player) }
+			elseif what == "watch" then return { match = lastFinal }
+			elseif what == "cl" then return { cl = clView(player) }
+			elseif what == "clPlay" then return playTie(player)
+			end
+			return nil
+		end)
+		busy[player] = nil
+		if not ok then warn("[Competitions] " .. tostring(out)); return { message = "Something went wrong. Try again." } end
+		return out
+	end
+
+	-- the server cup's clock, and the Champions League's (tests call the ticks themselves)
+	if not c.noLoops then
+		task.spawn(function()
+			while true do
+				task.wait(0.5)
+				Comp.cupTick()
+			end
+		end)
+		task.spawn(function()
+			task.wait(5)
+			while true do
+				Comp.clTick()
+				task.wait(55 + math.random() * 10) -- servers don't all ask at once
+			end
+		end)
+	end
+	archRefresh()
+end
+
+return Comp
