@@ -1075,3 +1075,236 @@ YourPlayerButton, ClubNameInput, RenameClub, WearKit, Celebrations), same action
   each board and all go where they did before.
 - Not checked: how it looks in Studio (real Gotham widths, the picture tiles, the scroll on a real
   phone), the badge preview size on phones, the YOUR PLAYER screen and other screens (unchanged).
+## Achievements (branch achievements)
+Not checked in Studio yet. Mark (18 Dec): "First hat-trick", "Ten clean sheets", "if you beat a team 3 times better than
+you, GIANT KILLER achievement", then "expand that" (a JUST FOR FUN set of daft ones). 49 in all: 32 proper, 17 fun.
+- New ModuleScript src/Achievements.lua -> ReplicatedStorage, named exactly `Achievements` (the server checks and pays,
+  the client reads the list for the screen). Missing = no achievements, everything else runs. Save the place after adding it.
+- Earned by playing only, each pays ONCE (coins 10-300, four give a pack). All of them together: 5015 coins and 4 packs,
+  spread over many hours (earnings are ~500-1000 coins an hour), so they don't upset the market/pack prices.
+- GIANT KILLER rule: a team's rating = its starting eleven's average overall as they take the field (strength() in
+  StickerServer: levels and the player-manager in, 25% off anyone out of position), taken at KICK-OFF for both sides
+  (live.ratings). Win (not draw) against a team rated 10+ above yours = GIANT KILLER; 15+ = SUPER GIANT KILLER (both if
+  15+). Why 10/15 and not 15/25: league clubs only go from 55.8 (Dungannon Swiftlets) to 85.9 (Not So Real Madrid) and the
+  starting lads are 75.5, so 25 can never happen and 15 is only possible with a weak/jumbled side. 10 points is about two
+  star levels; starters beat the top clubs about 1 time in 10 (2000 sims: NSRM 10%, Arsenull 11%). Numbers:
+  Ach.GIANT_GAP / SUPER_GIANT_GAP at the top of Achievements.lua. The pop-up says "You beat a team rated 86 with a team rated 75!".
+- Saved in the profile (same UpdateAsync revision save): profile.achievements = { [id] = unix time earned } and
+  profile.stats (counters: goals, cleanSheets, wins, winStreak/best, homeWinStreak/best, hatTricks, thrashings, comebacks,
+  lastGasps, giantKills, superGiantKills, shotsScored, savesMade, derbyWins, cards, clFinals, and the fun ones).
+  Bad saved values are dropped/cleaned (Ach.clean / cleanStats).
+- Old saves: on the first join after this update (no achievements in the save) the counters are seeded from what the
+  save shows (celebs.goals, record.won, the last 8 results for clean sheets/thrashings/run of wins/0-0s etc.) and
+  everything the save proves (stickers, shinies, LEGEND, gold star, upgrades, name, kit, trophies, levels, streak) is
+  granted and paid with ONE summary card ("WELCOME BACK, GAFFER! You've already earned 10 achievements... +750 coins",
+  SEE THEM / GREAT!), not a pile of pop-ups.
+- Server hooks (StickerServer, all `if Ach`): achieve(player, profile, quiet, line) checks and pays (Ach.check) and fires
+  RemoteEvent `Achievement`. Called at full time (Ach.afterMatch, home side; your shots/saves only in your own normal
+  matches), for the defender of a challenge (away side, counts as a derby), after opening a pack (PACK RAT, SNAP!),
+  buying an upgrade, every ClubAction (kit, name, market buys = SHOPAHOLIC, swaps), on join (summary for old saves),
+  Competitions pushState (cup/CL prizes) and ctx.clFinish (one line in Competitions.checkPrizes: reached the CL final).
+  TakeShot: Ach.shotTaken (WHAT A SAVE! = your save, top row, left/right; CHEEKY CHIP = your shot scored top middle).
+  DRESSED TO IMPRESS: the 1-second loop looks every 5 s for you at X >= 740 (League Arch) with WEAR KIT on.
+  stateFor sends achievements = { earned, have (progress), total }.
+- Other branches: derby wins = the larger of our own count (challenge wins) and profile.derbies[*].w (derby-matches
+  branch) if it's there. YELLOW FEVER counts match events with kind "yellow" (or card "yellow") for your side, so it does
+  nothing until the match-choices cards are merged (check the event names match then). Nothing needs Man of the Match.
+  Not done (not server-checkable fairly): SPRINTER (sprint is client-only), TOURIST (tour is client-only).
+- Screen: Club > ACHIEVEMENTS n/49 button (computer: under YOUR PLAYER; without the card: in the results header; phone:
+  a yellow row at the bottom of the club list). ACHIEVEMENTS screen (own phone layout, not DESK_ONLY): "12 / 49 earned
+  · 650 coins won", BACK TO CLUB, then a scrolling grid by category (5 columns computer, 3 phone). Earned = colour badge,
+  tier-coloured edge, "✓ 18 Dec 2026" and the reward; locked = grey badge, a progress bar and "7/10". Uses the CLUB header
+  bar until GPT draws one. The side menu lights CLUB.
+- Badges are drawn in code (AchUI.badge): a circle with a tier rim (bronze/silver/gold), the category colour inside and
+  the icon letters (e.g. GK, 85', ★). GPT art job: docs/art/GPT-ART-JOBS.md Round 5.
+- Pop-up: one card at a time at the top of the screen, badge + ACHIEVEMENT UNLOCKED! + name + description + reward; grows
+  in gently (none with Reduced Motion), no flashing, 4.5 s or tap. Queued: waits while a match or pack is playing, the
+  full-time card or the streak card is up. Own ScreenGui (AchievementPopups, DisplayOrder 6, ZIndexBehavior Sibling) so
+  the notice-layer ZIndex trouble can't happen. All client code is in one (function() ... end)() block before
+  screens.CLUB (no new top-level locals: StickerBook is near Luau's 200-local limit).
+- The list (id, name, tier, reward, what to do):
+- GOALS:
+  - `first-goal` First Goal (bronze, 25 coins): Your team scores a goal.
+  - `hat-trick` Hat-trick Hero (silver, 100 coins): One of your players scores 3 in a match.
+  - `goals-100` Goal Machine (silver, 150 coins): Your team scores 100 goals.
+  - `goals-500` Golden Boot (gold, 300 coins + 1 pack): Your team scores 500 goals.
+- DEFENCE:
+  - `clean-sheet` Clean Sheet (bronze, 25 coins): Finish a match without letting a goal in.
+  - `brick-wall` Brick Wall (silver, 150 coins): Keep 10 clean sheets.
+  - `fortress` Fortress (gold, 200 coins): Win 5 home matches in a row.
+- RESULTS:
+  - `first-win` First Win (bronze, 25 coins): Win a match.
+  - `on-a-roll` On a Roll (silver, 150 coins): Win 5 matches in a row.
+  - `thrashing` Thrashing (silver, 100 coins): Win by 5 goals or more.
+  - `comeback` Comeback Kings (gold, 200 coins): Win after being 2 goals down.
+  - `last-gasp` Last-Gasp (silver, 100 coins): Score the winner in the 85th minute or later.
+- GIANT KILLERS:
+  - `giant-killer` GIANT KILLER (silver, 150 coins): Beat a team rated 10 or more above yours.
+  - `super-giant-killer` SUPER GIANT KILLER (gold, 300 coins + 1 pack): Beat a team rated 15 or more above yours.
+- COLLECTING:
+  - `stickers-100` Sticker Collector (bronze, 50 coins): Collect 100 stickers.
+  - `stickers-500` Sticker Hoarder (silver, 150 coins): Collect 500 stickers.
+  - `stickers-1000` Sticker Superstar (gold, 300 coins + 1 pack): Collect 1000 stickers.
+  - `first-shiny` Shiny! (bronze, 50 coins): Get your first shiny sticker.
+  - `first-legend` Living Legend (gold, 200 coins): Get a LEGEND card.
+  - `first-gold-star` Gold Star (gold, 200 coins): Fill a club's whole page to win its gold star.
+- YOUR CLUB:
+  - `ground-upgrade` Builder (bronze, 50 coins): Buy your first ground upgrade.
+  - `max-stands` Sold Out (gold, 300 coins): Build your stands all the way up.
+  - `kit-designer` Kit Designer (bronze, 25 coins): Design your own kit.
+  - `club-name` What's in a Name (bronze, 25 coins): Give your club its own name.
+- COMPETITIONS:
+  - `server-cup` Cup Winners (gold, 300 coins + 1 pack): Win a Server Cup.
+  - `cl-final` Big Night (gold, 250 coins): Reach a Champions League final.
+  - `derby-win` Derby Day (bronze, 50 coins): Win a derby (beat another player's team).
+  - `derby-10` King of the Derby (silver, 200 coins): Win 10 derbies.
+- PLAYERS:
+  - `player-lv5` Top of the Class (silver, 100 coins): One of your stickers reaches LV 5.
+  - `me-lv10` Gaffer on the Pitch (silver, 150 coins): Your player-manager reaches LV 10.
+- YOUR SHOT / YOUR SAVE:
+  - `shots-10` Sharpshooter (silver, 100 coins): Score 10 of your own shots.
+  - `saves-10` Safe Hands (silver, 100 coins): Make 10 saves as the keeper.
+- JUST FOR FUN:
+  - `super-sub` SUPER SUB (bronze, 30 coins): Off the bench and straight on the scoresheet!
+  - `full-house` FULL HOUSE (gold, 50 coins): Every upgrade at your ground maxed out. Posh!
+  - `bench-warmer` BENCH WARMER (bronze, 10 coins): Your team won without you. Rude!
+  - `butterfingers` BUTTERFINGERS (bronze, 10 coins): Let in 5 in one match. Someone get the keeper some gloves!
+  - `bore-draw` NIL-NIL BORE DRAW (bronze, 10 coins): A 0-0. Wake up, everybody!
+  - `goal-fest` GOAL FEST (silver, 30 coins): 8 or more goals in one match. Bonkers!
+  - `own-worst-enemy` OWN WORST ENEMY (bronze, 10 coins): Lost 5-0 or worse. Shake it off: next match!
+  - `last-minute-larry` LAST-MINUTE LARRY (bronze, 20 coins): Score in the 90th minute. Cutting it fine!
+  - `loyal-fan` LOYAL FAN (silver, 30 coins): Play 7 days in a row. True devotion!
+  - `shopaholic` SHOPAHOLIC (bronze, 20 coins): Buy 10 players from the market. Big spender!
+  - `pack-rat` PACK RAT (silver, 50 coins): Open 100 packs. That's a lot of wrappers!
+  - `snap` SNAP! (silver, 30 coins): Three of the same sticker in one pack. Snap, snap, snap!
+  - `dressed-to-impress` DRESSED TO IMPRESS (bronze, 20 coins): Walk to League Arch in your club kit.
+  - `what-a-save` WHAT A SAVE! (silver, 30 coins): Tip one away from the top corner in YOUR SAVE.
+  - `cheeky-chip` CHEEKY CHIP (silver, 30 coins): Score YOUR SHOT high down the middle. Cheeky!
+  - `yellow-fever` YELLOW FEVER (bronze, 10 coins): 3 yellow cards in one match. Calm down, lads!
+  - `zero-to-hero` FROM ZERO TO HERO (gold, 50 coins): Your player-manager reaches LV 30. Legend!
+- Checked offline only: luau-compile of all changed files; luau-analyze (only the usual Roblox globals); new
+  tests/achievements.lua (in check.sh, 440 checks: the list, giant-killer thresholds 9.9/10/15 and win-only, every one of the
+  49 triggered by a crafted result or profile plus near-misses, no double payouts, retro grant on an old save with one
+  summary card, save/load, bad saves, a new player gets nothing, 15 real matches through the server with your shots and
+  saves, packs/upgrades/FULL HOUSE/market/kit through the real remotes, a challenge counting both sides); roster,
+  playermanager, market, competitions, legendpack, testcareer pass. A scratch copy of tests/runtime.lua (mocks patched,
+  not in the repo): the ACHIEVEMENTS screen on the computer board (1080x600) and a phone board (632x383): 49 tiles, every
+  tile and everything in it inside, dates on the earned ones, "7/10" progress, the Club button count and it opens the screen.
+  (tests/runtime.lua itself still fails as on main.) tests/derby.lua is on the derby-matches branch, not run here.
+- Not checked in Studio yet: how the screen, badges and pop-ups look (computer and phone), the pop-up queue after a real
+  full-time card, the summary card on a real old save, DRESSED TO IMPRESS walking to the arch, a real cup/CL prize,
+  real DataStores, a real phone.
+## Match choices, coin toss and cards (branch match-choices)
+Not checked in Studio yet. Boys' notes (18 Dec): "bored just watching it for 2.5 minutes... a coin flip to see who
+kicks off, and more choice"; then red and yellow cards, and Man of the Match. Only normal matches get the coin toss
+and choices (kickOff's `interactive`); challenges, cups and Champions League ties stay automatic. Cards and Man of the
+Match are in every match (they're in the engine).
+- COIN TOSS (client only, looks only): after the team talk, HEADS / TAILS buttons (5 s, then HEADS for you), the coin
+  spins about 2 s (FAST: half; reduced motion: no spin), "It's TAILS! You won the toss: you kick off!". The winner has
+  the ball at kick off on the screen. Never sent to the server, never changes the match. MATCH_PACE.coinCall / coinSpin.
+- QUICK CHOICES (server: MatchEngine, numbers at the top under QUICK CHOICES): up to 5 a match (CHOICES), not before
+  minute 8 or after 87, at least 15 match minutes apart (CHOICE_GAP, about 25-35 s on screen), and no stop of any kind
+  (your shot, your save, a choice) within 5 minutes of another (STOP_GAP; your shots and saves now obey it too). Made
+  from one of your attacks (or one of theirs) when a choice is due; it reuses the pending stop: m.pending = { choice =
+  kind, q, hints, default }, Engine.pendingShot gives the screen { choice, title, text, options = {key, label, hint},
+  default } (never q), and TakeShot carries { choice = "KEY" }. Anything that isn't one of the buttons offered (or no
+  answer, SKIP, leaving, the 240 s finish) = the safe default, which plays exactly like the old engine.
+  | moment | buttons (last = default) | a good call when (q, -1..1, from the numbers shown on the buttons) |
+  |---|---|---|
+  | Free kick in a shooting spot | SHOOT / CROSS / PASS SHORT | SHOOT: taker ATT beats their keeper (+ a bit v DEFEND); CROSS: your best forward beats their back line's DEF (+ v a back 3, - v a back 5) |
+  | Corner | NEAR POST / FAR POST / SHORT | NEAR: your forward v their keeper; FAR: your forward v their best defender (+ v a back 3) |
+  | Counter attack | RUN AT THEM / PASS WIDE / WAIT FOR SUPPORT | RUN: your best forward v their back line (+ v ATTACK, they're pushed up; - v DEFEND); WIDE: you have a wide man (+ for each flank with no full back, - v a back 5) |
+  | Under pressure at the back (their attack) | PLAY IT OUT / HOOF IT | PLAY IT OUT: your DEF+MID passing beats their FWD+MID attack (- v ATTACK, they press) |
+  | Penalty for you (3% of your moments) | YOUR SHOT (the existing screen, "PENALTY!") | no aim = 76% go in |
+  | Late on (68-82') and losing | ALL OUT ATTACK! / KEEP CALM | ALL OUT: attack x1.30, defence x0.80 for 10 minutes |
+  | They're down to 10 (a red for them from 55') | ATTACK! / KEEP IT TIGHT | ATTACK: x1.20 / x0.92; TIGHT: x0.95 / x1.12, for 10 minutes |
+  Effect: chance of a shot = the normal attack's chance x (1 + 0.8 q) (CHOICE_EDGE), and it goes in x (1 + 0.25 q)
+  (CHOICE_FINISH); under pressure their chance x (1 - 0.8 q). Who shoots follows the call (SHOOT = the taker, CROSS /
+  NEAR / FAR = the header, RUN = the runner, WIDE = the wide man's pass), so the 3D view acts it out with the usual shot
+  scene (passer -> shooter). Commentary: setup line ("Foul on X, 25 yards out!"), call line ("X goes for goal from 25
+  yards..."), then the shot as usual or an ending line ("...headed clear by Y."). Event kind "choice" (step setup /
+  call / end).
+- Screen: a card over the middle (title, "Your call! Pick one, or it's PASS SHORT.", 2-3 big buttons with the label and
+  the numbers, a bar that empties): 6 s on NORMAL, 3 s on FAST (MATCH_PACE.choice), nothing on SKIP. Key Moments get
+  FREE KICK / CORNER... and CALL lines.
+- Pace (to keep the length): NORMAL minute 0.08 -> 0.07, quietEvery 3 -> 5, the setup line doesn't wait (the card shows),
+  call line 0.75 and ending line 0.6 of a normal line (callHold / endHold); FAST minute 0.04 -> 0.035.
+  Estimate (500 matches timed with the client's rules, flat view, kids picking in 3 s on NORMAL / 2 s on FAST, your
+  shots/saves 8 s, half time 10 s): NORMAL 122 s on main -> 135 s here (7.6 stops a match instead of 4.7; coin toss
+  5.4 s included), FAST 64 s -> 71 s. With nobody pressing anything (every choice running out at 6 s) the mock match
+  screen took 134 s from the team talk to FULL TIME.
+- CARDS (MatchEngine, under CARDS): each minute each side may get a booking (BOOKING_RATE 0.0165, x1.35 DEFEND, x0.85
+  ATTACK), defenders most (CARD_LINE), tired legs more, a man already booked x0.3 (BOOKED_CAREFUL); keepers never.
+  Second yellow = red; a straight red is STRAIGHT_RED 0.00046 a minute a side. Sent off: gone for the match (pickers skip
+  him, no sub can replace him, his minutes stop), his side x0.90 attack/defence/control per red (TEN_MEN). Event kind
+  "card" (card = yellow/red, second). Screen: "Booked! X clatters into Y." caption, a yellow/red card pop-up with his
+  name (pops in, no flashing), BOOKED / RED in Key Moments, a coloured block and his name after the scorers on the
+  scoreboard (RichText), his dot leaves the flat pitch, "SENT OFF" (not tappable) in the SUBS panel and the team sheet
+  `card` field. Not done: the 3D men aren't taken off after a red.
+- SUSPENSIONS: a red for one of YOUR men (normal matches and challenges, both sides' profiles) = profile.suspended[key]
+  = RED_CARD_BAN (2, top of StickerServer), counted down after each of your matches (updateSuspensions, like injuries;
+  saved, loaded, cleaned). injured() now also means suspended, so Auto Pick, kick-off cover ("X is suspended, so Y plays
+  CB"), the bench and subs all skip him; the player-manager too. Screens say SUSPENDED (n) where they said INJURED.
+  Cups / CL snapshots: no bans carried.
+- MAN OF THE MATCH (MatchEngine manOfTheMatch, in result.motm at full time): goal 3, the pass for a goal 2, a keeper's
+  save 1, clean sheet 1, a good quick call 1, yellow -1, red -4, winners +0.5, rating breaks ties; either team. If he's
+  yours: +5 XP (MOTM_XP; his sticker, or your player-manager ladder), profile.motm[key] += 1 (saved), "Man of the
+  Match: X! +5 XP" at full time (giveXP's second answer; challenges send it as a notice to the home side). Full time:
+  "★ MAN OF THE MATCH" panel over the pitch with his card and a gold star (tap it away; hidden for REPLAY), spotlight
+  and a Key Moments line. Squad details: "LV 3 ... ★ MOTM x3". Competitions' watch view carries motm too.
+- Numbers from tests/choices.lua (500 matches each, same clubs and random start per match, you at home):
+  | | goals for - against | won / drawn / lost | stops a match | cards a match |
+  |---|---|---|---|---|
+  | no choices (main's stops) | 1.73 - 1.60 | 42.4 / 19.2 / 38.4 | 4.3 | 2.97 Y, 0.14 R |
+  | choices, default every time | 1.76 - 1.57 | 42.4 / 17.8 / 39.8 | 7.6 (4.3 choices) | 2.95 Y, 0.16 R (0.08 straight) |
+  | choices, best call every time | 2.18 - 1.58 | 49.4 / 16.4 / 34.2 | 7.5 | |
+  | choices, worst call every time | 1.66 - 1.63 | 38.6 / 22.2 / 39.2 | 7.6 | |
+  | automatic (challenges/cups) | 1.70 - 1.57 | 45.2 / 17.0 / 37.8 | 0 | 3.11 Y, 0.16 R |
+  Over 6000 matches: default 41.3% wins, best call 46.7% (+5.4), worst 39.3%. A red in about 1 match in 7 (half of
+  them second yellows), a straight red about 1 in 12. MOTM from your team about half the time (two thirds with the best calls).
+- Bug found by the mock and fixed: bookings ran before the minute's re-rate, so a half-time sub (no stats yet) crashed
+  SecondHalf. Bookings now come after the re-rate (tests/choices.lua plays 6 matches with three half-time subs).
+- Checked offline only: luau-compile of every changed file; tests/choices.lua (new, in check.sh: the simulations above,
+  every kind seen, 400+ rubbish picks and 400+ timeouts played the default, no sub for a man sent off, PlayMatch/TakeShot
+  with choices and rubbish from the client, left on a choice and finished by the 240 s rule, half-time subs, bans for 2
+  matches incl. the player-manager and a real match counting down, MOTM XP/counts, save/load, bad saves); roster,
+  playermanager (its "commentary names him" check now plays on until he scores), market, competitions,
+  testcareer, cards, badges, testgrounds, legendpack pass. tests/runtime.lua still stops at MatchDay.start's Connect as
+  on main; a scratch copy with the mocks patched (not in the repo) plays the real match screen: a whole match with
+  nobody pressing (134 s, FULL TIME), the half-time sub/style test (this is where the bookings bug showed), and 6 more
+  matches: TAILS called on the coin each time, choice buttons pressed in 3 (5 cards each) and left to run out in 3,
+  1-4 card pop-ups a match, the MAN OF THE MATCH panel at every full time, the choice card inside the 1280 board;
+  80-147 s each. (Its later Kit Designer part fails on a `script:GetAttribute` mock, nothing to do with matches.)
+- Not checked: anything in Studio: how the coin, choice card, card pop-up and MOTM panel look, phone sizes (worked out,
+  not seen), the 3D view acting out crosses/headers, the 3D men after a red, whether 6 s is right for the boys.
+## Team selection cards (branch team-sheet-cards)
+Not checked in Studio yet. Mark (18 Dec): "The team selection needs work should have cards in positions and warning for
+out of place players". All inside screens.TACTICS (no new top-level locals).
+- Pitch: a wee sticker card in every formation spot instead of the round dots (teal card, gold border, sky-to-grass
+  picture with the lad in it via buildAvatar, yellow surname banner). Top row over the picture: overall, the position
+  this spot wants (yellow pill; red if he isn't one), shirt number in the corner if there's room. Long surnames go on
+  two lines, broken at the hyphen nearest the middle (nameLines). Cards are still buttons named Slot1..Slot11
+  (attribute OutOfPosition); tap = the pick list, as before. Computer: pitch 520x466, cards up to 92x104; phone:
+  pitch 60% of the width, cards about 69-74 x 68-80.
+- On each card, across the bottom of the picture (one strip, in this order): SUSPENDED (phone BANNED; black strip with a
+  wee red card), ✚ INJURED (white strip, red writing, picture shaded), out of position (red strip "⚠ IS A CB -25%",
+  phone "⚠ CB -25%"; the cut comes from Data.roleFit, so a keeper swap says -70%) plus a thick red border, TIRED 45%
+  (orange). A fitness bar (orange under 60) sits above the strip when he isn't 100%; computer cards also show the %.
+- Banner (TeamWarning, never a pop-up, never blocks PLAY MATCH): computer = a red strip under the pitch, "⚠ 2 players
+  out of position: they play 25% worse. Tap AUTO PICK or tap the red cards to fix." with suspended / injured / tired on a
+  second line (orange strip if nobody is out of position). Phone = the side panel is now YOUR TEAM: the warning box,
+  "Tap a card to change a player." and the four strength bars (phones didn't have them before); the old list is
+  computer only (the cards are the team sheet on a phone).
+- Pick list: grouped, right position first: "✓ PLAYS LB: NO PENALTY" (green, "✓ LB 72"), then "⚠ OTHER POSITIONS: PLAY
+  WORSE HERE" (red edge, red "CM 72 → 54 -25%"), then "✚ INJURED OR SUSPENDED". Rows PickRight / PickWrong.
+- Checked offline only: luau-compile of every src file; tests playermanager (3390), roster, derby (320), packtiers,
+  choices (71807), achievements (444) pass (after merging big-update 4ef5e16). A scratch copy of tests/runtime.lua (not in
+  the repo) drew TACTICS for all 9 formations, a clean team and a squad with 2 out of position, 1 injured, 1 suspended,
+  1 tired, on the computer board (1080x600) and phones 760x390, 844x390, 760x430, 900x414, 932x430: 108 screens, every
+  element inside its parent and the screen, no overlaps, nothing cut off or under 10 px (rough Gotham widths); exactly 2
+  red cards and 1 red-card strip each time; the banner has all four counts. Pick list on all 6 boards: right-position rows
+  first, then the wrong ones with their cut; tapping red cards and the first right-position player fixed both (2 -> 0),
+  and the out-of-position line left the banner. Only finding: the computer pick list's longest note sits at 10 px, which
+  is 9.8 px on a 1280x720 screen (the board shrinks a little there).
+- Not checked: anything in Studio (real Gotham widths, how 11 little 3D players look and how fast they draw, the red
+  border/strip colours), a real phone.

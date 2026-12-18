@@ -172,6 +172,14 @@ ok(found,"he plays at his level")
 ok(api.state(pa).me.matches==12,"state shows matches")
 print(string.format("PASS 12 matches: %d XP, LV %d, overall %d, %d goals by him, %d wins",pa.me.xp,D.BY_KEY["ME|1"].level,D.BY_KEY["ME|1"].player.ovr,goalsByMe,wins))
 
+-- (a CM at LV 1 doesn't always score in 12 matches: if he didn't, keep playing engine matches till he does)
+if goalsByMe==0 then
+ for _=1,200 do
+  local r=E.simulateMatch(api.myTeam(pa),D.CLUBS[#D.CLUBS])
+  for _,ev in ipairs(r.events) do if ev.kind=="goal" and ev.side=="home" and ev.who=="Kid1" then goalsByMe+=1 if ev.text:find("Kid1") then named+=1 end end end
+  if goalsByMe>0 then break end
+ end
+end
 ok(goalsByMe>0 and named==goalsByMe,"commentary names him when he scores")
 
 -- 6. position change: once a week after the first match
