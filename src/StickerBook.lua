@@ -731,6 +731,12 @@ end
 
 local function refreshHeader()
 	local left = math.max(0, secondsToNext)
+	if PHONE then
+		-- one short line on a phone; the record is on the Club screen
+		statusLabel.Text = string.format("COINS %d   PACKS %d   FREE %d:%02d%s",
+			coins, packs, math.floor(left / 60), math.floor(left % 60), saving and "" or "   NOT SAVING!")
+		return
+	end
 	statusLabel.Text = string.format("COINS  %d     PACKS  %d     FREE PACK IN  %d:%02d     P %d  W %d  D %d  L %d%s",
 		coins, packs, math.floor(left / 60), math.floor(left % 60), record.played, record.won, record.drawn, record.lost,
 		saving and "" or "     (NOT SAVING!)")
@@ -760,6 +766,7 @@ local function drawLeagueTV()
 				gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 				gui.CanvasSize = Vector2.new(1200, 670)
 				gui.LightInfluence = 0
+				gui.Brightness = 1.6 -- a lit screen, so it reads in daylight
 				gui.MaxDistance = 260
 				gui.Parent = localPlayer:WaitForChild("PlayerGui")
 				tvFaces[side[1]] = gui
@@ -1019,6 +1026,13 @@ local function relayout()
 		clubKey = Badge.key(Data.style(manager.style))
 	end
 	clubLabel.TextSize = phone and 18 or 28
+	-- a long club name shrinks to fit on one line instead of breaking in two
+	clubLabel.TextWrapped = false
+	clubLabel.TextScaled = phone
+	local cap = clubLabel:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize, cap.MinTextSize = phone and 18 or 28, 10
+	cap.Parent = clubLabel
+	statusLabel.TextWrapped = not phone
 	local statusX = phone and headL + 196 or 440
 	statusLabel.Position = UDim2.fromOffset(statusX, 0)
 	statusLabel.Size = UDim2.fromOffset(phone and headR - 60 - statusX or 760, headH)
@@ -1839,7 +1853,7 @@ screens.PLAY = function()
 		end
 	end)
 	local myStyle = Data.cleanStyle(team and team.style)
-	local hint = PHONE and string.format("You: %s %s.  ATTACK beats NEUTRAL beats DEFEND beats ATTACK.", team and team.formation or "4-4-2", myStyle) or "Wee local clubs at the top, the giants at the bottom."
+	local hint = PHONE and string.format("You: %s %s.   ATTACK > NEUTRAL > DEFEND > ATTACK", team and team.formation or "4-4-2", myStyle) or "Wee local clubs at the top, the giants at the bottom."
 	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, 15,
 		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
 	fixtureMessage = ""
@@ -2959,10 +2973,23 @@ screens.MATCH = function(result)
 	local statsX = normalW + skipW * 2 + viewW + subsW + 32 + (PHONE and 8 or 30)
 	local statW = math.floor((W - pad * 2 - (PHONE and 0 or goW) - 10 - statsX) / 3) -- on a phone the big button covers them only at breaks
 	local statRows = {}
+	local underButton = {} -- on a phone: the stats the big button sits on at breaks
 	for i, stat in ipairs({ { "BALL", "POSSESSION" }, { "SHOTS", "SHOTS" }, { "ON TARGET", "ON TARGET" } }) do
 		local x = statsX + (i - 1) * statW
-		text(controls, PHONE and stat[1] or stat[2], x, 0, statW, btnH * 0.42, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		local head = text(controls, PHONE and stat[1] or stat[2], x, 0, statW, btnH * 0.42, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		statRows[stat[2]] = text(controls, "0 - 0", x, btnH * 0.42, statW, btnH * 0.58, PHONE and 15 or 21, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		if PHONE and x + statW > W - pad * 2 - goW then
+			table.insert(underButton, head)
+			table.insert(underButton, statRows[stat[2]])
+		end
+	end
+	if PHONE then
+		-- hide them while the button is up, so its words aren't printed over numbers
+		local function tidy()
+			for _, t in ipairs(underButton) do t.Visible = not goB.Visible end
+		end
+		goB:GetPropertyChangedSignal("Visible"):Connect(tidy)
+		tidy()
 	end
 
 	local score = { home = 0, away = 0 }
@@ -4514,12 +4541,16 @@ screens.SEASON=function(message)
 	if not s then title(content,"Loading season") return end
 	title(content,"SEASON "..s.number.."    /    DIVISION "..s.division)
 	heading(24,53,1020,message or s.news)
-	heading(24,99,540,"LEAGUE                         P           GD          PTS")
+	heading(24,99,260,"LEAGUE")
+	-- column names sit right over their numbers
+	for j,name in ipairs({"P","GD","PTS"}) do
+		text(content,name,24+210+86*j,99,58,28,17,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	end
 	for i,row in ipairs(manager.ranking) do
 		local panel=box(content,24,130+(i-1)*39,530,37,i%2==1 and THEME.rowA or THEME.rowB)
 		local c=row.name==manager.clubName and THEME.accent or THEME.text
 		text(panel,i.."    "..row.name,12,0,278,37,16,c,Enum.Font.GothamBold)
-		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),210+86*j,0,58,37,16,c) end
+		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),210+86*j,0,58,37,16,c,nil,Enum.TextXAlignment.Center) end
 	end
 	if manager.league then option("LEAGUE   /   "..manager.league,24,380,530,function() playRound("league") end) end
 	if manager.cup then
