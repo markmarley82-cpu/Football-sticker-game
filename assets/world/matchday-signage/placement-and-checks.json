@@ -1,0 +1,291 @@
+{
+  "base": "7091794b8253d6d44d6d4374d8f458829a66a992",
+  "expansionPR": 16,
+  "note": "Offline model and source geometry checks, not Roblox Studio.",
+  "signs": [
+    {
+      "id": "TownWest",
+      "zone": "town",
+      "position": [
+        -295,
+        0.56,
+        -17
+      ],
+      "front": "W",
+      "print": [
+        "FOOTBALL TOWN",
+        "CLUB GROUNDS",
+        "USE THE MARKED CROSSINGS"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "Square and spine base",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "WestPark",
+      "zone": "town",
+      "position": [
+        -367,
+        0.56,
+        62
+      ],
+      "front": "N",
+      "print": [
+        "WEST PARK",
+        "PUBLIC FOOTPATH",
+        "PLEASE KEEP THE PATH CLEAR"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "West park base",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "LeagueSquare",
+      "zone": "town",
+      "position": [
+        48,
+        1.04,
+        16
+      ],
+      "front": "N",
+      "print": [
+        "FOOTBALL TOWN",
+        "LEAGUE SQUARE",
+        "LIVE TABLE ON THE BIG SCREEN"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "League square south apron",
+          1.04
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "EastTown",
+      "zone": "town",
+      "position": [
+        302,
+        0.56,
+        17
+      ],
+      "front": "W",
+      "print": [
+        "FOOTBALL TOWN",
+        "EAST END",
+        "MATCHDAY PEDESTRIAN ROUTE"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "Square and spine base",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "EastPromenade",
+      "zone": "extension",
+      "position": [
+        445,
+        0.56,
+        -17
+      ],
+      "front": "W",
+      "print": [
+        "EAST PROMENADE",
+        "LEAGUE ARCH",
+        "CONTINUE ALONG THE MAIN ROAD"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "EastTownUnderlay",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "Crossing04",
+      "zone": "extension",
+      "position": [
+        508,
+        0.56,
+        17
+      ],
+      "front": "W",
+      "print": [
+        "EAST PROMENADE",
+        "CROSSING 04",
+        "USE THE ZEBRA CROSSING"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "EastTownUnderlay",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "ClubTurnoff",
+      "zone": "extension",
+      "position": [
+        555,
+        0.56,
+        -17
+      ],
+      "front": "E",
+      "print": [
+        "EAST PROMENADE",
+        "CLUB GROUNDS",
+        "USE CROSSING 04"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "EastTownUnderlay",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "FinalsApproach",
+      "zone": "extension",
+      "position": [
+        707,
+        0.56,
+        17
+      ],
+      "front": "W",
+      "print": [
+        "CUP FINALS VENUE",
+        "LEAGUE ARCH",
+        "MAIN ENTRANCE STRAIGHT AHEAD"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "EastTownUnderlay",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "FinalsWelcome",
+      "zone": "finals",
+      "position": [
+        736,
+        0.56,
+        -20
+      ],
+      "front": "W",
+      "print": [
+        "FCG LEAGUE",
+        "CUP FINAL",
+        "LEAGUE ARCH STADIUM"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "EastTownUnderlay",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "FinalsWalkway",
+      "zone": "finals",
+      "position": [
+        736,
+        0.56,
+        20
+      ],
+      "front": "W",
+      "print": [
+        "STADIUM APPROACH",
+        "MAIN ENTRANCE",
+        "FOLLOW THE CENTRAL WALKWAY"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "EastTownUnderlay",
+          0.56
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "InsideWelcome",
+      "zone": "finals",
+      "position": [
+        765,
+        1.12,
+        -14.6
+      ],
+      "front": "W",
+      "print": [
+        "LEAGUE ARCH STADIUM",
+        "WELCOME",
+        "ENJOY THE MATCH"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "CommemorativePaving",
+          1.12
+        ],
+        [
+          "PublicConcourse",
+          1.0
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    },
+    {
+      "id": "Exit",
+      "zone": "finals",
+      "position": [
+        765,
+        1.12,
+        14.6
+      ],
+      "front": "E",
+      "print": [
+        "LEAGUE ARCH STADIUM",
+        "WAY OUT",
+        "MAIN ROAD STRAIGHT AHEAD"
+      ],
+      "obstructions": [],
+      "nearGround": [
+        [
+          "CommemorativePaving",
+          1.12
+        ],
+        [
+          "PublicConcourse",
+          1.0
+        ]
+      ],
+      "mainCorridorIntrusion": false
+    }
+  ]
+}
