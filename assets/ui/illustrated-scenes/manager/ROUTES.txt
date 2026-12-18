@@ -1,0 +1,33 @@
+FCG LEAGUE / MANAGER BACKGROUNDS
+===============================
+New plates: Club, Tactics, Ground, Packs. Each has desktop (1600 x 900)
+and phone landscape (1504 x 738) JPGs. Use behind the current UI;
+no text, data, FCG marks, crests, or controls are baked into the artwork.
+
+Route inventory (current StickerBook.lua)
+------------------------------------------
+CLUB        New Club plate. Existing badge, name, record and wallet stay live.
+SEASON      Share Club plate. Keep opaque standings rows and current table.
+TACTICS     New Tactics plate. Use an opaque title strip over the light board.
+            Keep actual formation, picker and style buttons.
+GROUND      New Ground plate. Keep upgrade buttons and real club venue.
+TOUR        Share Ground plate on surrounding menu only; keep 3D viewport clear.
+PACKS       New Packs plate behind real pack artwork/prices.
+OPENING     Keep existing reveal, timing and card art. No new background.
+BOOK        Keep existing collectible artwork and legible card grid.
+ALBUM       Retain existing sticker album treatment, numbered gaps and gold reward.
+SQUAD       Use the previously delivered squad lineup backdrop if approved.
+DESIGN      Keep current club editor controls and preview; match via shared buttons.
+BADGES      Use previously delivered Badge Studio backdrop if approved.
+KITS        Keep the approved Kit Studio background and editor.
+TRADES      Use the previously delivered trade counter backdrop if approved.
+PLAY        Fixture artwork already supplied; use only on fixture preview.
+MATCH       Prior kickoff, half-time and full-time art; no new live-match layer.
+
+Keep existing approved strips, buttons, crests and image fallbacks. Where a screen
+does not have a quiet margin, keep the foreground opaque instead of moving controls.
+These previews are illustrative placements; no new buttons or data are proposed.
+
+Roblox checks after wiring: phone landscape with safe insets, tablet, controller
+focus, long custom names, and both empty and full lists. Verify Pack Opening and
+the live pitch are unchanged. No scripts or Roblox asset IDs are included.
