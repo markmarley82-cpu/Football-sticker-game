@@ -121,6 +121,11 @@ local function ourStrip(entry)
 	local keeper = entry.player.pos == "GK"
 	return Data.strip(style, keeper and "keeper" or "home"), keeper, style
 end
+-- Your starting lads play for your club, under its name
+local function clubNameOf(entry)
+	if entry.starter and manager.clubName then return manager.clubName end
+	return entry.club.name
+end
 local function buildAvatar(viewport, entry, options)
 	if not (options and options.kit) and isOurs(entry) and manager.style then
 		local strip, keeper, style = ourStrip(entry)
@@ -256,7 +261,7 @@ local function makeBuiltCard(entry, shiny, size)
 	badgeRing.Thickness = 2
 	badgeRing.Parent = badge
 	Crests.mount(badge,entry.club,CREST_IMAGES)
-	local clubName = label(bar, string.upper(entry.club.name), UDim2.fromScale(0.76, 0.8), UDim2.fromScale(0.22, 0.1))
+	local clubName = label(bar, string.upper(clubNameOf(entry)), UDim2.fromScale(0.76, 0.8), UDim2.fromScale(0.22, 0.1))
 	clubName.TextXAlignment = Enum.TextXAlignment.Center
 
 	if shiny then
@@ -340,7 +345,7 @@ local function makeImageCard(entry, shiny, size)
 	ring.Parent = badge
 	Crests.mount(badge,entry.club,CREST_IMAGES)
 
-	local clubName = label(slot(card, "club"), string.upper(entry.club.name), UDim2.fromScale(1, 1), UDim2.new())
+	local clubName = label(slot(card, "club"), string.upper(clubNameOf(entry)), UDim2.fromScale(1, 1), UDim2.new())
 	clubName.TextXAlignment = Enum.TextXAlignment.Center
 	outline(clubName)
 
@@ -1239,7 +1244,7 @@ screens.SQUAD = function()
 		r.Parent = list
 		local isGK = p.pos == "GK"
 		local values = {
-			(injuries[e.key] and "✚ " or "") .. p.name, e.club.name, Data.roleOf(p),
+			(injuries[e.key] and "✚ " or "") .. p.name, clubNameOf(e), Data.roleOf(p),
 			isGK and "-" or tostring(p.att), isGK and "-" or tostring(p.def), isGK and "-" or tostring(p.pas),
 			tostring(p.ovr), fitOf(e.key) .. "%", inTeam(e.key) and "✓" or "",
 		}
