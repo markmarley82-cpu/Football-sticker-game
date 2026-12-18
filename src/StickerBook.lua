@@ -3769,6 +3769,128 @@ local function revealPack(cards)
 	local violet=art(PACK_ART.stageShiny,0,0,SW,600,"BackdropShiny")
 	violet.ImageTransparency=1
 	art(PACK_ART.pedestal,(SW-780)/2,382,780,120,"Pedestal")
+	-- Colour effects by grade, all behind the card (it's drawn after them):
+	-- 1 new: a soft teal glow / 2 shiny: violet beams and burst, the stage turns violet /
+	-- 3 special edition: gold beams, burst, star explosion, a shake /
+	-- 4 LEGEND: rainbow beams, one gold flash, a big star explosion, the stage shakes.
+	local GRADE={
+		[1]={colours={Color3.fromRGB(80,230,200)},beams=0,stars=0},
+		[2]={colours={Color3.fromRGB(190,110,255),Color3.fromRGB(240,180,255)},beams=10,stars=12,burst=PACK_ART.burstShiny},
+		[3]={colours={Color3.fromRGB(255,205,40),Color3.fromRGB(255,240,160)},beams=14,stars=20,burst=PACK_ART.burst,shake=6},
+		[4]={colours={Color3.fromRGB(255,80,80),Color3.fromRGB(255,170,40),Color3.fromRGB(255,235,60),Color3.fromRGB(80,230,120),
+			Color3.fromRGB(70,170,255),Color3.fromRGB(190,110,255)},beams=18,stars=40,burst=PACK_ART.burst,shake=12,flash=true},
+	}
+	local function gradeShow(grade,cx,cy,shiny)
+		local g=GRADE[grade]
+		if not g then return end
+		local first=g.colours[1]
+		-- the glow: a soft ring of colour that swells behind the card
+		local glow=Instance.new("ImageLabel")
+		glow.Name="Glow"
+		glow.BackgroundTransparency=1
+		glow.Image=PACK_ART.burst
+		glow.ImageColor3=first
+		glow.AnchorPoint=Vector2.new(.5,.5)
+		glow.Position=UDim2.fromOffset(cx,cy)
+		glow.Size=UDim2.fromOffset(grade==1 and 300 or 380,grade==1 and 300 or 380)
+		glow.ImageTransparency=grade==1 and .35 or .15
+		glow.Parent=stage
+		local gs=Instance.new("UIScale")
+		gs.Scale=calm and 1 or .3
+		gs.Parent=glow
+		animate(gs,.35,{Scale=1})
+		task.delay(grade==1 and .8 or 1.6,function()
+			if glow.Parent then animate(glow,.4,{ImageTransparency=1}) end
+		end)
+		game:GetService("Debris"):AddItem(glow,2.2)
+		if g.burst then
+			local burst=Instance.new("ImageLabel")
+			burst.Name="Burst"
+			burst.BackgroundTransparency=1
+			burst.Image=shiny and PACK_ART.burstShiny or g.burst
+			burst.AnchorPoint=Vector2.new(.5,.5)
+			burst.Position=UDim2.fromOffset(cx,cy)
+			burst.Size=UDim2.fromOffset(360,360)
+			burst.Parent=stage
+			if not calm then animate(burst,1.6,{Rotation=40}) end
+			task.delay(1.4,function()
+				if burst.Parent then animate(burst,.4,{ImageTransparency=1}) end
+			end)
+			game:GetService("Debris"):AddItem(burst,2)
+		end
+		-- light beams fanning out from behind the card, slowly turning
+		if g.beams>0 then
+			local fan=Instance.new("Frame")
+			fan.Name="Beams"
+			fan.BackgroundTransparency=1
+			fan.AnchorPoint=Vector2.new(.5,.5)
+			fan.Position=UDim2.fromOffset(cx,cy)
+			fan.Size=UDim2.fromOffset(2,2)
+			fan.Parent=stage
+			local long=grade==4 and 900 or 640
+			for b=1,g.beams do
+				local beam=Instance.new("Frame")
+				beam.BorderSizePixel=0
+				beam.BackgroundColor3=g.colours[(b-1)%#g.colours+1]
+				beam.AnchorPoint=Vector2.new(.5,1)
+				beam.Position=UDim2.fromScale(.5,.5)
+				beam.Size=UDim2.fromOffset(grade==4 and 30 or 22,long/2)
+				beam.Rotation=360*b/g.beams
+				beam.BackgroundTransparency=1
+				local fade=Instance.new("UIGradient")
+				fade.Rotation=90
+				fade.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.6,.45),NumberSequenceKeypoint.new(1,.15)})
+				fade.Parent=beam
+				beam.Parent=fan
+				animate(beam,.3,{BackgroundTransparency=0})
+				task.delay(1.5,function()
+					if beam.Parent then animate(beam,.5,{BackgroundTransparency=1}) end
+				end)
+			end
+			if not calm then
+				TweenService:Create(fan,TweenInfo.new(2.1,Enum.EasingStyle.Linear),{Rotation=grade==4 and 120 or 60}):Play()
+			end
+			game:GetService("Debris"):AddItem(fan,2.2)
+		end
+		if shiny then
+			animate(violet,.35,{ImageTransparency=0})
+		end
+		-- one soft flash of gold for a legend (never more: flashing can make some people ill)
+		if g.flash then
+			local f=box(stage,0,0,SW,600,Color3.fromRGB(255,225,120),"LegendFlash")
+			f.BackgroundTransparency=1
+			f.ZIndex=20
+			TweenService:Create(f,TweenInfo.new(.3,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,true),{BackgroundTransparency=calm and .85 or .45}):Play()
+			game:GetService("Debris"):AddItem(f,.7)
+		end
+		-- the explosion: stars flying out
+		for k=1,g.stars do
+			local angle=math.pi*2*k/g.stars+math.random()*.3
+			local dist=(grade==4 and 320 or 200)*(0.6+math.random()*.5)
+			local star=text(stage,math.random()<.5 and "✦" or "★",cx-17,cy-17,34,34,grade==4 and 30 or 24,g.colours[(k-1)%#g.colours+1],Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+			star.ZIndex=12
+			local stroke=Instance.new("UIStroke")
+			stroke.Thickness=1.5
+			stroke.Color=Color3.fromRGB(30,20,50)
+			stroke.Parent=star
+			animate(star,calm and .3 or .7,{Position=UDim2.fromOffset(cx-17+dist*math.cos(angle),cy-17+dist*math.sin(angle)),TextTransparency=1,Rotation=calm and 0 or 160})
+			animate(stroke,calm and .3 or .7,{Transparency=1})
+			game:GetService("Debris"):AddItem(star,.8)
+		end
+		-- and a shake
+		if g.shake and not calm then
+			task.spawn(function()
+				local home=stage.Position
+				for k=1,6 do
+					local d=g.shake*(1-k/7)
+					local m=math.max(1,math.floor(d))
+					stage.Position=home+UDim2.fromOffset(math.random(-m,m),math.random(-m,m))
+					task.wait(.04)
+				end
+				stage.Position=home
+			end)
+		end
+	end
 	local bar=heading.Parent
 	if bar and bar.Name=="HeaderArt" then
 		bar.ZIndex=5 -- the header stays on top of the stage
@@ -3829,23 +3951,7 @@ local function revealPack(cards)
 		end
 		animate(back[i],.13,{Position=UDim2.fromOffset(x+92,132),Size=UDim2.fromOffset(0,276)}).Completed:Wait()
 		back[i]:Destroy()
-		if special then
-			-- a burst behind the card (not over it)
-			local burst=art(pull.shiny and PACK_ART.burstShiny or PACK_ART.burst,x+92-180,270-180,360,360,"Burst")
-			burst.ImageTransparency=.1
-			local grow=Instance.new("UIScale")
-			grow.Scale=calm and 1 or .3
-			grow.Parent=burst
-			animate(grow,.35,{Scale=1})
-			if not calm then animate(burst,1.6,{Rotation=40}) end
-			task.delay(1.4,function()
-				if burst.Parent then animate(burst,.4,{ImageTransparency=1}) end
-			end)
-			game:GetService("Debris"):AddItem(burst,2)
-			if pull.shiny then
-				animate(violet,.35,{ImageTransparency=0})
-			end
-		end
+		gradeShow(priority(pull),x+92,270,pull.shiny)
 		local card=makeCard(e,pull.shiny,UDim2.fromOffset(184,276))
 		card.AnchorPoint=Vector2.new(.5,.5)
 		card.Position=UDim2.fromOffset(x+92,270)
@@ -3855,14 +3961,7 @@ local function revealPack(cards)
 		scale.Parent=card
 		animate(scale,.19,{Scale=special and 1.1 or 1})
 		if special then
-			for j=1,12 do
-				local angle=math.pi*j/6
-				local star=text(stage,"✦",x+75,248,34,34,26,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-				star.ZIndex=12
-				animate(star,.53,{Position=UDim2.fromOffset(x+75+125*math.cos(angle),248+182*math.sin(angle)),TextTransparency=1,Rotation=105})
-				game:GetService("Debris"):AddItem(star,.6)
-			end
-			task.wait(.28)
+			task.wait(priority(pull)>=4 and .6 or .28) -- let the big ones be enjoyed
 			animate(scale,.14,{Scale=1})
 		end
 		if pull.isNew then fresh=fresh+1 end
