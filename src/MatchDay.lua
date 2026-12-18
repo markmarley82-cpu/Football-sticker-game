@@ -239,7 +239,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- knocked about near where the attack is heading, and a TV camera high up on the
 	-- touchline glides after it.
 	local live={on=false,target=pose(0,0),side=nil,ballGoal=pose(0,0),next=0}
-	local TV_HEIGHT,TV_BACK,TV_FOV=27,62,38
+	local TV_HEIGHT,TV_BACK,TV_FOV=22,40,40
 	local liveConn
 	liveConn=game:GetService("RunService").RenderStepped:Connect(function(dt)
 		if not view.Parent then liveConn:Disconnect() return end
@@ -462,6 +462,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		dress(a,poseName,side)
 	end
 	function scene.lineUp(shooterName)
+		live.on=false -- your shot has the camera now
 		local gx=goalX()
 		local shooter,keeper
 		for _,a in ipairs(actors) do
@@ -599,6 +600,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- defends -X). tell = 1..3: the side he's eyeing, as you see it. The dive is then
 	-- shown from a TV camera at the side.
 	function scene.lineUpSave(shooterName,tell)
+		live.on=false -- your save has the camera now
 		local gx=goalX()
 		local shooter,keeper
 		for _,a in ipairs(actors) do
