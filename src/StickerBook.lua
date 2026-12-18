@@ -29,6 +29,11 @@ local HEADER_ART = {
 	SEASON = "rbxassetid://121626931737851", DESIGN = "rbxassetid://103418582191873", KITS = "rbxassetid://118656030415433",
 	BADGES = "rbxassetid://97903561230948", TRADES = "rbxassetid://137918293908566",
 }
+local PACK_ART = {
+	stage = "rbxassetid://127257135579017", stageShiny = "rbxassetid://104588239240682",
+	burst = "rbxassetid://136677449016914", burstShiny = "rbxassetid://113008089862823",
+	pedestal = "rbxassetid://99620091493287", wrapper = "rbxassetid://73509995727883", strip = "rbxassetid://130204121968994",
+}
 local TILE_ART = { MATCH = "rbxassetid://114718944633445", PACKS = "rbxassetid://108257200187673", GROUND = "rbxassetid://79819899202414" }
 local FULL_TIME_ART = {
 	win = { desk = "rbxassetid://130182910622291", phone = "rbxassetid://102567449345878" },
@@ -3748,14 +3753,49 @@ local function revealPack(cards)
 		s.Parent=stage
 		stage.Position=UDim2.fromOffset((CW-SW*s.Scale)/2,-50)
 	end
-	local wrapper=foil(stage,SW/2-108,128,216,324)
-	local seam=box(stage,SW/2-108,97,216,35,THEME.accent)
-	corner(seam,7)
-	text(seam,"◆   ◆   ◆   ◆   ◆",0,0,216,35,16,THEME.header,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-	task.wait(.25)
-	animate(seam,.32,{Position=UDim2.fromOffset(SW/2+175,26),Rotation=35})
-	animate(wrapper,.35,{Position=UDim2.fromOffset(SW/2-108,625),Rotation=-14}).Completed:Wait()
-	seam:Destroy()
+	local calm=GuiService.ReducedMotionEnabled
+	-- GPT's stage: spotlights and a floor, teal until a shiny card turns, then violet
+	local function art(image,x,y,w,h,name)
+		local i=Instance.new("ImageLabel")
+		i.Name=name
+		i.BackgroundTransparency=1
+		i.Position=UDim2.fromOffset(x,y)
+		i.Size=UDim2.fromOffset(w,h)
+		i.Image=image
+		i.Parent=stage
+		return i
+	end
+	local backdrop=art(PACK_ART.stage,0,0,SW,600,"Backdrop")
+	local violet=art(PACK_ART.stageShiny,0,0,SW,600,"BackdropShiny")
+	violet.ImageTransparency=1
+	art(PACK_ART.pedestal,(SW-780)/2,382,780,120,"Pedestal")
+	local bar=heading.Parent
+	if bar and bar.Name=="HeaderArt" then
+		bar.ZIndex=5 -- the header stays on top of the stage
+		heading.ZIndex=6
+	end
+	-- the wind-up: the pack lifts and shakes, then the strip tears off the top
+	local wrapper=art(PACK_ART.wrapper,SW/2-116,150,232,348,"Wrapper")
+	local strip=art(PACK_ART.strip,SW/2-116,150,232,55,"TearStrip")
+	if not calm then
+		animate(wrapper,.22,{Position=UDim2.fromOffset(SW/2-116,112)})
+		animate(strip,.22,{Position=UDim2.fromOffset(SW/2-116,112)}).Completed:Wait()
+		for k=1,4 do
+			local r=(k%2==0) and -4 or 4
+			animate(wrapper,.06,{Rotation=r})
+			animate(strip,.06,{Rotation=r}).Completed:Wait()
+		end
+		animate(wrapper,.05,{Rotation=0})
+		animate(strip,.05,{Rotation=0}).Completed:Wait()
+	else
+		wrapper.Position=UDim2.fromOffset(SW/2-116,112)
+		strip.Position=UDim2.fromOffset(SW/2-116,112)
+		task.wait(.25)
+	end
+	animate(strip,.32,{Position=UDim2.fromOffset(SW/2+175,10),Rotation=calm and 0 or 35,ImageTransparency=.2})
+	task.wait(.12)
+	animate(wrapper,.35,{Position=UDim2.fromOffset(SW/2-116,625),Rotation=calm and 0 or -14}).Completed:Wait()
+	strip:Destroy()
 	wrapper:Destroy()
 	local function priority(pull)
 		local e=Data.BY_KEY[pull.key]
@@ -3789,6 +3829,23 @@ local function revealPack(cards)
 		end
 		animate(back[i],.13,{Position=UDim2.fromOffset(x+92,132),Size=UDim2.fromOffset(0,276)}).Completed:Wait()
 		back[i]:Destroy()
+		if special then
+			-- a burst behind the card (not over it)
+			local burst=art(pull.shiny and PACK_ART.burstShiny or PACK_ART.burst,x+92-180,270-180,360,360,"Burst")
+			burst.ImageTransparency=.1
+			local grow=Instance.new("UIScale")
+			grow.Scale=calm and 1 or .3
+			grow.Parent=burst
+			animate(grow,.35,{Scale=1})
+			if not calm then animate(burst,1.6,{Rotation=40}) end
+			task.delay(1.4,function()
+				if burst.Parent then animate(burst,.4,{ImageTransparency=1}) end
+			end)
+			game:GetService("Debris"):AddItem(burst,2)
+			if pull.shiny then
+				animate(violet,.35,{ImageTransparency=0})
+			end
+		end
 		local card=makeCard(e,pull.shiny,UDim2.fromOffset(184,276))
 		card.AnchorPoint=Vector2.new(.5,.5)
 		card.Position=UDim2.fromOffset(x+92,270)
