@@ -450,3 +450,7 @@ Game Settings > Security > Enable Studio Access to API Services.
   starter 10 XP ("LV 1  10 XP (40 to LV 2)" under his sticker). No errors in Output.
 - Not checked: R6 avatars, the LV ribbon on a card (nobody at LV 2 yet), the full-time
   level-up line, challenges, phones, other players seeing the kit.
+
+## Live game (18 Dec 2026, 05:09)
+- Published as version 64: TV-style 3D match view, kits on avatars, player levelling (branch
+  kits-and-levels, which also has main's notes). Main itself has not had this code merged yet.
