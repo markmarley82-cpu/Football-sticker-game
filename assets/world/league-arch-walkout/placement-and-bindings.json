@@ -1,0 +1,69 @@
+{
+  "requiresPR": 16,
+  "coordinateSpace": "stadium local, along with original neutral arena",
+  "worldOrigin": [
+    850,
+    0,
+    0
+  ],
+  "partCount": 53,
+  "tunnelClearWidthStuds": 9.7,
+  "ceilingUnderside": 7.395,
+  "walkoutRoutes": [
+    [
+      [
+        84,
+        2.12
+      ],
+      [
+        58,
+        2.12
+      ],
+      [
+        56,
+        10
+      ],
+      [
+        51,
+        10
+      ]
+    ],
+    [
+      [
+        84,
+        -2.12
+      ],
+      [
+        58,
+        -2.12
+      ],
+      [
+        56,
+        -10
+      ],
+      [
+        51,
+        -10
+      ]
+    ]
+  ],
+  "walkoutFacing": "-X",
+  "walkoutRouteSamples": 150,
+  "offlineScreenSightlines": 2,
+  "display": {
+    "gui": "CupFinalScreen",
+    "idle": "AWAITING KICKOFF",
+    "noFakeBadges": true,
+    "liveBindings": [
+      "FinalistACrest",
+      "FinalistBCrest",
+      "FinalistAName",
+      "FinalistBName",
+      "ScoreA",
+      "ScoreB",
+      "MatchState",
+      "StadiumName"
+    ]
+  },
+  "studioTested": false
+}
