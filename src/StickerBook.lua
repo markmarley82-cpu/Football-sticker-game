@@ -1027,7 +1027,7 @@ local function relayout()
 	closeB.Position = UDim2.fromOffset(headR - (phone and 50 or 52), (headH - closeB.Size.Y.Offset) / 2)
 	local markW = headH - 4 -- room for the club badge
 	clubLabel.Position = UDim2.fromOffset(headL + markW, 0)
-	clubLabel.Size = UDim2.fromOffset((phone and 190 or 420) - markW, headH)
+	clubLabel.Size = UDim2.fromOffset((phone and 250 or 420) - markW, headH)
 	if clubMark then
 		clubMark:Destroy()
 		clubMark, clubKey = nil, nil
@@ -1042,7 +1042,7 @@ local function relayout()
 	clubLabel.TextWrapped = false
 	fitClubName()
 	statusLabel.TextWrapped = not phone
-	local statusX = phone and headL + 196 or 440
+	local statusX = phone and headL + 256 or 440
 	statusLabel.Position = UDim2.fromOffset(statusX, 0)
 	statusLabel.Size = UDim2.fromOffset(phone and headR - 60 - statusX or 760, headH)
 	refreshHeader()
