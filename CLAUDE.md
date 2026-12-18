@@ -202,7 +202,15 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Checked in Studio: all 10 menu screens plus the album with no text under a header bar,
   the tiles, and a win at full time. Not checked: draw and loss cards (same code, other
   picture), phones.
-- Still to wire: pack-opening stage, the big-screen casing, dugouts, button skins.
+- Pack opening (branch pack-stage): GPT's spotlit stage and pedestal, the real pack
+  wrapper shakes and its strip tears off, then colour effects by card grade (gradeShow in
+  revealPack): NEW a teal glow; SHINY violet beams + burst and the stage turns violet;
+  special edition gold beams, burst, star explosion and a shake; LEGEND rainbow beams,
+  one soft gold flash, a big star explosion and a bigger shake. Effects sit behind the
+  cards (ZIndex -1) and inside the stage. Reduced motion: no spin, shake or growing.
+  Labels sit on dark tags. Checked in Studio: all four grades (a test-only copy forcing
+  grades by card position) and two real packs with no errors. Not checked: phones.
+- Still to wire: the big-screen casing, dugouts, button skins.
 
 ## Next up
 - Naming your own club (needs Roblox text filtering).
