@@ -72,3 +72,76 @@ nothing drawn here is sold to make a team better.
   (sheet E / sheet F rows). Same style as sheets A-D: original designs, nothing copied from the
   real clubs' crests, kid-friendly jokes welcome (a cat for Inter Miaowmi, toast for Santoast).
 - Deliver on a branch as before; Claude uploads them and fills in CREST_IMAGES.
+
+---
+# Round 5 (from Claude, 18 Dec 2026, 23:30)
+## Round 5: achievement badge icons (about 30, 256x256, bronze/silver/gold rims)
+- The game now has ACHIEVEMENTS (branch achievements): 32 proper ones plus 17 daft "just for fun" ones, 49 in all.
+  For now code draws a plain circle with letters in it. Please draw a round badge for each:
+  256x256 transparent PNG, a thick metal rim in the tier colour (bronze, silver or gold as listed),
+  a bright picture in the middle that says what it is (a boot for Golden Boot, a brick wall, a giant
+  falling over for GIANT KILLER, a butter pat with fingers for BUTTERFINGERS...). No words or numbers
+  needed except where the number IS the point (100, 500, 1000, 85', 90'). Kid-friendly, never mean.
+- Also a greyed "locked" look is done in code, so only the colour version is needed.
+- File names = the id, e.g. `giant-killer.png`. Deliver on a branch as before; Claude uploads them.
+- Optional: one header bar (960x128, same style as the others) saying ACHIEVEMENTS.
+
+- GOALS:
+  - `first-goal` First Goal (bronze, 25 coins): Your team scores a goal.
+  - `hat-trick` Hat-trick Hero (silver, 100 coins): One of your players scores 3 in a match.
+  - `goals-100` Goal Machine (silver, 150 coins): Your team scores 100 goals.
+  - `goals-500` Golden Boot (gold, 300 coins + 1 pack): Your team scores 500 goals.
+- DEFENCE:
+  - `clean-sheet` Clean Sheet (bronze, 25 coins): Finish a match without letting a goal in.
+  - `brick-wall` Brick Wall (silver, 150 coins): Keep 10 clean sheets.
+  - `fortress` Fortress (gold, 200 coins): Win 5 home matches in a row.
+- RESULTS:
+  - `first-win` First Win (bronze, 25 coins): Win a match.
+  - `on-a-roll` On a Roll (silver, 150 coins): Win 5 matches in a row.
+  - `thrashing` Thrashing (silver, 100 coins): Win by 5 goals or more.
+  - `comeback` Comeback Kings (gold, 200 coins): Win after being 2 goals down.
+  - `last-gasp` Last-Gasp (silver, 100 coins): Score the winner in the 85th minute or later.
+- GIANT KILLERS:
+  - `giant-killer` GIANT KILLER (silver, 150 coins): Beat a team rated 10 or more above yours.
+  - `super-giant-killer` SUPER GIANT KILLER (gold, 300 coins + 1 pack): Beat a team rated 15 or more above yours.
+- COLLECTING:
+  - `stickers-100` Sticker Collector (bronze, 50 coins): Collect 100 stickers.
+  - `stickers-500` Sticker Hoarder (silver, 150 coins): Collect 500 stickers.
+  - `stickers-1000` Sticker Superstar (gold, 300 coins + 1 pack): Collect 1000 stickers.
+  - `first-shiny` Shiny! (bronze, 50 coins): Get your first shiny sticker.
+  - `first-legend` Living Legend (gold, 200 coins): Get a LEGEND card.
+  - `first-gold-star` Gold Star (gold, 200 coins): Fill a club's whole page to win its gold star.
+- YOUR CLUB:
+  - `ground-upgrade` Builder (bronze, 50 coins): Buy your first ground upgrade.
+  - `max-stands` Sold Out (gold, 300 coins): Build your stands all the way up.
+  - `kit-designer` Kit Designer (bronze, 25 coins): Design your own kit.
+  - `club-name` What's in a Name (bronze, 25 coins): Give your club its own name.
+- COMPETITIONS:
+  - `server-cup` Cup Winners (gold, 300 coins + 1 pack): Win a Server Cup.
+  - `cl-final` Big Night (gold, 250 coins): Reach a Champions League final.
+  - `derby-win` Derby Day (bronze, 50 coins): Win a derby (beat another player's team).
+  - `derby-10` King of the Derby (silver, 200 coins): Win 10 derbies.
+- PLAYERS:
+  - `player-lv5` Top of the Class (silver, 100 coins): One of your stickers reaches LV 5.
+  - `me-lv10` Gaffer on the Pitch (silver, 150 coins): Your player-manager reaches LV 10.
+- YOUR SHOT / YOUR SAVE:
+  - `shots-10` Sharpshooter (silver, 100 coins): Score 10 of your own shots.
+  - `saves-10` Safe Hands (silver, 100 coins): Make 10 saves as the keeper.
+- JUST FOR FUN:
+  - `super-sub` SUPER SUB (bronze, 30 coins): Off the bench and straight on the scoresheet!
+  - `full-house` FULL HOUSE (gold, 50 coins): Every upgrade at your ground maxed out. Posh!
+  - `bench-warmer` BENCH WARMER (bronze, 10 coins): Your team won without you. Rude!
+  - `butterfingers` BUTTERFINGERS (bronze, 10 coins): Let in 5 in one match. Someone get the keeper some gloves!
+  - `bore-draw` NIL-NIL BORE DRAW (bronze, 10 coins): A 0-0. Wake up, everybody!
+  - `goal-fest` GOAL FEST (silver, 30 coins): 8 or more goals in one match. Bonkers!
+  - `own-worst-enemy` OWN WORST ENEMY (bronze, 10 coins): Lost 5-0 or worse. Shake it off: next match!
+  - `last-minute-larry` LAST-MINUTE LARRY (bronze, 20 coins): Score in the 90th minute. Cutting it fine!
+  - `loyal-fan` LOYAL FAN (silver, 30 coins): Play 7 days in a row. True devotion!
+  - `shopaholic` SHOPAHOLIC (bronze, 20 coins): Buy 10 players from the market. Big spender!
+  - `pack-rat` PACK RAT (silver, 50 coins): Open 100 packs. That's a lot of wrappers!
+  - `snap` SNAP! (silver, 30 coins): Three of the same sticker in one pack. Snap, snap, snap!
+  - `dressed-to-impress` DRESSED TO IMPRESS (bronze, 20 coins): Walk to League Arch in your club kit.
+  - `what-a-save` WHAT A SAVE! (silver, 30 coins): Tip one away from the top corner in YOUR SAVE.
+  - `cheeky-chip` CHEEKY CHIP (silver, 30 coins): Score YOUR SHOT high down the middle. Cheeky!
+  - `yellow-fever` YELLOW FEVER (bronze, 10 coins): 3 yellow cards in one match. Calm down, lads!
+  - `zero-to-hero` FROM ZERO TO HERO (gold, 50 coins): Your player-manager reaches LV 30. Legend!

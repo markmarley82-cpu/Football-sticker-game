@@ -788,6 +788,7 @@ local function checkPrizes(player, profile, week)
 			finish == "QF" and "quarter finals" or finish == "SF" and "semi finals" or "final", what.coins)
 	end
 	addPrize(profile, what)
+	if ctx.clFinish then ctx.clFinish(player, profile, finish) end -- achievements (reached the final)
 	ctx.pushState(player)
 	notice(player, line)
 end

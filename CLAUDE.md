@@ -888,3 +888,123 @@ Coins only: no Robux anywhere in the market. Testers pay like anyone.
   Packs screen with both packs, Robux shop without packs. No errors.
 - Not checked: opening a Legendary Pack with the new wrapper, a real two-player swap, the 6-hour list
   roll-over, phones.
+
+## Achievements (branch achievements)
+Not checked in Studio yet. Mark (18 Dec): "First hat-trick", "Ten clean sheets", "if you beat a team 3 times better than
+you, GIANT KILLER achievement", then "expand that" (a JUST FOR FUN set of daft ones). 49 in all: 32 proper, 17 fun.
+- New ModuleScript src/Achievements.lua -> ReplicatedStorage, named exactly `Achievements` (the server checks and pays,
+  the client reads the list for the screen). Missing = no achievements, everything else runs. Save the place after adding it.
+- Earned by playing only, each pays ONCE (coins 10-300, four give a pack). All of them together: 5015 coins and 4 packs,
+  spread over many hours (earnings are ~500-1000 coins an hour), so they don't upset the market/pack prices.
+- GIANT KILLER rule: a team's rating = its starting eleven's average overall as they take the field (strength() in
+  StickerServer: levels and the player-manager in, 25% off anyone out of position), taken at KICK-OFF for both sides
+  (live.ratings). Win (not draw) against a team rated 10+ above yours = GIANT KILLER; 15+ = SUPER GIANT KILLER (both if
+  15+). Why 10/15 and not 15/25: league clubs only go from 55.8 (Dungannon Swiftlets) to 85.9 (Not So Real Madrid) and the
+  starting lads are 75.5, so 25 can never happen and 15 is only possible with a weak/jumbled side. 10 points is about two
+  star levels; starters beat the top clubs about 1 time in 10 (2000 sims: NSRM 10%, Arsenull 11%). Numbers:
+  Ach.GIANT_GAP / SUPER_GIANT_GAP at the top of Achievements.lua. The pop-up says "You beat a team rated 86 with a team rated 75!".
+- Saved in the profile (same UpdateAsync revision save): profile.achievements = { [id] = unix time earned } and
+  profile.stats (counters: goals, cleanSheets, wins, winStreak/best, homeWinStreak/best, hatTricks, thrashings, comebacks,
+  lastGasps, giantKills, superGiantKills, shotsScored, savesMade, derbyWins, cards, clFinals, and the fun ones).
+  Bad saved values are dropped/cleaned (Ach.clean / cleanStats).
+- Old saves: on the first join after this update (no achievements in the save) the counters are seeded from what the
+  save shows (celebs.goals, record.won, the last 8 results for clean sheets/thrashings/run of wins/0-0s etc.) and
+  everything the save proves (stickers, shinies, LEGEND, gold star, upgrades, name, kit, trophies, levels, streak) is
+  granted and paid with ONE summary card ("WELCOME BACK, GAFFER! You've already earned 10 achievements... +750 coins",
+  SEE THEM / GREAT!), not a pile of pop-ups.
+- Server hooks (StickerServer, all `if Ach`): achieve(player, profile, quiet, line) checks and pays (Ach.check) and fires
+  RemoteEvent `Achievement`. Called at full time (Ach.afterMatch, home side; your shots/saves only in your own normal
+  matches), for the defender of a challenge (away side, counts as a derby), after opening a pack (PACK RAT, SNAP!),
+  buying an upgrade, every ClubAction (kit, name, market buys = SHOPAHOLIC, swaps), on join (summary for old saves),
+  Competitions pushState (cup/CL prizes) and ctx.clFinish (one line in Competitions.checkPrizes: reached the CL final).
+  TakeShot: Ach.shotTaken (WHAT A SAVE! = your save, top row, left/right; CHEEKY CHIP = your shot scored top middle).
+  DRESSED TO IMPRESS: the 1-second loop looks every 5 s for you at X >= 740 (League Arch) with WEAR KIT on.
+  stateFor sends achievements = { earned, have (progress), total }.
+- Other branches: derby wins = the larger of our own count (challenge wins) and profile.derbies[*].w (derby-matches
+  branch) if it's there. YELLOW FEVER counts match events with kind "yellow" (or card "yellow") for your side, so it does
+  nothing until the match-choices cards are merged (check the event names match then). Nothing needs Man of the Match.
+  Not done (not server-checkable fairly): SPRINTER (sprint is client-only), TOURIST (tour is client-only).
+- Screen: Club > ACHIEVEMENTS n/49 button (computer: under YOUR PLAYER; without the card: in the results header; phone:
+  a yellow row at the bottom of the club list). ACHIEVEMENTS screen (own phone layout, not DESK_ONLY): "12 / 49 earned
+  · 650 coins won", BACK TO CLUB, then a scrolling grid by category (5 columns computer, 3 phone). Earned = colour badge,
+  tier-coloured edge, "✓ 18 Dec 2026" and the reward; locked = grey badge, a progress bar and "7/10". Uses the CLUB header
+  bar until GPT draws one. The side menu lights CLUB.
+- Badges are drawn in code (AchUI.badge): a circle with a tier rim (bronze/silver/gold), the category colour inside and
+  the icon letters (e.g. GK, 85', ★). GPT art job: docs/art/GPT-ART-JOBS.md Round 5.
+- Pop-up: one card at a time at the top of the screen, badge + ACHIEVEMENT UNLOCKED! + name + description + reward; grows
+  in gently (none with Reduced Motion), no flashing, 4.5 s or tap. Queued: waits while a match or pack is playing, the
+  full-time card or the streak card is up. Own ScreenGui (AchievementPopups, DisplayOrder 6, ZIndexBehavior Sibling) so
+  the notice-layer ZIndex trouble can't happen. All client code is in one (function() ... end)() block before
+  screens.CLUB (no new top-level locals: StickerBook is near Luau's 200-local limit).
+- The list (id, name, tier, reward, what to do):
+- GOALS:
+  - `first-goal` First Goal (bronze, 25 coins): Your team scores a goal.
+  - `hat-trick` Hat-trick Hero (silver, 100 coins): One of your players scores 3 in a match.
+  - `goals-100` Goal Machine (silver, 150 coins): Your team scores 100 goals.
+  - `goals-500` Golden Boot (gold, 300 coins + 1 pack): Your team scores 500 goals.
+- DEFENCE:
+  - `clean-sheet` Clean Sheet (bronze, 25 coins): Finish a match without letting a goal in.
+  - `brick-wall` Brick Wall (silver, 150 coins): Keep 10 clean sheets.
+  - `fortress` Fortress (gold, 200 coins): Win 5 home matches in a row.
+- RESULTS:
+  - `first-win` First Win (bronze, 25 coins): Win a match.
+  - `on-a-roll` On a Roll (silver, 150 coins): Win 5 matches in a row.
+  - `thrashing` Thrashing (silver, 100 coins): Win by 5 goals or more.
+  - `comeback` Comeback Kings (gold, 200 coins): Win after being 2 goals down.
+  - `last-gasp` Last-Gasp (silver, 100 coins): Score the winner in the 85th minute or later.
+- GIANT KILLERS:
+  - `giant-killer` GIANT KILLER (silver, 150 coins): Beat a team rated 10 or more above yours.
+  - `super-giant-killer` SUPER GIANT KILLER (gold, 300 coins + 1 pack): Beat a team rated 15 or more above yours.
+- COLLECTING:
+  - `stickers-100` Sticker Collector (bronze, 50 coins): Collect 100 stickers.
+  - `stickers-500` Sticker Hoarder (silver, 150 coins): Collect 500 stickers.
+  - `stickers-1000` Sticker Superstar (gold, 300 coins + 1 pack): Collect 1000 stickers.
+  - `first-shiny` Shiny! (bronze, 50 coins): Get your first shiny sticker.
+  - `first-legend` Living Legend (gold, 200 coins): Get a LEGEND card.
+  - `first-gold-star` Gold Star (gold, 200 coins): Fill a club's whole page to win its gold star.
+- YOUR CLUB:
+  - `ground-upgrade` Builder (bronze, 50 coins): Buy your first ground upgrade.
+  - `max-stands` Sold Out (gold, 300 coins): Build your stands all the way up.
+  - `kit-designer` Kit Designer (bronze, 25 coins): Design your own kit.
+  - `club-name` What's in a Name (bronze, 25 coins): Give your club its own name.
+- COMPETITIONS:
+  - `server-cup` Cup Winners (gold, 300 coins + 1 pack): Win a Server Cup.
+  - `cl-final` Big Night (gold, 250 coins): Reach a Champions League final.
+  - `derby-win` Derby Day (bronze, 50 coins): Win a derby (beat another player's team).
+  - `derby-10` King of the Derby (silver, 200 coins): Win 10 derbies.
+- PLAYERS:
+  - `player-lv5` Top of the Class (silver, 100 coins): One of your stickers reaches LV 5.
+  - `me-lv10` Gaffer on the Pitch (silver, 150 coins): Your player-manager reaches LV 10.
+- YOUR SHOT / YOUR SAVE:
+  - `shots-10` Sharpshooter (silver, 100 coins): Score 10 of your own shots.
+  - `saves-10` Safe Hands (silver, 100 coins): Make 10 saves as the keeper.
+- JUST FOR FUN:
+  - `super-sub` SUPER SUB (bronze, 30 coins): Off the bench and straight on the scoresheet!
+  - `full-house` FULL HOUSE (gold, 50 coins): Every upgrade at your ground maxed out. Posh!
+  - `bench-warmer` BENCH WARMER (bronze, 10 coins): Your team won without you. Rude!
+  - `butterfingers` BUTTERFINGERS (bronze, 10 coins): Let in 5 in one match. Someone get the keeper some gloves!
+  - `bore-draw` NIL-NIL BORE DRAW (bronze, 10 coins): A 0-0. Wake up, everybody!
+  - `goal-fest` GOAL FEST (silver, 30 coins): 8 or more goals in one match. Bonkers!
+  - `own-worst-enemy` OWN WORST ENEMY (bronze, 10 coins): Lost 5-0 or worse. Shake it off: next match!
+  - `last-minute-larry` LAST-MINUTE LARRY (bronze, 20 coins): Score in the 90th minute. Cutting it fine!
+  - `loyal-fan` LOYAL FAN (silver, 30 coins): Play 7 days in a row. True devotion!
+  - `shopaholic` SHOPAHOLIC (bronze, 20 coins): Buy 10 players from the market. Big spender!
+  - `pack-rat` PACK RAT (silver, 50 coins): Open 100 packs. That's a lot of wrappers!
+  - `snap` SNAP! (silver, 30 coins): Three of the same sticker in one pack. Snap, snap, snap!
+  - `dressed-to-impress` DRESSED TO IMPRESS (bronze, 20 coins): Walk to League Arch in your club kit.
+  - `what-a-save` WHAT A SAVE! (silver, 30 coins): Tip one away from the top corner in YOUR SAVE.
+  - `cheeky-chip` CHEEKY CHIP (silver, 30 coins): Score YOUR SHOT high down the middle. Cheeky!
+  - `yellow-fever` YELLOW FEVER (bronze, 10 coins): 3 yellow cards in one match. Calm down, lads!
+  - `zero-to-hero` FROM ZERO TO HERO (gold, 50 coins): Your player-manager reaches LV 30. Legend!
+- Checked offline only: luau-compile of all changed files; luau-analyze (only the usual Roblox globals); new
+  tests/achievements.lua (in check.sh, 440 checks: the list, giant-killer thresholds 9.9/10/15 and win-only, every one of the
+  49 triggered by a crafted result or profile plus near-misses, no double payouts, retro grant on an old save with one
+  summary card, save/load, bad saves, a new player gets nothing, 15 real matches through the server with your shots and
+  saves, packs/upgrades/FULL HOUSE/market/kit through the real remotes, a challenge counting both sides); roster,
+  playermanager, market, competitions, legendpack, testcareer pass. A scratch copy of tests/runtime.lua (mocks patched,
+  not in the repo): the ACHIEVEMENTS screen on the computer board (1080x600) and a phone board (632x383): 49 tiles, every
+  tile and everything in it inside, dates on the earned ones, "7/10" progress, the Club button count and it opens the screen.
+  (tests/runtime.lua itself still fails as on main.) tests/derby.lua is on the derby-matches branch, not run here.
+- Not checked in Studio yet: how the screen, badges and pop-ups look (computer and phone), the pop-up queue after a real
+  full-time card, the summary card on a real old save, DRESSED TO IMPRESS walking to the arch, a real cup/CL prize,
+  real DataStores, a real phone.
