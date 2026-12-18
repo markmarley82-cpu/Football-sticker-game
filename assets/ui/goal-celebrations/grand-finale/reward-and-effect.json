@@ -47,7 +47,7 @@
     "excludeFromRandomPacksAndShop": true,
     "retainOnceEarned": true
   },
-  "durationSeconds": 5.3,
+  "durationSeconds": 3.8,
   "keepScorerAppearance": true,
   "card": "grand-finale.png",
   "lockedCard": "grand-finale-locked.png",
@@ -139,101 +139,185 @@
     {
       "root": [
         9,
-        0,
+        -24,
         0
       ],
       "arms": [
         [
-          -28,
+          -36,
           0,
-          -21
+          -22
         ],
         [
-          -28,
+          18,
           0,
-          23
+          22
         ]
       ],
       "legs": [
         [
-          -15,
+          -28,
           0,
-          -9
+          -8
         ],
         [
-          10,
+          23,
           0,
-          8
+          7
         ]
       ],
       "elbows": [
-        -24,
-        -24
+        -38,
+        -20
       ],
       "knees": [
-        12,
-        10
+        18,
+        27
       ],
       "lift": 0,
-      "seconds": 0,
-      "name": "Scorer plants"
+      "seconds": 0.0,
+      "name": "Take a step"
     },
     {
       "root": [
-        12,
-        -5,
+        17,
+        -12,
         0
       ],
       "arms": [
         [
-          -56,
+          -61,
           0,
-          -38
+          -26
         ],
         [
-          -55,
+          -60,
           0,
-          37
+          27
         ]
       ],
       "legs": [
         [
-          -25,
+          -45,
           0,
-          -13
+          -10
         ],
         [
-          -25,
+          -43,
           0,
-          13
+          10
         ]
       ],
       "elbows": [
-        -55,
-        -55
+        -46,
+        -45
       ],
       "knees": [
-        39,
-        38
+        57,
+        54
       ],
       "lift": 0,
-      "seconds": 0.47,
-      "name": "Gather gold"
+      "seconds": 0.31,
+      "name": "Load the jump"
     },
     {
       "root": [
         -9,
-        9,
-        -7
+        17,
+        13
       ],
       "arms": [
         [
-          -133,
+          -124,
           0,
-          -92
+          -66
         ],
         [
-          -130,
+          -123,
+          0,
+          65
+        ]
+      ],
+      "legs": [
+        [
+          -19,
+          0,
+          -26
+        ],
+        [
+          -14,
+          0,
+          28
+        ]
+      ],
+      "elbows": [
+        -15,
+        -15
+      ],
+      "knees": [
+        28,
+        25
+      ],
+      "lift": 0.9,
+      "seconds": 0.6,
+      "name": "Leave turf"
+    },
+    {
+      "root": [
+        -4,
+        181,
+        0
+      ],
+      "arms": [
+        [
+          -151,
+          0,
+          -72
+        ],
+        [
+          -150,
+          0,
+          72
+        ]
+      ],
+      "legs": [
+        [
+          -26,
+          0,
+          -30
+        ],
+        [
+          -23,
+          0,
+          32
+        ]
+      ],
+      "elbows": [
+        -13,
+        -13
+      ],
+      "knees": [
+        31,
+        26
+      ],
+      "lift": 1.37,
+      "seconds": 0.84,
+      "name": "Spin in the air"
+    },
+    {
+      "root": [
+        -6,
+        331,
+        -11
+      ],
+      "arms": [
+        [
+          -86,
+          0,
+          -91
+        ],
+        [
+          -80,
           0,
           92
         ]
@@ -242,12 +326,12 @@
         [
           -18,
           0,
-          -32
+          -31
         ],
         [
-          -17,
+          -16,
           0,
-          34
+          29
         ]
       ],
       "elbows": [
@@ -255,173 +339,284 @@
         -8
       ],
       "knees": [
-        24,
-        26
+        20,
+        22
       ],
       "lift": 0.95,
-      "seconds": 1.06,
-      "name": "Crown jump"
+      "seconds": 1.08,
+      "name": "Open out"
     },
     {
       "root": [
-        -8,
-        -6,
-        4
+        19,
+        354,
+        0
       ],
       "arms": [
         [
-          -142,
+          -68,
           0,
-          -61
+          -38
         ],
         [
-          -139,
+          -68,
           0,
-          66
+          39
         ]
       ],
       "legs": [
         [
-          -8,
+          -35,
           0,
-          -12
+          -13
         ],
         [
-          6,
+          -34,
+          0,
+          13
+        ]
+      ],
+      "elbows": [
+        -51,
+        -51
+      ],
+      "knees": [
+        43,
+        42
+      ],
+      "lift": 0,
+      "seconds": 1.34,
+      "name": "Land in the sparks"
+    },
+    {
+      "root": [
+        -10,
+        365,
+        -6
+      ],
+      "arms": [
+        [
+          -169,
+          0,
+          -28
+        ],
+        [
+          12,
+          0,
+          29
+        ]
+      ],
+      "legs": [
+        [
+          -10,
+          0,
+          -9
+        ],
+        [
+          8,
+          0,
+          11
+        ]
+      ],
+      "elbows": [
+        -9,
+        -36
+      ],
+      "knees": [
+        8,
+        9
+      ],
+      "lift": 0,
+      "seconds": 1.62,
+      "name": "Fist to the sky"
+    },
+    {
+      "root": [
+        -8,
+        367,
+        -8
+      ],
+      "arms": [
+        [
+          -162,
+          0,
+          -29
+        ],
+        [
+          13,
+          0,
+          31
+        ]
+      ],
+      "legs": [
+        [
+          -7,
+          0,
+          -10
+        ],
+        [
+          5,
           0,
           12
         ]
       ],
       "elbows": [
-        -10,
-        -12
+        -13,
+        -35
       ],
       "knees": [
-        15,
-        15
+        3,
+        9
       ],
       "lift": 0,
-      "seconds": 1.73,
-      "name": "Victory hold"
+      "seconds": 2.36,
+      "name": "Hold the finish"
     },
     {
       "root": [
-        0,
-        7,
+        3,
+        363,
         0
       ],
       "arms": [
         [
-          -47,
+          -25,
           0,
-          -28
+          -21
         ],
         [
-          -15,
+          -18,
           0,
-          24
+          19
         ]
       ],
       "legs": [
         [
-          -12,
+          -10,
           0,
           -8
         ],
         [
-          23,
+          15,
           0,
           8
         ]
       ],
       "elbows": [
-        -40,
-        -14
+        -30,
+        -18
       ],
       "knees": [
-        25,
-        10
+        11,
+        15
       ],
       "lift": 0,
-      "key": 47,
-      "seconds": 2.6,
-      "name": "Salute and return"
+      "seconds": 3.19,
+      "name": "Settle"
+    },
+    {
+      "root": [
+        1,
+        360,
+        0
+      ],
+      "arms": [
+        [
+          -12,
+          0,
+          -13
+        ],
+        [
+          -10,
+          0,
+          11
+        ]
+      ],
+      "legs": [
+        [
+          -3,
+          0,
+          -4
+        ],
+        [
+          2,
+          0,
+          5
+        ]
+      ],
+      "elbows": [
+        -17,
+        -17
+      ],
+      "knees": [
+        4,
+        5
+      ],
+      "lift": 0,
+      "seconds": 3.65,
+      "name": "Return to play"
     }
   ],
   "effects": [
     {
       "start": 0,
-      "action": "low gilded halo behind the scorer"
+      "end": 0.6,
+      "action": "Gold glints and a short step; open space around the scorer."
     },
     {
-      "start": 0.22,
-      "action": "comets fly outwards from behind the goal"
+      "start": 0.45,
+      "end": 1.29,
+      "action": "Twirl into a full jump, prismatic trails behind the body, normal kit stays visible."
     },
     {
-      "start": 0.79,
-      "action": "seven staggered prismatic bursts behind play area"
+      "start": 1.34,
+      "end": 1.7,
+      "action": "Plant both boots and cue a low outward ring. Simultaneous opposing cyan and pink bursts behind, not on, scorer."
     },
     {
-      "start": 1.37,
-      "action": "gold crown reveals above and behind scorer"
+      "start": 1.62,
+      "end": 3.15,
+      "action": "One upward fist punch triggers highest gold burst and a short gold fan behind shoulders."
     },
     {
-      "start": 2.25,
-      "action": "glints diminish; clean up at 3.2"
+      "start": 3.15,
+      "end": 3.8,
+      "action": "Lower arm, fade glitter and clear all emitters before return to play."
     }
   ],
-  "reducedEffects": "One gold willow sparkle and a slow arch tint. No sweeping beams, motion or rapid flashes.",
-  "integrationState": "Art, model render and cue timings only. Not imported, unlocked or tested in Roblox.",
-  "effectPreview": "FCG-Grand-Finale-Wide.jpg",
-  "variant": "stadium-wide",
-  "visualNumerals": "none; show no collection count, digits or captions in runtime effects",
-  "stadiumWideTextures": [
-    {
-      "key": "willow-tail",
-      "file": "willow-tail.png",
-      "size": [
-        128,
-        128
-      ]
-    },
-    {
-      "key": "arch-wash",
-      "file": "arch-wash.png",
-      "size": [
-        128,
-        128
-      ]
-    },
-    {
-      "key": "pearl-glint",
-      "file": "pearl-glint.png",
-      "size": [
-        128,
-        128
-      ]
-    }
-  ],
+  "reducedEffects": "Two soft gold glints, one low ring fading out at landing, no shake/flashes. Keep the player animation.",
+  "integrationState": "Offline render and key-pose timing; no Roblox upload, animation runtime, or Studio test.",
+  "effectPreview": "FCG-Grand-Finale-Player.jpg",
+  "variant": "player-centered",
+  "visualNumerals": "None. No runtime digits or captions; current reward cards have no number.",
   "layers": [
     {
       "start": 0,
-      "end": 0.7,
-      "action": "A soft teal and purple wave sweeps the existing arch and stand lights; leave HUD and pitch intact."
+      "end": 0.6,
+      "action": "Gold glints and a short step; open space around the scorer."
     },
     {
-      "start": 0.23,
-      "end": 2.92,
-      "action": "Stagger opposing cyan, pink and violet comets, then brief fans from the stand rim."
+      "start": 0.45,
+      "end": 1.29,
+      "action": "Twirl into a full jump, prismatic trails behind the body, normal kit stays visible."
     },
     {
-      "start": 2.99,
-      "end": 4.61,
-      "action": "Large gold willow triples across sky with one final prismatic accent, followed by a falling gold curtain."
+      "start": 1.34,
+      "end": 1.7,
+      "action": "Plant both boots and cue a low outward ring. Simultaneous opposing cyan and pink bursts behind, not on, scorer."
     },
     {
-      "start": 4.38,
-      "end": 5.3,
-      "action": "Fade and release all effect parts, reset temporary stadium tints. No numeral reveal."
+      "start": 1.62,
+      "end": 3.15,
+      "action": "One upward fist punch triggers highest gold burst and a short gold fan behind shoulders."
+    },
+    {
+      "start": 3.15,
+      "end": 3.8,
+      "action": "Lower arm, fade glitter and clear all emitters before return to play."
     }
   ],
-  "stallAndCamera": "Optional shallow wide camera only in goal celebratory beat; if current match timing cannot spare 5.3 s, anchor shorter emitters and fade before the next playable prompt. No game-time delay."
+  "sameScorerAppearance": true,
+  "camera": "Single continuous goal celebration camera. Keep the actual scorer head-to-boot in frame; no stadium cutaway, no character swap.",
+  "stadiumWideTexturesStatus": "Previous assets retained as optional background art only. No new stadium or cutaway is part of the move."
 }
