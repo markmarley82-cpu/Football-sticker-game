@@ -799,8 +799,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 			knees=mix(a.knees,b.knees),lift=a.lift+(b.lift-a.lift)*u}
 	end
 	local function smooth(u) return u*u*(3-2*u) end
-	-- e = the goal event (side, shooter or who), key = which move, fast = about a second
-	function scene.celebrate(e,key,fast)
+	-- e = the goal event (side, shooter or who), key = which move, fast = about a second,
+	-- seconds = at most this long (StickerBook's MATCH_PACE), else about 2-2.5 s
+	function scene.celebrate(e,key,fast,seconds)
 		if not view.Parent or type(e)~="table" or not cardOk then return end
 		if Celebrations==nil then
 			local mod=storage:FindFirstChild("Celebrations")
@@ -852,7 +853,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		local ground=lowest(rest,L)
 		-- the timeline: ease from standing into pose 1, through the rest, then hold
-		local slow=fast and .6/math.max(.3,tidy(mv.poses[#mv.poses]).t) or 1.6
+		local lastT=math.max(.3,tidy(mv.poses[#mv.poses]).t)
+		local slow=fast and .6/lastT or 1.6
+		if not fast and tonumber(seconds) then slow=math.min(slow,math.max(.5,(seconds-.7)/lastT)) end
 		local into=fast and .12 or .3
 		local keys,times={tidy(REST)},{0}
 		for _,p in ipairs(mv.poses) do

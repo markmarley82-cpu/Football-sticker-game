@@ -11,6 +11,46 @@
 -- (Packs, odds and the free-pack timer are set in StickerServer.)
 local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
 
+-- MATCH PACE: how long a match takes on screen, in seconds. Only what is shown and for
+-- how long: the server decides the result, and nothing here changes it.
+-- A NORMAL match is about 2 minutes from KICK OFF to FULL TIME, 2.5 in the 3D view
+-- (replays and celebrations); FAST about a minute (half of it your shots and saves).
+-- "A bit longer": raise lineMin/lineMax and goal, or set quietEvery to 2.
+-- "A bit shorter": lower them, or set quietEvery to 4 (or 0 for no quiet spells at all).
+local MATCH_PACE = {
+	NORMAL = {
+		minute = 0.08,      -- each of the 90 minutes ticking by on the clock
+		lineBase = 0.8,     -- a commentary line stays up 0.8 s + perLetter for each letter...
+		perLetter = 0.02,
+		lineMin = 1.6,      -- ...but never less than this (short lines)...
+		lineMax = 2.4,      -- ...or more than this (long lines)
+		quietEvery = 3,     -- show 1 in this many spells where nothing happens (0 = none)
+		goalSteps = 2,      -- build-up lines shown before a goal (the last ones: the pass, the run)
+		yourSteps = 1,      -- before your shot or your save (it has its own big caption)
+		bigChanceSteps = 1, -- before a big chance that's saved or missed (the engine's long moves)
+		chanceSteps = 0,    -- before any other save or miss (the shot line says it all)
+		goal = 2.6,         -- the GOAL card
+		afterGoal = 0.6,    -- then a breath before they kick off again
+		celebrate = 1.8,    -- your scorer's celebration in the 3D view (at most)
+		replay = true,      -- the slow replay of a goal in the 3D view (about 2.5 s)
+		halfTime = 10,      -- half time carries on by itself after this, unless you touch the panel
+	},
+	FAST = {
+		minute = 0.04,
+		lineBase = 0.5, perLetter = 0.005, lineMin = 0.6, lineMax = 0.9,
+		quietEvery = 0,
+		goalSteps = 1, yourSteps = 1, bigChanceSteps = 0, chanceSteps = 0,
+		goal = 1.3, afterGoal = 0.3,
+		celebrate = 1,      -- the quick version (about a second)
+		replay = false,
+		halfTime = 6,
+	},
+	teamTalk = 12,  -- the team talk before kick off carries on by itself after this
+	changes = 20,   -- the SUBS panel mid-match goes back to the match after this, if untouched
+	shotPick = 15,  -- your shot: seconds to tap a spot in the goal before the stats take it for you
+	shotPower = 8,  -- your shot: then seconds to press SHOOT
+}
+
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
 -- number in below, e.g. "rbxassetid://1234567890".
@@ -2379,13 +2419,7 @@ end
 ------------------------------------------------------------
 -- MATCH: scoreboard, clock, stats and live commentary
 ------------------------------------------------------------
--- How long things stay on screen, in seconds: a minute of football, a step of
--- the build-up, a save or a miss, and a goal celebration
-local MATCH_SPEEDS = {
-	NORMAL = { minute = 0.12, spell = 1.5, step = 1.4, result = 1.8, goal = 3.8 },
-	FAST = { minute = 0.04, spell = 0.4, step = 0.45, result = 0.6, goal = 1.6 },
-}
-local BREAK_WAIT = 15 -- half time and the team talk carry on by themselves after this
+-- How long things stay on screen: MATCH_PACE, at the top of this script
 
 -- Sounds, all free ones from Pro Sound Effects in the Creator Store.
 -- Set any of them to "" to switch it off.
@@ -3021,7 +3055,7 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- Speed buttons and live stats along the bottom
 	--------------------------------------------------------
-	local speed = MATCH_SPEEDS.NORMAL
+	local speed = MATCH_PACE.NORMAL
 	local paused = false
 	local controls = box(content, pad, controlsY, W - pad * 2, btnH, THEME.bg, "Controls")
 	local normalW, skipW, goW = PHONE and 84 or 120, PHONE and 66 or 100, PHONE and 150 or 220
@@ -3091,7 +3125,7 @@ screens.MATCH = function(result)
   phoneHud.refresh()
  end
 	local function setSpeed(which)
-		speed = MATCH_SPEEDS[which]
+		speed = MATCH_PACE[which]
 		tempo = which == "FAST" and 2.6 or 1
 		for name, b in pairs({ NORMAL = normalB, FAST = fastB }) do
 			b.BackgroundColor3 = name == which and THEME.accent or THEME.panel2
@@ -3123,7 +3157,7 @@ screens.MATCH = function(result)
 		end
 	end)
 	-- wait for the big button, or carry on by itself after a while
-	local function waitForGo(words, longer)
+	local function waitForGo(words, seconds)
 		if skipping then
 			return
 		end
@@ -3131,7 +3165,7 @@ screens.MATCH = function(result)
 		goB.Visible = true
 		paused = true
 		local started = os.clock()
-		while paused and not skipping and os.clock() - started < BREAK_WAIT * (longer and 2 or 1) do
+		while paused and not skipping and os.clock() - started < seconds do
 			task.wait(0.1)
 		end
 		paused = false
@@ -3143,7 +3177,7 @@ screens.MATCH = function(result)
 	-- man lines up in front of goal: tap a spot in the goal, then stop the power
 	-- bar in the green. The server decides if it goes in; the 3D view acts it out.
 	--------------------------------------------------------
-	local PICK_WAIT, POWER_WAIT = 30, 12 -- seconds before the stats take it for you
+	local PICK_WAIT, POWER_WAIT = MATCH_PACE.shotPick, MATCH_PACE.shotPower -- seconds before the stats take it for you
 	local function yourShot(info)
 		if skipping then
 			return nil, nil
@@ -3530,11 +3564,26 @@ screens.MATCH = function(result)
 		scorerT[side].Text = table.concat(parts, "   ")
 	end
 
+	-- How long a commentary line needs on screen: longer lines stay up longer (MATCH_PACE).
+	-- The smaller "why" line under it counts for half.
+	local lineSecs = 1.6 -- the line on screen now
+	local function readTime(words, why)
+		local letters = #(words or "") + #(why or "") / 2
+		return math.clamp(speed.lineBase + speed.perLetter * letters, speed.lineMin, speed.lineMax)
+	end
 	-- Hold the picture for a bit, so there's time to read it. FAST and SKIP cut it short.
+	-- kind "line" = the line on screen now (lineSecs), or a MATCH_PACE name (goal, afterGoal).
 	local function hold(kind, part)
 		local waited = 0
-		while not skipping and waited < speed[kind] * (part or 1) do
+		while not skipping and waited < (kind == "line" and lineSecs or speed[kind]) * (part or 1) do
 			waited += task.wait()
+		end
+	end
+	-- Wait until the line shown at shownAt has been up long enough (time spent on the
+	-- 3D shot counts: the caption is up while it plays)
+	local function holdSince(shownAt)
+		while not skipping and os.clock() - shownAt < lineSecs do
+			task.wait()
 		end
 	end
 
@@ -3604,7 +3653,7 @@ screens.MATCH = function(result)
 		local side = ev.side
 		local who, against = dots[side][ev.who or ""], dots[otherSide(side)][ev.against or ""]
 		if not who then
-			hold("step")
+			hold("line")
 			return
 		end
 		scripted = true
@@ -3618,7 +3667,7 @@ screens.MATCH = function(result)
 				end
 				runTo(against, 1 - route.winX, route.winY)
 				runTo(who, route.winX - 0.02, route.winY, true)
-				hold("step", 0.45)
+				hold("line", 0.45)
 			end
 			give(who)
 			if against then
@@ -3626,7 +3675,7 @@ screens.MATCH = function(result)
 			end
 			runTo(who, route.winX + 0.07, route.winY + (math.random() - 0.5) * 0.2)
 			runTo(shooter, route.shotX - 0.15, route.shotY)
-			hold("step", 0.55)
+			hold("line", 0.55)
 		elseif ev.step == "duel" then
 			if not route then
 				newRoute()
@@ -3644,9 +3693,9 @@ screens.MATCH = function(result)
 					runTo(mate, route.shotX + (math.random() - 0.6) * 0.12, 0.2 + math.random() * 0.6)
 				end
 			end
-			hold("step", 0.5)
+			hold("line", 0.5)
 			runTo(who, route.shotX + 0.04, route.shotY + dodge, true) -- round the defender
-			hold("step", 0.5)
+			hold("line", 0.5)
 		else -- the pass
 			if not route or ev.fresh then
 				newRoute()
@@ -3657,17 +3706,17 @@ screens.MATCH = function(result)
 				local mate = someoneFrom(side, who)
 				if mate and mate ~= shooter then
 					passTo(mate, 0.25)
-					hold("step", 0.25)
+					hold("line", 0.25)
 				end
 			end
 			runTo(who, route.passX, route.passY, true)
 			runTo(shooter, route.shotX - 0.05, route.shotY, true)
 			passTo(who, 0.35)
-			hold("step", 0.6)
+			hold("line", 0.6)
 			if shooter and shooter ~= who then
 				passTo(shooter, 0.5, route.high)
 			end
-			hold("step", 0.35)
+			hold("line", 0.35)
 		end
 	end
 
@@ -3756,7 +3805,7 @@ screens.MATCH = function(result)
 		f:Destroy()
 		lineUp()
 		route = nil
-		hold("spell")
+		hold("afterGoal")
 		playOn(otherSide(ev.side)) -- they kick off again
 	end
 
@@ -3892,7 +3941,8 @@ screens.MATCH = function(result)
 		paused = true
 		local started = os.clock()
 		-- carries on by itself if nobody touches anything; once you start changing things it waits for you
-		while paused and not skipping and (touched or os.clock() - started < BREAK_WAIT * 2) do
+		local limit = midMatch and MATCH_PACE.changes or speed.halfTime
+		while paused and not skipping and (touched or os.clock() - started < limit) do
 			task.wait(0.1)
 		end
 		paused = false
@@ -3973,7 +4023,7 @@ screens.MATCH = function(result)
 			fit.MaxTextSize = 15
 			fit.Parent = body
 		end
-		waitForGo("KICK OFF")
+		waitForGo("KICK OFF", MATCH_PACE.teamTalk)
 		talk:Destroy()
 		if tunnel then
 			tunnel:Destroy()
@@ -3985,6 +4035,7 @@ screens.MATCH = function(result)
 	playOn("home")
 
 	local abandoned, lastGoal = false, nil
+	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
 	for minute = 1, 90 do
 		if abandoned then
 			break
@@ -4007,10 +4058,18 @@ screens.MATCH = function(result)
 		checkLegs(minute)
 		for _, side in ipairs(attacksByMinute[minute] or {}) do
 			st[side].attacks += 1
+			-- a spell on the ball that comes to nothing: only one in quietEvery gets a line
+			local showIt = false
 			if not byMinute[minute] and not skipping then
-				-- a spell on the ball that comes to nothing
 				playOn(side)
 				route = nil
+				if speed.quietEvery > 0 and quietSkip <= 0 then
+					showIt, quietSkip = true, speed.quietEvery - 1
+				else
+					quietSkip -= 1
+				end
+			end
+			if showIt then
 				-- somebody new each time, and not the same rival twice running
 				local man = someoneFrom(side, quietMan)
 				local rival = man and nearestTo(otherSide(side), man.x, man.y, quietRival)
@@ -4026,14 +4085,16 @@ screens.MATCH = function(result)
 						pick = math.random(#QUIET)
 					until pick ~= lastQuiet
 					lastQuiet = pick
-					caption(string.format(QUIET[pick], man.name, rival.name), nil, THEME.dim, stripes[side])
+					local said = string.format(QUIET[pick], man.name, rival.name)
+					caption(said, nil, THEME.dim, stripes[side])
 					spotlight("ON THE BALL", man.name, side)
-					hold("spell", 0.65)
+					lineSecs = readTime(said)
+					hold("line", 0.6)
 					give(rival) -- and he loses it, just like the caption says
 					letGo()
 					scripted = false
+					hold("line", 0.4)
 				end
-				hold("spell", 0.5)
 			end
 		end
 		-- the list is read afresh each time: half time and your shots bring more of the match
@@ -4114,7 +4175,7 @@ screens.MATCH = function(result)
 						break
 					end
 				else
-					waitForGo("2ND HALF")
+					waitForGo("2ND HALF", speed.halfTime)
 				end
 				sync3D()
 				if not skipping then
@@ -4134,11 +4195,31 @@ screens.MATCH = function(result)
 					if hurt or ev.kind == "sub" then
 						spotlight(hurt and "INJURED!" or "ON HE COMES", ev.player or ev.on, ev.side, hurt and THEME.bad or THEME.good)
 					end
-					caption(ev.text, hurt and "He'll play on, but not at his best." or nil, hurt and THEME.bad or whose, stripes[ev.side])
-					hold("result")
+					local why = hurt and "He'll play on, but not at his best." or nil
+					caption(ev.text, why, hurt and THEME.bad or whose, stripes[ev.side])
+					lineSecs = readTime(ev.text, why)
+					hold("line")
 				end
 			elseif ev.kind == "buildup" then
-				if not skipping then
+				-- Only the last few lines of a move are shown (MATCH_PACE): goalSteps before a goal,
+				-- yourSteps before your shot or save, bigChanceSteps before the engine's long moves
+				-- that come to nothing, chanceSteps before the rest. The ones left out change nothing.
+				local list = byMinute[minute]
+				local first, last = i, i
+				while first > 1 and list[first - 1].kind == "buildup" and list[first - 1].side == ev.side do
+					first -= 1
+				end
+				while list[last + 1] and list[last + 1].kind == "buildup" and list[last + 1].side == ev.side do
+					last += 1
+				end
+				local runN, k, after = last - first + 1, i - first + 1, list[last + 1]
+				local pending = result.pendingShot
+				local yoursNext = not after and pending and pending.minute == minute and ev.side == (pending.defend and "away" or "home")
+				local allowed = (yoursNext or (after and after.yours)) and speed.yourSteps
+					or (after and after.kind == "goal") and speed.goalSteps
+					or runN >= 3 and speed.bigChanceSteps or speed.chanceSteps
+				local firstShown = math.max(1, runN - allowed + 1)
+				if not skipping and k >= firstShown then
 					-- who is this move heading for?
 					local shooter
 					for j = i, #byMinute[minute] do
@@ -4152,21 +4233,21 @@ screens.MATCH = function(result)
 					if not shooter and waiting and waiting.minute == minute and ev.side == (waiting.defend and "away" or "home") then
 						shooter = dots[ev.side][waiting.who]
 					end
-					local before = byMinute[minute][i - 1]
-					ev.fresh = not before or before.kind ~= "buildup"
+					ev.fresh = k == firstShown
 					if ev.fresh then
 						route = nil
 					end
 					spotlight(STEP_HEAD[ev.step] or "ON THE BALL", ev.who, ev.side)
 					caption(ev.text, ev.why, nil, stripes[ev.side])
+					lineSecs = readTime(ev.text, ev.why)
 					actOut(ev, shooter)
 				end
 			elseif ev.kind == "goal" then
 				lastGoal = ev
 				if in3D() and not ev.yours then
 					caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
-					scene.shot(ev, speed == MATCH_SPEEDS.FAST, false)
-					if speed ~= MATCH_SPEEDS.FAST and in3D() then
+					scene.shot(ev, speed == MATCH_PACE.FAST, false)
+					if speed.replay and in3D() then
 						-- straight away, the replay: slower, and the camera in close on the scorer
 						caption("REPLAY", string.format("%s'  %s", minute, ev.who or ""), THEME.accent, stripes[ev.side])
 						scene.shot(ev, false, true)
@@ -4178,7 +4259,7 @@ screens.MATCH = function(result)
 				if ev.side == "home" and in3D() and scene.celebrate and not result.watch then
 					local pick = manager.celebs and manager.celebs.pick
 					if pick then
-						local ok, err = pcall(scene.celebrate, ev, pick, speed == MATCH_SPEEDS.FAST)
+						local ok, err = pcall(scene.celebrate, ev, pick, speed == MATCH_PACE.FAST, speed.celebrate)
 						if not ok then warn("[Celebrate] " .. tostring(err)) end
 					end
 				end
@@ -4197,11 +4278,13 @@ screens.MATCH = function(result)
 					local other = ev.side == "home" and "away" or "home"
 					spotlight(saved and "SAVED!" or "MISSED!", saved and ev.against or ev.who, saved and other or ev.side, THEME.draw)
 					caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
+					local shownAt = os.clock()
+					lineSecs = readTime(ev.text, ev.why)
 					actShot(ev)
 					if in3D() and not ev.yours then
-						scene.shot(ev, speed == MATCH_SPEEDS.FAST, false)
+						scene.shot(ev, speed == MATCH_PACE.FAST, false)
 					end
-					hold("result")
+					holdSince(shownAt) -- the 3D shot counts towards reading time
 					-- the keeper starts again
 					local keeper = keeperFor(other)
 					letGo()
@@ -4216,7 +4299,7 @@ screens.MATCH = function(result)
 		updateStats()
 		sync3D()
 		if in3D() then
-			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.max(speed.minute, 0.08))
+			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.max(speed.minute, 0.03))
 		elseif not skipping then
 			task.wait(speed.minute)
 		end
