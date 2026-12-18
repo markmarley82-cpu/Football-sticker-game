@@ -194,7 +194,8 @@ function Builder.build(parent, origin, levels, info)
 		piece("GateCap",dir*8,12.4,62,2,1,2,trim,neon)
 		for _,endZ in ipairs({-1,1}) do
 			piece("CornerPole",dir*50,3.6,endZ*32,.15,4.5,.15,WHITE)
-			piece("CornerFlag",dir*51,5.25,endZ*32,2,1.15,.12,gold)
+			piece("CornerFlag",dir*51,5.25,endZ*32,2,1.15,.12,club)
+			piece("CornerFlagStripe",dir*51,5.0,endZ*32,2,.3,.14,trim)
 		end
 		-- Dugouts face the field.
 		local x=dir*22
@@ -285,6 +286,17 @@ function Builder.build(parent, origin, levels, info)
 		piece("PenaltySpot",side*39,1.47,0,.8,.09,.8,WHITE)
 		piece("SixYard",side*44,1.46,0,.4,.08,18,WHITE)
 		for _,z in ipairs({-9,9}) do piece("SixYard",side*47,1.46,z,6,.08,.4,WHITE) end
+	end
+	-- The club badge painted in the centre circle, top towards the main stand
+	if info.crestRects then
+		local size,px=11,11/12
+		for _,r in ipairs(info.crestRects) do
+			local n=r[5]
+			local paint=piece("CentreCrest",((r[1]+r[3])/2-6)*px,1.49,((r[2]+r[4])/2-6)*px,
+				(r[3]-r[1])*px,.06,(r[4]-r[2])*px,C(math.floor(n/65536),math.floor(n/256)%256,n%256))
+			paint.CastShadow=false
+			paint.Transparency=.1
+		end
 	end
 	local seats={}
 	local function terrace(side,ends,mid,len,rows,covered)
@@ -416,8 +428,9 @@ function Builder.build(parent, origin, levels, info)
 			for z=-32,32,8 do piece("FencePost",i*58,2.35,z,.6,2.7,.6,WOOD) end
 		end
 		for j=1,3 do
-			local ad=piece("Board",i*(j*15-7.5),2.38,-35,14.8,2.5,.45,j==2 and club or navy)
-			lettering(ad,({"BOOT JUICE","FCG LEAGUE","CHIP SHOT"})[j])
+			-- the two middle boards carry the club's own name in its colours
+			local ad=piece(j==1 and "ClubBoard" or "Board",i*(j*15-7.5),2.38,-35,14.8,2.5,.45,j==1 and club or navy) -- ClubBoard keeps its colours in the match
+			lettering(ad,j==1 and string.upper(info.clubName or "FCG LEAGUE") or ({"","FCG LEAGUE","CHIP SHOT"})[j])
 		end
 		for j=1,2+s do
 			local x=i*(8+j*6)
@@ -540,8 +553,8 @@ function Builder.build(parent, origin, levels, info)
 	local t = Instance.new("TextLabel")
 	t.Name = "SignText"
 	if info.crest then
-		t.Position=UDim2.fromOffset(148,6)
-		t.Size=UDim2.fromOffset(294,138)
+		t.Position=UDim2.fromOffset(150,14)
+		t.Size=UDim2.fromOffset(250,122) -- clear of the gate pillars in front
 	else
 		t.Size = UDim2.fromScale(1, 1)
 	end

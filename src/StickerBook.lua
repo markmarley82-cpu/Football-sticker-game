@@ -4558,7 +4558,18 @@ screens.SEASON=function(message)
 	for i,row in ipairs(manager.ranking) do
 		local panel=box(content,24,130+(i-1)*39,530,37,i%2==1 and THEME.rowA or THEME.rowB)
 		local c=row.name==manager.clubName and THEME.accent or THEME.text
-		text(panel,i.."    "..row.name,12,0,278,37,16,c,Enum.Font.GothamBold)
+		text(panel,tostring(i),8,0,22,37,16,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		-- every club with its badge; yours is the one you designed
+		if row.name==manager.clubName and manager.style then
+			Badge.mount(panel,Data.style(manager.style),34,4,29)
+		else
+			local club
+			for _,k in ipairs(Data.CLUBS) do if k.name==row.name then club=k break end end
+			clubBadge(panel,club or {name=row.name,kit={shirt={90,110,140}}},34,4,29)
+		end
+		local name=text(panel,row.name,70,0,220,37,16,c,Enum.Font.GothamBold)
+		name.TextWrapped=false
+		name.TextTruncate=Enum.TextTruncate.AtEnd
 		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),210+86*j,0,58,37,16,c,nil,Enum.TextXAlignment.Center) end
 	end
 	if manager.league then option("LEAGUE   /   "..manager.league,24,380,530,function() playRound("league") end) end
