@@ -1629,7 +1629,7 @@ Data.SHOP={
 	-- Goal celebrations: a fast forward for one you'd otherwise unlock by scoring goals.
 	-- Looks only. Shown on the CELEBRATIONS screen, not in the SHOP list.
 	-- TODO: Mark/Claude make this developer product and put its id here (0 = no buy button).
-	celebration={key="celeb",id=0,name="UNLOCK A CELEBRATION",price=49},
+	celebration={key="celeb",id=3747466966,name="UNLOCK A CELEBRATION",price=49},
 }
 Data.FREE_KIT_COLOURS=12 -- kit colours after this need the Gold Kit Colours pass
 Data.FREE_PITCHES=3 -- pitch patterns after this need the Pitch Patterns pass

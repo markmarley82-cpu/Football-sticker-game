@@ -397,8 +397,8 @@ Game Settings > Security > Enable Studio Access to API Services.
   3s), saved as profile.wearKit (default on). OFF reloads the character (LoadCharacter) and
   puts you back where you were standing (profile.respawnAt), not at your ground.
 - Done on the server, so other players see it. Looks only: never touches a match.
-- Checked in Studio 18 Dec (branch kits-and-levels, see below): R6 and R15, mesh bodies (Rthro etc.), how the badge and
-  pattern sit on UpperTorso, a second player seeing it, the OFF reload.
+- Checked in Studio 18 Dec (branch kits-and-levels, see below). Not checked: R6, mesh bodies
+  (Rthro etc.), a second player seeing it.
 
 ## Player levelling (branch player-levelling)
 - Every match a sticker plays for you earns XP (profile.xp["Club|Player"], saved like
@@ -504,7 +504,9 @@ Game Settings > Security > Enable Studio Access to API Services.
 
 ## Live game (18 Dec 2026, 05:55)
 - Published as version 65: goal celebrations (36, Celebrations screen in Club Studio, unlock every
-  5 goals, scorer acts it out in 3D). Robux unlock product NOT made yet (id 0, button hidden).
+  5 goals, scorer acts it out in 3D). Robux unlock product made by Mark: 3747466966 (Data.SHOP.celebration).
 - Checked in Studio: the screen (3/36, padlocks, next in 5 goals) and a your-shot goal in 3D:
   KNEE SLIDE close-up with team-mates running in, then the goal card. No errors.
 - Not checked: other moves, away/sub scorers, an unlock at 5 goals, testers, phones.
+- Published as version 66 (18 Dec, 06:02): Robux unlock live, product 3747466966 at R$ 25 (Mark set
+  the price). Checked in Studio: BUY R$ 25 on every locked card. No test purchase made.
