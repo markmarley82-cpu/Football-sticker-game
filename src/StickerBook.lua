@@ -2310,7 +2310,8 @@ screens.MATCH = function(result)
 	local spotX = pad + pitchW + gap
 	local feedX = spotX + spotW + gap
 	local feedW = PHONE and math.min(bw, math.max(350, math.floor(bw * .61))) - 18 or W - feedX - pad
- local sceneW = PHONE and pitchW or feedX - gap - pad
+ -- the 3D view is a TV picture right across the middle (the caption underneath carries the commentary)
+ local sceneW = PHONE and pitchW or W - pad * 2
  local phoneHud
  if PHONE then
   local drawer = box(content, W-pad-feedW-18, midY, feedW+18, midH, THEME.header, "MatchDetailsDrawer")
@@ -3848,6 +3849,12 @@ screens.MATCH = function(result)
 				if in3D() and not ev.yours then
 					caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
 					scene.shot(ev, speed == MATCH_SPEEDS.FAST, false)
+					if speed ~= MATCH_SPEEDS.FAST and in3D() then
+						-- straight away, the replay: slower, and the camera in close on the scorer
+						caption("REPLAY", string.format("%s'  %s", minute, ev.who or ""), THEME.accent, stripes[ev.side])
+						scene.shot(ev, false, true)
+						caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
+					end
 				end
 				showGoal(ev, minute)
 				say(minute .. "'", "GOAL", ev.who or clubNames[ev.side], ev.side == "home" and THEME.good or THEME.bad, ev.side, true)

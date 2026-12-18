@@ -197,7 +197,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		a.p=p
 	end
+	-- busy > 0 while a scripted moment (walk-out, a shot, your save) is being acted out;
+	-- the live TV play below waits for it to finish
+	local busy=0
 	local function frame(seconds,draw)
+		busy+=1
 		local now=os.clock()
 		repeat
 			local f=math.min(1,(os.clock()-now)/seconds)
@@ -205,6 +209,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if f>=1 then break end
 			game:GetService("RunService").RenderStepped:Wait()
 		until not view.Parent
+		busy-=1
 	end
 	local function atmosphere(t,side)
 		for i,p in ipairs(ads) do p.Color=Color3.fromHSV((t*.12+i/6)%1,.83,.93) end
@@ -228,6 +233,56 @@ function MatchDay.start(parent,result,soundIds,layout)
 		cam.CFrame=CFrame.lookAt(V(x,close and 21 or 51,close and 34 or 68),V(x,1,p.Z*.54))
 	end
 	local pos=pose(0,0)
+
+	-- LIVE TV PLAY: between the big moments the players never freeze. Every frame they
+	-- ease towards where the play is, the nearest man chases the ball, the ball is
+	-- knocked about near where the attack is heading, and a TV camera high up on the
+	-- touchline glides after it.
+	local live={on=false,target=pose(0,0),side=nil,ballGoal=pose(0,0),next=0}
+	local TV_HEIGHT,TV_BACK,TV_FOV=27,62,38
+	local liveConn
+	liveConn=game:GetService("RunService").RenderStepped:Connect(function(dt)
+		if not view.Parent then liveConn:Disconnect() return end
+		if busy>0 or not live.on or not view.Visible then return end
+		dt=math.min(dt,.1)
+		local t=os.clock()
+		-- the ball: a new short pass or dribble every second or so, around the attack
+		if t>=live.next then
+			live.next=t+.7+math.random()*.9
+			live.ballGoal=at(live.target,(math.random()-.5)*16,0,(math.random()-.5)*20)
+			live.ballGoal=pose(math.clamp(live.ballGoal.X,-44,44),math.clamp(live.ballGoal.Z,-26,26))
+		end
+		pos=pos:Lerp(live.ballGoal,1-math.exp(-2.2*dt))
+		ball.CFrame=CF(at(pos,0,.7,0))*CFrame.Angles(t*5,0,t*3)
+		-- the chaser: whoever on the side with the ball is nearest to it
+		local chaser,best
+		for _,a in ipairs(actors) do
+			if a.line~="BENCH" and a.line~="GK" and (not live.side or a.side==live.side) then
+				local d=(a.p-pos).Magnitude
+				if not best or d<best then chaser,best=a,d end
+			end
+		end
+		for i,a in ipairs(actors) do
+			if a.line~="BENCH" then
+				local goal
+				if a==chaser then
+					goal=at(pos,-a.side*1.4,0,.6)
+				elseif a.line=="GK" then
+					goal=pose(a.base.X,pos.Z*.18)
+				else
+					-- hold the shape, shift with the ball, and never stand still
+					goal=at(a.base,pos.X*.43+math.sin(t*.8+i)*1.6,0,pos.Z*.23+math.cos(t*.7+i*1.7)*1.6)
+				end
+				local speed=a==chaser and 3.2 or 1.4
+				move(a,a.p:Lerp(goal,1-math.exp(-speed*dt)),t)
+			end
+		end
+		-- the TV camera: up on the touchline, gliding after the ball
+		local want=CFrame.lookAt(V(pos.X*.72,TV_HEIGHT,TV_BACK),V(pos.X*.8,0,pos.Z*.4))
+		cam.FieldOfView=cam.FieldOfView+(TV_FOV-cam.FieldOfView)*(1-math.exp(-2*dt))
+		cam.CFrame=cam.CFrame:Lerp(want,1-math.exp(-2.4*dt))
+		atmosphere(t)
+	end)
 	function scene.enter()
 		for _,a in ipairs(actors) do move(a,a.p,0) end
 		ball.CFrame=CF(0,2.2,0)
@@ -249,24 +304,16 @@ function MatchDay.start(parent,result,soundIds,layout)
 		sound("whistle")
 		banner.Text=result.weather.."   /   LIVE"
 	end
+	-- a minute of the match: point the live play at where this attack is going, and let it run
 	function scene.minute(minute,side,duration)
-		local start=pos
 		local dir=side=="home" and 1 or -1
-		local target=side and pose(dir*(12+minute%16),math.sin(minute)*14) or pose(pos.X*.89,math.cos(minute*.43)*12)
-		local starts={}
-		for i,a in ipairs(actors) do starts[i]=a.p end
-		frame(duration,function(f,t)
-			pos=start:Lerp(target,f)
-			for i,a in ipairs(actors) do
-				if a.line~="BENCH" then
-					local goal=a.line=="GK" and pose(a.base.X,pos.Z*.18) or at(a.base,pos.X*.43,0,pos.Z*.23)
-					move(a,starts[i]:Lerp(goal,f*.36),t)
-				end
-			end
-			camera(pos)
-			ball.CFrame=CF(at(pos,0,.7,0))
-			atmosphere(t)
-		end)
+		live.target=side and pose(dir*(12+minute%16),math.sin(minute)*14) or pose(pos.X*.89,math.cos(minute*.43)*12)
+		live.side=side=="home" and 1 or side=="away" and -1 or nil
+		live.on=true
+		local untilT=os.clock()+duration
+		while os.clock()<untilT and view.Parent do
+			game:GetService("RunService").RenderStepped:Wait()
+		end
 	end
 	local saved
 	function scene.shot(e,fast,replay)
@@ -670,12 +717,15 @@ function MatchDay.start(parent,result,soundIds,layout)
 		pos=backTo
 		backTo=nil
 		ball.CFrame=CF(at(pos,0,.7,0))
+		live.ballGoal=pos
 		cam.FieldOfView=42
 		banner.Visible=true
 		camera(pos)
 		banner.Text=result.weather.."   /   LIVE"
 	end
 	function scene.finish(score)
+		live.on=false -- full time: everyone stops where they are
+		live.ballGoal=pos
 		banner.Text="FULL TIME   "..score
 		sound("whistle")
 		local winner=result.homeGoals==result.awayGoals and 0 or result.homeGoals>result.awayGoals and 1 or -1
