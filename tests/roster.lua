@@ -83,6 +83,65 @@ for name,chance in pairs(want) do
 	assert(math.abs(seen-chance)<0.004,name.." drawn "..seen.." but odds say "..chance)
 end
 
+-- LEGENDARY PACK: legendOdds add up and match legendDraw card by card (200,000 cards),
+-- every pack keeps the 4-star promise, and the swap happens as often as the screen says
+local function kindOf(e)
+	assert(e.edition==nil or e.edition=="LEGEND" or e.edition=="TEAM OF THE WEEK","legendary pack gave "..e.key)
+	if not e.edition then assert(base[e.key],"not a pack card "..e.key) end
+	return e.edition or (e.stars.." STAR PLAYER")
+end
+for _,week in ipairs({3,7}) do
+	local rows=D.legendOdds(week)
+	local lt=0
+	for _,row in ipairs(rows) do lt+=row.chance assert(math.abs(row.plain+row.shiny-row.chance)<1e-12) end
+	assert(math.abs(lt-1)<1e-9,"legend odds add to "..lt)
+	local tt=0
+	for _,row in ipairs(rows.top) do tt+=row.chance end
+	assert(math.abs(tt-1)<1e-9,"swap odds add to "..tt)
+	local lwant,lgot={},{}
+	for _,row in ipairs(rows) do lwant[row.name]=row.chance end
+	math.randomseed(11+week)
+	for i=1,N do
+		local e=D.legendDraw(week)
+		local k=kindOf(e)
+		assert(k=="LEGEND" or k=="TEAM OF THE WEEK" or e.stars>=3,"below 3 stars: "..e.key)
+		lgot[k]=(lgot[k] or 0)+1
+	end
+	for name in pairs(lgot) do assert(lwant[name],"drawn but not on the odds screen: "..name) end
+	local worst=0
+	for name,chance in pairs(lwant) do
+		local seen=(lgot[name] or 0)/N
+		worst=math.max(worst,math.abs(seen-chance))
+		assert(math.abs(seen-chance)<0.004,"legend "..name.." drawn "..seen.." but odds say "..chance)
+	end
+	-- whole packs: the promise and how often the last card is swapped
+	local packsN,swaps,topGot=N/5,0,{}
+	local twant={}
+	for _,row in ipairs(rows.top) do twant[row.name]=row.chance end
+	for i=1,packsN do
+		local cards,swapped=D.legendPack(week,5)
+		assert(#cards==5)
+		local best=0
+		for _,e in ipairs(cards) do kindOf(e) best=math.max(best,e.stars) end
+		assert(best>=4,"pack without a 4-star or better")
+		if swapped then
+			swaps+=1
+			local k=kindOf(cards[5])
+			assert(twant[k],"swapped-in card isn't 4 or 5 star: "..k)
+			topGot[k]=(topGot[k] or 0)+1
+		end
+	end
+	assert(math.abs(swaps/packsN-rows.swap)<0.002,"swap rate "..swaps/packsN.." but odds say "..rows.swap)
+	-- the swapped-in card on its own, many times
+	local tg={}
+	for i=1,N/2 do local k=kindOf(D.legendTopDraw()) assert(twant[k],"swap gave "..k) tg[k]=(tg[k] or 0)+1 end
+	for name,chance in pairs(twant) do
+		assert(math.abs((tg[name] or 0)/(N/2)-chance)<0.006,"swapped "..name.." "..(tg[name] or 0)/(N/2))
+	end
+	print(string.format("PASS legendary odds week %d: %d cards within %.4f, swap %.4f (odds %.4f) in %d packs",week,N,worst,swaps/packsN,rows.swap,packsN))
+end
+assert(D.LEGEND_SHINY_CHANCE==0.20)
+
 -- season: three divisions, five different clubs each, for several seasons,
 -- and every club turns up in some division sooner or later
 local inSeason={}

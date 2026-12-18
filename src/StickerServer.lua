@@ -20,6 +20,7 @@ local AUTOSAVE_SECONDS = 30       -- save anything new this often
 -- Coins: earned by playing matches, spent on packs
 local STARTING_COINS = 0
 local PACK_PRICE = 100
+local LEGEND_PACK_PRICE = 1000     -- LEGENDARY PACK: coins only, never Robux (odds: Data.legendDraw)
 local COINS_FOR_PLAYING = 10
 local COINS_FOR_A_DRAW = 10       -- on top of playing
 local COINS_FOR_A_WIN = 30        -- on top of playing
@@ -784,6 +785,7 @@ local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),shirtNumbers={},
 		packs = STARTING_PACKS,
+		legendPacks = 0, -- legendary packs bought with coins, not opened yet
 		playSeconds = 0,
 		collection = {},
 		coins = STARTING_COINS,
@@ -837,6 +839,7 @@ local function loadProfile(player)
 				profile.me=cleanMe(saved.me,player)
 				refreshMe(profile) -- before the team is checked, so a team with you in it is kept
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
+				profile.legendPacks = math.max(0, math.floor(tonumber(saved.legendPacks) or 0))
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
 				profile.style=Data.style(saved.style)
@@ -959,7 +962,7 @@ local function writeProfile(player,p,pending)
 			if (old and old.revision)~=p.revision then return nil end
 			return {
 				version=3,revision=revision,pendingTrade=pending,
-				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
+				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
@@ -1050,6 +1053,8 @@ local function stateFor(profile)
 		saving = profile.canSave,
 		coins = profile.coins,
 		packPrice = PACK_PRICE,
+		legendPacks = profile.legendPacks,
+		legendPrice = LEGEND_PACK_PRICE,
 		record = profile.record,
 		team = profile.team,
 		history = profile.history,
@@ -1090,17 +1095,27 @@ end
 ------------------------------------------------------------
 -- OPENING A PACK (done here, so it can't be faked)
 ------------------------------------------------------------
-OpenPackRemote.OnServerInvoke = function(player)
+-- kind "legend" opens a LEGENDARY PACK (Data.legendPack: better cards, at least one 4-star+, 1 in 5 shiny)
+OpenPackRemote.OnServerInvoke = function(player, kind)
 	local profile = profiles[player]
-	if not profile or profile.opening or profile.packs <= 0 then
+	local legend = kind == "legend"
+	if not profile or profile.opening or (legend and profile.legendPacks or profile.packs) <= 0 then
 		return nil
 	end
 	profile.opening = true
-	profile.packs -= 1
+	local week = math.floor(os.time()/604800)
+	local drawn, shinyChance
+	if legend then
+		profile.legendPacks -= 1
+		drawn, shinyChance = Data.legendPack(week, CARDS_PER_PACK), Data.LEGEND_SHINY_CHANCE
+	else
+		profile.packs -= 1
+		drawn, shinyChance = {}, Data.SHINY_CHANCE
+		for i = 1, CARDS_PER_PACK do drawn[i] = Data.packDraw(week) end
+	end
 	local cards = {}
-	for _ = 1, CARDS_PER_PACK do
-		local e = Data.packDraw(math.floor(os.time()/604800))
-		local shiny = math.random() < Data.SHINY_CHANCE
+	for _, e in ipairs(drawn) do
+		local shiny = math.random() < shinyChance
 		local rec = profile.collection[e.key]
 		local isNew = rec == nil
 		if isNew then
@@ -1117,7 +1132,7 @@ OpenPackRemote.OnServerInvoke = function(player)
 	Season.daily(profile,"pack",math.floor(os.time()/86400))
 	local gold = checkGold(profile)
 	profile.opening = false
-	return { cards = cards, gold = gold, state = stateFor(profile) }
+	return { cards = cards, gold = gold, legend = legend, state = stateFor(profile) }
 end
 
 ------------------------------------------------------------
@@ -1528,8 +1543,19 @@ BuyUpgradeRemote.OnServerInvoke = function(player, id)
 	return nil
 end
 
-BuyPackRemote.OnServerInvoke = function(player)
+-- kind "legend" buys a LEGENDARY PACK with coins (never Robux). Coins can be bought with Robux, so
+-- like the Robux packs it's only sold where Roblox's paid random item rules allow (randomOk).
+BuyPackRemote.OnServerInvoke = function(player, kind)
 	local profile = profiles[player]
+	if kind == "legend" then
+		if not profile or not profile.randomOk or profile.coins < LEGEND_PACK_PRICE then
+			return nil
+		end
+		profile.coins -= LEGEND_PACK_PRICE
+		profile.legendPacks += 1
+		profile.dirty = true
+		return stateFor(profile)
+	end
 	if not profile or profile.coins < PACK_PRICE then
 		return nil
 	end

@@ -2293,6 +2293,97 @@ function Data.packOdds()
 	return rows
 end
 
+-- LEGENDARY PACK: coins only (never Robux), 5 much better cards. Each card is drawn on its own:
+-- out of 100: 5 LEGEND, 15 TEAM OF THE WEEK, 15 five-star, 30 four-star, 35 three-star (a player
+-- within a star level by the same weights as normal packs). Then 1 in 5 is shiny. If none of the
+-- 5 cards is 4-star or better, the last card is swapped for a 5-star (1 in 3) or 4-star (2 in 3).
+-- legendOdds below must match these: change one, change the other.
+Data.LEGEND_SHINY_CHANCE=0.20
+Data.LEGEND_TIERS={{"LEGEND",5},{"TEAM OF THE WEEK",15},{5,15},{4,30},{3,35}} -- out of 100
+Data.LEGEND_TOP={{5,1},{4,2}} -- the swapped-in card: 5-star 1 in 3, 4-star 2 in 3
+local tierCards,tierWeight={},{}
+for i=1,baseCount do
+	local e=Data.ALL[i]
+	tierCards[e.stars]=tierCards[e.stars] or {}
+	table.insert(tierCards[e.stars],e)
+	tierWeight[e.stars]=(tierWeight[e.stars] or 0)+e.weight
+end
+local function fromStars(s)
+	local list=tierCards[s]
+	local roll=math.random()*tierWeight[s]
+	for _,e in ipairs(list) do
+		roll-=e.weight
+		if roll<=0 then return e end
+	end
+	return list[#list]
+end
+-- one card of a legendary pack (before the 4-star promise)
+function Data.legendDraw(week)
+	local roll=math.random(100)
+	for _,t in ipairs(Data.LEGEND_TIERS) do
+		roll-=t[2]
+		if roll<=0 then
+			if t[1]=="LEGEND" then return Data.editions[math.random(#Data.editions)] end
+			if t[1]=="TEAM OF THE WEEK" then return Data.featured(week)[math.random(11)] end
+			return fromStars(t[1])
+		end
+	end
+	return fromStars(3)
+end
+-- the card swapped in when a pack has nothing 4-star or better
+function Data.legendTopDraw()
+	local total=0
+	for _,t in ipairs(Data.LEGEND_TOP) do total+=t[2] end
+	local roll=math.random(total)
+	for _,t in ipairs(Data.LEGEND_TOP) do
+		roll-=t[2]
+		if roll<=0 then return fromStars(t[1]) end
+	end
+	return fromStars(4)
+end
+-- a whole legendary pack: 5 entries, and whether the last one was swapped in
+function Data.legendPack(week,size)
+	local cards,best={},0
+	for i=1,size or 5 do
+		cards[i]=Data.legendDraw(week)
+		best=math.max(best,cards[i].stars)
+	end
+	if best<4 then
+		cards[#cards]=Data.legendTopDraw()
+		return cards,true
+	end
+	return cards,false
+end
+-- Rows for the ODDS screen, one card at a time, plus the promise: rows.top (the swapped-in card's
+-- kinds) and rows.swap (this week's chance a pack needs the swap; Team of the Week stars change weekly).
+function Data.legendOdds(week)
+	local rows={}
+	local shiny=Data.LEGEND_SHINY_CHANCE
+	local function row(name,chance,count)
+		return {name=name,count=count,chance=chance,plain=chance*(1-shiny),shiny=chance*shiny,each=chance/count}
+	end
+	local low=0 -- chance one card is below 4 stars
+	for _,t in ipairs(Data.LEGEND_TIERS) do
+		local chance=t[2]/100
+		if t[1]=="LEGEND" then
+			table.insert(rows,row("LEGEND",chance,#Data.editions))
+			for _,e in ipairs(Data.editions) do if e.stars<4 then low+=chance/#Data.editions end end
+		elseif t[1]=="TEAM OF THE WEEK" then
+			table.insert(rows,row("TEAM OF THE WEEK",chance,11))
+			for _,e in ipairs(Data.featured(week or 0)) do if e.stars<4 then low+=chance/11 end end
+		else
+			table.insert(rows,row(t[1].." STAR PLAYER",chance,#tierCards[t[1]]))
+			if t[1]<4 then low+=chance end
+		end
+	end
+	local total=0
+	for _,t in ipairs(Data.LEGEND_TOP) do total+=t[2] end
+	rows.top={}
+	for _,t in ipairs(Data.LEGEND_TOP) do table.insert(rows.top,row(t[1].." STAR PLAYER",t[2]/total,#tierCards[t[1]])) end
+	rows.swap=low^5
+	return rows
+end
+
 -- ROBUX SHOP. Made on Mark's game in Dec 2026. Roblox holds the real prices; the price here
 -- is only shown if Roblox can't be asked. random = it leads to packs (Roblox's paid random
 -- item rules: odds shown first, and blocked where the law says so).

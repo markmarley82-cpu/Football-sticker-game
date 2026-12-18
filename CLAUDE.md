@@ -771,3 +771,37 @@ MatchEngine not changed).
   TIME with CONTINUE, the half-time sub/style test still passes.
 - Not checked: anything in Studio, how readable 1.6-2.4 s lines are for the kids, the 3D view
   (replay, capped celebration), your shot/save timeouts, phones.
+
+## Legendary pack (branch legendary-pack)
+Not checked in Studio yet. Mark's call (18 Dec): a Legendary Pack, COINS ONLY (never Robux), fair play rule kept.
+- Price 1000 coins (LEGEND_PACK_PRICE, top of StickerServer; a normal pack is 100). Testers get nothing extra.
+- PACKS screen, a new bottom row: gold LEGENDARY PACK / 1000 coins (BuyPack "legend": the server checks
+  and takes the coins, adds 1 to profile.legendPacks; saved, old saves 0), OPEN LEGENDARY (n) (OpenPack
+  "legend", the normal OPENING stage), LEGENDARY ODDS. Buying and opening are separate (like normal packs).
+  The desktop panel is now 372 tall (was 300); on phones the rows are packed tighter (phone L table).
+- Coins can be bought with Robux, so the buy button is hidden (and BuyPack "legend" refused) when
+  randomOk is false, with "Legendary packs aren't sold where you live." Opening one you already own is
+  still allowed. (Normal BUY A PACK with coins was never blocked by randomOk; left as it was.)
+- Cards (Data.legendDraw, FootballData): each of the 5 drawn on its own, out of 100: LEGEND 5, TEAM OF
+  THE WEEK 15, 5-star 15, 4-star 30, 3-star 35 (a player inside a star level by the usual weights).
+  Shiny 1 in 5 (Data.LEGEND_SHINY_CHANCE 0.20; normal packs 0.10). 4-STAR PROMISE (Data.legendPack): if
+  no card is 4-star or better, the last card is swapped for a 5-star (1 in 3) or 4-star (2 in 3)
+  (Data.LEGEND_TOP). That happens in about 0.5-1.5% of packs, depending on this week's Team of the Week.
+- ODDS: Data.legendOdds(week) must match legendDraw/legendPack: change one, change the other. The ODDS
+  screen has a LEGENDARY PACK ODDS / NORMAL PACK ODDS button; the legendary table shows the per-card rows
+  plus the promise line with this week's swap chance and the swapped-in card's odds.
+- Opening: same reveal stage and grade effects, plus the wrapper and strip tinted gold, gold beams/burst
+  behind the pack (gradeShow 3) and a ★ LEGENDARY ★ label under the pedestal; headings say LEGENDARY PACK.
+  Gold stars and the album update after it as for normal packs (same server code path).
+- Checked offline only: Luau compile and analyze (no new warnings); tests/roster.lua (200,000 cards per
+  week for 2 weeks match legendOdds within 0.1%, every one of 40,000 packs has a 4-star+, swap rate
+  matches); new tests/legendpack.lua (in check.sh, real StickerServer: blocked without randomOk, 999
+  coins refused, 2500 -> 1500 -> 500, normal pack price unchanged, save/load, old and bad saves = 0,
+  4000 packs keep the promise, shiny 19.7%, gold star after a page is completed); playermanager,
+  testcareer, cards pass; runtime fails at MatchDay.start's Connect as before. A scratch copy of
+  tests/runtime.lua (mocks patched, not in the repo): PACKS on the computer board and phone boards
+  760x390, 844x390, 760x430 (insets 44 and 58), sold and not sold: every panel item inside the panel,
+  no buttons overlap; both ODDS tables inside the screen; buying through the button; opening 2 through
+  OPENING (OPEN ANOTHER, then DONE); the legendary reveal (gold wrapper and strip, label).
+- Not checked: anything in Studio, how the gold button, odds table and gold opening look, a real phone,
+  the blocked-country view.
