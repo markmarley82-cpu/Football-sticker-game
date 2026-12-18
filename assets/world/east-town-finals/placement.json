@@ -1,0 +1,70 @@
+{
+  "coordinateFrame": "Roblox X, Y, Z / studs",
+  "putWorldModelAt": [
+    0,
+    0,
+    0
+  ],
+  "putFinalsModelAt": [
+    850,
+    0,
+    0
+  ],
+  "existingOwnedPlots": [
+    [
+      -220,
+      -110
+    ],
+    [
+      0,
+      -110
+    ],
+    [
+      220,
+      -110
+    ],
+    [
+      -220,
+      110
+    ],
+    [
+      0,
+      110
+    ],
+    [
+      220,
+      110
+    ]
+  ],
+  "candidatePlotsNorthThenSouth": [
+    [
+      530,
+      0,
+      -110
+    ],
+    [
+      530,
+      0,
+      110
+    ]
+  ],
+  "candidateTurn": [
+    false,
+    true
+  ],
+  "neutralNotOwnable": true,
+  "arenaBoundsXZ": [
+    [
+      743.0,
+      957.0
+    ],
+    [
+      -82.0,
+      82.0
+    ]
+  ],
+  "pitch": [
+    100,
+    64
+  ]
+}
