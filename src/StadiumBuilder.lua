@@ -317,9 +317,23 @@ function Builder.build(parent, origin, levels, info)
 		for i=-2,2 do piece("Cone",i*4,1.8,-68+i%2*4,.8,1.15,.8,C(255,103,13)) end
 	end
 
-	-- pitch with mown stripes
+	-- pitch with mown stripes. 4-6 are the shop's Pitch Patterns: a fine grid of squares
+	-- coloured by a pattern (diagonal bands, rings out from the centre spot, diamonds).
 	local stripes = 10
 	local strips=info.pitch==2 and 8 or 1
+	local fancy=({[4]=function(x,z) return math.floor((x+z)/9)%2 end,
+		[5]=function(x,z) return math.floor(math.sqrt(x*x+z*z)/7)%2 end,
+		[6]=function(x,z) return math.floor((math.abs(x)+math.abs(z))/8)%2 end})[info.pitch]
+	if fancy then stripes=0 end
+	if fancy then
+		local nx,nz=24,16
+		for i=1,nx do
+			for j=1,nz do
+				local x,z=(i-.5)*L/nx-L/2,(j-.5)*W/nz-W/2
+				block("Pitch",V(L/nx,.4,W/nz),V(x,1.2,z),fancy(x,z)==1 and GRASS_A or GRASS_B,Enum.Material.Grass)
+			end
+		end
+	end
 	for i = 1, stripes do
 		local x = -L / 2 + (i - 0.5) * L / stripes
 		for j=1,strips do

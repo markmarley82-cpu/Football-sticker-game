@@ -28,6 +28,7 @@ local HEADER_ART = {
 	BOOK = "rbxassetid://74257211614743", ALBUM = "rbxassetid://124312078681991", ALBUM_CLUB = "rbxassetid://97772345445500",
 	SEASON = "rbxassetid://121626931737851", DESIGN = "rbxassetid://103418582191873", KITS = "rbxassetid://118656030415433",
 	BADGES = "rbxassetid://97903561230948", TRADES = "rbxassetid://137918293908566",
+	SHOP = "rbxassetid://103997315750365", ODDS = "rbxassetid://103997315750365",
 }
 local PACK_ART = {
 	stage = "rbxassetid://127257135579017", stageShiny = "rbxassetid://104588239240682",
@@ -3974,6 +3975,13 @@ screens.PACKS = function()
 	local buyB = btn(panel, "BUY A PACK\n" .. packPrice .. " coins", 40 + bw, by, bw, 60, coins >= packPrice and Color3.fromRGB(200, 80, 200) or THEME.panel2, 16,
 		coins >= packPrice and THEME.text or THEME.dim)
 	local msg = text(panel, "A free pack for every hour you play.", 20, by + 76, pw - 40, 50, 16, THEME.dim)
+	-- the odds are always one tap away before anything is bought (Roblox's rules for packs)
+	local shopB = btn(panel, "ROBUX SHOP", 20, by + 132, bw, 44, THEME.accent, PHONE and 16 or 18, THEME.header)
+	shopB.Name = "ShopButton"
+	local oddsB = btn(panel, "PACK ODDS / DETAILS", 40 + bw, by + 132, bw, 44, THEME.panel2, PHONE and 13 or 16)
+	oddsB.Name = "OddsButton"
+	shopB.MouseButton1Click:Connect(function() if not locked then show("SHOP") end end)
+	oddsB.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS") end end)
 	openB.MouseButton1Click:Connect(function()
 		if packs > 0 and not locked then
 			show("OPENING")
@@ -3991,6 +3999,130 @@ screens.PACKS = function()
 			msg.TextColor3 = THEME.draw
 		end
 	end)
+end
+
+------------------------------------------------------------
+-- ROBUX SHOP. Buying is done by Roblox's own purchase box; the server hands over what was
+-- bought. Packs and coins show the odds first, and are hidden where the law says no.
+------------------------------------------------------------
+local MarketplaceService = game:GetService("MarketplaceService")
+local robuxPrice = {} -- id -> price Roblox told us (it can be changed on the Creator Dashboard)
+local function priceOf(item, isPass)
+	if robuxPrice[item.id] then return robuxPrice[item.id] end
+	task.spawn(function()
+		local ok, info = pcall(function()
+			return MarketplaceService:GetProductInfo(item.id, isPass and Enum.InfoType.GamePass or Enum.InfoType.Product)
+		end)
+		local price = ok and type(info) == "table" and tonumber(info.PriceInRobux)
+		if price and robuxPrice[item.id] == nil then
+			robuxPrice[item.id] = price
+			if price ~= item.price and currentScreen == "SHOP" then show("SHOP") end
+		end
+	end)
+	return item.price
+end
+
+screens.SHOP = function(message)
+	title(content, "SHOP")
+	local shop = manager and manager.shop or {}
+	local gap = PHONE and 8 or 16
+	local x0, top = PHONE and 8 or 24, PHONE and 38 or 60
+	local colW = math.floor((CW - x0 * 2 - gap * 2) / 3)
+	local rowH = PHONE and 66 or 96
+	local nameSize, aboutSize = PHONE and 14 or 18, PHONE and 11 or 14
+	local function column(i, heading)
+		local x = x0 + (i - 1) * (colW + gap)
+		text(content, heading, x, top, colW, PHONE and 22 or 30, PHONE and 15 or 20, THEME.accent, Enum.Font.GothamBlack)
+		return x
+	end
+	local function item(x, y, thing, isPass, about, owned, blocked)
+		local panel = box(content, x, y, colW, rowH - 6, THEME.panel)
+		corner(panel, 8)
+		local bw = PHONE and 62 or 96
+		text(panel, thing.name, 10, PHONE and 4 or 8, colW - bw - 20, PHONE and 20 or 26, nameSize, THEME.text, Enum.Font.GothamBlack)
+		local a = text(panel, about, 10, PHONE and 24 or 36, colW - bw - 20, rowH - (PHONE and 32 or 48), aboutSize, THEME.dim, Enum.Font.GothamBold)
+		a.TextWrapped = true
+		a.TextYAlignment = Enum.TextYAlignment.Top
+		if owned then
+			text(panel, "OWNED", colW - bw - 8, 0, bw, rowH - 6, PHONE and 13 or 16, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		elseif not blocked then
+			local b = btn(panel, "R$ " .. priceOf(thing, isPass), colW - bw - 8, (rowH - 6) / 2 - (PHONE and 18 or 24), bw, PHONE and 36 or 48, THEME.accent, PHONE and 14 or 18, THEME.header)
+			b.Name = "Buy_" .. thing.key
+			b.MouseButton1Click:Connect(function()
+				if locked then return end
+				local r = action("buy", thing.key)
+				if r and r.message ~= "" then show("SHOP", r.message) end
+			end)
+		end
+	end
+	local blocked = not shop.randomOk
+	local cols = {column(1, "STICKER PACKS"), column(2, "COINS"), column(3, "EXTRAS")}
+	local y = top + (PHONE and 26 or 38)
+	for i, thing in ipairs(Data.SHOP.products) do
+		local col = thing.packs and 1 or 2
+		local row = thing.packs and thing.packs > 1 and 1 or (thing.coins and thing.coins > 500 and 1 or 0)
+		local about = thing.packs and ("5 random cards a pack. Check the odds first.")
+			or "Coins buy packs and ground upgrades."
+		item(cols[col], y + row * rowH, thing, false, about, false, blocked)
+	end
+	for i, pass in ipairs(Data.SHOP.passes) do
+		item(cols[3], y + (i - 1) * rowH, pass, true, pass.about, shop.passes and shop.passes[pass.key], false)
+	end
+	local below = y + rowH * 2 + (PHONE and 2 or 8)
+	local w2 = colW * 2 + gap
+	if blocked then
+		local sorry = text(content, "Sorry, packs and coins for Robux aren't available where you live. You can still win them by playing!", x0, below, w2, PHONE and 40 or 54, PHONE and 13 or 16, THEME.draw, Enum.Font.GothamBold)
+		sorry.TextWrapped = true
+		below += PHONE and 42 or 58
+	end
+	local odds = btn(content, "PACK ODDS / DETAILS: see every card's chance", x0, below, w2, PHONE and 36 or 46, THEME.panel2, PHONE and 13 or 17)
+	odds.Name = "OddsButton"
+	odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "SHOP") end end)
+	local back = btn(content, "BACK TO PACKS", cols[3], y + rowH * 3 + (PHONE and 2 or 8), colW, PHONE and 36 or 46, THEME.panel2, PHONE and 13 or 17)
+	back.MouseButton1Click:Connect(function() if not locked then show("PACKS") end end)
+	local note = message or (shop.canSave == false and "Saving is off just now, so the shop is closed." or "Ask a grown-up before buying. Purchases are made in Roblox's own box.")
+	local m = text(content, note, x0, below + (PHONE and 40 or 54), CW - x0 * 2, PHONE and 30 or 40, PHONE and 13 or 16, message and THEME.accent or THEME.dim, Enum.Font.GothamBold)
+	m.TextWrapped = true
+end
+
+-- Every kind of card and its chance, as Roblox's rules want: percentages that add up to 100,
+-- shown before anything that leads to a pack is bought.
+local function percent(x)
+	local pct = x * 100
+	if pct >= 1 then return string.format("%.4f%%", pct) end
+	local places = 4 - math.floor(math.log10(pct))
+	return string.format("%." .. places .. "f%%", pct)
+end
+screens.ODDS = function(back)
+	title(content, "PACK ODDS")
+	local x0, top = PHONE and 8 or 24, PHONE and 36 or 58
+	local w = CW - x0 * 2
+	local size = PHONE and 12 or 16
+	local intro = text(content, "Each pack has 5 cards. Each card is drawn on its own with these chances, then 1 in 10 cards comes out SHINY.",
+		x0, top, w, PHONE and 30 or 44, size, THEME.text, Enum.Font.GothamBold)
+	intro.TextWrapped = true
+	local cols = {{"KIND OF CARD", 0, .30}, {"CARDS", .30, .12}, {"PLAIN", .42, .18}, {"SHINY", .60, .18}, {"EACH CARD", .78, .22}}
+	local rowH = PHONE and 24 or 38
+	local y = top + (PHONE and 32 or 50)
+	for _, c in ipairs(cols) do
+		text(content, c[1], x0 + c[2] * w, y, c[3] * w, rowH, size, THEME.accent, Enum.Font.GothamBlack, c[2] > 0 and Enum.TextXAlignment.Center or nil)
+	end
+	local total = 0
+	for i, r in ipairs(Data.packOdds()) do
+		y += rowH
+		local panel = box(content, x0, y, w, rowH - 2, i % 2 == 1 and THEME.rowA or THEME.rowB)
+		local cells = {r.name, tostring(r.count), percent(r.plain), percent(r.shiny), percent(r.each)}
+		for j, c in ipairs(cols) do
+			text(panel, cells[j], c[2] * w + (j == 1 and 8 or 0), 0, c[3] * w, rowH - 2, size, j == 1 and THEME.text or THEME.dim, Enum.Font.GothamBold, j > 1 and Enum.TextXAlignment.Center or nil)
+		end
+		total += r.plain + r.shiny
+	end
+	y += rowH + 4
+	local notes = text(content, string.format("PLAIN and SHINY together: %s. EACH CARD = the chance of one named card of that kind (plain or shiny). Team of the Week is 11 players that change every week. Probabilities are rounded; the total of the numbers shown may not be exactly 100%%.", percent(total)),
+		x0, y, w, PHONE and 44 or 60, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold)
+	notes.TextWrapped = true
+	local b = btn(content, back == "SHOP" and "BACK TO SHOP" or "BACK TO PACKS", x0, CH - (PHONE and 40 or 56), PHONE and 180 or 260, PHONE and 34 or 44, THEME.accent, PHONE and 14 or 18, THEME.header)
+	b.MouseButton1Click:Connect(function() if not locked then show(back == "SHOP" and "SHOP" or "PACKS") end end)
 end
 
 -- Shrink the back of the card to a thin line, then open out the front
@@ -4781,7 +4913,7 @@ screens.DESIGN=function(t,msg)
 	heading(356,136,304,"GROUND")
 	cycle("place","STADIUM",356,192,Data.places)
 	cycle("suffix","ENDING",356,250,Data.ends)
-	cycle("pitch","PITCH",356,308,{"BANDS","CHECKS","CROSSWISE"})
+	cycle("pitch","PITCH",356,308,{"BANDS","CHECKS","CROSSWISE","★ DIAGONAL","★ RINGS","★ DIAMONDS"})
 	Badge.mount(content,t,764,73,218)
 	heading(755,310,300,Data.venue(t))
 	option("APPLY DESIGN",24,398,304,function()

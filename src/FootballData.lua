@@ -1565,16 +1565,60 @@ function Data.packDraw(week)
 	if roll<=6 then return Data.featured(week)[math.random(11)] end
 	return Data.drawSticker()
 end
+Data.SHINY_CHANCE=0.10 -- 1 in 10 cards comes out RARE and shiny
+
+-- The chance of every kind of card, shown before anyone pays (Roblox's rules for paid random
+-- items). Must match packDraw above: each card is drawn on its own, then 1 in 10 is shiny.
+function Data.packOdds()
+	local rows={}
+	local shiny=Data.SHINY_CHANCE
+	local function add(name,chance,count)
+		table.insert(rows,{name=name,count=count,chance=chance,plain=chance*(1-shiny),shiny=chance*shiny,each=chance/count})
+	end
+	add("LEGEND",0.01,#Data.editions)
+	add("TEAM OF THE WEEK",0.05,11)
+	local weight,count={},{}
+	for i=1,baseCount do
+		local e=Data.ALL[i]
+		weight[e.stars]=(weight[e.stars] or 0)+e.weight
+		count[e.stars]=(count[e.stars] or 0)+1
+	end
+	for s=5,1,-1 do
+		if count[s] then add(s.." STAR PLAYER",0.94*weight[s]/totalWeight,count[s]) end
+	end
+	return rows
+end
+
+-- ROBUX SHOP. Made on Mark's game in Dec 2026. Roblox holds the real prices; the price here
+-- is only shown if Roblox can't be asked. random = it leads to packs (Roblox's paid random
+-- item rules: odds shown first, and blocked where the law says so).
+Data.SHOP={
+	products={
+		{key="pack1",id=3747419413,name="1 STICKER PACK",packs=1,price=25,random=true},
+		{key="pack5",id=3747419455,name="5 STICKER PACKS",packs=5,price=99,random=true},
+		{key="coins500",id=3747419457,name="500 COINS",coins=500,price=99,random=true},
+		{key="coins1200",id=3747419463,name="1,200 COINS",coins=1200,price=199,random=true},
+	},
+	passes={
+		{key="goldKit",id=2132726323,name="GOLD KIT COLOURS",price=75,about="Gold, silver, black and hot pink for your kits."},
+		{key="pitch",id=2128812533,name="PITCH PATTERNS",price=75,about="Diagonal, rings and diamond mowing on your pitch."},
+		{key="fireworks",id=2130446511,name="GOAL FIREWORKS",price=99,about="Fireworks over your ground when you score at home."},
+	},
+}
+Data.FREE_KIT_COLOURS=12 -- kit colours after this need the Gold Kit Colours pass
+Data.FREE_PITCHES=3 -- pitch patterns after this need the Pitch Patterns pass
 Data.colours={{0,190,190},{240,55,56},{31,86,210},{255,197,0},{240,245,250},{26,34,54},{0,142,65},{143,69,208}}
 Data.mascots={"Fox","Owl","Bee","Ram","Cat","Bat","Football","Rocket","Star","Cup","Anchor","Paw","Bolt","Skull","Flame","Duck","None","Ship","Castle","Hammers","Wings","Oak","Bridge","Peaks","Rose"}
 Data.places={"Harbour","Orchard","Riverside","Lantern","Meadow","Summit","Willow","Belfast"}
 Data.ends={"Park","Road","Arena","Ground","Field"}
 Data.patterns={"stripes","sash","hoops","plain"}
-Data.options={home=8,away=8,trim=8,seats=8,badge=#Data.mascots,place=8,suffix=5,pitch=3,pattern=4,shape=16,backdrop=16,edge=6,plate=6,word=12,suffixId=8,lettering=4}
+Data.options={home=8,away=8,trim=8,seats=8,badge=#Data.mascots,place=8,suffix=5,pitch=6,pattern=4,shape=16,backdrop=16,edge=6,plate=6,word=12,suffixId=8,lettering=4}
 Data.kitSlots={"home","away","keeper"}
-Data.kitColours={"Teal","Scarlet","Royal blue","Gold","Ice white","Midnight","Grass green","Violet","Tangerine","Sky blue","Claret","Forest"}
+Data.kitColours={"Teal","Scarlet","Royal blue","Gold","Ice white","Midnight","Grass green","Violet","Tangerine","Sky blue","Claret","Forest","★ Real gold","★ Silver","★ Black","★ Hot pink"}
 Data.kitPalette={table.unpack(Data.colours)}
 for _,c in ipairs({{255,123,34},{101,193,249},{113,31,51},{16,79,61}}) do table.insert(Data.kitPalette,c) end
+-- Gold Kit Colours pass (shop): gold, silver, black, hot pink
+for _,c in ipairs({{212,175,55},{196,202,212},{20,20,24},{255,64,160}}) do table.insert(Data.kitPalette,c) end
 Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro"}
 Data.kitCollars={"V-neck","Round","Contrast"}
 Data.kitSponsors={"None","Pie Time","Boot & Co.","Shin Drop","The Dugout"}

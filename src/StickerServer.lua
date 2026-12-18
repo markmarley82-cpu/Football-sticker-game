@@ -14,7 +14,7 @@
 local STARTING_PACKS = 3          -- packs a brand new player starts with
 local PACK_EVERY_SECONDS = 3600   -- a free pack for every hour played (set to 30 to test)
 local CARDS_PER_PACK = 5
-local SHINY_CHANCE = 0.10         -- 1 in 10 cards comes out RARE and shiny
+-- (the 1 in 10 shiny chance is Data.SHINY_CHANCE in FootballData, so the shop's odds match)
 local AUTOSAVE_SECONDS = 30       -- save anything new this often
 
 -- Coins: earned by playing matches, spent on packs
@@ -58,6 +58,10 @@ local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
 local TextService = game:GetService("TextService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local PolicyService = game:GetService("PolicyService")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 
 -- Your own club name. What the player typed is saved; everyone sees it only after
 -- Roblox's filter has passed it (checked again every time they join). A name that
@@ -430,6 +434,13 @@ local function loadProfile(player)
 		lastMatch = -math.huge,
 		canSave = false, -- only save if we loaded properly, so a failed load never wipes a save
 		dirty = false,
+		-- shop: receipts already handed over (so Roblox's retries never give twice), whether
+		-- this player has ever paid Robux, and what Roblox's rules allow where they live
+		receipts = {},
+		paid = false,
+		passes = {},
+		randomOk = false,
+		tradeOk = false,
 	}
 	if store then
 		local ok, saved = tryStore("Loading " .. player.Name, function()
@@ -454,6 +465,12 @@ local function loadProfile(player)
 				profile.collection = cleanCollection(saved.collection)
 				profile.style=Data.style(saved.style)
 				if type(saved.nameText)=="string" and cleanName(saved.nameText) then profile.nameText=saved.nameText end
+				if type(saved.receipts)=="table" then
+					for _,id in ipairs(saved.receipts) do
+						if type(id)=="string" and #profile.receipts<50 then table.insert(profile.receipts,id) end
+					end
+				end
+				profile.paid=saved.paid==true
 				if type(saved.season)=="table" then profile.season=saved.season end
 				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
 				if type(saved.record) == "table" then
@@ -545,7 +562,7 @@ local function writeProfile(player,p,pending)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,
-				nameText=p.nameText,
+				nameText=p.nameText,receipts=p.receipts,paid=p.paid,
 			}
 		end)
 	end)
@@ -634,6 +651,7 @@ local function stateFor(profile)
 		injuries = profile.injuries,
 		fitness = (function() recover(profile) return profile.fitness end)(),
 		sellPrices = SELL_PRICES,
+		shop = {randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
 	}
 end
 
@@ -650,7 +668,7 @@ OpenPackRemote.OnServerInvoke = function(player)
 	local cards = {}
 	for _ = 1, CARDS_PER_PACK do
 		local e = Data.packDraw(math.floor(os.time()/604800))
-		local shiny = math.random() < SHINY_CHANCE
+		local shiny = math.random() < Data.SHINY_CHANCE
 		local rec = profile.collection[e.key]
 		local isNew = rec == nil
 		if isNew then
@@ -725,10 +743,15 @@ local function sheet(xi,assigned,minute)
 	return out
 end
 
+-- A shop pitch pattern only shows while the Pitch Patterns pass is owned
+local function pitchFor(profile)
+	local n=profile.style.pitch
+	return (n>Data.FREE_PITCHES and not profile.passes.pitch) and 1 or n
+end
 local function venueFor(profile,owner,rating)
  return {levels=profile.ground,clubName=profile.clubName,ownerName=owner,
   kit=Data.strip(profile.style,"home"),seats=Data.colours[profile.style.seats],
-  pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),
+  pitch=pitchFor(profile),venue=Data.venue(profile.style),crest=Badge.key(profile.style),
   record=profile.record,rating=rating}
 end
 -- After a match: players who played use up fitness, the rest get some back
@@ -1133,7 +1156,7 @@ local function buildGround(player)
 		ownerName = player.DisplayName,
 		record = profile.record,
 		lastResult = lastResultText(profile),
-		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
+		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=pitchFor(profile),venue=Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
 		rating = strength(myTeamForMatch(profile).lineup),
 		turn = plot >= 4 and ReplicatedStorage:FindFirstChild("TownArt") ~= nil, -- south row faces the road
 	})
@@ -1201,6 +1224,60 @@ end
 
 -- Play the match on the ground's big screen, on the server's clock, so anyone
 -- standing there sees the same thing. us is which side the ground's owner was.
+-- GOAL FIREWORKS (shop pass): rockets go up from round the pitch and burst in club colours.
+-- Soft and spaced out (CLAUDE.md: flashes stay under three a second).
+local function fireworks(player)
+	local plot, p = plotOf[player], profiles[player]
+	if not plot or not p then return end
+	local origin = PLOT_ORIGINS[plot]
+	local kit = Data.strip(p.style, "home")
+	local colours = {}
+	for _, c in ipairs({kit.shirt, kit.trim, {255, 214, 60}, {255, 255, 255}}) do
+		table.insert(colours, Color3.fromRGB(c[1], c[2], c[3]))
+	end
+	task.spawn(function()
+		for i = 1, 6 do
+			local colour = colours[(i - 1) % #colours + 1]
+			local x, z = math.random(-45, 45), math.random(-28, 28)
+			local top = origin + Vector3.new(x, math.random(55, 72), z)
+			local rocket = Instance.new("Part")
+			rocket.Name = "Firework"
+			rocket.Anchored, rocket.CanCollide, rocket.CanQuery, rocket.CanTouch = true, false, false, false
+			rocket.Material = Enum.Material.Neon
+			rocket.Color = colour
+			rocket.Size = Vector3.new(0.5, 1.4, 0.5)
+			rocket.Position = origin + Vector3.new(x, 4, z)
+			rocket.Parent = workspace
+			local burst = Instance.new("ParticleEmitter")
+			burst.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			burst.Color = ColorSequence.new(colour)
+			burst.LightEmission = 1
+			burst.Brightness = 2
+			burst.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0)})
+			burst.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1)})
+			burst.Lifetime = NumberRange.new(1.2, 2)
+			burst.Speed = NumberRange.new(26, 38)
+			burst.SpreadAngle = Vector2.new(180, 180)
+			burst.Drag = 2.5
+			burst.Acceleration = Vector3.new(0, -12, 0)
+			burst.Rate = 0
+			burst.Parent = rocket
+			local up = TweenService:Create(rocket, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = top})
+			up:Play()
+			up.Completed:Connect(function()
+				rocket.Transparency = 1
+				burst:Emit(80)
+				local glow = Instance.new("PointLight")
+				glow.Color, glow.Range, glow.Brightness = colour, 40, 2
+				glow.Parent = rocket
+				task.delay(0.35, function() glow.Enabled = false end)
+			end)
+			Debris:AddItem(rocket, 4)
+			task.wait(0.5)
+		end
+	end)
+end
+
 broadcast = function(player, result, us, away)
 	local model = groundModel[player]
 	local screen = model and model:FindFirstChild("BigScreen")
@@ -1233,6 +1310,8 @@ broadcast = function(player, result, us, away)
 				if e.kind == "goal" then
 					if e.side == us then
 						ours += 1
+						local owner = profiles[player]
+						if owner and owner.passes.fireworks then fireworks(player) end
 					else
 						theirs += 1
 					end
@@ -1375,6 +1454,19 @@ local function award(profile,key)
 	profile.dirty=true
 end
 Players.PlayerRemoving:Connect(function(p) cancel(p) throttle[p]=nil end)
+local function paidKitColour(t)
+	for _,slot in ipairs(Data.kitSlots) do
+		for _,key in ipairs({"shirt","trim","shorts","socks","sleeves"}) do
+			if t.kits[slot][key]>Data.FREE_KIT_COLOURS then return true end
+		end
+	end
+	return false
+end
+-- Roblox's rules: where paid items can't be swapped, a player who has paid can't swap at all
+-- (we can't tell a bought sticker from a won one)
+local function swapBlocked(q) return q.paid and not q.tradeOk end
+local SWAP_BLOCKED="Swapping is switched off for this account because of the rules where you live."
+
 ClubAction.OnServerInvoke=function(player,action,value)
 	local p=profiles[player]
 	if not p or (throttle[player] or 0)>os.clock() then return nil end
@@ -1416,6 +1508,8 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local t=Data.style(value)
 		if t.kits.home.shirt==t.kits.away.shirt then message="Choose different home and away shirts."
 		elseif action=="kitStyle" and (t.kits.keeper.shirt==t.kits.home.shirt or t.kits.keeper.shirt==t.kits.away.shirt) then message="Choose a different goalkeeper shirt."
+		elseif not p.passes.goldKit and paidKitColour(t) then message="★ colours need GOLD KIT COLOURS from the SHOP (on the PACKS screen)."
+		elseif not p.passes.pitch and t.pitch>Data.FREE_PITCHES then message="★ pitches need PITCH PATTERNS from the SHOP (on the PACKS screen)."
 		elseif os.clock()<(p.styleTime or 0) then message="Wait a moment before changing the ground."
 		else
 			p.style=t
@@ -1507,6 +1601,19 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		else
 			message="No spares to sell. You always keep one of each."
 		end
+	elseif (action=="post" or action=="request" or action=="accept") and swapBlocked(p) then
+		message=SWAP_BLOCKED
+	elseif action=="buy" and type(value)=="string" then
+		local item,isPass
+		for _,x in ipairs(Data.SHOP.products) do if x.key==value then item=x end end
+		for _,x in ipairs(Data.SHOP.passes) do if x.key==value then item,isPass=x,true end end
+		if not item then message="That isn't in the shop."
+		elseif isPass then
+			if p.passes[item.key] then message="You already have "..item.name.."."
+			else MarketplaceService:PromptGamePassPurchase(player,item.id) end
+		elseif item.random and not p.randomOk then message="Sorry, packs and coins for Robux aren't available where you live."
+		elseif not p.canSave then message="Saving is off just now, so the shop is closed. Try again later."
+		else MarketplaceService:PromptProductPurchase(player,item.id) end
 	elseif action=="post" and type(value)=="string" and spare(p,value) then
 		cancel(player)
 		offers[player]=value
@@ -1516,7 +1623,8 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local other=type(value.id)=="number" and value.id%1==0 and math.abs(value.id)<2^53 and Players:GetPlayerByUserId(value.id)
 		local q=profiles[other]
 		local give,take=offers[player],offers[other]
-		if q and q.canSave and not q.writing and other~=player and give and take and give~=take and give==value.give and take==value.take and spare(p,give) and spare(q,take) then
+		if q and swapBlocked(q) then message="That player can't swap stickers where they live."
+		elseif q and q.canSave and not q.writing and other~=player and give and take and give~=take and give==value.give and take==value.take and spare(p,give) and spare(q,take) then
 			if action=="request" and not requests[other] then
 				requests[other]={sender=player,give=give,take=take}
 				NoticeEvent:FireClient(other,player.Name.." wants to swap. Open Trades to review.")
@@ -1545,8 +1653,21 @@ end
 
 -- JOINING AND LEAVING
 ------------------------------------------------------------
+-- What Roblox's rules allow this player, and which shop passes they own. If Roblox can't be
+-- asked, play safe: no Robux packs or coins, and no swapping once they've paid.
+local function checkShop(player, profile)
+	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+	profile.randomOk = ok and type(info) == "table" and info.ArePaidRandomItemsRestricted == false
+	profile.tradeOk = ok and type(info) == "table" and info.IsPaidItemTradingAllowed == true
+	for _, pass in ipairs(Data.SHOP.passes) do
+		local asked, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, pass.id)
+		profile.passes[pass.key] = (asked and owns) or nil
+	end
+end
+
 local function onJoin(player)
 	local profile = loadProfile(player)
+	checkShop(player, profile)
 	if player.Parent then
 		profiles[player] = profile
 		StateChanged:FireClient(player, stateFor(profile))
@@ -1556,6 +1677,58 @@ local function onJoin(player)
 		claimPlot(player)
 	end
 end
+
+------------------------------------------------------------
+-- ROBUX SHOP: Roblox calls ProcessReceipt for every purchase (again and again until it
+-- hears PurchaseGranted). Each receipt is handed over once, and only once it is saved.
+------------------------------------------------------------
+local PRODUCT = {}
+for _, item in ipairs(Data.SHOP.products) do PRODUCT[item.id] = item end
+
+MarketplaceService.ProcessReceipt = function(receipt)
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local p = player and profiles[player]
+	local item = PRODUCT[receipt.ProductId]
+	if not p or not item or not p.canSave then
+		return Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox tries again next time they join
+	end
+	if table.find(p.receipts, receipt.PurchaseId) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	local wasPaid = p.paid
+	p.packs += item.packs or 0
+	p.coins += item.coins or 0
+	table.insert(p.receipts, receipt.PurchaseId)
+	while #p.receipts > 50 do table.remove(p.receipts, 1) end
+	p.paid = true
+	p.dirty = true
+	if saveProfile(player, p, true) then
+		StateChanged:FireClient(player, stateFor(p))
+		NoticeEvent:FireClient(player, "Thanks! " .. item.name .. " added.")
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	-- not saved: take it back, and Roblox will try again later
+	p.packs = math.max(0, p.packs - (item.packs or 0))
+	p.coins = math.max(0, p.coins - (item.coins or 0))
+	local at = table.find(p.receipts, receipt.PurchaseId)
+	if at then table.remove(p.receipts, at) end
+	p.paid = wasPaid
+	StateChanged:FireClient(player, stateFor(p))
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, bought)
+	local p = profiles[player]
+	if not bought or not p then return end
+	for _, pass in ipairs(Data.SHOP.passes) do
+		if pass.id == passId then
+			p.passes[pass.key] = true
+			if pass.key == "pitch" then buildGround(player) end
+			StateChanged:FireClient(player, stateFor(p))
+			NoticeEvent:FireClient(player, "Thanks! " .. pass.name .. " unlocked.")
+		end
+	end
+end)
 
 Players.PlayerAdded:Connect(onJoin)
 for _, p in ipairs(Players:GetPlayers()) do
