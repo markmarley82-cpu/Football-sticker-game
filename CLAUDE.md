@@ -501,3 +501,10 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Checked offline only (texlua with a CFrame stand-in): parts land on the right joints
   for 6 looks incl. keepers, all 36 moves run. Not checked in Studio yet: how any move
   looks, the camera, team-mates' runs, a sub or away scorer.
+
+## Live game (18 Dec 2026, 05:55)
+- Published as version 65: goal celebrations (36, Celebrations screen in Club Studio, unlock every
+  5 goals, scorer acts it out in 3D). Robux unlock product NOT made yet (id 0, button hidden).
+- Checked in Studio: the screen (3/36, padlocks, next in 5 goals) and a your-shot goal in 3D:
+  KNEE SLIDE close-up with team-mates running in, then the goal card. No errors.
+- Not checked: other moves, away/sub scorers, an unlock at 5 goals, testers, phones.
