@@ -23,12 +23,21 @@ mascot picker. The card portraits are renders of the supplied geometry.
    IDs. Card colours are preview colours, not saved-club branding. No
    scripts, unlocks, uploads, shop, or match statistics are added here.
 
-## Checks
+## Round 2 offline art checks
 
-Verified all six XML imports structurally offline: 40–47 parts each
-(260 total), a root and two shoulder references per model, three Shirt and
-nine Trim parts in each, and noncolliding parts. Decoded all twelve distinct
-512 × 512 picker PNGs and visually reviewed the six portraits and lock states
-in the contact sheet. The models haven't been imported or animated in Studio.
-Check recolours on two contrasting saved clubs, all six models posing and
-walking, and both picker states on a phone before wiring into the live game.
+Six individual silhouette revisions: towering thin-legged seagull, low wide
+badger, broad bear, jowly bulldog, woolly sheep and lean fox. Approximate
+height is 5.68–7.51 studs at the supplied native scale, compared with a
+~5.20-stud standing proxy from the existing card player proportions (not the
+height of every possible Roblox avatar). Keep native scales when comparing.
+
+- Models: 6/6 XML files parsed. 44–53 BaseParts each (280 total); the three
+  original PrimaryPart references and all three Shirt and nine Trim BaseParts
+  were checked in every model. Ellipsoids use built-in Sphere SpecialMeshes,
+  with no external mesh asset IDs.
+- Picker: 12/12 PNGs decoded at 512 × 512. Portraits and locked cards are
+  rendered from the new geometry, not drawings of different mascot designs.
+  See the updated contact sheet for all cards and the shared-scale lineup.
+- Not checked: import, avatar clearance, waving and pickup interaction,
+  actual saved-club palette swaps or phone picker readability in Roblox
+  Studio. No live asset IDs, upload, wiring or publishing in this draft.
