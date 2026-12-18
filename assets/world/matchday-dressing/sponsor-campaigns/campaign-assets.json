@@ -1,0 +1,47 @@
+{
+  "campaigns": [
+    {
+      "name": "CROSSBAR COLA",
+      "file": "crossbar-cola.png",
+      "studioImageLabel": "CampaignImage_crossbar-cola",
+      "instances": 2,
+      "imageAssetId": null
+    },
+    {
+      "name": "OFFSIDE O\u2019S",
+      "file": "offside-os.png",
+      "studioImageLabel": "CampaignImage_offside-os",
+      "instances": 2,
+      "imageAssetId": null
+    },
+    {
+      "name": "NUTMEG MOBILE",
+      "file": "nutmeg-mobile.png",
+      "studioImageLabel": "CampaignImage_nutmeg-mobile",
+      "instances": 2,
+      "imageAssetId": null
+    },
+    {
+      "name": "VAR-VISION",
+      "file": "var-vision.png",
+      "studioImageLabel": "CampaignImage_var-vision",
+      "instances": 2,
+      "imageAssetId": null
+    }
+  ],
+  "currentState": "PNG art complete. Roblox image upload/ID and private Studio review pending. Existing native labels remain as fallback until enabled.",
+  "boardStuds": [
+    21.1,
+    1.55
+  ],
+  "imagePixels": [
+    1376,
+    102
+  ],
+  "studioChecks": [
+    "4/4 uploads approved for the experience",
+    "8/8 boards show correct PNG and face inward",
+    "Read the main branding at match zoom on both touchlines on phone and desktop",
+    "No change to the grounds or their club branding."
+  ]
+}
