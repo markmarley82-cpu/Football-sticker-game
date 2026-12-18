@@ -42,6 +42,8 @@ local MATCH_STEP = 5 -- the server plays this many minutes ahead of the screen, 
 local HALF_TIME_LIMIT = 240 -- seconds: a match left waiting (half time or your shot) is finished for you after this
 -- Injuries: a hurt player misses this many of your next matches (picked at random)
 local INJURY_MATCHES_MIN, INJURY_MATCHES_MAX = 1, 2
+local RED_CARD_BAN = 2 -- a man sent off misses this many of your matches (counted like injuries)
+local MOTM_XP = 5 -- Man of the Match: bonus XP for his sticker (or your player-manager ladder)
 -- Goal celebrations (looks only): everyone starts with these three, and every
 -- GOALS_PER_CELEB goals your team scores unlocks the next one in Celebrations.MOVES order
 local CELEBS_START = { "knee-slide", "fist-pump", "aeroplane" }
@@ -313,8 +315,12 @@ local function ownedEntries(profile)
 	return list
 end
 
+local function suspended(profile, key)
+	return (profile.suspended and profile.suspended[key] or 0) > 0
+end
+-- can't play: injured, or banned after a red card (Auto Pick, kick-off cover and subs skip him)
 local function injured(profile, key)
-	return (profile.injuries and profile.injuries[key] or 0) > 0
+	return (profile.injuries and profile.injuries[key] or 0) > 0 or suspended(profile, key)
 end
 
 -- Fitness: only tired players are stored (key -> 0..100); everyone else is 100.
@@ -580,7 +586,8 @@ local function myTeamForMatch(profile)
 			end
 			if best then
 				local sub = table.remove(bench, best)
-				table.insert(cover, string.format("%s is injured, so %s plays %s.", Data.BY_KEY[key].player.name, sub.player.name, role))
+				table.insert(cover, string.format("%s is %s, so %s plays %s.", Data.BY_KEY[key].player.name,
+					suspended(profile, key) and "suspended" or "injured", sub.player.name, role))
 				key = sub.key
 			end
 		end
@@ -614,6 +621,24 @@ local function updateInjuries(profile, r, side)
 	return news
 end
 
+-- After a match: banned men count down one of your matches, and anyone of yours sent off
+-- (side is "home" or "away") misses the next RED_CARD_BAN. Your player-manager too.
+local function updateSuspensions(profile, r, side)
+	profile.suspended = profile.suspended or {}
+	for key, left in pairs(profile.suspended) do
+		profile.suspended[key] = left > 1 and left - 1 or nil
+	end
+	local news = {}
+	for _, c in ipairs(r.cards or {}) do
+		if c.side == side and c.card == "red" and c.key and Data.BY_KEY[c.key] then
+			profile.suspended[c.key] = RED_CARD_BAN
+			table.insert(news, string.format("%s was sent off and is suspended for your next %d matches.", c.name, RED_CARD_BAN))
+		end
+	end
+	profile.dirty = true
+	return news
+end
+
 -- After a match: everyone who played for you (side is "home" or "away") earns XP for his
 -- sticker, by minutes on the pitch, plus a bit for his goals and for a win. Only playing
 -- earns it. Returns one short line if anyone went up a level (e.g. "X is now LV 2!").
@@ -628,11 +653,22 @@ local function giveXP(profile, r, side)
 		end
 	end
 	local news = {}
+	-- Man of the Match: if he's yours, +MOTM_XP and one more on his count (profile.motm)
+	local motm = r.motm and r.motm.side == side and r.motm.key and Data.BY_KEY[r.motm.key] and r.motm or nil
+	if motm and Data.BY_KEY[motm.key].me and motm.key ~= profile.meKey then
+		motm = nil -- someone else's player-manager card: not ours to reward
+	end
+	local motmLine
+	if motm then
+		profile.motm = profile.motm or {}
+		profile.motm[motm.key] = (profile.motm[motm.key] or 0) + 1
+		motmLine = string.format("Man of the Match: %s! +%d XP", motm.name, MOTM_XP)
+	end
 	for _, x in ipairs(r.played and r.played[side] or {}) do
 		local e = x.key and Data.BY_KEY[x.key]
 		local minutes = math.clamp(tonumber(x.minutes) or 0, 0, 90)
 		local gain = e and Data.XP_PER_MATCH * minutes / 90 + Data.XP_PER_GOAL * (goals[e.player.name] or 0)
-			+ (ours > theirs and Data.XP_FOR_A_WIN or 0)
+			+ (ours > theirs and Data.XP_FOR_A_WIN or 0) + (motm and x.key == motm.key and MOTM_XP or 0)
 		if e and e.me then
 			-- you: your own long ladder (only your own card, on your own profile)
 			if minutes > 0 and x.key == profile.meKey and profile.me then
@@ -657,14 +693,15 @@ local function giveXP(profile, r, side)
 	end
 	profile.dirty = true
 	-- one short line, even when the whole team goes up together
+	-- (the second answer is the Man of the Match line, if he's yours)
 	if #news == 1 then
-		return string.format("%s is now LV %d!", news[1].name, news[1].level)
+		return string.format("%s is now LV %d!", news[1].name, news[1].level), motmLine
 	elseif #news == 2 then
-		return string.format("%s and %s levelled up!", news[1].name, news[2].name)
+		return string.format("%s and %s levelled up!", news[1].name, news[2].name), motmLine
 	elseif #news > 2 then
-		return string.format("%s, %s and %d more levelled up!", news[1].name, news[2].name, #news - 2)
+		return string.format("%s, %s and %d more levelled up!", news[1].name, news[2].name, #news - 2), motmLine
 	end
-	return nil
+	return nil, motmLine
 end
 
 -- Fill a club's whole page and you're given its gold star player.
@@ -813,6 +850,8 @@ local function loadProfile(player)
 		history = {}, -- recent results, newest first
 		streak = { day = 0, count = 0 }, -- login streak: last day claimed, days in a row
 		injuries = {}, -- sticker key -> matches still to miss
+		suspended = {}, -- sticker key -> matches still banned (red card)
+		motm = {}, -- sticker key -> Man of the Match awards
 		fitness = {}, -- sticker key -> fitness 0 to 100 (only tired players are listed)
 		fitnessTime = os.time(),
 		xp = {}, -- sticker key -> experience from matches played (missing = 0, LV 1)
@@ -928,6 +967,26 @@ local function loadProfile(player)
 						end
 					end
 				end
+				-- red card bans and Man of the Match counts (your own player-manager key too)
+				local function cardKey(key)
+					return type(key) == "string" and (Data.BY_KEY[key] ~= nil or key == "ME|" .. tostring(player.UserId))
+				end
+				if type(saved.suspended) == "table" then
+					for key, left in pairs(saved.suspended) do
+						local n = tonumber(left)
+						if cardKey(key) and n and n >= 1 then
+							profile.suspended[key] = math.min(RED_CARD_BAN, math.floor(n))
+						end
+					end
+				end
+				if type(saved.motm) == "table" then
+					for key, count in pairs(saved.motm) do
+						local n = tonumber(count)
+						if cardKey(key) and n and n >= 1 then
+							profile.motm[key] = math.min(100000, math.floor(n))
+						end
+					end
+				end
 				if type(saved.injuries) == "table" then
 					for key, left in pairs(saved.injuries) do
 						local n = tonumber(left)
@@ -985,7 +1044,7 @@ local function writeProfile(player,p,pending)
 				version=3,revision=revision,pendingTrade=pending,
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
-				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
+				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
@@ -1081,6 +1140,8 @@ local function stateFor(profile)
 		history = profile.history,
 		streak = profile.streak,
 		injuries = profile.injuries,
+		suspended = profile.suspended,
+		motm = profile.motm,
 		fitness = (function() recover(profile) return profile.fitness end)(),
 		xp = profile.xp,
 		sellPrices = SELL_PRICES,
@@ -1206,6 +1267,7 @@ local function sheet(xi,assigned,minute)
 	for i, e in ipairs(xi) do
 		table.insert(out, { shirtNumber=numbers[i], name = e.player.name, look=e.player.look, line = e.line, role = e.role, key = e.key,
 			ovr = e.player.ovr, fit = math.floor(e.fit or 100), hurt = e.hurt or false, outOfPosition = e.outOfPosition or false,
+			card = e.sentOff and "red" or e.yellow and "yellow" or nil,
 			energy = minute and math.floor(100 * Engine.energy(e, minute) + 0.5) or nil })
 	end
 	return out
@@ -1276,7 +1338,9 @@ local function payload(profile, live, r)
 		awayGoals = r.awayGoals,
 		minute = r.minute,
 		halfTime = live.m.minute == 45 and not live.secondHalf and not live.m.pending,
-		pendingShot = Engine.pendingShot(live.m),
+		pendingShot = Engine.pendingShot(live.m), -- your shot, your save, or a quick choice (pendingShot.choice)
+		motm = r.motm,
+		interactive = live.interactive or nil, -- a normal match: coin toss and quick choices
 		lastShot = live.m.lastShot,
 		events = r.events,
 		notes = r.notes,
@@ -1307,12 +1371,14 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 		m.shotsLeft = Engine.YOUR_SHOTS
 		m.youSave = "home"
 		m.savesLeft = Engine.YOUR_SAVES
+		m.youChoose = "home" -- quick choices: free kicks, corners, counters...
+		m.choicesLeft = Engine.CHOICES
 	end
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
 	Engine.playTo(m, MATCH_STEP)
-	local live = { m = m, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName,
+	local live = { m = m, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName, interactive = interactive,
 		weather = ({"SUN","RAIN","SNOW","NIGHT"})[1 + profile.record.played % 4] }
 	profile.live = live
 	return live
@@ -1336,12 +1402,15 @@ local function fullTime(player, profile)
 	profile.live = nil
 	local m, opponent, atHome = live.m, live.opponent, live.atHome
 	startSecondHalf(live)
-	m.youShoot, m.youSave = nil, nil
+	m.youShoot, m.youSave, m.youChoose = nil, nil, nil
 	Engine.playTo(m, 90)
 	local r = Engine.result(m)
 	local injuryNews = updateInjuries(profile, r, "home")
+	for _, line in ipairs(updateSuspensions(profile, r, "home")) do
+		table.insert(injuryNews, line)
+	end
 	useFitness(profile, r, "home")
-	local levelNews = giveXP(profile, r, "home")
+	local levelNews, motmNews = giveXP(profile, r, "home")
 	local celebNews = celebGoals(profile, r.homeGoals) -- every few goals: a new celebration
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
@@ -1370,6 +1439,7 @@ local function fullTime(player, profile)
 	local out = payload(profile, live, r)
 	out.injuryNews = injuryNews
 	out.levelNews = levelNews
+	out.motmNews = motmNews
 	out.celebNews = celebNews
 	out.clNews = clNews
 	out.coinsEarned = coins
@@ -1458,7 +1528,13 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 		return nil
 	end
 	local clean
-	if type(aim) == "table" and live.m.pending.defend then
+	if live.m.pending.choice then
+		-- a quick choice: only one of the buttons it offered (anything else = the safe default)
+		local pick = type(aim) == "table" and aim.choice
+		if type(pick) == "string" and live.m.pending.q[pick] ~= nil then
+			clean = { choice = pick }
+		end
+	elseif type(aim) == "table" and live.m.pending.defend then
 		-- your save: which way you dived, and when
 		local col, row = tonumber(aim.col), tonumber(aim.row or 1)
 		local timing = aim.timing
@@ -2126,8 +2202,11 @@ challenge = function(visitor, owner)
 	end
 	op.dirty = true
 	local hurtNews = updateInjuries(op, r, "away")
+	for _, line in ipairs(updateSuspensions(op, r, "away")) do
+		table.insert(hurtNews, line)
+	end
 	useFitness(op, r, "away")
-	local levelNews = giveXP(op, r, "away") -- the defenders played too, so they earn XP
+	local levelNews, motmNews = giveXP(op, r, "away") -- the defenders played too, so they earn XP
 	local celebNews = celebGoals(op, r.awayGoals) -- their goals count towards celebrations too
 	updateGround(owner)
 	broadcast(owner,r,"away",{name=vp.clubName,style=vp.style}) -- the challenger is the "home" side of the result
@@ -2136,6 +2215,9 @@ challenge = function(visitor, owner)
 	end
 	if levelNews then
 		NoticeEvent:FireClient(owner, levelNews)
+	end
+	if motmNews then
+		NoticeEvent:FireClient(owner, motmNews)
 	end
 	if celebNews then
 		NoticeEvent:FireClient(owner, celebNews)

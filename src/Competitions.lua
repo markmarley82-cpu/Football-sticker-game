@@ -219,7 +219,7 @@ local function matchView(r, home, away, extra)
 		events = r.events, notes = r.notes, styles = r.styles, subsUsed = r.subsUsed.home, maxSubs = Engine.MAX_SUBS,
 		homeFormation = home.formation, awayFormation = away.formation, stats = r.stats, attacks = r.attacks,
 		homeXI = ctx.sheet(r.homeXI, home.shirtNumbers), awayXI = ctx.sheet(r.awayXI, away.shirtNumbers),
-		coinsEarned = 0,
+		coinsEarned = 0, motm = r.motm,
 	}
 	out.stadium.kit = hk
 	for k, v in pairs(extra or {}) do out[k] = v end
