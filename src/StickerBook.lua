@@ -20,6 +20,21 @@ local RARE_IMAGE = "rbxassetid://138945496974211"
 
 -- OTHER ARTWORK (assets/ui), set the same way. Leave as "" to go without.
 local LOGO_IMAGE = "rbxassetid://74708995998614"       -- FCG League logo, under the menu
+-- GPT's approved art pack (ids: docs/art/roblox-asset-ids.md)
+local HEADER_ART = {
+	CLUB = "rbxassetid://139138321811159", SQUAD = "rbxassetid://138862912912675", TACTICS = "rbxassetid://75424257421412",
+	PLAY = "rbxassetid://125432683765688", MATCH = "rbxassetid://92568449329675", TOUR = "rbxassetid://133380391303623",
+	GROUND = "rbxassetid://81203756506587", PACKS = "rbxassetid://103997315750365", OPENING = "rbxassetid://112829394767229",
+	BOOK = "rbxassetid://74257211614743", ALBUM = "rbxassetid://124312078681991", ALBUM_CLUB = "rbxassetid://97772345445500",
+	SEASON = "rbxassetid://121626931737851", DESIGN = "rbxassetid://103418582191873", KITS = "rbxassetid://118656030415433",
+	BADGES = "rbxassetid://97903561230948", TRADES = "rbxassetid://137918293908566",
+}
+local TILE_ART = { MATCH = "rbxassetid://114718944633445", PACKS = "rbxassetid://108257200187673", GROUND = "rbxassetid://79819899202414" }
+local FULL_TIME_ART = {
+	win = { desk = "rbxassetid://130182910622291", phone = "rbxassetid://102567449345878" },
+	draw = { desk = "rbxassetid://140306304592233", phone = "rbxassetid://111758795002214" },
+	loss = { desk = "rbxassetid://76218252845759", phone = "rbxassetid://103224084519424" },
+}
 local PACK_IMAGE = "rbxassetid://88094457496130"       -- sticker pack, on the PACKS screen
 local BOOK_IMAGE = "rbxassetid://108974985117711"       -- sticker book, on the STICKER BOOK screen
 local CARD_BACK_IMAGE = "rbxassetid://109347148470237"  -- back of a card, before it flips over
@@ -53,6 +68,7 @@ local LAYOUT = {
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 local RunService = game:GetService("RunService")
 local GuiService = game:GetService("GuiService")
 local SoundService = game:GetService("SoundService")
@@ -558,7 +574,39 @@ local function clubBadge(parent, club, x, y, size)
 	return badge
 end
 
+local currentScreen = nil
+-- A screen's title, on GPT's coloured header bar for that screen. The bar is stretched
+-- in the middle only (nine-slice), so the icon on the right keeps its shape.
 local function title(parent, s)
+	local x, y, h, size = PHONE and 6 or 14, PHONE and 2 or 6, PHONE and 32 or 46, PHONE and 18 or 26
+	local art = HEADER_ART[currentScreen]
+	if currentScreen == "ALBUM" and s ~= "ALBUM" then
+		art = HEADER_ART.ALBUM_CLUB
+	end
+	local t
+	if art then
+		local textW = TextService:GetTextSize(s, size, Enum.Font.GothamBlack, Vector2.new(2000, h)).X
+		local w = math.min(CW - x * 2, math.max(h * 7, textW + h * 2.6))
+		local bar = Instance.new("ImageLabel")
+		bar.Name = "HeaderArt"
+		bar.BackgroundTransparency = 1
+		bar.Position = UDim2.fromOffset(x, y)
+		bar.Size = UDim2.fromOffset(w, h)
+		bar.Image = art
+		bar.ScaleType = Enum.ScaleType.Slice
+		bar.SliceCenter = Rect.new(140, 10, 720, 118)
+		bar.SliceScale = h / 128
+		bar.Parent = parent
+		t = text(bar, s, h * 0.35, 0, w - h * 1.6, h, size, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		t.TextWrapped = false
+		t.TextTruncate = Enum.TextTruncate.AtEnd
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(10, 16, 40)
+		stroke.Thickness = PHONE and 1.5 or 2
+		stroke.Transparency = 0.3
+		stroke.Parent = t
+		return t
+	end
 	if PHONE then
 		return text(parent, s, 12, 4, CW - 24, 30, 18, THEME.accent, Enum.Font.GothamBlack)
 	end
@@ -723,7 +771,6 @@ local function setTeam(formation, slots, style)
 end
 
 local menuButtons = {}
-local currentScreen = nil
 local screens = {}
 local action
 local kitOrbit
@@ -890,26 +937,58 @@ screens.CLUB = function()
 		rx = iw + 16
 		rw = CW - rx - 8
 	end
-	local groundPanel = box(content, rx, PHONE and 8 or 56, rw, PHONE and 120 or 220, THEME.panel)
-	text(groundPanel, "YOUR GROUND", pad, PHONE and 4 or 10, 400, PHONE and 26 or 30, PHONE and 16 or 18, THEME.accent, Enum.Font.GothamBlack)
-	local toGround
-	if PHONE then
-		text(groundPanel, string.format("Gate money: +%d coins every home match", gateMoney), pad, 30, rw - 24, 36, 15, THEME.good, Enum.Font.GothamBold)
-		toGround = btn(groundPanel, "UPGRADE GROUND", pad, 70, rw - 24, 42, THEME.accent, 16, THEME.header)
-	else
-		local built = {}
-		for _, u in ipairs(upgrades) do
-			table.insert(built, string.format("%s %d/%d", u.name, u.level, u.max))
-		end
-		text(groundPanel, table.concat(built, "\n"), 20, 46, 300, 110, 15, THEME.text, Enum.Font.GothamBold)
-		text(groundPanel, string.format("Gate money: +%d coins\nevery home match", gateMoney), 320, 46, 170, 60, 15, THEME.good, Enum.Font.GothamBold)
-		toGround = btn(groundPanel, "UPGRADE GROUND", 20, 166, 200, 40, THEME.accent, 15, THEME.header)
+	-- GPT's three picture tiles: Play Match across the top, Packs and Your Ground below.
+	-- The whole tile is the button; the words sit in the quiet left part of the picture.
+	local function tile(art, name, x, y, w, h, big, small, go)
+		local b = Instance.new("ImageButton")
+		b.Name = name
+		b.BackgroundTransparency = 1
+		b.Position = UDim2.fromOffset(x, y)
+		b.Size = UDim2.fromOffset(w, h)
+		b.Image = art
+		b.ScaleType = Enum.ScaleType.Stretch
+		b.AutoButtonColor = false
+		b.Parent = content
+		local bigT = text(b, big, h * 0.12, h * 0.1, w * 0.56, h * 0.36, PHONE and math.max(14, math.floor(h * 0.2)) or math.floor(h * 0.2), Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		bigT.TextScaled = true
+		local sizer = Instance.new("UITextSizeConstraint")
+		sizer.MaxTextSize = PHONE and 26 or 40
+		sizer.Parent = bigT
+		local outlineS = Instance.new("UIStroke")
+		outlineS.Color = Color3.fromRGB(10, 16, 40)
+		outlineS.Thickness = 2
+		outlineS.Transparency = 0.2
+		outlineS.Parent = bigT
+		local smallT = text(b, small, h * 0.12, h * 0.48, w * 0.55, h * 0.4, PHONE and 12 or 16, Color3.fromRGB(235, 240, 255), Enum.Font.GothamBold)
+		smallT.TextYAlignment = Enum.TextYAlignment.Top
+		local grow = Instance.new("UIScale")
+		grow.Parent = b
+		b.MouseEnter:Connect(function()
+			TweenService:Create(grow, TweenInfo.new(0.12), { Scale = 1.03 }):Play()
+		end)
+		b.MouseLeave:Connect(function()
+			TweenService:Create(grow, TweenInfo.new(0.12), { Scale = 1 }):Play()
+		end)
+		b.MouseButton1Click:Connect(go)
+		return b
 	end
-	toGround.MouseButton1Click:Connect(function()
+	local top = PHONE and 8 or 56
+	local matchH = math.floor(rw * 420 / 1280)
+	tile(TILE_ART.MATCH, "TilePlay", rx, top, rw, matchH, "PLAY MATCH", PHONE and "Pick an opponent." or "Pick an opponent and take the pitch.", function()
+		show("PLAY")
+	end)
+	local halfW = math.floor((rw - 8) / 2)
+	local halfH = math.floor(halfW * 480 / 800)
+	local row2 = top + matchH + 8
+	tile(TILE_ART.PACKS, "TilePacks", rx, row2, halfW, halfH, "PACKS", packs > 0 and string.format("%d to open!", packs) or "See who you pull next.", function()
+		show("PACKS")
+	end)
+	tile(TILE_ART.GROUND, "TileGround", rx + halfW + 8, row2, halfW, halfH, PHONE and "GROUND" or "YOUR GROUND", string.format("Gate: +%d coins a home match", gateMoney), function()
 		show("GROUND")
 	end)
+	local resultsY = row2 + halfH + 8
 
-	local results = box(content, rx, PHONE and 136 or 292, rw, PHONE and CH - 144 or 284, THEME.panel)
+	local results = box(content, rx, resultsY, rw, math.max(60, (PHONE and CH - 8 or 576) - resultsY), THEME.panel)
 	local rowH, badgeS = PHONE and 30 or 38, PHONE and 24 or 30
 	local firstY = PHONE and 32 or 44
 	text(results, "RECENT RESULTS", pad, PHONE and 4 or 10, 400, PHONE and 26 or 30, PHONE and 16 or 18, THEME.accent, Enum.Font.GothamBlack)
@@ -3487,18 +3566,103 @@ screens.MATCH = function(result)
 		playSound("ourGoal")
 	end
 	local f = bigMoment(content, W, controlsY - 4, {
-		title = verdict,
+		title = "",
 		color = vcol,
 		flash = won and Color3.fromRGB(255, 240, 170) or vcol,
 		party = won and { homeColor, rgb(myClub.kit.trim), Color3.new(1, 1, 1), THEME.good } or nil,
-		lines = {
-			{ final, PHONE and 22 or 36 },
-			{ pay, PHONE and 18 or 26, THEME.accent },
-		},
+		lines = {},
 	})
-	-- then clear the way, so the stats and key moments can be read
-	task.delay(5, function()
+	-- GPT's full-time card: both badges, the score, the verdict and your coins
+	do
+		local kind = won and "win" or result.homeGoals == result.awayGoals and "draw" or "loss"
+		local artW, artH = PHONE and 736 or 1080, PHONE and 420 or 440
+		local areaW, areaH = W, controlsY - 4
+		local scale = math.min((areaW - (PHONE and 12 or 60)) / artW, (areaH - (PHONE and 8 or 40)) / artH)
+		local pw, ph = math.floor(artW * scale), math.floor(artH * scale)
+		local card = Instance.new("ImageLabel")
+		card.Name = "FullTimeCard"
+		card.BackgroundTransparency = 1
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.Position = UDim2.fromOffset(areaW / 2, areaH / 2)
+		card.Size = UDim2.fromOffset(pw, ph)
+		card.Image = FULL_TIME_ART[kind][PHONE and "phone" or "desk"]
+		card.ZIndex = 7
+		card.Parent = f
+		local pop = Instance.new("UIScale")
+		pop.Scale = GuiService.ReducedMotionEnabled and 1 or 0.6
+		pop.Parent = card
+		TweenService:Create(pop, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		local function words(s, cx, cy, w, h, size, colour, name)
+			local t = text(card, s, cx * pw - w * pw / 2, cy * ph - h * ph / 2, w * pw, h * ph, math.floor(size * ph), colour or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			t.Name = name
+			t.TextWrapped = false
+			t.TextScaled = true
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = math.max(10, math.floor(size * ph))
+			cap.Parent = t
+			t.ZIndex = 8
+			return t
+		end
+		local ink = Color3.fromRGB(20, 28, 60)
+		words("FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
+		local v = words(verdict, 0.5, 0.263, 0.4, 0.13, 0.12, Color3.new(1, 1, 1), "Verdict")
+		local vs = Instance.new("UIStroke")
+		vs.Color = Color3.fromRGB(10, 16, 40)
+		vs.Thickness = PHONE and 2 or 3
+		vs.Parent = v
+		words(string.format("%d-%d", result.homeGoals, result.awayGoals), 0.5, 0.526, 0.2, 0.2, 0.19, ink, "Score")
+		words(string.upper(result.home), 0.1845, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "HomeName")
+		words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
+		words(pay, 0.5, 0.868, 0.48, 0.06, 0.045, THEME.accent, "Coins")
+		local logo = Instance.new("ImageLabel")
+		logo.Name = "Logo"
+		logo.BackgroundTransparency = 1
+		logo.Size = UDim2.fromOffset(ph * 0.17, ph * 0.17)
+		logo.AnchorPoint = Vector2.new(0.5, 0.5)
+		logo.Position = UDim2.fromOffset(0.055 * pw + ph * 0.03, 0.06 * ph + ph * 0.06)
+		logo.Image = LOGO_IMAGE
+		logo.ScaleType = Enum.ScaleType.Fit
+		logo.ZIndex = 8
+		logo.Parent = card
+		-- the two badges, in the round wells
+		local crestS = math.floor(ph * 0.3)
+		local function well(crest, club, cx, name)
+			local holder = Instance.new("Frame")
+			holder.Name = name
+			holder.BackgroundTransparency = 1
+			holder.Size = UDim2.fromOffset(crestS, crestS)
+			holder.Position = UDim2.fromOffset(cx * pw - crestS / 2, 0.462 * ph - crestS / 2)
+			holder.ZIndex = 8
+			holder.Parent = card
+			if crest and type(crest) == "table" and not crest.name then
+				Badge.mount(holder, Data.style(crest), 0, 0, crestS)
+			else
+				clubBadge(holder, club.club or club, 0, 0, crestS)
+			end
+			for _, d in ipairs(holder:GetDescendants()) do
+				if d:IsA("GuiObject") then
+					d.ZIndex = 9
+				end
+			end
+		end
+		well(result.homeCrest, myClub, 0.1845, "HomeCrest")
+		well(result.awayCrest, theirClub, 0.8155, "AwayCrest")
+	end
+	-- then clear the way, so the stats and key moments can be read (or tap it away)
+	local tapAway = Instance.new("TextButton")
+	tapAway.Name = "TapAway"
+	tapAway.BackgroundTransparency = 1
+	tapAway.Text = ""
+	tapAway.Size = UDim2.fromScale(1, 1)
+	tapAway.ZIndex = 11
+	tapAway.Parent = f
+	tapAway.MouseButton1Click:Connect(function()
 		f:Destroy()
+	end)
+	task.delay(6, function()
+		if f.Parent then
+			f:Destroy()
+		end
 	end)
 end
 
