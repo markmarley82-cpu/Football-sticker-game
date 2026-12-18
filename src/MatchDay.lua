@@ -214,7 +214,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,f in ipairs(fans) do
 			local visitorScored=side==(result.challenge and 1 or -1)
 			local happy=side and ((f[3]==true)==visitorScored)
-			local wave=math.max(0,math.sin(t*9+f[2].Position.X))*(happy and 1.6 or side and 0 or .32)
+			local seat=f[1]:GetAttribute("Seat") or f[2].Position
+			local wave=math.max(0,math.sin(t*9+seat.X))*(happy and 1.6 or side and 0 or .32)
 			local cf=f[2]+V(0,wave,0)
 			if f[1].Name=="AwayFlag" or f[1].Name=="Scarf" then
 				cf=cf*CFrame.Angles(0,math.sin(t*7)*.32,math.cos(t*6)*.15)

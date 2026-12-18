@@ -5086,7 +5086,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local t=os.clock()*5
 	local parts,frames={},{}
 	for p,rest in pairs(crowd) do
-		local pos=rest.Position
+		local pos=p:GetAttribute("Seat") or rest.Position -- one timing per fan, so he moves as one
 		if (pos-eye).Magnitude<190 then
 			local rise=math.max(0,math.sin(t+pos.X*.16+pos.Z*.21))^4
 			table.insert(parts,p)

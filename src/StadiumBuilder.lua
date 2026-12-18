@@ -351,6 +351,7 @@ function Builder.build(parent, origin, levels, info)
 								p.Color=role=="KitPrimary" and primary or role=="KitTrim" and second
 									or role=="Skin" and skin or role=="Hair" and hair or C(d[4][1],d[4][2],d[4][3])
 								p:SetAttribute("Visitors",visitors)
+								p:SetAttribute("Seat",seat.Position) -- a cheering fan bobs as one, timed by his seat
 								p.Parent=model
 								parts[#parts+1]=p
 							end
