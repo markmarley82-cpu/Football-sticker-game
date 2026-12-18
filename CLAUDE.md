@@ -736,3 +736,38 @@ Not checked in Studio yet. The boys' idea: you are a player in your own team, wi
   tests/competitions.lua already failed on main (its workspace mock has no GetAttribute, then
   archLog is nil at line 201); same failure with and without this branch.
 
+## Shorter matches (branch shorter-matches)
+Not checked in Studio yet. Kids' note (18 Dec): "the matches take too long". Only what is shown
+and for how long changed: results, the engine and the server are untouched (StickerServer,
+MatchEngine not changed).
+- All the numbers are in MATCH_PACE at the top of StickerBook (NORMAL, FAST, and the team talk,
+  SUBS panel and your-shot waits). "A bit longer/shorter" = change lineMin/lineMax, goal,
+  quietEvery there. (CLAUDE.md's old READ_TIME / MATCH_SPEEDS / BREAK_WAIT are gone.)
+- NORMAL: minute 0.12 -> 0.08 s; a commentary line stays up 0.8 s + 0.02 s a letter (why line
+  counts half), 1.6-2.4 s (build-up steps were 1.4 s, saves/misses/injuries 1.8 s); only 1 in 3
+  quiet spells gets a line (was every one, 1.7 s each); build-up lines shown: the last 2 before
+  a goal, 1 before your shot/save, 1 before the engine's long moves that are saved or missed,
+  0 before other saves/misses (the shot line says it). Left-out lines change nothing.
+  GOAL card 3.8 -> 2.6 s, then 0.6 s (was 1.5) before kick off; replay kept (about 2.5 s);
+  celebration capped at 1.8 s (MatchDay scene.celebrate(e, key, fast, seconds): new 4th
+  argument; was about 2-2.5 s); in 3D the save/miss animation counts towards the line's time.
+- Half time carries on by itself after 10 s (was 30 s) unless the panel is touched (then it
+  waits, as before). Team talk 15 -> 12 s. SUBS panel mid-match 30 -> 20 s if untouched.
+  Your shot: 15 s to tap a spot (was 30), 8 s to press SHOOT (was 12). Your save unchanged.
+- FAST: minute 0.04 s (3D was held at 0.08), lines 0.6-0.9 s, no quiet lines, 1 build-up line
+  before a goal or your shot/save, none before other chances, GOAL card 1.3 s (was 1.6),
+  no replay (as before), quick celebration, half time 6 s.
+- Server: MATCH_STEP 5 and HALF_TIME_LIMIT (240 s in the code, not 180) unchanged. The longest
+  client waits without a server call are now shorter than before, so nothing finishes early.
+- Estimates, KICK OFF to FULL TIME (500 engine matches timed with the client's rules; your shots
+  and saves taken in about 8 s each; half time left alone):
+  NORMAL flat 3:07 -> 2:00, NORMAL 3D 3:37 -> 2:16, FAST flat 1:03, FAST 3D 1:11 (about 31 s of
+  that is your 4-5 shots and saves a match).
+- Checked offline only: Luau compile and analyze (no new warnings); tests (same results as main:
+  competitions fails on the GetAttribute mock, runtime on MatchDay.start's Connect); a scratch copy
+  of tests/runtime.lua with those mocks patched plays whole matches on the real match screen to
+  FULL TIME (flat, no 3D or your shot in the mock, team talk included, nobody pressing): NORMAL
+  163 s -> 90 s average over 20, FAST 81 s -> 40 s, SKIP at once and after 40 s both reach FULL
+  TIME with CONTINUE, the half-time sub/style test still passes.
+- Not checked: anything in Studio, how readable 1.6-2.4 s lines are for the kids, the 3D view
+  (replay, capped celebration), your shot/save timeouts, phones.
