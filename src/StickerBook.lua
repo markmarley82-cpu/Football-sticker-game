@@ -578,7 +578,7 @@ local currentScreen = nil
 -- A screen's title, on GPT's coloured header bar for that screen. The bar is stretched
 -- in the middle only (nine-slice), so the icon on the right keeps its shape.
 local function title(parent, s)
-	local x, y, h, size = PHONE and 6 or 14, PHONE and 2 or 6, PHONE and 32 or 46, PHONE and 18 or 26
+	local x, y, h, size = PHONE and 6 or 14, PHONE and 2 or 4, PHONE and 30 or 40, PHONE and 18 or 24
 	local art = HEADER_ART[currentScreen]
 	if currentScreen == "ALBUM" and s ~= "ALBUM" then
 		art = HEADER_ART.ALBUM_CLUB
@@ -4039,7 +4039,7 @@ end
 screens.ALBUM=function(index)
 	if not index then
 		title(content,"ALBUM")
-		text(content,"Fill a club's page to win its GOLD STAR player. You can't get him from packs!",150,8,700,36,15,THEME.dim,Enum.Font.GothamBold)
+		text(content,"Fill a club's page to win its GOLD STAR player. You can't get him from packs!",PHONE and 150 or 344,8,PHONE and 700 or CW-344-210,36,15,THEME.dim,Enum.Font.GothamBold)
 		btn(content,"MY STICKERS",CW-190,8,166,36,THEME.panel2,15).Activated:Connect(function() show("BOOK") end)
 		local scroll=Instance.new("ScrollingFrame")
 		scroll.Size=UDim2.fromOffset(CW-24,CH-60)
