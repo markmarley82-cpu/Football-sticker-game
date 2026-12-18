@@ -362,5 +362,16 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Older GPT branches (51 crests, menus, dugouts, town/TV/supporters, league UI,
   expanded roster, card players) are already in main in later forms.
 
+## Checks after gpt-phone, bigger fireworks (branch fireworks-bigger)
+- Phone (iPhone 13 simulator): PACKS shop buttons, SHOP and ODDS fit (odds writing small
+  but readable); phone Kit Designer save (away shirt changed, "Kits saved.", in the
+  test save); a whole match on the phone to FULL TIME.
+- Fireworks: seen in play on a real home goal (small and pale), so made bigger: 8
+  rockets with a Trail, 150 sparks size 3-4.5, faster, Brightness 6, one soft glow
+  per burst. Seen again via a test-only trigger: a big clear burst over the ground.
+- While the manager window is open, Backdrop dims the world, so fireworks show best
+  with the window closed or in the 3D match view.
+- Studio's mouse tool sometimes stops sending clicks mid play test; restart Play.
+
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
