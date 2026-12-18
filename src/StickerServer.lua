@@ -41,6 +41,10 @@ local MATCH_STEP = 5 -- the server plays this many minutes ahead of the screen, 
 local HALF_TIME_LIMIT = 240 -- seconds: a match left waiting (half time or your shot) is finished for you after this
 -- Injuries: a hurt player misses this many of your next matches (picked at random)
 local INJURY_MATCHES_MIN, INJURY_MATCHES_MAX = 1, 2
+-- Goal celebrations (looks only): everyone starts with these three, and every
+-- GOALS_PER_CELEB goals your team scores unlocks the next one in Celebrations.MOVES order
+local CELEBS_START = { "knee-slide", "fist-pump", "aeroplane" }
+local GOALS_PER_CELEB = 5
 
 -- Where the grounds go in the world: two rows of three. With GPT's town the south row
 -- (4-6) is turned round so every ground's gate faces the main road at Z = 0.
@@ -58,6 +62,13 @@ local DataStoreService = game:GetService("DataStoreService")
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
+-- GPT's goal celebrations (ModuleScript "Celebrations" in ReplicatedStorage). If it's
+-- missing the game still runs; saved celebrations are kept as they are.
+local Celebs
+do
+	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Celebrations", 10)) end)
+	if ok and type(m) == "table" and m.BY_KEY then Celebs = m else warn("[Stickers] No Celebrations module: celebrations are off.") end
+end
 local TextService = game:GetService("TextService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local PolicyService = game:GetService("PolicyService")
@@ -504,6 +515,82 @@ local function exchange(collection,give,take)
 	collection[take]=rec
 end
 
+------------------------------------------------------------
+-- GOAL CELEBRATIONS (looks only: they never change a match)
+------------------------------------------------------------
+local function newCelebs()
+	local c = { owned = {}, pick = CELEBS_START[1], goals = 0, want = nil }
+	for _, key in ipairs(CELEBS_START) do c.owned[key] = true end
+	return c
+end
+local function celebKnown(key)
+	return type(key) == "string" and #key <= 40 and (Celebs == nil or Celebs.BY_KEY[key] ~= nil)
+end
+-- from a save: keep good keys only, the three starters always, old saves get the defaults
+local function cleanCelebs(saved)
+	local c = newCelebs()
+	if type(saved) ~= "table" then return c end
+	if type(saved.owned) == "table" then
+		for key, yes in pairs(saved.owned) do
+			if yes == true and celebKnown(key) then c.owned[key] = true end
+		end
+	end
+	if celebKnown(saved.pick) then c.pick = saved.pick end -- checked against what's owned on join
+	c.goals = math.max(0, math.floor(tonumber(saved.goals) or 0))
+	if celebKnown(saved.want) and not c.owned[saved.want] then c.want = saved.want end
+	return c
+end
+local function ownsCeleb(profile, key)
+	return profile.tester or profile.celebs.owned[key] == true
+end
+-- the next one still locked, in Celebrations.MOVES order (wanted first when asked)
+local function nextCeleb(profile, preferWanted)
+	if not Celebs then return nil end
+	local want = profile.celebs.want
+	if preferWanted and want and Celebs.BY_KEY[want] and not profile.celebs.owned[want] then
+		return Celebs.BY_KEY[want]
+	end
+	for _, mv in ipairs(Celebs.MOVES) do
+		if not profile.celebs.owned[mv.key] then return mv end
+	end
+	return nil
+end
+local function giveCeleb(profile, mv)
+	profile.celebs.owned[mv.key] = true
+	if profile.celebs.want == mv.key then profile.celebs.want = nil end
+	profile.dirty = true
+end
+-- at payout: add the goals your team scored; each GOALS_PER_CELEB unlocks the next move.
+-- Returns a line for full time, or nil.
+local function celebGoals(profile, goals)
+	local c = profile.celebs
+	goals = math.max(0, math.floor(tonumber(goals) or 0))
+	if goals == 0 then return nil end
+	local before = c.goals
+	c.goals = before + goals
+	profile.dirty = true
+	local names = {}
+	for _ = 1, math.floor(c.goals / GOALS_PER_CELEB) - math.floor(before / GOALS_PER_CELEB) do
+		local mv = nextCeleb(profile, false)
+		if not mv then break end
+		giveCeleb(profile, mv)
+		table.insert(names, mv.name)
+	end
+	if #names == 0 then return nil end
+	return "New celebration: " .. table.concat(names, ", ") .. "!"
+end
+-- what the screen needs: testers see everything owned
+local function celebState(profile)
+	local c = profile.celebs
+	local owned = {}
+	for key in pairs(c.owned) do owned[key] = true end
+	if profile.tester and Celebs then
+		for _, mv in ipairs(Celebs.MOVES) do owned[mv.key] = true end
+	end
+	return { owned = owned, pick = c.pick, goals = c.goals, want = c.want, every = GOALS_PER_CELEB,
+		toNext = GOALS_PER_CELEB - c.goals % GOALS_PER_CELEB, free = profile.tester == true }
+end
+
 local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),shirtNumbers={},
@@ -532,6 +619,8 @@ local function loadProfile(player)
 		randomOk = false,
 		tradeOk = false,
 		wearKit = true, -- wear your home kit on your avatar (Club Studio's WEAR KIT button)
+		celebs = newCelebs(), -- goal celebrations: owned, pick, goals scored for you, want (to buy)
+		tester = isTester(player), -- testers own every celebration (not saved)
 	}
 	if store then
 		local ok, saved = tryStore("Loading " .. player.Name, function()
@@ -563,6 +652,7 @@ local function loadProfile(player)
 				end
 				profile.paid=saved.paid==true
 				profile.wearKit=saved.wearKit~=false
+				profile.celebs=cleanCelebs(saved.celebs)
 				if type(saved.season)=="table" then profile.season=saved.season end
 				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
 				if type(saved.record) == "table" then
@@ -646,6 +736,7 @@ local function loadProfile(player)
 		profile.team = autoTeam(profile, "4-4-2")
 	end
 	profile.goldNews = checkGold(profile) -- anyone who completed a page before gold stars existed
+	if not ownsCeleb(profile, profile.celebs.pick) then profile.celebs.pick = CELEBS_START[1] end
 	return profile
 end
 
@@ -666,7 +757,7 @@ local function writeProfile(player,p,pending)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
-				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,
+				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,
 			}
 		end)
 	end)
@@ -759,6 +850,7 @@ local function stateFor(profile)
 		xp = profile.xp,
 		sellPrices = SELL_PRICES,
 		shop = {randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
+		celebs = celebState(profile),
 	}
 end
 
@@ -1003,6 +1095,7 @@ local function fullTime(player, profile)
 	local injuryNews = updateInjuries(profile, r, "home")
 	useFitness(profile, r, "home")
 	local levelNews = giveXP(profile, r, "home")
+	local celebNews = celebGoals(profile, r.homeGoals) -- every few goals: a new celebration
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
 	local gate = atHome and gateMoney(profile) or 0
@@ -1028,6 +1121,7 @@ local function fullTime(player, profile)
 	local out = payload(profile, live, r)
 	out.injuryNews = injuryNews
 	out.levelNews = levelNews
+	out.celebNews = celebNews
 	out.coinsEarned = coins
 	out.gateMoney = gate
 	if live.mode then
@@ -1764,6 +1858,7 @@ challenge = function(visitor, owner)
 	local hurtNews = updateInjuries(op, r, "away")
 	useFitness(op, r, "away")
 	local levelNews = giveXP(op, r, "away") -- the defenders played too, so they earn XP
+	local celebNews = celebGoals(op, r.awayGoals) -- their goals count towards celebrations too
 	updateGround(owner)
 	broadcast(owner,r,"away",{name=vp.clubName,style=vp.style}) -- the challenger is the "home" side of the result
 	for _, line in ipairs(hurtNews) do
@@ -1771,6 +1866,9 @@ challenge = function(visitor, owner)
 	end
 	if levelNews then
 		NoticeEvent:FireClient(owner, levelNews)
+	end
+	if celebNews then
+		NoticeEvent:FireClient(owner, celebNews)
 	end
 	NoticeEvent:FireClient(owner, string.format("%s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
 		r.awayGoals, r.homeGoals, verdict, earned > 0 and (" +" .. earned .. " coins") or ""))
@@ -1909,6 +2007,23 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				else message="Club renamed for this session only. Saving is off." end
 			end
 		end
+	elseif action=="celebPick" then
+		-- the celebration your scorer does in the 3D match view
+		if not celebKnown(value) or not ownsCeleb(p,value) then message="You haven't unlocked that celebration yet."
+		else
+			if p.celebs.pick~=value then p.celebs.pick=value p.dirty=true end
+			applied=true
+			message=(Celebs and Celebs.BY_KEY[value] and Celebs.BY_KEY[value].name or "That celebration").." picked."
+		end
+	elseif action=="celebWant" then
+		-- the locked one you'd like to buy (the Robux fast forward gives you this one)
+		if not celebKnown(value) or not Celebs then message="That isn't a celebration."
+		elseif ownsCeleb(p,value) then message="You already have that one."
+		else
+			p.celebs.want=value
+			p.dirty=true
+			applied=true
+		end
 	elseif action=="next" and Season.advance(s) then
 		Season.setup(s,Data.CLUBS,p.clubName)
 		p.dirty=true
@@ -1980,7 +2095,16 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local item,isPass
 		for _,x in ipairs(Data.SHOP.products) do if x.key==value then item=x end end
 		for _,x in ipairs(Data.SHOP.passes) do if x.key==value then item,isPass=x,true end end
+		local celebItem=Data.SHOP.celebration
+		if celebItem and value==celebItem.key then item=celebItem end
 		if not item then message="That isn't in the shop."
+		elseif item==celebItem and not nextCeleb(p,true) then message="You've unlocked every celebration already!"
+		elseif item==celebItem and isTester(player) then
+			-- free for the boys: the wanted one (or the next locked one)
+			local mv=nextCeleb(p,true)
+			giveCeleb(p,mv)
+			message=mv.name.." unlocked. On the house!"
+		elseif item==celebItem and item.id==0 then message="That isn't in the shop yet."
 		elseif isTester(player) then
 			-- the boys get it free: no Robux asked
 			if isPass then
@@ -2077,6 +2201,9 @@ end
 ------------------------------------------------------------
 local PRODUCT = {}
 for _, item in ipairs(Data.SHOP.products) do PRODUCT[item.id] = item end
+-- Unlock a Celebration (looks only): id 0 until the product is made
+local CELEB_PRODUCT = Data.SHOP.celebration
+if CELEB_PRODUCT and CELEB_PRODUCT.id ~= 0 then PRODUCT[CELEB_PRODUCT.id] = CELEB_PRODUCT end
 
 MarketplaceService.ProcessReceipt = function(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
@@ -2089,18 +2216,31 @@ MarketplaceService.ProcessReceipt = function(receipt)
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	local wasPaid = p.paid
+	-- a celebration: the one they asked for, or the next locked one. Not a random item and
+	-- not a sticker, so it doesn't mark them as paid (that's only for swapping rules).
+	local celeb = item == CELEB_PRODUCT and nextCeleb(p, true) or nil
+	local wasWanted = p.celebs.want
+	if celeb then giveCeleb(p, celeb) end
 	p.packs += item.packs or 0
 	p.coins += item.coins or 0
 	table.insert(p.receipts, receipt.PurchaseId)
 	while #p.receipts > 50 do table.remove(p.receipts, 1) end
-	p.paid = true
+	if item ~= CELEB_PRODUCT then p.paid = true end
 	p.dirty = true
 	if saveProfile(player, p, true) then
 		StateChanged:FireClient(player, stateFor(p))
-		NoticeEvent:FireClient(player, "Thanks! " .. item.name .. " added.")
+		if item == CELEB_PRODUCT then
+			NoticeEvent:FireClient(player, celeb and ("Thanks! New celebration: " .. celeb.name .. "!") or "Thanks! You already had every celebration.")
+		else
+			NoticeEvent:FireClient(player, "Thanks! " .. item.name .. " added.")
+		end
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	-- not saved: take it back, and Roblox will try again later
+	if celeb then
+		p.celebs.owned[celeb.key] = nil
+		p.celebs.want = wasWanted
+	end
 	p.packs = math.max(0, p.packs - (item.packs or 0))
 	p.coins = math.max(0, p.coins - (item.coins or 0))
 	local at = table.find(p.receipts, receipt.PurchaseId)
@@ -2170,6 +2310,7 @@ task.spawn(function()
 				if ok and out then
 					StateChanged:FireClient(player, out.state)
 					NoticeEvent:FireClient(player, string.format("Your match was finished for you: %s %d - %d %s", out.home, out.homeGoals, out.awayGoals, out.away))
+					if out.celebNews then NoticeEvent:FireClient(player, out.celebNews) end
 				end
 			end
 			if profile.streak.day ~= streakDay() then

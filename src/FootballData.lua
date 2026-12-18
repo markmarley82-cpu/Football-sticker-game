@@ -1626,6 +1626,10 @@ Data.SHOP={
 		{key="pitch",id=2128812533,name="PITCH PATTERNS",price=75,about="Diagonal, rings and diamond mowing on your pitch."},
 		{key="fireworks",id=2130446511,name="GOAL FIREWORKS",price=99,about="Fireworks over your ground when you score at home."},
 	},
+	-- Goal celebrations: a fast forward for one you'd otherwise unlock by scoring goals.
+	-- Looks only. Shown on the CELEBRATIONS screen, not in the SHOP list.
+	-- TODO: Mark/Claude make this developer product and put its id here (0 = no buy button).
+	celebration={key="celeb",id=0,name="UNLOCK A CELEBRATION",price=49},
 }
 Data.FREE_KIT_COLOURS=12 -- kit colours after this need the Gold Kit Colours pass
 Data.FREE_PITCHES=3 -- pitch patterns after this need the Pitch Patterns pass

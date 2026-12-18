@@ -99,6 +99,15 @@ local soundIds={announcement="",whistle="",cheer="",chant=""}
 local manager={}
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local localPlayer = Players.LocalPlayer
+-- GPT's goal celebrations (ModuleScript in ReplicatedStorage). Missing = no CELEBRATIONS screen.
+local Celebs
+do
+	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Celebrations", 10)) end)
+	if ok and type(m) == "table" and m.MOVES then Celebs = m end
+end
+if Celebs and (tonumber(Celebs.HEADER_IMAGE) or 0) ~= 0 then
+	HEADER_ART.CELEBS = "rbxassetid://" .. Celebs.HEADER_IMAGE -- GPT's header bar for the screen
+end
 
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -1231,7 +1240,7 @@ local function show(name, ...)
 	currentScreen = name
 	setWide(name == "MATCH" or (PHONE and (name == "OPENING" or name == "KITS")))
 	for n, b in pairs(menuButtons) do
-		local active = n == name or (name == "TOUR" and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS")) or (n == "BOOK" and name == "ALBUM")
+		local active = n == name or (name == "TOUR" and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
 	end
@@ -3891,6 +3900,15 @@ screens.MATCH = function(result)
 						caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
 					end
 				end
+				-- our goal (your shot too): the scorer does your picked celebration. Looks only.
+				-- Not when skipping (in3D is false then); FAST gets the quick version.
+				if ev.side == "home" and in3D() and scene.celebrate then
+					local pick = manager.celebs and manager.celebs.pick
+					if pick then
+						local ok, err = pcall(scene.celebrate, ev, pick, speed == MATCH_SPEEDS.FAST)
+						if not ok then warn("[Celebrate] " .. tostring(err)) end
+					end
+				end
 				showGoal(ev, minute)
 				say(minute .. "'", "GOAL", ev.who or clubNames[ev.side], ev.side == "home" and THEME.good or THEME.bad, ev.side, true)
 			else
@@ -3964,6 +3982,9 @@ screens.MATCH = function(result)
 	end
 	if result.levelNews then
 		table.insert(news, "▲ " .. result.levelNews)
+	end
+	if result.celebNews then
+		table.insert(news, "★ " .. result.celebNews)
 	end
 	if result.competition then
 		table.insert(news, result.competition)
@@ -4200,7 +4221,7 @@ local function priceOf(item, isPass)
 		local price = ok and type(info) == "table" and tonumber(info.PriceInRobux)
 		if price and robuxPrice[item.id] == nil then
 			robuxPrice[item.id] = price
-			if price ~= item.price and currentScreen == "SHOP" then show("SHOP") end
+			if price ~= item.price and (currentScreen == "SHOP" or currentScreen == "CELEBS") then show(currentScreen) end
 		end
 	end)
 	return item.price
@@ -5128,7 +5149,174 @@ screens.DESIGN=function(t,msg)
 		local r=action("style",t)
 		show("DESIGN",t,r.message)
 	end)
+	if Celebs then
+		local celebsB=option("GOAL CELEBRATIONS",356,398,304,function() show("CELEBS") end)
+		celebsB.Name="Celebrations"
+		celebsB.BackgroundColor3=THEME.accent
+		celebsB.TextColor3=THEME.header
+	end
 	heading(24,460,1000,msg or "Design your kits, badge and ground here.")
+end
+-- GOAL CELEBRATIONS: all 36 cards. Owned = tap to pick (the picked one says IN USE).
+-- Locked = greyed with a padlock; the next one shows how many goals to go, and any locked
+-- one can be bought with Robux as a fast forward (looks only). Testers get it free.
+local celebScroll = 0 -- keep the scroll place when the screen redraws
+local function padlock(parent, cx, cy, size)
+	local shackle = Instance.new("Frame")
+	shackle.Name = "Shackle"
+	shackle.BackgroundTransparency = 1
+	shackle.Size = UDim2.fromOffset(size * 0.6, size * 0.6)
+	shackle.Position = UDim2.fromOffset(cx - size * 0.3, cy - size * 0.55)
+	shackle.ZIndex = 4
+	shackle.Parent = parent
+	corner(shackle, size)
+	local ring = Instance.new("UIStroke")
+	ring.Thickness = math.max(2, size * 0.12)
+	ring.Color = Color3.fromRGB(235, 238, 245)
+	ring.Parent = shackle
+	local body = box(parent, cx - size * 0.45, cy - size * 0.2, size * 0.9, size * 0.7, Color3.fromRGB(235, 238, 245), "Padlock")
+	body.ZIndex = 5
+	corner(body, 3)
+	local hole = box(body, size * 0.4, size * 0.2, size * 0.1, size * 0.25, THEME.bg, "Keyhole")
+	hole.ZIndex = 6
+end
+screens.CELEBS=function(message)
+	title(content, "GOAL CELEBRATIONS")
+	if not Celebs then
+		text(content, "Celebrations aren't set up yet.", 24, 60, 600, 30, 16, THEME.dim)
+		return
+	end
+	local c = manager.celebs or { owned = {}, goals = 0, every = 5, toNext = 5 }
+	local item = Data.SHOP.celebration
+	local canBuy = item and (c.free or item.id ~= 0) -- id 0: the product isn't made yet
+	local priceText = canBuy and (c.free and "FREE" or ("R$ " .. priceOf(item, false))) -- asked once for all cards
+	local x0, gap = PHONE and 8 or 24, PHONE and 6 or 12
+	-- the next one you'll unlock by scoring, and how many you have
+	local nextKey, have = nil, 0
+	for _, mv in ipairs(Celebs.MOVES) do
+		if c.owned[mv.key] then have += 1 elseif not nextKey then nextKey = mv.key end
+	end
+	local nextMove = nextKey and Celebs.BY_KEY[nextKey]
+	local info = string.format("%d / %d unlocked.  Every %d goals your team scores unlocks a new one.", have, #Celebs.MOVES, c.every or 5)
+	if nextMove then
+		info ..= string.format("  Next: %s in %d goal%s.", nextMove.name, c.toNext or 5, c.toNext == 1 and "" or "s")
+	end
+	local infoT = text(content, message or info, x0, PHONE and 33 or 50, CW - x0 * 2, PHONE and 30 or 32, PHONE and 12 or 16, message and THEME.accent or THEME.text, Enum.Font.GothamBold)
+	infoT.TextWrapped = true
+	local backH = PHONE and 34 or 44
+	local back = btn(content, "BACK TO CLUB STUDIO", x0, CH - backH - (PHONE and 4 or 10), PHONE and 200 or 280, backH, THEME.panel2, PHONE and 13 or 17)
+	back.Name = "BackToStudio"
+	back.MouseButton1Click:Connect(function() if not locked then show("DESIGN") end end)
+	text(content, "Your scorer does the one IN USE after a goal in the 3D match view.", x0 + (PHONE and 208 or 296), CH - backH - (PHONE and 4 or 10), CW - x0 * 2 - (PHONE and 208 or 296), backH, PHONE and 11 or 15, THEME.dim, Enum.Font.GothamBold)
+
+	-- the grid of cards
+	local top = PHONE and 66 or 88
+	local gridW, gridH = CW - x0 * 2, CH - top - backH - (PHONE and 10 or 20)
+	local minW = PHONE and 112 or 160
+	local cols = math.max(3, math.floor((gridW - 10 + gap) / (minW + gap)))
+	local cardW = math.floor((gridW - 10 - gap * (cols - 1)) / cols)
+	local picH = PHONE and 66 or 112
+	local nameH, rowH = PHONE and 18 or 24, PHONE and 26 or 32
+	local cardH = picH + nameH + rowH + (PHONE and 10 or 14)
+	local grid = Instance.new("ScrollingFrame")
+	grid.Name = "CelebGrid"
+	grid.Position = UDim2.fromOffset(x0, top)
+	grid.Size = UDim2.fromOffset(gridW, gridH)
+	grid.BackgroundTransparency = 1
+	grid.BorderSizePixel = 0
+	grid.ScrollBarThickness = PHONE and 6 or 8
+	grid.ScrollingDirection = Enum.ScrollingDirection.Y
+	grid.CanvasSize = UDim2.fromOffset(0, math.ceil(#Celebs.MOVES / cols) * (cardH + gap))
+	grid.Parent = content
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.fromOffset(cardW, cardH)
+	layout.CellPadding = UDim2.fromOffset(gap, gap)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = grid
+	grid.CanvasPosition = Vector2.new(0, celebScroll)
+	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(function() celebScroll = grid.CanvasPosition.Y end)
+
+	local function buy(key)
+		local r = action("celebWant", key)
+		if not (r and r.applied) then show("CELEBS", r and r.message ~= "" and r.message or nil) return end
+		task.wait(0.3) -- the server takes one action a quarter of a second
+		r = action("buy", item.key)
+		show("CELEBS", r and r.message ~= "" and r.message or "Finish buying in Roblox's own box.")
+	end
+	for i, mv in ipairs(Celebs.MOVES) do
+		local owned, inUse = c.owned[mv.key] == true, c.pick == mv.key
+		local card = Instance.new("TextButton")
+		card.Name = "Celeb_" .. mv.key
+		card.LayoutOrder = i
+		card.Text = ""
+		card.AutoButtonColor = owned and not inUse
+		card.BackgroundColor3 = inUse and THEME.header or THEME.panel
+		card.BorderSizePixel = 0
+		card.Parent = grid
+		corner(card, 8)
+		local edge = Instance.new("UIStroke")
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Thickness = inUse and 3 or 1
+		edge.Color = inUse and THEME.accent or (owned and THEME.dim or THEME.panel2)
+		edge.Parent = card
+		-- the picture: GPT's card art, or a coloured tile with the name until it's uploaded
+		local pad = PHONE and 4 or 6
+		local pic = box(card, pad, pad, cardW - pad * 2, picH, Color3.fromHSV((i * 0.137) % 1, 0.55, 0.8), "Picture")
+		pic.ClipsDescendants = true
+		corner(pic, 6)
+		local image = (not owned and tonumber(mv.locked) or 0) ~= 0 and mv.locked or mv.image
+		if (tonumber(image) or 0) ~= 0 then
+			local art = Instance.new("ImageLabel")
+			art.BackgroundTransparency = 1
+			art.Size = UDim2.fromScale(1, 1)
+			art.Image = "rbxassetid://" .. image
+			art.ScaleType = Enum.ScaleType.Crop
+			art.ImageColor3 = owned and Color3.new(1, 1, 1) or Color3.fromRGB(95, 100, 115)
+			art.Parent = pic
+		else
+			local tile = text(pic, mv.name, 4, 0, cardW - pad * 2 - 8, picH, PHONE and 14 or 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			outline(tile)
+			if not owned then
+				pic.BackgroundColor3 = Color3.fromRGB(70, 76, 92)
+				tile.TextColor3 = Color3.fromRGB(160, 166, 180)
+			end
+		end
+		if not owned then
+			padlock(pic, (cardW - pad * 2) / 2, picH / 2 + (PHONE and 4 or 6), PHONE and 22 or 32)
+		end
+		local nameT = text(card, mv.name, pad, pad + picH + 2, cardW - pad * 2, nameH, PHONE and 12 or 15, owned and THEME.text or THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		nameT.TextWrapped = false
+		nameT.TextTruncate = Enum.TextTruncate.AtEnd
+		local rowY = pad + picH + nameH + (PHONE and 3 or 4)
+		local rowW = cardW - pad * 2
+		local small = PHONE and 11 or 14
+		if inUse then
+			local tag = text(card, "IN USE", pad, rowY, rowW, rowH, small + 1, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			tag.BackgroundTransparency = 0
+			tag.BackgroundColor3 = THEME.accent
+			corner(tag, 5)
+		elseif owned then
+			text(card, "TAP TO PICK", pad, rowY, rowW, rowH, small, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			card.Activated:Connect(function()
+				if locked then return end
+				local r = action("celebPick", mv.key)
+				show("CELEBS", r and r.message ~= "" and r.message or nil)
+			end)
+		else
+			local buyW = canBuy and (PHONE and 48 or 62) or 0
+			local words = mv.key == nextKey and string.format("%d more goal%s", c.toNext or 5, c.toNext == 1 and "" or "s") or "LOCKED"
+			local w = text(card, words, pad, rowY, rowW - buyW - 2, rowH, small, mv.key == nextKey and THEME.accent or THEME.dim, Enum.Font.GothamBold, buyW > 0 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
+			w.TextScaled = true -- shrinks to fit beside the buy button
+			local most = Instance.new("UITextSizeConstraint")
+			most.MaxTextSize = small
+			most.Parent = w
+			if canBuy then
+				local b = btn(card, priceText, pad + rowW - buyW, rowY, buyW, rowH, THEME.accent, small, THEME.header)
+				b.Name = "Buy_" .. mv.key
+				b.Activated:Connect(function() if not locked then buy(mv.key) end end)
+			end
+		end
+	end
 end
 screens.KITS=function(original,slot,draft,message,screenState)
  original=original or Data.style(manager.style)
@@ -5785,6 +5973,9 @@ ChallengeResultEvent.OnClientEvent:Connect(function(result)
 		if result.levelNews then
 			notice(result.levelNews)
 		end
+		if result.celebNews then
+			notice(result.celebNews)
+		end
 		applyState(result.state)
 		return
 	end
@@ -5823,6 +6014,8 @@ setWindowOpen(true)
 ------------------------------------------------------------
 StateChanged.OnClientEvent:Connect(function(state)
 	applyState(state)
+	-- a celebration bought with Robux arrives here: show it unlocked
+	if currentScreen == "CELEBS" and not locked then show("CELEBS") end
 end)
 refreshHeader()
 task.spawn(function()

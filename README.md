@@ -12,6 +12,7 @@ matches with commentary and 3D highlights.
 | `src/BadgeDesigner.lua` | ModuleScript | ReplicatedStorage | `BadgeDesigner` |
 | `src/ClubCrests.lua` | ModuleScript | ReplicatedStorage | `ClubCrests` |
 | `src/MatchDay.lua` | ModuleScript | ReplicatedStorage | `MatchDay` |
+| `src/Celebrations.lua` | ModuleScript | ReplicatedStorage | `Celebrations` |
 | `src/Season.lua` | ModuleScript | ServerScriptService | `Season` |
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |
