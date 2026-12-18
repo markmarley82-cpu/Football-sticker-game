@@ -222,6 +222,25 @@ Game Settings > Security > Enable Studio Access to API Services.
   looks teal. Checked in Studio with Mark's real kit design copied to the test save: the
   squad kit view, a starter's sticker, and home and away ON THE BALL pictures. No errors.
 
+## Supporters and league TV (branch supporters-tv)
+- From GPT's art/football-town-tv-supporters (the town/road part is NOT done yet).
+- Supporters: GPT's eight fan models turned into data (src/Supporters.lua, ModuleScript in
+  ReplicatedStorage). StadiumBuilder builds them on each filled seat: full pose (Near) on the
+  front two rows of the side stands, the 3-part Far look elsewhere. Home fans wear the club
+  kit colours (some swapped), the away bay wears the away shirt. One fan in five cheers
+  (Raised Scarf / Flag Waver); their parts are named Cheer... and carry a Seat attribute so
+  goal bobbing moves each fan as one. No Supporters module = old block fans.
+- League TV: src/LeagueTV.lua (ReplicatedStorage) holds GPT's casing; StickerServer builds
+  it at LEAGUE_TV_SPOT (30, 0, 19), beside the spawn. StickerBook drawLeagueTV puts the
+  player's own division table on both faces (viewer-local SurfaceGuis in PlayerGui,
+  face picture rbxassetid://116448951314121), redrawn on every state update.
+- Checked in Studio: both TV faces, your row highlighted with your badge; fans at stand
+  level 1 and 4 (231 fans = 1444 parts, about double the old blocks), end stands, away
+  bay, the 3D match view; 48 cheering fans all keep one seat. No errors.
+- Not checked: a phone, two players seeing different tables, a goal cheer in person,
+  promotion/relegation chips in divisions 1-2, the flag crest (left blank).
+- The place needs saving in Studio (File > Save / Publish) so the two new modules stay.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
