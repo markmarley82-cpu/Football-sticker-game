@@ -106,11 +106,29 @@ local NoticeEvent = remotes:WaitForChild("Notice")
 
 ------------------------------------------------------------
 local CardPlayer=require(ReplicatedStorage:WaitForChild("CardPlayer"))
+local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
 -- The sticker book can hold hundreds of cards, so it sets this to a list and
 -- builds each player only when their card scrolls into view.
 local avatarQueue = nil
+-- Your own lads (the starters and academy) belong to your club, so they wear the kit and
+-- badge you designed in Club Studio, not the old teal starter kit.
+local function isOurs(entry)
+	return entry and (entry.starter or entry.youth) and true or false
+end
+local function ourStrip(entry)
+	local style = Data.style(manager.style or {})
+	local keeper = entry.player.pos == "GK"
+	return Data.strip(style, keeper and "keeper" or "home"), keeper, style
+end
 local function buildAvatar(viewport, entry, options)
+	if not (options and options.kit) and isOurs(entry) and manager.style then
+		local strip, keeper, style = ourStrip(entry)
+		local o = {}
+		for k, v in pairs(options or {}) do o[k] = v end
+		o.kit, o.keeper, o.crest, o.crestSamples = strip, keeper, Badge.rects(style, 12), 12
+		options = o
+	end
 	if avatarQueue then
 		table.insert(avatarQueue, { view = viewport, entry = entry, options = options })
 	else
@@ -177,7 +195,7 @@ local POSITION_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
 
 local function makeBuiltCard(entry, shiny, size)
 	local p = entry.player
-	local kit = entry.club.kit or Data.MY_KIT
+	local kit = isOurs(entry) and manager.style and (ourStrip(entry)) or entry.club.kit or Data.MY_KIT
 	local card = Instance.new("Frame")
 	card.Name = "Card"
 	card.Size = size or UDim2.fromScale(1, 1)
@@ -304,7 +322,7 @@ end
 
 local function makeImageCard(entry, shiny, size)
 	local p = entry.player
-	local kit = entry.club.kit or Data.MY_KIT
+	local kit = isOurs(entry) and manager.style and (ourStrip(entry)) or entry.club.kit or Data.MY_KIT
 	local card = Instance.new("ImageLabel")
 	card.Name = "Card"
 	card.Size = size or UDim2.fromScale(1, 1)
@@ -639,7 +657,6 @@ local LINE_NAMES = { GK = "GK", DEF = "DEF", MID = "MID", FWD = "ST" }
 -- HEADER, MENU AND CONTENT AREA
 ------------------------------------------------------------
 local header = box(app, 0, 0, APP_W, 60, THEME.header, "Header")
-local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local clubMark,clubKey
 local clubLabel = text(header, string.upper(Data.MY_TEAM_NAME), 68, 0, 365, 60, 28, THEME.accent, Enum.Font.GothamBlack)
 clubLabel.TextTruncate = Enum.TextTruncate.AtEnd
@@ -2298,7 +2315,17 @@ screens.MATCH = function(result)
 			view.BackgroundTransparency = 1
 			view.Size = UDim2.fromScale(1, 1)
 			view.Parent = spotPic
-			CardPlayer.mount(view, entry)
+			-- he wears today's strip for his side, not the kit on his sticker
+			local keeper = entry.player.pos == "GK"
+			local strip = side == "home" and (keeper and result.homeKeeperKit or result.homeKit)
+				or side == "away" and (keeper and result.awayKeeperKit or result.awayKit) or nil
+			local crest = side == "home" and type(result.homeCrest) == "table" and not result.homeCrest.name
+				and Badge.rects(Data.style(result.homeCrest), 12) or nil
+			if strip then
+				CardPlayer.mount(view, entry, { kit = strip, keeper = keeper, crest = crest, crestSamples = crest and 12 or nil })
+			else
+				CardPlayer.mount(view, entry)
+			end
 		end
 	end
 
