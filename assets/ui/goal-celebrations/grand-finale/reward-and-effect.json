@@ -47,7 +47,7 @@
     "excludeFromRandomPacksAndShop": true,
     "retainOnceEarned": true
   },
-  "durationSeconds": 3.2,
+  "durationSeconds": 5.3,
   "keepScorerAppearance": true,
   "card": "grand-finale.png",
   "lockedCard": "grand-finale-locked.png",
@@ -370,6 +370,58 @@
       "action": "glints diminish; clean up at 3.2"
     }
   ],
-  "reducedEffects": "Single gold crown and eight soft glints with no comets, camera shake or flashes.",
-  "integrationState": "Art and pose timing only; no Roblox import or gameplay wiring yet."
+  "reducedEffects": "One gold willow sparkle and a slow arch tint. No sweeping beams, motion or rapid flashes.",
+  "integrationState": "Art, model render and cue timings only. Not imported, unlocked or tested in Roblox.",
+  "effectPreview": "FCG-Grand-Finale-Wide.jpg",
+  "variant": "stadium-wide",
+  "visualNumerals": "none; show no collection count, digits or captions in runtime effects",
+  "stadiumWideTextures": [
+    {
+      "key": "willow-tail",
+      "file": "willow-tail.png",
+      "size": [
+        128,
+        128
+      ]
+    },
+    {
+      "key": "arch-wash",
+      "file": "arch-wash.png",
+      "size": [
+        128,
+        128
+      ]
+    },
+    {
+      "key": "pearl-glint",
+      "file": "pearl-glint.png",
+      "size": [
+        128,
+        128
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "start": 0,
+      "end": 0.7,
+      "action": "A soft teal and purple wave sweeps the existing arch and stand lights; leave HUD and pitch intact."
+    },
+    {
+      "start": 0.23,
+      "end": 2.92,
+      "action": "Stagger opposing cyan, pink and violet comets, then brief fans from the stand rim."
+    },
+    {
+      "start": 2.99,
+      "end": 4.61,
+      "action": "Large gold willow triples across sky with one final prismatic accent, followed by a falling gold curtain."
+    },
+    {
+      "start": 4.38,
+      "end": 5.3,
+      "action": "Fade and release all effect parts, reset temporary stadium tints. No numeral reveal."
+    }
+  ],
+  "stallAndCamera": "Optional shallow wide camera only in goal celebratory beat; if current match timing cannot spare 5.3 s, anchor shorter emitters and fade before the next playable prompt. No game-time delay."
 }
