@@ -632,7 +632,7 @@ Comp.start(ctx) near the bottom; numbers are at the top of Competitions.lua.
 - Not checked: a whole cup (needs 2 players), watching a final, a real CL week, walking/pads, phones.
 
 ## Sprint (branch sprint)
-- src/Sprint.lua: LocalScript in StarterPlayer > StarterPlayerScripts, named "Sprint". Hold Shift
-  (or controller L3) to walk twice as fast (WalkSpeed 16 -> 32); phones get a SPRINT button
-  (tap on, tap off; yellow while on). Bound at High priority and sinks Shift, so Shift sprints
+- src/Sprint.lua: LocalScript in StarterPlayer > StarterPlayerScripts, named "Sprint". Tap Shift
+  (or controller L3, or the SPRINT button on phones) to walk twice as fast (WalkSpeed 16 -> 32);
+  tap again to walk (Mark wanted tap, not hold). The phone button is yellow while on. Bound at High priority and sinks Shift, so Shift sprints
   instead of switching Roblox shift lock. Reset to walking on respawn. World only, not matches.

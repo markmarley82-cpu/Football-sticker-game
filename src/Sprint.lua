@@ -1,6 +1,6 @@
 -- SPRINT: walk about the world twice as fast.
--- Hold Shift (computer), press L3 / ButtonL3 (controller), or tap the SPRINT button
--- (phones and tablets: tap once to sprint, tap again to walk).
+-- Tap Shift (computer), L3 (controller) or the SPRINT button (phones and tablets):
+-- tap once to sprint, tap again to walk.
 -- LocalScript in StarterPlayer > StarterPlayerScripts, named exactly "Sprint".
 -- Only changes how fast your own character walks; nothing to do with matches.
 local Players = game:GetService("Players")
@@ -29,16 +29,10 @@ local function setSprint(on)
 	end
 end
 
-local function onAction(_, state, input)
-	if input and input.UserInputType == Enum.UserInputType.Touch then
-		-- phones: a tap switches it on or off
-		if state == Enum.UserInputState.Begin then
-			setSprint(not sprinting)
-		end
-	elseif state == Enum.UserInputState.Begin then
-		setSprint(true)
-	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
-		setSprint(false)
+local function onAction(_, state)
+	-- tap to sprint, tap again to walk (Shift, controller L3 or the SPRINT button)
+	if state == Enum.UserInputState.Begin then
+		setSprint(not sprinting)
 	end
 	return Enum.ContextActionResult.Sink -- Shift sprints instead of switching shift lock
 end
