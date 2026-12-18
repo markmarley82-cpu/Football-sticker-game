@@ -28,6 +28,10 @@ local COINS_PER_GOAL = 5
 local MATCH_COOLDOWN = 10         -- seconds between matches, so coins can't be farmed
 local GATE_MONEY_PER_LEVEL = 5    -- extra coins per home match for each stands, screen and shop level
 local COINS_FOR_DEFENDING = 15    -- when someone challenges your ground and you don't lose
+-- DERBY MATCHES (Mark, 18 Dec): every challenge between two players on the server is a derby
+local DERBY_PAY_MULTIPLIER = 2    -- the winner's match coins (playing + win + goals, never gate money)
+local DERBY_DOUBLES_PER_DAY = 5   -- double pay at most this many times a UTC day for each pair, then normal pay
+local DERBY_CROWD_RATING = 100    -- the host ground's seats fill right up (90+ is a sellout) while the derby plays
 -- Selling spare stickers (you always keep one): coins by stars, rare shiny ones pay double
 local SELL_PRICES = { [1] = 2, [2] = 4, [3] = 7, [4] = 12, [5] = 20 }
 local SELL_PER_LEVEL = 3 -- a levelled copy (if one is ever sold) pays this much more for each level after LV 1
@@ -802,6 +806,31 @@ local function cleanMarket(saved)
 	return m
 end
 
+-- DERBY records from a save: only sensible numbers, at most 50 rivals
+local function cleanDerbies(saved, lastRival)
+	local out, n = {}, 0
+	if type(saved) == "table" then
+		for key, d in pairs(saved) do
+			if n < 50 and type(key) == "string" and key:match("^%d+$") and type(d) == "table" then
+				local function count(x) return math.max(0, math.floor(tonumber(x) or 0)) end
+				out[key] = { w = count(d.w), d = count(d.d), l = count(d.l), day = count(d.day), doubles = count(d.doubles),
+					name = type(d.name) == "string" and d.name:sub(1, 40) or "?" }
+				n += 1
+			end
+		end
+	end
+	return out, (type(lastRival) == "string" and out[lastRival]) and lastRival or nil
+end
+
+-- What the screens need: every record (challenge prompts) and the last rival (Club screen)
+local function derbyState(profile)
+	local records = {}
+	for key, d in pairs(profile.derbies or {}) do
+		records[key] = { w = d.w, d = d.d, l = d.l, name = d.name }
+	end
+	return { records = records, rival = profile.lastRival and records[profile.lastRival] or nil }
+end
+
 local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),shirtNumbers={},
@@ -839,6 +868,8 @@ local function loadProfile(player)
 		trophies = { serverCups = 0, championsLeagues = 0 }, -- won in competitions (Club screen)
 		cl = Comp and Comp.cleanCL(nil) or nil, -- Champions League: this week's points, matches counted today
 		me = newMe(player), -- your own player-manager card (old saves get a new one)
+		derbies = {}, -- DERBY record v each player: [tostring(UserId)] = { w, d, l, name, day, doubles }
+		lastRival = nil, -- tostring(UserId) of the last derby opponent (Club screen)
 		market = nil, -- PLAYER MARKET: this period's transfer list { period, refreshes, keys, bought } (made when first looked at)
 	}
 	refreshMe(profile)
@@ -878,6 +909,7 @@ local function loadProfile(player)
 				profile.paid=saved.paid==true
 				profile.wearKit=saved.wearKit~=false
 				profile.tutorialDone=saved.tutorialDone==true
+				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
 				profile.celebs=cleanCelebs(saved.celebs)
 				if type(saved.trophies)=="table" then
@@ -994,6 +1026,7 @@ local function writeProfile(player,p,pending)
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				trophies=p.trophies,cl=p.cl,market=p.market,
+				derbies=p.derbies,lastRival=p.lastRival,
 				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
 			}
@@ -1104,6 +1137,7 @@ local function stateFor(profile)
 		celebs = celebState(profile),
 		trophies = profile.trophies,
 		me = meState(profile), -- your own player-manager card
+		derby = derbyState(profile), -- derby records v each player (challenge prompt, Club screen)
 	}
 end
 
@@ -1822,6 +1856,19 @@ local function fireworks(player)
 	end)
 end
 
+local DERBY_INTRO_SECONDS = 3
+-- How long broadcast takes to play a result (the same waits), so a derby crowd stays that long
+local function feedSeconds(result, derby)
+	local total, last = derby and DERBY_INTRO_SECONDS or 0, 0
+	for _, e in ipairs(result.events) do
+		if e.kind ~= "score" then
+			total += math.max(1.2, (e.minute - last) * 0.6)
+			last = e.minute
+		end
+	end
+	return total + 3
+end
+
 broadcast = function(player, result, us, away)
 	local model = groundModel[player]
 	local screen = model and model:FindFirstChild("BigScreen")
@@ -1834,7 +1881,7 @@ broadcast = function(player, result, us, away)
 	local board = sg:FindFirstChild("Face") ~= nil
 	if board then
 		boardVisitors(sg, away)
-		sg.HomeScore.Text, sg.AwayScore.Text, sg.Phase.Text = "0", "0", "LIVE"
+		sg.HomeScore.Text, sg.AwayScore.Text, sg.Phase.Text = "0", "0", away and away.derby and "DERBY" or "LIVE"
 	end
 	local showing = (model:GetAttribute("Feed") or 0) + 1
 	model:SetAttribute("Feed", showing)
@@ -1844,6 +1891,14 @@ broadcast = function(player, result, us, away)
 	task.spawn(function()
 		local ours, theirs, last = 0, 0, 0
 		words.Text = "KICK OFF"
+		if away and away.derby then -- DERBY DAY: A v B, then kick off
+			words.Text = away.derby
+			task.wait(DERBY_INTRO_SECONDS)
+			if stopped() then
+				return
+			end
+		end
+		local tag = away and away.derby and "DERBY  " or ""
 		for _, e in ipairs(result.events) do
 			if e.kind ~= "score" then
 				task.wait(math.max(1.2, (e.minute - last) * 0.6))
@@ -1863,9 +1918,9 @@ broadcast = function(player, result, us, away)
 				if board then
 					sg.HomeScore.Text, sg.AwayScore.Text = tostring(ours), tostring(theirs)
 					sg.Phase.Text = e.kind == "halftime" and "HALF TIME" or (last .. "'")
-					words.Text = e.kind == "halftime" and "HALF TIME" or e.text
+					words.Text = tag .. (e.kind == "halftime" and "HALF TIME" or e.text)
 				else
-					words.Text = string.format("%d'   %d - %d\n%s", last, ours, theirs, e.kind == "halftime" and "HALF TIME" or e.text)
+					words.Text = string.format("%s%d'   %d - %d\n%s", tag, last, ours, theirs, e.kind == "halftime" and "HALF TIME" or e.text)
 				end
 			end
 		end
@@ -2093,6 +2148,134 @@ local function watchKit(player)
 	end
 end
 
+------------------------------------------------------------
+-- DERBY MATCHES (Mark, 18 Dec: "When the boys play each other, it's flagged as a derby,
+-- bigger crowd, double coins for the winner"). Every challenge is between two players on
+-- this server, so every challenge is a derby. All decided here on the server.
+------------------------------------------------------------
+local function derbyToday()
+	return math.floor(os.time() / 86400)
+end
+
+-- profile's record v the other player (made the first time they meet)
+local function derbyWith(profile, other)
+	local key = tostring(other.UserId)
+	local d = profile.derbies[key]
+	if not d then
+		d = { w = 0, d = 0, l = 0, day = 0, doubles = 0 }
+		profile.derbies[key] = d
+	end
+	d.name = other.DisplayName
+	return d, key
+end
+
+-- double-coin derbies this pair has had today (both saves agree after each derby; take the higher)
+local function derbyDoublesToday(a, b)
+	local today, n = derbyToday(), 0
+	for _, d in ipairs({ a, b }) do
+		if d.day == today then
+			n = math.max(n, d.doubles)
+		end
+	end
+	return n
+end
+
+-- a normal win's match coins (playing + win + goals; no gate money)
+local function winCoins(goals)
+	return COINS_FOR_PLAYING + COINS_FOR_A_WIN + COINS_PER_GOAL * goals
+end
+
+-- The host ground's seats fill right up (and its fans cheer harder: the "Derby" attribute)
+-- for as long as the big screen plays the derby, then back to the normal crowd
+local derbyCrowd = {} -- owner -> which derby is filling the ground
+local derbyCount = 0
+local function derbyCrowdFor(owner, seconds)
+	derbyCount += 1
+	local token = derbyCount
+	derbyCrowd[owner] = token
+	local model = groundModel[owner]
+	if model then
+		model:SetAttribute("Derby", true)
+	end
+	if fillSeats[owner] then
+		fillSeats[owner](DERBY_CROWD_RATING)
+	end
+	task.delay(seconds, function()
+		if derbyCrowd[owner] ~= token then
+			return -- a newer derby is on
+		end
+		derbyCrowd[owner] = nil
+		local m, p = groundModel[owner], profiles[owner]
+		if m then
+			m:SetAttribute("Derby", nil)
+		end
+		if p and fillSeats[owner] then
+			fillSeats[owner](strength(myTeamForMatch(p).lineup))
+		end
+	end)
+end
+
+-- After a challenge: records, the winner's double coins (capped), what each side is told.
+-- r is from the challenger's side (home). Returns the defender's coins and his notice words.
+local function settleDerby(visitor, vp, owner, op, r, result)
+	local mine, rivalKey = derbyWith(vp, owner)
+	local theirs, myKey = derbyWith(op, visitor)
+	vp.lastRival, op.lastRival = rivalKey, myKey
+	local home, away = r.homeGoals, r.awayGoals
+	local winner = home > away and "challenger" or away > home and "defender" or nil
+	local used = derbyDoublesToday(mine, theirs)
+	local doubled = winner ~= nil and used < DERBY_DOUBLES_PER_DAY
+	local capped = winner ~= nil and not doubled
+	if doubled then
+		local today = derbyToday()
+		for _, d in ipairs({ mine, theirs }) do
+			d.doubles = d.day == today and d.doubles + 1 or 1
+			d.day = today
+		end
+	end
+	if winner == "challenger" then
+		mine.w += 1
+		theirs.l += 1
+	elseif winner == "defender" then
+		mine.l += 1
+		theirs.w += 1
+	else
+		mine.d += 1
+		theirs.d += 1
+	end
+	vp.dirty, op.dirty = true, true
+
+	-- the challenger: his match coins (never gate money) doubled when he wins
+	local extra = 0
+	if doubled and winner == "challenger" then
+		extra = ((result.coinsEarned or 0) - (result.gateMoney or 0)) * (DERBY_PAY_MULTIPLIER - 1)
+		vp.coins += extra
+		result.coinsEarned = (result.coinsEarned or 0) + extra
+	end
+	-- the defender: +15 for not losing as before, but a derby win pays double a normal win
+	local earned = (away >= home) and COINS_FOR_DEFENDING or 0
+	if doubled and winner == "defender" then
+		earned = winCoins(away) * DERBY_PAY_MULTIPLIER
+	end
+	local capLine = string.format("Double derby coins used up for today (%d a day v %%s): normal pay.", DERBY_DOUBLES_PER_DAY)
+	local myNews = (doubled and winner == "challenger") and string.format("DERBY WINNER! Double coins: +%d extra.", extra)
+		or capped and string.format(capLine, owner.DisplayName)
+		or nil
+	local theirNews = (doubled and winner == "defender") and "DERBY WINNER! Double coins."
+		or capped and string.format(capLine, visitor.DisplayName)
+		or nil
+	result.derby = {
+		title = string.format("DERBY DAY: %s v %s", vp.clubName, op.clubName),
+		rival = owner.DisplayName,
+		won = winner == "challenger",
+		doubled = doubled and winner == "challenger",
+		capped = capped,
+		record = { w = mine.w, d = mine.d, l = mine.l },
+	}
+	result.derbyNews = myNews
+	return earned, theirNews, { w = theirs.w, d = theirs.d, l = theirs.l }
+end
+
 -- Walk up to someone's sign and challenge them: your team v theirs
 challenge = function(visitor, owner)
 	if visitor == owner then
@@ -2119,6 +2302,8 @@ challenge = function(visitor, owner)
 	end
 	local r, result = playAndPay(visitor, vp, defenders, false)
 	result.challenge = true
+	local earned, derbyNews, theirRecord = settleDerby(visitor, vp, owner, op, r, result)
+	result.state = stateFor(vp) -- after the derby coins and record
 	ChallengeResultEvent:FireClient(visitor, result)
 
 	-- the home side's view of it
@@ -2134,11 +2319,7 @@ challenge = function(visitor, owner)
 		op.record.lost += 1
 		verdict = "You lost."
 	end
-	local earned = 0
-	if r.awayGoals >= r.homeGoals then
-		earned = COINS_FOR_DEFENDING
-		op.coins += earned
-	end
+	op.coins += earned
 	table.insert(op.history, 1, { opponent = vp.clubName, scored = r.awayGoals, conceded = r.homeGoals })
 	while #op.history > 8 do
 		table.remove(op.history)
@@ -2149,7 +2330,8 @@ challenge = function(visitor, owner)
 	local levelNews = giveXP(op, r, "away") -- the defenders played too, so they earn XP
 	local celebNews = celebGoals(op, r.awayGoals) -- their goals count towards celebrations too
 	updateGround(owner)
-	broadcast(owner,r,"away",{name=vp.clubName,style=vp.style}) -- the challenger is the "home" side of the result
+	broadcast(owner,r,"away",{name=vp.clubName,style=vp.style,derby=result.derby.title}) -- the challenger is the "home" side of the result
+	derbyCrowdFor(owner, feedSeconds(r, true))
 	for _, line in ipairs(hurtNews) do
 		NoticeEvent:FireClient(owner, line)
 	end
@@ -2159,8 +2341,12 @@ challenge = function(visitor, owner)
 	if celebNews then
 		NoticeEvent:FireClient(owner, celebNews)
 	end
-	NoticeEvent:FireClient(owner, string.format("%s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
+	NoticeEvent:FireClient(owner, string.format("DERBY DAY! %s challenged you at your ground: %s %d - %d. %s%s", vp.clubName, op.clubName,
 		r.awayGoals, r.homeGoals, verdict, earned > 0 and (" +" .. earned .. " coins") or ""))
+	if derbyNews then
+		NoticeEvent:FireClient(owner, derbyNews)
+	end
+	NoticeEvent:FireClient(owner, string.format("Your derby record v %s: %d-%d-%d", visitor.DisplayName, theirRecord.w, theirRecord.d, theirRecord.l))
 	StateChanged:FireClient(owner, stateFor(op))
 end
 

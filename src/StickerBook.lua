@@ -1387,19 +1387,33 @@ screens.CLUB = function()
 		{ "Login streak", (streak.count or 0) == 1 and "1 day" or string.format("%d days in a row", streak.count or 0) },
 		{ "Trophies (Cup / CL)", string.format("%d / %d", manager.trophies and manager.trophies.serverCups or 0, manager.trophies and manager.trophies.championsLeagues or 0) },
 	}
-	local rowStep = PHONE and math.floor((CH - 56) / #lines) or 50
+	-- DERBY: your record v the last player you played (one line)
+	local rival = manager.derby and manager.derby.rival
+	if rival then
+		table.insert(lines, { "Derby record", string.format("v %s: %d-%d-%d", rival.name or "?", rival.w or 0, rival.d or 0, rival.l or 0), true })
+	end
+	local rowStep = PHONE and math.floor((CH - 56) / #lines) or math.min(50, math.floor(500 / #lines))
 	for i, l in ipairs(lines) do
+		local valueT
 		local y = (PHONE and 6 or 20) + (i - 1) * rowStep
 		if PHONE then
 			text(info, l[1], 12, y, iw - 24, rowStep, 15, THEME.dim, Enum.Font.GothamBold)
-			text(info, l[2], iw / 2, y, iw / 2 - 12, rowStep, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			valueT = text(info, l[2], iw / 2, y, iw / 2 - 12, rowStep, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		elseif meEntry then
 			-- narrower, to leave room for your own card on the right
 			text(info, l[1], 18, y, 200, 40, 16, THEME.dim, Enum.Font.GothamBold)
-			text(info, l[2], 150, y, 150, 40, 17, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			valueT = text(info, l[2], l[3] and 128 or 150, y, l[3] and 172 or 150, 40, 17, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		else
 			text(info, l[1], 24, y, 220, 40, 18, THEME.dim, Enum.Font.GothamBold)
-			text(info, l[2], 240, y, 240, 40, 20, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			valueT = text(info, l[2], 240, y, 240, 40, 20, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		end
+		if l[3] then -- a long rival name shrinks to fit rather than running into the label
+			valueT.Name = "DerbyRecord"
+			valueT.TextWrapped = false
+			valueT.TextScaled = true
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = valueT.TextSize
+			cap.Parent = valueT
 		end
 	end
 	-- YOU, the player-manager: a big card (computer) with your level; tap it for YOUR PLAYER
@@ -4251,8 +4265,12 @@ screens.MATCH = function(result)
 	spotlight("KICK OFF", captain and captain.name, "home")
 	lineUp()
 	local styles = result.styles or {}
-	caption(string.format("%s v %s. Here we go!", result.home, result.away),
+	caption(result.derby and result.derby.title or string.format("%s v %s. Here we go!", result.home, result.away),
 		string.format("You play %s %s, they play %s %s. You attack to the right.", result.homeFormation or "", styles.home or "", result.awayFormation or "", styles.away or ""), nil, homeColor)
+	if result.derby then -- DERBY: two players on this server (every challenge)
+		clockT.Text = "DERBY DAY"
+		say("", string.format("It's derby day! %s v %s, bragging rights in the house and double coins for the winner!", result.home, result.away), nil, THEME.accent)
+	end
 	-- TEAM TALK: the tactics battle, before kick off
 	local notes = result.notes or {}
 	if #notes > 0 and not skipping then
@@ -4585,7 +4603,7 @@ screens.MATCH = function(result)
 		-- someone else's match: say who won (a cup final can go to penalties)
 		verdict, vcol = result.winnerName and (string.upper(result.winnerName) .. " WIN!") or "FULL TIME", THEME.accent
 	elseif result.homeGoals > result.awayGoals then
-		verdict, vcol = "YOU WON!", THEME.good
+		verdict, vcol = result.derby and "DERBY WINNER!" or "YOU WON!", THEME.good
 	elseif result.homeGoals < result.awayGoals then
 		verdict, vcol = "YOU LOST", THEME.bad
 	end
@@ -4604,6 +4622,13 @@ screens.MATCH = function(result)
 	end
 	if result.clNews then
 		table.insert(news, "◆ " .. result.clNews)
+	end
+	if result.derbyNews then
+		table.insert(news, "★ " .. result.derbyNews)
+	end
+	if result.derby and result.derby.record then
+		local d = result.derby.record
+		table.insert(news, string.format("Derby record v %s: %d-%d-%d", result.derby.rival or "?", d.w, d.d, d.l))
 	end
 	if result.competition then
 		table.insert(news, result.competition)
@@ -7472,7 +7497,10 @@ end)
 -- You challenged someone's ground: watch the match
 ChallengeResultEvent.OnClientEvent:Connect(function(result)
 	if locked then
-		notice(string.format("Challenge result: %s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away))
+		notice(string.format("%s result: %s %d - %d %s", result.derby and "Derby" or "Challenge", result.home, result.homeGoals, result.awayGoals, result.away))
+		if result.derbyNews then
+			notice(result.derbyNews)
+		end
 		if result.levelNews then
 			notice(result.levelNews)
 		end
@@ -7487,6 +7515,7 @@ ChallengeResultEvent.OnClientEvent:Connect(function(result)
 end)
 
 -- On your own ground's sign show "Manage", on everyone else's "Challenge"
+local promptClub = setmetatable({}, { __mode = "k" }) -- challenge prompt -> the club name the server gave it
 local function tidyPrompts()
 	local folder = workspace:FindFirstChild("Grounds")
 	if not folder then
@@ -7500,6 +7529,15 @@ local function tidyPrompts()
 			local manageP = sign:FindFirstChild("ManagePrompt")
 			if challengeP then
 				challengeP.Enabled = not mine
+				-- DERBY: every challenge is v another player on this server; show your record v him
+				local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerUserId") or 0)
+				if not mine and owner then
+					promptClub[challengeP] = promptClub[challengeP] or challengeP.ObjectText
+					local records = manager.derby and manager.derby.records or {}
+					local d = records[tostring(owner.UserId)] or { w = 0, d = 0, l = 0 }
+					challengeP.ActionText = "DERBY: Challenge " .. promptClub[challengeP]
+					challengeP.ObjectText = string.format("Your derby record v %s: %d-%d-%d", owner.DisplayName, d.w, d.d, d.l)
+				end
 			end
 			if manageP then
 				manageP.Enabled = mine
@@ -7565,6 +7603,7 @@ end)
 
 -- Cheer locally in short waves near the camera. Stop tracking removed parts.
 local crowd={}
+local groundOf=setmetatable({},{__mode="k"})
 local function track(p)
 	-- Construct the sign locally so the server only replicates ten numbers.
 	if p.Name=="SignGui" and p:IsA("SurfaceGui") then
@@ -7577,11 +7616,14 @@ local function track(p)
 	end
 	if p.Name=="Scarf" or p.Name=="AwayFlag" or p.Name:sub(1,5)=="Cheer" then -- a cheering fan moves as one
 		crowd[p]=p.CFrame
+		local g=p
+		while g.Parent and g.Parent.Name~="Grounds" do g=g.Parent end
+		groundOf[p]=g.Parent and g or nil -- DERBY: that ground's "Derby" attribute makes him cheer harder
 	end
 end
 local grounds=workspace:WaitForChild("Grounds")
 grounds.DescendantAdded:Connect(track)
-grounds.DescendantRemoving:Connect(function(p) crowd[p]=nil end)
+grounds.DescendantRemoving:Connect(function(p) crowd[p]=nil groundOf[p]=nil end)
 for _,p in ipairs(grounds:GetDescendants()) do track(p) end
 local elapsed=0
 RunService.RenderStepped:Connect(function()
@@ -7601,9 +7643,12 @@ RunService.Heartbeat:Connect(function(dt)
 	for p,rest in pairs(crowd) do
 		local pos=p:GetAttribute("Seat") or rest.Position -- one timing per fan, so he moves as one
 		if (pos-eye).Magnitude<190 then
-			local rise=math.max(0,math.sin(t+pos.X*.16+pos.Z*.21))^4
+			local g=groundOf[p]
+			local derby=g and g:GetAttribute("Derby")
+			-- a derby: up more often and higher (same slow wave, so no flashing)
+			local rise=math.max(0,math.sin(t+pos.X*.16+pos.Z*.21))^(derby and 2 or 4)
 			table.insert(parts,p)
-			table.insert(frames,rest+Vector3.new(0,.65*rise,0))
+			table.insert(frames,rest+Vector3.new(0,(derby and 1.1 or .65)*rise,0))
 		end
 	end
 	workspace:BulkMoveTo(parts,frames,Enum.BulkMoveMode.FireCFrameChanged)

@@ -946,3 +946,39 @@ extra rare, whatever". Four packs, all COINS ONLY (never Robux), fair play rule 
   note, tabs, opening Silver twice (OPEN ANOTHER, then DONE) and Gold with their labels, tinted wrappers and glow.
 - Not checked: anything in Studio, how the four columns, tinted art, odds tabs and silver/gold openings actually
   look, a real phone, the blocked-country view, real DataStores.
+## Derby matches (branch derby-matches)
+Not checked in Studio yet. Mark (18 Dec): "Rivalry matches. When the boys play each other, it's flagged as a
+derby, bigger crowd, double coins for the winner." Every challenge is between two players on the same server,
+so every challenge is a derby (Roblox friends or not). All decided on the server (settleDerby in StickerServer).
+- Numbers (top of StickerServer): DERBY_PAY_MULTIPLIER 2, DERBY_DOUBLES_PER_DAY 5 (per pair, UTC day),
+  DERBY_CROWD_RATING 100 (90+ is a sellout); DERBY_INTRO_SECONDS 3 (beside broadcast).
+- Pay: the winner's match coins (playing + win + goals, never gate money) are doubled. Challenger win:
+  2 x (10 + 30 + 5 a goal) = 80 + 10 a goal. Defender win: double a normal win (80 + 10 a goal) instead of the
+  old +15. Draw: normal pay (challenger 20 + 5 a goal, defender +15). Loser: normal pay.
+- Anti-farming: double pay at most 5 times a UTC day for each pair (counted only when doubled, kept in both
+  saves, the higher count wins). After that a win pays as normal (defender back to +15) and the winner is told
+  "Double derby coins used up for today (5 a day v <name>): normal pay." The 10 s match cooldown still applies.
+- Record per pair: profile.derbies[tostring(otherUserId)] = { w, d, l, name, day, doubles } and
+  profile.lastRival (saved; old saves = none; cleanDerbies keeps at most 50, bad numbers = 0).
+  stateFor sends derby = { records, rival }.
+- Screens: match screen caption "DERBY DAY: <challenger club> v <defender club>", the clock says DERBY DAY
+  before kick-off, commentary opens with "It's derby day! ...". Full-time card verdict "DERBY WINNER!" when the
+  challenger wins; news lines "DERBY WINNER! Double coins: +n extra." (or the cap line) and
+  "Derby record v <name>: W-D-L". Defender (no match screen): notices "DERBY DAY! ... challenged you ...",
+  "DERBY WINNER! Double coins." (or the cap line), "Your derby record v <name>: W-D-L".
+  Challenge prompt (set on each player's own screen in tidyPrompts): "DERBY: Challenge <club>" /
+  "Your derby record v <name>: 2-1-0". Club screen: an extra line "Derby record   v <name>: W-D-L" for the
+  most recent rival (shrinks to fit; rows a bit closer on the computer board with 11 lines).
+- Crowd: the host ground's seats fill to 100% and its model gets the "Derby" attribute for as long as the big
+  screen takes to play the match (feedSeconds, even with no big screen), then back to the normal fill. Fans on
+  a Derby ground bob higher and more often (same slow wave, no flashing). Big screen: "DERBY DAY: A v B" for 3 s,
+  Phase "DERBY" at the start, then every line starts "DERBY". Changing the team mid-derby sets the normal crowd
+  early (those calls weren't touched).
+- Testers: nothing extra.
+- Checked offline only: luau-compile; tests/derby.lua (new, in check.sh, 236 checks: challenger win doubled,
+  defender win doubled instead of +15, draws normal, the 5-a-day cap both ways with notices, the pair count in both
+  saves, crowd full then normal, an older derby's timer not emptying a newer one, records mirrored, state for
+  Club/prompt, save/load, cap still on after rejoining, new day doubles again, bad/old saves); roster,
+  playermanager, market, competitions pass. tests/runtime.lua fails at MatchDay.start's Connect as on main.
+- Not checked: anything in Studio, the client screens (caption, DERBY WINNER card, Club line, prompt text, cheer)
+  even in the mock, two real players, phones.
