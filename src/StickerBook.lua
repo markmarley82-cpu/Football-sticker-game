@@ -119,6 +119,7 @@ local BuyUpgradeRemote = remotes:WaitForChild("BuyUpgrade")
 local OpenManagerEvent = remotes:WaitForChild("OpenManager")
 local ChallengeResultEvent = remotes:WaitForChild("ChallengeResult")
 local NoticeEvent = remotes:WaitForChild("Notice")
+local StreakEvent = remotes:WaitForChild("Streak")
 
 ------------------------------------------------------------
 local CardPlayer=require(ReplicatedStorage:WaitForChild("CardPlayer"))
@@ -825,6 +826,7 @@ local upgrades = {}
 local gateMoney = 0
 local locked = false -- true while a pack or a match is playing out
 local injuries = {} -- sticker key -> matches still to miss
+local streak = { day = 0, count = 0 } -- daily login streak
 local fitness = {} -- sticker key -> fitness 0 to 100 (missing means fully fit)
 local function fitOf(key)
 	return math.floor(fitness[key] or 100)
@@ -1013,6 +1015,7 @@ local function applyState(state)
 	upgrades = state.upgrades or upgrades
 	gateMoney = state.gateMoney or gateMoney
 	injuries = state.injuries or {}
+	streak = state.streak or streak
 	fitness = state.fitness or {}
 	sellPrices = state.sellPrices or sellPrices
 	if state.clubName then
@@ -1219,6 +1222,7 @@ screens.CLUB = function()
 		{ "Packs to open", tostring(packs) },
 		{ "Played", tostring(record.played) },
 		{ "Won / Drawn / Lost", string.format("%d / %d / %d", record.won, record.drawn, record.lost) },
+		{ "Login streak", (streak.count or 0) == 1 and "1 day" or string.format("%d days in a row", streak.count or 0) },
 	}
 	local rowStep = PHONE and math.floor((CH - 56) / #lines) or 52
 	for i, l in ipairs(lines) do
@@ -5609,6 +5613,69 @@ local function notice(message)
 	end)
 end
 NoticeEvent.OnClientEvent:Connect(notice)
+
+-- DAILY STREAK: a big card in the middle of the screen the first time you're on each day
+StreakEvent.OnClientEvent:Connect(function(info)
+	if type(info) ~= "table" then
+		return
+	end
+	local W, H = 620, 330
+	local card = Instance.new("Frame")
+	card.Name = "StreakCard"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(W, H)
+	card.BackgroundColor3 = THEME.header
+	card.BorderSizePixel = 0
+	card.ZIndex = 50
+	card.Parent = noticeGui
+	corner(card, 14)
+	local ring = Instance.new("UIStroke")
+	ring.Color = THEME.accent
+	ring.Thickness = 4
+	ring.Parent = card
+	local fit = Instance.new("UIScale") -- shrink to fit a phone
+	fit.Scale = 1
+	fit.Parent = card
+	local cam = workspace.CurrentCamera
+	if cam then
+		local v = cam.ViewportSize
+		fit.Scale = math.min(1, (v.X - 24) / W, (v.Y - 24) / H)
+	end
+	local count = info.count or 1
+	text(card, count == 1 and "DAILY STREAK STARTED!" or string.format("%d DAY STREAK!", count), 0, 14, W, 44, 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	text(card, "Come back every day for a bigger reward. Miss a day and it starts again.", 20, 58, W - 40, 24, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	-- the week: done days ticked, today lit up, the big day 7 at the end
+	local rewards = info.rewards or {}
+	local n = math.max(1, #rewards)
+	local gap, bw = 8, math.floor((W - 40 - 8 * (n - 1)) / n)
+	for d = 1, n do
+		local r = rewards[d] or {}
+		local today, done = d == info.slot, d < (info.slot or 1)
+		local b = box(card, 20 + (d - 1) * (bw + gap), 96, bw, 120, today and THEME.accent or done and THEME.good or THEME.panel2, "Day" .. d)
+		corner(b, 8)
+		local ink = today and THEME.header or THEME.text
+		text(b, "DAY " .. d, 0, 6, bw, 22, 14, ink, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		text(b, done and "✓" or tostring(r.coins or 0), 0, 32, bw, 40, done and 30 or 24, ink, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		text(b, done and "" or ((r.packs or 0) > 0 and string.format("coins\n+%d pack%s", r.packs, r.packs == 1 and "" or "s") or "coins"), 0, 72, bw, 42, 13, ink, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	end
+	local got = string.format("+%d coins", info.coins or 0)
+	if (info.packs or 0) > 0 then
+		got = got .. string.format(" and %d free pack%s", info.packs, info.packs == 1 and "" or "s")
+	end
+	text(card, "TODAY: " .. got .. "!", 0, 226, W, 36, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	local ok = btn(card, "AWESOME!", W / 2 - 100, H - 62, 200, 46, THEME.accent, 20, THEME.header)
+	ok.Name = "StreakOK"
+	local closed = false
+	local function close()
+		if not closed then
+			closed = true
+			card:Destroy()
+		end
+	end
+	ok.MouseButton1Click:Connect(close)
+	task.delay(15, close)
+end)
 
 -- Walking up to your own sign opens the manager window
 OpenManagerEvent.OnClientEvent:Connect(function()

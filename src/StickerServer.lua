@@ -154,6 +154,16 @@ OpenManagerEvent.Parent = remotes
 local ChallengeResultEvent = Instance.new("RemoteEvent")
 ChallengeResultEvent.Name = "ChallengeResult"
 ChallengeResultEvent.Parent = remotes
+-- Daily login streak: come back each day for a bigger reward. Miss a day and it
+-- starts again at day 1. Day 7 is the big one, then the week starts over (the
+-- streak count keeps going up for bragging rights). Days change at midnight GMT.
+local STREAK_REWARDS = {
+	{ coins = 20 }, { coins = 30 }, { coins = 40 }, { coins = 50 },
+	{ coins = 60, packs = 1 }, { coins = 75 }, { coins = 100, packs = 2 },
+}
+local StreakEvent = Instance.new("RemoteEvent")
+StreakEvent.Name = "Streak"
+StreakEvent.Parent = remotes
 local NoticeEvent = Instance.new("RemoteEvent")
 NoticeEvent.Name = "Notice"
 NoticeEvent.Parent = remotes
@@ -426,6 +436,7 @@ local function loadProfile(player)
 		record = { played = 0, won = 0, drawn = 0, lost = 0 },
 		team = nil,
 		history = {}, -- recent results, newest first
+		streak = { day = 0, count = 0 }, -- login streak: last day claimed, days in a row
 		injuries = {}, -- sticker key -> matches still to miss
 		fitness = {}, -- sticker key -> fitness 0 to 100 (only tired players are listed)
 		fitnessTime = os.time(),
@@ -477,6 +488,10 @@ local function loadProfile(player)
 					for k in pairs(profile.record) do
 						profile.record[k] = math.max(0, math.floor(tonumber(saved.record[k]) or 0))
 					end
+				end
+				if type(saved.streak) == "table" then
+					profile.streak.day = math.max(0, math.floor(tonumber(saved.streak.day) or 0))
+					profile.streak.count = math.max(0, math.floor(tonumber(saved.streak.count) or 0))
 				end
 				if type(saved.history) == "table" then
 					for _, h in ipairs(saved.history) do
@@ -561,7 +576,7 @@ local function writeProfile(player,p,pending)
 				version=3,revision=revision,pendingTrade=pending,
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
-				history=p.history,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,
+				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,
 			}
 		end)
@@ -648,11 +663,34 @@ local function stateFor(profile)
 		record = profile.record,
 		team = profile.team,
 		history = profile.history,
+		streak = profile.streak,
 		injuries = profile.injuries,
 		fitness = (function() recover(profile) return profile.fitness end)(),
 		sellPrices = SELL_PRICES,
 		shop = {randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
 	}
+end
+
+-- The first time you're on each day: carry the streak on (or start again) and pay out
+local function streakDay()
+	return math.floor(os.time() / 86400)
+end
+local function claimStreak(player, profile)
+	local today = streakDay()
+	local st = profile.streak
+	if st.day == today then
+		return false
+	end
+	st.count = (st.day == today - 1) and st.count + 1 or 1
+	st.day = today
+	local slot = (st.count - 1) % #STREAK_REWARDS + 1
+	local reward = STREAK_REWARDS[slot]
+	profile.coins += reward.coins or 0
+	profile.packs += reward.packs or 0
+	profile.dirty = true
+	StateChanged:FireClient(player, stateFor(profile))
+	StreakEvent:FireClient(player, { count = st.count, slot = slot, coins = reward.coins or 0, packs = reward.packs or 0, rewards = STREAK_REWARDS })
+	return true
 end
 
 ------------------------------------------------------------
@@ -1701,6 +1739,7 @@ local function onJoin(player)
 			NoticeEvent:FireClient(player, line)
 		end
 		claimPlot(player)
+		claimStreak(player, profile)
 	end
 end
 
@@ -1804,6 +1843,9 @@ task.spawn(function()
 					StateChanged:FireClient(player, out.state)
 					NoticeEvent:FireClient(player, string.format("Your match was finished for you: %s %d - %d %s", out.home, out.homeGoals, out.awayGoals, out.away))
 				end
+			end
+			if profile.streak.day ~= streakDay() then
+				claimStreak(player, profile) -- still on at midnight: today's reward
 			end
 			profile.playSeconds += 1
 			if profile.playSeconds % PACK_EVERY_SECONDS == 0 then
