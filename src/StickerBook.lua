@@ -590,9 +590,12 @@ local function title(parent, s)
 	end
 	local t
 	if art then
-		local textW = TextService:GetTextSize(s, size, Enum.Font.GothamBlack, Vector2.new(2000, h)).X
 		local iconW = (960 - 720) * h / 128 -- the right-hand end with the icon, kept as drawn
-		local w = math.min(CW - x * 2, math.max(h * 8, textW + h * 0.6 + iconW + 12))
+		local function widthFor(words)
+			local textW = TextService:GetTextSize(words, size, Enum.Font.GothamBlack, Vector2.new(2000, h)).X
+			return math.min(CW - x * 2, math.max(h * 8, textW + h * 0.6 + iconW + 12))
+		end
+		local w = widthFor(s)
 		local bar = Instance.new("ImageLabel")
 		bar.Name = "HeaderArt"
 		bar.BackgroundTransparency = 1
@@ -611,6 +614,12 @@ local function title(parent, s)
 		stroke.Thickness = PHONE and 1.5 or 2
 		stroke.Transparency = 0.3
 		stroke.Parent = t
+		-- some screens change their title as they go (opening a pack): the bar grows to fit
+		t:GetPropertyChangedSignal("Text"):Connect(function()
+			local nw = widthFor(t.Text)
+			bar.Size = UDim2.fromOffset(nw, h)
+			t.Size = UDim2.fromOffset(nw - h * 0.35 - iconW - 6, h)
+		end)
 		return t
 	end
 	if PHONE then
