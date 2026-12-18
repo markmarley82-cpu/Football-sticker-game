@@ -1107,6 +1107,7 @@ end
 local menuButtons = {}
 local screens = {}
 local action
+local startTutorial -- HOW TO PLAY: the first-time guided tour (set up further down)
 local kitOrbit
 local redrawKit
 
@@ -1340,6 +1341,15 @@ screens.CLUB = function()
 	local rowH, badgeS = PHONE and 30 or 38, PHONE and 24 or 30
 	local firstY = PHONE and 32 or 44
 	text(results, "RECENT RESULTS", pad, PHONE and 4 or 10, 400, PHONE and 26 or 30, PHONE and 16 or 18, THEME.accent, Enum.Font.GothamBlack)
+	-- the guided tour, for anyone who wants to see it again
+	local howW = PHONE and 118 or 160
+	local how = btn(results, "HOW TO PLAY", rw - pad - howW, PHONE and 4 or 8, howW, PHONE and 26 or 34, THEME.accent, PHONE and 13 or 16, THEME.header)
+	how.Name = "HowToPlay"
+	how.Activated:Connect(function()
+		if not locked and startTutorial then
+			startTutorial()
+		end
+	end)
 	if #history == 0 then
 		text(results, "No matches yet. Pick an opponent in PLAY MATCH.", pad, firstY + 6, rw - pad * 2, 40, 16, THEME.dim)
 	end
@@ -4457,6 +4467,7 @@ screens.PACKS = function()
 	text(panel, string.format("Coins: %d", coins), 20, PHONE and 48 or 64, pw - 40, 30, 18, THEME.dim, Enum.Font.GothamBold)
 	local by = PHONE and 88 or 110
 	local openB = btn(panel, "OPEN A PACK", 20, by, bw, 60, packs > 0 and THEME.accent or THEME.panel2, PHONE and 18 or 20, packs > 0 and THEME.header or THEME.dim)
+	openB.Name = "OpenPack" -- the guided tour points at it
 	local buyB = btn(panel, "BUY A PACK\n" .. packPrice .. " coins", 40 + bw, by, bw, 60, coins >= packPrice and Color3.fromRGB(200, 80, 200) or THEME.panel2, 16,
 		coins >= packPrice and THEME.text or THEME.dim)
 	local msg = text(panel, "A free pack for every hour you play.", 20, by + 76, pw - 40, 50, 16, THEME.dim)
@@ -6063,6 +6074,471 @@ screens.BADGES=function(original)
 	refresh()
 end
 
+------------------------------------------------------------
+-- HOW TO PLAY: a short guided tour for first-timers (branch tutorial).
+-- Speech cards with NEXT and SKIP TUTORIAL; a bouncing arrow and a glow point at
+-- the real button, found by name on the screen that's showing and placed from its
+-- AbsolutePosition, so it works on the computer board and the phone board alike.
+-- The tour sits in app (ZIndexBehavior Sibling) above the header, menu and screens;
+-- only the card takes taps, so the real buttons under the arrow still work.
+-- A step whose screen or button isn't there is skipped. Hidden during a match or
+-- while a pack opens, and picks up again after. Finished or skipped = saved
+-- (ClubAction "tutorialDone"), so it only comes up by itself once.
+------------------------------------------------------------
+startTutorial = (function()
+	local INK = Color3.fromRGB(16, 30, 78) -- navy writing on the bright card
+	local GLOW = Color3.fromRGB(255, 226, 60)
+	local running, offered = false, false
+	local layer, card, arrow, conn
+	local glows = {}
+	local stepIndex, pressed, doneShown = 0, false, false
+	local showStep -- below
+
+	local function free()
+		return not locked and currentScreen ~= "MATCH" and currentScreen ~= "OPENING"
+	end
+	local function goTo(name)
+		if name and free() and currentScreen ~= name then
+			show(name)
+		end
+	end
+	local function named(root, name, check)
+		if not root then
+			return nil
+		end
+		for _, d in ipairs(root:GetDescendants()) do
+			if d.Name == name and (not check or check(d)) then
+				return d
+			end
+		end
+		return nil
+	end
+
+	local STEPS = {
+		{
+			screen = "CLUB",
+			title = "WELCOME, BOSS!",
+			body = "You're the manager of a wee football club. Collect stickers, build a team and climb the league!",
+		},
+		{
+			screen = "PACKS",
+			title = "OPEN A PACK",
+			body = function()
+				return packs > 0 and "Packs are full of player stickers. Tap OPEN A PACK to open your free one!"
+					or "Packs are full of player stickers. You get a free pack for every hour you play."
+			end,
+			targets = function()
+				return { packs > 0 and named(content, "OpenPack") or menuButtons.PACKS }
+			end,
+			press = "OPENING",
+			doneTitle = "BRILLIANT!",
+			doneBody = "Your new stickers are in your STICKER BOOK. Shiny ones are rare!",
+		},
+		{
+			screen = "TACTICS",
+			title = "YOUR TEAM",
+			body = "AUTO PICK puts your best players in. ◀ ▶ changes the formation. Styles are like rock, paper, scissors: ATTACK beats NEUTRAL, NEUTRAL beats DEFEND, DEFEND beats ATTACK!",
+			targets = function()
+				return { named(content, "AutoPick"), named(content, "StyleATTACK"), named(content, "StyleNEUTRAL"), named(content, "StyleDEFEND") }
+			end,
+			needed = true,
+		},
+		{
+			screen = "PLAY",
+			title = "PLAY A MATCH",
+			body = "Start with a wee local club at the top. YOUR SHOT: tap a spot, then SHOOT in the green. YOUR SAVE: dive when it says NOW!",
+			targets = function()
+				return { named(content, "Fixture", function(d) return d.LayoutOrder == 1 end) }
+			end,
+			needed = true,
+			press = "MATCH",
+		},
+		{
+			screen = "CLUB",
+			title = "COINS AND LEVELS",
+			body = "Every match earns coins, and a win earns more. Your players level up as they play. Score goals to unlock new celebrations!",
+			targets = function()
+				return { statusLabel }
+			end,
+		},
+		{
+			screen = "CLUB",
+			title = "CLUB STUDIO",
+			body = "Design your own kit and badge in CLUB STUDIO. You wear your kit when you walk about!",
+			targets = function()
+				return { menuButtons.DESIGN }
+			end,
+			needed = true,
+		},
+		{
+			screen = "PLAY",
+			title = "CUPS",
+			body = "Start a SERVER CUP with your mates. The final is played at League Arch!",
+			targets = function()
+				return { named(content, "Cups") }
+			end,
+			needed = true,
+		},
+		{
+			screen = "CLUB",
+			title = "HAVE FUN!",
+			body = "That's it, boss! Press HOW TO PLAY on the Club screen to see this again.",
+			targets = function()
+				return { named(content, "HowToPlay") }
+			end,
+			last = true,
+		},
+	}
+
+	-- where a button is on the board (board units, so the phone's bigger scale is undone)
+	local function rectOf(o)
+		local s = fit.Scale > 0 and fit.Scale or 1
+		local origin = layer.AbsolutePosition
+		local x, y = (o.AbsolutePosition.X - origin.X) / s, (o.AbsolutePosition.Y - origin.Y) / s
+		local w, h = o.AbsoluteSize.X / s, o.AbsoluteSize.Y / s
+		-- a long right-aligned line (the coins in the header): just the words
+		if o:IsA("TextLabel") and o.TextXAlignment == Enum.TextXAlignment.Right then
+			local tw = math.min(w, o.TextBounds.X / s + 16)
+			x, w = x + w - tw, tw
+		end
+		return x, y, w, h
+	end
+	local function onShow(o)
+		if not o or not o.Parent or not o:IsDescendantOf(app) or o.AbsoluteSize.X < 1 then
+			return false
+		end
+		local p = o
+		while p and p ~= app do
+			if p:IsA("GuiObject") and not p.Visible then
+				return false
+			end
+			p = p.Parent
+		end
+		return true
+	end
+	local cache, cachedAt, cachedStep = {}, 0, nil
+	local function liveTargets(step, fresh)
+		-- looked up twice a second, not every frame (the Play Match list is long)
+		if not fresh and cachedStep == step and os.clock() - cachedAt < 0.5 then
+			local good = true
+			for _, o in ipairs(cache) do
+				if not onShow(o) then
+					good = false
+				end
+			end
+			if good then
+				return cache
+			end
+		end
+		local list = {}
+		cache, cachedAt, cachedStep = list, os.clock(), step
+		if step and step.targets and not doneShown then
+			local ok, found = pcall(step.targets)
+			if ok and type(found) == "table" then
+				for i = 1, 4 do
+					if onShow(found[i]) then
+						table.insert(list, found[i])
+					end
+				end
+			end
+		end
+		return list
+	end
+
+	local function finish()
+		running = false
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+		if layer then
+			layer:Destroy()
+			layer, card, arrow = nil, nil, nil
+		end
+		glows = {}
+		if not manager.tutorialDone then
+			manager.tutorialDone = true
+			task.spawn(function()
+				for _ = 1, 3 do
+					local ok, r = pcall(function()
+						return remotes.ClubAction:InvokeServer("tutorialDone", true)
+					end)
+					if ok and r then
+						return
+					end
+					task.wait(1)
+				end
+			end)
+		end
+	end
+
+	-- the speech card: bright, the FCG logo, big writing, NEXT and SKIP TUTORIAL
+	local function makeCard(heading, words, last)
+		if card then
+			card:Destroy()
+		end
+		local W, H = PHONE and math.min(APP_W - 16, 560) or 640, PHONE and 150 or 224
+		card = Instance.new("Frame")
+		card.Name = "TutorialCard"
+		card.Size = UDim2.fromOffset(W, H)
+		card.BackgroundColor3 = Color3.fromRGB(255, 214, 40)
+		card.BorderSizePixel = 0
+		card.Active = true -- taps on the card stay on the card
+		card.ZIndex = 3
+		card.Parent = layer
+		corner(card, PHONE and 14 or 18)
+		local shade = Instance.new("UIGradient")
+		shade.Color = ColorSequence.new(Color3.fromRGB(255, 240, 130), Color3.fromRGB(255, 176, 30))
+		shade.Rotation = 90
+		shade.Parent = card
+		local rim = Instance.new("UIStroke")
+		rim.Color = INK
+		rim.Thickness = PHONE and 3 or 4
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Parent = card
+		local logoS = PHONE and 58 or 92
+		local left = 12
+		if LOGO_IMAGE ~= "" then
+			local logo = Instance.new("ImageLabel")
+			logo.Name = "TutorialLogo"
+			logo.BackgroundTransparency = 1
+			logo.Image = LOGO_IMAGE
+			logo.ScaleType = Enum.ScaleType.Fit
+			logo.Position = UDim2.fromOffset(10, 10)
+			logo.Size = UDim2.fromOffset(logoS, logoS)
+			logo.Parent = card
+			left = logoS + 22
+		end
+		local count = text(card, string.format("%d / %d", stepIndex, #STEPS), W - 84, 6, 72, 24, PHONE and 13 or 15, INK, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		count.Name = "TutorialCount"
+		local titleH = PHONE and 30 or 44
+		local head = text(card, heading, left, PHONE and 4 or 8, W - left - 90, titleH, PHONE and 22 or 32, INK, Enum.Font.GothamBlack)
+		head.Name = "TutorialTitle"
+		head.TextWrapped = false
+		local bh = PHONE and 38 or 50
+		local bodyY = (PHONE and 4 or 8) + titleH
+		local body = text(card, words, left, bodyY, W - left - 14, H - bodyY - bh - (PHONE and 12 or 18), PHONE and 16 or 21, INK, Enum.Font.GothamBold)
+		body.Name = "TutorialText"
+		body.TextYAlignment = Enum.TextYAlignment.Top
+		body.TextScaled = true -- long lines shrink a little rather than spill
+		local sizer = Instance.new("UITextSizeConstraint")
+		sizer.MaxTextSize = PHONE and 16 or 21
+		sizer.MinTextSize = 11
+		sizer.Parent = body
+		local by = H - bh - (PHONE and 6 or 12)
+		local nextB = btn(card, last and "LET'S PLAY!" or "NEXT ▶", W - (PHONE and 150 or 200) - 12, by, PHONE and 150 or 200, bh,
+			Color3.fromRGB(34, 160, 72), PHONE and 18 or 22, Color3.new(1, 1, 1))
+		nextB.Name = "TutorialNext"
+		nextB.Font = Enum.Font.GothamBlack
+		local nextRim = Instance.new("UIStroke")
+		nextRim.Color = INK
+		nextRim.Thickness = 2
+		nextRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		nextRim.Parent = nextB
+		nextB.Activated:Connect(function()
+			if last then
+				finish()
+			else
+				showStep(stepIndex + 1)
+			end
+		end)
+		if not last then
+			local skipB = btn(card, "SKIP TUTORIAL", 12, by, PHONE and 150 or 190, bh, THEME.panel2, PHONE and 14 or 16)
+			skipB.Name = "TutorialSkip"
+			skipB.Activated:Connect(finish)
+		end
+		-- a small pop as it arrives (not with reduced motion)
+		if not GuiService.ReducedMotionEnabled then
+			local pop = Instance.new("UIScale")
+			pop.Scale = 0.9
+			pop.Parent = card
+			TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+	end
+
+	local function glowFor(i)
+		local g = glows[i]
+		if not g then
+			g = Instance.new("Frame")
+			g.Name = "TutorialGlow"
+			g.BackgroundTransparency = 1
+			g.Active = false
+			g.ZIndex = 1
+			g.Parent = layer
+			corner(g, 10)
+			local ring = Instance.new("UIStroke")
+			ring.Color = GLOW
+			ring.Thickness = 4
+			ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ring.Parent = g
+			glows[i] = g
+		end
+		return g
+	end
+
+	-- every frame: follow the buttons (screens redraw, the board resizes), bob the arrow,
+	-- and keep out of the way of a match or a pack opening
+	local function tick()
+		if not running or not layer then
+			return
+		end
+		local step = STEPS[stepIndex]
+		if step and step.press and currentScreen == step.press then
+			pressed = true -- they really pressed it: open a pack, kick off
+		end
+		local busy = not free()
+		layer.Visible = not busy
+		if busy then
+			return
+		end
+		if pressed then
+			pressed = false
+			if step.doneTitle then
+				doneShown = true
+				cachedStep = nil
+				makeCard(step.doneTitle, step.doneBody, false)
+			else
+				showStep(stepIndex + 1)
+				return
+			end
+		end
+		if not card then
+			return
+		end
+		local calm = GuiService.ReducedMotionEnabled
+		local t = os.clock()
+		local list = liveTargets(step)
+		local W, H = card.Size.X.Offset, card.Size.Y.Offset
+		local areaX = sidebar.Visible and SIDE_W or 0
+		local cardX = math.floor(areaX + (APP_W - areaX - W) / 2)
+		local topY, lowY = HEAD_H + 6, APP_H - H - 8
+		local cardY = math.floor((APP_H - H) / 2)
+		local first = list[1]
+		local fx, fy, fw, fh
+		if first then
+			fx, fy, fw, fh = rectOf(first)
+			-- the card goes above or below, whichever covers less of the button
+			local function cover(y)
+				return math.max(0, math.min(y + H, fy + fh) - math.max(y, fy))
+			end
+			local a, b = cover(topY), cover(lowY)
+			cardY = (a < b or (a == b and fy + fh / 2 > APP_H / 2)) and topY or lowY
+		end
+		card.Position = UDim2.fromOffset(cardX, cardY)
+		-- a soft glow round each button: a slow pulse, steady with reduced motion
+		for i = 1, 4 do
+			local o = list[i]
+			local g = (o or glows[i]) and glowFor(i)
+			if g then
+				g.Visible = o ~= nil
+				if o then
+					local x, y, w, h = rectOf(o)
+					g.Position = UDim2.fromOffset(x - 5, y - 5)
+					g.Size = UDim2.fromOffset(w + 10, h + 10)
+					local ring = g:FindFirstChildOfClass("UIStroke")
+					if ring then
+						ring.Transparency = calm and 0 or 0.15 + 0.3 * (0.5 + 0.5 * math.sin(t * 3))
+					end
+				end
+			end
+		end
+		-- the arrow points at the first one, bobbing gently (about once a second)
+		arrow.Visible = first ~= nil
+		if first then
+			local bob = calm and 0 or math.abs(math.sin(t * 3)) * 10
+			local S = PHONE and 44 or 60
+			local cx, cy = fx + fw / 2, fy + fh / 2
+			if sidebar.Visible and fx + fw <= SIDE_W + 2 then
+				arrow.Text = "◀"
+				arrow.Position = UDim2.fromOffset(fx + fw + 4 + bob, cy - S / 2)
+			elseif cardY > fy and fy + fh + S + 4 <= cardY then
+				arrow.Text = "▲" -- card below: the arrow sits between them
+				arrow.Position = UDim2.fromOffset(cx - S / 2, fy + fh + 2 + bob)
+			elseif fy - S - 4 >= 0 then
+				arrow.Text = "▼"
+				arrow.Position = UDim2.fromOffset(cx - S / 2, fy - S - 2 - bob)
+			else
+				arrow.Text = "▲"
+				arrow.Position = UDim2.fromOffset(cx - S / 2, fy + fh + 2 + bob)
+			end
+			arrow.Size = UDim2.fromOffset(S, S)
+			arrow.TextSize = S
+		end
+	end
+
+	showStep = function(i)
+		local step = STEPS[i]
+		if not step then
+			finish()
+			return
+		end
+		stepIndex, pressed, doneShown = i, false, false
+		goTo(step.screen)
+		-- never stuck: no screen or no button for this step = on to the next one
+		if step.needed and (currentScreen ~= step.screen or #liveTargets(step, true) == 0) then
+			showStep(i + 1)
+			return
+		end
+		local words = type(step.body) == "function" and step.body() or step.body
+		makeCard(step.title, words, step.last)
+		tick()
+	end
+
+	local function begin()
+		if running then
+			return
+		end
+		running = true
+		setWindowOpen(true)
+		layer = Instance.new("Frame")
+		layer.Name = "Tutorial"
+		layer.Size = UDim2.fromScale(1, 1)
+		layer.BackgroundTransparency = 1
+		layer.Active = false
+		layer.ZIndex = 100 -- over the header, menu and screens (app's children stack by ZIndex)
+		layer.Parent = app
+		arrow = text(layer, "▼", 0, 0, 60, 60, 60, GLOW, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		arrow.Name = "TutorialArrow"
+		arrow.ZIndex = 2
+		arrow.Visible = false
+		local edge = Instance.new("UIStroke")
+		edge.Color = INK
+		edge.Thickness = 3
+		edge.Parent = arrow
+		conn = RunService.RenderStepped:Connect(tick)
+		showStep(1)
+	end
+
+	-- auto = true: the first time in, once the daily streak card and any match are out of the way
+	return function(auto)
+		if running then
+			return
+		end
+		if not auto then
+			begin()
+			return
+		end
+		if offered then
+			return
+		end
+		offered = true
+		task.spawn(function()
+			task.wait(2)
+			while true do
+				local notes = playerGui:FindFirstChild("Notices")
+				if free() and not (notes and notes:FindFirstChild("StreakCard")) then
+					break
+				end
+				task.wait(0.5)
+			end
+			task.wait(0.5)
+			if not manager.tutorialDone and not running then
+				begin()
+			end
+		end)
+	end
+end)()
+
 screens.TRADES=function(response)
 	local r=response or action("list")
 	title(content,"TRADE DUPLICATES")
@@ -6396,6 +6872,10 @@ task.spawn(function()
 	until state
 	applyState(state)
 	show("CLUB")
+	-- brand new players get the guided tour once (anyone who has played a match counts as done)
+	if startTutorial and not state.tutorialDone and not ((state.record and state.record.played or 0) > 0) then
+		startTutorial(true)
+	end
 end)
 
 -- count down to the next free pack, and keep the board fitted to the screen

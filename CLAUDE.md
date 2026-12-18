@@ -636,3 +636,31 @@ Comp.start(ctx) near the bottom; numbers are at the top of Competitions.lua.
   (or controller L3, or the SPRINT button on phones) to walk twice as fast (WalkSpeed 16 -> 32);
   tap again to walk (Mark wanted tap, not hold). The phone button is yellow while on. Bound at High priority and sinks Shift, so Shift sprints
   instead of switching Roblox shift lock. Reset to walking on respawn. World only, not matches.
+## Tutorial (branch tutorial)
+- Not checked in Studio yet. Checked offline only: Luau compile of both changed files, luau-analyze (nothing
+  new but the usual Roblox globals), and a mock run (scratch copy of tests/runtime.lua, kept out of the repo).
+- HOW TO PLAY: 8 short speech cards (bright yellow, FCG logo, big navy writing, "n / 8", NEXT and SKIP
+  TUTORIAL; the last one says LET'S PLAY!). Each step opens its screen and a bouncing arrow plus a soft
+  glow point at the real button: 1 welcome (Club), 2 OPEN A PACK (they really open one; BRILLIANT! card
+  after; no packs = points at the PACKS menu button), 3 TACTICS (AUTO PICK + the three style buttons),
+  4 PLAY MATCH (the first wee local club; kicking off for real is fine), 5 coins/levels/celebrations
+  (the header), 6 CLUB STUDIO menu button, 7 CUPS & CHAMPIONS LEAGUE button, 8 HOW TO PLAY button.
+- All the code is one block before screens.TRADES in StickerBook (startTutorial). Hooks: `local
+  startTutorial` near `local action`; Club screen HOW TO PLAY button (top right of RECENT RESULTS,
+  everyone, any time); PACKS' open button named OpenPack; startup calls startTutorial(true).
+- Placement: the tour is a Frame in app (ZIndex 100, ZIndexBehavior Sibling, so no notice-layer ZIndex
+  trouble). Buttons are found by name on the screen showing and placed every frame from AbsolutePosition
+  (divided by the board's UIScale), so desktop and phone boards both work and redraws are followed. Only
+  the card takes taps; the arrow and glow don't, so the real button underneath still works. The card goes
+  above or below, whichever covers less of the button.
+- Never blocks: a step whose screen or button isn't there is skipped (e.g. no team = no TACTICS step);
+  hidden during a match or a pack opening, then carries on (after a match it moves to step 5).
+- Reduced motion: no arrow bounce, no glow pulse, no pop-in. Otherwise the glow pulses about once every
+  2 s and the arrow bobs about once a second (no flashing).
+- Saved: profile.tutorialDone (StickerServer: default false, loaded, saved in writeProfile). ClubAction
+  "tutorialDone" sets it (autosave). stateFor sends tutorialDone = flag or record.played > 0, so existing
+  players never get it by itself. Shown by itself once per new player: after the daily streak card has
+  gone and not during a match. Leaving mid-tour (no finish or skip) = it comes up again next time.
+- To check in Studio: a brand new save (tour starts after the streak card), every step's arrow on the
+  computer board and the iPhone 13 simulator, opening the pack from step 2, a match from step 4, SKIP,
+  HOW TO PLAY replay, the flag saved after rejoining, an old save with matches never seeing it.

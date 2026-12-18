@@ -646,6 +646,7 @@ local function loadProfile(player)
 		randomOk = false,
 		tradeOk = false,
 		wearKit = true, -- wear your home kit on your avatar (Club Studio's WEAR KIT button)
+		tutorialDone = false, -- seen (or skipped) the HOW TO PLAY tour; anyone who has played a match counts as done
 		celebs = newCelebs(), -- goal celebrations: owned, pick, goals scored for you, want (to buy)
 		tester = isTester(player), -- testers own every celebration (not saved)
 		trophies = { serverCups = 0, championsLeagues = 0 }, -- won in competitions (Club screen)
@@ -681,6 +682,7 @@ local function loadProfile(player)
 				end
 				profile.paid=saved.paid==true
 				profile.wearKit=saved.wearKit~=false
+				profile.tutorialDone=saved.tutorialDone==true
 				profile.celebs=cleanCelebs(saved.celebs)
 				if type(saved.trophies)=="table" then
 					for k in pairs(profile.trophies) do
@@ -793,7 +795,7 @@ local function writeProfile(player,p,pending)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
-				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,
+				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				trophies=p.trophies,cl=p.cl,
 			}
 		end)
@@ -868,6 +870,7 @@ local function stateFor(profile)
 		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
 		clubName = profile.clubName,
 		wearKit = profile.wearKit,
+		tutorialDone = profile.tutorialDone or profile.record.played > 0, -- old saves with matches played count as done
 		ground = profile.ground,
 		groundCapacity=Builder.capacity(profile.ground.stands),
 		upgrades = upgradeList(profile),
@@ -2036,6 +2039,13 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				task.spawn(function() player:LoadCharacter() end)
 				message="Back in your own clothes."
 			end
+		end
+	elseif action=="tutorialDone" then
+		-- the first-time HOW TO PLAY tour was finished or skipped: don't show it by itself again
+		applied=true
+		if not p.tutorialDone then
+			p.tutorialDone=true
+			p.dirty=true
 		end
 	elseif action=="clubName" then
 		local text,why=cleanName(value)
