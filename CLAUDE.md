@@ -279,6 +279,38 @@ Game Settings > Security > Enable Studio Access to API Services.
   Not checked: a challenge on the board, night time, phones.
 - Needs saving in Studio: GroundArt is a new module.
 
+## Name your club, flags, button skins, town, phone (branch club-name)
+- Club name: Club Studio has a CLUB NAME box + RENAME. Server (ClubAction "clubName"):
+  3-24 letters/numbers/spaces/. ' & -, not a league club's name, one try a minute (even
+  if refused), then TextService FilterStringAsync + GetNonChatStringForBroadcastAsync; any
+  # or a failed filter = refused. Saved as nameText (what was typed) and filtered again
+  on every join; the old DisplayName + " FC" is the fallback. Renaming rebuilds the
+  ground (sign, boards, scoreboard) and the season table row.
+- Supporters' flags: home flag wavers carry the club badge (SurfaceGui FlagCrest on both
+  sides of the cloth); the flag and pole are lifted 0.75 so they clear the head.
+- GPT button skins (illustrated-menu/controls, ids in docs/art/roblox-asset-ids.md): btn()
+  calls skin(b): an ImageLabel "Skin" (nine-slice) and a TextLabel "Label" copying the
+  button's text. accent = yellow skin, panel2 = navy skin, selected side-menu (Nav
+  attribute) = teal; hover/press pictures by GuiState. A button whose screen sets its
+  own BackgroundTransparency stays plain (e.g. the save-game dive zones).
+- GPT town (src/TownArt.lua, ReplicatedStorage, 787 parts at world positions): built once
+  into workspace.Town by StickerServer. The south row (plots 4-6) is built with info.turn:
+  StadiumBuilder turns every part 180 degrees about the plot centre, and fans who sit
+  later are turned too (their Seat attribute as well). Gates then meet the road at Z +-48,
+  spawns at Z +-40 facing their gate.
+- Phone: tactics names fit the room between neighbours (shrink to 8); SEASON has its own
+  phone layout (phoneSeason) and is no longer DESK_ONLY.
+- Studio note: StickerBook is now over 200,000 characters, so setting .Source fails; load
+  it with ScriptEditorService:UpdateSourceAsync instead.
+- Checked in Studio: rename (refusals for too short, a league club, bad characters, the
+  one-minute wait; then a rename shown in the header, sign, boards, scoreboard, league
+  TV, and still there after rejoining), flag badge close up, buttons on Club, Club Studio
+  and a full match to FULL TIME, the town from above and the road, a turned test ground
+  (gate Z 48, spawn Z 40 facing the gate, 272 fans), the scoreboard at night, phone
+  Season and Tactics (iPhone 13 simulator). No errors in Output.
+- Not checked: a real second player on a south plot, a challenge between two players,
+  walking every street, the Roblox filter on a live server (Studio lets most names
+  through), promotion/relegation chips, a real phone.
+
 ## Next up
-- Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
