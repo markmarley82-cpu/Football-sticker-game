@@ -168,6 +168,9 @@ do
 	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Celebrations", 10)) end)
 	if ok and type(m) == "table" and m.MOVES then Celebs = m end
 end
+if HEADER_ART.CLUB then
+	HEADER_ART.ACHIEVEMENTS = HEADER_ART.CLUB -- until GPT draws its own bar
+end
 if Celebs and (tonumber(Celebs.HEADER_IMAGE) or 0) ~= 0 then
 	HEADER_ART.CELEBS = "rbxassetid://" .. Celebs.HEADER_IMAGE -- GPT's header bar for the screen
 end
@@ -1394,12 +1397,314 @@ local function show(name, ...)
 	currentScreen = name
 	setWide(name == "MATCH" or name == "NEWCLUB" or (PHONE and (name == "OPENING" or name == "KITS")))
 	for n, b in pairs(menuButtons) do
-		local active = n == name or ((name == "TOUR" or name == "CUPS" or name == "CL") and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM") or (n == "MARKET" and name == "TRADES")
+		local active = n == name or (n == "CLUB" and name == "ACHIEVEMENTS") or ((name == "TOUR" or name == "CUPS" or name == "CL") and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM") or (n == "MARKET" and name == "TRADES")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
 	end
 	screens[name](...)
 end
+
+------------------------------------------------------------
+-- ACHIEVEMENTS: badges for things done by playing (src/Achievements.lua has the list; the
+-- server checks and pays). Reached from the Club screen. One table (AchUI) to keep locals down.
+------------------------------------------------------------
+-- All inside one function so it adds no locals to the main chunk (Luau's 200-local limit).
+;(function()
+local AchUI = {}
+do
+	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Achievements", 10)) end)
+	if ok and type(m) == "table" and m.LIST then AchUI.mod = m end
+end
+if not AchUI.mod then
+	screens.ACHIEVEMENTS = function()
+		title(content, "ACHIEVEMENTS")
+		text(content, "Achievements aren't set up yet.", 24, 60, 600, 30, 16, THEME.dim)
+	end
+	return
+end
+AchUI.grey = Color3.fromRGB(70, 76, 92)
+-- a round badge drawn in code until GPT's art is in: tier-coloured rim, category-coloured
+-- middle, the icon letters on top. lit = earned (colour); otherwise greyed out.
+function AchUI.badge(parent, a, x, y, size, lit)
+	local mod = AchUI.mod
+	local tier = mod.TIERS[a.tier] or mod.TIERS.bronze
+	local catColour = { 120, 120, 140 }
+	for _, c in ipairs(mod.CATEGORIES) do
+		if c.id == a.cat then catColour = c.colour end
+	end
+	local rim = box(parent, x, y, size, size, lit and rgb(tier.rim) or AchUI.grey, "AchBadge")
+	corner(rim, size)
+	local inset = math.max(3, math.floor(size * 0.11))
+	local mid = box(rim, inset, inset, size - inset * 2, size - inset * 2, lit and rgb(catColour) or Color3.fromRGB(44, 50, 66), "Middle")
+	corner(mid, size)
+	local ring = Instance.new("UIStroke")
+	ring.Color = lit and Color3.new(1, 1, 1) or Color3.fromRGB(90, 96, 112)
+	ring.Thickness = math.max(1, math.floor(size / 32))
+	ring.Transparency = 0.4
+	ring.Parent = mid
+	local w = size - inset * 2
+	local t = text(mid, a.icon or "?", w * 0.12, w * 0.18, w * 0.76, w * 0.64, math.floor(w * 0.45), lit and Color3.new(1, 1, 1) or Color3.fromRGB(120, 126, 145), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	t.Name = "Icon"
+	t.TextScaled = true
+	t.TextWrapped = false
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = math.max(8, math.floor(w * 0.45))
+	cap.Parent = t
+	if lit then
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromRGB(10, 16, 40)
+		st.Thickness = 1
+		st.Transparency = 0.3
+		st.Parent = t
+	end
+	return rim
+end
+function AchUI.reward(a)
+	local s = string.format("+%d coins", a.coins or 0)
+	if (a.packs or 0) > 0 then
+		s = s .. string.format(" +%d pack%s", a.packs, a.packs == 1 and "" or "s")
+	end
+	return s
+end
+
+screens.ACHIEVEMENTS = function()
+	title(content, "ACHIEVEMENTS")
+	local mod = AchUI.mod
+	if not mod then
+		text(content, "Achievements aren't set up yet.", 24, 60, 600, 30, 16, THEME.dim)
+		return
+	end
+	local st = manager.achievements or { earned = {}, have = {} }
+	local earned, have = st.earned or {}, st.have or {}
+	local got, coinsWon = 0, 0
+	for _, a in ipairs(mod.LIST) do
+		if earned[a.id] then
+			got += 1
+			coinsWon += a.coins or 0
+		end
+	end
+	local pad = PHONE and 8 or 20
+	local rowY = PHONE and 34 or 50
+	local backW = PHONE and 110 or 160
+	local summary = text(content, string.format("%d / %d earned   ·   %d coins won", got, #mod.LIST, coinsWon), pad, rowY, CW - pad * 3 - backW, PHONE and 24 or 30, PHONE and 14 or 18, THEME.text, Enum.Font.GothamBold)
+	summary.Name = "AchSummary"
+	local back = btn(content, "BACK TO CLUB", CW - pad - backW, rowY, backW, PHONE and 24 or 30, THEME.panel2, PHONE and 12 or 15)
+	back.Name = "AchBack"
+	back.MouseButton1Click:Connect(function()
+		if not locked then show("CLUB") end
+	end)
+	local top = rowY + (PHONE and 28 or 38)
+	local sw, sh = CW - pad * 2, CH - top - (PHONE and 4 or 12)
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "AchList"
+	list.Position = UDim2.fromOffset(pad, top)
+	list.Size = UDim2.fromOffset(sw, sh)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = PHONE and 6 or 8
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.Parent = content
+	local cols = PHONE and 3 or 5
+	local gap = PHONE and 6 or 10
+	local tileW = math.floor((sw - (PHONE and 10 or 14) - gap * (cols - 1)) / cols)
+	local tileH = PHONE and 112 or 150
+	local bs = PHONE and 44 or 62
+	local y = 0
+	for _, cat in ipairs(mod.CATEGORIES) do
+		local inCat = {}
+		for _, a in ipairs(mod.LIST) do
+			if a.cat == cat.id then table.insert(inCat, a) end
+		end
+		if #inCat > 0 then
+			local n = 0
+			for _, a in ipairs(inCat) do
+				if earned[a.id] then n += 1 end
+			end
+			local stripe = box(list, 0, y + 4, 6, PHONE and 20 or 24, rgb(cat.colour), "CatStripe")
+			corner(stripe, 3)
+			text(list, string.format("%s   %d/%d", cat.name, n, #inCat), 14, y, sw - 40, PHONE and 28 or 32, PHONE and 15 or 18, THEME.accent, Enum.Font.GothamBlack).Name = "CatHeading"
+			y += PHONE and 30 or 38
+			for i, a in ipairs(inCat) do
+				local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+				local lit = earned[a.id] ~= nil
+				local tile = box(list, col * (tileW + gap), y + row * (tileH + gap), tileW, tileH, lit and THEME.panel or THEME.rowB, "Ach_" .. a.id)
+				corner(tile, 8)
+				if lit then
+					local edge = Instance.new("UIStroke")
+					edge.Color = rgb((mod.TIERS[a.tier] or mod.TIERS.bronze).rim)
+					edge.Thickness = 2
+					edge.Transparency = 0.2
+					edge.Parent = tile
+				end
+				AchUI.badge(tile, a, 6, 6, bs, lit)
+				local nameT = text(tile, a.name, bs + 12, 4, tileW - bs - 16, bs + 4, PHONE and 12 or 15, lit and THEME.text or THEME.dim, Enum.Font.GothamBlack)
+				nameT.Name = "AchName"
+				local about = text(tile, a.about, 6, bs + 10, tileW - 12, tileH - bs - 38, PHONE and 10 or 12, lit and THEME.text or THEME.dim, Enum.Font.Gotham)
+				about.TextYAlignment = Enum.TextYAlignment.Top
+				about.Name = "AchAbout"
+				local by = tileH - (PHONE and 22 or 26)
+				local lineH, small = PHONE and 18 or 22, PHONE and 10 or 12
+				local split = math.floor(tileW * (lit and 0.5 or 0.62)) -- the reward sits right of this
+				if lit then
+					local when = tonumber(earned[a.id])
+					local ok, date = pcall(os.date, "!%d %b %Y", when or 0)
+					text(tile, "✓ " .. (ok and date or "EARNED"), 6, by, split - 6, lineH, small, THEME.good, Enum.Font.GothamBold).Name = "AchDate"
+				else
+					local now = math.min(a.need, tonumber(have[a.id]) or 0)
+					local barW = math.floor(tileW * 0.34)
+					local bar = box(tile, 6, by + (lineH - (PHONE and 8 or 10)) / 2, barW, PHONE and 8 or 10, THEME.panel2, "AchBar")
+					corner(bar, 5)
+					if now > 0 then
+						local fill = box(bar, 0, 0, math.max(4, math.floor(barW * now / a.need)), PHONE and 8 or 10, THEME.draw, "Fill")
+						corner(fill, 5)
+					end
+					local pt = text(tile, string.format("%d/%d", now, a.need), barW + 10, by, split - barW - 12, lineH, small, THEME.dim, Enum.Font.GothamBold)
+					pt.Name = "AchProgress"
+					pt.TextScaled = true
+					pt.TextWrapped = false
+					local cap = Instance.new("UITextSizeConstraint")
+					cap.MaxTextSize = small
+					cap.Parent = pt
+				end
+				local rw = text(tile, AchUI.reward(a), split, by, tileW - split - 6, lineH, small, lit and THEME.accent or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+				rw.Name = "AchReward"
+				rw.TextScaled = true
+				rw.TextWrapped = false
+				local rcap = Instance.new("UITextSizeConstraint")
+				rcap.MaxTextSize = small
+				rcap.Parent = rw
+			end
+			y += math.ceil(#inCat / cols) * (tileH + gap) + (PHONE and 4 or 8)
+		end
+	end
+	list.CanvasSize = UDim2.fromOffset(0, y)
+end
+
+-- ACHIEVEMENT POP-UPS: a friendly card for each one earned, one at a time, soft (a gentle
+-- grow-in, no flashing). They wait while a match, a pack opening, the full-time card or the
+-- streak card is showing. An old save's first join gets one summary card instead.
+-- Own ScreenGui with Sibling ZIndex, so nothing on the notice layer can sit on top of its buttons.
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "AchievementPopups"
+	layer.ResetOnSpawn = false
+	layer.DisplayOrder = 6
+	layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	layer.Parent = playerGui
+	local queue, running = {}, false
+	local function free()
+		if locked or currentScreen == "OPENING" then return false end
+		if content:FindFirstChild("FullTimeCard", true) then return false end
+		local notes = playerGui:FindFirstChild("Notices")
+		if notes and notes:FindFirstChild("StreakCard") then return false end
+		return true
+	end
+	-- a card: one achievement, or the summary (info.summary)
+	local function card(info)
+		local mod = AchUI.mod
+		local W, H = 460, info.summary and 230 or 132
+		local f = Instance.new("TextButton") -- tap anywhere on it to close
+		f.Name = info.summary and "AchievementSummary" or "AchievementPopup"
+		f.Text = ""
+		f.AutoButtonColor = false
+		f.AnchorPoint = Vector2.new(0.5, 0)
+		f.Position = UDim2.new(0.5, 0, 0, 64)
+		f.Size = UDim2.fromOffset(W, H)
+		f.BackgroundColor3 = THEME.header
+		f.BorderSizePixel = 0
+		f.Parent = layer
+		corner(f, 14)
+		local def = mod and info.id and mod.BY_ID[info.id]
+		local tier = mod and mod.TIERS[(def and def.tier) or info.tier or "gold"]
+		local ring = Instance.new("UIStroke")
+		ring.Color = tier and rgb(tier.rim) or THEME.accent
+		ring.Thickness = 3
+		ring.Parent = f
+		local fit = Instance.new("UIScale")
+		local cam = workspace.CurrentCamera
+		local scale = cam and math.min(1, (cam.ViewportSize.X - 24) / W) or 1
+		fit.Scale = GuiService.ReducedMotionEnabled and scale or scale * 0.85
+		fit.Parent = f
+		if not GuiService.ReducedMotionEnabled then
+			TweenService:Create(fit, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = scale }):Play()
+		end
+		if info.summary then
+			local list = info.list or {}
+			text(f, "WELCOME BACK, GAFFER!", 0, 10, W, 30, 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			text(f, string.format("You've already earned %d achievement%s:", #list, #list == 1 and "" or "s"), 16, 42, W - 32, 22, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			local names = {}
+			for i, c in ipairs(list) do
+				if i > 8 then
+					table.insert(names, string.format("and %d more", #list - 8))
+					break
+				end
+				table.insert(names, c.name)
+			end
+			local t = text(f, table.concat(names, ",  "), 16, 66, W - 32, 74, 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			t.TextYAlignment = Enum.TextYAlignment.Top
+			text(f, AchUI.reward({ coins = info.coins, packs = info.packs }) .. "!", 0, 142, W, 28, 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "AchSummaryReward"
+			local see = btn(f, "SEE THEM", W / 2 - 170, H - 52, 160, 40, THEME.accent, 16, THEME.header)
+			see.Name = "AchSee"
+			local ok = btn(f, "GREAT!", W / 2 + 10, H - 52, 160, 40, THEME.panel2, 16)
+			ok.Name = "AchOK"
+			return f, see, ok
+		end
+		if def then AchUI.badge(f, def, 14, 14, 104, true) end
+		text(f, "ACHIEVEMENT UNLOCKED!", 132, 10, W - 146, 20, 13, THEME.accent, Enum.Font.GothamBlack).Name = "AchHeading"
+		local nameT = text(f, info.name or (def and def.name) or "", 132, 30, W - 146, 32, 24, THEME.text, Enum.Font.GothamBlack)
+		nameT.Name = "AchName"
+		nameT.TextScaled = true
+		nameT.TextWrapped = false
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 24
+		cap.Parent = nameT
+		local about = text(f, info.line or info.about or "", 132, 62, W - 146, 38, 13, THEME.dim, Enum.Font.GothamBold)
+		about.TextYAlignment = Enum.TextYAlignment.Top
+		about.Name = "AchAbout"
+		text(f, AchUI.reward(info), 132, 100, W - 146, 24, 17, THEME.accent, Enum.Font.GothamBlack).Name = "AchReward"
+		return f
+	end
+	local function run()
+		if running then return end
+		running = true
+		task.spawn(function()
+			task.wait(1) -- let a match or pack opening that sent it take over the screen first
+			while #queue > 0 do
+				while not free() do task.wait(0.5) end
+				local info = table.remove(queue, 1)
+				local f, see, ok = card(info)
+				local done = false
+				local function close() done = true end
+				f.MouseButton1Click:Connect(close)
+				if ok then ok.MouseButton1Click:Connect(close) end
+				if see then
+					see.MouseButton1Click:Connect(function()
+						close()
+						if not locked then
+							setWindowOpen(true)
+							show("ACHIEVEMENTS")
+						end
+					end)
+				end
+				local started = os.clock()
+				local life = info.summary and 12 or 4.5
+				while not done and os.clock() - started < life do task.wait(0.1) end
+				f:Destroy()
+				task.wait(0.35) -- a breath between cards
+			end
+			running = false
+			if currentScreen == "CLUB" and gui.Enabled and not locked then show("CLUB") end -- the button's count
+		end)
+	end
+	task.spawn(function()
+		local ev = remotes:WaitForChild("Achievement", 30)
+		if not ev or type(ev) == "string" then return end -- no server module (or a test stand-in)
+		ev.OnClientEvent:Connect(function(info)
+			if type(info) ~= "table" then return end
+			table.insert(queue, info)
+			run()
+		end)
+	end)
+end)()
 
 ------------------------------------------------------------
 -- CLUB: the overview (tidied Dec 2026: nothing runs off its panel or the screen)
@@ -1452,6 +1757,18 @@ screens.CLUB = function()
 			startTutorial()
 		end
 	end)
+	-- ACHIEVEMENTS n/49: beside HOW TO PLAY (branch achievements)
+	if manager.achievements and manager.achievements.total then
+		local n = 0
+		for _ in pairs(manager.achievements.earned or {}) do n += 1 end
+		local achW = PHONE and 150 or 210
+		local ach = btn(content, string.format(PHONE and "ACHIEVE %d/%d" or "ACHIEVEMENTS  %d/%d", n, manager.achievements.total),
+			CW - howW - achW - (PHONE and 14 or 26), PHONE and 3 or 6, achW, howH, THEME.accent, PHONE and 13 or 15, THEME.header)
+		ach.Name = "AchievementsButton"
+		ach.Activated:Connect(function()
+			if not locked then show("ACHIEVEMENTS") end
+		end)
+	end
 
 	-- YOUR CLUB: badge, name, the key facts, then a MORE line
 	local function infoPanel(parent, x, y, w, h)
@@ -7997,6 +8314,7 @@ local function notice(message)
 	end)
 end
 NoticeEvent.OnClientEvent:Connect(notice)
+
 
 -- A notice with a button (JOIN a server cup, WATCH the final), a bit lower than the others
 local function actionNotice(message, label, go, seconds)
