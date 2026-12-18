@@ -453,22 +453,27 @@ function Builder.build(parent, origin, levels, info)
 								p:SetAttribute("Seat",seat.Position) -- a cheering fan bobs as one, timed by his seat
 								-- a home flag carries the club badge (the thin KitPrimary piece is the cloth)
 								if role=="KitPrimary" and d[2][3]<.1 and not visitors and info.crestRects then
-									local gui=Instance.new("SurfaceGui")
-									gui.Name="FlagCrest"
-									gui.Face=Enum.NormalId.Front
-									gui.CanvasSize=Vector2.new(134,77)
-									gui.LightInfluence=1
-									gui.MaxDistance=200
-									for _,r in ipairs(info.crestRects) do
-										local n=r[5]
-										local f=Instance.new("Frame")
-										f.BorderSizePixel=0
-										f.BackgroundColor3=C(math.floor(n/65536),math.floor(n/256)%256,n%256)
-										f.Position=UDim2.fromOffset(35+r[1]*5.4,6+r[2]*5.4)
-										f.Size=UDim2.fromOffset((r[3]-r[1])*5.4,(r[4]-r[2])*5.4)
-										f.Parent=gui
+									-- both sides of the cloth (the back one drawn mirrored so it reads right)
+									for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
+										local gui=Instance.new("SurfaceGui")
+										gui.Name="FlagCrest"
+										gui.Face=face
+										gui.CanvasSize=Vector2.new(134,77)
+										gui.LightInfluence=1
+										gui.MaxDistance=200
+										local back=face==Enum.NormalId.Back
+										for _,r in ipairs(info.crestRects) do
+											local n=r[5]
+											local f=Instance.new("Frame")
+											f.BorderSizePixel=0
+											f.BackgroundColor3=C(math.floor(n/65536),math.floor(n/256)%256,n%256)
+											local x=back and (12-r[3]) or r[1]
+											f.Position=UDim2.fromOffset(35+x*5.4,6+r[2]*5.4)
+											f.Size=UDim2.fromOffset((r[3]-r[1])*5.4,(r[4]-r[2])*5.4)
+											f.Parent=gui
+										end
+										gui.Parent=p
 									end
-									gui.Parent=p
 								end
 								p.Parent=model
 								parts[#parts+1]=p
