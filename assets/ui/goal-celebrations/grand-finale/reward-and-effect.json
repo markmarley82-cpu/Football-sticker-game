@@ -1,0 +1,375 @@
+{
+  "key": "grand-finale",
+  "name": "The Grand Finale",
+  "collectionCapstone": true,
+  "countsTowardRegularTotal": false,
+  "unlock": {
+    "requiredStandardKeys": [
+      "knee-slide",
+      "backflip",
+      "aeroplane",
+      "robot-dance",
+      "belly-flop",
+      "cup-your-ear",
+      "fist-pump",
+      "take-a-bow",
+      "binoculars",
+      "shrug",
+      "dab",
+      "star-jump",
+      "archer",
+      "air-guitar",
+      "heart-hands",
+      "salute",
+      "disco-point",
+      "muscle-flex",
+      "penguin-waddle",
+      "spin-and-point",
+      "air-drums",
+      "double-stomp",
+      "one-knee-point",
+      "heel-click",
+      "cartwheel",
+      "rock-the-baby",
+      "moonwalk",
+      "take-a-seat",
+      "shadowbox",
+      "raise-the-roof",
+      "high-kick",
+      "forward-roll",
+      "hopscotch",
+      "freeze-frame",
+      "badge-tap",
+      "sprinkler"
+    ],
+    "standardTotal": 36,
+    "awardOncePerProfile": true,
+    "excludeFromRandomPacksAndShop": true,
+    "retainOnceEarned": true
+  },
+  "durationSeconds": 3.2,
+  "keepScorerAppearance": true,
+  "card": "grand-finale.png",
+  "lockedCard": "grand-finale-locked.png",
+  "atlas": "grand-finale-fx-atlas.png",
+  "poseReference": "grand-finale-pose-reference.png",
+  "sprites": [
+    {
+      "key": "glint",
+      "file": "fx/glint.png",
+      "bounds": [
+        0,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "key": "comet",
+      "file": "fx/comet.png",
+      "bounds": [
+        128,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "key": "crown",
+      "file": "fx/crown.png",
+      "bounds": [
+        256,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "key": "halo",
+      "file": "fx/halo.png",
+      "bounds": [
+        384,
+        0,
+        128,
+        128
+      ]
+    },
+    {
+      "key": "confetti",
+      "file": "fx/confetti.png",
+      "bounds": [
+        0,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "key": "burst",
+      "file": "fx/burst.png",
+      "bounds": [
+        128,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "key": "dust",
+      "file": "fx/dust.png",
+      "bounds": [
+        256,
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "key": "gem",
+      "file": "fx/gem.png",
+      "bounds": [
+        384,
+        128,
+        128,
+        128
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "root": [
+        9,
+        0,
+        0
+      ],
+      "arms": [
+        [
+          -28,
+          0,
+          -21
+        ],
+        [
+          -28,
+          0,
+          23
+        ]
+      ],
+      "legs": [
+        [
+          -15,
+          0,
+          -9
+        ],
+        [
+          10,
+          0,
+          8
+        ]
+      ],
+      "elbows": [
+        -24,
+        -24
+      ],
+      "knees": [
+        12,
+        10
+      ],
+      "lift": 0,
+      "seconds": 0,
+      "name": "Scorer plants"
+    },
+    {
+      "root": [
+        12,
+        -5,
+        0
+      ],
+      "arms": [
+        [
+          -56,
+          0,
+          -38
+        ],
+        [
+          -55,
+          0,
+          37
+        ]
+      ],
+      "legs": [
+        [
+          -25,
+          0,
+          -13
+        ],
+        [
+          -25,
+          0,
+          13
+        ]
+      ],
+      "elbows": [
+        -55,
+        -55
+      ],
+      "knees": [
+        39,
+        38
+      ],
+      "lift": 0,
+      "seconds": 0.47,
+      "name": "Gather gold"
+    },
+    {
+      "root": [
+        -9,
+        9,
+        -7
+      ],
+      "arms": [
+        [
+          -133,
+          0,
+          -92
+        ],
+        [
+          -130,
+          0,
+          92
+        ]
+      ],
+      "legs": [
+        [
+          -18,
+          0,
+          -32
+        ],
+        [
+          -17,
+          0,
+          34
+        ]
+      ],
+      "elbows": [
+        -7,
+        -8
+      ],
+      "knees": [
+        24,
+        26
+      ],
+      "lift": 0.95,
+      "seconds": 1.06,
+      "name": "Crown jump"
+    },
+    {
+      "root": [
+        -8,
+        -6,
+        4
+      ],
+      "arms": [
+        [
+          -142,
+          0,
+          -61
+        ],
+        [
+          -139,
+          0,
+          66
+        ]
+      ],
+      "legs": [
+        [
+          -8,
+          0,
+          -12
+        ],
+        [
+          6,
+          0,
+          12
+        ]
+      ],
+      "elbows": [
+        -10,
+        -12
+      ],
+      "knees": [
+        15,
+        15
+      ],
+      "lift": 0,
+      "seconds": 1.73,
+      "name": "Victory hold"
+    },
+    {
+      "root": [
+        0,
+        7,
+        0
+      ],
+      "arms": [
+        [
+          -47,
+          0,
+          -28
+        ],
+        [
+          -15,
+          0,
+          24
+        ]
+      ],
+      "legs": [
+        [
+          -12,
+          0,
+          -8
+        ],
+        [
+          23,
+          0,
+          8
+        ]
+      ],
+      "elbows": [
+        -40,
+        -14
+      ],
+      "knees": [
+        25,
+        10
+      ],
+      "lift": 0,
+      "key": 47,
+      "seconds": 2.6,
+      "name": "Salute and return"
+    }
+  ],
+  "effects": [
+    {
+      "start": 0,
+      "action": "low gilded halo behind the scorer"
+    },
+    {
+      "start": 0.22,
+      "action": "comets fly outwards from behind the goal"
+    },
+    {
+      "start": 0.79,
+      "action": "seven staggered prismatic bursts behind play area"
+    },
+    {
+      "start": 1.37,
+      "action": "gold crown reveals above and behind scorer"
+    },
+    {
+      "start": 2.25,
+      "action": "glints diminish; clean up at 3.2"
+    }
+  ],
+  "reducedEffects": "Single gold crown and eight soft glints with no comets, camera shake or flashes.",
+  "integrationState": "Art and pose timing only; no Roblox import or gameplay wiring yet."
+}

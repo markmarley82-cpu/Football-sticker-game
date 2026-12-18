@@ -6715,5 +6715,11 @@
         "side"
       ]
     }
-  ]
+  ],
+  "collectionCapstone": {
+    "key": "grand-finale",
+    "metadata": "grand-finale/reward-and-effect.json",
+    "standardTotal": 36,
+    "excludedFromStandardTotal": true
+  }
 }
