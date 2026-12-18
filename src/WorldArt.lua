@@ -10,10 +10,10 @@ local WorldArt = {}
 -- Pictures still to upload to Roblox. 0 = not uploaded yet: the boards then show the
 -- sponsor's name in its own colours instead, so nothing looks broken.
 WorldArt.WORLD_IMAGES = {
-	["crossbar-cola.png"] = 0, -- assets/world/matchday-dressing/sponsor-campaigns
-	["offside-os.png"] = 0,
-	["nutmeg-mobile.png"] = 0,
-	["var-vision.png"] = 0,
+	["crossbar-cola.png"] = 135123236960178, -- assets/world/matchday-dressing/sponsor-campaigns
+	["offside-os.png"] = 73948839716766,
+	["nutmeg-mobile.png"] = 85924139043906,
+	["var-vision.png"] = 94469390375670,
 }
 
 -- The four parody sponsors (GPT's matchday-dressing). bg = the picture's own background
