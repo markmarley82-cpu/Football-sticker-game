@@ -5678,6 +5678,12 @@ StreakEvent.OnClientEvent:Connect(function(info)
 	text(card, "TODAY: " .. got .. "!", 0, 226, W, 36, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	local ok = btn(card, "AWESOME!", W / 2 - 100, H - 62, 200, 46, THEME.accent, 20, THEME.header)
 	ok.Name = "StreakOK"
+	-- the notice layer stacks by ZIndex across the whole screen, so lift the button's skin above the card
+	for _, part in ipairs(ok:GetChildren()) do
+		if part:IsA("GuiObject") then
+			part.ZIndex = part.Name == "Label" and 3 or 2
+		end
+	end
 	local closed = false
 	local function close()
 		if not closed then
