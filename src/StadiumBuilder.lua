@@ -717,6 +717,28 @@ function Builder.build(parent, origin, levels, info)
 	spawnSpot.CFrame = CFrame.new(origin + Vector3.new(0, 4, W / 2 + 38))
 	spawnSpot.Parent = model
 
+	-- GPT's town: the south row of grounds is turned round to face the road (info.turn).
+	-- Everything is built facing +Z first, then turned about the plot centre; fans who
+	-- arrive later are turned as they sit down, and their Seat spot turns with them.
+	local turn=info.turn and CFrame.new(origin)*CFrame.Angles(0,math.pi,0)*CFrame.new(-origin) or nil
+	if turn then
+		for _,p in ipairs(model:GetDescendants()) do
+			if p:IsA("BasePart") then p.CFrame=turn*p.CFrame end
+		end
+		for _,s in ipairs(seats) do
+			local sit=s.sit
+			s.sit=function()
+				local parts=sit()
+				for _,p in ipairs(parts) do
+					p.CFrame=turn*p.CFrame
+					local spot=p:GetAttribute("Seat")
+					if spot then p:SetAttribute("Seat",turn*spot) end
+				end
+				return parts
+			end
+		end
+	end
+
 	table.sort(seats,function(a,b) return a.rank<b.rank end)
 	local filled=0
 	local function fill(rating)

@@ -41,7 +41,8 @@ local HALF_TIME_LIMIT = 240 -- seconds: a match left waiting (half time or your 
 -- Injuries: a hurt player misses this many of your next matches (picked at random)
 local INJURY_MATCHES_MIN, INJURY_MATCHES_MAX = 1, 2
 
--- Where the grounds go in the world: two rows of three, all facing +Z
+-- Where the grounds go in the world: two rows of three. With GPT's town the south row
+-- (4-6) is turned round so every ground's gate faces the main road at Z = 0.
 local PLOT_ORIGINS = {
 	Vector3.new(-220, 0, -110), Vector3.new(0, 0, -110), Vector3.new(220, 0, -110),
 	Vector3.new(-220, 0, 110), Vector3.new(0, 0, 110), Vector3.new(220, 0, 110),
@@ -1094,6 +1095,16 @@ do
 		LeagueTV.build(workspace, LEAGUE_TV_SPOT)
 	end
 end
+
+-- ChatGPT's football town round the grounds (streets, terraces, canal, park, square).
+-- The south row of grounds (plots 4-6) is turned round to face the road: see buildGround.
+do
+	local module = ReplicatedStorage:FindFirstChild("TownArt")
+	local ok, TownArt = pcall(require, module)
+	if module and ok and not workspace:FindFirstChild("Town") then
+		task.spawn(TownArt.build, workspace)
+	end
+end
 local plotOwner = {} -- plot number -> player
 local plotOf = {} -- player -> plot number
 local groundModel = {} -- player -> Model
@@ -1124,6 +1135,7 @@ local function buildGround(player)
 		lastResult = lastResultText(profile),
 		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=profile.style.pitch,venue=Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
 		rating = strength(myTeamForMatch(profile).lineup),
+		turn = plot >= 4 and ReplicatedStorage:FindFirstChild("TownArt") ~= nil, -- south row faces the road
 	})
 	fillSeats[player]=fill
 	model.Name = "Ground_" .. player.UserId
