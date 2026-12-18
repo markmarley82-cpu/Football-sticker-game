@@ -888,3 +888,59 @@ Coins only: no Robux anywhere in the market. Testers pay like anyone.
   Packs screen with both packs, Robux shop without packs. No errors.
 - Not checked: opening a Legendary Pack with the new wrapper, a real two-player swap, the 6-hour list
   roll-over, phones.
+
+## Create your club (branch new-club-setup)
+Not checked in Studio yet. Mark (18 Dec): "when you first join the game, you should be prompted to create your team. Not go
+straight into it and then have to edit it afterwards. You get to pick your kit, your badge, your team name, your stadium name."
+- CREATE YOUR CLUB wizard (screens.NEWCLUB in StickerBook, one block just before HOW TO PLAY). Shown on the very first join,
+  before YOUR PLAYER and the tutorial. Whole board (no side menu, no close button: setWide in show). Top: CREATE YOUR CLUB,
+  "Step n of 5: <STEP>" and five dots; a big question; live preview on the left, choices on the right (scrolls on a phone);
+  big buttons along the bottom: BACK (not on step 1), SKIP, SKIP ALL (computer: "SKIP ALL, JUST PLAY"), NEXT / LET'S PLAY!.
+  1. CLUB NAME "What's your club called?": name box (starts as "<DisplayName> FC") + "Or tap an idea:" (<DisplayName> Rovers,
+     <Place> Athletic, <DisplayName> United, <Place> Wanderers; never a league club's name). NEXT = ClubAction "clubName"
+     (same rules, filter and one-try-a-minute as RENAME); a refusal shows the server's reason and stays on the step.
+     Unchanged name = no rename.
+  2. BADGE "Pick your club badge": LOGO (the 16 presets, Badge.preset), SHAPE (first 12), MAIN COLOUR (field), LOGO COLOUR
+     (symbol), SURPRISE ME!; big live badge. Saved with "style".
+  3. KIT "Pick your home kit": SHIRT (sleeves and socks follow), 2ND COLOUR (trim), SHORTS, PATTERN; free colours only (1-12);
+     live preview on your own player (meEntry) turning in a ViewportFrame. Saved with "kitStyle". If the home shirt matches the
+     away or keeper shirt they quietly move to another colour (server rule). Away/keeper: CLUB STUDIO later.
+  4. STADIUM "Name your stadium": STADIUM (Data.places) + ENDING (Data.ends), preview "ORCHARD ROAD", "Home of <club>".
+     Saved with "style".
+  5. DONE "Your club is ready!": badge, kit, "Welcome to <Club>!", "Home ground: <venue>", "Next: pick where YOU play in your
+     team." LET'S PLAY! = "clubSetup" "done", then YOUR PLAYER (if no position yet) and the tutorial, as before.
+- Phones: the wizard's own simple pickers on both boards (the full Kit Designer / Badge Studio buttons lead back into Club
+  Studio, so they weren't reused as they are; the same saved style fields and server actions are).
+- The server allows one design change every 5 s: the wizard waits out the rest before saving (and retries once on "Wait a
+  moment"), and 0.3 s between two requests (ClubAction's quarter-second throttle).
+- Saved as it goes: each NEXT saves its part, then ClubAction "clubSetup" n (profile.clubStep 1-5, saved). Leaving half way =
+  the wizard starts at that step next join. profile.clubCreated (saved, default false); stateFor sends clubCreated (flag or
+  played > 0) and clubStep. Old saves without the field: done if they've played a match or renamed (nameText), so they never
+  see it. Nothing new costs anything; no new rules.
+- OpenManagerEvent (walking to your sign) doesn't replace the wizard.
+- "Make sure it follows through into the game" (Mark): every place that draws YOUR club, checked in code:
+  header badge + name (applyState/relayout: manager.style, clubName); Club screen; cards of your starting lads, academy and
+  player-manager (kit via ourStrip, name via clubNameOf); Squad kit view (ourStrip + Badge.rects); match scoreboard, ON THE BALL
+  picture and full-time card (server payload homeKit/homeKeeperKit/homeCrest = profile.style); 3D match view (MatchDay: same
+  payload, stadium from venueFor); ground: sign, boards, centre circle, flags, dugouts, big screen (buildGround: crest key,
+  crestRects, home strip, Data.venue, clubName; rebuilt on every "style"/"kitStyle"/"clubName"); Season table and league TV
+  (your row by manager.style); cups (names from the live server snapshot); challenges (challenger badge on the owner's screen:
+  vp.style); avatar kit (dressKit: p.style); fireworks (home kit).
+  FIXED: the badge corner of your own lads' cards (starters, academy, player-manager) showed the old teal starter kit bands
+  (Crests.mount fallback on Data.MY_KIT): now your designed badge (cardCrest, scaled, cached per design).
+  FIXED: your own row in the Champions League table now uses your current badge and name (the table's copy comes from your
+  last team snapshot, so it could be old).
+  Left as is: academy cards still say "ACADEMY 1-4" in the club slot (their edition label); other servers' CL draw shows your
+  badge as of your last match or leaving; league clubs on crest sheets E/F still have plain kit-colour badges until GPT
+  draws them (that's the "different logos" on some league clubs).
+- Checked offline only: luau-compile and luau-analyze (nothing new but Roblox globals); tests roster, playermanager, market,
+  legendpack, badges, cards, testcareer, testgrounds, competitions pass. A scratch copy of tests/runtime.lua (not in the repo):
+  server (new player defaults, bad steps refused, step and done saved across a rejoin, old saves: matches/renamed = done,
+  nothing = wizard) and the wizard through its buttons on the computer board (1280x600) and phone boards 760x390, 844x390,
+  760x430, 900x414: every item inside its parent, no buttons overlapping, empty / too short / filtered names refused with
+  the reason, idea button, rename, badge, BACK, kit with the clash fix, stadium "ORCHARD ROAD" (saved inside the 5 s wait),
+  welcome card, LET'S PLAY -> YOUR PLAYER, SKIP, leaving at step 2 and rejoining there, SKIP ALL; player-manager card badge
+  = your badge, a league card keeps its crest. 233 checks.
+- Not checked: anything in Studio (how it looks, the kit preview turning, the 5 s wait feeling slow on a quick NEXT, the
+  streak card on top on the first join, the real Roblox filter, a real phone), the CL table fix on a live week, the tutorial
+  starting after LET'S PLAY for someone who already has a position.
