@@ -4629,9 +4629,9 @@ local function phoneSeason(s,message)
 		text(content,name,8+cols[j],58,36,20,13,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 	end
 	for i,row in ipairs(manager.ranking) do
-		local panel=box(content,8,78+(i-1)*28,tw,27,i%2==1 and THEME.rowA or THEME.rowB)
+		local panel=box(content,8,76+(i-1)*27,tw,26,i%2==1 and THEME.rowA or THEME.rowB)
 		local c=row.name==manager.clubName and THEME.accent or THEME.text
-		text(panel,tostring(i),2,0,18,27,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		text(panel,tostring(i),2,0,18,26,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		if row.name==manager.clubName and manager.style then
 			Badge.mount(panel,Data.style(manager.style),22,3,21)
 		else
@@ -4644,8 +4644,8 @@ local function phoneSeason(s,message)
 		name.TextTruncate=Enum.TextTruncate.AtEnd
 		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),cols[j],0,36,27,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center) end
 	end
-	local y=78+#manager.ranking*28+6
-	if manager.league then option("LEAGUE / "..manager.league,8,y,tw,function() playRound("league") end) y+=44 end
+	local y=76+#manager.ranking*27+4
+	if manager.league then option("LEAGUE / "..manager.league,8,y,tw,function() playRound("league") end) y+=43 end
 	if manager.cup then
 		option(({"QUARTER-FINAL","SEMI-FINAL","FINAL"})[s.cup].." / "..manager.cup,8,y,tw,function() playRound("cup") end)
 	elseif not manager.league then option("START NEXT SEASON",8,y,tw,function() action("next") show("SEASON") end) end
@@ -4659,7 +4659,7 @@ local function phoneSeason(s,message)
 		local b=option("TRAIN "..nextCard.player.name.." → "..nextCard.player.ovr.." / 30",rx,152,rw,function()
 			local r=action("train") show("SEASON",r.message)
 		end)
-		b.TextScaled=true
+		b.TextSize=14
 	else text(content,"All three graduates trained",rx,152,rw,30,13,THEME.dim,Enum.Font.GothamBold) end
 	heading(rx,200,rw,"TROPHY MUSEUM")
 	local shelf=scroller(content,rx,230,rw,math.max(60,CH-236))
