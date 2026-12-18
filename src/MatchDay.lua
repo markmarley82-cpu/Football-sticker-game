@@ -228,9 +228,15 @@ function MatchDay.start(parent,result,soundIds,layout)
 			f[1].CFrame=cf
 		end
 	end
+	local TV_HEIGHT,TV_BACK,TV_FOV=22,40,40
 	local function camera(p,close)
-		local x=p.X*(close and .78 or .42)
-		cam.CFrame=CFrame.lookAt(V(x,close and 21 or 51,close and 34 or 68),V(x,1,p.Z*.54))
+		if close then
+			local x=p.X*.78
+			cam.CFrame=CFrame.lookAt(V(x,21,34),V(x,1,p.Z*.54))
+		else
+			-- the same TV angle as live play, so nothing jumps to a high wide shot
+			cam.CFrame=CFrame.lookAt(V(p.X*.72,TV_HEIGHT,TV_BACK),V(p.X*.8,0,p.Z*.4))
+		end
 	end
 	local pos=pose(0,0)
 
@@ -239,7 +245,6 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- knocked about near where the attack is heading, and a TV camera high up on the
 	-- touchline glides after it.
 	local live={on=false,target=pose(0,0),side=nil,ballGoal=pose(0,0),next=0}
-	local TV_HEIGHT,TV_BACK,TV_FOV=22,40,40
 	local liveConn
 	liveConn=game:GetService("RunService").RenderStepped:Connect(function(dt)
 		if not view.Parent then liveConn:Disconnect() return end
@@ -720,7 +725,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		backTo=nil
 		ball.CFrame=CF(at(pos,0,.7,0))
 		live.ballGoal=pos
-		cam.FieldOfView=42
+		cam.FieldOfView=TV_FOV
 		banner.Visible=true
 		camera(pos)
 		banner.Text=result.weather.."   /   LIVE"
