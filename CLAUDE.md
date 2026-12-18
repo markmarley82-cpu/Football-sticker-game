@@ -75,7 +75,8 @@ Game Settings > Security > Enable Studio Access to API Services.
   and there are six kinds of attack, never the same twice running. MatchEngine writes the build-up
   (events carry who, against, why, step); it never changes the result. Flashes stay soft
   and under three a second. Coins: 10 for playing, +10 draw,
-  +30 win, +5 a goal. 10s cooldown between matches. A pack costs 100 coins.
+  +30 win, +5 a goal. 10s cooldown between matches. A pack costs 150 coins (was 100 until the
+  player-market branch; see "Player market" for the earnings maths).
 - All checked on the server; the client can't fake teams, matches or coins.
 
 ## Grounds and challenges
@@ -144,7 +145,7 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Match screen: the flat pitch (with player pictures, captions and Key Moments) is the
   main view. A 3D button switches to GPT's MatchDay view and back (FLAT). Team Talk,
   half-time panel (style, subs), injuries and REPLAY GOAL work in both.
-- On phones, ALBUM, SEASON, CLUB STUDIO (design, kits, badges) and TRADES show the
+- On phones, ALBUM, SEASON, CLUB STUDIO (design, kits, badges) and TRADES (now MARKET, own phone layout) show the
   computer board shrunk to fit (DESK_ONLY in StickerBook); the rest have phone layouts.
 - Checked in Studio: a full match (team talk, 3D view, half-time sub, injury, full
   time, replay), opening packs, sticker book, squad details, tactics, tour grounds and
@@ -774,8 +775,9 @@ MatchEngine not changed).
 
 ## Legendary pack (branch legendary-pack)
 Not checked in Studio yet. Mark's call (18 Dec): a Legendary Pack, COINS ONLY (never Robux), fair play rule kept.
-- Price 1000 coins (LEGEND_PACK_PRICE, top of StickerServer; a normal pack is 100). Testers get nothing extra.
-- PACKS screen, a new bottom row: gold LEGENDARY PACK / 1000 coins (BuyPack "legend": the server checks
+- Price 3500 coins (LEGEND_PACK_PRICE, top of StickerServer; was 1000 until the player-market branch, about 4-5
+  hours of playing; a normal pack is 150). Testers get nothing extra.
+- PACKS screen, a new bottom row: gold LEGENDARY PACK / 3500 coins (BuyPack "legend": the server checks
   and takes the coins, adds 1 to profile.legendPacks; saved, old saves 0), OPEN LEGENDARY (n) (OpenPack
   "legend", the normal OPENING stage), LEGENDARY ODDS. Buying and opening are separate (like normal packs).
   The desktop panel is now 372 tall (was 300); on phones the rows are packed tighter (phone L table).
@@ -797,7 +799,7 @@ Not checked in Studio yet. Mark's call (18 Dec): a Legendary Pack, COINS ONLY (n
   week for 2 weeks match legendOdds within 0.1%, every one of 40,000 packs has a 4-star+, swap rate
   matches); new tests/legendpack.lua (in check.sh, real StickerServer: blocked without randomOk, 999
   coins refused, 2500 -> 1500 -> 500, normal pack price unchanged, save/load, old and bad saves = 0,
-  4000 packs keep the promise, shiny 19.7%, gold star after a page is completed); playermanager,
+  4000 packs keep the promise (prices in the test updated to 3500 on the player-market branch), shiny 19.7%, gold star after a page is completed); playermanager,
   testcareer, cards pass; runtime fails at MatchDay.start's Connect as before. A scratch copy of
   tests/runtime.lua (mocks patched, not in the repo): PACKS on the computer board and phone boards
   760x390, 844x390, 760x430 (insets 44 and 58), sold and not sold: every panel item inside the panel,
@@ -815,3 +817,65 @@ Not checked in Studio yet. Mark's call (18 Dec): a Legendary Pack, COINS ONLY (n
   No errors in Output.
 - Not checked: phones, 3D view with the new timings, a brand-new account tutorial end to end,
   crest sheets E/F (GPT to draw; plain badges till then).
+
+## Player market (branch player-market)
+Not checked in Studio yet. Mark (18 Dec): "a player market where you can make trades or buy new cards for coin".
+Coins only: no Robux anywhere in the market. Testers pay like anyone.
+- Side menu: TRADES is now MARKET (one screen, two tabs: BUY and TRADE & SELL). show("TRADES") still works
+  and opens the TRADE & SELL tab. MARKET has its own phone layout (TRADES was DESK_ONLY; it isn't any more).
+- PRICES (one table, Data.MARKET_PRICES in FootballData, with the maths in its comment). Earnings basis: a win
+  pays about 50-75 coins (10 playing + 30 win + 5 a goal + gate money), about 15 matches an hour, so roughly
+  500-1000 coins an hour. Mark asked to "stretch the play time a little", and for a 5-star to cost more:
+  | | coins | about |
+  |---|---|---|
+  | 1-star | 75 | 5-10 min |
+  | 2-star | 150 | 10-15 min (a pack) |
+  | 3-star | 400 | 25-50 min |
+  | 4-star | 1200 | 1.5 hours |
+  | 5-star | 6000 | 6-12 hours |
+  | REFRESH NOW | 150 | once a list |
+  | normal pack (PACK_PRICE) | 150 | was 100 |
+  | Legendary Pack (LEGEND_PACK_PRICE) | 3500 | was 1000, 4-5 hours |
+  Wins needed (at ~60-75 a win): 4-star about 16-20 wins, 5-star about 80-100 wins, pack 2-3 wins.
+  Coin rewards themselves are unchanged. Selling spares pays 2-20 (SELL_PRICES), so buying to sell never pays.
+- BUY tab = your own transfer list: 12 normal player stickers (never LEGEND, TEAM OF THE WEEK, GOLD, academy,
+  starters or ME cards: Data.marketOk). Slots: 6 x 1-2 star, 4 x 3-star, 2 x 4-star; about 1 list in 4 has a
+  5-star in place of the second 4-star (Data.MARKET_FIVE_STAR 0.25; 103 of 400 in the test). Slots 1, 2, 3 and
+  7 look for a card you don't own (NEW badge; OWNED otherwise). Best first.
+- A new list every 6 hours UTC (Data.MARKET_PERIOD; 00/06/12/18). Data.marketList(userId, period, refreshes,
+  owned) uses its own Park-Miller random numbers, so a seed always gives the same list. The server saves the list
+  it made (profile.market = { period, refreshes, keys, bought }), so it's the same after rejoining and buying one
+  doesn't change the rest. Each card can be bought once a list (SOLD after). REFRESH NOW: 150 coins, once a period.
+- Server (ClubAction): "market" (look), "marketBuy" {slot, key} (the key must be the one in that slot of YOUR
+  saved list; price from the server; coins checked; adds a plain copy, never shiny; checkGold after; saves at once
+  if saving is on), "marketRefresh". Every ClubAction answer now carries `market` (items with slot, key, stars,
+  price, sold, owned; secondsLeft; refreshPrice; canRefresh).
+- Not a paid random item: you see the card and the price before paying. Coins can be bought with Robux, but the
+  market isn't blocked by randomOk (fixed price, not random).
+- Screen: "NEW LIST IN 3h 12m" (changes at most every 20 s, no flashing; a new list loads by itself at 0),
+  REFRESH NOW 150 COINS, a note line (answers from the server), then a scrolling grid of cards (makeCard) with
+  NEW/OWNED badge, name, club, stars and price, BUY n (yellow if you can afford it) or SOLD.
+  Note: the fair play rule says "no countdown timers"; this one was asked for by Mark's brief and only says when
+  the next list comes. Remove MarketClock if it feels like pressure.
+- TRADE & SELL tab = everything TRADES did (post a spare = OFFER, REQUEST/ACCEPT on the board, REFRESH,
+  WITHDRAW; tradeOk/swapBlocked/SWAP_BLOCKED unchanged; only plain spares can be offered; ME cards never) plus
+  SELL 1 on every spare row and SELL ALL SPARES (same server "sell"/"sellall": keeps one, keeps the listed spare).
+  The swap notice now says "Open MARKET > TRADE & SELL to review."
+- Legendary Pack art (GPT, art/legendary-pack-wrapper, copied into assets/ui/pack-reveal/legendary; ids in
+  docs/art/roblox-asset-ids.md): PACKS shows the sealed pack (105345774100506) beside the normal pack (desktop:
+  normal 552,50 320x480, legendary 886,140 176x264 with a LEGENDARY PACK label; phone: the art column split, normal
+  on top). A legendary opening uses the open wrapper (107885270939143) and its seal (127910728337275), white (the
+  gold tint is gone), same 232x348 / 232x55 layout and tween. Normal packs unchanged.
+- Checked offline only: luau-compile; tests/market.lua (new, in check.sh: 10964 checks: prices, what can be
+  listed, 400 periods each deterministic and different, 6/4/2 mix, 5-star rate, NEW slots, no coins refused,
+  buy plain + SOLD/OWNED, can't buy twice, 8 made-up buys refused, server price used, save/load keeps the list and
+  SOLD, old/bad/old-period saves, refresh 150 once a period, new period, gold star after buying a club's last card,
+  testers pay, selling, ME never sold); legendpack (3500/150 prices), playermanager, roster, testcareer, cards,
+  badges, testgrounds, competitions pass. tests/runtime.lua still fails at MatchDay.start's Connect as before. A
+  scratch copy of tests/runtime.lua (mocks patched, not in the repo): MARKET on the computer board (1080x600) and
+  phone boards 760x390, 844x390, 760x430, 900x414: 12 cards, every item inside its parent, no buttons overlapping,
+  BUY through the button (coins taken, SOLD, OWNED), REFRESH (then REFRESHED THIS TIME), tabs, OFFER, WITHDRAW,
+  SELL; PACKS on the same boards with the legendary art inside; legendary reveal uses the new wrapper and strip.
+- Not checked: anything in Studio (how the grid, badges and countdown look, the Legendary art on PACKS and in the
+  reveal, a real phone), two players trading through the new tab, the list rolling over at 6 hours live,
+  real DataStores.

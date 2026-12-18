@@ -19,8 +19,8 @@ local AUTOSAVE_SECONDS = 30       -- save anything new this often
 
 -- Coins: earned by playing matches, spent on packs
 local STARTING_COINS = 0
-local PACK_PRICE = 100
-local LEGEND_PACK_PRICE = 1000     -- LEGENDARY PACK: coins only, never Robux (odds: Data.legendDraw)
+local PACK_PRICE = 150            -- about 10-15 minutes of playing (Mark, 18 Dec: was 100)
+local LEGEND_PACK_PRICE = 3500     -- LEGENDARY PACK: coins only, never Robux (odds: Data.legendDraw). About 4-5 hours of playing (Mark, 18 Dec: was 1000)
 local COINS_FOR_PLAYING = 10
 local COINS_FOR_A_DRAW = 10       -- on top of playing
 local COINS_FOR_A_WIN = 30        -- on top of playing
@@ -781,6 +781,25 @@ local function celebState(profile)
 		toNext = GOALS_PER_CELEB - c.goals % GOALS_PER_CELEB, free = profile.tester == true }
 end
 
+-- PLAYER MARKET: a saved transfer list is kept only for the period it was made in
+local function cleanMarket(saved)
+	if type(saved)~="table" or saved.period~=Data.marketPeriod() or type(saved.keys)~="table" then return nil end
+	local keys={}
+	for i,k in ipairs(saved.keys) do
+		if not Data.marketOk(k) or i>#Data.MARKET_SLOTS then return nil end
+		keys[i]=k
+	end
+	if #keys==0 then return nil end
+	local m={period=saved.period,keys=keys,bought={},
+		refreshes=math.clamp(math.floor(tonumber(saved.refreshes) or 0),0,Data.MARKET_REFRESHES)}
+	if type(saved.bought)=="table" then
+		for _,slot in ipairs(saved.bought) do
+			if type(slot)=="number" and keys[slot] and not table.find(m.bought,slot) then table.insert(m.bought,slot) end
+		end
+	end
+	return m
+end
+
 local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),shirtNumbers={},
@@ -816,6 +835,7 @@ local function loadProfile(player)
 		trophies = { serverCups = 0, championsLeagues = 0 }, -- won in competitions (Club screen)
 		cl = Comp and Comp.cleanCL(nil) or nil, -- Champions League: this week's points, matches counted today
 		me = newMe(player), -- your own player-manager card (old saves get a new one)
+		market = nil, -- PLAYER MARKET: this period's transfer list { period, refreshes, keys, bought } (made when first looked at)
 	}
 	refreshMe(profile)
 	if store then
@@ -852,6 +872,7 @@ local function loadProfile(player)
 				profile.paid=saved.paid==true
 				profile.wearKit=saved.wearKit~=false
 				profile.tutorialDone=saved.tutorialDone==true
+				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
 				profile.celebs=cleanCelebs(saved.celebs)
 				if type(saved.trophies)=="table" then
 					for k in pairs(profile.trophies) do
@@ -966,7 +987,7 @@ local function writeProfile(player,p,pending)
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
-				trophies=p.trophies,cl=p.cl,
+				trophies=p.trophies,cl=p.cl,market=p.market,
 				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
 			}
@@ -2157,6 +2178,74 @@ end
 local function swapBlocked(q) return q.paid and not q.tradeOk end
 local SWAP_BLOCKED="Swapping is switched off for this account because of the rules where you live."
 
+------------------------------------------------------------
+-- PLAYER MARKET: buy players for coins from your own transfer list (Data.marketList).
+-- Coins only, a fixed price for each card, so it's not a paid random item. Testers pay too.
+------------------------------------------------------------
+-- this period's list (a new one when the 6 hours are up), saved in the profile so it's
+-- the same list when you rejoin, and buying one doesn't change the rest
+local function marketNow(player,p)
+	local period=Data.marketPeriod()
+	local m=p.market
+	if not m or m.period~=period then
+		local list=Data.marketList(player.UserId,period,0,function(k) return owns(p,k) end)
+		local keys={}
+		for i,x in ipairs(list) do keys[i]=x.key end
+		m={period=period,refreshes=0,keys=keys,bought={}}
+		p.market=m
+		p.dirty=true
+	end
+	return m
+end
+local function marketState(player,p)
+	local m=marketNow(player,p)
+	local items={}
+	for i,k in ipairs(m.keys) do
+		local e=Data.BY_KEY[k]
+		table.insert(items,{slot=i,key=k,stars=e.stars,price=Data.MARKET_PRICES[e.stars],
+			sold=table.find(m.bought,i)~=nil,owned=owns(p,k)})
+	end
+	return {items=items,secondsLeft=(m.period+1)*Data.MARKET_PERIOD-os.time(),
+		refreshPrice=Data.MARKET_REFRESH_PRICE,canRefresh=m.refreshes<Data.MARKET_REFRESHES}
+end
+local function marketBuy(player,p,value)
+	local m=marketNow(player,p)
+	local slot=type(value)=="table" and value.slot
+	local key=type(value)=="table" and value.key
+	if type(slot)~="number" or type(key)~="string" or m.keys[slot]~=key or not Data.marketOk(key) then
+		return "That player isn't on your list any more. Have a look at the new one."
+	end
+	if table.find(m.bought,slot) then return "SOLD: you've already bought him from this list." end
+	local e=Data.BY_KEY[key]
+	local price=Data.MARKET_PRICES[e.stars]
+	if p.coins<price then
+		return string.format("%s costs %d coins. You have %d: win a few more matches!",e.player.name,price,p.coins)
+	end
+	p.coins-=price
+	table.insert(m.bought,slot)
+	local rec=p.collection[key] or {count=0,shiny=0}
+	rec.count+=1 -- a plain copy, never shiny
+	p.collection[key]=rec
+	p.dirty=true
+	local message=string.format("Signed %s (%s) for %d coins!",e.player.name,e.club.name,price)
+	for _,line in ipairs(checkGold(p)) do message=message.."  "..line end
+	if p.canSave then saveProfile(player,p) end
+	return message,true
+end
+local function marketRefresh(player,p)
+	local m=marketNow(player,p)
+	if m.refreshes>=Data.MARKET_REFRESHES then return "You've had a new list already. The next one comes by itself." end
+	if p.coins<Data.MARKET_REFRESH_PRICE then return "A new list costs "..Data.MARKET_REFRESH_PRICE.." coins." end
+	p.coins-=Data.MARKET_REFRESH_PRICE
+	m.refreshes+=1
+	local list=Data.marketList(player.UserId,m.period,m.refreshes,function(k) return owns(p,k) end)
+	m.keys={}
+	for i,x in ipairs(list) do m.keys[i]=x.key end
+	m.bought={}
+	p.dirty=true
+	return "A new transfer list!",true
+end
+
 ClubAction.OnServerInvoke=function(player,action,value)
 	local p=profiles[player]
 	if not p or (throttle[player] or 0)>os.clock() then return nil end
@@ -2344,6 +2433,12 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
 			message=e.player.name.." trained to "..e.player.ovr
 		end
+	elseif action=="market" then
+		applied=true -- just look: the list comes back with every answer
+	elseif action=="marketBuy" then
+		message,applied=marketBuy(player,p,value)
+	elseif action=="marketRefresh" then
+		message,applied=marketRefresh(player,p)
 	elseif action=="sell" or action=="sellall" then
 		-- sell spare copies for coins: you always keep one, and the spare
 		-- you've listed for a swap stays put
@@ -2433,7 +2528,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		elseif q and q.canSave and not q.writing and other~=player and give and take and give~=take and give==value.give and take==value.take and spare(p,give) and spare(q,take) then
 			if action=="request" and not requests[other] then
 				requests[other]={sender=player,give=give,take=take}
-				NoticeEvent:FireClient(other,player.Name.." wants to swap. Open Trades to review.")
+				NoticeEvent:FireClient(other,player.Name.." wants to swap. Open MARKET > TRADE & SELL to review.")
 				message="Request sent."
 			elseif action=="accept" and requests[player] and requests[player].sender==other and requests[player].give==take and requests[player].take==give then
 				cancel(player)
@@ -2454,7 +2549,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			table.insert(board,{name=owner.Name,id=owner.UserId,key=key,incoming=requests[player]~=nil and requests[player].sender==owner})
 		end
 	end
-	return {state=stateFor(p),board=board,mine=offers[player],message=message,applied=applied}
+	return {state=stateFor(p),board=board,mine=offers[player],message=message,applied=applied==true,market=marketState(player,p)}
 end
 
 -- Your player-manager card takes your Roblox avatar's skin colour (head colour). Saved, so a

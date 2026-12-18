@@ -2384,6 +2384,91 @@ function Data.legendOdds(week)
 	return rows
 end
 
+------------------------------------------------------------
+-- PLAYER MARKET (transfer list): 12 normal player stickers to buy for COINS, each at a fixed
+-- price by stars. Not random (you see the card and the price before you pay) and coins only.
+-- Each player gets their own list, new every MARKET_PERIOD seconds (UTC), the same list for that
+-- player all through the period (seeded by user id + period + refreshes). Only normal stickers
+-- (Data.ALL[1..baseCount]): never LEGEND, TEAM OF THE WEEK, GOLD, academy, starters or ME cards.
+------------------------------------------------------------
+Data.MARKET_PERIOD=6*3600 -- a new list every 6 hours (00:00, 06:00, 12:00, 18:00 UTC)
+-- PRICES in coins, by stars. Balanced against what you earn (Mark, 18 Dec: earnings are higher
+-- than he thought, then "stretch the play time a little"): a win pays about 50-75 coins (10 for
+-- playing + 30 for the win + 5 a goal + gate money), about 15 matches an hour, so roughly
+-- 500-1000 coins an hour. A pack (150) is about 10-15 minutes of playing.
+-- 1-star 75, 2-star 150 (a pack's price), 3-star 400, 4-star 1200 (about 1.5 hours),
+-- 5-star 6000 (about 6-12 hours: a rare player costs more than a 3500-coin Legendary Pack).
+-- Selling spares pays far less (StickerServer SELL_PRICES 2-20), so buy-to-sell never pays.
+Data.MARKET_PRICES={[1]=75,[2]=150,[3]=400,[4]=1200,[5]=6000}
+Data.MARKET_REFRESH_PRICE=150 -- REFRESH NOW: a new list straight away...
+Data.MARKET_REFRESHES=1 -- ...at most this many times a period
+Data.MARKET_FIVE_STAR=0.25 -- about 1 list in 4 has a 5-star (in place of one 4-star)
+-- the 12 slots by stars: 6 x 1-2 star, 4 x 3-star, 2 x 4-star
+Data.MARKET_SLOTS={{1,2},{1,2},{1,2},{1,2},{1,2},{1,2},{3},{3},{3},{3},{4},{4}}
+Data.MARKET_NEW_SLOTS={[1]=true,[2]=true,[3]=true,[7]=true} -- these look for a card you don't own yet
+function Data.marketPeriod(t)
+	return math.floor((t or os.time())/Data.MARKET_PERIOD)
+end
+-- can this sticker ever be on the market?
+function Data.marketOk(key)
+	local e=type(key)=="string" and Data.BY_KEY[key]
+	return e and not e.edition and not e.starter and not e.me and not e.youth and not e.gold
+		and Data.MARKET_PRICES[e.stars]~=nil and true or false
+end
+local marketPools={}
+for i=1,baseCount do
+	local e=Data.ALL[i]
+	marketPools[e.stars]=marketPools[e.stars] or {}
+	table.insert(marketPools[e.stars],e)
+end
+-- a small random number maker of our own (Park-Miller), so a seed always gives the same list
+-- on every server, whatever math.random has been doing
+local function marketRandom(seed)
+	local x=seed%2147483646+1
+	return function(n)
+		x=x*48271%2147483647
+		return x%n+1
+	end
+end
+-- The list: 12 entries { key, stars, price }, best first. owned(key) (optional) lets the
+-- NEW slots look for cards you haven't got; the server saves the list, so buying doesn't change it.
+function Data.marketList(userId,period,refreshes,owned)
+	local id=math.floor(math.abs(tonumber(userId) or 0))
+	local seed=(id%1000003)*7919+(math.floor(tonumber(period) or 0)%1000003)*104729+(math.floor(tonumber(refreshes) or 0))*15485863
+	local rand=marketRandom(seed)
+	for _=1,6 do rand(2) end
+	local five=rand(1000)<=Data.MARKET_FIVE_STAR*1000
+	local list,used={},{}
+	for i,stars in ipairs(Data.MARKET_SLOTS) do
+		if five and i==#Data.MARKET_SLOTS then stars={5} end
+		local size=0
+		for _,s in ipairs(stars) do size+=#(marketPools[s] or {}) end
+		local pick
+		for _=1,60 do
+			local n=rand(size)
+			local e
+			for _,s in ipairs(stars) do
+				local pool=marketPools[s] or {}
+				if n<=#pool then e=pool[n] break end
+				n-=#pool
+			end
+			if e and not used[e.key] then
+				pick=pick or e -- anything will do if nothing new turns up
+				if not (Data.MARKET_NEW_SLOTS[i] and owned and owned(e.key)) then pick=e break end
+			end
+		end
+		if pick then
+			used[pick.key]=true
+			table.insert(list,{key=pick.key,stars=pick.stars,price=Data.MARKET_PRICES[pick.stars]})
+		end
+	end
+	table.sort(list,function(a,b)
+		if a.stars~=b.stars then return a.stars>b.stars end
+		return a.key<b.key
+	end)
+	return list
+end
+
 -- ROBUX SHOP. Made on Mark's game in Dec 2026. Roblox holds the real prices; the price here
 -- is only shown if Roblox can't be asked. random = it leads to packs (Roblox's paid random
 -- item rules: odds shown first, and blocked where the law says so).

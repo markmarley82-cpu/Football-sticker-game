@@ -71,26 +71,26 @@ api.p[p]=api.load(p)
 local pr=api.p[p]
 ok(pr.legendPacks==0,"new save: 0 legendary packs")
 local s=api.state(pr)
-ok(s.legendPacks==0 and s.legendPrice==1000,"state sends legendPacks and the price")
+ok(s.legendPacks==0 and s.legendPrice==3500,"state sends legendPacks and the price")
 -- not allowed where paid random items are restricted (randomOk false by default)
 pr.coins=5000
 ok(api.buy(p,"legend")==nil and pr.coins==5000 and pr.legendPacks==0,"blocked without randomOk")
 pr.randomOk=true
-pr.coins=999
-ok(api.buy(p,"legend")==nil and pr.coins==999 and pr.legendPacks==0,"999 coins: refused")
+pr.coins=3499
+ok(api.buy(p,"legend")==nil and pr.coins==3499 and pr.legendPacks==0,"3499 coins: refused")
 ok(api.pack(p,"legend")==nil,"no legendary pack to open")
-pr.coins=2500
+pr.coins=8000
 local st=api.buy(p,"legend")
-ok(st and pr.coins==1500 and pr.legendPacks==1 and st.legendPacks==1,"bought: 2500 -> 1500, 1 legendary pack")
-ok(api.buy(p,"legend") and pr.coins==500 and pr.legendPacks==2,"second: 500 left")
-ok(api.buy(p,"legend")==nil and pr.coins==500,"third refused at 500")
+ok(st and pr.coins==4500 and pr.legendPacks==1 and st.legendPacks==1,"bought: 8000 -> 4500, 1 legendary pack")
+ok(api.buy(p,"legend") and pr.coins==1000 and pr.legendPacks==2,"second: 1000 left")
+ok(api.buy(p,"legend")==nil and pr.coins==1000,"third refused at 1000")
 -- the normal pack button is untouched
 local packs0=pr.packs
-ok(api.buy(p) and pr.coins==400 and pr.packs==packs0+1 and pr.legendPacks==2,"normal BUY A PACK still 100 coins")
+ok(api.buy(p) and pr.coins==850 and pr.packs==packs0+1 and pr.legendPacks==2,"normal BUY A PACK 150 coins")
 -- saved and loaded
 ok(api.save(p,pr)~=false,"saved")
 local again=api.load(p)
-ok(again.legendPacks==2 and again.coins==400,"legendPacks and coins come back after loading")
+ok(again.legendPacks==2 and again.coins==850,"legendPacks and coins come back after loading")
 api.p[p]=again
 pr=again
 -- old save with no legendPacks field

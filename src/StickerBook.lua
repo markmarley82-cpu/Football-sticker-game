@@ -67,7 +67,7 @@ local HEADER_ART = {
 	GROUND = "rbxassetid://81203756506587", PACKS = "rbxassetid://103997315750365", OPENING = "rbxassetid://112829394767229",
 	BOOK = "rbxassetid://74257211614743", ALBUM = "rbxassetid://124312078681991", ALBUM_CLUB = "rbxassetid://97772345445500",
 	SEASON = "rbxassetid://121626931737851", DESIGN = "rbxassetid://103418582191873", KITS = "rbxassetid://118656030415433",
-	BADGES = "rbxassetid://97903561230948", TRADES = "rbxassetid://137918293908566",
+	BADGES = "rbxassetid://97903561230948", TRADES = "rbxassetid://137918293908566", MARKET = "rbxassetid://137918293908566",
 	SHOP = "rbxassetid://103997315750365", ODDS = "rbxassetid://103997315750365",
 	CUPS = "rbxassetid://125432683765688", CL = "rbxassetid://125432683765688", -- Play Match's bar for now
 }
@@ -75,6 +75,8 @@ local PACK_ART = {
 	stage = "rbxassetid://127257135579017", stageShiny = "rbxassetid://104588239240682",
 	burst = "rbxassetid://136677449016914", burstShiny = "rbxassetid://113008089862823",
 	pedestal = "rbxassetid://99620091493287", wrapper = "rbxassetid://73509995727883", strip = "rbxassetid://130204121968994",
+	-- GPT's Legendary Pack (assets/ui/pack-reveal/legendary): open wrapper (top 121 of 768 rows clear) + its seal strip
+	legendWrapper = "rbxassetid://107885270939143", legendStrip = "rbxassetid://127910728337275",
 }
 local TILE_ART = { MATCH = "rbxassetid://114718944633445", PACKS = "rbxassetid://108257200187673", GROUND = "rbxassetid://79819899202414" }
 local FULL_TIME_ART = {
@@ -98,6 +100,7 @@ local SCENE_ART = {
 -- the sticker book or the designers)
 local SCENE_FOR = { CLUB = "club", SEASON = "club", TACTICS = "tactics", GROUND = "ground", TOUR = "ground", PACKS = "packs", SHOP = "packs" }
 local PACK_IMAGE = "rbxassetid://88094457496130"       -- sticker pack, on the PACKS screen
+local LEGEND_PACK_IMAGE = "rbxassetid://105345774100506" -- GPT's sealed Legendary Pack (512x768), beside it on PACKS
 local BOOK_IMAGE = "rbxassetid://108974985117711"       -- sticker book, on the STICKER BOOK screen
 local CARD_BACK_IMAGE = "rbxassetid://109347148470237"  -- back of a card, before it flips over
 
@@ -936,9 +939,9 @@ local secondsToNext = 0
 local collection = {} -- key -> { count = n, shiny = n }
 local saving = true
 local coins = 0
-local packPrice = 100
+local packPrice = 150
 local legendPacks = 0 -- LEGENDARY PACKS bought with coins, not opened yet
-local legendPrice = 1000
+local legendPrice = 3500
 local record = { played = 0, won = 0, drawn = 0, lost = 0 }
 local team = nil -- { formation = "4-4-2", slots = { 11 sticker keys } }
 local history = {}
@@ -1211,7 +1214,7 @@ end
 
 -- Work out the size of the board for this screen: is it a phone, how big
 -- is the board, and how much is it scaled by?
-local DESK_ONLY = { ALBUM = true, DESIGN = true, BADGES = true, TRADES = true, CUPS = true, CL = true }
+local DESK_ONLY = { ALBUM = true, DESIGN = true, BADGES = true, CUPS = true, CL = true } -- MARKET (was TRADES) has its own phone layout
 local forceDesk = false
 local function measure()
 	local vp = workspace.CurrentCamera.ViewportSize
@@ -1330,7 +1333,7 @@ local function show(name, ...)
 	currentScreen = name
 	setWide(name == "MATCH" or (PHONE and (name == "OPENING" or name == "KITS")))
 	for n, b in pairs(menuButtons) do
-		local active = n == name or ((name == "TOUR" or name == "CUPS" or name == "CL") and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM")
+		local active = n == name or ((name == "TOUR" or name == "CUPS" or name == "CL") and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM") or (n == "MARKET" and name == "TRADES")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
 	end
@@ -4755,10 +4758,15 @@ screens.PACKS = function()
 	if PHONE then
 		local pw = math.floor(CW * 0.64)
 		panel = box(content, 8, 38, pw, CH - 46, THEME.panel)
-		picture(content, PACK_IMAGE, pw + 16, 8, CW - pw - 24, CH - 16, "PackArt")
+		-- the normal pack on top, the Legendary Pack under it (two different products)
+		local artH = math.floor((CH - 20) / 2)
+		picture(content, PACK_IMAGE, pw + 16, 8, CW - pw - 24, artH, "PackArt")
+		picture(content, LEGEND_PACK_IMAGE, pw + 16, 12 + artH, CW - pw - 24, artH, "LegendPackArt")
 	else
 		panel = box(content, 24, 56, 500, 372, THEME.panel)
-		picture(content, PACK_IMAGE, 620, 50, 350, 525, "PackArt")
+		picture(content, PACK_IMAGE, 552, 50, 320, 480, "PackArt")
+		picture(content, LEGEND_PACK_IMAGE, 886, 140, 176, 264, "LegendPackArt")
+		text(content, "LEGENDARY PACK", 886, 408, 176, 24, 15, Color3.fromRGB(255, 205, 40), Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "LegendPackLabel"
 	end
 	local pw = panel.Size.X.Offset
 	local bw = math.floor((pw - 60) / 2)
@@ -5191,13 +5199,12 @@ local function revealPack(cards,legend)
 		heading.ZIndex=6
 	end
 	-- the wind-up: the pack lifts and shakes, then the strip tears off the top
-	local wrapper=art(PACK_ART.wrapper,SW/2-116,150,232,348,"Wrapper")
-	local strip=art(PACK_ART.strip,SW/2-116,150,232,55,"TearStrip")
+	-- a LEGENDARY pack uses GPT's own legendary wrapper and seal (same size, place and tween,
+	-- white tint); a normal pack is unchanged
+	local wrapper=art(legend and PACK_ART.legendWrapper or PACK_ART.wrapper,SW/2-116,150,232,348,"Wrapper")
+	local strip=art(legend and PACK_ART.legendStrip or PACK_ART.strip,SW/2-116,150,232,55,"TearStrip")
 	if legend then
-		-- LEGENDARY: the wrapper tinted gold, gold beams behind it and a LEGENDARY label
-		local GOLD=Color3.fromRGB(255,205,70)
-		wrapper.ImageColor3=GOLD
-		strip.ImageColor3=GOLD
+		-- LEGENDARY: gold beams behind it and a LEGENDARY label
 		local label=text(stage,"★  LEGENDARY  ★",SW/2-200,512,400,44,34,Color3.fromRGB(255,205,40),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 		label.Name="LegendLabel"
 		label.ZIndex=12
@@ -6915,40 +6922,228 @@ startTutorial = (function()
 	end
 end)()
 
-screens.TRADES=function(response)
-	local r=response or action("list")
-	title(content,"TRADE DUPLICATES")
-	heading(24,50,1000,r.message~="" and r.message or "Only spare standard copies. You keep your last copy and all shiny cards.")
-	option("REFRESH",24,96,160,function() show("TRADES") end)
-	option("WITHDRAW",195,96,164,function() show("TRADES",action("cancel")) end)
-	local function desc(k)
-		local e=Data.BY_KEY[k]
-		return e.player.name.."  /  "..(e.edition or e.club.name)
+------------------------------------------------------------
+-- MARKET: one place with two tabs.
+--  BUY: your own transfer list, 12 players for coins at a fixed price each (Data.MARKET_PRICES),
+--       a new list every 6 hours (UTC). Coins only: no Robux anywhere in here.
+--  TRADE & SELL: the old TRADES screen (swap a spare with another manager on the server) plus
+--       selling spares for coins (same server code as the sticker book's SELL buttons).
+-- The server checks everything (ClubAction "market", "marketBuy", "marketRefresh", "post",
+-- "request", "accept", "cancel", "sell", "sellall"); every answer carries the list again.
+------------------------------------------------------------
+local marketTab = "BUY"
+local function marketWait(seconds)
+	seconds = math.max(0, math.floor(seconds))
+	if seconds < 60 then
+		return "UNDER A MINUTE"
 	end
-	heading(385,102,666,r.mine and "Offering "..desc(r.mine) or "Select one sticker to offer.")
-	heading(24,148,430,"YOUR SPARES")
-	heading(486,148,560,"MANAGERS IN THIS SERVER")
-	local left=scroller(content,24,188,440,380)
-	local right=scroller(content,486,188,570,380)
-	local n=0
-	for _,e in ipairs(ALL) do
-		local rec=collection[e.key]
-		if rec and rec.count>1 and rec.count>rec.shiny and not e.youth then
-			n=n+1
-			local k=e.key
-			btn(left,desc(k),0,0,424,40,THEME.panel2,14).Activated:Connect(function() show("TRADES",action("post",k)) end)
+	local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
+	return h > 0 and string.format("%dh %dm", h, m) or string.format("%dm", m)
+end
+screens.MARKET = function(tab, response)
+	marketTab = (tab == "TRADE" or tab == "BUY") and tab or marketTab
+	local r = response or action("market")
+	local buying = marketTab == "BUY"
+	title(content, PHONE and "MARKET" or "TRANSFER MARKET")
+	-- the two tabs, top right
+	local tabY, tabH = PHONE and 3 or 8, PHONE and 30 or 36
+	local function tabButton(caption, which, x, w)
+		local on = marketTab == which
+		local b = btn(content, caption, x, tabY, w, tabH, on and THEME.accent or THEME.panel2, PHONE and 13 or 16, on and THEME.header or THEME.text)
+		b.Name = "MarketTab" .. which
+		b.Activated:Connect(function()
+			if not locked and not on then show("MARKET", which, r) end
+		end)
+	end
+	tabButton("BUY", "BUY", CW - (PHONE and 250 or 400), PHONE and 100 or 184)
+	tabButton("TRADE & SELL", "TRADE", CW - (PHONE and 144 or 206), PHONE and 138 or 186)
+	local message = r.message ~= nil and r.message ~= "" and r.message or nil
+
+	if buying then
+		local m = r.market
+		local y0, rowH = PHONE and 38 or 52, PHONE and 28 or 36
+		if not m then
+			text(content, message or "The market isn't open just now. Try again in a moment.", PHONE and 8 or 24, y0, CW - 48, 40, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold)
+			return
+		end
+		-- when the next list comes (a calm clock: it changes once a minute at most, no flashing)
+		local due = os.clock() + m.secondsLeft
+		local clock = text(content, "", PHONE and 8 or 24, y0, PHONE and 220 or 360, rowH, PHONE and 14 or 17, THEME.accent, Enum.Font.GothamBold)
+		clock.Name = "MarketClock"
+		local function tick()
+			if clock.Parent == nil or currentScreen ~= "MARKET" or marketTab ~= "BUY" then return end
+			local left = due - os.clock()
+			if left <= 0 then
+				if not locked then show("MARKET", "BUY") end
+				return
+			end
+			clock.Text = "NEW LIST IN " .. marketWait(left)
+			task.delay(math.min(20, left + 0.5), tick)
+		end
+		tick()
+		local refreshW = PHONE and 206 or 300
+		local refresh = btn(content, m.canRefresh and ("REFRESH NOW  " .. m.refreshPrice .. " COINS") or "REFRESHED THIS TIME",
+			CW - refreshW - (PHONE and 8 or 24), y0, refreshW, rowH, m.canRefresh and THEME.panel2 or THEME.rowB, PHONE and 13 or 15,
+			m.canRefresh and THEME.text or THEME.dim)
+		refresh.Name = "MarketRefresh"
+		refresh.Activated:Connect(function()
+			if not locked and m.canRefresh then show("MARKET", "BUY", action("marketRefresh")) end
+		end)
+		local y1 = y0 + rowH + (PHONE and 2 or 4)
+		local note = text(content, message or "Buy players for coins. Each one can be bought once a list. NEW = not in your book yet.",
+			PHONE and 8 or 24, y1, CW - (PHONE and 16 or 48), PHONE and 20 or 26, PHONE and 12 or 15, message and THEME.draw or THEME.dim, Enum.Font.GothamBold)
+		note.Name = "MarketNote"
+		local y2 = y1 + (PHONE and 22 or 30)
+		local gx = PHONE and 4 or 12
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Name = "MarketList"
+		scroll.Position = UDim2.fromOffset(gx, y2)
+		scroll.Size = UDim2.fromOffset(CW - gx * 2, CH - y2 - 4)
+		scroll.BackgroundTransparency = 1
+		scroll.BorderSizePixel = 0
+		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		scroll.CanvasSize = UDim2.new()
+		scroll.ScrollBarThickness = 8
+		scroll.Parent = content
+		local L = PHONE and { w = 112, h = 206, cw = 80, ch = 116, name = 16, club = 14, price = 16, buy = 26, s1 = 12, s2 = 11, s3 = 13 }
+			or { w = 164, h = 262, cw = 112, ch = 162, name = 18, club = 16, price = 20, buy = 30, s1 = 14, s2 = 13, s3 = 15 }
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.fromOffset(L.w, L.h)
+		grid.CellPadding = UDim2.fromOffset(PHONE and 6 or 10, PHONE and 8 or 12)
+		grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = scroll
+		local waiting = {}
+		avatarQueue = waiting
+		for i, item in ipairs(m.items) do
+			local e = Data.BY_KEY[item.key]
+			if e then
+				local holder = Instance.new("Frame")
+				holder.Name = "MarketItem" .. i
+				holder.BackgroundTransparency = 1
+				holder.Size = UDim2.fromOffset(L.w, L.h) -- the grid sizes it too
+				holder.LayoutOrder = i
+				holder.Parent = scroll
+				local card = makeCard(e, false, UDim2.fromOffset(L.cw, L.ch))
+				card.Position = UDim2.fromOffset((L.w - L.cw) / 2, 0)
+				card.Parent = holder
+				local isNew = not item.owned and collection[item.key] == nil
+				local tag = label(holder, isNew and "NEW" or "OWNED", UDim2.fromOffset(PHONE and 50 or 64, PHONE and 18 or 22),
+					UDim2.fromOffset(L.w - (PHONE and 52 or 66), 2), isNew and THEME.header or THEME.text)
+				tag.Name = "MarketBadge"
+				tag.BackgroundTransparency = 0
+				tag.BackgroundColor3 = isNew and Color3.fromRGB(60, 220, 200) or THEME.panel2
+				tag.ZIndex = 9
+				corner(tag, 4)
+				local y = L.ch + 2
+				local nameT = text(holder, e.player.name, 0, y, L.w, L.name, L.s1, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+				nameT.TextWrapped = false
+				nameT.TextTruncate = Enum.TextTruncate.AtEnd
+				y += L.name
+				local clubT = text(holder, e.club.name, 0, y, L.w, L.club, L.s2, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Center)
+				clubT.TextWrapped = false
+				clubT.TextTruncate = Enum.TextTruncate.AtEnd
+				y += L.club
+				text(holder, string.rep("★", item.stars) .. "   " .. item.price .. " coins", 0, y, L.w, L.price, L.s3, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+				local afford = coins >= item.price
+				local buy = btn(holder, item.sold and "SOLD" or ("BUY  " .. item.price), PHONE and 4 or 8, L.h - L.buy - 2, L.w - (PHONE and 8 or 16), L.buy,
+					item.sold and THEME.rowB or (afford and THEME.accent or THEME.panel2), PHONE and 13 or 15,
+					item.sold and THEME.dim or (afford and THEME.header or THEME.text))
+				buy.Name = "MarketBuy"
+				if not item.sold then
+					local slot, key = item.slot, item.key
+					buy.Activated:Connect(function()
+						if not locked then show("MARKET", "BUY", action("marketBuy", { slot = slot, key = key })) end
+					end)
+				end
+			end
+		end
+		avatarQueue = nil
+		buildAsSeen(scroll, waiting)
+		return
+	end
+
+	-- TRADE & SELL: swap a spare with someone on this server, or sell spares for coins
+	r.board = r.board or {}
+	local x0 = PHONE and 8 or 24
+	local y0 = PHONE and 36 or 52
+	local note = text(content, message or "Swap a spare with another manager, or sell spares for coins. You always keep one of each.",
+		x0, y0, CW - x0 * 2, PHONE and 22 or 28, PHONE and 12 or 16, message and THEME.draw or THEME.accent, Enum.Font.GothamBold)
+	note.Name = "MarketNote"
+	local y1 = y0 + (PHONE and 24 or 36)
+	local bh = PHONE and 32 or 40
+	local function option2(caption, x, w, click, name)
+		local b = btn(content, caption, x, y1, w, bh, THEME.panel2, PHONE and 13 or 16)
+		b.Name = name
+		b.Activated:Connect(function() if not locked then click() end end)
+		return b
+	end
+	option2("REFRESH", x0, PHONE and 96 or 150, function() show("MARKET", "TRADE", action("list")) end, "TradeRefresh")
+	option2("WITHDRAW", x0 + (PHONE and 100 or 160), PHONE and 104 or 150, function() show("MARKET", "TRADE", action("cancel")) end, "TradeWithdraw")
+	option2(PHONE and "SELL ALL" or "SELL ALL SPARES", x0 + (PHONE and 208 or 320), PHONE and 110 or 200, function() show("MARKET", "TRADE", action("sellall")) end, "SellAll")
+	local function desc(k)
+		local e = Data.BY_KEY[k]
+		return e.player.name .. "  /  " .. (e.edition or e.club.name)
+	end
+	local offerX = x0 + (PHONE and 322 or 532)
+	local offering = text(content, r.mine and ("Offering " .. desc(r.mine)) or "Press OFFER on a spare to swap it.", offerX, y1, CW - offerX - x0, bh,
+		PHONE and 12 or 15, THEME.text, Enum.Font.GothamBold)
+	offering.Name = "TradeOffering"
+	local y2 = y1 + bh + (PHONE and 4 or 8)
+	local leftW = PHONE and math.floor((CW - x0 * 3) * 0.58) or (CW - x0 * 3 - 470)
+	local rightX = x0 * 2 + leftW
+	local rightW = CW - rightX - x0
+	text(content, "YOUR SPARES", x0, y2, leftW, PHONE and 20 or 28, PHONE and 14 or 17, THEME.accent, Enum.Font.GothamBold)
+	text(content, PHONE and "MANAGERS HERE" or "MANAGERS IN THIS SERVER", rightX, y2, rightW, PHONE and 20 or 28, PHONE and 14 or 17, THEME.accent, Enum.Font.GothamBold)
+	local y3 = y2 + (PHONE and 22 or 32)
+	local left = scroller(content, x0, y3, leftW, CH - y3 - 4)
+	left.Name = "SpareList"
+	local right = scroller(content, rightX, y3, rightW, CH - y3 - 4)
+	right.Name = "OfferBoard"
+	local rowW, rowH = leftW - 12, PHONE and 40 or 44
+	local offerW, sellW = PHONE and 66 or 130, PHONE and 74 or 150
+	local n = 0
+	for _, e in ipairs(ALL) do
+		local rec = collection[e.key]
+		if rec and rec.count > 1 and not e.youth and not e.gold then
+			n += 1
+			local k = e.key
+			local row = box(left, 0, 0, rowW, rowH, n % 2 == 1 and THEME.rowA or THEME.rowB, "Spare")
+			row.LayoutOrder = n
+			text(row, desc(k) .. "  x" .. rec.count, 6, 0, rowW - offerW - sellW - 16, rowH, PHONE and 12 or 14, THEME.text, Enum.Font.GothamBold)
+			-- only a plain spare can be swapped (shiny cards stay yours); the listed one is kept when selling
+			if rec.count > rec.shiny then
+				local mine = r.mine == k
+				local offer = btn(row, mine and "OFFERED" or "OFFER", rowW - offerW - sellW - 6, 3, offerW, rowH - 6, mine and THEME.accent or THEME.panel2,
+					PHONE and 12 or 14, mine and THEME.header or THEME.text)
+				offer.Name = "Offer"
+				offer.Activated:Connect(function() if not locked and not mine then show("MARKET", "TRADE", action("post", k)) end end)
+			end
+			local worth = (sellPrices[e.stars] or 2) * ((rec.count <= rec.shiny) and 2 or 1)
+			local sb = btn(row, (PHONE and "SELL +" or "SELL 1  +") .. worth, rowW - sellW - 2, 3, sellW, rowH - 6, THEME.panel2, PHONE and 12 or 14)
+			sb.Name = "Sell"
+			sb.Activated:Connect(function() if not locked then show("MARKET", "TRADE", action("sell", k)) end end)
 		end
 	end
-	if n==0 then text(left,"No spare standard cards yet.",0,0,400,32,16,THEME.dim) end
-	if #r.board==0 then text(right,"No other offers yet. Refresh after a friend lists one.",0,0,540,44,16,THEME.dim) end
-	for _,o in ipairs(r.board) do
-		local caption=(o.incoming and "ACCEPT" or "REQUEST").."   "..o.name.."   /   "..desc(o.key)
-		btn(right,caption,0,0,548,50,o.incoming and THEME.good or THEME.panel2,14).Activated:Connect(function()
+	if n == 0 then text(left, "No spares yet. Open packs or buy players to get some!", 0, 0, leftW - 16, 44, PHONE and 13 or 16, THEME.dim) end
+	if #r.board == 0 then text(right, "No other offers yet. Refresh after a friend lists one.", 0, 0, rightW - 16, 44, PHONE and 13 or 16, THEME.dim) end
+	for i, o in ipairs(r.board) do
+		local caption = (o.incoming and "ACCEPT" or "REQUEST") .. "   " .. o.name .. "   /   " .. desc(o.key)
+		local b = btn(right, caption, 0, 0, rightW - 12, PHONE and 46 or 50, o.incoming and THEME.good or THEME.panel2, PHONE and 12 or 14)
+		b.Name = "Board" .. i
+		b.TextWrapped = true
+		b.LayoutOrder = i
+		b.Activated:Connect(function()
 			if r.mine and not locked then
-				show("TRADES",action(o.incoming and "accept" or "request",{id=o.id,give=r.mine,take=o.key}))
+				show("MARKET", "TRADE", action(o.incoming and "accept" or "request", { id = o.id, give = r.mine, take = o.key }))
 			end
 		end)
 	end
+end
+
+-- The old TRADES screen lives on the MARKET's TRADE & SELL tab now
+screens.TRADES=function(response)
+	show("MARKET", "TRADE", response)
 end
 
 local MENU = {
@@ -6959,7 +7154,7 @@ local MENU = {
 	{ "GROUND", "GROUND" },
 	{ "PACKS", "PACKS" },
 	{ "STICKER BOOK", "BOOK" },
-	{"SEASON","SEASON"},{"CLUB STUDIO","DESIGN"},{"TRADES","TRADES"},
+	{"SEASON","SEASON"},{"CLUB STUDIO","DESIGN"},{"MARKET","MARKET"},
 }
 for i, m in ipairs(MENU) do
 	local b = btn(sidebar, m[1], 12, 10 + (i - 1) * 54, 176, 46, THEME.panel2, 17)

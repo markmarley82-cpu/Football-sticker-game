@@ -62,3 +62,11 @@ Uploaded 18 Dec 2026 from branch art/approved-fcg-pack (062f8e0) to Mark's accou
 ## Goal celebrations (uploaded 18 Dec 2026)
 Header celebrations-header 119489306979031. The 36 card ids are in src/Celebrations.lua (image=).
 Locked cards are not uploaded: the screen greys the normal card.
+
+## Legendary Pack (GPT's art/legendary-pack-wrapper, uploaded 18 Dec 2026)
+Files in assets/ui/pack-reveal/legendary (see its README).
+| File | Asset id | Used in StickerBook |
+|---|---|---|
+| legendary-pack.png (512x768 sealed pack) | 105345774100506 | LEGEND_PACK_IMAGE, PACKS screen beside the normal pack |
+| legendary-wrapper-open.png (reveal wrapper, top 121 rows clear) | 107885270939143 | PACK_ART.legendWrapper, revealPack when legend |
+| legendary-tear-strip.png (512x121 seal) | 127910728337275 | PACK_ART.legendStrip, revealPack when legend |
