@@ -1,0 +1,7 @@
+FCG League | Full-time art
+
+6 blank PNGs: win/draw/loss, each with a 1080x440 desktop and 736x420 compact variant. Leave the existing scoreboard, match feed, top-scorer spotlight and controls unchanged; style only the existing full-time moment, clear it on the existing timing and keep it behind Replay and Continue. Phone variant is a proposed art size and not a viewport measurement.
+
+Live overlay positions (normalized): logo near .055/.06, FULL TIME at .5/.118, verdict at .5/.263, crest centres .1845/.462 and .8155/.462, team names at y.682, score at .5/.526, coins/gate-money at .5/.868. Use the saved club crest and the opposing club crest via existing match identity; do not reuse sample crests or bake results in. Official logo uses the existing FCG_LOGO resource. Return button labels unchanged: CONTINUE, REPLAY GOAL or REPLAY when one exists. Leave Replay hidden if there is no goal to replay. No colour alone should convey outcome.
+
+Four data cases at both sizes mocked offline: win, 0–0 draw, loss, and double-digit draw with long team names and gate money. Names, logo and badges are originals from the project. No game code, game economy, asset IDs or live Roblox changes.

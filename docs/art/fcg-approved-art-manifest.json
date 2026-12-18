@@ -1,0 +1,863 @@
+{
+  "source_main": "4852da815777cdeb48c0541be3877bea122c0fd4",
+  "verified_menu_routes": [
+    "CLUB",
+    "SQUAD",
+    "TACTICS",
+    "TOUR",
+    "PLAY",
+    "MATCH",
+    "PACKS",
+    "OPENING",
+    "GROUND",
+    "BOOK",
+    "ALBUM",
+    "SEASON",
+    "DESIGN",
+    "KITS",
+    "BADGES",
+    "TRADES"
+  ],
+  "additional_album_layouts": 1,
+  "assets": [
+    {
+      "path": "assets/grounds/dugouts/FCG-Dugout-Models.rbxmx",
+      "git_blob": "7f49d5addaea39a6636fda052ba9e22b7e1a066c",
+      "bytes": 131518,
+      "use": "Roblox Studio model import",
+      "models": 3,
+      "parts": 102
+    },
+    {
+      "path": "assets/grounds/dugouts/FCG-Dugout-Preview.png",
+      "git_blob": "d7e28ddf43cdd5c59bcda118a6cc3bb7c526e53e",
+      "bytes": 36474,
+      "dimensions": [
+        1150,
+        571
+      ],
+      "mode": "RGB",
+      "use": "reference only"
+    },
+    {
+      "path": "assets/grounds/dugouts/PLACEMENT.txt",
+      "git_blob": "0a5dbc6d2e75d4939d5a1cf0a4424d909aad6e55",
+      "bytes": 1024,
+      "use": "reference only"
+    },
+    {
+      "path": "assets/grounds/scoreboard/FCG-Scoreboard-Casing.rbxmx",
+      "git_blob": "5f2505c51954e0ed66264054a60d616689edd885",
+      "bytes": 40000,
+      "use": "Roblox Studio model import",
+      "models": 1,
+      "parts": 36
+    },
+    {
+      "path": "assets/grounds/scoreboard/FCG-Scoreboard-Face.png",
+      "git_blob": "4ad89ee8746eda2f8921d294bcd3dc8bb32c144f",
+      "bytes": 10377,
+      "dimensions": [
+        1100,
+        600
+      ],
+      "mode": "RGB",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/grounds/scoreboard/PLACEMENT.txt",
+      "git_blob": "c171efe5d6b44a2b07bd682bb4292a4641d0125b",
+      "bytes": 1299,
+      "use": "reference only"
+    },
+    {
+      "path": "assets/grounds/scoreboard/scoreboard-preview.webp",
+      "git_blob": "7a206a0a8717ec26c06a2ae49e3a10f7ee4706aa",
+      "bytes": 68082,
+      "dimensions": [
+        1200,
+        832
+      ],
+      "mode": "RGB",
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/full-time/ART-NOTES.txt",
+      "git_blob": "f3b34cd40b4e17d33f2e6fcb18c097ff6dc427cc",
+      "bytes": 1192,
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/full-time/full-time-preview.webp",
+      "git_blob": "0e29db4925279f98cadd30e9bf2aefcb11f96ee7",
+      "bytes": 105174,
+      "dimensions": [
+        1190,
+        930
+      ],
+      "mode": "RGB",
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/full-time/fulltime-draw-compact.png",
+      "git_blob": "58c0179b48644717806afdfb97b60b2fcee2f1a9",
+      "bytes": 33760,
+      "dimensions": [
+        736,
+        420
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/full-time/fulltime-draw-desktop.png",
+      "git_blob": "678239d978416035211f24763ceb6ae1914e9b1e",
+      "bytes": 43525,
+      "dimensions": [
+        1080,
+        440
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/full-time/fulltime-loss-compact.png",
+      "git_blob": "6f2802b1360db3bbb1c946e3d5ee0f954f78f2fe",
+      "bytes": 30287,
+      "dimensions": [
+        736,
+        420
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/full-time/fulltime-loss-desktop.png",
+      "git_blob": "08fc69af6e4e1d949a2171c7677538de43c47ac6",
+      "bytes": 38276,
+      "dimensions": [
+        1080,
+        440
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/full-time/fulltime-win-compact.png",
+      "git_blob": "008a51edfeec2db7a47430606bfc00ac3b95d9a9",
+      "bytes": 33172,
+      "dimensions": [
+        736,
+        420
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/full-time/fulltime-win-desktop.png",
+      "git_blob": "5949109f7e6c1a5b470d6a85b2567128b9f20364",
+      "bytes": 42221,
+      "dimensions": [
+        1080,
+        440
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/README.md",
+      "git_blob": "cb87429a02c83f1df0a96071f35bd63a83fd30fb",
+      "bytes": 1374,
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-focus.png",
+      "git_blob": "a96159b7b6d1190b0986277b6470e3b04a273f3d",
+      "bytes": 541,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-nav-default.png",
+      "git_blob": "a474ab1c97b40fa447fd0e4336087b03888c9685",
+      "bytes": 558,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-nav-hover.png",
+      "git_blob": "7d0affb8b8fb0c611df19c59435bda0509e9bfb3",
+      "bytes": 559,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-nav-pressed.png",
+      "git_blob": "51d2186e4a16e616da318dae5ea6f13f594faa53",
+      "bytes": 557,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-nav-selected.png",
+      "git_blob": "fd5b33935a45f5a3ffcfc94bbd3bd143be5e7bbd",
+      "bytes": 612,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-primary-default.png",
+      "git_blob": "dbc3fa346e429578b037517da81711c2d65b3313",
+      "bytes": 553,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-primary-disabled.png",
+      "git_blob": "2b256168dec906410b977a40fcaddbfa94c4a795",
+      "bytes": 553,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-primary-hover.png",
+      "git_blob": "9b14ebbb5293860667278d44a435f31fa0be9f1b",
+      "bytes": 550,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-primary-pressed.png",
+      "git_blob": "0f08b71dd350dfa29c7c772aaece7a928f224dd3",
+      "bytes": 557,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-secondary-default.png",
+      "git_blob": "000dba1cb7b95d5b069ca1b8c380a475f07c2a9a",
+      "bytes": 557,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-secondary-disabled.png",
+      "git_blob": "5ca33cbe22a5dc876e79961d13ee8a0d2c07a554",
+      "bytes": 557,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-secondary-hover.png",
+      "git_blob": "ae9f0e56f2a09a9c70c32b66f9f6fecd7a4d0331",
+      "bytes": 559,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-secondary-pressed.png",
+      "git_blob": "829a1c597bfe3162b1b08ca6df723786ae26ffe2",
+      "bytes": 558,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-utility-default.png",
+      "git_blob": "4db6bf74771aa2a2316fb7280662955955fcbff1",
+      "bytes": 555,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-utility-disabled.png",
+      "git_blob": "99ca1ab7369f1948fb4134530ddb1b9d6afb3f15",
+      "bytes": 557,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-utility-hover.png",
+      "git_blob": "f6bbc0f0bf9a9bd7e473347b595365824247db21",
+      "bytes": 557,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/button-utility-pressed.png",
+      "git_blob": "da3f794eb3bcd772cdf3752252cff89c985afa19",
+      "bytes": 558,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/surface-header-teal.png",
+      "git_blob": "74a35fb999446688206a589d3d81497c8a3073af",
+      "bytes": 558,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/surface-pack-chip-violet.png",
+      "git_blob": "75654e12004a855b69161a64875a687c28124fab",
+      "bytes": 559,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/controls/surface-panel-navy.png",
+      "git_blob": "effa5e42f003fd81529af0e3d2c3fc7de0861779",
+      "bytes": 559,
+      "dimensions": [
+        320,
+        96
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/menu-preview.webp",
+      "git_blob": "eece0156c7b2cde7ace504540b658a696a493eee",
+      "bytes": 88276,
+      "dimensions": [
+        1190,
+        905
+      ],
+      "mode": "RGB",
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/README.md",
+      "git_blob": "821e37d8ce532012e81a202b68587b909793b7e1",
+      "bytes": 1216,
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/album-club.svg",
+      "git_blob": "7cb0e1bc831f7d43efd0dea0205acd3bc52c17a6",
+      "bytes": 2268,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/album.svg",
+      "git_blob": "a748982bf354be4fdd941a783f9f15ed40b577f3",
+      "bytes": 1983,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/badges.svg",
+      "git_blob": "f4f2485aebce2e490bff6ca93da179e418e0c582",
+      "bytes": 1986,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/book.svg",
+      "git_blob": "7bf4d25ce4bab9009207fd3a7e539a168d854971",
+      "bytes": 2052,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/club.svg",
+      "git_blob": "b991a9076e37d6014956925b9a3b35b05440d4b4",
+      "bytes": 2045,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/design.svg",
+      "git_blob": "8680db3f7a575753f406d41db6a0758fb4bbca1f",
+      "bytes": 2163,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/ground.svg",
+      "git_blob": "afd1de314a4758560c6495adf6442a3d356118a4",
+      "bytes": 1997,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/kits.svg",
+      "git_blob": "da062c62775d36c5722877ad105ded945815dd83",
+      "bytes": 2357,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/match.svg",
+      "git_blob": "ad29faf82b0dc86394b89de991beb7566ee1d4d5",
+      "bytes": 2079,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/opening.svg",
+      "git_blob": "315794e5cceca66a3adfae3c03add851abe88a1b",
+      "bytes": 2556,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/packs.svg",
+      "git_blob": "b34defb706a64bae525f2792eeed97e238b6ea84",
+      "bytes": 2016,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/play.svg",
+      "git_blob": "66d6c860d67cf2e0c0fa1f20797645f2f8df9860",
+      "bytes": 1990,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/season.svg",
+      "git_blob": "4e5c308108ab9dd4367f9342b553e32ddbb9cb8d",
+      "bytes": 2069,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/squad.svg",
+      "git_blob": "e8164d5c28935775105e9e1563e189e33ddcfc89",
+      "bytes": 1964,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/tactics.svg",
+      "git_blob": "9a2fc9f11a1e8ead4b64eb436eed1518913380fa",
+      "bytes": 2492,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/tour.svg",
+      "git_blob": "77506318abd08003dc932cdc9db44faa86503f45",
+      "bytes": 2083,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/editable/trades.svg",
+      "git_blob": "532b1cc6bf7c404dc6d965ef7b27c918a92e0fcc",
+      "bytes": 1946,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/album-club.png",
+      "git_blob": "4ec7cc9bde8bdac60974252ead569ab82cedd544",
+      "bytes": 82352,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/album.png",
+      "git_blob": "16b7c1033a3b734d1fc720a003962f786efbc674",
+      "bytes": 80744,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/badges.png",
+      "git_blob": "80e77cbd8f39d91fa0c930dad1c136a669953951",
+      "bytes": 81553,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/book.png",
+      "git_blob": "a284dc53689d3624d979bda00e5370c65c6fd5bf",
+      "bytes": 79482,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/club.png",
+      "git_blob": "933ffca6262cea4c8dd87d5783d4e96281ab29c2",
+      "bytes": 83520,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/design.png",
+      "git_blob": "0740efb697b3f4a2dfdcea08878ed218c0dc86cc",
+      "bytes": 83660,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/ground.png",
+      "git_blob": "07a0ae842a8e840cab507c1e2e083705ba785dcd",
+      "bytes": 83623,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/kits.png",
+      "git_blob": "816d5acd6bbeed7a5a658614820f13dd36100fb6",
+      "bytes": 83188,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/match.png",
+      "git_blob": "34c5cff8d91914cc371df62cccf9befab78aafb1",
+      "bytes": 80157,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/opening.png",
+      "git_blob": "bc9bf4cf0d1d8f75e6e14a795720f96f9313ac69",
+      "bytes": 84134,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/packs.png",
+      "git_blob": "ed0ec179a886fd650cddc7f2267799042689a3fe",
+      "bytes": 79904,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/play.png",
+      "git_blob": "675980d826507dc678f0b213dc2be19d372502a6",
+      "bytes": 83981,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/season.png",
+      "git_blob": "8c9aad2d1369ea2324ddb489d73739ba10ad9d01",
+      "bytes": 83028,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/squad.png",
+      "git_blob": "8d060ed9c26640377899304ce894fba33633eb55",
+      "bytes": 82638,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/tactics.png",
+      "git_blob": "b12df8edb25fcd7b907f7b65d2afd6eb29f0bf77",
+      "bytes": 81684,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/tour.png",
+      "git_blob": "f6291bd5400dfea0c2e1d2fbb5cb93d3e4ef6ec6",
+      "bytes": 83929,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/headers/trades.png",
+      "git_blob": "c5ddc7fa3a2ddf7662b2879fd5a9c8d658f3443f",
+      "bytes": 80477,
+      "dimensions": [
+        960,
+        128
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/submenus/menu-preview.webp",
+      "git_blob": "466cfd5a414607d79f7787979cbd836027d2964a",
+      "bytes": 102350,
+      "dimensions": [
+        1200,
+        1205
+      ],
+      "mode": "RGB",
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/tiles/tile-ground.png",
+      "git_blob": "9cba0e99fbd4e6f800fdb380ab5688d62539c4d1",
+      "bytes": 253029,
+      "dimensions": [
+        800,
+        480
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/tiles/tile-ground.svg",
+      "git_blob": "28428366f654db31f5b23f98ad4723d5f7eb06d5",
+      "bytes": 16150,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/tiles/tile-match.png",
+      "git_blob": "2e5f2b5b55587a89d060d4c2285fe017c3cda440",
+      "bytes": 338453,
+      "dimensions": [
+        1280,
+        420
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/tiles/tile-match.svg",
+      "git_blob": "af53a20a0e1b2d491e352064df52cd9d98db465a",
+      "bytes": 16721,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/tiles/tile-packs.png",
+      "git_blob": "fc8ab1aaef4823406fe4752dcebcf37890065e76",
+      "bytes": 273643,
+      "dimensions": [
+        800,
+        480
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/illustrated-menu/tiles/tile-packs.svg",
+      "git_blob": "0ba3ee3eddc8171a5527ab0cfda7693e9e7e2d67",
+      "bytes": 17169,
+      "use": "editable source only"
+    },
+    {
+      "path": "assets/ui/pack-reveal/ART-NOTES.txt",
+      "git_blob": "eaed78c7650e6fe50c59b2b665480fb9f8138b18",
+      "bytes": 1472,
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/pack-reveal/burst-shiny.png",
+      "git_blob": "ee1046600ba1d8092c0a9b5e1042c92e562ba830",
+      "bytes": 61725,
+      "dimensions": [
+        360,
+        360
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/pack-reveal/burst-standard.png",
+      "git_blob": "4d7117183789feb4dd5a8e890d7f3e64efe276cc",
+      "bytes": 60925,
+      "dimensions": [
+        360,
+        360
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/pack-reveal/pack-preview.webp",
+      "git_blob": "ae02bd99c1be505c8266562c4be45f3ead946a1a",
+      "bytes": 146872,
+      "dimensions": [
+        1168,
+        820
+      ],
+      "mode": "RGB",
+      "use": "reference only"
+    },
+    {
+      "path": "assets/ui/pack-reveal/pedestal.png",
+      "git_blob": "889e5b4fc58ce31507db8cbaa0b41c6906b1ba35",
+      "bytes": 1978,
+      "dimensions": [
+        780,
+        120
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/pack-reveal/stage-shiny.png",
+      "git_blob": "87056e2cc7be0850c7e596282d1d6e20bb6bf71d",
+      "bytes": 94245,
+      "dimensions": [
+        1080,
+        600
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/pack-reveal/stage-standard.png",
+      "git_blob": "5f7a56f655b81dfa734756e03741fc45df544950",
+      "bytes": 84515,
+      "dimensions": [
+        1080,
+        600
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/pack-reveal/wrapper-open.png",
+      "git_blob": "7474689c232023c83969fb4b8c1c6b685f1c6367",
+      "bytes": 165446,
+      "dimensions": [
+        232,
+        348
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "assets/ui/pack-reveal/wrapper-tear-strip.png",
+      "git_blob": "6583bbea8a957d6a16531363394c4e2fcabd1dc3",
+      "bytes": 26834,
+      "dimensions": [
+        232,
+        55
+      ],
+      "mode": "RGBA",
+      "use": "Roblox image import"
+    },
+    {
+      "path": "docs/art/FCG-APPROVED-ART.md",
+      "git_blob": "7dded1d2836103a7b7b0352c8934d858b2d53d1a",
+      "bytes": 3481,
+      "use": "reference only"
+    }
+  ],
+  "checks": "Offline only. Import and Studio acceptance pending."
+}

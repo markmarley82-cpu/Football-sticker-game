@@ -1,0 +1,7 @@
+FCG League | colourful scoreboard with fixture badges
+
+The casing mounts to the existing BigScreen centre [-74,24,0] relative to plot origin; +X faces the pitch. Preserve the 22:12 active canvas and live feed; keep this as the same existing upgrade. Use the blank PNG behind live data. Example crests are drawn from the existing FCG crest atlases (no new badges, no badge is baked into the face).
+
+1100 x 600 source coordinates for wiring: header x61–1039 y46–102; home/away crest centres x198/902 y272, fit within 158 x 158; home/away names centred at x198/902 y407 with max width 275; phase x438–662 y158–207; score digits centred at x466/633 y318; commentary x70–1030 y475–551. Scale proportionally. Pull the owner's actual crest using the existing BadgeDesigner rendering when available and the opponent's matching crest cell through ClubCrests; respect home/away identity on fixtures and challenges. If no opponent is known on welcome, leave that well neutral; do not borrow the owner's crest or reuse an earlier away badge.
+
+Model and PNG only. Four layout samples verified offline, including different teams, missing away crest, a long name and double digits. Studio, live badge switching and pitch-distance visibility are not tested. No code, uploaded IDs or publishing changes.

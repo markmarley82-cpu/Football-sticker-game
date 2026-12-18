@@ -1,0 +1,17 @@
+# FCG League: approved artwork handoff
+
+This branch consolidates the approved art directly against current main (`4852da8`). It replaces the need to cherry-pick the art from #4, #5, and #7. It does not merge their older gameplay branches, publish the place, or change scripts, kits, cards, names, odds or records. Optional hairstyle studies, the rejected sticker redesign and the earlier signs are not in this batch.
+
+The [import manifest](fcg-approved-art-manifest.json) lists exact files, dimensions and hashes. Import runtime PNGs and the two Roblox models; the SVGs, preview images and video are references only. Reuse the existing official FCG logo, PACK_IMAGE, CARD_BACK_IMAGE, normal/rare card frame IDs and club crest atlases. Never upload preview/sample text or use it in place of real scores, club identities or player artwork.
+
+| Feature | Placement in current main | What Studio must verify |
+|---|---|---|
+| Illustrated menu, buttons and 17 headers | `StickerBook` Club home, shared buttons and all 16 screen routes; see the two placement guides under `assets/ui/illustrated-menu`. Preserve the mobile “use a bigger screen” path and both album views. | All three home actions, 16 routes and both album layouts; mouse, touch, controller/keyboard focus, long names, no hidden or blocked controls. |
+| Pack stage | Render behind the current `PackStage` 1080 × 600 canvas, including its existing phone scaling. Preserve existing pack/card assets. The tear layers use the original wrapper; the stage changes to violet only after the awarded shiny actually turns. Keep server awards/order, successful/error paths, GoldBanner and OPEN ANOTHER/DONE. | Normal-only, shiny, duplicates, new cards, multiple/last pack, GoldBanner and no-award error path; all five cards visible at 184 × 276 design size before scaling. Use the branded MP4 only as visual proof. |
+| Full-time panels | Style the existing `bigMoment` after full time only. Existing timer, score, payout, stats, top-scorer spotlight, Continue and replay behavior remain. Use both actual crests; keep the GPU viewport alive behind the result. | Win/draw/loss with correct home/away badges; 0–0 hides Replay, two-digit scores and long names fit. Check reward text, touch and controller, and that Replay/Continue still work after the overlay clears. |
+| Dugouts | Existing two dugout centres at x ±22, z 35.4, y 1.2, relative to plot origin. Preserve all manager/substitute marks and position variants. | Three models, both ends, existing match camera, player/bench animation and day/night. No overlap with pitch or old geometry. |
+| Colour scoreboard | Mount the case around current `BigScreen` centre (−74, 24, 0) and retain its 22:12 +X display/upgrade condition. Keep `ScreenGui/ScreenText` feed compatibility while binding live crest and score labels. | No display when the upgrade is off; welcome without opponent, last result, live match, away challenge home/away order, long names, 10–10 and readability from the pitch by day/night. |
+
+## Acceptance boundary
+
+Art files, current route coverage and known placement anchors were checked offline. Package is ready for import, **not verified in the game**. Claude: import on the FCG creator account or owning group in a Studio test place, record real asset IDs by filename, and link the integration diff and representative in-game screenshots. Report checked counts and any remaining gaps. Do not publish the live experience as part of the art handoff.
