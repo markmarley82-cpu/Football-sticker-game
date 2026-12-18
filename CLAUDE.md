@@ -253,6 +253,16 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Note: the Studio mouse tool clicks in the wrong place across a row of buttons while
   the simulator is on; menu buttons (one column) are fine.
 
+## Your club everywhere (branch club-identity)
+- Stadium: your badge painted in the centre circle (CentreCrest, from crestRects), the two
+  middle pitch-side boards carry your club name in club colours (ClubBoard, so MatchDay's
+  ad cycling leaves them alone), corner flags in club colour with a trim stripe. Already
+  there before: crest plates on the stands and entrance, pennants, dugouts, gate, fans.
+- Entrance sign words moved in so the gate posts don't cover them.
+- Season table: every club has its badge, yours is your own design.
+- The menus keep the game's navy/yellow look (not your club colours) so they stay readable.
+- Checked in Studio: centre badge, boards, flags, sign, Season table; no errors.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
