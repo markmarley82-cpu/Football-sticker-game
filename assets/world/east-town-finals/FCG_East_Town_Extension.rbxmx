@@ -1,0 +1,2770 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">FCG_East_Town_Extension</string>
+    </Properties>
+    <Item class="Part" referent="RBX1">
+      <Properties>
+        <string name="Name">EastTownUnderlay</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4282360915</Color3uint8>
+        <Vector3 name="size">
+          <X>568</X>
+          <Y>0.54</Y>
+          <Z>392</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>683</X>
+          <Y>0.29</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX2">
+      <Properties>
+        <string name="Name">MainRoadExtension</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4283393148</Color3uint8>
+        <Vector3 name="size">
+          <X>386</X>
+          <Y>0.18</Y>
+          <Z>16</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>545</X>
+          <Y>0.92</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX3">
+      <Properties>
+        <string name="Name">MainRoadFootway</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4289381327</Color3uint8>
+        <Vector3 name="size">
+          <X>386</X>
+          <Y>0.18</Y>
+          <Z>4</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>545</X>
+          <Y>0.95</Y>
+          <Z>-10</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX4">
+      <Properties>
+        <string name="Name">MainRoadFootway</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4289381327</Color3uint8>
+        <Vector3 name="size">
+          <X>386</X>
+          <Y>0.18</Y>
+          <Z>4</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>545</X>
+          <Y>0.95</Y>
+          <Z>10</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX5">
+      <Properties>
+        <string name="Name">HomeGroundLink</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4283393148</Color3uint8>
+        <Vector3 name="size">
+          <X>11</X>
+          <Y>0.18</Y>
+          <Z>22</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>530</X>
+          <Y>1.02</Y>
+          <Z>-19</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX6">
+      <Properties>
+        <string name="Name">LinkFootway</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4289381327</Color3uint8>
+        <Vector3 name="size">
+          <X>3</X>
+          <Y>0.18</Y>
+          <Z>22</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>523</X>
+          <Y>1.04</Y>
+          <Z>-19</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX7">
+      <Properties>
+        <string name="Name">LinkFootway</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4289381327</Color3uint8>
+        <Vector3 name="size">
+          <X>3</X>
+          <Y>0.18</Y>
+          <Z>22</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>537</X>
+          <Y>1.04</Y>
+          <Z>-19</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX8">
+      <Properties>
+        <string name="Name">HomeGroundLink</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4283393148</Color3uint8>
+        <Vector3 name="size">
+          <X>11</X>
+          <Y>0.18</Y>
+          <Z>22</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>530</X>
+          <Y>1.02</Y>
+          <Z>19</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX9">
+      <Properties>
+        <string name="Name">LinkFootway</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4289381327</Color3uint8>
+        <Vector3 name="size">
+          <X>3</X>
+          <Y>0.18</Y>
+          <Z>22</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>523</X>
+          <Y>1.04</Y>
+          <Z>19</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX10">
+      <Properties>
+        <string name="Name">LinkFootway</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4289381327</Color3uint8>
+        <Vector3 name="size">
+          <X>3</X>
+          <Y>0.18</Y>
+          <Z>22</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>537</X>
+          <Y>1.04</Y>
+          <Z>19</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX11">
+      <Properties>
+        <string name="Name">ZebraStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>5.5</X>
+          <Y>0.08</Y>
+          <Z>0.85</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>530</X>
+          <Y>1.08</Y>
+          <Z>-7</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX12">
+      <Properties>
+        <string name="Name">ZebraStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>5.5</X>
+          <Y>0.08</Y>
+          <Z>0.85</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>530</X>
+          <Y>1.08</Y>
+          <Z>-4</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX13">
+      <Properties>
+        <string name="Name">ZebraStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>5.5</X>
+          <Y>0.08</Y>
+          <Z>0.85</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>530</X>
+          <Y>1.08</Y>
+          <Z>-1</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX14">
+      <Properties>
+        <string name="Name">ZebraStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>5.5</X>
+          <Y>0.08</Y>
+          <Z>0.85</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>530</X>
+          <Y>1.08</Y>
+          <Z>2</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX15">
+      <Properties>
+        <string name="Name">ZebraStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>5.5</X>
+          <Y>0.08</Y>
+          <Z>0.85</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>530</X>
+          <Y>1.08</Y>
+          <Z>5</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX16">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>399</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX17">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>423</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX18">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>447</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX19">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>471</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX20">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>495</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX21">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>519</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX22">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>543</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX23">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>567</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX24">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>591</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX25">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>615</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX26">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>639</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX27">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>663</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX28">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>687</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX29">
+      <Properties>
+        <string name="Name">RoadDash</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>0.025</Y>
+          <Z>0.32</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>711</X>
+          <Y>1.018</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX30">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>420</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX31">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>420</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX32">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>420</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX33">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>468</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX34">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>468</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX35">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>468</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX36">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>492</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX37">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>492</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX38">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>492</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX39">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>568</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX40">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>568</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX41">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>568</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX42">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>600</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX43">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>600</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX44">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>600</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX45">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>648</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX46">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>648</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX47">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>648</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX48">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>688</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX49">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>688</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX50">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>688</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX51">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>724</X>
+          <Y>1.46</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX52">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>724</X>
+          <Y>4.26</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX53">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>724</X>
+          <Y>6.87</Y>
+          <Z>-14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX54">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>420</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX55">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>420</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX56">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>420</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX57">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>468</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX58">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>468</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX59">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>468</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX60">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>492</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX61">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>492</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX62">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>492</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX63">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>568</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX64">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>568</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX65">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>568</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX66">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>600</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX67">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>600</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX68">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>600</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX69">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>648</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX70">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>648</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX71">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>648</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX72">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>688</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX73">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>688</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX74">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>688</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX75">
+      <Properties>
+        <string name="Name">PromenadeLampBase</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>1.6</X>
+          <Y>0.9</Y>
+          <Z>1.6</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>724</X>
+          <Y>1.46</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX76">
+      <Properties>
+        <string name="Name">PromenadeLampMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.31</X>
+          <Y>5.1</Y>
+          <Z>0.42</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>724</X>
+          <Y>4.26</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX77">
+      <Properties>
+        <string name="Name">PromenadeLampHead</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4293326841</Color3uint8>
+        <Vector3 name="size">
+          <X>1.7</X>
+          <Y>0.38</Y>
+          <Z>1.45</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>724</X>
+          <Y>6.87</Y>
+          <Z>14</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX78">
+      <Properties>
+        <string name="Name">FinalsWalkup</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4289381327</Color3uint8>
+        <Vector3 name="size">
+          <X>72</X>
+          <Y>0.28</Y>
+          <Z>19</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>760</X>
+          <Y>1.01</Y>
+          <Z>0</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX79">
+      <Properties>
+        <string name="Name">CommemorativePaving</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4285437101</Color3uint8>
+        <Vector3 name="size">
+          <X>54</X>
+          <Y>0.22</Y>
+          <Z>7.9</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>765</X>
+          <Y>1.01</Y>
+          <Z>-15</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX80">
+      <Properties>
+        <string name="Name">FinalsPennantMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>0.28</X>
+          <Y>8.3</Y>
+          <Z>0.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>750</X>
+          <Y>5.1</Y>
+          <Z>-15</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX81">
+      <Properties>
+        <string name="Name">FinalsPennant</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.13</X>
+          <Y>1.55</Y>
+          <Z>1.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>750</X>
+          <Y>8.37</Y>
+          <Z>-14.4</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX82">
+      <Properties>
+        <string name="Name">FinalsPennantStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294956353</Color3uint8>
+        <Vector3 name="size">
+          <X>0.06</X>
+          <Y>0.28</Y>
+          <Z>1.29</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>749.92</X>
+          <Y>8.06</Y>
+          <Z>-14.4</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX83">
+      <Properties>
+        <string name="Name">FinalsPennantMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>0.28</X>
+          <Y>8.3</Y>
+          <Z>0.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>774</X>
+          <Y>5.1</Y>
+          <Z>-15</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX84">
+      <Properties>
+        <string name="Name">FinalsPennant</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.13</X>
+          <Y>1.55</Y>
+          <Z>1.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>774</X>
+          <Y>8.37</Y>
+          <Z>-14.4</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX85">
+      <Properties>
+        <string name="Name">FinalsPennantStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294956353</Color3uint8>
+        <Vector3 name="size">
+          <X>0.06</X>
+          <Y>0.28</Y>
+          <Z>1.29</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>773.92</X>
+          <Y>8.06</Y>
+          <Z>-14.4</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX86">
+      <Properties>
+        <string name="Name">CommemorativePaving</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">true</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4285437101</Color3uint8>
+        <Vector3 name="size">
+          <X>54</X>
+          <Y>0.22</Y>
+          <Z>7.9</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>765</X>
+          <Y>1.01</Y>
+          <Z>15</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX87">
+      <Properties>
+        <string name="Name">FinalsPennantMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>0.28</X>
+          <Y>8.3</Y>
+          <Z>0.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>750</X>
+          <Y>5.1</Y>
+          <Z>15</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX88">
+      <Properties>
+        <string name="Name">FinalsPennant</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.13</X>
+          <Y>1.55</Y>
+          <Z>1.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>750</X>
+          <Y>8.37</Y>
+          <Z>15.6</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX89">
+      <Properties>
+        <string name="Name">FinalsPennantStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294956353</Color3uint8>
+        <Vector3 name="size">
+          <X>0.06</X>
+          <Y>0.28</Y>
+          <Z>1.29</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>749.92</X>
+          <Y>8.06</Y>
+          <Z>15.6</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX90">
+      <Properties>
+        <string name="Name">FinalsPennantMast</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279906643</Color3uint8>
+        <Vector3 name="size">
+          <X>0.28</X>
+          <Y>8.3</Y>
+          <Z>0.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>774</X>
+          <Y>5.1</Y>
+          <Z>15</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX91">
+      <Properties>
+        <string name="Name">FinalsPennant</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4279091635</Color3uint8>
+        <Vector3 name="size">
+          <X>0.13</X>
+          <Y>1.55</Y>
+          <Z>1.28</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>774</X>
+          <Y>8.37</Y>
+          <Z>15.6</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+    <Item class="Part" referent="RBX92">
+      <Properties>
+        <string name="Name">FinalsPennantStripe</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294956353</Color3uint8>
+        <Vector3 name="size">
+          <X>0.06</X>
+          <Y>0.28</Y>
+          <Z>1.29</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>773.92</X>
+          <Y>8.06</Y>
+          <Z>15.6</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

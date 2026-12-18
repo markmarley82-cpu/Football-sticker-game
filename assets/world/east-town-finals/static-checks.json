@@ -1,0 +1,15 @@
+{
+  "plotsChecked": 8,
+  "proposedPlotCount": 8,
+  "neutralArenaCount": 1,
+  "staticRouteChecks": {
+    "road_seam": true,
+    "plots_north_and_south": true,
+    "plaza": true
+  },
+  "parts": {
+    "arena": 279,
+    "world": 92
+  },
+  "studioRuns": 0
+}
