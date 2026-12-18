@@ -1194,3 +1194,86 @@ you, GIANT KILLER achievement", then "expand that" (a JUST FOR FUN set of daft o
 - Not checked in Studio yet: how the screen, badges and pop-ups look (computer and phone), the pop-up queue after a real
   full-time card, the summary card on a real old save, DRESSED TO IMPRESS walking to the arch, a real cup/CL prize,
   real DataStores, a real phone.
+## Match choices, coin toss and cards (branch match-choices)
+Not checked in Studio yet. Boys' notes (18 Dec): "bored just watching it for 2.5 minutes... a coin flip to see who
+kicks off, and more choice"; then red and yellow cards, and Man of the Match. Only normal matches get the coin toss
+and choices (kickOff's `interactive`); challenges, cups and Champions League ties stay automatic. Cards and Man of the
+Match are in every match (they're in the engine).
+- COIN TOSS (client only, looks only): after the team talk, HEADS / TAILS buttons (5 s, then HEADS for you), the coin
+  spins about 2 s (FAST: half; reduced motion: no spin), "It's TAILS! You won the toss: you kick off!". The winner has
+  the ball at kick off on the screen. Never sent to the server, never changes the match. MATCH_PACE.coinCall / coinSpin.
+- QUICK CHOICES (server: MatchEngine, numbers at the top under QUICK CHOICES): up to 5 a match (CHOICES), not before
+  minute 8 or after 87, at least 15 match minutes apart (CHOICE_GAP, about 25-35 s on screen), and no stop of any kind
+  (your shot, your save, a choice) within 5 minutes of another (STOP_GAP; your shots and saves now obey it too). Made
+  from one of your attacks (or one of theirs) when a choice is due; it reuses the pending stop: m.pending = { choice =
+  kind, q, hints, default }, Engine.pendingShot gives the screen { choice, title, text, options = {key, label, hint},
+  default } (never q), and TakeShot carries { choice = "KEY" }. Anything that isn't one of the buttons offered (or no
+  answer, SKIP, leaving, the 240 s finish) = the safe default, which plays exactly like the old engine.
+  | moment | buttons (last = default) | a good call when (q, -1..1, from the numbers shown on the buttons) |
+  |---|---|---|
+  | Free kick in a shooting spot | SHOOT / CROSS / PASS SHORT | SHOOT: taker ATT beats their keeper (+ a bit v DEFEND); CROSS: your best forward beats their back line's DEF (+ v a back 3, - v a back 5) |
+  | Corner | NEAR POST / FAR POST / SHORT | NEAR: your forward v their keeper; FAR: your forward v their best defender (+ v a back 3) |
+  | Counter attack | RUN AT THEM / PASS WIDE / WAIT FOR SUPPORT | RUN: your best forward v their back line (+ v ATTACK, they're pushed up; - v DEFEND); WIDE: you have a wide man (+ for each flank with no full back, - v a back 5) |
+  | Under pressure at the back (their attack) | PLAY IT OUT / HOOF IT | PLAY IT OUT: your DEF+MID passing beats their FWD+MID attack (- v ATTACK, they press) |
+  | Penalty for you (3% of your moments) | YOUR SHOT (the existing screen, "PENALTY!") | no aim = 76% go in |
+  | Late on (68-82') and losing | ALL OUT ATTACK! / KEEP CALM | ALL OUT: attack x1.30, defence x0.80 for 10 minutes |
+  | They're down to 10 (a red for them from 55') | ATTACK! / KEEP IT TIGHT | ATTACK: x1.20 / x0.92; TIGHT: x0.95 / x1.12, for 10 minutes |
+  Effect: chance of a shot = the normal attack's chance x (1 + 0.8 q) (CHOICE_EDGE), and it goes in x (1 + 0.25 q)
+  (CHOICE_FINISH); under pressure their chance x (1 - 0.8 q). Who shoots follows the call (SHOOT = the taker, CROSS /
+  NEAR / FAR = the header, RUN = the runner, WIDE = the wide man's pass), so the 3D view acts it out with the usual shot
+  scene (passer -> shooter). Commentary: setup line ("Foul on X, 25 yards out!"), call line ("X goes for goal from 25
+  yards..."), then the shot as usual or an ending line ("...headed clear by Y."). Event kind "choice" (step setup /
+  call / end).
+- Screen: a card over the middle (title, "Your call! Pick one, or it's PASS SHORT.", 2-3 big buttons with the label and
+  the numbers, a bar that empties): 6 s on NORMAL, 3 s on FAST (MATCH_PACE.choice), nothing on SKIP. Key Moments get
+  FREE KICK / CORNER... and CALL lines.
+- Pace (to keep the length): NORMAL minute 0.08 -> 0.07, quietEvery 3 -> 5, the setup line doesn't wait (the card shows),
+  call line 0.75 and ending line 0.6 of a normal line (callHold / endHold); FAST minute 0.04 -> 0.035.
+  Estimate (500 matches timed with the client's rules, flat view, kids picking in 3 s on NORMAL / 2 s on FAST, your
+  shots/saves 8 s, half time 10 s): NORMAL 122 s on main -> 135 s here (7.6 stops a match instead of 4.7; coin toss
+  5.4 s included), FAST 64 s -> 71 s. With nobody pressing anything (every choice running out at 6 s) the mock match
+  screen took 134 s from the team talk to FULL TIME.
+- CARDS (MatchEngine, under CARDS): each minute each side may get a booking (BOOKING_RATE 0.0165, x1.35 DEFEND, x0.85
+  ATTACK), defenders most (CARD_LINE), tired legs more, a man already booked x0.3 (BOOKED_CAREFUL); keepers never.
+  Second yellow = red; a straight red is STRAIGHT_RED 0.00046 a minute a side. Sent off: gone for the match (pickers skip
+  him, no sub can replace him, his minutes stop), his side x0.90 attack/defence/control per red (TEN_MEN). Event kind
+  "card" (card = yellow/red, second). Screen: "Booked! X clatters into Y." caption, a yellow/red card pop-up with his
+  name (pops in, no flashing), BOOKED / RED in Key Moments, a coloured block and his name after the scorers on the
+  scoreboard (RichText), his dot leaves the flat pitch, "SENT OFF" (not tappable) in the SUBS panel and the team sheet
+  `card` field. Not done: the 3D men aren't taken off after a red.
+- SUSPENSIONS: a red for one of YOUR men (normal matches and challenges, both sides' profiles) = profile.suspended[key]
+  = RED_CARD_BAN (2, top of StickerServer), counted down after each of your matches (updateSuspensions, like injuries;
+  saved, loaded, cleaned). injured() now also means suspended, so Auto Pick, kick-off cover ("X is suspended, so Y plays
+  CB"), the bench and subs all skip him; the player-manager too. Screens say SUSPENDED (n) where they said INJURED.
+  Cups / CL snapshots: no bans carried.
+- MAN OF THE MATCH (MatchEngine manOfTheMatch, in result.motm at full time): goal 3, the pass for a goal 2, a keeper's
+  save 1, clean sheet 1, a good quick call 1, yellow -1, red -4, winners +0.5, rating breaks ties; either team. If he's
+  yours: +5 XP (MOTM_XP; his sticker, or your player-manager ladder), profile.motm[key] += 1 (saved), "Man of the
+  Match: X! +5 XP" at full time (giveXP's second answer; challenges send it as a notice to the home side). Full time:
+  "★ MAN OF THE MATCH" panel over the pitch with his card and a gold star (tap it away; hidden for REPLAY), spotlight
+  and a Key Moments line. Squad details: "LV 3 ... ★ MOTM x3". Competitions' watch view carries motm too.
+- Numbers from tests/choices.lua (500 matches each, same clubs and random start per match, you at home):
+  | | goals for - against | won / drawn / lost | stops a match | cards a match |
+  |---|---|---|---|---|
+  | no choices (main's stops) | 1.73 - 1.60 | 42.4 / 19.2 / 38.4 | 4.3 | 2.97 Y, 0.14 R |
+  | choices, default every time | 1.76 - 1.57 | 42.4 / 17.8 / 39.8 | 7.6 (4.3 choices) | 2.95 Y, 0.16 R (0.08 straight) |
+  | choices, best call every time | 2.18 - 1.58 | 49.4 / 16.4 / 34.2 | 7.5 | |
+  | choices, worst call every time | 1.66 - 1.63 | 38.6 / 22.2 / 39.2 | 7.6 | |
+  | automatic (challenges/cups) | 1.70 - 1.57 | 45.2 / 17.0 / 37.8 | 0 | 3.11 Y, 0.16 R |
+  Over 6000 matches: default 41.3% wins, best call 46.7% (+5.4), worst 39.3%. A red in about 1 match in 7 (half of
+  them second yellows), a straight red about 1 in 12. MOTM from your team about half the time (two thirds with the best calls).
+- Bug found by the mock and fixed: bookings ran before the minute's re-rate, so a half-time sub (no stats yet) crashed
+  SecondHalf. Bookings now come after the re-rate (tests/choices.lua plays 6 matches with three half-time subs).
+- Checked offline only: luau-compile of every changed file; tests/choices.lua (new, in check.sh: the simulations above,
+  every kind seen, 400+ rubbish picks and 400+ timeouts played the default, no sub for a man sent off, PlayMatch/TakeShot
+  with choices and rubbish from the client, left on a choice and finished by the 240 s rule, half-time subs, bans for 2
+  matches incl. the player-manager and a real match counting down, MOTM XP/counts, save/load, bad saves); roster,
+  playermanager (its "commentary names him" check now plays on until he scores), market, competitions,
+  testcareer, cards, badges, testgrounds, legendpack pass. tests/runtime.lua still stops at MatchDay.start's Connect as
+  on main; a scratch copy with the mocks patched (not in the repo) plays the real match screen: a whole match with
+  nobody pressing (134 s, FULL TIME), the half-time sub/style test (this is where the bookings bug showed), and 6 more
+  matches: TAILS called on the coin each time, choice buttons pressed in 3 (5 cards each) and left to run out in 3,
+  1-4 card pop-ups a match, the MAN OF THE MATCH panel at every full time, the choice card inside the 1280 board;
+  80-147 s each. (Its later Kit Designer part fails on a `script:GetAttribute` mock, nothing to do with matches.)
+- Not checked: anything in Studio: how the coin, choice card, card pop-up and MOTM panel look, phone sizes (worked out,
+  not seen), the 3D view acting out crosses/headers, the 3D men after a red, whether 6 s is right for the boys.

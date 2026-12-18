@@ -13,18 +13,18 @@ local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
 
 -- MATCH PACE: how long a match takes on screen, in seconds. Only what is shown and for
 -- how long: the server decides the result, and nothing here changes it.
--- A NORMAL match is about 2 minutes from KICK OFF to FULL TIME, 2.5 in the 3D view
+-- A NORMAL match is about 2 minutes from KICK OFF to FULL TIME (2:15 with the coin toss and quick choices), 2.5 in the 3D view
 -- (replays and celebrations); FAST about a minute (half of it your shots and saves).
 -- "A bit longer": raise lineMin/lineMax and goal, or set quietEvery to 2.
 -- "A bit shorter": lower them, or set quietEvery to 4 (or 0 for no quiet spells at all).
 local MATCH_PACE = {
 	NORMAL = {
-		minute = 0.08,      -- each of the 90 minutes ticking by on the clock
+		minute = 0.07,      -- each of the 90 minutes ticking by on the clock (0.08 before quick choices)
 		lineBase = 0.8,     -- a commentary line stays up 0.8 s + perLetter for each letter...
 		perLetter = 0.02,
 		lineMin = 1.6,      -- ...but never less than this (short lines)...
 		lineMax = 2.4,      -- ...or more than this (long lines)
-		quietEvery = 3,     -- show 1 in this many spells where nothing happens (0 = none)
+		quietEvery = 5,     -- show 1 in this many spells where nothing happens (0 = none; 3 before quick choices)
 		goalSteps = 2,      -- build-up lines shown before a goal (the last ones: the pass, the run)
 		yourSteps = 1,      -- before your shot or your save (it has its own big caption)
 		bigChanceSteps = 1, -- before a big chance that's saved or missed (the engine's long moves)
@@ -34,9 +34,13 @@ local MATCH_PACE = {
 		celebrate = 1.8,    -- your scorer's celebration in the 3D view (at most)
 		replay = true,      -- the slow replay of a goal in the 3D view (about 2.5 s)
 		halfTime = 10,      -- half time carries on by itself after this, unless you touch the panel
+		choice = 6,         -- a quick choice (free kick, corner...): seconds to pick before the safe default
+		callHold = 0.75,    -- the line saying what you called stays this part of a normal line...
+		endHold = 0.6,      -- ...and the line saying how it ended (a goal or a save has its own moment)
+		card = 1.6,         -- a yellow or red card pop-up stays this long (with its line)
 	},
 	FAST = {
-		minute = 0.04,
+		minute = 0.035,
 		lineBase = 0.5, perLetter = 0.005, lineMin = 0.6, lineMax = 0.9,
 		quietEvery = 0,
 		goalSteps = 1, yourSteps = 1, bigChanceSteps = 0, chanceSteps = 0,
@@ -44,11 +48,16 @@ local MATCH_PACE = {
 		celebrate = 1,      -- the quick version (about a second)
 		replay = false,
 		halfTime = 6,
+		choice = 3,         -- quick choices pick the safe default after 3 s
+		callHold = 0.75, endHold = 0.6,
+		card = 0.8,
 	},
 	teamTalk = 12,  -- the team talk before kick off carries on by itself after this
 	changes = 20,   -- the SUBS panel mid-match goes back to the match after this, if untouched
 	shotPick = 15,  -- your shot: seconds to tap a spot in the goal before the stats take it for you
 	shotPower = 8,  -- your shot: then seconds to press SHOOT
+	coinCall = 5,   -- coin toss: seconds to call HEADS or TAILS (then it's HEADS for you)
+	coinSpin = 2,   -- the coin spinning in the air (FAST: half)
 }
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
@@ -598,7 +607,15 @@ local function makeCard(entry,shiny,size)
 end
 
 -- "LV 3   120 XP (30 to LV 4)" for the squad details
+-- (with "  ★ MOTM x3" on the end once he's been Man of the Match: manager.motm from state.motm)
 local function levelLine(key)
+	local n = manager.motm and manager.motm[key]
+	if n and n > 0 then
+		manager.motm, n = nil, manager.motm -- just the plain line first...
+		local line = levelLine(key)
+		manager.motm = n
+		return string.format("%s   ★ MOTM x%d", line, n[key])
+	end
 	local me=Data.isMe(key) and Data.BY_KEY[key]
 	if me then
 		-- your own card: his long ladder, LV 1 to 30
@@ -1007,7 +1024,7 @@ local ground = { stands = 0, lights = 0, screen = 0, shop = 0 }
 local upgrades = {}
 local gateMoney = 0
 local locked = false -- true while a pack or a match is playing out
-local injuries = {} -- sticker key -> matches still to miss
+local injuries = {} -- sticker key -> matches still to miss (injured, or suspended: manager.suspended)
 local streak = { day = 0, count = 0 } -- daily login streak
 local fitness = {} -- sticker key -> fitness 0 to 100 (missing means fully fit)
 local function fitOf(key)
@@ -1208,7 +1225,13 @@ local function applyState(state)
 	ground = state.ground or ground
 	upgrades = state.upgrades or upgrades
 	gateMoney = state.gateMoney or gateMoney
-	injuries = state.injuries or {}
+	-- red card bans and Man of the Match counts live in manager (no more top-level locals here)
+	manager.suspended = state.suspended or {}
+	manager.motm = state.motm or {}
+	injuries = table.clone(state.injuries or {})
+	for key, left in pairs(manager.suspended) do
+		injuries[key] = math.max(injuries[key] or 0, left) -- banned men can't be picked either
+	end
 	streak = state.streak or streak
 	fitness = state.fitness or {}
 	cardXP = state.xp or {}
@@ -2178,7 +2201,7 @@ local function phoneDetails(e)
 			local isGK = p.pos == "GK"
 			text(right, string.format("%s   %s\n%s", Data.roleOf(p), e.club.name,
 				isGK and ("RATING " .. p.ovr) or string.format("ATT %d   DEF %d   PAS %d", p.att, p.def, p.pas)), 10, 40, rw - 20, 60, 15, THEME.dim, Enum.Font.GothamBold)
-			text(right, string.format("FIT %d%%%s", fitOf(e.key), injuries[e.key] and "   INJURED" or ""), 10, 104, rw - 20, 26, 15, injuries[e.key] and THEME.bad or fitColour(fitOf(e.key)), Enum.Font.GothamBold)
+			text(right, string.format("FIT %d%%%s", fitOf(e.key), injuries[e.key] and ((manager.suspended or {})[e.key] and "   SUSPENDED" or "   INJURED") or ""), 10, 104, rw - 20, 26, 15, injuries[e.key] and THEME.bad or fitColour(fitOf(e.key)), Enum.Font.GothamBold)
 			text(right, levelLine(e.key), 10, 132, rw - 20, 26, 15, THEME.accent, Enum.Font.GothamBold)
 			if selected then
 				btn(right, "SHOW CLUB KIT", 10, ch - 96, rw - 20, 40, THEME.panel2, 16).Activated:Connect(function()
@@ -2571,7 +2594,8 @@ screens.TACTICS = function(pickSlot)
 				note = string.format("%d  %d%%", p.ovr, fit)
 			end
 			if hurt then
-				note = PHONE and "INJURED" or string.format("INJURED (%d)", hurt)
+				local why = (manager.suspended or {})[key] and "SUSPENDED" or "INJURED"
+				note = PHONE and why or string.format("%s (%d)", why, hurt)
 			elseif wrong then
 				note = PHONE and Data.roleOf(p) .. "  -25%" or "is a " .. Data.roleOf(p) .. ": -25%"
 			end
@@ -2656,7 +2680,7 @@ screens.TACTICS = function(pickSlot)
 		nameT.TextWrapped = false
 		nameT.TextTruncate = Enum.TextTruncate.AtEnd
 		local here = math.floor(p.ovr * Data.roleFit(Data.roleOf(p), role) + 0.5)
-		local note = injuries[e.key] and string.format("INJURED (%d)", injuries[e.key])
+		local note = injuries[e.key] and string.format("%s (%d)", (manager.suspended or {})[e.key] and "SUSPENDED" or "INJURED", injuries[e.key])
 			or fits and string.format("%s  %d", Data.roleOf(p), p.ovr)
 			or string.format("%s  %d → %d here", Data.roleOf(p), p.ovr, here)
 		if not injuries[e.key] and fitOf(e.key) < 100 then
@@ -3896,8 +3920,8 @@ screens.MATCH = function(result)
 		if skipping then
 			return nil, nil
 		end
-		spotlight("YOUR SHOT!", info.who, "home", THEME.accent)
-		caption(string.format("%s is through on goal! Tap where you want to shoot.", info.who),
+		spotlight(info.penalty and "PENALTY!" or "YOUR SHOT!", info.who, "home", THEME.accent)
+		caption(string.format(info.penalty and "%s steps up to take the penalty! Tap where you want to shoot." or "%s is through on goal! Tap where you want to shoot.", info.who),
 			string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
 		-- the 3D stadium, made big for the shot
 		if not scene then
@@ -3936,7 +3960,7 @@ screens.MATCH = function(result)
 		stage.BackgroundTransparency = 1
 		stage.ZIndex = 50
 		local titleH = PHONE and 26 or 40
-		local title = text(stage, string.format("YOUR SHOT!  %s v %s", string.upper(info.who), string.upper(info.keeper)),
+		local title = text(stage, string.format("%s  %s v %s", info.penalty and "PENALTY!" or "YOUR SHOT!", string.upper(info.who), string.upper(info.keeper)),
 			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		title.BackgroundColor3 = THEME.bg
 		title.BackgroundTransparency = 0.25
@@ -4261,7 +4285,11 @@ screens.MATCH = function(result)
 		statRows.SHOTS.Text = st.home.shots .. " - " .. st.away.shots
 		statRows["ON TARGET"].Text = st.home.onTarget .. " - " .. st.away.onTarget
 	end
-	-- "Vinny 12', 40'  Bob 77'"
+	-- "Vinny 12', 40'  Bob 77'", then any cards: a yellow or red block and his name
+	local cards = { home = {}, away = {} }
+	local function safe(t)
+		return (string.gsub(t, "[<>&\"']", { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;", ['"'] = "&quot;", ["'"] = "&apos;" }))
+	end
 	local function updateScorers(side)
 		local order, mins = {}, {}
 		for _, g in ipairs(scorers[side]) do
@@ -4273,9 +4301,213 @@ screens.MATCH = function(result)
 		end
 		local parts = {}
 		for _, name in ipairs(order) do
-			table.insert(parts, surnameOf(name) .. " " .. table.concat(mins[name], ", "))
+			table.insert(parts, safe(surnameOf(name) .. " " .. table.concat(mins[name], ", ")))
 		end
+		for _, c in ipairs(cards[side]) do
+			table.insert(parts, string.format('<font color="%s">■</font> %s', c.red and "#E8413C" or "#FFD23C", safe(surnameOf(c.name))))
+		end
+		scorerT[side].RichText = true
 		scorerT[side].Text = table.concat(parts, "   ")
+	end
+
+	--------------------------------------------------------
+	-- COIN TOSS (just for fun, before kick off): call HEADS or TAILS, the coin
+	-- spins, and whoever wins the toss kicks off. It never changes the match.
+	--------------------------------------------------------
+	local function coinToss()
+		if skipping then
+			return "home"
+		end
+		local quick = speed == MATCH_PACE.FAST and 0.5 or 1
+		local calm = GuiService.ReducedMotionEnabled
+		local areaW, areaH = W - pad * 2, capY - gap - midY
+		local f = box(content, pad, midY, areaW, areaH, THEME.bg, "CoinToss")
+		f.ZIndex = 30
+		f.BackgroundTransparency = 0.12
+		corner(f, 10)
+		local titleH = PHONE and 30 or 50
+		text(f, "COIN TOSS", 0, PHONE and 4 or 14, areaW, titleH, PHONE and 24 or 40, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local coinS = math.floor(math.min(areaH * (PHONE and 0.36 or 0.42), PHONE and 96 or 170))
+		local coinY = (PHONE and 4 or 14) + titleH + 6
+		local holder = box(f, (areaW - coinS) / 2, coinY, coinS, coinS, nil, "CoinHolder")
+		holder.BackgroundTransparency = 1
+		local coin = box(holder, coinS / 2, coinS / 2, coinS, coinS, Color3.fromRGB(240, 190, 60), "Coin")
+		coin.AnchorPoint = Vector2.new(0.5, 0.5)
+		corner(coin, coinS)
+		local rim = Instance.new("UIStroke")
+		rim.Color = Color3.fromRGB(150, 105, 20)
+		rim.Thickness = PHONE and 3 or 5
+		rim.Parent = coin
+		local face = text(coin, "?", 0, 0, coinS, coinS, math.floor(coinS * 0.42), Color3.fromRGB(110, 70, 10), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		face.Size = UDim2.fromScale(1, 1)
+		local askY = coinY + coinS + (PHONE and 4 or 10)
+		local ask = text(f, "Call it! Heads or tails?", 0, askY, areaW, PHONE and 24 or 34, PHONE and 16 or 24, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		ask.Name = "Ask"
+		local bw2, bh2 = PHONE and 130 or 200, PHONE and 44 or 64
+		local call
+		local buttons = {}
+		for n, word in ipairs({ "HEADS", "TAILS" }) do
+			local b = btn(f, word, areaW / 2 + (n == 1 and -bw2 - 10 or 10), askY + (PHONE and 28 or 42), bw2, bh2, THEME.accent, PHONE and 20 or 28, THEME.header)
+			b.Name = "Call" .. word
+			b.MouseButton1Click:Connect(function()
+				call = call or word
+			end)
+			buttons[n] = b
+		end
+		if PHONE then phoneHud.setBlocked(true) end
+		local started = os.clock()
+		while not call and not skipping and os.clock() - started < MATCH_PACE.coinCall * quick do
+			task.wait(0.05)
+		end
+		call = call or "HEADS"
+		for _, b in ipairs(buttons) do
+			b.Visible = false
+		end
+		ask.Text = "You called " .. call .. "..."
+		-- up it goes, turning over and over, slowing as it lands (no flashing)
+		local landed = math.random() < 0.5 and "HEADS" or "TAILS"
+		local turns = landed == "HEADS" and 8 or 9 -- half turns: even ends heads up
+		local spin = MATCH_PACE.coinSpin * quick
+		local t0 = os.clock()
+		while not calm and not skipping and os.clock() - t0 < spin do
+			local t = (os.clock() - t0) / spin
+			local angle = (1 - (1 - t) ^ 2) * turns * math.pi
+			local c = math.cos(angle)
+			coin.Size = UDim2.fromOffset(coinS, math.max(2, math.abs(c) * coinS))
+			face.Text = c >= 0 and "H" or "T"
+			coin.Position = UDim2.fromOffset(coinS / 2, coinS / 2 - math.sin(t * math.pi) * coinS * 0.35)
+			RunService.RenderStepped:Wait()
+		end
+		coin.Size = UDim2.fromOffset(coinS, coinS)
+		coin.Position = UDim2.fromOffset(coinS / 2, coinS / 2)
+		face.Text = landed == "HEADS" and "H" or "T"
+		local won = call == landed
+		ask.Text = string.format("It's %s! %s", landed, won and "You won the toss: you kick off!" or "They won the toss: they kick off.")
+		ask.TextColor3 = won and THEME.good or THEME.text
+		local waited = 0
+		while not skipping and waited < 1.4 * quick do
+			waited += task.wait()
+		end
+		f:Destroy()
+		if PHONE then phoneHud.setBlocked(false) end
+		return won and "home" or "away"
+	end
+
+	--------------------------------------------------------
+	-- QUICK CHOICE: one of your team's moments (free kick, corner, counter...).
+	-- Two or three big buttons with the numbers that help you pick; no pick in
+	-- MATCH_PACE.choice seconds = the safe default (the last button). The server
+	-- works out what happens: this only says which button you pressed.
+	--------------------------------------------------------
+	local function yourChoice(info)
+		if skipping or not info.options then
+			return nil
+		end
+		local secs = speed.choice or 6
+		local options = info.options
+		local cw = math.min(W - pad * 2, PHONE and 720 or 940)
+		local inner = cw - (PHONE and 16 or 28)
+		local bh = PHONE and 66 or 100
+		local headH = PHONE and 26 or 44
+		local subH = PHONE and 18 or 26
+		local ch = (PHONE and 6 or 12) + headH + subH + bh + (PHONE and 18 or 26)
+		local card = box(content, (W - cw) / 2, midY + math.max(0, math.floor((midH - ch) / 2)), cw, ch, THEME.panel, "YourChoice")
+		card.ZIndex = 50
+		corner(card, 10)
+		local edge = Instance.new("UIStroke")
+		edge.Color = THEME.accent
+		edge.Thickness = PHONE and 2 or 3
+		edge.Parent = card
+		local y = PHONE and 6 or 12
+		text(card, info.title or "YOUR CALL!", 0, y, cw, headH, PHONE and 20 or 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		y += headH
+		local defaultLabel = options[#options].label
+		for _, o in ipairs(options) do
+			if o.key == info.default then
+				defaultLabel = o.label
+			end
+		end
+		local sub = text(card, string.format("Your call! Pick one, or it's %s.", defaultLabel), 0, y, cw, subH,
+			PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		sub.Name = "Sub"
+		y += subH
+		local n = #options
+		local bw = math.floor((inner - (n - 1) * gap) / n)
+		local picked
+		local buttons = {}
+		for i, o in ipairs(options) do
+			local b = btn(card, "", (cw - inner) / 2 + (i - 1) * (bw + gap), y, bw, bh, THEME.panel2, 16)
+			b.Name = "Choice" .. o.key
+			local big = text(b, o.label, 6, PHONE and 4 or 8, bw - 12, PHONE and 26 or 40, PHONE and 17 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			big.Name = "Label"
+			big.TextScaled = true
+			local fitT = Instance.new("UITextSizeConstraint")
+			fitT.MaxTextSize = PHONE and 17 or 26
+			fitT.Parent = big
+			local hint = text(b, o.hint or "", 6, PHONE and 30 or 50, bw - 12, bh - (PHONE and 32 or 54), PHONE and 11 or 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			hint.Name = "Hint"
+			hint.TextYAlignment = Enum.TextYAlignment.Top
+			b.MouseButton1Click:Connect(function()
+				picked = picked or o.key
+			end)
+			buttons[o.key] = b
+		end
+		-- a bar that slowly empties: when it's gone, the safe default is played
+		local barY = y + bh + (PHONE and 6 or 10)
+		local barBack = box(card, (cw - inner) / 2, barY, inner, PHONE and 6 or 8, THEME.panel2, "TimeBar")
+		corner(barBack, 4)
+		local bar = box(barBack, 0, 0, inner, PHONE and 6 or 8, THEME.accent, "Left")
+		corner(bar, 4)
+		bar.Size = UDim2.fromScale(1, 1)
+		TweenService:Create(bar, TweenInfo.new(secs, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
+		if PHONE then phoneHud.setBlocked(true) end
+		local started = os.clock()
+		while not picked and not skipping and os.clock() - started < secs do
+			task.wait(0.05)
+		end
+		if picked and buttons[picked] then
+			for key, b in pairs(buttons) do
+				b.BackgroundColor3 = key == picked and THEME.accent or THEME.panel2
+				b.Active = false
+				local l = b:FindFirstChild("Label")
+				if l and key == picked then
+					l.TextColor3 = THEME.header
+					local h = b:FindFirstChild("Hint")
+					if h then h.TextColor3 = THEME.header end
+				end
+			end
+			task.wait(0.35)
+		end
+		card:Destroy()
+		if PHONE then phoneHud.setBlocked(false) end
+		return picked and { choice = picked } or nil
+	end
+
+	-- A yellow or red card pops up (softly: no flashing) with the man's name under it
+	local function cardPopup(red, name)
+		local calm = GuiService.ReducedMotionEnabled
+		local cwid, chei = PHONE and 40 or 66, PHONE and 56 or 92
+		local f = box(content, W - pad - cwid - (PHONE and 30 or 60), midY + (PHONE and 8 or 16), cwid + (PHONE and 30 or 60), chei + (PHONE and 26 or 38), THEME.bg, "CardPopup")
+		f.BackgroundTransparency = 1
+		f.ZIndex = 45
+		local cardF = box(f, (PHONE and 15 or 30) + cwid / 2, chei / 2, cwid, chei, red and Color3.fromRGB(225, 50, 45) or Color3.fromRGB(255, 210, 60), "Card")
+		cardF.AnchorPoint = Vector2.new(0.5, 0.5)
+		cardF.Rotation = -8
+		corner(cardF, 5)
+		local edgeS = Instance.new("UIStroke")
+		edgeS.Color = Color3.new(1, 1, 1)
+		edgeS.Thickness = PHONE and 2 or 3
+		edgeS.Parent = cardF
+		local who = text(f, name and surnameOf(name) or "", 0, chei + 2, cwid + (PHONE and 30 or 60), PHONE and 22 or 34, PHONE and 13 or 20, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		who.TextWrapped = false
+		outline(who, Color3.new(0, 0, 0))
+		local pop = Instance.new("UIScale")
+		pop.Scale = calm and 1 or 0.3
+		pop.Parent = cardF
+		if not calm then
+			TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		return f
 	end
 
 	-- How long a commentary line needs on screen: longer lines stay up longer (MATCH_PACE).
@@ -4587,15 +4819,17 @@ screens.MATCH = function(result)
 				local swap = coming[i]
 				local fit = x.energy or x.fit or 100
 				text(row, x.role or "", 8, 0, 40, rowH, size, THEME.accent, Enum.Font.GothamBlack)
-				local who = text(row, swap and ("↑ " .. swap.name .. "   ↓ " .. x.name) or ((x.hurt and "✚ " or "") .. x.name), 50, 0, PW / 2 - 180, rowH, size,
-					swap and THEME.good or x.hurt and THEME.bad or THEME.text, Enum.Font.GothamBold)
+				local who = text(row, swap and ("↑ " .. swap.name .. "   ↓ " .. x.name) or ((x.hurt and "✚ " or "") .. x.name .. (x.card == "yellow" and "  ■" or "")), 50, 0, PW / 2 - 180, rowH, size,
+					swap and THEME.good or (x.hurt or x.card == "red") and THEME.bad or THEME.text, Enum.Font.GothamBold)
 				who.TextWrapped = false
 				who.TextTruncate = Enum.TextTruncate.AtEnd
-				if not swap then
+				if x.card == "red" then
+					text(row, "SENT OFF", PW / 2 - 136, 0, 104, rowH, 13, THEME.bad, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+				elseif not swap then
 					text(row, x.hurt and "INJURED" or ((x.energy and "LEGS " or "FIT ") .. fit .. "%"), PW / 2 - 136, 0, 104, rowH, 13, x.hurt and THEME.bad or fitColour(fit), Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 				end
 				row.MouseButton1Click:Connect(function()
-					if swap or not left then
+					if swap or not left or x.card == "red" then -- nobody can replace a man sent off
 						return
 					end
 					touched = true
@@ -4747,10 +4981,15 @@ screens.MATCH = function(result)
 			tunnel:Destroy()
 		end
 	end
+	-- the coin toss: normal matches only (not challenges, cups or someone else's match)
+	local kickOffSide = "home"
+	if result.interactive and not result.watch and not result.challenge then
+		kickOffSide = coinToss()
+	end
 	sync3D(true)
 	say("", "Kick off!", nil, THEME.accent)
 	playSound("whistle")
-	playOn("home")
+	playOn(kickOffSide)
 
 	local abandoned, lastGoal = false, nil
 	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
@@ -4842,7 +5081,9 @@ screens.MATCH = function(result)
 					shotsHere += 1
 					i -= 1
 					local aim, stage
-					if p.defend then
+					if p.choice then
+						aim = yourChoice(p) -- a quick choice: just the button you pressed (or nil)
+					elseif p.defend then
 						aim, stage = yourSave(p)
 					else
 						aim, stage = yourShot(p)
@@ -4902,6 +5143,50 @@ screens.MATCH = function(result)
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
 				continue
+			elseif ev.kind == "choice" then
+				-- a quick choice: what's on (setup), what you called (call), how it ended (end)
+				local CHOICE_HEADS = { freekick = "FREE KICK", corner = "CORNER", counter = "COUNTER", pressure = "PRESSURE",
+					allout = "LATE ON", tenmen = "10 MEN", penalty = "PENALTY" }
+				local CALL_LABELS = { SHOOT = "Shoot!", CROSS = "Cross", SHORT = "Short", NEAR = "Near post", FAR = "Far post", RUN = "Run at them",
+					WIDE = "Pass wide", WAIT = "Wait for support", PLAYOUT = "Play it out", HOOF = "Hoof it", ALLOUT = "All out attack!",
+					CALM = "Keep calm", ATTACK = "Attack!", TIGHT = "Keep it tight" }
+				if ev.step == "call" then
+					say(minute .. "'", "CALL", CALL_LABELS[ev.call] or ev.call or "", THEME.accent, ev.side)
+				elseif ev.step == "setup" and CHOICE_HEADS[ev.call] then
+					say(minute .. "'", CHOICE_HEADS[ev.call], ev.who or clubNames[ev.side], THEME.accent, ev.side)
+				end
+				if not skipping then
+					if ev.who then
+						spotlight(ev.step == "setup" and (CHOICE_HEADS[ev.call] or "YOUR CALL") or ev.step == "call" and "YOUR CALL" or "ON THE BALL", ev.who, ev.side)
+					end
+					caption(ev.text, nil, ev.step == "call" and THEME.accent or nil, stripes[ev.side])
+					lineSecs = readTime(ev.text)
+					-- the setup line stays up under the choice card, so no wait for it here
+					local stop = result.pendingShot
+					local cardNext = ev.step == "setup" and stop and stop.minute == minute and byMinute[minute][i + 1] == nil
+					if not cardNext then
+						hold("line", ev.step == "end" and speed.endHold or ev.step == "call" and speed.callHold or 1)
+					end
+				end
+			elseif ev.kind == "card" then
+				-- a booking: a yellow (or red) card pops up; a man sent off leaves the pitch
+				local red = ev.card == "red"
+				local cardColour = red and THEME.bad or Color3.fromRGB(255, 210, 60)
+				say(minute .. "'", red and "RED" or "BOOKED", ev.who or clubNames[ev.side], cardColour, ev.side)
+				table.insert(cards[ev.side], { name = ev.who or "", red = red })
+				updateScorers(ev.side)
+				local man = red and dots[ev.side][ev.who or ""]
+				if man then
+					man.dot.Visible = false
+				end
+				if not skipping then
+					spotlight(red and "SENT OFF!" or "BOOKED!", ev.who, ev.side, cardColour)
+					caption(ev.text, ev.why, cardColour, stripes[ev.side])
+					local pop = cardPopup(red, ev.who)
+					lineSecs = math.max(readTime(ev.text, ev.why), speed.card or 1)
+					hold("line")
+					pop:Destroy()
+				end
 			elseif ev.kind == "injury" or ev.kind == "sub" or ev.kind == "tactic" then
 				local hurt = ev.kind == "injury"
 				if ev.kind == "sub" then
@@ -5074,6 +5359,9 @@ screens.MATCH = function(result)
 		local d = result.derby.record
 		table.insert(news, string.format("Derby record v %s: %d-%d-%d", result.derby.rival or "?", d.w, d.d, d.l))
 	end
+	if result.motmNews then
+		table.insert(news, "★ " .. result.motmNews)
+	end
 	if result.competition then
 		table.insert(news, result.competition)
 	end
@@ -5099,6 +5387,42 @@ screens.MATCH = function(result)
 		end
 	end
 	spotlight(star and "TOP SCORER" or "FULL TIME", star, starSide)
+	-- MAN OF THE MATCH (the server picks him): his card, a gold star, over the pitch
+	local motmPanel
+	local motm = result.motm
+	if motm and motm.name then
+		say("", "★ MAN OF THE MATCH: " .. motm.name, nil, THEME.accent)
+		spotlight("★ MAN OF THE MATCH", motm.name, motm.side, THEME.accent)
+		local pw = PHONE and 150 or 250
+		motmPanel = btn(content, "", pad + 6, midY + 6, pw, midH - 12, THEME.header, 14)
+		motmPanel.Name = "ManOfTheMatch"
+		motmPanel.ZIndex = 46
+		motmPanel.AutoButtonColor = false
+		local ring = Instance.new("UIStroke")
+		ring.Color = THEME.accent
+		ring.Thickness = PHONE and 2 or 3
+		ring.Parent = motmPanel
+		local headT = text(motmPanel, "MAN OF THE MATCH", 4, 2, pw - 8, PHONE and 20 or 34, PHONE and 13 or 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		headT.TextWrapped = false
+		local nameH = PHONE and 34 or 52
+		local top = PHONE and 22 or 38
+		local room = midH - 12 - top - nameH
+		local cardH = math.min(room, math.floor((pw - 16) / 0.692))
+		local cardW = math.floor(cardH * 0.692)
+		local holder = box(motmPanel, (pw - cardW) / 2, top + (room - cardH) / 2, cardW, cardH, nil, "Card")
+		holder.BackgroundTransparency = 1
+		local entry = findSticker(motm.name, motm.side)
+		if entry then
+			makeCard(entry, false).Parent = holder
+		end
+		local starT = text(motmPanel, "★", pw - (PHONE and 34 or 54), top - 4, PHONE and 30 or 48, PHONE and 30 or 48, PHONE and 28 or 44, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		outline(starT, Color3.fromRGB(110, 70, 10))
+		local nm = text(motmPanel, motm.name .. (motm.side == "home" and "" or "  (" .. (result.away or "") .. ")"), 4, midH - 12 - nameH, pw - 8, nameH, PHONE and 13 or 20, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		nm.TextTruncate = Enum.TextTruncate.AtEnd
+		motmPanel.MouseButton1Click:Connect(function()
+			motmPanel.Visible = false -- tap to see the pitch again
+		end)
+	end
 	applyState(result.state)
 	normalB.Visible = false
 	fastB.Visible = false
@@ -5123,6 +5447,9 @@ screens.MATCH = function(result)
 			end
 			busy = true
    if PHONE then phoneHud.open=false;phoneHud.refresh() end
+			if motmPanel then
+				motmPanel.Visible = false
+			end
 			want3D = true
 			sync3D()
 			scene.shot(lastGoal, false, true)

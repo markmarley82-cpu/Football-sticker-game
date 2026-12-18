@@ -76,6 +76,35 @@ local RIGHT_WAY = {
 	tame = { high = 0, low = 0, middle = 0 },
 }
 
+-- QUICK CHOICES: now and then one of your team's moments stops the match for a quick
+-- call (a free kick, a corner, a counter attack, under pressure at the back, late on when
+-- you're losing, or when they're down to ten). The right call for the match-up comes off
+-- more often, a poor one less: the players' stats still matter most. A penalty for you
+-- becomes YOUR SHOT. Nobody choosing = the safe default, which plays exactly as before.
+local CHOICES = 5             -- most a match
+local CHOICE_FIRST, CHOICE_LAST = 8, 87 -- none before or after these minutes
+local CHOICE_GAP = 15         -- match minutes between two choices (about 25-35 s on screen)
+local STOP_GAP = 5            -- no stop of any kind (shot, save, choice) this soon after another
+local CHOICE_EDGE = 0.80      -- a perfect call: this much more likely to make a chance (a bad one: this much less)
+local CHOICE_FINISH = 0.25    -- ...and this much more likely to go in
+local PRESSURE_SHARE = 0.35   -- their attack comes along while a choice is due: how often it's yours to call
+local PENALTY_SHARE = 0.03    -- of your attacking moments
+local PENALTY_RATE = 0.76     -- penalties that go in when nobody takes it
+local NUDGE_MINUTES = 10      -- ALL OUT ATTACK! / KEEP IT TIGHT last this long
+local ALL_OUT = { attack = 1.30, defence = 0.80 }
+local GO_FOR_IT = { attack = 1.20, defence = 0.92 } -- they're down to ten: ATTACK!
+local KEEP_TIGHT = { attack = 0.95, defence = 1.12 }
+
+-- CARDS: fouls sometimes get a yellow card (about 3 a match between both teams, more for
+-- DEFEND and for tired legs); two yellows = red. A straight red is rare. A man sent off
+-- is gone for the rest of the match (no sub for him) and his side plays at TEN_MEN.
+local BOOKING_RATE = 0.0165   -- per team per minute
+local STRAIGHT_RED = 0.00046  -- per team per minute (about 1 match in 12)
+local BOOKING_STYLE = { ATTACK = 0.85, NEUTRAL = 1, DEFEND = 1.35 }
+local CARD_LINE = { GK = 0, DEF = 3, MID = 2, FWD = 1 } -- who gets booked (keepers never, here)
+local TEN_MEN = 0.90          -- attack, defence and control for each man sent off
+local BOOKED_CAREFUL = 0.3    -- a man already booked is this much less likely to be booked again
+
 ------------------------------------------------------------
 -- FORMATIONS
 ------------------------------------------------------------
@@ -373,13 +402,13 @@ end
 local function pickWeighted(xi, lines, key)
 	local total = 0
 	for _, e in ipairs(xi) do
-		if lines[e.line] then
+		if lines[e.line] and not e.sentOff then
 			total += e.s[key]
 		end
 	end
 	local roll = math.random() * total
 	for _, e in ipairs(xi) do
-		if lines[e.line] then
+		if lines[e.line] and not e.sentOff then
 			roll -= e.s[key]
 			if roll <= 0 then
 				return e
@@ -405,13 +434,13 @@ end
 local function pickShooter(xi)
 	local total = 0
 	for _, e in ipairs(xi) do
-		if SHOOTERS[e.line] then
+		if SHOOTERS[e.line] and not e.sentOff then
 			total += e.s.att * shooterOdds(e)
 		end
 	end
 	local roll = math.random() * total
 	for _, e in ipairs(xi) do
-		if SHOOTERS[e.line] then
+		if SHOOTERS[e.line] and not e.sentOff then
 			roll -= e.s.att * shooterOdds(e)
 			if roll <= 0 then
 				return e
@@ -569,6 +598,20 @@ local function refresh(m, minute, withNotes)
 	local h, a = rateTeam(m.sides[1].xi), rateTeam(m.sides[2].xi)
 	applyTactics(h, a, m.home.name, m.away.name, withNotes, m.sides[1].style, m.sides[2].style)
 	applyTactics(a, h, m.away.name, m.home.name, withNotes, m.sides[2].style, m.sides[1].style)
+	for i, r in ipairs({ h, a }) do
+		local side = m.sides[i]
+		-- down to ten (or fewer): everyone has more to cover
+		local k = TEN_MEN ^ (side.reds or 0)
+		r.attack *= k
+		r.defence *= k
+		r.control *= k
+		-- a quick choice's push for a few minutes (ALL OUT ATTACK! and the like)
+		local n = side.nudge
+		if n and minute <= n.untilMinute then
+			r.attack *= n.attack
+			r.defence *= n.defence
+		end
+	end
 	m.sides[1].r, m.sides[2].r = h, a
 end
 
@@ -608,7 +651,7 @@ local function startMatch(home, away)
 		return xi
 	end
 	local m = {
-		home = home, away = away, minute = 0, events = {}, attacks = {}, injuries = {}, notes = {},
+		home = home, away = away, minute = 0, events = {}, attacks = {}, injuries = {}, notes = {}, cards = {}, goodCalls = {},
 		sides = {
 			{ team = home, side = "home", xi = build(home), style = cleanStyle(home.style), goals = 0, attacks = 0, shots = 0, onTarget = 0, subs = 0, off = {} },
 			{ team = away, side = "away", xi = build(away), style = cleanStyle(away.style), goals = 0, attacks = 0, shots = 0, onTarget = 0, subs = 0, off = {} },
@@ -667,6 +710,360 @@ local function endOfMinute(m, minute)
 	end
 end
 
+------------------------------------------------------------
+-- CARDS: a foul, now and then a booking. Two yellows (or a straight red) and he's off.
+------------------------------------------------------------
+local FOULS = {
+	"%s clatters into %s.",
+	"%s hauls down %s.",
+	"%s goes in late on %s.",
+	"%s trips %s as he gets away.",
+}
+local function bookings(m, minute)
+	for n, side in ipairs(m.sides) do
+		local other = m.sides[3 - n]
+		local roll = math.random()
+		local rate = BOOKING_RATE * (BOOKING_STYLE[side.style] or 1)
+		local straight = roll < STRAIGHT_RED
+		if straight or roll < STRAIGHT_RED + rate then
+			-- defenders most, and tired legs make late tackles
+			local total, list = 0, {}
+			for _, e in ipairs(side.xi) do
+				if not e.sentOff then
+					local w = (CARD_LINE[e.line] or 0) * (2 - math.min(1, energy(e, minute))) * (e.yellow and BOOKED_CAREFUL or 1)
+					if w > 0 then
+						total += w
+						table.insert(list, { e = e, w = w })
+					end
+				end
+			end
+			local pickRoll, who = math.random() * total, nil
+			for _, x in ipairs(list) do
+				pickRoll -= x.w
+				if pickRoll <= 0 then
+					who = x.e
+					break
+				end
+			end
+			who = who or (list[#list] and list[#list].e)
+			local fouled = pickWeighted(other.xi, { FWD = true, MID = true }, "att")
+			if who and fouled then
+				local foul = string.format(pickOne(FOULS), who.player.name, fouled.player.name)
+				local card = (straight or who.yellow) and "red" or "yellow"
+				local text, why
+				if card == "yellow" then
+					who.yellow = true
+					text = "Booked! " .. foul
+					why = string.format("Yellow card for %s. One more and he's off!", who.player.name)
+				else
+					local second = not straight
+					who.sentOff, who.offAt = true, minute
+					side.reds = (side.reds or 0) + 1
+					m.dirty = true
+					text = (second and "Second yellow! " or "Straight red! ") .. foul
+					why = string.format("%s is sent off. %s are down to %d men!", who.player.name, side.team.name, #side.xi - side.reds)
+					if m.youChoose and m.youChoose ~= side.side and minute >= 55 then
+						m.tenMenDue = true -- your chance to call it: go for it, or keep it tight?
+					end
+				end
+				say(m, minute, text, side.side, "card", { card = card, who = who.player.name, player = who.player.name,
+					against = fouled.player.name, why = why, second = card == "red" and not straight or nil })
+				table.insert(m.cards, { side = side.side, name = who.player.name, key = who.key, card = card, minute = minute })
+			end
+		end
+	end
+end
+
+------------------------------------------------------------
+-- QUICK CHOICES
+------------------------------------------------------------
+local function bestOf(xi, lines, score, avoid)
+	local best, bestScore
+	for _, e in ipairs(xi) do
+		if lines[e.line] and not e.sentOff and e ~= avoid then
+			local v = score(e)
+			if not bestScore or v > bestScore then
+				best, bestScore = e, v
+			end
+		end
+	end
+	return best
+end
+local function average(xi, lines, key)
+	local total, n = 0, 0
+	for _, e in ipairs(xi) do
+		if lines[e.line] and not e.sentOff then
+			total += e.s[key]
+			n += 1
+		end
+	end
+	return n > 0 and total / n or 50
+end
+local function clampQ(x)
+	return math.max(-1, math.min(1, x))
+end
+local function wideMen(side)
+	local n = 0
+	for _, e in ipairs(side.xi) do
+		if not e.sentOff and (e.role == "LW" or e.role == "RW" or e.role == "LM" or e.role == "RM") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The buttons for each kind of moment (key, words on the button). The last is the safe default.
+local CHOICE_KINDS = {
+	freekick = { title = "FREE KICK!", options = { { "SHOOT", "SHOOT" }, { "CROSS", "CROSS" }, { "SHORT", "PASS SHORT" } } },
+	corner = { title = "CORNER!", options = { { "NEAR", "NEAR POST" }, { "FAR", "FAR POST" }, { "SHORT", "SHORT" } } },
+	counter = { title = "COUNTER ATTACK!", options = { { "RUN", "RUN AT THEM" }, { "WIDE", "PASS WIDE" }, { "WAIT", "WAIT FOR SUPPORT" } } },
+	pressure = { title = "UNDER PRESSURE!", options = { { "PLAYOUT", "PLAY IT OUT" }, { "HOOF", "HOOF IT" } } },
+	allout = { title = "TIME FOR A CHANGE?", options = { { "ALLOUT", "ALL OUT ATTACK!" }, { "CALM", "KEEP CALM" } } },
+	tenmen = { title = "THEY'RE DOWN TO 10!", options = { { "ATTACK", "ATTACK!" }, { "TIGHT", "KEEP IT TIGHT" } } },
+}
+
+-- Is a choice due? Not too soon after the last stop, and only so many a match.
+local function choiceDue(m, minute)
+	return m.youChoose ~= nil and (m.choicesLeft or 0) > 0 and minute >= math.max(CHOICE_FIRST, m.nextChoice or 0)
+		and minute <= CHOICE_LAST and minute - (m.lastStop or -99) >= STOP_GAP
+end
+
+-- Make a choice stop: c.q[key] says how good each call is for this match-up (-1 to 1, the
+-- server keeps it), c.hints the numbers shown on the buttons so you can work it out.
+local function makeChoice(m, minute, kind, att, def, text, people)
+	local c = { choice = kind, minute = minute, att = att, def = def, q = {}, hints = {}, people = people or {} }
+	local info = CHOICE_KINDS[kind]
+	c.default = info.options[#info.options][1]
+	for _, o in ipairs(info.options) do
+		c.q[o[1]] = 0
+	end
+	m.choicesLeft -= 1
+	m.lastStop = minute
+	m.nextChoice = minute + CHOICE_GAP
+	m.pending = c
+	c.setup = say(m, minute, text, kind == "pressure" and def.side or att.side, "choice",
+		{ who = people and people.who and people.who.player.name, step = "setup", call = kind })
+	return c
+end
+
+local function attackChoice(m, minute, att, def)
+	local roll = math.random()
+	local keeperE = keeperOf(def.xi)
+	local gk = round(keeperE.s.gk)
+	if roll < PENALTY_SHARE then
+		-- a penalty: YOUR SHOT from the spot
+		local taker = bestOf(att.xi, SHOOTERS, function(e) return e.s.att end)
+		local c = {
+			minute = minute, att = att, def = def, shooter = taker, penalty = true,
+			passer = taker, defender = pickWeighted(def.xi, DEFENDERS, "def"), keeperE = keeperE,
+			shot = taker.s.att * att.form, keeper = def.r.keeper * def.form,
+		}
+		local fouled = c.defender
+		say(m, minute, string.format("PENALTY! %s is brought down in the box by %s!", taker.player.name, fouled.player.name), att.side, "choice",
+			{ who = taker.player.name, step = "setup", call = "penalty" })
+		c.firstShotEvent = #m.events + 1
+		att.shots += 1
+		m.choicesLeft -= 1
+		m.lastStop = minute
+		m.nextChoice = minute + CHOICE_GAP
+		m.pending = c
+		return c
+	end
+	roll = (roll - PENALTY_SHARE) / (1 - PENALTY_SHARE)
+	local ourAtt = function(e) return e.s.att end
+	local theirDef = average(def.xi, DEFENDERS, "def")
+	local bigDef = bestOf(def.xi, DEFENDERS, function(e) return e.s.def end)
+	if roll < 0.34 then
+		local taker = bestOf(att.xi, { MID = true, FWD = true }, function(e) return e.s.att + e.s.pas end)
+		local header = bestOf(att.xi, { FWD = true }, ourAtt, taker) or bestOf(att.xi, { MID = true, DEF = true }, ourAtt, taker)
+		local fouled = header or taker
+		local c = makeChoice(m, minute, "freekick", att, def,
+			string.format("Foul on %s, 25 yards out! A free kick in a shooting spot.", fouled.player.name), { who = taker, taker = taker, header = header })
+		local a, h = round(taker.s.att), round(header.s.att)
+		c.q.SHOOT = clampQ((a - gk) / 10 + (def.style == "DEFEND" and 0.2 or 0))
+		c.q.CROSS = clampQ((h - theirDef) / 10 + (def.r.n.DEF <= 3 and 0.3 or def.r.n.DEF >= 5 and -0.3 or 0))
+		c.hints.SHOOT = string.format("%s ATT %d v keeper %d", taker.player.name, a, gk)
+		c.hints.CROSS = string.format("%s ATT %d v their defence %d", header.player.name, h, round(theirDef))
+		c.hints.SHORT = "Keep the ball, build it up"
+		return c
+	elseif roll < 0.66 then
+		local taker = bestOf(att.xi, { MID = true, FWD = true }, function(e) return e.s.pas end)
+		local header = bestOf(att.xi, { FWD = true }, ourAtt, taker) or bestOf(att.xi, { MID = true, DEF = true }, ourAtt, taker)
+		local c = makeChoice(m, minute, "corner", att, def,
+			string.format("%s wins a corner for %s!", header.player.name, att.team.name), { who = taker, taker = taker, header = header })
+		local h, big = round(header.s.att), round(bigDef and bigDef.s.def or theirDef)
+		c.q.NEAR = clampQ((h - gk) / 10)
+		c.q.FAR = clampQ((h - big) / 10 + (def.r.n.DEF <= 3 and 0.3 or 0))
+		c.hints.NEAR = string.format("%s ATT %d v keeper %d", header.player.name, h, gk)
+		c.hints.FAR = string.format("%s ATT %d v %s %d", header.player.name, h, bigDef and bigDef.player.name or "their big man", big)
+		c.hints.SHORT = "Play it short and keep it"
+		return c
+	end
+	local runner = bestOf(att.xi, { FWD = true }, ourAtt) or bestOf(att.xi, { MID = true }, ourAtt)
+	local wide = bestOf(att.xi, { MID = true, FWD = true }, function(e)
+		return e.s.att + ((e.role == "LW" or e.role == "RW" or e.role == "LM" or e.role == "RM") and 30 or 0)
+	end, runner) or runner
+	local c = makeChoice(m, minute, "counter", att, def,
+		string.format("%s breaks away! It's a counter attack!", runner.player.name), { who = runner, runner = runner, wide = wide })
+	local a = round(runner.s.att)
+	local openFlanks = ((def.r.roles.LB or 0) == 0 and 1 or 0) + ((def.r.roles.RB or 0) == 0 and 1 or 0)
+	c.q.RUN = clampQ((a - theirDef) / 10 + (def.style == "ATTACK" and 0.4 or def.style == "DEFEND" and -0.4 or 0))
+	c.q.WIDE = clampQ((wideMen(att) > 0 and 0.2 or -0.5) + 0.4 * openFlanks - (def.r.n.DEF >= 5 and 0.4 or 0))
+	c.hints.RUN = string.format("%s ATT %d v their defence %d%s", runner.player.name, a, round(theirDef),
+		def.style == "ATTACK" and ", they're pushed up" or def.style == "DEFEND" and ", they're sitting deep" or "")
+	c.hints.WIDE = openFlanks > 0 and "They have no full back on one side!" or def.r.n.DEF >= 5 and "Their back five covers the wings"
+		or wideMen(att) > 0 and string.format("%s is out wide", wide.player.name) or "You have nobody wide"
+	c.hints.WAIT = "Let the others catch up"
+	return c
+end
+
+local function pressureChoice(m, minute, att, def)
+	-- they're attacking you: you call it
+	local presser = bestOf(att.xi, { FWD = true }, function(e) return e.s.att end) or pickShooter(att.xi)
+	local passer = bestOf(def.xi, { DEF = true, MID = true }, function(e) return e.s.pas end)
+	local c = makeChoice(m, minute, "pressure", att, def,
+		string.format("%s are pressing high! %s has the ball deep in your half.", att.team.name, passer.player.name), { who = passer, passer = passer, presser = presser })
+	local ourPas = average(def.xi, { DEF = true, MID = true }, "pas")
+	local theirPress = average(att.xi, { FWD = true, MID = true }, "att")
+	c.q.PLAYOUT = clampQ((ourPas - theirPress) / 10 - (att.style == "ATTACK" and 0.4 or 0))
+	c.hints.PLAYOUT = string.format("Your passing %d v their pressing %d%s", round(ourPas), round(theirPress), att.style == "ATTACK" and ", and they're all over you" or "")
+	c.hints.HOOF = "Get it clear, no risks"
+	return c
+end
+
+-- Start of a minute: late on and losing, or they've just gone down to ten
+local function lateChoice(m, minute)
+	if not choiceDue(m, minute) then
+		return nil
+	end
+	local me = m.youChoose == "away" and m.sides[2] or m.sides[1]
+	local them = me == m.sides[1] and m.sides[2] or m.sides[1]
+	if m.tenMenDue then
+		m.tenMenDue = nil
+		local c = makeChoice(m, minute, "tenmen", me, them, string.format("%s are down to %d men! What now?", them.team.name, #them.xi - (them.reds or 0)))
+		c.hints.ATTACK = me.goals > them.goals and "Go for more goals" or "Go and win it!"
+		c.hints.TIGHT = me.goals > them.goals and "Hold on to what you've got" or "Stay solid, no silly goals"
+		return c
+	end
+	if not m.allOutAsked and minute >= 68 and minute <= 82 and me.goals < them.goals then
+		m.allOutAsked = true
+		local c = makeChoice(m, minute, "allout", me, them, string.format("%d minutes left and you're %d down. Time for a change?", 90 - minute, them.goals - me.goals))
+		c.hints.ALLOUT = "Everyone forward for 10 minutes (more goals, but gaps at the back)"
+		c.hints.CALM = "Keep playing your game"
+		return c
+	end
+	return nil
+end
+
+-- What the commentator says about your call
+local CALL_WORDS = {
+	SHOOT = "%s goes for goal from 25 yards...",
+	CROSS = "%s whips the free kick into the box...",
+	SHORT = "%s plays it short. Patient stuff...",
+	NEAR = "%s drives it in to the near post...",
+	FAR = "%s floats it to the far post...",
+	RUN = "%s puts his head down and runs at them...",
+	WIDE = "%s spreads it wide...",
+	WAIT = "%s slows it down and waits for support...",
+	PLAYOUT = "%s keeps his head and plays it out from the back...",
+	HOOF = "%s just hoofs it up the pitch!",
+	ALLOUT = "ALL OUT ATTACK! %s throw everyone forward!",
+	CALM = "%s keep calm and carry on.",
+	ATTACK = "%s go for it against the ten men!",
+	TIGHT = "%s keep it tight. No silly goals.",
+}
+local CALL_FAILS = {
+	SHOOT = "...and it's charged down by the wall!",
+	CROSS = "...headed clear by %s.",
+	SHORT = "...but %s nicks it back.",
+	NEAR = "...flicked away by %s.",
+	FAR = "...but %s rises highest and heads it clear.",
+	RUN = "...but %s stands him up and takes it.",
+	WIDE = "...but %s cuts it out.",
+	WAIT = "...and by the time they arrive, %s has it.",
+}
+
+-- Play out the call: kind is what was picked (anything else = the safe default)
+local function resolveChoice(m, c, pick)
+	local att, def, minute = c.att, c.def, c.minute
+	if pick == nil or c.q[pick] == nil then
+		pick = c.default
+	end
+	c.picked = pick
+	local q = c.q[pick] or 0
+	local people = c.people
+	local good = q > 0.15
+	if c.choice == "allout" or c.choice == "tenmen" then
+		local push = pick == "ALLOUT" and ALL_OUT or pick == "ATTACK" and GO_FOR_IT or pick == "TIGHT" and KEEP_TIGHT or nil
+		if push then
+			att.nudge = { untilMinute = minute + NUDGE_MINUTES, attack = push.attack, defence = push.defence }
+			m.dirty = true
+		end
+		say(m, minute, string.format(CALL_WORDS[pick], att.team.name), att.side, "choice", { step = "call", call = pick })
+		return
+	end
+	local caller = people.who
+	say(m, minute, string.format(CALL_WORDS[pick], caller and caller.player.name or att.team.name), c.choice == "pressure" and def.side or att.side, "choice",
+		{ who = caller and caller.player.name, step = "call", call = pick, good = good or nil })
+	if good and caller then
+		m.goodCalls[caller.player.name] = (m.goodCalls[caller.player.name] or 0) + 1
+	end
+	if c.choice == "pressure" then
+		-- their attack goes on: play it out well and they get nothing, badly and they pounce
+		local base = CHANCE_RATE * 2 * edge(att.r.attack * att.form, def.r.defence * def.form)
+		local p = math.max(0.02, math.min(0.95, base * (1 - CHOICE_EDGE * q)))
+		if math.random() >= p then
+			say(m, minute, pick == "HOOF" and "Cleared! The danger's gone." or "Lovely! Out of trouble with the ball at your feet.", def.side, "choice", { step = "end", call = pick })
+			return
+		end
+		if pick == "PLAYOUT" then
+			say(m, minute, string.format("Oh no! %s is caught on the ball by %s!", people.passer.player.name, people.presser.player.name), def.side, "choice", { step = "end", call = pick })
+		end
+		local shooter = pick == "PLAYOUT" and people.presser or pickShooter(att.xi)
+		local ch = { minute = minute, att = att, def = def, shooter = shooter,
+			passer = pickWeighted(att.xi, PASSERS, "pas"), defender = pickWeighted(def.xi, DEFENDERS, "def"), keeperE = keeperOf(def.xi),
+			firstShotEvent = #m.events + 1, shot = shooter.s.att * att.form, keeper = def.r.keeper * def.form }
+		att.shots += 1
+		local goalOdds = FINISH_RATE * 2 * edge(ch.shot, ch.keeper)
+		local roll = math.random()
+		finishChance(m, ch, roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss")
+		return
+	end
+	-- your attack: does it make a chance?
+	local base = CHANCE_RATE * 2 * edge(att.r.attack * att.form, def.r.defence * def.form)
+	local p = math.max(0.02, math.min(0.95, base * (1 + CHOICE_EDGE * q)))
+	local defender = pickWeighted(def.xi, DEFENDERS, "def")
+	if math.random() >= p then
+		local fail = CALL_FAILS[pick]
+		say(m, minute, string.format(fail, defender.player.name), att.side, "choice", { step = "end", call = pick, who = defender.player.name })
+		return
+	end
+	local shooter, passer
+	if pick == "SHOOT" then
+		shooter, passer = people.taker, people.taker
+	elseif pick == "CROSS" or pick == "NEAR" or pick == "FAR" then
+		shooter, passer = people.header, people.taker
+	elseif pick == "RUN" then
+		shooter, passer = people.runner, people.runner
+	elseif pick == "WIDE" then
+		passer = people.wide
+		shooter = pickShooter(att.xi)
+		for _ = 1, 4 do
+			if shooter ~= passer then break end
+			shooter = pickShooter(att.xi)
+		end
+	else
+		shooter, passer = pickShooter(att.xi), people.taker or people.runner
+	end
+	local ch = { minute = minute, att = att, def = def, shooter = shooter, passer = passer or shooter, defender = defender,
+		keeperE = keeperOf(def.xi), firstShotEvent = #m.events + 1, shot = shooter.s.att * att.form, keeper = def.r.keeper * def.form }
+	att.shots += 1
+	local goalOdds = math.min(0.9, FINISH_RATE * 2 * edge(ch.shot, ch.keeper) * (1 + CHOICE_FINISH * q))
+	local roll = math.random()
+	local ev = finishChance(m, ch, roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss")
+	ev.call = pick
+end
+
 local function sweetWidth(shot)
 	return SWEET_MIN + (SWEET_MAX - SWEET_MIN) * math.max(0, math.min(1, (shot - 40) / 60))
 end
@@ -684,6 +1081,10 @@ local function playTo(m, last)
 		for _, side in ipairs(sides) do
 			if side.injuryMinute == minute then
 				local e = side.xi[math.random(1, #side.xi)]
+				for _ = 1, 10 do
+					if not e.sentOff then break end
+					e = side.xi[math.random(1, #side.xi)]
+				end
 				e.hurt = true
 				m.dirty = true
 				local ev = say(m, minute, string.format(pickOne(OUCH), e.player.name), side.side, "injury")
@@ -691,10 +1092,25 @@ local function playTo(m, last)
 				table.insert(m.injuries, { side = side.side, name = e.player.name, key = e.key, player = e.player, minute = minute })
 			end
 		end
+		for _, side in ipairs(sides) do
+			if side.nudge and minute == side.nudge.untilMinute + 1 then
+				side.nudge = nil -- a quick choice's push has run its course
+				m.dirty = true
+			end
+		end
 		-- tiredness creeps in slowly, so re-rate every 5 minutes or after a change
 		if m.dirty or minute % 5 == 1 then
 			refresh(m, minute, nil)
 			m.dirty = false
+		end
+		bookings(m, minute) -- after the re-rate, so a sub just on has his stats
+		if m.dirty then
+			refresh(m, minute, nil) -- someone was sent off
+			m.dirty = false
+		end
+		-- late on and losing, or they've just gone down to ten: your call
+		if lateChoice(m, minute) then
+			return
 		end
 		local h, a = sides[1].r, sides[2].r
 		if math.random() < ATTACK_RATE then
@@ -709,6 +1125,16 @@ local function playTo(m, last)
 			end
 			att.attacks += 1
 			table.insert(m.attacks, { minute = minute, side = att.side })
+			-- a quick choice for you? (your attack, or theirs coming at you)
+			if choiceDue(m, minute) then
+				if att.side == m.youChoose then
+					if attackChoice(m, minute, att, def) then
+						return
+					end
+				elseif math.random() < PRESSURE_SHARE and pressureChoice(m, minute, att, def) then
+					return
+				end
+			end
 
 			local myAttack = att.r.attack * att.form
 			local theirDefence = def.r.defence * def.form
@@ -727,10 +1153,11 @@ local function playTo(m, last)
 				local roll = math.random()
 				att.shots += 1
 				-- is this one yours to take? (two at most before half time)
-				local yours = m.youShoot == att.side and (m.shotsLeft or 0) > (minute <= 45 and 1 or 0)
+				local gapOk = minute - (m.lastStop or -99) >= STOP_GAP -- never two stops back to back
+				local yours = gapOk and m.youShoot == att.side and (m.shotsLeft or 0) > (minute <= 45 and 1 or 0)
 					and math.random() < YOUR_SHOT_RATE
 				-- or is it yours to save?
-				local saving = not yours and m.youSave == def.side and (m.savesLeft or 0) > (minute <= 45 and 1 or 0)
+				local saving = gapOk and not yours and m.youSave == def.side and (m.savesLeft or 0) > (minute <= 45 and 1 or 0)
 					and math.random() < YOUR_SHOT_RATE
 				-- every goal gets the full build-up, and so do plenty of near
 				-- misses, so a long move doesn't give the ending away
@@ -748,6 +1175,7 @@ local function playTo(m, last)
 						m.shotsLeft -= 1
 					end
 					m.pending = c
+					m.lastStop = minute
 					return
 				end
 				finishChance(m, c, roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss")
@@ -763,6 +1191,19 @@ local function pendingShot(m)
 	if not c then
 		return nil
 	end
+	if c.choice then
+		-- a quick choice: the buttons and the numbers to help you pick (not which is best)
+		local info = CHOICE_KINDS[c.choice]
+		local options = {}
+		for _, o in ipairs(info.options) do
+			table.insert(options, { key = o[1], label = o[2], hint = c.hints[o[1]] })
+		end
+		local mine = c.choice == "pressure" and c.def or c.att
+		return {
+			choice = c.choice, minute = c.minute, title = info.title, text = c.setup and c.setup.text,
+			who = c.people.who and c.people.who.player.name, side = mine.side, options = options, default = c.default,
+		}
+	end
 	if c.defend then
 		return {
 			defend = true, minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name,
@@ -771,7 +1212,7 @@ local function pendingShot(m)
 	end
 	local width = sweetWidth(c.shot)
 	return {
-		minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name,
+		minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name, penalty = c.penalty,
 		att = round(c.shot), gk = round(c.keeper),
 		sweet = { SWEET_START, SWEET_START + width }, highCut = HIGH_SHOT,
 	}
@@ -785,7 +1226,13 @@ function takeShot(m, aim)
 		return
 	end
 	m.pending = nil
-	local shot = { auto = aim == nil, defend = c.defend }
+	if c.choice then
+		-- a quick choice: aim = { choice = "SHOOT" } (anything else = the safe default)
+		resolveChoice(m, c, type(aim) == "table" and aim.choice or nil)
+		endOfMinute(m, c.minute)
+		return
+	end
+	local shot = { auto = aim == nil, defend = c.defend, penalty = c.penalty }
 	if c.defend and aim then
 		-- YOUR SAVE. aim = { col = 1..3, row = 1 (low) or 2 (high), timing = "early" / "good" / "late" }
 		local col, row, timing = aim.col, aim.row or 1, aim.timing
@@ -873,7 +1320,7 @@ function takeShot(m, aim)
 		end
 	else
 		-- nobody's taking it: the stats decide, as in any other chance
-		local goalOdds = FINISH_RATE * 2 * edge(c.shot, c.keeper)
+		local goalOdds = c.penalty and PENALTY_RATE or FINISH_RATE * 2 * edge(c.shot, c.keeper)
 		local roll = math.random()
 		shot.outcome = roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss"
 		finishChance(m, c, shot.outcome)
@@ -920,7 +1367,7 @@ end
 local function substitute(m, which, slot, player, key, fitness)
 	local side = sideOf(m, which)
 	local old = side.xi[slot]
-	if not old or side.subs >= MAX_SUBS or not player then
+	if not old or old.sentOff or side.subs >= MAX_SUBS or not player then
 		return false
 	end
 	for _, e in ipairs(side.xi) do
@@ -955,7 +1402,7 @@ local function managerChanges(m, which, squad)
 		setStyle(m, which, "DEFEND")
 	end
 	for slot, e in ipairs(side.xi) do
-		if e.hurt and squad then
+		if e.hurt and not e.sentOff and squad then
 			local best, bestScore
 			for _, p in ipairs(squad) do
 				local busy = false
@@ -979,6 +1426,55 @@ local function managerChanges(m, which, squad)
 	end
 end
 
+-- MAN OF THE MATCH, from what happened: goals 3, the pass for a goal 2, a keeper's save 1,
+-- a clean sheet 1, a good quick call 1, a yellow -1, a red -4; the winners get +0.5 and
+-- his rating breaks any tie. Can be from either team.
+local MOTM_POINTS = { goal = 3, assist = 2, save = 1, cleanSheet = 1, goodCall = 1, yellow = -1, red = -4, won = 0.5 }
+local function manOfTheMatch(m)
+	local score, info = {}, {}
+	local function add(side, name, pts)
+		local k = side .. "|" .. tostring(name)
+		if score[k] then
+			score[k] += pts
+		end
+	end
+	for i, side in ipairs(m.sides) do
+		local other = m.sides[3 - i]
+		for _, list in ipairs({ side.xi, side.off }) do
+			for _, e in ipairs(list) do
+				local k = side.side .. "|" .. e.player.name
+				info[k] = { side = side.side, name = e.player.name, key = e.key }
+				score[k] = (e.player.ovr or 50) / 1000 + (side.goals > other.goals and MOTM_POINTS.won or 0)
+			end
+		end
+		if other.goals == 0 then
+			add(side.side, keeperOf(side.xi).player.name, MOTM_POINTS.cleanSheet)
+		end
+	end
+	for _, ev in ipairs(m.events) do
+		local other = ev.side == "home" and "away" or "home"
+		if ev.kind == "goal" then
+			add(ev.side, ev.who, MOTM_POINTS.goal)
+			if ev.passer and ev.passer ~= ev.who then
+				add(ev.side, ev.passer, MOTM_POINTS.assist)
+			end
+		elseif ev.kind == "save" then
+			add(other, ev.against, MOTM_POINTS.save)
+		elseif ev.kind == "card" then
+			add(ev.side, ev.who, ev.card == "red" and MOTM_POINTS.red or MOTM_POINTS.yellow)
+		elseif ev.kind == "choice" and ev.good then
+			add(ev.side, ev.who, MOTM_POINTS.goodCall)
+		end
+	end
+	local best, bestScore
+	for k, v in pairs(score) do
+		if not bestScore or v > bestScore or (v == bestScore and k < best) then
+			best, bestScore = k, v
+		end
+	end
+	return best and info[best] or nil
+end
+
 -- Everything about the match so far
 local function result(m)
 	local sides = m.sides
@@ -987,7 +1483,7 @@ local function result(m)
 	local function minutes(side)
 		local list = {}
 		for _, e in ipairs(side.xi) do
-			table.insert(list, { key = e.key, player = e.player, minutes = m.minute - (e.on or 0) })
+			table.insert(list, { key = e.key, player = e.player, minutes = (e.offAt or m.minute) - (e.on or 0) })
 		end
 		for _, e in ipairs(side.off) do
 			table.insert(list, { key = e.key, player = e.player, minutes = (e.off or m.minute) - (e.on or 0) })
@@ -1005,6 +1501,8 @@ local function result(m)
 		awayXI = sides[2].xi,
 		attacks = m.attacks,
 		injuries = m.injuries,
+		cards = m.cards,
+		motm = m.minute >= 90 and not m.pending and manOfTheMatch(m) or nil,
 		styles = { home = sides[1].style, away = sides[2].style },
 		subsUsed = { home = sides[1].subs, away = sides[2].subs },
 		played = { home = minutes(sides[1]), away = minutes(sides[2]) },
@@ -1035,6 +1533,9 @@ return {
 	pendingShot = pendingShot,
 	YOUR_SHOTS = YOUR_SHOTS,
 	YOUR_SAVES = YOUR_SAVES,
+	CHOICES = CHOICES,
+	CHOICE_KINDS = CHOICE_KINDS,
+	MOTM_POINTS = MOTM_POINTS,
 	fitFactor = fitFactor,
 	energy = energy,
 	MAX_SUBS = MAX_SUBS,
