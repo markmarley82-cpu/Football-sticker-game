@@ -5627,7 +5627,6 @@ StreakEvent.OnClientEvent:Connect(function(info)
 	card.Size = UDim2.fromOffset(W, H)
 	card.BackgroundColor3 = THEME.header
 	card.BorderSizePixel = 0
-	card.ZIndex = 50
 	card.Parent = noticeGui
 	corner(card, 14)
 	local ring = Instance.new("UIStroke")
