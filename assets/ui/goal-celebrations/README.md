@@ -1,35 +1,49 @@
-# FCG League: collectible goal celebrations
+# FCG League: 12 collectible celebrations, actual match scorer geometry
 
-Six original designs for the football collection screen: knee slide, backflip,
-aeroplane arms, robot dance, belly flop and cup your ear.
+Replaces all six placeholder-avatar celebration sets from the first revision.
+The original moves remain knee slide, backflip, aeroplane arms, robot dance,
+belly flop and cup your ear. New: fist pump, take a bow, binoculars, the shrug,
+the dab and star jump. All have 512×512 normal and locked PNGs (24 total) and
+individual pose sheets with four poses from the front and side (96 views).
+The existing 960×128 illustrated header remains.
 
-- `cards/*.png`: 12 square 512×512 PNGs; six normal plus six greyscale locked
-  versions with padlocks. Use the corresponding saved unlock state, not the art
-  itself, to decide whether a celebration may be equipped.
-- `poses/*-r6.png`: every move has four reference moments, each drawn from the
-  front and side of the same R6-style, straight-limbed figure. The approximate
-  timestamps are pose targets, not a KeyframeSequence or runtime animation.
-- `celebrations-header.png`: 960×128 illustrated plate, same size and blank
-  left/title area as the existing menu headers. Render the title CELEBRATIONS
-  natively over that space; don't stamp it over the trophy.
-- `manifest.json`: exact keys, file paths, timings and pose planning data.
-  Read root triples as pitch, roll, yaw with +Z forward in this art coordinate
-  system. Read arms/legs in left-screen-to-right-screen order in the front
-  view; reverse the stored roll sign for limb geometry in the reference
-  renderer. The sheets show the actual visual result; adapt axes, contacts and
-  direction to the actual Roblox rig, which this data does not replace.
+## Where the figures came from
 
-## Integration
+The art runs the exact geometry source from
+[CardPlayer.lua at de880fdd](https://github.com/markmarley82-cpu/Football-sticker-game/blob/de880fdd6fe29bb4ceb5eb9e0b57bde2c62d514c/src/CardPlayer.lua)
+and its normal appearance resolver. The offline renderer substitutes only
+root/limb rotations and a viewing camera; it doesn't invent a separate body,
+face, kit, hair, boots, beard or proportion template. Each illustration uses
+an existing roster appearance and its kit options from FootballData. See the
+manifest for the actual sample players. These are rendered illustrations,
+not screenshots or a live Roblox test. The pose-sheet filenames retain
+`-r6` for compatibility with the first branch; the contents now use the
+game's actual articulated match-scorer geometry, not generic R6 bodies.
 
-Keep these cosmetic. Apply the selected celebration to the actual scorer after a
-goal is confirmed; do not use it for disallowed goals or interrupt remaining
-active play. Verify that the celebration ends cleanly, the updated time/score
-stay right and skip/replay behavior stays intact. Default sensibly if nothing
-is selected. Leave the other players' identities, wearables, kits and real
-card illustrations unchanged. No animations, asset IDs, code, unlocks,
-purchases or publication are included.
+## Runtime rule: pose the actual scorer, never swap the person
 
-Offline: checked 12/12 cards for size/alpha (all load), 6/6 front/side reference
-sheets (48 pose views), and the header size against the existing play header.
-Checked all six silhouettes on the contact sheet. No Roblox Studio import,
-rig animation or device testing performed.
+`MatchDay.dress` already resolves the actor via CardPlayer for shots and saves.
+Use that same appearance/actor data for all 12 moves: player identity, current
+shirt/trim/shorts/socks/boots, custom club crest, face, hair, beard, skin,
+keeper state, and assigned shirt number if present. Apply the reference
+rotation to the existing player parts; do not use a second, generic character
+model, and don't replace an away or custom kit with the art sample's colours.
+The static cards demonstrate the move; the actor that scores owns the real
+animation on every goal, including after a substitution and in a replay.
+If celebration cards are shown with live player customisation, use a viewport
+render from the same resolved look rather than treating these PNGs as player
+portraits.
+
+The manifest has each move's four visual key targets, suggested seconds,
+and local angle triples in degrees (X/Y/Z, in CardPlayer's coordinate space).
+Use the same joints as CardPlayer: pelvis/root, shoulders, elbows, hips and
+knees. Lift is an art framing cue; Claude should choose runtime trajectories
+that keep feet and body contacts aligned with the pitch. Keep the reveal
+cosmetic; it must not affect goals, cards, rewards or match state.
+
+Offline verification: 48 poses from the match geometry, each viewed in two
+directions. Decoded 24/24 square cards, 12/12 pose sheets, and the header.
+In Studio, score as distinct home/away players and a sub, with a custom kit
+and crest. Check all 12 moves finish and return to play, and replay uses the
+same actor. No animations, Studio import, testing, code wiring or publishing
+are included in this art PR.
