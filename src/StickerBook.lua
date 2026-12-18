@@ -3765,10 +3765,14 @@ local function revealPack(cards)
 		i.Parent=stage
 		return i
 	end
+	-- layers: backdrop -3, pedestal -2, colour effects -1, cards and words on top
+	stage.ClipsDescendants=true
 	local backdrop=art(PACK_ART.stage,0,0,SW,600,"Backdrop")
+	backdrop.ZIndex=-3
 	local violet=art(PACK_ART.stageShiny,0,0,SW,600,"BackdropShiny")
 	violet.ImageTransparency=1
-	art(PACK_ART.pedestal,(SW-780)/2,382,780,120,"Pedestal")
+	violet.ZIndex=-3
+	art(PACK_ART.pedestal,(SW-780)/2,382,780,120,"Pedestal").ZIndex=-2
 	-- Colour effects by grade, all behind the card (it's drawn after them):
 	-- 1 new: a soft teal glow / 2 shiny: violet beams and burst, the stage turns violet /
 	-- 3 special edition: gold beams, burst, star explosion, a shake /
@@ -3794,6 +3798,7 @@ local function revealPack(cards)
 		glow.Position=UDim2.fromOffset(cx,cy)
 		glow.Size=UDim2.fromOffset(grade==1 and 300 or 380,grade==1 and 300 or 380)
 		glow.ImageTransparency=grade==1 and .35 or .15
+		glow.ZIndex=-1
 		glow.Parent=stage
 		local gs=Instance.new("UIScale")
 		gs.Scale=calm and 1 or .3
@@ -3811,6 +3816,7 @@ local function revealPack(cards)
 			burst.AnchorPoint=Vector2.new(.5,.5)
 			burst.Position=UDim2.fromOffset(cx,cy)
 			burst.Size=UDim2.fromOffset(360,360)
+			burst.ZIndex=-1
 			burst.Parent=stage
 			if not calm then animate(burst,1.6,{Rotation=40}) end
 			task.delay(1.4,function()
@@ -3826,6 +3832,7 @@ local function revealPack(cards)
 			fan.AnchorPoint=Vector2.new(.5,.5)
 			fan.Position=UDim2.fromOffset(cx,cy)
 			fan.Size=UDim2.fromOffset(2,2)
+			fan.ZIndex=-1
 			fan.Parent=stage
 			local long=grade==4 and 900 or 640
 			for b=1,g.beams do
@@ -3836,12 +3843,14 @@ local function revealPack(cards)
 				arm.Position=UDim2.fromScale(.5,.5)
 				arm.Size=UDim2.fromOffset(grade==4 and 30 or 22,long)
 				arm.Rotation=360*b/g.beams
+				arm.ZIndex=-1
 				arm.Parent=fan
 				local beam=Instance.new("Frame")
 				beam.BorderSizePixel=0
 				beam.BackgroundColor3=g.colours[(b-1)%#g.colours+1]
 				beam.Size=UDim2.fromScale(1,.5)
 				beam.BackgroundTransparency=1
+				beam.ZIndex=-1
 				local fade=Instance.new("UIGradient")
 				fade.Rotation=90 -- faint at the tip, bright near the card
 				fade.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.6,.45),NumberSequenceKeypoint.new(1,.15)})
