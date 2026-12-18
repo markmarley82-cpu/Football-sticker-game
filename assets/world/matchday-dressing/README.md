@@ -31,3 +31,15 @@ touchlines from the 3D match camera. No Studio import or live tests have been ru
 
 Do not change or cover any saved club crest, team kit or custom home-ground name.
 No live publication is part of this change.
+
+## Current product campaign art
+
+The older flat graphic contact sheet remains for comparison only. Use the four
+production PNGs and preview in `sponsor-campaigns/`. Each PNG is 1376×102, with
+the main brand sized for viewing at broadcast distance and the joke secondary.
+Upload each once to the owner’s Roblox experience, then enter the four asset IDs
+in the two corresponding `CampaignImage_<slug>` nodes identified in
+`sponsor-campaigns/campaign-assets.json`. Make each ImageLabel visible only after
+its texture is available. It covers the older native lettered fallback with no
+additional Parts. Test both touchlines before removing the fallback. No image
+IDs are supplied yet: none has been uploaded to Roblox.
