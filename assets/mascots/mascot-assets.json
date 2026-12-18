@@ -1,0 +1,102 @@
+{
+  "pack": "club-mascots",
+  "paletteParts": {
+    "Shirt": "primary club colour",
+    "Trim": "secondary club colour"
+  },
+  "forward": "-Z",
+  "rootPivot": "MascotRoot",
+  "waveArm": "WaveArm",
+  "waveShoulder": "ShoulderPivot",
+  "cardDimensions": [
+    512,
+    512
+  ],
+  "mascots": [
+    {
+      "id": "bear",
+      "title": "Bear",
+      "model": "models/FCG_Mascot_Bear.rbxmx",
+      "portrait": "cards/bear.png",
+      "locked": "cards/bear-locked.png",
+      "parts": 40,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      }
+    },
+    {
+      "id": "seagull",
+      "title": "Seagull",
+      "model": "models/FCG_Mascot_Seagull.rbxmx",
+      "portrait": "cards/seagull.png",
+      "locked": "cards/seagull-locked.png",
+      "parts": 42,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      }
+    },
+    {
+      "id": "bulldog",
+      "title": "Bulldog",
+      "model": "models/FCG_Mascot_Bulldog.rbxmx",
+      "portrait": "cards/bulldog.png",
+      "locked": "cards/bulldog-locked.png",
+      "parts": 44,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      }
+    },
+    {
+      "id": "sheep",
+      "title": "Sheep",
+      "model": "models/FCG_Mascot_Sheep.rbxmx",
+      "portrait": "cards/sheep.png",
+      "locked": "cards/sheep-locked.png",
+      "parts": 47,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      }
+    },
+    {
+      "id": "badger",
+      "title": "Badger",
+      "model": "models/FCG_Mascot_Badger.rbxmx",
+      "portrait": "cards/badger.png",
+      "locked": "cards/badger-locked.png",
+      "parts": 42,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      }
+    },
+    {
+      "id": "fox",
+      "title": "Fox",
+      "model": "models/FCG_Mascot_Fox.rbxmx",
+      "portrait": "cards/fox.png",
+      "locked": "cards/fox-locked.png",
+      "parts": 45,
+      "shirtParts": 3,
+      "trimParts": 9,
+      "imageIds": {
+        "portrait": null,
+        "locked": null
+      }
+    }
+  ],
+  "studioVerified": false
+}
