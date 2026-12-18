@@ -1037,3 +1037,8 @@ straight into it and then have to edit it afterwards. You get to pick your kit, 
 - Not checked: anything in Studio (how it looks, the kit preview turning, the 5 s wait feeling slow on a quick NEXT, the
   streak card on top on the first join, the real Roblox filter, a real phone), the CL table fix on a live week, the tutorial
   starting after LET'S PLAY for someone who already has a position.
+
+## Luau local limit (18 Dec 2026)
+- StickerBook's main chunk is near Luau's 200-local limit (compile error "Out of local registers").
+  New screens go inside their own (function() ... end)() block, not a bare do...end (a do block
+  shares the chunk's registers). The CREATE YOUR CLUB wizard is wrapped that way.

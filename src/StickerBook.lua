@@ -6622,7 +6622,7 @@ end
 -- stay in CLUB STUDIO for later. The side menu is hidden while it's up (show: setWide).
 -- The wizard's place is kept in clubWizard, so a redraw (show("NEWCLUB")) never loses it.
 ------------------------------------------------------------
-do
+;(function() -- its own function: the main chunk is near Luau's 200-local limit
 	local STEPS = 5
 	local STEP_WORDS = { "CLUB NAME", "BADGE", "KIT", "STADIUM", "DONE" }
 	local QUESTIONS = {
@@ -7059,7 +7059,7 @@ do
 		end
 		pane.CanvasSize = UDim2.fromOffset(0, math.max(0, y - gap))
 	end
-end
+end)()
 
 ------------------------------------------------------------
 -- HOW TO PLAY: a short guided tour for first-timers (branch tutorial).
