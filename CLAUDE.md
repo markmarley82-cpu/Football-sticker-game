@@ -374,4 +374,13 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Studio's mouse tool sometimes stops sending clicks mid play test; restart Play.
 
 ## Next up
+- Mark's notes, 18 Dec 2026 (early hours), still to do:
+  1. Merge branch login-streak (daily 7-day login streak; built on scene-art + tactics-header-fix,
+     already in Studio except the AWESOME button fix). Then tactics-header-fix if not already in.
+  2. The three tester accounts (Mark's sons) get the Robux shop items free, and a quiet advantage
+     in matches. Nothing on screen should give it away. Ask Mark for their Roblox usernames.
+  3. Card backs: replace the plain "FCG" text with the proper FCG League logo (LOGO_IMAGE).
+  4. Saving a shot: the keeper only has three choices (left, middle, right). Give the keeper the
+     same aim grid as the shooter (high/low, corners), at both ends. Keep it fair: more spots means
+     harder to guess, so it shouldn't get too easy for the home side.
 - Merge `consolidated` into main once Mark is happy with it.
