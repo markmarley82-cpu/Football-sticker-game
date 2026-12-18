@@ -397,7 +397,7 @@ Game Settings > Security > Enable Studio Access to API Services.
   3s), saved as profile.wearKit (default on). OFF reloads the character (LoadCharacter) and
   puts you back where you were standing (profile.respawnAt), not at your ground.
 - Done on the server, so other players see it. Looks only: never touches a match.
-- Not checked in Studio yet: R6 and R15, mesh bodies (Rthro etc.), how the badge and
+- Checked in Studio 18 Dec (branch kits-and-levels, see below): R6 and R15, mesh bodies (Rthro etc.), how the badge and
   pattern sit on UpperTorso, a second player seeing it, the OFF reload.
 
 ## Player levelling (branch player-levelling)
@@ -412,10 +412,18 @@ Game Settings > Security > Enable Studio Access to API Services.
   trained) and gold stars level too. Never sold or traded: XP stays on the copy you keep,
   spares sell at the plain price (SELL_PER_LEVEL is there if a levelled copy is ever sold).
 - Checked with the offline Luau tests and mocks only (boost, 12 matches, save/load, bad
-  saves, selling, challenge, academy). Not checked in Studio yet.
+  saves, selling, challenge, academy). Checked in Studio 18 Dec (branch kits-and-levels, see below).
 
 ## Next up
 - Merge `consolidated` into main once Mark is happy with it.
 
 ## Ideas for later
 - Ready-made kits to buy on the Roblox Marketplace (real avatar clothing): a later idea.
+
+## Studio check, kits-and-levels (18 Dec 2026)
+- Branch kits-and-levels = tv-view + avatar-kits + player-levelling, all applied in Studio.
+- Checked: R15 avatar in the yellow/navy striped home kit with the badge on the chest, own
+  clothes off; WEAR KIT OFF gives own clothes back, ON dresses again; a skipped match gave a
+  starter 10 XP ("LV 1  10 XP (40 to LV 2)" under his sticker). No errors in Output.
+- Not checked: R6 avatars, the LV ribbon on a card (nobody at LV 2 yet), the full-time
+  level-up line, challenges, phones, other players seeing the kit.
