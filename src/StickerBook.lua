@@ -77,6 +77,9 @@ local PACK_ART = {
 	pedestal = "rbxassetid://99620091493287", wrapper = "rbxassetid://73509995727883", strip = "rbxassetid://130204121968994",
 	-- GPT's Legendary Pack (assets/ui/pack-reveal/legendary): open wrapper (top 121 of 768 rows clear) + its seal strip
 	legendWrapper = "rbxassetid://107885270939143", legendStrip = "rbxassetid://127910728337275",
+	-- SILVER and GOLD PACK wrappers + tear strips (GPT art job, docs/art/GPT-ART-JOBS.md Round 4).
+	-- "" until uploaded: the normal wrapper and strip tinted silver / gold are used instead.
+	silverWrapper = "", silverStrip = "", goldWrapper = "", goldStrip = "",
 }
 local TILE_ART = { MATCH = "rbxassetid://114718944633445", PACKS = "rbxassetid://108257200187673", GROUND = "rbxassetid://79819899202414" }
 local FULL_TIME_ART = {
@@ -101,6 +104,20 @@ local SCENE_ART = {
 local SCENE_FOR = { CLUB = "club", SEASON = "club", TACTICS = "tactics", GROUND = "ground", TOUR = "ground", PACKS = "packs", SHOP = "packs" }
 local PACK_IMAGE = "rbxassetid://88094457496130"       -- sticker pack, on the PACKS screen
 local LEGEND_PACK_IMAGE = "rbxassetid://105345774100506" -- GPT's sealed Legendary Pack (512x768), beside it on PACKS
+-- sealed SILVER / GOLD packs (GPT art job, Round 4). "" = the normal pack picture tinted silver / gold.
+local SILVER_PACK_IMAGE = ""
+local GOLD_PACK_IMAGE = ""
+-- How each pack level looks on PACKS and when it's opened (odds, prices: Data.PACK_TIERS)
+local TIER_LOOK = {
+	normal = { art = PACK_IMAGE, colour = Color3.fromRGB(255, 204, 0) },
+	silver = { art = SILVER_PACK_IMAGE ~= "" and SILVER_PACK_IMAGE or PACK_IMAGE, tint = SILVER_PACK_IMAGE == "" and Color3.fromRGB(200, 212, 232) or nil,
+		colour = Color3.fromRGB(205, 216, 235), glow = { Color3.fromRGB(205, 216, 235), Color3.fromRGB(255, 255, 255) },
+		wrapper = PACK_ART.silverWrapper, strip = PACK_ART.silverStrip },
+	gold = { art = GOLD_PACK_IMAGE ~= "" and GOLD_PACK_IMAGE or PACK_IMAGE, tint = GOLD_PACK_IMAGE == "" and Color3.fromRGB(255, 200, 70) or nil,
+		colour = Color3.fromRGB(255, 190, 50), glow = { Color3.fromRGB(255, 190, 50), Color3.fromRGB(255, 236, 150) },
+		wrapper = PACK_ART.goldWrapper, strip = PACK_ART.goldStrip },
+	legend = { art = LEGEND_PACK_IMAGE, colour = Color3.fromRGB(255, 205, 40), edge = Color3.fromRGB(150, 80, 220) },
+}
 local BOOK_IMAGE = "rbxassetid://108974985117711"       -- sticker book, on the STICKER BOOK screen
 local CARD_BACK_IMAGE = "rbxassetid://109347148470237"  -- back of a card, before it flips over
 
@@ -942,6 +959,10 @@ local coins = 0
 local packPrice = 150
 local legendPacks = 0 -- LEGENDARY PACKS bought with coins, not opened yet
 local legendPrice = 3500
+-- every pack level: packs bought and not opened yet, and its price (the server sends both)
+local tierPacks = { normal = 0, silver = 0, gold = 0, legend = 0 }
+local tierPrices = {}
+for _, t in ipairs(Data.PACK_TIERS) do tierPrices[t.id] = t.price end
 local record = { played = 0, won = 0, drawn = 0, lost = 0 }
 local team = nil -- { formation = "4-4-2", slots = { 11 sticker keys } }
 local history = {}
@@ -1138,6 +1159,12 @@ local function applyState(state)
 	packPrice = state.packPrice or packPrice
 	legendPacks = state.legendPacks or 0
 	legendPrice = state.legendPrice or legendPrice
+	tierPacks.normal, tierPacks.legend = packs or 0, legendPacks
+	tierPacks.silver, tierPacks.gold = state.silverPacks or 0, state.goldPacks or 0
+	tierPrices.normal, tierPrices.legend = packPrice, legendPrice
+	for id, info in pairs(type(state.tiers) == "table" and state.tiers or {}) do
+		if type(info) == "table" and tierPrices[id] then tierPrices[id] = tonumber(info.price) or tierPrices[id] end
+	end
 	record = state.record or record
 	team = state.team or team
 	history = state.history or history
@@ -4754,94 +4781,105 @@ end
 ------------------------------------------------------------
 screens.PACKS = function()
 	title(content, "PACKS")
-	local panel
-	if PHONE then
-		local pw = math.floor(CW * 0.64)
-		panel = box(content, 8, 38, pw, CH - 46, THEME.panel)
-		-- the normal pack on top, the Legendary Pack under it (two different products)
-		local artH = math.floor((CH - 20) / 2)
-		picture(content, PACK_IMAGE, pw + 16, 8, CW - pw - 24, artH, "PackArt")
-		picture(content, LEGEND_PACK_IMAGE, pw + 16, 12 + artH, CW - pw - 24, artH, "LegendPackArt")
-	else
-		panel = box(content, 24, 56, 500, 372, THEME.panel)
-		picture(content, PACK_IMAGE, 552, 50, 320, 480, "PackArt")
-		picture(content, LEGEND_PACK_IMAGE, 886, 140, 176, 264, "LegendPackArt")
-		text(content, "LEGENDARY PACK", 886, 408, 176, 24, 15, Color3.fromRGB(255, 205, 40), Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "LegendPackLabel"
-	end
-	local pw = panel.Size.X.Offset
-	local bw = math.floor((pw - 60) / 2)
-	-- phone rows are packed tighter so the LEGENDARY row fits on the small board
-	local L = PHONE and { head = 6, headH = 32, coinsY = 38, by = 66, bigH = 50, msgY = 52, msgH = 26, shopY = 80, rowH = 40, legY = 128, legH = 46 }
-		or { head = 20, headH = 40, coinsY = 64, by = 110, bigH = 60, msgY = 76, msgH = 50, shopY = 132, rowH = 44, legY = 192, legH = 56 }
-	text(panel, string.format("You have %d pack%s to open.", packs, packs == 1 and "" or "s"), 20, L.head, pw - 40, L.headH, PHONE and 20 or 22, THEME.text, Enum.Font.GothamBlack)
-	text(panel, string.format("Coins: %d", coins), 20, L.coinsY, pw - 40, PHONE and 26 or 30, 18, THEME.dim, Enum.Font.GothamBold)
-	local by = L.by
-	local openB = btn(panel, "OPEN A PACK", 20, by, bw, L.bigH, packs > 0 and THEME.accent or THEME.panel2, PHONE and 18 or 20, packs > 0 and THEME.header or THEME.dim)
-	openB.Name = "OpenPack" -- the guided tour points at it
-	local buyB = btn(panel, "BUY A PACK\n" .. packPrice .. " coins", 40 + bw, by, bw, L.bigH, coins >= packPrice and Color3.fromRGB(200, 80, 200) or THEME.panel2, 16,
-		coins >= packPrice and THEME.text or THEME.dim)
-	local msg = text(panel, "A free pack for every hour you play.", 20, by + L.msgY, pw - 40, L.msgH, PHONE and 13 or 16, THEME.dim)
-	-- the odds are always one tap away before anything is bought (Roblox's rules for packs)
-	local shopB = btn(panel, "ROBUX SHOP", 20, by + L.shopY, bw, L.rowH, THEME.accent, PHONE and 16 or 18, THEME.header)
-	shopB.Name = "ShopButton"
-	local oddsB = btn(panel, "PACK ODDS / DETAILS", 40 + bw, by + L.shopY, bw, L.rowH, THEME.panel2, PHONE and 13 or 16)
+	-- Four pack levels in a row, cheapest to dearest (Data.PACK_TIERS). All bought with COINS only.
+	-- MATCHDAY is the old normal pack (free every hour, streak packs). SILVER, GOLD and LEGENDARY
+	-- aren't sold where Roblox's paid random item rules say no (coins can be bought with Robux);
+	-- opening one you already own is still allowed. The odds are one tap away on every pack.
+	local x0 = PHONE and 8 or 24
+	local infoY, infoH = PHONE and 36 or 52, PHONE and 30 or 44
+	local oddsW, shopW = PHONE and 96 or 220, PHONE and 96 or 170
+	local oddsB = btn(content, PHONE and "ALL ODDS" or "PACK ODDS / DETAILS", CW - x0 - oddsW, infoY, oddsW, infoH, THEME.panel2, PHONE and 12 or 16)
 	oddsB.Name = "OddsButton"
+	local shopX = CW - x0 - oddsW - (PHONE and 6 or 12) - shopW
+	local shopB = btn(content, "ROBUX SHOP", shopX, infoY, shopW, infoH, THEME.accent, PHONE and 12 or 18, THEME.header)
+	shopB.Name = "ShopButton"
 	shopB.MouseButton1Click:Connect(function() if not locked then show("SHOP") end end)
 	oddsB.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS") end end)
-	openB.MouseButton1Click:Connect(function()
-		if packs > 0 and not locked then
-			show("OPENING")
-		end
-	end)
-	buyB.MouseButton1Click:Connect(function()
-		local ok, state = pcall(function()
-			return BuyPackRemote:InvokeServer()
-		end)
-		if ok and state then
-			applyState(state)
-			show("PACKS")
-		else
-			msg.Text = "Not enough coins yet. Win some matches!"
-			msg.TextColor3 = THEME.draw
-		end
-	end)
-	-- LEGENDARY PACK: coins only (never Robux), 5 top cards, at least one 4-star or better.
-	-- Not sold where Roblox's paid random item rules say no (coins can be bought with Robux).
-	local GOLD = Color3.fromRGB(255, 196, 40)
-	local ly, lh = by + L.legY, L.legH
-	local w3 = math.floor((pw - 60) / 3)
+	local coinW = PHONE and 108 or 200
+	text(content, string.format("Coins: %d", coins), x0, infoY, coinW, infoH, PHONE and 14 or 22, THEME.text, Enum.Font.GothamBlack).Name = "PackCoins"
+	local msg = text(content, "A free Matchday Pack for every hour you play.", x0 + coinW + 4, infoY, shopX - x0 - coinW - 10, infoH, PHONE and 11 or 15, THEME.dim, Enum.Font.GothamBold)
+	msg.Name = "PackNote"
 	local canSell = manager and manager.shop and manager.shop.randomOk
-	if canSell then
-		local afford = coins >= legendPrice
-		local buyL = btn(panel, "LEGENDARY PACK\n" .. legendPrice .. " coins", 20, ly, w3, lh, afford and GOLD or THEME.panel2, PHONE and 12 or 15, afford and THEME.header or GOLD)
-		buyL.Name = "BuyLegend"
-		buyL.MouseButton1Click:Connect(function()
-			if locked then return end
-			local ok, state = pcall(function()
-				return BuyPackRemote:InvokeServer("legend")
+	-- the columns
+	local gap = PHONE and 6 or 16
+	local y0 = infoY + infoH + (PHONE and 4 or 8)
+	local colH = CH - y0 - (PHONE and 4 or 10)
+	local colW = math.floor((CW - x0 * 2 - gap * 3) / #Data.PACK_TIERS)
+	local pad = PHONE and 4 or 10
+	local nameH, oddsH, buyH = PHONE and 18 or 30, PHONE and 24 or 34, PHONE and 34 or 46
+	local priceH, ownH, aboutH = PHONE and 15 or 26, PHONE and 15 or 22, PHONE and 0 or 34
+	local oldNames = { normal = { "PackArt", "BuyPack", "OpenPack", "PackOdds" }, legend = { "LegendPackArt", "BuyLegend", "OpenLegend", "LegendOdds" } }
+	for i, tier in ipairs(Data.PACK_TIERS) do
+		local look = TIER_LOOK[tier.id] or TIER_LOOK.normal
+		local id = tier.id
+		local names = oldNames[id] or { tier.short:sub(1, 1) .. tier.short:sub(2):lower() .. "PackArt", "Buy" .. tier.short:sub(1, 1) .. tier.short:sub(2):lower(),
+			"Open" .. tier.short:sub(1, 1) .. tier.short:sub(2):lower(), tier.short:sub(1, 1) .. tier.short:sub(2):lower() .. "Odds" }
+		local owned = tierPacks[id] or 0
+		local price = tierPrices[id] or tier.price
+		local col = box(content, x0 + (i - 1) * (colW + gap), y0, colW, colH, THEME.panel, "Pack_" .. id)
+		corner(col, 8)
+		local edge = Instance.new("UIStroke")
+		edge.Color = look.edge or look.colour
+		edge.Thickness = 2
+		edge.Parent = col
+		local inner = colW - pad * 2
+		text(col, tier.name, pad, PHONE and 3 or 6, inner, nameH, PHONE and 12 or 20, look.colour, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackName"
+		-- from the bottom up: ODDS, BUY + OPEN, owned, price, what's in it
+		local oddsY = colH - pad - oddsH
+		local buyY = oddsY - (PHONE and 4 or 6) - buyH
+		local ownY = buyY - (PHONE and 2 or 4) - ownH
+		local priceY = ownY - priceH
+		local aboutY = priceY - aboutH
+		local artY = (PHONE and 3 or 6) + nameH + (PHONE and 2 or 4)
+		local art = picture(col, look.art, pad, artY, inner, aboutY - artY - (PHONE and 2 or 4), names[1])
+		if art and look.tint then art.ImageColor3 = look.tint end
+		if aboutH > 0 then
+			local low = 5
+			for _, k in ipairs(tier.kinds or {}) do if type(k[1]) == "number" then low = math.min(low, k[1]) end end
+			local about = tier.kinds and string.format("Players %d★ and up. At least one %d★+ a pack.", low, tier.promise)
+				or "5 cards. A free one every hour you play."
+			text(col, about, pad, aboutY, inner, aboutH, 13, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
+		end
+		text(col, price .. " coins", pad, priceY, inner, priceH, PHONE and 12 or 18, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackPrice"
+		text(col, string.format(PHONE and "You have %d" or "You have %d to open", owned), pad, ownY, inner, ownH, PHONE and 11 or 14, owned > 0 and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackOwned"
+		local half = math.floor((inner - (PHONE and 4 or 8)) / 2)
+		local sold = id == "normal" or canSell
+		if sold then
+			local afford = coins >= price
+			local buy = btn(col, PHONE and "BUY" or ("BUY\n" .. price), pad, buyY, half, buyH, afford and look.colour or THEME.panel2, PHONE and 13 or 16, afford and THEME.header or THEME.dim)
+			buy.Name = names[2]
+			buy.MouseButton1Click:Connect(function()
+				if locked then return end
+				local ok, state = pcall(function()
+					return BuyPackRemote:InvokeServer(id ~= "normal" and id or nil)
+				end)
+				if ok and state then
+					applyState(state)
+					show("PACKS")
+				else
+					msg.Text = string.format("A %s is %d coins. Win some matches!", (tier.name:lower():gsub("^%l", string.upper)), price)
+					msg.TextColor3 = THEME.draw
+				end
 			end)
-			if ok and state then
-				applyState(state)
-				show("PACKS")
-			else
-				msg.Text = "A legendary pack is " .. legendPrice .. " coins. Keep playing!"
-				msg.TextColor3 = THEME.draw
+		else
+			local no = text(col, PHONE and "Not sold here" or "Not sold where you live", pad, buyY, half, buyH, PHONE and 10 or 12, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			no.Name = "NotSold"
+		end
+		local open = btn(col, owned > 0 and (PHONE and ("OPEN " .. owned) or ("OPEN\n(" .. owned .. ")")) or "OPEN", pad + inner - half, buyY, half, buyH,
+			owned > 0 and THEME.accent or THEME.panel2, PHONE and 13 or 16, owned > 0 and THEME.header or THEME.dim)
+		open.Name = names[3]
+		open.MouseButton1Click:Connect(function()
+			if (tierPacks[id] or 0) > 0 and not locked then
+				show("OPENING", id ~= "normal" and id or nil)
 			end
 		end)
-	else
-		local no = text(panel, "Legendary packs aren't sold where you live.", 20, ly, w3, lh, PHONE and 11 or 13, THEME.dim, Enum.Font.GothamBold)
-		no.TextWrapped = true
+		local odds = btn(col, "ODDS", pad, oddsY, inner, oddsH, THEME.panel2, PHONE and 11 or 14, look.colour)
+		odds.Name = names[4]
+		odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS", id) end end)
 	end
-	local openL = btn(panel, "OPEN LEGENDARY\n(" .. legendPacks .. ")", 30 + w3, ly, w3, lh, legendPacks > 0 and GOLD or THEME.panel2, PHONE and 12 or 15, legendPacks > 0 and THEME.header or THEME.dim)
-	openL.Name = "OpenLegend"
-	openL.MouseButton1Click:Connect(function()
-		if legendPacks > 0 and not locked then
-			show("OPENING", "legend")
-		end
-	end)
-	local oddsL = btn(panel, "LEGENDARY ODDS", 40 + w3 * 2, ly, w3, lh, THEME.panel2, PHONE and 12 or 15, GOLD)
-	oddsL.Name = "LegendOdds"
-	oddsL.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS", "legend") end end)
+	if not canSell then
+		msg.Text = "Silver, Gold and Legendary packs aren't sold where you live."
+	end
 end
 
 ------------------------------------------------------------
@@ -4939,53 +4977,83 @@ local function percent(x)
 	local places = 4 - math.floor(math.log10(pct))
 	return string.format("%." .. places .. "f%%", pct)
 end
+-- "1 in 10" for 0.10, "12%" for 0.12; of = true gives "12% of" (to go before "cards")
+local function shinyWords(p, of)
+	local n = 1 / p
+	if math.abs(n - math.floor(n + 0.5)) < 1e-6 then return "1 in " .. math.floor(n + 0.5) end
+	return string.format("%d%%", math.floor(p * 100 + 0.5)) .. (of and " of" or "")
+end
 screens.ODDS = function(back, which)
-	local legend = which == "legend"
-	title(content, legend and "LEGENDARY PACK ODDS" or "PACK ODDS")
+	-- which = a pack level id (nil = MATCHDAY). Tabs along the bottom: MATCHDAY / SILVER / GOLD / LEGENDARY.
+	local tier = Data.packTier(which)
+	title(content, tier.name .. " ODDS")
 	local x0, top = PHONE and 8 or 24, PHONE and 36 or 58
 	local w = CW - x0 * 2
 	local size = PHONE and 12 or 16
 	local week = math.floor(os.time() / 604800) -- the server's Team of the Week uses the same clock
-	local rows = legend and Data.legendOdds(week) or Data.packOdds()
-	local intro = text(content, legend and ("LEGENDARY PACK: " .. legendPrice .. " coins (coins only). 5 cards, each drawn on its own with these chances, then 1 in 5 comes out SHINY. At least one card is 4-star or better (see below).")
-		or "Each pack has 5 cards. Each card is drawn on its own with these chances, then 1 in 10 cards comes out SHINY.",
-		x0, top, w, PHONE and 30 or 44, size, THEME.text, Enum.Font.GothamBold)
+	local rows = Data.tierOdds(tier.id, week)
+	local price = tierPrices[tier.id] or tier.price
+	local introWords = PHONE and string.format("%s, %d coins (coins only): 5 cards, each drawn on its own; %s cards come out SHINY.%s",
+			tier.name, price, shinyWords(tier.shiny, true), rows.promise and string.format(" At least one %d-star+ (below).", rows.promise) or "")
+		or string.format("%s: %d coins (coins only%s). 5 cards, each drawn on its own with these chances, then %s cards come out SHINY.%s",
+			tier.name, price, tier.id == "normal" and "; a free one every hour you play" or "", shinyWords(tier.shiny, true),
+			rows.promise and string.format(" At least one card is %d-star or better (see below).", rows.promise) or "")
+	local intro = text(content, introWords, x0, top, w, PHONE and 30 or 44, size, THEME.text, Enum.Font.GothamBold)
+	intro.Name = "OddsIntro"
 	intro.TextWrapped = true
 	local cols = {{"KIND OF CARD", 0, .30}, {"CARDS", .30, .12}, {"PLAIN", .42, .18}, {"SHINY", .60, .18}, {"EACH CARD", .78, .22}}
-	local rowH = PHONE and 24 or 38
-	local y = top + (PHONE and 32 or 50)
+	local buttonH = PHONE and 34 or 44
+	local promiseH, notesH = rows.promise and (PHONE and 32 or 48) or 0, PHONE and 44 or 60
+	local headY = top + (PHONE and 32 or 50)
+	-- rows shrink if a long table would run into the buttons
+	local room = CH - (PHONE and 6 or 12) - buttonH - 4 - notesH - promiseH - 4 - headY
+	local rowH = math.min(PHONE and 24 or 38, math.floor(room / (#rows + 1)))
+	local y = headY
 	for _, c in ipairs(cols) do
 		text(content, c[1], x0 + c[2] * w, y, c[3] * w, rowH, size, THEME.accent, Enum.Font.GothamBlack, c[2] > 0 and Enum.TextXAlignment.Center or nil)
 	end
 	local total = 0
 	for i, r in ipairs(rows) do
 		y += rowH
-		local panel = box(content, x0, y, w, rowH - 2, i % 2 == 1 and THEME.rowA or THEME.rowB)
+		local panel = box(content, x0, y, w, rowH - 2, i % 2 == 1 and THEME.rowA or THEME.rowB, "OddsRow")
 		local cells = {r.name, tostring(r.count), percent(r.plain), percent(r.shiny), percent(r.each)}
 		for j, c in ipairs(cols) do
-			text(panel, cells[j], c[2] * w + (j == 1 and 8 or 0), 0, c[3] * w, rowH - 2, size, j == 1 and THEME.text or THEME.dim, Enum.Font.GothamBold, j > 1 and Enum.TextXAlignment.Center or nil)
+			text(panel, cells[j], c[2] * w + (j == 1 and 8 or 0), 0, c[3] * w - (j == 1 and 8 or 0), rowH - 2, size, j == 1 and THEME.text or THEME.dim, Enum.Font.GothamBold, j > 1 and Enum.TextXAlignment.Center or nil)
 		end
 		total += r.plain + r.shiny
 	end
 	y += rowH + 4
-	if legend then
+	if rows.promise then
 		-- the promise, told honestly: when it happens and what the swapped-in card can be
-		local top1, top2 = rows.top[1], rows.top[2]
-		local promise = text(content, string.format("4-STAR PROMISE: if none of the 5 cards is 4-star or better (%s of packs this week), the last card is swapped for a %s (%s) or a %s (%s), plain or 1 in 5 SHINY.",
-			percent(rows.swap), top1.name, percent(top1.chance), top2.name, percent(top2.chance)),
-			x0, y, w, PHONE and 30 or 44, PHONE and 11 or 15, Color3.fromRGB(255, 196, 40), Enum.Font.GothamBold)
+		local parts = {}
+		for _, t in ipairs(rows.top) do table.insert(parts, string.format("a %s (%s)", t.name, percent(t.chance))) end
+		local promiseWords = PHONE and string.format("%d-STAR PROMISE: no %d-star+ card in the 5 (%s of packs this week)? The last card is swapped for %s.",
+				rows.promise, rows.promise, percent(rows.swap), table.concat(parts, " or "))
+			or string.format("%d-STAR PROMISE: if none of the 5 cards is %d-star or better (%s of packs this week), the last card is swapped for %s, plain or %s SHINY.",
+				rows.promise, rows.promise, percent(rows.swap), table.concat(parts, " or "), shinyWords(tier.shiny))
+		local promise = text(content, promiseWords,
+			x0, y, w, promiseH - 2, PHONE and 11 or 15, (TIER_LOOK[tier.id] or TIER_LOOK.normal).colour, Enum.Font.GothamBold)
+		promise.Name = "OddsPromise"
 		promise.TextWrapped = true
-		y += PHONE and 32 or 48
+		y += promiseH
 	end
 	local notes = text(content, string.format("PLAIN and SHINY together: %s. EACH CARD = the chance of one named card of that kind (plain or shiny). Team of the Week is 11 players that change every week. Probabilities are rounded; the total of the numbers shown may not be exactly 100%%.", percent(total)),
-		x0, y, w, PHONE and 44 or 60, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold)
+		x0, y, w, notesH, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold)
 	notes.TextWrapped = true
-	local b = btn(content, back == "SHOP" and "BACK TO SHOP" or "BACK TO PACKS", x0, CH - (PHONE and 40 or 56), PHONE and 180 or 260, PHONE and 34 or 44, THEME.accent, PHONE and 14 or 18, THEME.header)
+	local by = CH - (PHONE and 6 or 12) - buttonH
+	local backW = PHONE and 112 or 220
+	local b = btn(content, back == "SHOP" and "BACK TO SHOP" or "BACK TO PACKS", x0, by, backW, buttonH, THEME.accent, PHONE and 12 or 18, THEME.header)
 	b.MouseButton1Click:Connect(function() if not locked then show(back == "SHOP" and "SHOP" or "PACKS") end end)
-	-- the other pack's odds, one tap away
-	local other = btn(content, legend and "NORMAL PACK ODDS" or "LEGENDARY PACK ODDS", x0 + (PHONE and 190 or 280), CH - (PHONE and 40 or 56), PHONE and 200 or 280, PHONE and 34 or 44, THEME.panel2, PHONE and 13 or 17)
-	other.Name = "OtherOdds"
-	other.MouseButton1Click:Connect(function() if not locked then show("ODDS", back, not legend and "legend" or nil) end end)
+	-- every pack's odds, one tap away
+	local gap = PHONE and 6 or 10
+	local tabW = math.floor((w - backW - gap * #Data.PACK_TIERS) / #Data.PACK_TIERS)
+	for i, t in ipairs(Data.PACK_TIERS) do
+		local here = t.id == tier.id
+		local tab = btn(content, t.short, x0 + backW + gap + (i - 1) * (tabW + gap), by, tabW, buttonH, here and THEME.accent or THEME.panel2, PHONE and 12 or 17,
+			here and THEME.header or (TIER_LOOK[t.id] or TIER_LOOK.normal).colour)
+		tab.Name = "OddsTab_" .. t.id
+		tab.MouseButton1Click:Connect(function() if not locked and not here then show("ODDS", back, t.id ~= "normal" and t.id or nil) end end)
+	end
 end
 
 -- Shrink the back of the card to a thin line, then open out the front
@@ -5027,8 +5095,12 @@ local function animate(obj,duration,props)
 	t:Play()
 	return t
 end
-local function revealPack(cards,legend)
-	local packName=legend and "LEGENDARY PACK" or "MATCHDAY PACK"
+-- kind: a pack level id ("silver", "gold", "legend"); true = "legend"; nil/false = MATCHDAY
+local function revealPack(cards,kind)
+	local tier=Data.packTier(kind==true and "legend" or kind)
+	local legend=tier.id=="legend"
+	local look=TIER_LOOK[tier.id] or TIER_LOOK.normal
+	local packName=tier.name
 	local heading=title(content,packName)
 	-- everything happens on a 1080 x 600 stage, shrunk to fit a phone
 	local SW=1080
@@ -5071,6 +5143,9 @@ local function revealPack(cards,legend)
 		[3]={colours={Color3.fromRGB(255,205,40),Color3.fromRGB(255,240,160)},beams=14,stars=20,burst=PACK_ART.burst,shake=6},
 		[4]={colours={Color3.fromRGB(255,80,80),Color3.fromRGB(255,170,40),Color3.fromRGB(255,235,60),Color3.fromRGB(80,230,120),
 			Color3.fromRGB(70,170,255),Color3.fromRGB(190,110,255)},beams=18,stars=40,burst=PACK_ART.burst,shake=12,flash=true},
+		-- the SILVER / GOLD PACK's own glow behind the sealed pack (no shake, no flash)
+		silver={colours=TIER_LOOK.silver.glow,beams=12,stars=0},
+		gold={colours=TIER_LOOK.gold.glow,beams=12,stars=0,burst=PACK_ART.burst},
 	}
 	local function gradeShow(grade,cx,cy,shiny)
 		local g=GRADE[grade]
@@ -5200,9 +5275,26 @@ local function revealPack(cards,legend)
 	end
 	-- the wind-up: the pack lifts and shakes, then the strip tears off the top
 	-- a LEGENDARY pack uses GPT's own legendary wrapper and seal (same size, place and tween,
-	-- white tint); a normal pack is unchanged
-	local wrapper=art(legend and PACK_ART.legendWrapper or PACK_ART.wrapper,SW/2-116,150,232,348,"Wrapper")
-	local strip=art(legend and PACK_ART.legendStrip or PACK_ART.strip,SW/2-116,150,232,55,"TearStrip")
+	-- white tint); a normal pack is unchanged. SILVER / GOLD use their own art once it's uploaded,
+	-- until then the normal wrapper and strip tinted silver / gold.
+	local ownWrapper=(look.wrapper~=nil and look.wrapper~="") and look.wrapper or nil
+	local wrapper=art(legend and PACK_ART.legendWrapper or ownWrapper or PACK_ART.wrapper,SW/2-116,150,232,348,"Wrapper")
+	local strip=art(legend and PACK_ART.legendStrip or (look.strip~="" and look.strip) or PACK_ART.strip,SW/2-116,150,232,55,"TearStrip")
+	if look.tint and not ownWrapper then
+		wrapper.ImageColor3=look.tint
+		strip.ImageColor3=look.tint
+	end
+	if tier.id=="silver" or tier.id=="gold" then
+		-- SILVER / GOLD: a matching glow behind the pack and a label under the pedestal
+		local label=text(stage,"★  "..tier.name.."  ★",SW/2-220,512,440,44,34,look.colour,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+		label.Name="TierLabel"
+		label.ZIndex=12
+		local edge=Instance.new("UIStroke")
+		edge.Thickness=2
+		edge.Color=tier.id=="gold" and Color3.fromRGB(60,35,0) or Color3.fromRGB(30,36,60)
+		edge.Parent=label
+		gradeShow(tier.id,SW/2,324,false)
+	end
 	if legend then
 		-- LEGENDARY: gold beams behind it and a LEGENDARY label
 		local label=text(stage,"★  LEGENDARY  ★",SW/2-200,512,400,44,34,Color3.fromRGB(255,205,40),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
@@ -5294,19 +5386,19 @@ local function revealPack(cards,legend)
 		text(pill,words,0,0,tagW,28,15,pull.shiny and THEME.accent or pull.isNew and THEME.good or THEME.dim,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 		task.wait(REVEAL_DELAY-.13)
 	end
-	heading.Text=string.format((legend and "LEGENDARY " or "").."PACK OPENED     %d NEW     %d DUPLICATES     %d SHINY",fresh,#cards-fresh,rare)
+	heading.Text=string.format((tier.id~="normal" and tier.short.." " or "").."PACK OPENED     %d NEW     %d DUPLICATES     %d SHINY",fresh,#cards-fresh,rare)
 end
 screens.OPENING = function(kind)
 	locked=true
-	local legend=kind=="legend"
-	local ok,result=pcall(function() return OpenPackRemote:InvokeServer(legend and "legend" or nil) end)
+	local tier=Data.packTier(kind)
+	local ok,result=pcall(function() return OpenPackRemote:InvokeServer(tier.id~="normal" and tier.id or nil) end)
 	if not ok or not result then
 		locked=false
 		show("PACKS")
 		return
 	end
 	applyState(result.state)
-	local shown,err=pcall(revealPack,result.cards,legend)
+	local shown,err=pcall(revealPack,result.cards,tier.id)
 	locked=false
 	if not shown then
 		warn("Pack display failed",err)
@@ -5318,7 +5410,7 @@ screens.OPENING = function(kind)
 		corner(banner, 8)
 		text(banner, "★ " .. line, 16, 0, CW - 152, 60, 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	end
-	local left = legend and legendPacks or packs
+	local left = tierPacks[tier.id] or 0
 	local again = btn(content, left > 0 and "OPEN ANOTHER" or "DONE", CW / 2 - 110, CH - (PHONE and 54 or 90), 220, 50, THEME.accent, 18, THEME.header)
 	again.Name = "OpenAnother"
 	again.MouseButton1Click:Connect(function()

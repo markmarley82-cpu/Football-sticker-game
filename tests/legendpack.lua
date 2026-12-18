@@ -133,10 +133,10 @@ pr.collection={}
 for _,k in ipairs(D.CLUB_KEYS[club]) do pr.collection[k]={count=1,shiny=0} end
 pr.collection[D.CLUB_KEYS[club][1]]=nil
 local missing=D.CLUB_KEYS[club][1]
-local realPack=D.legendPack
-D.legendPack=function() local e=D.BY_KEY[missing] return {e,e,e,e,e},false end
+local realPack=D.tierPack -- the server opens every pack level through Data.tierPack
+D.tierPack=function() local e=D.BY_KEY[missing] return {e,e,e,e,e},false end
 pr.legendPacks=1
 local g=api.pack(p,"legend")
-D.legendPack=realPack
+D.tierPack=realPack
 ok(g and #g.gold>=1 and pr.collection[D.gold[club].key],"gold star after a legendary pack completes "..club)
 print(string.format("PASS legendary pack server: %d checks, 4000 packs, shiny %.3f",checks,shiny/cards))

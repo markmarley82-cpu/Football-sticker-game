@@ -777,7 +777,7 @@ MatchEngine not changed).
 Not checked in Studio yet. Mark's call (18 Dec): a Legendary Pack, COINS ONLY (never Robux), fair play rule kept.
 - Price 3500 coins (LEGEND_PACK_PRICE, top of StickerServer; was 1000 until the player-market branch, about 4-5
   hours of playing; a normal pack is 150). Testers get nothing extra.
-- PACKS screen, a new bottom row: gold LEGENDARY PACK / 3500 coins (BuyPack "legend": the server checks
+- (PACKS layout replaced on branch pack-tiers: see Pack levels.) PACKS screen, a new bottom row: gold LEGENDARY PACK / 3500 coins (BuyPack "legend": the server checks
   and takes the coins, adds 1 to profile.legendPacks; saved, old saves 0), OPEN LEGENDARY (n) (OpenPack
   "legend", the normal OPENING stage), LEGENDARY ODDS. Buying and opening are separate (like normal packs).
   The desktop panel is now 372 tall (was 300); on phones the rows are packed tighter (phone L table).
@@ -888,3 +888,61 @@ Coins only: no Robux anywhere in the market. Testers pay like anyone.
   Packs screen with both packs, Robux shop without packs. No errors.
 - Not checked: opening a Legendary Pack with the new wrapper, a real two-player swap, the 6-hour list
   roll-over, phones.
+
+## Pack levels (branch pack-tiers)
+Not checked in Studio yet. Mark (18 Dec): "there should be a few different levels before the [legendary]... rare,
+extra rare, whatever". Four packs, all COINS ONLY (never Robux), fair play rule kept. Testers pay like anyone.
+- One table to tune: Data.PACK_TIERS in FootballData (id, name, price, save field, shiny, kinds = weights out of
+  1000, promise, top = the swapped-in card). StickerServer reads its prices from it (PACK_PRICE / LEGEND_PACK_PRICE
+  are now taken from it); the ODDS screen reads the same table, so odds and draws can't drift apart.
+  Data.tierDraw / tierTopDraw / tierPack / tierOdds(id, week) do all four; legendDraw/legendPack/legendOdds are
+  wrappers (same Legendary odds as before). Unknown ids = MATCHDAY.
+  | pack | coins | shiny | LEGEND | TOTW | 5-star | 4-star | 3-star | 2-star | 1-star | promise |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | MATCHDAY (id normal, the old pack) | 150 | 10% | 1% | 5% | 0.90% | 10.14% | 35.98% | 27.98% | 19.01% | none |
+  | SILVER (silver) | 600 | 12% | 0.5% | 2% | 4.5% | 20% | 45% | 28% | - | one 3-star+ (swap: 4-star 1 in 5, 3-star 4 in 5) |
+  | GOLD (gold) | 1500 | 15% | 2% | 8% | 8% | 32% | 50% | - | - | one 4-star+ (swap: 5-star 1 in 4, 4-star 3 in 4) |
+  | LEGENDARY (legend) | 3500 | 20% | 5% | 15% | 15% | 30% | 35% | - | - | one 4-star+ (swap: 5-star 1 in 3, 4-star 2 in 3) |
+  MATCHDAY's star rows come from packDraw's sticker weights (unchanged). The swap happens in about 0.17% of Silver,
+  3.1% of Gold and 0.5% of Legendary packs (this week; it moves a little with the Team of the Week).
+  Per card on average: MATCHDAY 2.55 stars (17% 4-star+), SILVER 3.05 (27%), GOLD 3.64 (50%), LEGENDARY 3.92 (65%).
+  Coins a card: 30 / 120 / 300 / 700, so the cheaper packs are still the best value per coin (nothing pushes kids
+  to the dear ones); the dearer ones are just better cards, and the Legendary has by far the most LEGENDs, Team of
+  the Week, 5-stars and shinies. At ~500-1000 coins an hour: Silver about 40-70 min, Gold 1.5-3 hours, Legendary 4-5.
+  Team of the Week is the 11 best-of-club players that week: some weeks a few are from wee clubs with fewer stars,
+  so "no 1-star players in Silver" means the player cards.
+- Saves: profile.packs = MATCHDAY (free hourly, streak and cup prize packs all still this),
+  profile.silverPacks, profile.goldPacks (new, old saves 0, bad values 0), profile.legendPacks = LEGENDARY (as before).
+  stateFor also sends silverPacks, goldPacks and tiers = { id = { owned, price } }.
+- Server: BuyPack(kind) "silver"/"gold"/"legend": refused without randomOk (coins can be bought with Robux) or
+  without enough coins; price only from the table. BuyPack(nil/anything else) = MATCHDAY 150, never blocked by
+  randomOk (as before). OpenPack(kind) opens that level from its own count (allowed without randomOk: already
+  bought); the answer carries tier = id (legend = true still for the Legendary).
+- PACKS screen: a row of four columns, cheapest to dearest: name, art (Matchday and Legendary have GPT's art;
+  Silver and Gold are the Matchday picture tinted silver / gold until GPT's Round 4 art is uploaded: set
+  SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART.silver*/gold* in StickerBook and the tint goes), what's in it
+  (computer only), price, "You have n", BUY + OPEN, ODDS. Top row: Coins, note line, ROBUX SHOP, PACK ODDS /
+  DETAILS (phone: ALL ODDS). Not sold: the BUY spot says "Not sold where you live" and the note says so.
+  Old button names kept (OpenPack for the tutorial, PackArt, LegendPackArt, BuyLegend, OpenLegend, LegendOdds);
+  new: BuySilver/OpenSilver/SilverOdds/SilverPackArt and the Gold ones, columns Pack_<id>.
+- ODDS: title "<PACK> ODDS", per-kind table, the promise line in the pack's colour, tabs MATCHDAY / SILVER / GOLD /
+  LEGENDARY at the bottom next to BACK. Rows shrink a little on phones when the table is long. Phone wording of the
+  intro and promise is shorter.
+- Opening: revealPack(cards, kind) (true = legend still works). Silver/Gold: the normal wrapper and strip tinted
+  silver/gold, a silver/gold glow and beams behind the pack, and "★ SILVER PACK ★" / "★ GOLD PACK ★" under the
+  pedestal; headings say SILVER PACK / GOLD PACK. OPEN ANOTHER opens the same level.
+- Checked offline only: luau-compile and luau-analyze (no new warnings); new tests/packtiers.lua (in check.sh):
+  each level's odds add to 100% and match 200,000 cards drawn (weeks 3 and 7, within 0.25%), every one of 40,000
+  packs a level keeps its promise and the swap rate matches the screen, the Legendary and Matchday odds are exactly
+  as before, each level is clearly better a card than the one before, prices 150/600/1500/3500, blocked without
+  randomOk (Matchday not), 599/1499 refused, a sent price ignored, testers pay, save/load, old and bad saves 0,
+  opening uses only its own count (also without randomOk), 8000 Silver and 8000 Gold packs through the server
+  (promise every time, shiny 11.9% / 15.0%). roster, legendpack (gold-star mock now patches Data.tierPack),
+  market, playermanager, testcareer, cards, badges, testgrounds, competitions pass; runtime fails at MatchDay.start's
+  Connect as on main. A scratch copy of tests/runtime.lua (mocks patched, not in the repo): PACKS and all four ODDS
+  tabs on the computer board (1080x600) and phone boards 760x390, 667x375, 844x390, 760x430, 900x414, 932x430
+  (632x346 to 719x386), sold and not sold: every item inside its parent, no buttons overlapping, a rough text size
+  check (1562 labels), columns in price order, BUY silver through the button (2000 -> 1400), gold refused with the
+  note, tabs, opening Silver twice (OPEN ANOTHER, then DONE) and Gold with their labels, tinted wrappers and glow.
+- Not checked: anything in Studio, how the four columns, tinted art, odds tabs and silver/gold openings actually
+  look, a real phone, the blocked-country view, real DataStores.

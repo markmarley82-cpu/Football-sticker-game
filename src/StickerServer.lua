@@ -19,8 +19,8 @@ local AUTOSAVE_SECONDS = 30       -- save anything new this often
 
 -- Coins: earned by playing matches, spent on packs
 local STARTING_COINS = 0
-local PACK_PRICE = 150            -- about 10-15 minutes of playing (Mark, 18 Dec: was 100)
-local LEGEND_PACK_PRICE = 3500     -- LEGENDARY PACK: coins only, never Robux (odds: Data.legendDraw). About 4-5 hours of playing (Mark, 18 Dec: was 1000)
+-- PACK PRICES (coins only, never Robux) are in Data.PACK_TIERS in FootballData, with each pack's odds:
+-- MATCHDAY 150, SILVER 600, GOLD 1500, LEGENDARY 3500. PACK_PRICE / LEGEND_PACK_PRICE are read from it below.
 local COINS_FOR_PLAYING = 10
 local COINS_FOR_A_DRAW = 10       -- on top of playing
 local COINS_FOR_A_WIN = 30        -- on top of playing
@@ -61,6 +61,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
+local PACK_PRICE = Data.PACK_TIER.normal.price -- MATCHDAY PACK, about 10-15 minutes of playing (Mark, 18 Dec: was 100)
+local LEGEND_PACK_PRICE = Data.PACK_TIER.legend.price -- about 4-5 hours of playing (Mark, 18 Dec: was 1000)
 local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
 -- GPT's goal celebrations (ModuleScript "Celebrations" in ReplicatedStorage). If it's
@@ -805,6 +807,8 @@ local function loadProfile(player)
 		season=Season.new(),style=Data.style(),shirtNumbers={},
 		packs = STARTING_PACKS,
 		legendPacks = 0, -- legendary packs bought with coins, not opened yet
+		silverPacks = 0, -- silver packs bought with coins, not opened yet
+		goldPacks = 0, -- gold packs bought with coins, not opened yet
 		playSeconds = 0,
 		collection = {},
 		coins = STARTING_COINS,
@@ -860,6 +864,8 @@ local function loadProfile(player)
 				refreshMe(profile) -- before the team is checked, so a team with you in it is kept
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
 				profile.legendPacks = math.max(0, math.floor(tonumber(saved.legendPacks) or 0))
+				profile.silverPacks = math.max(0, math.floor(tonumber(saved.silverPacks) or 0))
+				profile.goldPacks = math.max(0, math.floor(tonumber(saved.goldPacks) or 0))
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
 				profile.style=Data.style(saved.style)
@@ -983,7 +989,7 @@ local function writeProfile(player,p,pending)
 			if (old and old.revision)~=p.revision then return nil end
 			return {
 				version=3,revision=revision,pendingTrade=pending,
-				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,playSeconds=p.playSeconds,
+				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
@@ -1076,6 +1082,16 @@ local function stateFor(profile)
 		packPrice = PACK_PRICE,
 		legendPacks = profile.legendPacks,
 		legendPrice = LEGEND_PACK_PRICE,
+		silverPacks = profile.silverPacks,
+		goldPacks = profile.goldPacks,
+		-- every pack level: { id = { owned, price } } (prices from Data.PACK_TIERS)
+		tiers = (function()
+			local out = {}
+			for _, t in ipairs(Data.PACK_TIERS) do
+				out[t.id] = { owned = profile[t.save] or 0, price = t.price }
+			end
+			return out
+		end)(),
 		record = profile.record,
 		team = profile.team,
 		history = profile.history,
@@ -1116,21 +1132,22 @@ end
 ------------------------------------------------------------
 -- OPENING A PACK (done here, so it can't be faked)
 ------------------------------------------------------------
--- kind "legend" opens a LEGENDARY PACK (Data.legendPack: better cards, at least one 4-star+, 1 in 5 shiny)
+-- kind = a pack level from Data.PACK_TIERS: "silver", "gold", "legend" (LEGENDARY: at least one
+-- 4-star+, 1 in 5 shiny). Anything else opens a MATCHDAY PACK (the normal pack, Data.packDraw).
 OpenPackRemote.OnServerInvoke = function(player, kind)
 	local profile = profiles[player]
-	local legend = kind == "legend"
-	if not profile or profile.opening or (legend and profile.legendPacks or profile.packs) <= 0 then
+	local tier = Data.packTier(kind)
+	local legend = tier.id == "legend"
+	if not profile or profile.opening or (profile[tier.save] or 0) <= 0 then
 		return nil
 	end
 	profile.opening = true
 	local week = math.floor(os.time()/604800)
 	local drawn, shinyChance
-	if legend then
-		profile.legendPacks -= 1
-		drawn, shinyChance = Data.legendPack(week, CARDS_PER_PACK), Data.LEGEND_SHINY_CHANCE
+	profile[tier.save] -= 1
+	if tier.kinds then
+		drawn, shinyChance = Data.tierPack(tier.id, week, CARDS_PER_PACK), tier.shiny
 	else
-		profile.packs -= 1
 		drawn, shinyChance = {}, Data.SHINY_CHANCE
 		for i = 1, CARDS_PER_PACK do drawn[i] = Data.packDraw(week) end
 	end
@@ -1153,7 +1170,7 @@ OpenPackRemote.OnServerInvoke = function(player, kind)
 	Season.daily(profile,"pack",math.floor(os.time()/86400))
 	local gold = checkGold(profile)
 	profile.opening = false
-	return { cards = cards, gold = gold, legend = legend, state = stateFor(profile) }
+	return { cards = cards, gold = gold, legend = legend, tier = tier.id, state = stateFor(profile) }
 end
 
 ------------------------------------------------------------
@@ -1564,16 +1581,18 @@ BuyUpgradeRemote.OnServerInvoke = function(player, id)
 	return nil
 end
 
--- kind "legend" buys a LEGENDARY PACK with coins (never Robux). Coins can be bought with Robux, so
--- like the Robux packs it's only sold where Roblox's paid random item rules allow (randomOk).
+-- kind "silver", "gold" or "legend" buys that pack level with coins (never Robux; price from
+-- Data.PACK_TIERS, never from the client). Coins can be bought with Robux, so like the Robux packs
+-- these are only sold where Roblox's paid random item rules allow (randomOk). Testers pay like anyone.
 BuyPackRemote.OnServerInvoke = function(player, kind)
 	local profile = profiles[player]
-	if kind == "legend" then
-		if not profile or not profile.randomOk or profile.coins < LEGEND_PACK_PRICE then
+	local tier = Data.PACK_TIER[kind]
+	if tier and tier.id ~= "normal" then
+		if not profile or not profile.randomOk or profile.coins < tier.price then
 			return nil
 		end
-		profile.coins -= LEGEND_PACK_PRICE
-		profile.legendPacks += 1
+		profile.coins -= tier.price
+		profile[tier.save] = (profile[tier.save] or 0) + 1
 		profile.dirty = true
 		return stateFor(profile)
 	end

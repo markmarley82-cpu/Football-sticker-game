@@ -2269,7 +2269,6 @@ function Data.packDraw(week)
 	if roll<=6 then return Data.featured(week)[math.random(11)] end
 	return Data.drawSticker()
 end
-Data.SHINY_CHANCE=0.10 -- 1 in 10 cards comes out RARE and shiny
 
 -- The chance of every kind of card, shown before anyone pays (Roblox's rules for paid random
 -- items). Must match packDraw above: each card is drawn on its own, then 1 in 10 is shiny.
@@ -2293,14 +2292,51 @@ function Data.packOdds()
 	return rows
 end
 
--- LEGENDARY PACK: coins only (never Robux), 5 much better cards. Each card is drawn on its own:
--- out of 100: 5 LEGEND, 15 TEAM OF THE WEEK, 15 five-star, 30 four-star, 35 three-star (a player
--- within a star level by the same weights as normal packs). Then 1 in 5 is shiny. If none of the
--- 5 cards is 4-star or better, the last card is swapped for a 5-star (1 in 3) or 4-star (2 in 3).
--- legendOdds below must match these: change one, change the other.
+-- PACK LEVELS: four packs, all bought with COINS ONLY (never Robux), cheapest to dearest.
+-- One table to tune: Data.PACK_TIERS. Each pack is 5 cards, each card drawn on its own:
+--   kinds   = what a card can be, with weights out of 1000 ("LEGEND", "TEAM OF THE WEEK" or a
+--             star level; a player inside a star level by the same weights as normal packs)
+--   shiny   = the chance each card comes out SHINY
+--   promise = the PROMISE: if none of the 5 cards has this many stars or more, the last card is
+--             swapped for one drawn from top (weights) instead
+--   save    = the field in the player's save that counts packs bought and not opened yet
+--   price   = coins (the server takes them; it reads this table too)
+-- The MATCHDAY PACK (id "normal") is the old normal pack: its odds are Data.packDraw/packOdds
+-- below (unchanged), and free hourly and streak packs are this one.
+-- Data.tierOdds must match Data.tierDraw/tierPack: both read the same table, so change the table only.
+-- Why these numbers (per card; "4-star+" counts LEGENDs and 4-5 star Team of the Week too):
+--   MATCHDAY  150: about 2.6 stars a card on average, 17% 4-star+, 53% 3-star+, 19% 1-star
+--   SILVER    600: about 3.05 stars, 27% 4-star+, 72% 3-star+, no 1-star players, at least one 3-star+ a pack
+--   GOLD     1500: about 3.65 stars, 50% 4-star+, all players 3-star+, at least one 4-star+ a pack
+--   LEGENDARY 3500: about 3.95 stars, 65% 4-star+, 5% LEGEND, 15% Team of the Week, 1 in 5 shiny (the special one)
+-- (Team of the Week is each week's 11 best-of-club players: some weeks a few are from wee clubs and
+-- have fewer stars, so "no 1-star players" means the player cards, not Team of the Week.)
+-- tests/packtiers.lua checks each level is clearly better a card than the one before.
+Data.SHINY_CHANCE=0.10 -- 1 in 10 cards comes out RARE and shiny (MATCHDAY PACK)
 Data.LEGEND_SHINY_CHANCE=0.20
+-- the Legendary Pack's numbers out of 100 (kept from the legendary-pack branch)
 Data.LEGEND_TIERS={{"LEGEND",5},{"TEAM OF THE WEEK",15},{5,15},{4,30},{3,35}} -- out of 100
 Data.LEGEND_TOP={{5,1},{4,2}} -- the swapped-in card: 5-star 1 in 3, 4-star 2 in 3
+local legendKinds={}
+for i,t in ipairs(Data.LEGEND_TIERS) do legendKinds[i]={t[1],t[2]*10} end
+Data.PACK_TIERS={
+	{id="normal",name="MATCHDAY PACK",short="MATCHDAY",price=150,save="packs",shiny=Data.SHINY_CHANCE},
+	{id="silver",name="SILVER PACK",short="SILVER",price=600,save="silverPacks",shiny=0.12,
+		kinds={{"LEGEND",5},{"TEAM OF THE WEEK",20},{5,45},{4,200},{3,450},{2,280}},
+		promise=3,top={{4,1},{3,4}}}, -- swapped-in card: 4-star 1 in 5, 3-star 4 in 5
+	{id="gold",name="GOLD PACK",short="GOLD",price=1500,save="goldPacks",shiny=0.15,
+		kinds={{"LEGEND",20},{"TEAM OF THE WEEK",80},{5,80},{4,320},{3,500}},
+		promise=4,top={{5,1},{4,3}}}, -- swapped-in card: 5-star 1 in 4, 4-star 3 in 4
+	{id="legend",name="LEGENDARY PACK",short="LEGENDARY",price=3500,save="legendPacks",shiny=Data.LEGEND_SHINY_CHANCE,
+		kinds=legendKinds,promise=4,top=Data.LEGEND_TOP},
+}
+Data.PACK_TIER={}
+for i,t in ipairs(Data.PACK_TIERS) do t.order=i Data.PACK_TIER[t.id]=t end
+-- anything that isn't a known pack id is a MATCHDAY PACK (the old normal pack)
+function Data.packTier(id)
+	return Data.PACK_TIER[id] or Data.PACK_TIER.normal
+end
+
 local tierCards,tierWeight={},{}
 for i=1,baseCount do
 	local e=Data.ALL[i]
@@ -2317,10 +2353,17 @@ local function fromStars(s)
 	end
 	return list[#list]
 end
--- one card of a legendary pack (before the 4-star promise)
-function Data.legendDraw(week)
-	local roll=math.random(100)
-	for _,t in ipairs(Data.LEGEND_TIERS) do
+local function totalOf(list)
+	local total=0
+	for _,t in ipairs(list) do total+=t[2] end
+	return total
+end
+-- one card of a pack (before its promise)
+function Data.tierDraw(id,week)
+	local tier=Data.packTier(id)
+	if not tier.kinds then return Data.packDraw(week) end
+	local roll=math.random(totalOf(tier.kinds))
+	for _,t in ipairs(tier.kinds) do
 		roll-=t[2]
 		if roll<=0 then
 			if t[1]=="LEGEND" then return Data.editions[math.random(#Data.editions)] end
@@ -2328,61 +2371,75 @@ function Data.legendDraw(week)
 			return fromStars(t[1])
 		end
 	end
-	return fromStars(3)
+	return fromStars(tier.kinds[#tier.kinds][1])
 end
--- the card swapped in when a pack has nothing 4-star or better
-function Data.legendTopDraw()
-	local total=0
-	for _,t in ipairs(Data.LEGEND_TOP) do total+=t[2] end
-	local roll=math.random(total)
-	for _,t in ipairs(Data.LEGEND_TOP) do
+-- the card swapped in when a pack misses its promise
+function Data.tierTopDraw(id)
+	local tier=Data.packTier(id)
+	local top=tier.top or Data.LEGEND_TOP
+	local roll=math.random(totalOf(top))
+	for _,t in ipairs(top) do
 		roll-=t[2]
 		if roll<=0 then return fromStars(t[1]) end
 	end
-	return fromStars(4)
+	return fromStars(top[#top][1])
 end
--- a whole legendary pack: 5 entries, and whether the last one was swapped in
-function Data.legendPack(week,size)
+-- a whole pack: the entries, and whether the last one was swapped in to keep the promise
+function Data.tierPack(id,week,size)
+	local tier=Data.packTier(id)
 	local cards,best={},0
 	for i=1,size or 5 do
-		cards[i]=Data.legendDraw(week)
+		cards[i]=Data.tierDraw(tier.id,week)
 		best=math.max(best,cards[i].stars)
 	end
-	if best<4 then
-		cards[#cards]=Data.legendTopDraw()
+	if tier.promise and best<tier.promise then
+		cards[#cards]=Data.tierTopDraw(tier.id)
 		return cards,true
 	end
 	return cards,false
 end
--- Rows for the ODDS screen, one card at a time, plus the promise: rows.top (the swapped-in card's
--- kinds) and rows.swap (this week's chance a pack needs the swap; Team of the Week stars change weekly).
-function Data.legendOdds(week)
+-- Rows for the ODDS screen, one card at a time. Packs with a promise also get rows.top (the
+-- swapped-in card's kinds), rows.swap (this week's chance a pack needs the swap; Team of the Week
+-- stars change weekly) and rows.promise (the stars promised).
+function Data.tierOdds(id,week)
+	local tier=Data.packTier(id)
+	if not tier.kinds then return Data.packOdds() end
 	local rows={}
-	local shiny=Data.LEGEND_SHINY_CHANCE
+	local shiny=tier.shiny
 	local function row(name,chance,count)
 		return {name=name,count=count,chance=chance,plain=chance*(1-shiny),shiny=chance*shiny,each=chance/count}
 	end
-	local low=0 -- chance one card is below 4 stars
-	for _,t in ipairs(Data.LEGEND_TIERS) do
-		local chance=t[2]/100
+	local total=totalOf(tier.kinds)
+	local low=0 -- chance one card is below the promise
+	local promise=tier.promise or 0
+	for _,t in ipairs(tier.kinds) do
+		local chance=t[2]/total
 		if t[1]=="LEGEND" then
 			table.insert(rows,row("LEGEND",chance,#Data.editions))
-			for _,e in ipairs(Data.editions) do if e.stars<4 then low+=chance/#Data.editions end end
+			for _,e in ipairs(Data.editions) do if e.stars<promise then low+=chance/#Data.editions end end
 		elseif t[1]=="TEAM OF THE WEEK" then
 			table.insert(rows,row("TEAM OF THE WEEK",chance,11))
-			for _,e in ipairs(Data.featured(week or 0)) do if e.stars<4 then low+=chance/11 end end
+			for _,e in ipairs(Data.featured(week or 0)) do if e.stars<promise then low+=chance/11 end end
 		else
 			table.insert(rows,row(t[1].." STAR PLAYER",chance,#tierCards[t[1]]))
-			if t[1]<4 then low+=chance end
+			if t[1]<promise then low+=chance end
 		end
 	end
-	local total=0
-	for _,t in ipairs(Data.LEGEND_TOP) do total+=t[2] end
-	rows.top={}
-	for _,t in ipairs(Data.LEGEND_TOP) do table.insert(rows.top,row(t[1].." STAR PLAYER",t[2]/total,#tierCards[t[1]])) end
-	rows.swap=low^5
+	if tier.promise then
+		local top=tier.top
+		local tt=totalOf(top)
+		rows.top={}
+		for _,t in ipairs(top) do table.insert(rows.top,row(t[1].." STAR PLAYER",t[2]/tt,#tierCards[t[1]])) end
+		rows.swap=low^5
+		rows.promise=tier.promise
+	end
 	return rows
 end
+-- the Legendary Pack under its old names (the legendary-pack branch's code and tests use them)
+function Data.legendDraw(week) return Data.tierDraw("legend",week) end
+function Data.legendTopDraw() return Data.tierTopDraw("legend") end
+function Data.legendPack(week,size) return Data.tierPack("legend",week,size) end
+function Data.legendOdds(week) return Data.tierOdds("legend",week) end
 
 ------------------------------------------------------------
 -- PLAYER MARKET (transfer list): 12 normal player stickers to buy for COINS, each at a fixed

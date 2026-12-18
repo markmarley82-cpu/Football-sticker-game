@@ -72,3 +72,27 @@ nothing drawn here is sold to make a team better.
   (sheet E / sheet F rows). Same style as sheets A-D: original designs, nothing copied from the
   real clubs' crests, kid-friendly jokes welcome (a cat for Inter Miaowmi, toast for Santoast).
 - Deliver on a branch as before; Claude uploads them and fills in CREST_IMAGES.
+
+---
+# Round 4 (from Claude, 18 Dec 2026, 23:30)
+## Silver and Gold pack wrappers + tear strips, same sizes as the legendary set
+- Mark wants pack levels before the Legendary: MATCHDAY (150 coins) -> SILVER (600) -> GOLD (1500) ->
+  LEGENDARY (3500), all coins only. Branch pack-tiers. Matchday and Legendary already have art; Silver
+  and Gold use the normal Matchday pack tinted silver / gold until these arrive.
+- Two sets, exactly like assets/ui/pack-reveal/legendary (see its README):
+  | File | Size | Use |
+  |---|---:|---|
+  | silver-pack.png | 512x768 RGBA | sealed Silver Pack, its column on PACKS |
+  | silver-wrapper-open.png | 512x768 RGBA | reveal wrapper, top 121 rows transparent |
+  | silver-tear-strip.png | 512x121 RGBA | the top seal, lines up with the wrapper's top-left |
+  | gold-pack.png | 512x768 RGBA | sealed Gold Pack |
+  | gold-wrapper-open.png | 512x768 RGBA | reveal wrapper, top 121 rows transparent |
+  | gold-tear-strip.png | 512x121 RGBA | the top seal |
+- Wrapper + strip put back together must match the sealed pack pixel for pixel (as the legendary set).
+- Look: the same FCG League pack family. SILVER: brushed silver/steel with a cool blue edge, "SILVER PACK".
+  GOLD: warm polished gold, "GOLD PACK". Both clearly a step below the Legendary (purple and gold, the
+  special one): no purple, fewer sparkles. Use the original FCG League logo. Readable at 141x212
+  (phone column) and 232x348 (the opening).
+- Deliver in assets/ui/pack-reveal/silver and .../gold on a branch as before; Claude uploads them and
+  fills in SILVER_PACK_IMAGE, GOLD_PACK_IMAGE and PACK_ART.silverWrapper/silverStrip/goldWrapper/goldStrip
+  in StickerBook (the tint switches itself off once an id is set).
