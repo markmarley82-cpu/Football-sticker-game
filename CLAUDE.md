@@ -263,6 +263,22 @@ Game Settings > Security > Enable Studio Access to API Services.
 - The menus keep the game's navy/yellow look (not your club colours) so they stay readable.
 - Checked in Studio: centre badge, boards, flags, sign, Season table; no errors.
 
+## Dugouts and colour scoreboard (branch gpt-dugouts-scoreboard)
+- GPT's art/touchline-dugouts and assets/grounds/scoreboard, turned into part lists in
+  src/GroundArt.lua (ModuleScript in ReplicatedStorage; converter kept out of the repo).
+  GPT's teal parts take the club colour, gold parts the trim.
+- Dugouts at (±22, 1.2, 35.4) grow with the stands: Touchline Bench (0-1), Covered Bench
+  (2), Club Dugout (3-4). Old Bench/BenchBack/Visor/EndPanel only if GroundArt is missing.
+- Big screen (still the Screen upgrade): GPT's casing round the same BigScreen part, and
+  its face picture (rbxassetid://92835866378348) with labels the server fills: Header,
+  HomeWell (your badge from crestRects), AwayWell (opponent: club crest sheet, or a
+  challenger's own badge), names, Phase (minute / HALF TIME / FULL TIME), the two scores
+  and ScreenText (commentary, then "LAST: ..."). No opponent = empty away well.
+- Checked in Studio: dugouts at level 4 and part counts at all five levels (16/16/30/53/53),
+  a live home match on the board to FULL TIME 2-2 with Glenavoid's crest, no errors.
+  Not checked: a challenge on the board, night time, phones.
+- Needs saving in Studio: GroundArt is a new module.
+
 ## Next up
 - Naming your own club (needs Roblox text filtering).
 - Merge `consolidated` into main once Mark is happy with it.
