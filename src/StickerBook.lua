@@ -4609,6 +4609,37 @@ screens.DESIGN=function(t,msg)
  kits.BackgroundColor3=THEME.accent
  kits.TextColor3=THEME.header
  text(content,"Home, away and goalkeeper",28,123,298,32,15,THEME.dim)
+	-- your club's name: Roblox's filter checks it on the server, one try a minute
+	heading(24,160,304,"CLUB NAME")
+	local nameBox=Instance.new("TextBox")
+	nameBox.Name="ClubNameInput"
+	nameBox.Position=UDim2.fromOffset(24,192)
+	nameBox.Size=UDim2.fromOffset(206,40)
+	nameBox.BackgroundColor3=THEME.panel2
+	nameBox.TextColor3=THEME.text
+	nameBox.PlaceholderText="Type a name"
+	nameBox.PlaceholderColor3=THEME.dim
+	nameBox.Font=Enum.Font.GothamBold
+	nameBox.TextSize=16
+	nameBox.ClearTextOnFocus=false
+	nameBox.TextTruncate=Enum.TextTruncate.AtEnd
+	nameBox.Text=manager.clubName or ""
+	nameBox.Parent=content
+	local edge=Instance.new("UIStroke")
+	edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+	edge.Color=THEME.accent
+	edge.Thickness=1.5
+	edge.Parent=nameBox
+	nameBox:GetPropertyChangedSignal("Text"):Connect(function()
+		if #nameBox.Text>24 then nameBox.Text=nameBox.Text:sub(1,24) end
+	end)
+	local rename=option("RENAME",236,192,92,function()
+		local r=action("clubName",nameBox.Text)
+		show("DESIGN",t,r.message)
+	end)
+	rename.Name="RenameClub"
+	rename.BackgroundColor3=THEME.accent
+	rename.TextColor3=THEME.header
  cycle("seats","SEATS",24,250)
 	local edit=option("DESIGN CLUB BADGE",356,76,304,function() show("BADGES",t) end)
 	edit.BackgroundColor3=THEME.accent

@@ -56,6 +56,31 @@ local DataStoreService = game:GetService("DataStoreService")
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
 local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
+local TextService = game:GetService("TextService")
+
+-- Your own club name. What the player typed is saved; everyone sees it only after
+-- Roblox's filter has passed it (checked again every time they join). A name that
+-- comes back with any #s, or a filter that fails, means the old name stays.
+local NAME_MIN, NAME_MAX, NAME_WAIT = 3, 24, 60
+local function cleanName(text)
+	if type(text) ~= "string" then return nil end
+	text = text:gsub("%s+", " "):match("^%s*(.-)%s*$")
+	if #text < NAME_MIN or #text > NAME_MAX then return nil, "Use 3 to 24 letters." end
+	if text:find("[^%w %.'&%-]") then return nil, "Letters, numbers, spaces and . ' & - only." end
+	for _, club in ipairs(Data.CLUBS) do
+		if club.name:lower() == text:lower() then return nil, "That's already a club in the league." end
+	end
+	return text
+end
+local function filterName(text, player)
+	local ok, shown = pcall(function()
+		return TextService:FilterStringAsync(text, player.UserId):GetNonChatStringForBroadcastAsync()
+	end)
+	if ok and type(shown) == "string" and shown ~= "" and not shown:find("#") then
+		return shown
+	end
+	return nil
+end
 -- the club crest sheets (same as CREST_IMAGES in StickerBook)
 local CREST_IMAGES={
 	A="rbxassetid://123104366844157",
@@ -427,6 +452,7 @@ local function loadProfile(player)
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
 				profile.style=Data.style(saved.style)
+				if type(saved.nameText)=="string" and cleanName(saved.nameText) then profile.nameText=saved.nameText end
 				if type(saved.season)=="table" then profile.season=saved.season end
 				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
 				if type(saved.record) == "table" then
@@ -490,6 +516,9 @@ local function loadProfile(player)
 			warn("[Stickers] Couldn't load " .. player.Name .. "'s stickers, so this session won't be saved.")
 		end
 	end
+	if type(profile.nameText) == "string" then
+		profile.clubName = filterName(profile.nameText, player) or profile.clubName
+	end
 	Season.setup(profile.season,Data.CLUBS,profile.clubName)
 	if not profile.team then
 		profile.team = autoTeam(profile, "4-4-2")
@@ -515,6 +544,7 @@ local function writeProfile(player,p,pending)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,ground=p.ground,injuries=p.injuries,fitness=p.fitness,fitnessTime=p.fitnessTime,
+				nameText=p.nameText,
 			}
 		end)
 	end)
@@ -1387,6 +1417,26 @@ ClubAction.OnServerInvoke=function(player,action,value)
    else
     message=p.canSave and "Design applied." or "Design applied for this session only. Saving is off."
    end
+		end
+	elseif action=="clubName" then
+		local text,why=cleanName(value)
+		if not text then message=why or "Type a name for your club."
+		elseif os.clock()<(p.nameTime or 0) then
+			message=string.format("You can rename again in %d seconds.",math.ceil(p.nameTime-os.clock()))
+		else
+			p.nameTime=os.clock()+NAME_WAIT -- one try a minute, even if it's turned down
+			local shown=filterName(text,player)
+			if not shown then message="Roblox didn't allow that name. Try another."
+			else
+				p.clubName=shown
+				p.nameText=text
+				s.tableRows[1].name=shown
+				p.dirty=true
+				applied=true
+				updateGround(player,true)
+				if p.canSave then message=saveProfile(player,p) and "Club renamed and saved." or "Club renamed. Save not confirmed."
+				else message="Club renamed for this session only. Saving is off." end
+			end
 		end
 	elseif action=="next" and Season.advance(s) then
 		Season.setup(s,Data.CLUBS,p.clubName)
