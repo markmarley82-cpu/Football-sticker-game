@@ -4893,7 +4893,10 @@ screens.SHOP = function(message)
 	local blocked = not shop.randomOk
 	local cols = {column(1, "STICKER PACKS"), column(2, "COINS"), column(3, "EXTRAS")}
 	local y = top + (PHONE and 26 or 38)
+	-- packs are bought with coins on the PACKS screen, never with Robux
+	text(content, "Packs are bought with coins on the PACKS screen. Win matches to earn them!", cols[1], y, colW, rowH * 2, PHONE and 13 or 17, THEME.dim, Enum.Font.GothamBold).TextWrapped = true
 	for i, thing in ipairs(Data.SHOP.products) do
+		if thing.retired then continue end
 		local col = thing.packs and 1 or 2
 		local row = thing.packs and thing.packs > 1 and 1 or (thing.coins and thing.coins > 500 and 1 or 0)
 		local about = thing.packs and ("5 random cards a pack. Check the odds first.")

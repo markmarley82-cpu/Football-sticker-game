@@ -2394,6 +2394,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		for _,x in ipairs(Data.SHOP.passes) do if x.key==value then item,isPass=x,true end end
 		local celebItem=Data.SHOP.celebration
 		if celebItem and value==celebItem.key then item=celebItem end
+		if item and item.retired then item=nil end -- packs are coins only now
 		if not item then message="That isn't in the shop."
 		elseif item==celebItem and not nextCeleb(p,true) then message="You've unlocked every celebration already!"
 		elseif item==celebItem and isTester(player) then

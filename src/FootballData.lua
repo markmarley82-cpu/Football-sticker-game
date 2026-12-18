@@ -2389,8 +2389,10 @@ end
 -- item rules: odds shown first, and blocked where the law says so).
 Data.SHOP={
 	products={
-		{key="pack1",id=3747419413,name="1 STICKER PACK",packs=1,price=25,random=true},
-		{key="pack5",id=3747419455,name="5 STICKER PACKS",packs=5,price=99,random=true},
+		-- Packs are coins only now (Mark, 18 Dec 2026): retired = not sold. Kept so a purchase
+		-- already under way is still handed over.
+		{key="pack1",id=3747419413,name="1 STICKER PACK",packs=1,price=25,random=true,retired=true},
+		{key="pack5",id=3747419455,name="5 STICKER PACKS",packs=5,price=99,random=true,retired=true},
 		{key="coins500",id=3747419457,name="500 COINS",coins=500,price=99,random=true},
 		{key="coins1200",id=3747419463,name="1,200 COINS",coins=1200,price=199,random=true},
 	},
