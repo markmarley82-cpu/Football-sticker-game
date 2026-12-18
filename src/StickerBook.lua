@@ -41,6 +41,21 @@ local FULL_TIME_ART = {
 	draw = { desk = "rbxassetid://140306304592233", phone = "rbxassetid://111758795002214" },
 	loss = { desk = "rbxassetid://76218252845759", phone = "rbxassetid://103224084519424" },
 }
+-- GPT's room pictures (assets/ui/illustrated-scenes): decoration behind a screen only.
+-- Each has a computer and a phone version; the dark middle is where the panels go.
+local SCENE_ART = {
+	club = { desk = "rbxassetid://125283855344684", phone = "rbxassetid://121054451870876" },
+	tactics = { desk = "rbxassetid://102755003359162", phone = "rbxassetid://123861983475907" },
+	ground = { desk = "rbxassetid://109188096091886", phone = "rbxassetid://111318320329241" },
+	packs = { desk = "rbxassetid://115626608384016", phone = "rbxassetid://134639243864619" },
+	fixture = { desk = "rbxassetid://126939034594978", phone = "rbxassetid://80762238261687" },
+	kickoff = { desk = "rbxassetid://99791772840356", phone = "rbxassetid://111964282560153" },
+	halftime = { desk = "rbxassetid://134424173073975", phone = "rbxassetid://83842176847242" },
+	fulltime = { desk = "rbxassetid://130251389418264", phone = "rbxassetid://104395410176819" },
+}
+-- which menu screens get a room behind them (none behind the odds numbers, packs opening,
+-- the sticker book or the designers)
+local SCENE_FOR = { CLUB = "club", SEASON = "club", TACTICS = "tactics", GROUND = "ground", TOUR = "ground", PACKS = "packs", SHOP = "packs" }
 local PACK_IMAGE = "rbxassetid://88094457496130"       -- sticker pack, on the PACKS screen
 local BOOK_IMAGE = "rbxassetid://108974985117711"       -- sticker book, on the STICKER BOOK screen
 local CARD_BACK_IMAGE = "rbxassetid://109347148470237"  -- back of a card, before it flips over
@@ -680,6 +695,27 @@ local function clubBadge(parent, club, x, y, size)
 end
 
 local currentScreen = nil
+-- a room picture filling parent (or the given area), behind everything else at that level
+local function scenePlate(parent, key, z, x, y, w, h)
+	local art = SCENE_ART[key]
+	if not art then
+		return nil
+	end
+	local i = Instance.new("ImageLabel")
+	i.Name = "ScenePlate"
+	i.BackgroundTransparency = 1
+	i.Image = art[PHONE and "phone" or "desk"]
+	i.ScaleType = Enum.ScaleType.Crop
+	i.Active = false
+	if w then
+		i.Position, i.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+	else
+		i.Size = UDim2.fromScale(1, 1)
+	end
+	i.ZIndex = z or 0
+	i.Parent = parent
+	return i
+end
 -- A screen's title, on GPT's coloured header bar for that screen. The bar is stretched
 -- in the middle only (nine-slice), so the icon on the right keeps its shape.
 local function title(parent, s)
@@ -1151,6 +1187,9 @@ local function show(name, ...)
 	forceDesk = DESK_ONLY[name] == true
 	relayout()
 	content:ClearAllChildren()
+	if SCENE_FOR[name] then
+		scenePlate(content, SCENE_FOR[name], 0)
+	end
 	currentScreen = name
 	setWide(name == "MATCH" or (PHONE and (name == "OPENING" or name == "KITS")))
 	for n, b in pairs(menuButtons) do
@@ -3405,9 +3444,24 @@ screens.MATCH = function(result)
 		local touched = false
 		local offSlot -- the player you've picked to come off
 		local PW, PH = W - pad * 2, controlsY - gap - midY
-		local panel = box(content, pad, midY, PW, PH, THEME.panel, "HalfTime")
-		panel.ZIndex = 8
+		local px, py = pad, midY
+		-- GPT's half-time dressing room round the panel: half time only, and not on
+		-- phones (the subs lists need all the room there)
+		local room
+		if not midMatch and not PHONE then
+			room = scenePlate(content, "halftime", 8, pad, midY, PW, PH)
+			corner(room, 10)
+			local ix, iy = math.floor(PW * 0.08), math.floor(PH * 0.06)
+			px, py, PW, PH = px + ix, py + iy, PW - ix * 2, PH - iy * 2
+		end
+		local panel = box(content, px, py, PW, PH, THEME.panel, "HalfTime")
+		panel.ZIndex = 9
 		corner(panel, 10)
+		if room then
+			panel.Destroying:Connect(function()
+				room:Destroy()
+			end)
+		end
 		local rowH, size = PHONE and 34 or 27, PHONE and 15 or 14
 		local function draw()
 			panel:ClearAllChildren()
@@ -3566,19 +3620,32 @@ screens.MATCH = function(result)
 	-- TEAM TALK: the tactics battle, before kick off
 	local notes = result.notes or {}
 	if #notes > 0 and not skipping then
-		local talk = box(content, pad, midY, W - pad * 2, capY - gap - midY, THEME.panel, "TeamTalk")
-		talk.ZIndex = 8
+		-- GPT's tunnel round the team talk: the talk sits in the tunnel's dark middle
+		local areaW, areaH = W - pad * 2, capY - gap - midY
+		local tunnel = scenePlate(content, "kickoff", 8, pad, midY, areaW, areaH)
+		corner(tunnel, 10)
+		local insetX, insetY = math.floor(areaW * (PHONE and 0.1 or 0.17)), math.floor(areaH * (PHONE and 0.06 or 0.1))
+		local talk = box(content, pad + insetX, midY + insetY, areaW - insetX * 2, areaH - insetY * 2, THEME.panel, "TeamTalk")
+		talk.ZIndex = 9
+		talk.BackgroundTransparency = 0.08
 		corner(talk, 10)
-		local tw = W - pad * 2
+		local tw = areaW - insetX * 2
 		text(talk, "TEAM TALK", 0, 6, tw, PHONE and 30 or 40, PHONE and 22 or 30, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		local shown = {}
 		for i = 1, math.min(PHONE and 4 or 6, #notes) do
 			table.insert(shown, "• " .. notes[i])
 		end
-		local body = text(talk, table.concat(shown, "\n"), 24, PHONE and 38 or 52, tw - 48, capY - gap - midY - (PHONE and 44 or 60), PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold)
+		local body = text(talk, table.concat(shown, "\n"), 24, PHONE and 38 or 52, tw - 48, areaH - insetY * 2 - (PHONE and 44 or 60), PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold)
 		body.TextYAlignment = Enum.TextYAlignment.Top
+		body.TextScaled = true
+		local fit = Instance.new("UITextSizeConstraint")
+		fit.MaxTextSize = PHONE and 15 or 20
+		fit.Parent = body
 		waitForGo("KICK OFF")
 		talk:Destroy()
+		if tunnel then
+			tunnel:Destroy()
+		end
 	end
 	sync3D(true)
 	say("", "Kick off!", nil, THEME.accent)
@@ -3931,6 +3998,7 @@ screens.MATCH = function(result)
 		card.Image = FULL_TIME_ART[kind][PHONE and "phone" or "desk"]
 		card.ZIndex = 7
 		card.Parent = f
+		scenePlate(f, "fulltime", 5) -- GPT's stadium at night behind the card
 		local pop = Instance.new("UIScale")
 		pop.Scale = GuiService.ReducedMotionEnabled and 1 or 0.6
 		pop.Parent = card
