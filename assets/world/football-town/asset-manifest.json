@@ -1,0 +1,66 @@
+{
+  "FCG-Road-Facing-Grounds-Art.zip": {
+    "bytes": 21691,
+    "sha256": "9b434c927f4e8d77cb20c7e96860760b0108f0bf209a803947696b36f52c40d6",
+    "members": {
+      "FCG-Football-Town-Scenery.rbxmx": {
+        "bytes": 885616,
+        "sha256": "ff6462b07f0ef925e8e8de78e14a1353d82bd00068376114e412f4876f415294",
+        "parts": 787,
+        "models": 1
+      },
+      "PLACEMENT.txt": {
+        "bytes": 3011,
+        "sha256": "d71ae6a15a97075d2c53be24071ff2f7c0a57ab287bac4e69acf5ec0d9719f46"
+      },
+      "road-facing-layout.json": {
+        "bytes": 1815,
+        "sha256": "40b554bcbcabbceecf903120692a5cd6475cea0ed5fc85a98563d7da86494341"
+      }
+    }
+  },
+  "FCG-Supporter-Art.zip": {
+    "bytes": 6872,
+    "sha256": "58ad4e384f9451491cf71083ca1112303bf666588e6ed323399823b85ba176c1",
+    "members": {
+      "FCG-Supporters.rbxmx": {
+        "bytes": 212549,
+        "sha256": "3a0c50237b6eaf0d4b2d285911bcd8451e717b3832e3323e78693a143aee5aec",
+        "parts": 178,
+        "models": 16
+      },
+      "PLACEMENT.txt": {
+        "bytes": 1885,
+        "sha256": "3e75db34a0554146af28bc635ea4cf8a321c997d696b0f3dd6f6d43ca0b0d706"
+      },
+      "supporter-model-index.json": {
+        "bytes": 1202,
+        "sha256": "6fd0e34feef7b1533bd26c1d86be4d9b65ed167695c45022251ab4a80192a19b"
+      }
+    }
+  },
+  "FCG-World-League-TV-Art.zip": {
+    "bytes": 10212,
+    "sha256": "5196b02c4bb80140368de56e8202f48372e6b9a8d3c832c874047680551d6e71",
+    "members": {
+      "FCG-World-League-TV.rbxmx": {
+        "bytes": 62795,
+        "sha256": "8ef73aa75aa74c3d614872a3e43b859a9be3b028c8cdc9cedc48acd33778d572",
+        "parts": 57,
+        "models": 1
+      },
+      "league-tv-face-blank.png": {
+        "bytes": 9117,
+        "sha256": "989fe6e824a276187b864d06762a0f65101123d85ae04b99a9679ac4a79ed001"
+      },
+      "league-tv-layout.json": {
+        "bytes": 889,
+        "sha256": "77cfee3dbab8f62737a7090994dbcfab75fc1a981f1d7822bf5c71d0751bba4a"
+      },
+      "PLACEMENT.txt": {
+        "bytes": 2531,
+        "sha256": "1abb599c12e5e5b4ce354a8e227a6847be506a4abcbb0d5a5fc958c7a8f52c60"
+      }
+    }
+  }
+}
