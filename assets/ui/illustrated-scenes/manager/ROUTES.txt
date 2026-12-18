@@ -4,7 +4,7 @@ New plates: Club, Tactics, Ground, Packs. Each has desktop (1600 x 900)
 and phone landscape (1504 x 738) JPGs. Use behind the current UI;
 no text, data, FCG marks, crests, or controls are baked into the artwork.
 
-Route inventory (current StickerBook.lua)
+18-screen route inventory (StickerBook.lua at ec525a5)
 ------------------------------------------
 CLUB        New Club plate. Existing badge, name, record and wallet stay live.
 SEASON      Share Club plate. Keep opaque standings rows and current table.
@@ -23,6 +23,10 @@ KITS        Keep the approved Kit Studio background and editor.
 TRADES      Use the previously delivered trade counter backdrop if approved.
 PLAY        Fixture artwork already supplied; use only on fixture preview.
 MATCH       Prior kickoff, half-time and full-time art; no new live-match layer.
+SHOP        Newer separate Robux shop: share the Packs plate around the outside;
+            keep pricing, availability and purchase controls on opaque panels.
+ODDS        Keep illustrated Packs header and opaque odds rows. No scene behind
+            the numbers. Check the return button routes to Shop and Packs.
 
 Keep existing approved strips, buttons, crests and image fallbacks. Where a screen
 does not have a quiet margin, keep the foreground opaque instead of moving controls.
