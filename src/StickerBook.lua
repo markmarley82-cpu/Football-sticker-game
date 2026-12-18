@@ -3639,10 +3639,12 @@ screens.MATCH = function(result)
 		end
 		local body = text(talk, table.concat(shown, "\n"), 24, PHONE and 38 or 52, tw - 48, areaH - insetY * 2 - (PHONE and 44 or 60), PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold)
 		body.TextYAlignment = Enum.TextYAlignment.Top
-		body.TextScaled = true
-		local fit = Instance.new("UITextSizeConstraint")
-		fit.MaxTextSize = PHONE and 15 or 20
-		fit.Parent = body
+		if PHONE then -- less room inside the tunnel on a phone, so shrink to fit if needed
+			body.TextScaled = true
+			local fit = Instance.new("UITextSizeConstraint")
+			fit.MaxTextSize = 15
+			fit.Parent = body
+		end
 		waitForGo("KICK OFF")
 		talk:Destroy()
 		if tunnel then
