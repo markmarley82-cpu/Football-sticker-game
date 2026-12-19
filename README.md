@@ -16,6 +16,7 @@ matches with commentary and 3D highlights.
 | `src/WorldArt.lua` | ModuleScript | ReplicatedStorage | `WorldArt` |
 | `src/EastTownArt.lua` | ModuleScript | ReplicatedStorage | `EastTownArt` |
 | `src/LeagueArchArt.lua` | ModuleScript | ReplicatedStorage | `LeagueArchArt` |
+| `src/Missions.lua` | ModuleScript | ReplicatedStorage | `Missions` (daily missions) |
 | `src/Season.lua` | ModuleScript | ServerScriptService | `Season` |
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |

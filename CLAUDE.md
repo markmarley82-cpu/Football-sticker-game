@@ -1512,3 +1512,64 @@ the club sign. It was Badge.rects(style, 12): a 12 x 12 grid of coloured blocks.
 - Mark: "Dont keep saves from before this update". STORE_NAME is now StickerBook_v2 and the
   competition stores are CLTeams_v2 / Competitions_v2 / CLPoints_v2. Nothing is carried over (Robux
   buys included). The v1 stores are not read and were NOT deleted (Mark not asked about deleting).
+
+## Daily missions (branch daily-missions)
+Not checked in Studio yet. Three small missions a day for the boys, done by playing; fair play rule kept (no countdown,
+no streak, no "last chance": the screen only says "New missions tomorrow"; missing a day loses nothing).
+- New ModuleScript src/Missions.lua -> ReplicatedStorage, named exactly `Missions` (server counts and pays, the client
+  reads the tier colours). Missing = no missions, everything else runs. Save the place after adding it.
+- Each UTC day: one EASY, one MEDIUM, one FUN, picked by Missions.pick(userId, day) (Park-Miller, whole numbers), so the
+  same player gets the same three all day and after rejoining. Each pays ONCE; all three = a bonus of 1 Matchday pack
+  (profile.packs), once. A whole day = 175 coins + 1 pack (~20-40 minutes of normal earnings), so prices aren't upset.
+  | tier (coins) | id | mission | counted |
+  |---|---|---|---|
+  | EASY (40) | play-2 | Play 2 matches | full time (normal matches and challenges you start) |
+  | | goals-3 | Score 3 goals | your goals at full time, added up over the day |
+  | | open-pack | Open a pack | OpenPack, any level |
+  | MEDIUM (75) | win | Win a match | full time |
+  | | clean-sheet | Keep a clean sheet | full time |
+  | | motm | Get Man of the Match | result.motm on your side |
+  | | good-call | Make a great call | TakeShot on a quick choice: the button pressed has the top q of those offered and q > 0.15 (the engine's "good call"); no answer / the clock = never |
+  | FUN (60) | your-shot | Score with YOUR SHOT | your goals with ev.yours (normal matches) |
+  | | your-save | Make a save in YOUR SAVE | their shots saved with ev.yours |
+  | | me-score | Score as the player-manager | a goal by your ME card |
+  | | celebrate | Show off a celebration (need 2) | step 1 ClubAction celebPick, step 2 a goal in a match after it |
+  | | new-formation | Try a new formation and win | a win with a formation other than missions.form (the one you had when the day's set was made) |
+  | | market-buy | Sign a player | ClubAction marketBuy that went through |
+  No derby missions. Challenge defenders, cups and CL ties don't count (keep it simple). Numbers: Missions.REWARDS /
+  BONUS_PACKS / POOL at the top of Missions.lua.
+- Saved in the profile (same revision save): profile.missions = { day, list (3 ids), progress, done, bonus, form }.
+  Missions.clean on load: another day's set, an unknown id or one in the wrong slot = a fresh set; progress clamped
+  (not-done ones below their need, done ones full), bonus only with all three done. A new day (join, stateFor, or any
+  hook after midnight UTC) = a new set. profile.userId (not saved) is the pick seed.
+- Server hooks (StickerServer, all `if Missions`): fullTime (Missions.afterMatch, home side), TakeShot (good-call),
+  OpenPack, ClubAction marketBuy / celebPick. missionsDone fires the existing `Achievement` RemoteEvent with
+  { mission = true, bonus, name, about, coins, packs } and, during a match, keeps the line for full time.
+  stateFor sends missions = { day, list = { id, name, about, tier, need, have, done, coins }, bonus, bonusPacks }.
+- Screen: Club > MISSIONS n/3 button (green; computer 150 wide left of ACHIEVEMENTS, phone "MISSIONS" 92 wide; the phone
+  ACHIEVE button is now 132 wide, was 150, to make room). MISSIONS screen (own phone layout): "1 / 3 done today ·
+  New missions tomorrow", BACK TO CLUB, three rows (tier tag, name, what to do, progress bar, "+75 coins", "2/3" or
+  ✓ DONE; done rows go green), the bonus row (★ BONUS: finish all three / +1 Matchday pack, ✓ when earned) and a note.
+  Code in one (function() ... end)() block before screens.CLUB (Luau local limit). Side menu lights CLUB.
+- Pop-up: the achievements queue (waits for a match, pack opening, full-time card, streak card): green tick badge,
+  MISSION COMPLETE! / ALL MISSIONS DONE! (gold star), name, what it was, reward. Needs the Achievements module (the
+  pop-up code lives in its block). Full-time card / Key Moments: "✓ Mission done: Win a match +75 coins".
+- Note: the Season screen still has its older DAILY CHALLENGE (Season.daily: 2 matches, 3 goals, a pack = 25 coins +
+  1 pack), left as it was. It overlaps play-2/goals-3/open-pack; drop one if it feels like double.
+- Checked offline only: luau-compile of every src file, luau-analyze Missions; new tests/missions.lua (in check.sh,
+  72258 checks: the pool and rewards, 18000 user-days of picks (same each time, one per tier, every mission turns up),
+  isBestCall, all 13 missions finished through the real remotes (29 real matches, a pack, a market buy, celebPick,
+  SetTeam) with every coin accounted for, worst / no-answer calls never count, a goal before picking a celebration
+  doesn't count, a win in the morning's formation doesn't, each toast once, bonus once (+1 pack exactly), nothing paid
+  after, full-time lines, a new day / missed days / a match after midnight, save/load and 7 kinds of bad save, and no
+  countdown or pressure words or clock reading in the screen, pop-up, Club button or module); playermanager (3928),
+  achievements (444; also run with the Missions module in: passes once mission pop-ups are told apart), choices
+  (70751), market (10980), packtiers pass. tests/runtime.lua has its known failure (MatchDay.start's Connect). A scratch
+  copy of tests/runtime.lua (not in the repo) drew CLUB and MISSIONS (none / some / all done + bonus, and the longest
+  words in the pool) with a busy save on the computer board and phones 760x390, 844x390, 760x430, 900x414 and 760x390 /
+  844x390 with a 58 px bar: 49 screens, 0 outside a panel or the screen, 0 overlaps, 0 cut off, nothing under 11 px;
+  top row title | MISSIONS | ACHIEVE | HOW TO PLAY in order with gaps (phone 760: title ends ~256, MISSIONS 270-362,
+  ACHIEVE 368-500, HOW 506-624 of 632); MISSIONS, BACK TO CLUB and ACHIEVEMENTS buttons go where they should. The
+  three missions and the bonus fit without scrolling on every board (the note line scrolls on the 58 px bar phones).
+- Not checked: anything in Studio (real Gotham widths, the green button, the pop-up and the full-time line in a real
+  match, a real midnight roll-over, real DataStores), the pop-up card in the mock, a real phone.

@@ -1421,7 +1421,7 @@ local function show(name, ...)
 	currentScreen = name
 	setWide(name == "MATCH" or name == "NEWCLUB" or (PHONE and (name == "OPENING" or name == "KITS")))
 	for n, b in pairs(menuButtons) do
-		local active = n == name or (n == "CLUB" and name == "ACHIEVEMENTS") or ((name == "TOUR" or name == "CUPS" or name == "CL") and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM") or (n == "MARKET" and name == "TRADES")
+		local active = n == name or (n == "CLUB" and (name == "ACHIEVEMENTS" or name == "MISSIONS")) or ((name == "TOUR" or name == "CUPS" or name == "CL") and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM") or (n == "MARKET" and name == "TRADES")
 		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
 		b.TextColor3 = active and THEME.header or THEME.text
 	end
@@ -1622,8 +1622,54 @@ end
 		if notes and notes:FindFirstChild("StreakCard") then return false end
 		return true
 	end
+	-- a DAILY MISSION done (info.mission; info.bonus = all three): a green tick badge, same size and place
+	local function missionCard(info)
+		local W, H = 460, 132
+		local f = Instance.new("TextButton") -- tap anywhere on it to close
+		f.Name = "MissionPopup"
+		f.Text = ""
+		f.AutoButtonColor = false
+		f.AnchorPoint = Vector2.new(0.5, 0)
+		f.Position = UDim2.new(0.5, 0, 0, 64)
+		f.Size = UDim2.fromOffset(W, H)
+		f.BackgroundColor3 = THEME.header
+		f.BorderSizePixel = 0
+		f.Parent = layer
+		corner(f, 14)
+		local ring = Instance.new("UIStroke")
+		ring.Color = THEME.good
+		ring.Thickness = 3
+		ring.Parent = f
+		local fit = Instance.new("UIScale")
+		local cam = workspace.CurrentCamera
+		local scale = cam and math.min(1, (cam.ViewportSize.X - 24) / W) or 1
+		fit.Scale = GuiService.ReducedMotionEnabled and scale or scale * 0.85
+		fit.Parent = f
+		if not GuiService.ReducedMotionEnabled then
+			TweenService:Create(fit, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = scale }):Play()
+		end
+		local b = box(f, 14, 14, 104, 104, info.bonus and THEME.accent or THEME.good, "MissionBadge")
+		corner(b, 104)
+		text(b, info.bonus and "★" or "✓", 0, 0, 104, 104, 64, info.bonus and THEME.header or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		text(f, info.bonus and "ALL MISSIONS DONE!" or "MISSION COMPLETE!", 132, 10, W - 146, 20, 13, THEME.good, Enum.Font.GothamBlack).Name = "MissionHeading"
+		local nameT = text(f, info.name or "", 132, 30, W - 146, 32, 24, THEME.text, Enum.Font.GothamBlack)
+		nameT.Name = "MissionName"
+		nameT.TextScaled = true
+		nameT.TextWrapped = false
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 24
+		cap.Parent = nameT
+		local about = text(f, info.about or "", 132, 62, W - 146, 38, 13, THEME.dim, Enum.Font.GothamBold)
+		about.TextYAlignment = Enum.TextYAlignment.Top
+		about.Name = "MissionAbout"
+		local reward = (info.packs or 0) > 0 and string.format("+%d Matchday pack%s", info.packs, info.packs == 1 and "" or "s")
+			or string.format("+%d coins", info.coins or 0)
+		text(f, reward, 132, 100, W - 146, 24, 17, THEME.accent, Enum.Font.GothamBlack).Name = "MissionReward"
+		return f
+	end
 	-- a card: one achievement, or the summary (info.summary)
 	local function card(info)
+		if info.mission then return missionCard(info) end
 		local mod = AchUI.mod
 		local W, H = 460, info.summary and 230 or 132
 		local f = Instance.new("TextButton") -- tap anywhere on it to close
@@ -1716,7 +1762,7 @@ end
 				task.wait(0.35) -- a breath between cards
 			end
 			running = false
-			if currentScreen == "CLUB" and gui.Enabled and not locked then show("CLUB") end -- the button's count
+			if (currentScreen == "CLUB" or currentScreen == "MISSIONS") and gui.Enabled and not locked then show(currentScreen) end -- the button's count
 		end)
 	end
 	task.spawn(function()
@@ -1728,6 +1774,131 @@ end
 			run()
 		end)
 	end)
+end)()
+
+------------------------------------------------------------
+-- DAILY MISSIONS: three small jobs a day (easy, medium, fun), done by playing. The server
+-- picks, counts and pays (src/Missions.lua); this screen only shows manager.missions.
+-- Reached from the Club screen. No clock on it: just "New missions tomorrow".
+------------------------------------------------------------
+-- All inside one function so it adds no locals to the main chunk (Luau's 200-local limit).
+;(function()
+HEADER_ART.MISSIONS = HEADER_ART.CLUB -- until GPT draws its own bar
+local colours = { easy = { 70, 180, 90 }, medium = { 60, 140, 230 }, fun = { 255, 110, 180 } }
+local names = { easy = "EASY", medium = "MEDIUM", fun = "FUN" }
+do
+	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Missions", 10)) end)
+	if ok and type(m) == "table" and m.TIERS then
+		for _, t in ipairs(m.TIERS) do
+			colours[t.id], names[t.id] = t.colour, t.name
+		end
+	end
+end
+-- words that shrink to fit their box (never under 11)
+local function fit(parent, s, x, y, w, h, max, color, font, align)
+	local t = text(parent, s, x, y, w, h, max, color, font, align)
+	t.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = max
+	limit.MinTextSize = 11
+	limit.Parent = t
+	return t
+end
+screens.MISSIONS = function()
+	title(content, "DAILY MISSIONS")
+	local st = manager.missions
+	if not st or not st.list then
+		text(content, "Missions aren't set up yet.", 24, 60, 600, 30, 16, THEME.dim)
+		return
+	end
+	local done = 0
+	for _, x in ipairs(st.list) do
+		if x.done then done += 1 end
+	end
+	local pad = PHONE and 8 or 20
+	local rowY = PHONE and 34 or 50
+	local backW = PHONE and 110 or 160
+	local lineH = PHONE and 24 or 30
+	local summary = fit(content, string.format("%d / %d done today   ·   New missions tomorrow", done, #st.list), pad, rowY,
+		CW - pad * 3 - backW, lineH, PHONE and 14 or 18, THEME.text, Enum.Font.GothamBold)
+	summary.Name = "MissionSummary"
+	local back = btn(content, "BACK TO CLUB", CW - pad - backW, rowY, backW, lineH, THEME.panel2, PHONE and 12 or 15)
+	back.Name = "MissionBack"
+	back.MouseButton1Click:Connect(function()
+		if not locked then show("CLUB") end
+	end)
+	local top = rowY + lineH + (PHONE and 4 or 10)
+	local sw, sh = CW - pad * 2, CH - top - (PHONE and 4 or 12)
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "MissionList"
+	list.Position = UDim2.fromOffset(pad, top)
+	list.Size = UDim2.fromOffset(sw, sh)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = PHONE and 6 or 8
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.Parent = content
+	local w = sw - (PHONE and 10 or 14) -- room for the scroll bar
+	local rowH, gap = PHONE and 64 or 100, PHONE and 6 or 12
+	local tagW, tagH = PHONE and 62 or 96, PHONE and 20 or 28
+	local left = tagW + (PHONE and 14 or 24)
+	local rightW = PHONE and 120 or 190
+	local midW = w - left - rightW - (PHONE and 8 or 16)
+	local y = 0
+	for i, x in ipairs(st.list) do
+		local row = box(list, 0, y, w, rowH, x.done and Color3.fromRGB(30, 62, 52) or THEME.rowA, "Mission" .. i)
+		corner(row, 8)
+		if x.done then
+			local edge = Instance.new("UIStroke")
+			edge.Color = THEME.good
+			edge.Thickness = 2
+			edge.Parent = row
+		end
+		local tag = box(row, PHONE and 6 or 12, PHONE and 6 or 12, tagW, tagH, rgb(colours[x.tier] or { 120, 120, 140 }), "Tier")
+		corner(tag, 6)
+		fit(tag, names[x.tier] or "", 2, 0, tagW - 4, tagH, PHONE and 12 or 16, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "TierName"
+		local nameT = fit(row, x.name or "", left, PHONE and 4 or 8, midW, PHONE and 22 or 32, PHONE and 16 or 22, THEME.text, Enum.Font.GothamBlack)
+		nameT.Name, nameT.TextWrapped = "MissionName", false
+		fit(row, x.about or "", left, PHONE and 26 or 40, midW, PHONE and 18 or 22, PHONE and 12 or 15, THEME.dim, Enum.Font.GothamBold).Name = "MissionAbout"
+		-- the progress bar
+		local need, have = math.max(1, x.need or 1), math.min(x.need or 1, x.have or 0)
+		local barY = PHONE and 48 or 72
+		local barH = PHONE and 10 or 14
+		local bar = box(row, left, barY, midW, barH, THEME.rowB, "MissionBar")
+		corner(bar, barH)
+		if have > 0 then
+			local fill = box(bar, 0, 0, math.max(barH, math.floor(midW * have / need)), barH, x.done and THEME.good or THEME.accent, "Fill")
+			corner(fill, barH)
+		end
+		-- right: the reward, then "2/3" or ✓ DONE
+		local rx = w - rightW - (PHONE and 6 or 12)
+		fit(row, string.format("+%d coins", x.coins or 0), rx, PHONE and 6 or 12, rightW, PHONE and 22 or 30, PHONE and 15 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right).Name = "MissionReward"
+		local status = fit(row, x.done and "✓ DONE" or string.format("%d/%d", have, need), rx, PHONE and 34 or 56, rightW, PHONE and 22 or 30,
+			PHONE and 15 or 20, x.done and THEME.good or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+		status.Name = "MissionCount"
+		y += rowH + gap
+	end
+	-- the bonus for all three
+	local bonusH = PHONE and 46 or 70
+	local packsN = st.bonusPacks or 1
+	local packWords = string.format("+%d Matchday pack%s", packsN, packsN == 1 and "" or "s")
+	local brow = box(list, 0, y, w, bonusH, st.bonus and Color3.fromRGB(70, 60, 20) or THEME.rowB, "MissionBonus")
+	corner(brow, 8)
+	local bedge = Instance.new("UIStroke")
+	bedge.Color = THEME.accent
+	bedge.Thickness = st.bonus and 2 or 1
+	bedge.Transparency = st.bonus and 0 or 0.5
+	bedge.Parent = brow
+	fit(brow, st.bonus and "★ BONUS EARNED: all three done!" or "★ BONUS: finish all three", PHONE and 10 or 16, 0, midW + left - (PHONE and 10 or 16), bonusH,
+		PHONE and 15 or 20, THEME.accent, Enum.Font.GothamBlack).Name = "BonusName"
+	local rx = w - rightW - (PHONE and 6 or 12)
+	fit(brow, st.bonus and ("✓ " .. packWords) or packWords, rx, 0, rightW, bonusH, PHONE and 14 or 18,
+		st.bonus and THEME.good or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right).Name = "BonusReward"
+	y += bonusH + gap
+	fit(list, "Done by playing. Each mission pays once. Missed one? No problem.", 0, y, w, PHONE and 18 or 24, PHONE and 12 or 15, THEME.dim, Enum.Font.Gotham).Name = "MissionNote"
+	y += PHONE and 18 or 24
+	list.CanvasSize = UDim2.fromOffset(0, y)
+end
 end)()
 
 ------------------------------------------------------------
@@ -1782,15 +1953,31 @@ screens.CLUB = function()
 		end
 	end)
 	-- ACHIEVEMENTS n/49: beside HOW TO PLAY (branch achievements)
+	local leftOfButtons = CW - howW - (PHONE and 8 or 16) -- where the next button along must end
 	if manager.achievements and manager.achievements.total then
 		local n = 0
 		for _ in pairs(manager.achievements.earned or {}) do n += 1 end
-		local achW = PHONE and 150 or 210
+		local achW = PHONE and 132 or 210
 		local ach = btn(content, string.format(PHONE and "ACHIEVE %d/%d" or "ACHIEVEMENTS  %d/%d", n, manager.achievements.total),
 			CW - howW - achW - (PHONE and 14 or 26), PHONE and 3 or 6, achW, howH, THEME.accent, PHONE and 13 or 15, THEME.header)
 		ach.Name = "AchievementsButton"
 		ach.Activated:Connect(function()
 			if not locked then show("ACHIEVEMENTS") end
+		end)
+		leftOfButtons = ach.Position.X.Offset
+	end
+	-- MISSIONS n/3: today's three daily missions (branch daily-missions), left of ACHIEVEMENTS
+	if manager.missions and manager.missions.list then
+		local n = 0
+		for _, x in ipairs(manager.missions.list) do
+			if x.done then n += 1 end
+		end
+		local misW = PHONE and 92 or 150
+		local mis = btn(content, PHONE and "MISSIONS" or string.format("MISSIONS  %d/%d", n, #manager.missions.list),
+			leftOfButtons - misW - (PHONE and 6 or 10), PHONE and 3 or 6, misW, howH, THEME.good, PHONE and 13 or 15, THEME.header)
+		mis.Name = "MissionsButton"
+		mis.Activated:Connect(function()
+			if not locked then show("MISSIONS") end
 		end)
 	end
 
@@ -5556,6 +5743,9 @@ screens.MATCH = function(result)
 	end
 	if result.motmNews then
 		table.insert(news, "★ " .. result.motmNews)
+	end
+	for _, s in ipairs(result.missionNews or {}) do
+		table.insert(news, "✓ " .. s) -- "Mission done: Win a match +75 coins"
 	end
 	if result.competition then
 		table.insert(news, result.competition)

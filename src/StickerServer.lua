@@ -85,6 +85,12 @@ do
 	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Achievements", 10)) end)
 	if ok and type(m) == "table" and m.LIST then Ach = m else warn("[Stickers] No Achievements module: achievements are off.") end
 end
+-- DAILY MISSIONS (ModuleScript "Missions" in ReplicatedStorage). Missing = no missions.
+local Missions
+do
+	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Missions", 10)) end)
+	if ok and type(m) == "table" and m.POOL then Missions = m else warn("[Stickers] No Missions module: daily missions are off.") end
+end
 local TextService = game:GetService("TextService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local PolicyService = game:GetService("PolicyService")
@@ -928,6 +934,8 @@ local function loadProfile(player)
 		lastRival = nil, -- tostring(UserId) of the last derby opponent (Club screen)
 		achievements = {}, -- ACHIEVEMENTS: id -> unix time earned
 		stats = Ach and Ach.cleanStats(nil) or {}, -- counters for achievements (goals, clean sheets, streaks...)
+		userId = player.UserId, -- daily missions are picked by user id and day (not saved)
+		missions = nil, -- DAILY MISSIONS: today's { day, list, progress, done, bonus, form } (made on join / a new day)
 		market = nil, -- PLAYER MARKET: this period's transfer list { period, refreshes, keys, bought } (made when first looked at)
 	}
 	refreshMe(profile)
@@ -970,6 +978,12 @@ local function loadProfile(player)
 				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
 				profile.celebs=cleanCelebs(saved.celebs)
+				if Missions then
+					-- today's set kept (cleaned); another day's or a bad one = a new set (made after the team is checked)
+					profile.missions=type(saved.missions)=="table" and Missions.clean(saved.missions,player.UserId,Missions.dayOf(os.time()),nil) or nil
+				elseif type(saved.missions)=="table" then
+					profile.missions=saved.missions -- no module: keep them as they are
+				end
 				if Ach then
 					profile.achievements=Ach.clean(saved.achievements)
 					profile.stats=Ach.cleanStats(saved.stats)
@@ -1096,6 +1110,10 @@ local function loadProfile(player)
 	end
 	profile.goldNews = checkGold(profile) -- anyone who completed a page before gold stars existed
 	if Ach and profile.achRetro then Ach.seed(profile) end -- an old save: counters start from what it shows
+	if Missions then
+		Missions.ensure(profile, player.UserId) -- a new day (or a new player): a new set, with this morning's formation
+		if not profile.missions.form then profile.missions.form = profile.team and profile.team.formation end
+	end
 	if not ownsCeleb(profile, profile.celebs.pick) then profile.celebs.pick = CELEBS_START[1] end
 	return profile
 end
@@ -1121,7 +1139,7 @@ local function writeProfile(player,p,pending)
 				clubCreated=p.clubCreated,clubStep=p.clubStep,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
-				achievements=p.achievements,stats=p.stats,
+				achievements=p.achievements,stats=p.stats,missions=p.missions,
 				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
 			}
@@ -1239,6 +1257,10 @@ local function stateFor(profile)
 		me = meState(profile), -- your own player-manager card
 		derby = derbyState(profile), -- derby records v each player (challenge prompt, Club screen)
 		achievements = Ach and Ach.state(profile, achCtx) or nil, -- earned (with dates) and progress
+		missions = Missions and (function()
+			Missions.ensure(profile, profile.userId) -- past midnight UTC: the new day's set
+			return Missions.state(profile)
+		end)() or nil, -- DAILY MISSIONS: today's three and the bonus
 	}
 end
 
@@ -1263,6 +1285,28 @@ local function achieve(player, profile, quiet, line)
 		end
 	end
 	return #got
+end
+
+-- DAILY MISSIONS: tell the player about each one finished (the same pop-up queue as
+-- achievements, so it waits for a match or pack opening), and keep the lines for the
+-- full-time card while a match is on. got = what Missions.add / afterMatch returned.
+local function missionsDone(player, profile, got)
+	if not got or #got == 0 then return 0 end
+	if profile.live then
+		profile.live.missionNews = profile.live.missionNews or {}
+		for _, x in ipairs(got) do table.insert(profile.live.missionNews, Missions.newsLine(x)) end
+	end
+	if player and player.Parent then
+		for _, x in ipairs(got) do
+			AchievementEvent:FireClient(player, { mission = true, bonus = x.bonus or nil, id = x.id, name = x.name, about = x.about,
+				tier = x.tier, coins = x.coins or 0, packs = x.packs or 0 })
+		end
+	end
+	return #got
+end
+local function missionStep(player, profile, id, n)
+	if not Missions then return 0 end
+	return missionsDone(player, profile, Missions.add(profile, player.UserId, id, n or 1))
 end
 
 -- The first time you're on each day: carry the streak on (or start again) and pay out
@@ -1354,6 +1398,7 @@ OpenPackRemote.OnServerInvoke = function(player, kind, inWorld)
 		Ach.packOpened(profile, keys)
 		achieve(player, profile)
 	end
+	missionStep(player, profile, "open-pack")
 	profile.opening = false
 	if inWorld == true then
 		local ok, err = pcall(packShowNearby, player, tier.id, cards)
@@ -1587,6 +1632,14 @@ local function fullTime(player, profile)
 			mine = live.ratings and live.ratings.home, theirs = live.ratings and live.ratings.away, meKey = profile.meKey })
 		achieve(player, profile, false, line)
 	end
+	local missionNews = live.missionNews or {} -- missions finished during the match (a great call)
+	if Missions then
+		local meName = profile.meKey and Data.BY_KEY[profile.meKey] and Data.BY_KEY[profile.meKey].player.name or nil
+		local got = Missions.afterMatch(profile, player.UserId, { r = r, side = "home", you = live.interactive, meName = meName,
+			formation = live.mine and live.mine.formation })
+		missionsDone(player, profile, got)
+		for _, x in ipairs(got) do table.insert(missionNews, Missions.newsLine(x)) end
+	end
 	updateGround(player)
 	if atHome then broadcast(player,r,"home",{name=opponent.name,club=opponent}) end
 	local out = payload(profile, live, r)
@@ -1595,6 +1648,7 @@ local function fullTime(player, profile)
 	out.motmNews = motmNews
 	out.celebNews = celebNews
 	out.clNews = clNews
+	out.missionNews = #missionNews > 0 and missionNews or nil
 	out.coinsEarned = coins
 	out.gateMoney = gate
 	if live.mode then
@@ -1701,6 +1755,9 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 			and col >= 1 and col <= 3 and row >= 1 and row <= 2 then
 			clean = { col = col, row = row, power = math.clamp(power, 0, 1) }
 		end
+	end
+	if Missions and clean and clean.choice and Missions.isBestCall(live.m.pending.q, clean.choice) then
+		missionStep(player, profile, "good-call") -- pressed the best button (the server's own numbers)
 	end
 	Engine.takeShot(live.m, clean)
 	if Ach and clean then Ach.shotTaken(profile, live.m.lastShot) end -- WHAT A SAVE! / CHEEKY CHIP
@@ -2958,6 +3015,11 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				end
 			else message="Request unavailable. Refresh the board." end
 		else message="Offer changed. Refresh the board." end
+	end
+	if Missions and applied then
+		if action=="marketBuy" then missionStep(player,p,"market-buy") end
+		-- "Show off a celebration": step 1 = pick one (then a goal in a match is step 2)
+		if action=="celebPick" and Missions.progressOf(p,"celebrate")==0 then missionStep(player,p,"celebrate") end
 	end
 	if Ach then
 		if action=="marketBuy" and applied then p.stats.marketBuys+=1 end -- SHOPAHOLIC
