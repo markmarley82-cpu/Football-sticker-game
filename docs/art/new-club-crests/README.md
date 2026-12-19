@@ -1,14 +1,11 @@
-# Crest sheets E and F
+# Parody club crest atlases E and F — revised
 
-FCG League, Round 3. Original parody-club crests for the roster expansion; no copied real club crest, player likeness, or kit. The two runtime PNGs belong in assets/ui, and the matching SVGs are editable masters.
+This revision supersedes the first crest proof in PR #27. Each badge takes visual cues from its respective club’s palette, outline and heraldry, but substitutes original illustrated gags rather than the official symbol or lettering. For example: Inter Miaowmi uses a black-and-pink roundel with a cat; Trabzonsprout keeps the sweeping blue and claret; Woolves has an amber hexagon with a wolf in wool. Visual references include [Premier League crest histories](https://www.premierleague.com/en/news/4726407/all-20-premier-league-clubs-badges-explained/) and the [MLS media guide](https://mls.imagencloud.com/teams).
 
-| Sheet | Pixels | Cells populated |
-| --- | --- | --- |
-| CRESTS_E.png | 1024 × 1024 RGBA | 16 of 16 |
-| CRESTS_F.png | 1024 × 1024 RGBA | 12 of 16; bottom row transparent |
+- CRESTS_E.png: 1024 × 1024, transparent RGBA, 16 populated cells.
+- CRESTS_F.png: 1024 × 1024, transparent RGBA, 12 populated cells; bottom four cells blank.
+- Matching SVGs are editable masters; the JPG is offline proof, not a runtime image.
 
-Atlas slots match the existing assets/ui/crest-map.csv exactly. manifest.json lists the existing club names and pixel rectangles without changing save keys. FCG-New-Club-Crests.jpg shows the art and 31 px renders for comparison; it is not a Studio screenshot.
+No cell moved. manifest.json and the existing assets/ui/crest-map.csv remain unchanged. Upload the two PNGs under the game's creator account, bind both atlas IDs in CREST_IMAGES, then check Album, Pack Opening and Market in Studio. Existing A–D sheets, player models, kits and save keys are untouched.
 
-Integration: upload both PNGs under the game's creator account; add the Roblox image IDs to CREST_IMAGES where the crest montage references are declared. Keep the A–D image IDs and existing cell map. Don't change roster, player appearance, kit colours or save keys. Use an ordinary test account to confirm the badges resolve in Album, Pack Opening and Market, with a few from the corners of each atlas. Verify original clubs and the custom crest still use their normal paths.
-
-Offline checks: all 28 mapped cells have art fully inside the cell; all four unused cells are transparent; both atlases decode at 1024 × 1024 RGBA. Peeked at badge identification at 31 px; full club names rely on the game's labels at that size. No Roblox upload, asset IDs, integration, or Studio test in this art PR.
+Offline checks: all 28 badges remain fully contained in their original atlas cells; all four unused cells are transparent. Both PNGs decode in RGBA at 1024 × 1024. Name readability at very small sizes still relies on the game's separate club labels. No uploaded Roblox asset IDs or Studio tests are part of this revision.
