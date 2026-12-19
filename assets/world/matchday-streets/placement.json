@@ -1,0 +1,20 @@
+{
+  "space": "stadium local XYZ studs",
+  "keepClearX": [-7.2,7.2],
+  "forecourt": [
+    ["BurgerCart",-43,1.08,57],["HotDogCart",-35,1.08,57],["ChipCart",-27,1.08,57],
+    ["Vendor",-43,1.08,55.4],["Vendor",-35,1.08,55.4],["Vendor",-27,1.08,55.4],
+    ["ClubShop",34,1.08,57],["SelfieStand",44,1.08,57],
+    ["HomeGate",-13,1.08,59],["AwayGate",13,1.08,59],
+    ["Banner",-23,1.08,61],["Banner",23,1.08,61],
+    ["Flag",-48,1.08,57],["Flag",48,1.08,57]
+  ],
+  "queues": {"homeX":-13,"awayX":13,"z":[63.45,65.6,67.75],"yawDegrees":180},
+  "previewCrowds": {"new":7,"established":16,"contender":32,"champion":52},
+  "coachStops": [["AwayCoach",38,1.045,77],["TeamCoach",-40,1.045,77]],
+  "cupWin": {
+    "OpenTopStart":[15,1.045,76],"OpenTopEnd":[-15,1.045,76],"seconds":5,
+    "deckLocal": [["Paddy",-9,8.08,-0.76],["Jules",-5.5,8.08,-0.76],["Finn",-2,8.08,-0.76],["Home",1.5,8.08,-0.76],["Rocket",5,8.08,-0.76],["Cheer",8.5,8.08,-0.76],["Cup",0.02,9.48,1.83]],
+    "cupScale":1.7
+  }
+}
