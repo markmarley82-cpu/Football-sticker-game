@@ -2254,3 +2254,43 @@ Not checked in Studio yet. JOBS.md job 4g, the match parts (Mark's play test, 19
 - Not checked: anything in Studio: that it compiles, the frozen play under a choice card (flat and 3D), the
   window's size/place on computer and phone, how the copied stadium looks in it, frame rate while it plays,
   the ref in live play and shots.
+
+## Looks previews, crest G, UK sounds (branch looks-crests)
+Not checked in Studio, and NOT RUN: no Luau CLI on this PC (changes checked by eye; tests updated but not run).
+Ids from docs/art/import-19dec-ids.csv (Mark's 19 Dec import).
+- Crest sheet G (jobs 4g, 7): CREST_IMAGES.G = rbxassetid://134593633168454 in StickerBook and StickerServer (the
+  only two sheet lists; MatchDay/LivePitch/LeagueTV take crests from them). ClubCrests cells and assets/ui/crest-map.csv
+  already matched ChatGPT's CRESTS_G.md (16 clubs, 4 x 4, 256 px), so the 16 lower-league clubs now get their own
+  crest instead of the plain shirt-coloured badge. No crest art is missing (no new GPT-ART-JOBS round).
+- Custom crest sheets (job 1): BadgeDesigner.ATLAS_DEFAULTS holds CrestBases, CrestFieldsA-D, CrestRimsA-B,
+  CrestEmblemsA/B. Used when the ModuleScript attribute of that name is empty (an attribute still wins), so the
+  place file needs no hand-set attributes. CrestEmblemsRevision defaults to 2 (all 32 emblems) when the emblem
+  attribute is empty, else 1 as before.
+- LOOKS SHOP previews (jobs 3, 4g): LooksShop.PREVIEWS = ChatGPT's 480 x 320 product diagram for every Data.LOOKS
+  key (61: items, coming-soon placeholders and bundles; round10/robux-dlc-previews_<key>). LooksShop.previewOf(item)
+  (item.preview in Data.LOOKS wins if ever set). Each tile shows it big at 3:2 across the top (computer up to 136 px
+  tall, phone 76; tiles grew by the same, the words and TRY / BUY / USE buttons are unchanged); the FEATURED THIS
+  WEEK strip is taller (84 / 44) with the preview on the left, name and about beside it, SEE IT. Without a preview a
+  tile falls back to the round 9 icon (LooksShop.ICONS, matched from the item's art= file), then the old drawings.
+- Card frames: LooksShop.FRAME_ART = round 9 frames_* (512 x 768 overlays), drawn over the sticker by frameCard
+  (stretched edge to edge, ZIndex 9) on top of the coded gradient edge. item.image still wins if set.
+- Not used: round 9 boots_* textures (boot block faces: LooksServer dresses boots with plain colours, unchanged),
+  kits_* / swatches_* / effects_* / stadium_* (no matching code yet). The LOOKS header (round10 headers_looks) goes
+  in StickerBook HEADER_ART, which the screen-headers job (other session) owns; LooksShop uses StickerBook's title().
+- UK sounds (job 4): MatchSounds.SOUNDS crowd_chant = fcg_chant_saints (St Mary's, When the Saints), crowd_cheer =
+  fcg_uk_goal, crowd_ooh = fcg_uk_ooh, NEW crowd_miss = fcg_uk_miss, NEW crowd_final_roar = fcg_uk_final_roar; the
+  old Pixabay ids are in comments. Cues: a save or off the post = ooh; a plain miss = crowd_miss; FAST still
+  neither. Full time: "win" with big = the final roar for a League Arch final (result.watch, whoever wins) or a win
+  by MatchSounds.BIG_WIN (3)+; other wins the cheer at 0.8 as before. Volumes miss 0.7, final roar 0.9 (by guess).
+- AUDIO CREDITS: MatchSounds.CREDITS (sound, title, recordist, licence, link for the five CC BY clips, from
+  docs/AUDIO-SOURCES.md and assets/audio/review/uk-crowd/CREDITS.md) + CREDITS_NOTE. SHOP has a CREDITS button
+  (CreditsButton, third column under the three passes; the note line is now two columns wide so they don't meet)
+  -> screens.CREDITS (own (function() ... end)() block, no new top-level locals): a scrolling text panel
+  (CreditsScroll / CreditsText), BACK top right (CreditsBack, screens.backButton).
+- Tests: tests/matchsounds.lua part 1 updated (miss = crowd_miss, post miss = ooh, big win = final roar, 18 sounds,
+  ids may be filled, the UK ids, 5 credits); tests/looksshop.lua checks every item/bundle has its own preview, every
+  frame an overlay, tiles/featured draw it, TRY/BUY still there. Neither run (no Luau CLI).
+- Not checked: anything in Studio: sheet G on Play Match / scoreboard / album, the custom crest designer with the
+  default sheets (and whether emblems 26-32 are really on the uploaded sheets), how the previews look (they are
+  diagrams, not Studio captures), tile sizes on a phone, the frame overlays on real stickers, nobody has listened to
+  the five UK clips in the game (levels next to the Pixabay ones), the CREDITS screen.

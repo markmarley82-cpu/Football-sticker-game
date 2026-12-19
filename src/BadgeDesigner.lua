@@ -550,9 +550,24 @@ end
 -- extra permissions or per-player asset IDs. With absent/unusable IDs, the
 -- original artwork continues to render, including for all existing saves.
 local atlasLetters={"A","B","C","D"}
+-- Uploaded 19 Dec 2026 (docs/art/import-19dec-ids.csv, from assets/ui/custom-crest). Used when the
+-- ModuleScript's attribute of the same name is empty, so the place file needs no hand-set attributes.
+-- An attribute still wins (set one to swap a sheet without a code change).
+local ATLAS_DEFAULTS={
+	CrestBases="rbxassetid://117293314130704",
+	CrestFieldsA="rbxassetid://135547848842835",
+	CrestFieldsB="rbxassetid://91914652640407",
+	CrestFieldsC="rbxassetid://82069420429111",
+	CrestFieldsD="rbxassetid://85938091223663",
+	CrestRimsA="rbxassetid://134976276383262",
+	CrestRimsB="rbxassetid://113451857547459",
+	CrestEmblemsA="rbxassetid://140620453043442",
+	CrestEmblemsB="rbxassetid://108157353941997",
+}
+Badge.ATLAS_DEFAULTS=ATLAS_DEFAULTS
 local function atlasId(name)
-	if not script then return end
-	local value=script:GetAttribute(name)
+	local value=script and script:GetAttribute(name)
+	if value==nil or value=="" or value==0 then value=ATLAS_DEFAULTS[name] end
 	if type(value)=="number" and value>0 and value%1==0 then
 		value=string.format("%.0f",value)
 	end
@@ -585,7 +600,12 @@ local function artPlan(t)
 	local emblemsA=atlasId("CrestEmblemsA")
 	local emblemsB=atlasId("CrestEmblemsB")
 	-- V1 atlas IDs originally contained transparent tiles for badges 26–32.
-	local revision=script and tonumber(script:GetAttribute("CrestEmblemsRevision")) or 1
+	-- The default sheets above are the new ones (all 32 emblems), so revision 2 unless the attribute says otherwise.
+	local revision=script and tonumber(script:GetAttribute("CrestEmblemsRevision"))
+	if not revision then
+		local setA=script and script:GetAttribute("CrestEmblemsA")
+		revision=(setA==nil or setA=="" or setA==0) and 2 or 1
+	end
 	local emblem=(t.badge<=25 or revision>=2) and t.badge>=1 and t.badge<=32 and t.badge~=17 and emblemsA and emblemsB
 	local shell=bases and rims and (t.backdrop==1 or fields)
 	-- Don't replace the whole display with a shell-only badge if the emblem

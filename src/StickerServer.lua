@@ -158,7 +158,7 @@ local CREST_IMAGES={
 	D="rbxassetid://94970912839835",
 	E="rbxassetid://91585372665200", -- GPT's sheets E and F (28 newer clubs), uploaded 19 Dec 2026
 	F="rbxassetid://94966715178773",
-	G="", -- lower-league clubs: not drawn yet
+	G="rbxassetid://134593633168454", -- GPT's sheet G (16 lower-league clubs, Round 6), uploaded 19 Dec 2026
 }
 local Season=require(script.Parent:WaitForChild("Season"))
 -- Server cups and the weekly Champions League (ModuleScript "Competitions" next to this

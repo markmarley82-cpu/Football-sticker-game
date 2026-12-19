@@ -82,7 +82,8 @@ ok(find(theirs, "crowd_cheer")[2] == MS.AWAY_CHEER and MS.AWAY_CHEER < 1, "away 
 ok(not find(yours, "crowd_groan"), "no groan on your goal")
 -- saves, misses, posts
 ok(keys(MS.cues("save")) == "crowd_ooh", "save = ooh")
-ok(keys(MS.cues("miss")) == "crowd_ooh", "miss = ooh")
+ok(keys(MS.cues("miss")) == "crowd_miss", "miss = the UK near-miss groan")
+ok(keys(MS.cues("miss", { post = true })) == "post,crowd_ooh", "off the post = clang + ooh")
 ok(keys(MS.cues("save", { post = true })) == "post,crowd_ooh", "post = clang + ooh")
 ok(find(MS.cues("save", { post = true }), "crowd_ooh")[3] > 0, "the ooh comes after the clang")
 -- FAST: fewer (no ooh), the clang still plays
@@ -102,6 +103,12 @@ ok(keys(MS.cues("choice")) == "choice", "choice pop")
 ok(keys(MS.cues("motm")) == "crowd_applause", "Man of the Match applause")
 ok(keys(MS.cues("applause")) == "crowd_applause", "full time applause")
 ok(keys(MS.cues("win")) == "crowd_cheer", "a win at full time cheers")
+ok(keys(MS.cues("win", { big = true })) == "crowd_final_roar", "a final / big win = the big UK roar")
+ok(MS.BIG_WIN == 3, "big win = 3+ goals")
+ok(#MS.CREDITS == 5, "5 CC BY recordings credited")
+for _, c in ipairs(MS.CREDITS) do
+	ok(#c == 5 and c[2] ~= "" and c[3] ~= "" and string.find(c[4], "CC BY", 1, true) and string.find(c[5], "^https://freesound%.org/"), "credit has title, recordist, licence, link: " .. tostring(c[1]))
+end
 ok(MS.cues("motm", { at = 1.2 })[1][3] == 1.2, "at = wait before")
 for _, k in ipairs({ "kick", "net", "post" }) do
 	ok(keys(MS.cues(k)) == k, "3D " .. k)
@@ -113,9 +120,10 @@ end
 ok(#MS.cues("nonsense") == 0, "unknown moment = nothing")
 -- every cue names a sound in SOUNDS and VOLUMES (so a filled id always plays)
 local everyKey = {}
-for _, m in ipairs({ "kickoff", "halftime", "fulltime", "booking", "coin", "choice", "motm", "win", "kick", "net", "post" }) do
+for _, m in ipairs({ "kickoff", "halftime", "fulltime", "booking", "coin", "choice", "motm", "win", "kick", "net", "post", "chant", "miss" }) do
 	for _, c in ipairs(MS.cues(m, { spin = 2 })) do everyKey[c[1]] = true end
 end
+for _, c in ipairs(MS.cues("win", { big = true })) do everyKey[c[1]] = true end
 for _, info in ipairs({ { mine = true }, { mine = false }, { post = true } }) do
 	for _, c in ipairs(MS.cues(info.post and "save" or "goal", info)) do everyKey[c[1]] = true end
 end
@@ -129,9 +137,13 @@ local inTable = 0
 for k, id in pairs(MS.SOUNDS) do
 	inTable += 1
 	ok(everyKey[k], "sound " .. k .. " is used by some moment")
-	ok(id == "", k .. " id is \"\" until uploaded")
+	ok(id == "" or string.find(id, "^rbxassetid://%d+$"), k .. " id is \"\" or an rbxassetid")
 end
-ok(n == 15 and inTable == 15, "15 sounds, all used: " .. n .. "/" .. inTable)
+ok(n == 18 and inTable == 18, "18 sounds, all used: " .. n .. "/" .. inTable)
+-- the UK recordings (branch looks-crests)
+ok(MS.SOUNDS.crowd_chant == "rbxassetid://99139892594217", "chant = St Mary's When the Saints")
+ok(MS.SOUNDS.crowd_cheer == "rbxassetid://117061136188916" and MS.SOUNDS.crowd_ooh == "rbxassetid://107351855816718"
+	and MS.SOUNDS.crowd_miss == "rbxassetid://127568510437194" and MS.SOUNDS.crowd_final_roar == "rbxassetid://119930519264607", "UK goal / ooh / miss / final roar ids")
 print(string.format("PASS cue table: goal yours/theirs, save/miss/post, booking, kick off, half/full time, coin, choice, MOTM, win, 3D kick/net/post; FAST no ooh; SKIP none (%d checks)", checks))
 
 ------------------------------------------------------------

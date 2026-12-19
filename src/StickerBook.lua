@@ -145,7 +145,7 @@ local TIER_LOOK = {
 local BOOK_IMAGE = "rbxassetid://108974985117711"       -- sticker book, on the STICKER BOOK screen
 local CARD_BACK_IMAGE = "rbxassetid://109347148470237"  -- back of a card, before it flips over
 
--- TEAM LOGOS: the four crest sheets (CRESTS_A, B, C and D), uploaded whole.
+-- TEAM LOGOS: the crest sheets (CRESTS_A to G), uploaded whole.
 -- ClubCrests knows where each club sits on them. "" = plain kit-colour badge.
 local CREST_IMAGES = {
 	A = "rbxassetid://123104366844157",
@@ -154,7 +154,7 @@ local CREST_IMAGES = {
 	D = "rbxassetid://94970912839835",
 	E = "rbxassetid://91585372665200", -- GPT's sheets E and F (28 newer clubs), uploaded 19 Dec 2026
 	F = "rbxassetid://94966715178773",
-	G = "", -- lower-league clubs: not drawn yet
+	G = "rbxassetid://134593633168454", -- GPT's sheet G (16 lower-league clubs, Round 6), uploaded 19 Dec 2026
 }
 
 -- Where things sit on the artwork, as fractions of the card
@@ -6261,8 +6261,9 @@ screens.MATCH = function(result)
 	end)
 
 	local won = result.homeGoals > result.awayGoals
-	if won then
-		sounds.on("win", { at = 1.0 })
+	if won or result.watch then
+		-- a League Arch final (watch view) or a big win = the big UK full-time roar (MatchSounds.BIG_WIN)
+		sounds.on("win", { at = 1.0, big = result.watch or (result.homeGoals - result.awayGoals >= ((MatchSnd.mod and MatchSnd.mod.BIG_WIN) or 3)) })
 	end
 	local f = bigMoment(content, W, controlsY - 4, {
 		title = "",
@@ -6571,9 +6572,13 @@ screens.SHOP = function(message)
 	local odds = btn(content, "PACK ODDS / DETAILS: see every card's chance", x0, below, w2, PHONE and 36 or 46, THEME.panel2, PHONE and 13 or 17)
 	odds.Name = "OddsButton"
 	odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "SHOP") end end)
+	-- AUDIO CREDITS (CC BY crowd recordings): small, in the third column under the three passes
+	local credits = btn(content, "CREDITS", cols[3], y + #Data.SHOP.passes * rowH, colW, PHONE and 30 or 40, THEME.panel2, PHONE and 13 or 16)
+	credits.Name = "CreditsButton"
+	credits.MouseButton1Click:Connect(function() if not locked and screens.CREDITS then show("CREDITS", "SHOP") end end)
 	screens.backButton(content, "ShopBack", function() show("PACKS") end)
 	local note = message or (shop.canSave == false and "Saving is off just now, so the shop is closed." or "Ask a grown-up before buying. Purchases are made in Roblox's own box.")
-	local m = text(content, note, x0, below + (PHONE and 40 or 54), CW - x0 * 2, PHONE and 30 or 40, PHONE and 13 or 16, message and THEME.accent or THEME.dim, Enum.Font.GothamBold)
+	local m = text(content, note, x0, below + (PHONE and 40 or 54), w2, PHONE and 30 or 40, PHONE and 13 or 16, message and THEME.accent or THEME.dim, Enum.Font.GothamBold)
 	m.TextWrapped = true
 end
 
@@ -6591,6 +6596,48 @@ local function shinyWords(p, of)
 	if math.abs(n - math.floor(n + 0.5)) < 1e-6 then return "1 in " .. math.floor(n + 0.5) end
 	return string.format("%d%%", math.floor(p * 100 + 0.5)) .. (of and " of" or "")
 end
+-- CREDITS (branch looks-crests): the AUDIO CREDITS list (MatchSounds.CREDITS: the CC BY crowd recordings need
+-- crediting), a scrolling text panel with BACK top right. Reached from SHOP's CREDITS button.
+-- Inside its own function: no new locals in the main chunk (Luau's 200-local limit).
+;(function()
+	screens.CREDITS = function(back)
+		title(content, "CREDITS")
+		screens.backButton(content, "CreditsBack", function() show(back or "SHOP") end)
+		local x0, top = PHONE and 8 or 24, PHONE and 38 or 60
+		local w, h = CW - x0 * 2, CH - top - (PHONE and 8 or 16)
+		local mod = ReplicatedStorage:FindFirstChild("MatchSounds")
+		local ok, ms = pcall(function() return mod and require(mod) end)
+		local list = ok and type(ms) == "table" and ms.CREDITS or {}
+		local lines = { "AUDIO CREDITS", "" }
+		for _, c in ipairs(list) do
+			table.insert(lines, string.format("%s: \"%s\" by %s (%s)", c[1], c[2], c[3], c[4]))
+			table.insert(lines, "    " .. c[5])
+			table.insert(lines, "")
+		end
+		if #list == 0 then
+			table.insert(lines, "The sound list isn't loaded just now.")
+		end
+		if ok and type(ms) == "table" and ms.CREDITS_NOTE then
+			table.insert(lines, ms.CREDITS_NOTE)
+		end
+		local sc = Instance.new("ScrollingFrame")
+		sc.Name = "CreditsScroll"
+		sc.Position = UDim2.fromOffset(x0, top)
+		sc.Size = UDim2.fromOffset(w, h)
+		sc.BackgroundColor3 = THEME.panel
+		sc.BorderSizePixel = 0
+		sc.ScrollBarThickness = PHONE and 6 or 8
+		sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		sc.CanvasSize = UDim2.new()
+		sc.Parent = content
+		corner(sc, 8)
+		local t = text(sc, table.concat(lines, "\n"), 12, 10, w - 30, 0, PHONE and 13 or 16, THEME.text, Enum.Font.GothamBold)
+		t.Name = "CreditsText"
+		t.TextYAlignment = Enum.TextYAlignment.Top
+		t.AutomaticSize = Enum.AutomaticSize.Y
+	end
+end)()
+
 screens.ODDS = function(back, which)
 	-- which = a pack level id (nil = MATCHDAY). Tabs along the bottom: MATCHDAY / SILVER / GOLD / LEGENDARY.
 	local tier = Data.packTier(which)
