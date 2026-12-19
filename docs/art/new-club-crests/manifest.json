@@ -1,0 +1,226 @@
+[
+  {
+    "club": "Inter Miaowmi",
+    "sheet": "CRESTS_E.png",
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Al Gnasher",
+    "sheet": "CRESTS_E.png",
+    "x": 256,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Al Hilarious",
+    "sheet": "CRESTS_E.png",
+    "x": 512,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Al Itty-Bitty",
+    "sheet": "CRESTS_E.png",
+    "x": 768,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Al Ahoy-li",
+    "sheet": "CRESTS_E.png",
+    "x": 0,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Al Quesadilla",
+    "sheet": "CRESTS_E.png",
+    "x": 256,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Trabzonsprout",
+    "sheet": "CRESTS_E.png",
+    "x": 512,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Beshiktickles",
+    "sheet": "CRESTS_E.png",
+    "x": 768,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Los Angelfish FC",
+    "sheet": "CRESTS_E.png",
+    "x": 0,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Chicago Fire Engines",
+    "sheet": "CRESTS_E.png",
+    "x": 256,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Orlando Silly SC",
+    "sheet": "CRESTS_E.png",
+    "x": 512,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Vancouver Nightcaps",
+    "sheet": "CRESTS_E.png",
+    "x": 768,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Flamingo",
+    "sheet": "CRESTS_E.png",
+    "x": 0,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Santoast",
+    "sheet": "CRESTS_E.png",
+    "x": 256,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "West Ham Sandwich",
+    "sheet": "CRESTS_E.png",
+    "x": 512,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Fullhamster",
+    "sheet": "CRESTS_E.png",
+    "x": 768,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Breadford",
+    "sheet": "CRESTS_F.png",
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Thunderland",
+    "sheet": "CRESTS_F.png",
+    "x": 256,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Leeks United",
+    "sheet": "CRESTS_F.png",
+    "x": 512,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Eintracht Frankfurters",
+    "sheet": "CRESTS_F.png",
+    "x": 768,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "VfB Stuttgrrr",
+    "sheet": "CRESTS_F.png",
+    "x": 0,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Real Socks-iedad",
+    "sheet": "CRESTS_F.png",
+    "x": 256,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Athletic Bilbow",
+    "sheet": "CRESTS_F.png",
+    "x": 512,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Lazy-o",
+    "sheet": "CRESTS_F.png",
+    "x": 768,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Como Komodo",
+    "sheet": "CRESTS_F.png",
+    "x": 0,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Fiorentiny",
+    "sheet": "CRESTS_F.png",
+    "x": 256,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Olympique Lie-On",
+    "sheet": "CRESTS_F.png",
+    "x": 512,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  {
+    "club": "Woolves",
+    "sheet": "CRESTS_F.png",
+    "x": 768,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  }
+]
