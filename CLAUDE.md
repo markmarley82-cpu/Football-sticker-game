@@ -1311,7 +1311,7 @@ out of place players". All inside screens.TACTICS (no new top-level locals).
 
 ## Lower-league clubs (branch lower-leagues)
 - Not checked in Studio yet. Mark: keep the 10 wee Northern Irish clubs "but mix in some other lower
-  leagues from England etc". 16 new parody clubs in LOWER_CLUBS (FootballData, after NEW_CLUBS), 266
+  leagues from England etc". 16 new parody clubs in LOWER_CLUBS (FootballData, after NEW_CLUBS), 261
   players loosely based on the Nov-Dec 2026 squads on Wikipedia. Each real player at one club only
   (Kyle Walker / Ward-Prowse are already at West Ham Sandwich, Hatate at Celtick, Ahmedhodzic elsewhere,
   so left out). Now 95 clubs, 1676 player stickers.
@@ -1343,7 +1343,7 @@ out of place players". All inside screens.TACTICS (no new top-level locals).
 - Crests: sheet G (cells + assets/ui/crest-map.csv), CREST_IMAGES.G = "" in StickerBook and StickerServer,
   so shirt-coloured badges until GPT draws CRESTS_G (art job Round 6). VENUES variants 80-95, stands 2-3.
 - Packs: lower-league stickers have Data.LOWER_LEAGUE_WEIGHT = 0.35 of the normal weight for their stars,
-  so 266 mostly 1-star lads don't swamp the packs. Matchday pack now: 1-star 25.0% (was 19.0%), 2-star
+  so 261 mostly 1-star lads don't swamp the packs. Matchday pack now: 1-star 25.0% (was 19.0%), 2-star
   26.4% (28.0), 3-star 32.6% (36.0), 4-star 9.2% (10.1), 5-star 0.81% (0.90). At weight 1 it would have
   been 1-star 33.6%, 5-star 0.69%. Odds screen and draws use the same weights (roster test checks it).
 - Team of the Week: the lower-league clubs are left out of the weekly rotation (their best would be 2-3

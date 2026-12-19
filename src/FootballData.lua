@@ -2277,7 +2277,7 @@ Data.CARD_LOOKS = {
 
 Data.STAR_WEIGHTS = { [1] = 10, [2] = 8, [3] = 6, [4] = 3, [5] = 1.5 }
 
--- Lower-league stickers come up less often in packs (this times their normal weight), so 266
+-- Lower-league stickers come up less often in packs (this times their normal weight), so 261
 -- mostly 1-star lads don't swamp the packs: 1 = as often as anyone else of their stars.
 Data.LOWER_LEAGUE_WEIGHT = 0.35
 Data.ALL = {}
