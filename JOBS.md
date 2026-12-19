@@ -314,6 +314,29 @@ Studio checks and uploads stay with the main session (one Studio).
    - Softer penalty for a NEIGHBOURING role in the same line (LM<->CM<->RM, LB<->CB<->RB, LW<->ST<->RW): 10% worse,
      not 25%, shown in amber not red. Wrong line (mid at centre back) stays 25%, keeper swaps as now.
    - Tests: an LM at CM is 10%, at CB 25%; Studio screenshot of Mark's case before and after.
+4g. **Mark's play-test notes (19 Dec 07:25-07:32), do all of these:**
+   - Decisions don't pause the match. When a choice pops up (free kick, corner, penalty...), the match clock and
+     play must FREEZE until you pick (or a fair timeout, say 8 s), then play out the result.
+   - 3D view looks right now (players and kits like the cards) but is "not exactly riveting". Two changes:
+     - Celebrations pop up in their own wee close-up window (picture-in-picture at the side), not by moving the main
+       3D camera.
+     - Cut the 3D goal replays: "they just look like you scored 2 goals". Bin them.
+   - The ref has the ball sometimes. The referee must never touch or carry the ball.
+   - Matchday pack and Silver pack look almost the same. Make them clearly different (use ChatGPT's PR #32 Silver/Gold
+     art if it isn't wired yet).
+   - No logos on any pack except Legendary. Put the game logo on every pack.
+   - Club crests still the standard "H" badge for Burntley, Mouthampton, Middlesbroth, Birmingjam City, Wrecksham,
+     Norwitch City, Whatford, Smoke City, Queens Park Strangers, Heart Of Midlotion, Derby Countdown, Bolt-On
+     Wanderers, Hibernation, Aber-Dabber-Deen, Sheffield Wet Wednesday, Shamrock Roarers (Woolves is fine). Find out why
+     (missing from sheets E/F or crest-map.csv, or sheet G not uploaded: CREST_IMAGES.G = "") and give every one its
+     own crest; if art is missing, add it to docs/art/GPT-ART-JOBS.md as a new round straight away.
+   - Planets in the sky: Mark added a "Simulator icon pack" and a custom sky from the Toolbox by mistake. He deleted the
+     icon pack. Remove any other Toolbox junk from Workspace/Lighting (check for stray scripts too) and set a plain blue
+     sky (delete Lighting.Sky or use a plain one). Make sure the place file's sky is set by our code, not by hand.
+   - Robux shop stadium makeover items (club colour paint, striped stands, chequered...) are plain text with no
+     pictures. Every looks item needs a preview picture of the actual effect (use ChatGPT's PR #39 art and/or Studio
+     screenshots of the effect on a ground), and TRY ON before buying, as in job 3.
+   - Packs opened fine (Mark: pass).
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
