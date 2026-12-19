@@ -305,7 +305,7 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Jobs 2, 3, 4 (code parts), 4c: being built in parallel on branches fair-pay, looks-shop, match-view, trading.
+- Jobs 3, 4 (code parts), 4c, 4e: being built in parallel on branches looks-shop, match-view, trading, season-fixtures.
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
@@ -313,4 +313,13 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
-(nothing yet)
+- 19 Dec 07:40 - Job 2, fair pay (branch fair-pay, merged). One table FAIR_PAY at the top of StickerServer:
+  full pay if the opponent is 5 or fewer points below your team (strength() at kick-off) or stronger; 6% off per point
+  beyond that, floor 20%; +3% per point stronger, cap +50%. Only the win bonus (30) and goal coins (5 each) are scaled;
+  the 10 for playing, the draw +10 and gate money aren't. Only PLAY MATCH picks v league clubs; Season fixtures,
+  derbies, cups, CL, missions, achievements, streak, packs unchanged. PLAY MATCH list: "A WIN PAYS" column with
+  "WIN +N" (green full, grey cut) and GOOD MATCH within 5 either side. Full-time card: "Easy win: ... so only N coins.
+  Try a club nearer your level!" inside the coins box. Reading taken: goal coins are scaled in draws/losses too.
+  Checked in Studio (test save): the list (95 rows, WIN +42 at the bottom clubs up to +73 near our level, GOOD MATCH
+  on the clubs around us), a 2-0 v Dungannon paid 43 (was 75), a 1-0 v Glenavoid paid 42 with the easy-win line.
+  Not checked: tests/fairpay.lua (no Luau CLI on this PC), phone layout, a win v a stronger club (bonus line).
