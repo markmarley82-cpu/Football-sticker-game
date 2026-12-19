@@ -206,6 +206,9 @@ Studio checks and uploads stay with the main session (one Studio).
    - PR #35 art/match-shop-mascots: Round 7, goal pop-ups, chant banners, 14 shop icons, mascot portraits (jobs 3 and 4).
    - PR #31 art/uk-crowd-recordings-review: the seven UK crowd clips from issue #30.
    - Issue #36: Round 8 terrace songs, five leads to audition (When the Saints from St Mary's is the best one).
+   - Issue #37 + PR #38 art/terrace-recordings: Round 8 again, one real crowd recording per tune with source notes
+     (any source). Use these for the chants; fill docs/AUDIO-SOURCES.md from them.
+   - PR #39 art/robux-looks: Round 9, Robux looks and stadium makeover art (134 files).
 4b. **Easier to use: tidy the screens more** (Mark, 06:07: the tutorial and cleaner buttons are in, "if you could tidy
    it up more, that would be brilliant"). Go through every screen on the computer board and the iPhone simulator and cut
    the clutter: fewer words, bigger and clearer buttons, one obvious "what to do next" on each screen, consistent button
