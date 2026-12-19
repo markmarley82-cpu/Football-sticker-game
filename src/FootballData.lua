@@ -2790,7 +2790,7 @@ function Data.legendOdds(week) return Data.tierOdds("legend",week) end
 Data.MARKET_PERIOD=6*3600 -- a new list every 6 hours (00:00, 06:00, 12:00, 18:00 UTC)
 -- PRICES in coins, by stars. Balanced against what you earn (Mark, 18 Dec: earnings are higher
 -- than he thought, then "stretch the play time a little"): a win pays about 50-75 coins (10 for
--- playing + 30 for the win + 5 a goal + gate money), about 15 matches an hour, so roughly
+-- playing + 30 for the win + 5 a goal; gate money is gone since looks-shop), about 15 matches an hour, so roughly
 -- 500-1000 coins an hour. A pack (150) is about 10-15 minutes of playing.
 -- 1-star 75, 2-star 150 (a pack's price), 3-star 400, 4-star 1200 (about 1.5 hours),
 -- 5-star 6000 (about 6-12 hours: a rare player costs more than a 3500-coin Legendary Pack).
@@ -2874,8 +2874,10 @@ Data.SHOP={
 		-- already under way is still handed over.
 		{key="pack1",id=3747419413,name="1 STICKER PACK",packs=1,price=25,random=true,retired=true},
 		{key="pack5",id=3747419455,name="5 STICKER PACKS",packs=5,price=99,random=true,retired=true},
-		{key="coins500",id=3747419457,name="500 COINS",coins=500,price=99,random=true},
-		{key="coins1200",id=3747419463,name="1,200 COINS",coins=1200,price=199,random=true},
+		-- Coins are earned by playing, never bought (Mark, 19 Dec 2026: Robux = looks only). Retired
+		-- the same way, ids kept so a purchase already under way is still handed over.
+		{key="coins500",id=3747419457,name="500 COINS",coins=500,price=99,random=true,retired=true},
+		{key="coins1200",id=3747419463,name="1,200 COINS",coins=1200,price=199,random=true,retired=true},
 	},
 	passes={
 		{key="goldKit",id=2132726323,name="GOLD KIT COLOURS",price=75,about="Gold, silver, black and hot pink for your kits."},
@@ -2887,6 +2889,117 @@ Data.SHOP={
 	-- TODO: Mark/Claude make this developer product and put its id here (0 = no buy button).
 	celebration={key="celeb",id=3747466966,name="UNLOCK A CELEBRATION",price=49},
 }
+-- LOOKS SHOP (Mark, 19 Dec 2026: "Robux = looks only"). Everything here is looks only: nothing
+-- in it ever changes a stat, a pack or coins. ONE PRICE TABLE: change a price here AND on the
+-- Creator Dashboard (Roblox holds the real price; this one is shown if Roblox can't be asked).
+-- id = the developer product id (0 = not made yet: shown, no BUY button). icon = the uploaded
+-- shop picture ("" = a coloured tile with the name). art = the picture in the repo to upload.
+-- soon = not built yet: shown as COMING SOON and never sold, whatever the id says.
+-- slot = what it's worn as: one item per slot is in use at a time (pick it in the LOOKS SHOP).
+-- words = it carries your own words ("ads" or "stand"), filtered by Roblox before anyone sees them.
+-- Mark keeps the keys forever (they're saved); add new items at the end of a tab.
+Data.LOOKS={
+	tabs={"STADIUM","KITS","CARDS","PLAYER","GOALS","BUNDLES"},
+	items={
+		-- STADIUM MAKEOVER: everyone at your ground sees it
+		{key="paintClub",tab="STADIUM",slot="paint",name="CLUB COLOUR PAINT",price=49,id=0,icon="",art="assets/robux-looks/icons/stand-metallic.png",about="Stands in your club colour, roofs in your second colour."},
+		{key="paintStripes",tab="STADIUM",slot="paint",name="STRIPED STANDS",price=75,id=0,icon="",art="assets/robux-looks/icons/stand-stripes.png",about="Every row of the stands striped in your two colours."},
+		{key="paintChequers",tab="STADIUM",slot="paint",name="CHEQUERED STANDS",price=75,id=0,icon="",art="assets/robux-looks/icons/stand-chequers.png",about="Seats and roofs in a big chequerboard."},
+		{key="finishMetallic",tab="STADIUM",slot="finish",name="METALLIC FINISH",price=99,id=0,icon="",art="assets/robux-looks/icons/liquid-silver.png",about="Shiny metal stands, roofs and pillars."},
+		{key="finishNeon",tab="STADIUM",slot="finish",name="NEON FINISH",price=99,id=0,icon="",art="assets/robux-looks/icons/stand-neon.png",about="Glowing pillars, roof edges and name band."},
+		{key="mosaic",tab="STADIUM",slot="mosaic",name="SEAT MOSAIC",price=99,id=0,icon="",art="assets/robux-looks/icons/terraces.png",about="Your badge picked out in the seats of the main stand."},
+		{key="adBoards",tab="STADIUM",slot="ads",words="ads",name="YOUR OWN AD BOARDS",price=75,id=0,icon="",art="assets/robux-looks/icons/ad-board.png",about="Your own words on the boards round the pitch."},
+		{key="nameSign",tab="STADIUM",slot="sign",name="BIG NAME SIGN",price=49,id=0,icon="",art="assets/robux-looks/icons/banner.png",about="Your club's name in lights over the entrance."},
+		{key="flags",tab="STADIUM",slot="flags",name="FLAGS & BANNERS",price=49,id=0,icon="",art="assets/robux-looks/icons/flag.png",about="Flags on the roofs and banners on the stands."},
+		{key="extraLights",tab="STADIUM",slot="towers",name="EXTRA FLOODLIGHTS",price=75,id=0,icon="",art="assets/ui/match-shop/floodlights.png",about="Two more floodlight towers. Looks the business at night."},
+		{key="colourLights",tab="STADIUM",slot="lightColour",name="COLOURED FLOODLIGHTS",price=99,id=0,icon="",art="assets/robux-looks/icons/laser.png",about="Floodlights that shine in your club colours."},
+		{key="lightShow",tab="STADIUM",slot="lightShow",name="KICK-OFF LIGHT SHOW",price=125,id=0,icon="",art="assets/robux-looks/icons/pulse.png",about="Lights sweep the stands at kick-off and after your goals."},
+		{key="ledRoof",tab="STADIUM",slot="led",name="LED ROOF STRIP",price=49,id=0,icon="",art="assets/robux-looks/icons/circuit.png",about="A glowing strip in your colours round the roofs."},
+		{key="preFireworks",tab="STADIUM",slot="preFireworks",name="PRE-MATCH FIREWORKS",price=99,id=0,icon="",art="assets/robux-looks/icons/firework.png",about="Fireworks over the roof as the teams come out."},
+		{key="flares",tab="STADIUM",slot="flares",name="SMOKE FLARES",price=75,id=0,icon="",art="assets/robux-looks/icons/smoke-flare.png",about="Smoke in your club colours in your end at kick-off."},
+		{key="tifo",tab="STADIUM",slot="tifo",name="TIFO",price=125,id=0,icon="",art="assets/robux-looks/icons/tifo.png",about="A giant flag with your badge over the main stand."},
+		{key="statue",tab="STADIUM",slot="statue",name="LEGEND STATUE",price=150,id=0,icon="",art="assets/robux-looks/icons/legend-plinth.png",about="A gold statue of your best LEGEND outside the ground."},
+		{key="arch",tab="STADIUM",slot="arch",name="ENTRANCE ARCH",price=99,id=0,icon="",art="assets/robux-looks/icons/entrance-arch.png",about="A grand arch over the way in, with your club's name."},
+		{key="standName",tab="STADIUM",slot="standName",words="stand",name="NAME A STAND",price=99,id=0,icon="",art="assets/robux-looks/icons/banner.png",about="Your words on the main stand, and in the match commentary."},
+		{key="scarfWall",tab="STADIUM",slot="scarves",name="SCARF WALL",price=49,id=0,icon="",art="assets/robux-looks/icons/scarf.png",about="A wall of scarves in your colours.",soon=true},
+		{key="tunnel",tab="STADIUM",slot="tunnel",name="SMOKE-CANNON TUNNEL",price=99,id=0,icon="",art="assets/robux-looks/icons/smoke-puff.png",about="The teams come out through a tunnel with smoke cannons.",soon=true},
+		-- MASCOTS: ChatGPT's six (art/club-mascots-collection), in your club colours, waving at your ground
+		{key="mascotBear",tab="STADIUM",slot="mascot",mascot="bear",name="BEAR MASCOT",price=99,id=0,icon="",art="assets/ui/match-shop/bear.png",about="Wanders round your ground waving at everyone."},
+		{key="mascotSeagull",tab="STADIUM",slot="mascot",mascot="seagull",name="SEAGULL MASCOT",price=99,id=0,icon="",art="assets/ui/match-shop/seagull.png",about="Wanders round your ground waving (one eye on the chips)."},
+		{key="mascotBulldog",tab="STADIUM",slot="mascot",mascot="bulldog",name="BULLDOG MASCOT",price=99,id=0,icon="",art="assets/ui/match-shop/bulldog.png",about="Wanders round your ground waving at everyone."},
+		{key="mascotSheep",tab="STADIUM",slot="mascot",mascot="sheep",name="SHEEP MASCOT",price=99,id=0,icon="",art="assets/ui/match-shop/sheep.png",about="Wanders round your ground waving at everyone."},
+		{key="mascotBadger",tab="STADIUM",slot="mascot",mascot="badger",name="BADGER MASCOT",price=99,id=0,icon="",art="assets/ui/match-shop/badger.png",about="Wanders round your ground waving at everyone."},
+		{key="mascotFox",tab="STADIUM",slot="mascot",mascot="fox",name="FOX MASCOT",price=99,id=0,icon="",art="assets/ui/match-shop/fox.png",about="Wanders round your ground waving at everyone."},
+		-- KITS: the Kit Studio stays free; these are extras (the two passes are the old SHOP passes)
+		{key="kitGold",tab="KITS",pass="goldKit",name="GOLD KIT COLOURS",price=75,icon="",art="assets/ui/match-shop/gold-kit-colours.png",about="Gold, silver, black and hot pink for your kits."},
+		{key="kitPitch",tab="KITS",pass="pitch",name="PITCH PATTERNS",price=75,icon="",art="assets/ui/match-shop/pitch-patterns.png",about="Diagonal, rings and diamond mowing on your pitch."},
+		{key="kitFlash",tab="KITS",name="FLASH KIT PACK",price=99,id=0,icon="",art="assets/robux-looks/icons/flash-pack.png",about="Six flash chest patterns for the Kit Studio.",soon=true},
+		{key="kitNeon",tab="KITS",name="NEON KIT PACK",price=99,id=0,icon="",art="assets/robux-looks/icons/neon-pack.png",about="Six neon patterns and glowing colours.",soon=true},
+		{key="kitRetro",tab="KITS",name="RETRO KIT PACK",price=99,id=0,icon="",art="assets/robux-looks/icons/retro-pack.png",about="Six retro designs with old-school collars.",soon=true},
+		-- CARDS: a frame round every sticker in your album, and on the trade table
+		{key="frameGold",tab="CARDS",slot="frame",frame="gold",name="GOLD FRAME",price=49,id=0,icon="",art="assets/robux-looks/icons/gold.png",image="",about="A gold border round your stickers."},
+		{key="frameFlaming",tab="CARDS",slot="frame",frame="flaming",name="FLAMING FRAME",price=75,id=0,icon="",art="assets/robux-looks/icons/flaming.png",image="",about="Your stickers on fire (not really)."},
+		{key="frameIce",tab="CARDS",slot="frame",frame="ice",name="ICE FRAME",price=75,id=0,icon="",art="assets/robux-looks/icons/ice.png",image="",about="Frosty borders round your stickers."},
+		{key="frameLightning",tab="CARDS",slot="frame",frame="lightning",name="LIGHTNING FRAME",price=75,id=0,icon="",art="assets/robux-looks/icons/lightning.png",image="",about="Crackling lightning round your stickers."},
+		{key="frameDiamond",tab="CARDS",slot="frame",frame="diamond",name="DIAMOND FRAME",price=99,id=0,icon="",art="assets/robux-looks/icons/diamond.png",image="",about="Sparkling diamond borders."},
+		{key="frameRainbow",tab="CARDS",slot="frame",frame="rainbow",name="RAINBOW FRAME",price=99,id=0,icon="",art="assets/robux-looks/icons/rainbow.png",image="",about="Every colour of the rainbow, turning slowly."},
+		-- PLAYER: your own avatar walking about the world
+		{key="bootsCherry",tab="PLAYER",slot="boots",boots={220,30,60},name="CHERRY BOOTS",price=25,id=0,icon="",art="assets/robux-looks/icons/cherry.png",about="Bright red boots for walking about."},
+		{key="bootsCitrus",tab="PLAYER",slot="boots",boots={255,200,40},name="CITRUS BOOTS",price=25,id=0,icon="",art="assets/robux-looks/icons/citrus.png",about="Lemon-yellow boots."},
+		{key="bootsCobalt",tab="PLAYER",slot="boots",boots={40,80,220},name="COBALT BOOTS",price=25,id=0,icon="",art="assets/robux-looks/icons/cobalt.png",about="Deep blue boots."},
+		{key="bootsOnyx",tab="PLAYER",slot="boots",boots={25,25,30},name="ONYX BOOTS",price=25,id=0,icon="",art="assets/robux-looks/icons/onyx.png",about="Classic black boots."},
+		{key="bootsOrchid",tab="PLAYER",slot="boots",boots={190,90,220},name="ORCHID BOOTS",price=25,id=0,icon="",art="assets/robux-looks/icons/orchid.png",about="Purple boots."},
+		{key="bootsPearl",tab="PLAYER",slot="boots",boots={240,240,235},name="PEARL BOOTS",price=25,id=0,icon="",art="assets/robux-looks/icons/pearl.png",about="Pearly white boots."},
+		{key="bootsGlowAqua",tab="PLAYER",slot="boots",boots={60,240,230},glow=true,name="GLOW AQUA BOOTS",price=49,id=0,icon="",art="assets/robux-looks/icons/glow-aqua.png",about="Boots that glow aqua in the dark."},
+		{key="bootsGlowLime",tab="PLAYER",slot="boots",boots={150,255,60},glow=true,name="GLOW LIME BOOTS",price=49,id=0,icon="",art="assets/robux-looks/icons/glow-lime.png",about="Boots that glow lime in the dark."},
+		{key="hairCrew",tab="PLAYER",slot="hair",name="CREW CUT",price=49,id=0,icon="",art="assets/robux-looks/icons/crew.png",about="A neat crew cut.",soon=true},
+		{key="hairQuiff",tab="PLAYER",slot="hair",name="QUIFF",price=49,id=0,icon="",art="assets/robux-looks/icons/quiff.png",about="A big quiff.",soon=true},
+		{key="hairMohawk",tab="PLAYER",slot="hair",name="MOHAWK",price=49,id=0,icon="",art="assets/robux-looks/icons/mohawk.png",about="A mohawk in your club colour.",soon=true},
+		{key="hairBuns",tab="PLAYER",slot="hair",name="DOUBLE BUNS",price=49,id=0,icon="",art="assets/robux-looks/icons/double-buns.png",about="Two buns on top.",soon=true},
+		-- GOALS: when you score at home, everyone at your ground sees it
+		{key="goalSmoke",tab="GOALS",slot="goalfx",goalfx="smoke",name="GOAL SMOKE",price=49,id=0,icon="",art="assets/robux-looks/icons/smoke-puff.png",about="Clouds of smoke in your colours when you score."},
+		{key="goalLightning",tab="GOALS",slot="goalfx",goalfx="lightning",name="GOAL LIGHTNING",price=75,id=0,icon="",art="assets/robux-looks/icons/bolt.png",about="Lightning bolts over the goal when you score."},
+		{key="goalConfetti",tab="GOALS",slot="goalfx",goalfx="confetti",name="GOAL CONFETTI",price=49,id=0,icon="",art="assets/robux-looks/icons/confetti.png",about="Confetti everywhere when you score."},
+		{key="goalFireworks",tab="GOALS",pass="fireworks",name="GOAL FIREWORKS",price=99,icon="",art="assets/ui/match-shop/goal-fireworks.png",about="Fireworks over your ground when you score at home."},
+		{key="goalCeleb",tab="GOALS",celebration=true,name="UNLOCK A CELEBRATION",price=49,icon="",art="assets/ui/match-shop/celebration-bundle.png",about="A goal celebration now, instead of waiting to unlock it."},
+	},
+	-- Bundles: cheaper than buying the items one by one. Refused if you already own so much of
+	-- one that buying the rest separately would cost less.
+	bundles={
+		{key="bundleMatchday",name="MATCHDAY BUNDLE",price=199,id=0,icon="",art="assets/ui/match-shop/floodlights.png",items={"colourLights","preFireworks","flares"},about="Coloured floodlights, pre-match fireworks and smoke flares."},
+		{key="bundleMakeover",name="STADIUM MAKEOVER",price=249,id=0,icon="",art="assets/ui/match-shop/stands.png",items={"paintStripes","finishMetallic","ledRoof","flags","nameSign"},about="Striped stands, metal finish, LED roof, flags and a name sign."},
+		{key="bundleGoalParty",name="GOAL PARTY",price=225,id=0,icon="",art="assets/robux-looks/icons/confetti.png",items={"goalSmoke","goalLightning","goalConfetti","lightShow"},about="All three goal effects and the light show."},
+		{key="bundleFrames",name="FRAME COLLECTION",price=349,id=0,icon="",art="assets/robux-looks/icons/rainbow.png",items={"frameGold","frameFlaming","frameIce","frameLightning","frameDiamond","frameRainbow"},about="All six card frames."},
+		{key="bundleBoots",name="BOOT ROOM",price=199,id=0,icon="",art="assets/robux-looks/icons/glow-aqua.png",items={"bootsCherry","bootsCitrus","bootsCobalt","bootsOnyx","bootsOrchid","bootsPearl","bootsGlowAqua","bootsGlowLime"},about="All eight pairs of boots."},
+		{key="bundleMascots",name="MASCOT SQUAD",price=399,id=0,icon="",art="assets/mascots/FCG-Mascot-Collection.jpg",items={"mascotBear","mascotSeagull","mascotBulldog","mascotSheep","mascotBadger","mascotFox"},about="All six mascots. Swap who's out on matchday."},
+	},
+	-- STADIUM UPGRADES for Robux (Mark): each level can be built with coins OR Robux. One developer
+	-- product per level. Gate money is gone, so a ground is pride and looks only. A level bought with
+	-- Robux never counts for an achievement that pays coins (Achievements: profile.looks.robuxGround).
+	upgrades={
+		stands={{id=0,price=49},{id=0,price=75},{id=0,price=99},{id=0,price=149}},
+		lights={{id=0,price=49},{id=0,price=99}},
+		screen={{id=0,price=75}},
+		shop={{id=0,price=49},{id=0,price=75}},
+	},
+	TRY_SECONDS=45, -- TRY: see it at your ground (or on you) this long before buying
+	WORDS_MIN=3,WORDS_MAX=28, -- your own words on ad boards / a stand
+	-- Filled in by the client (StickerBook / LooksShop): draws your card frame on a sticker.
+	decorate=nil,
+}
+Data.LOOKS.BY_KEY={}
+for _,x in ipairs(Data.LOOKS.items) do Data.LOOKS.BY_KEY[x.key]=x end
+for _,x in ipairs(Data.LOOKS.bundles) do x.tab="BUNDLES" x.bundle=true Data.LOOKS.BY_KEY[x.key]=x end
+-- The FEATURED item this week (weeks since 1970, UTC): every sellable item takes a turn, in order.
+-- No discount and no countdown: it's just first in the shop.
+function Data.LOOKS.featured(week)
+	local list={}
+	for _,x in ipairs(Data.LOOKS.items) do
+		if not x.soon and not x.pass and not x.celebration then table.insert(list,x) end
+	end
+	return list[(math.floor(week)%#list)+1]
+end
+
 Data.FREE_KIT_COLOURS=12 -- kit colours after this need the Gold Kit Colours pass
 Data.FREE_PITCHES=3 -- pitch patterns after this need the Pitch Patterns pass
 Data.colours={{0,190,190},{240,55,56},{31,86,210},{255,197,0},{240,245,250},{26,34,54},{0,142,65},{143,69,208}}

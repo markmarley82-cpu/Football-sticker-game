@@ -89,8 +89,8 @@ Game Settings > Security > Enable Studio Access to API Services.
 - 6 plots (two rows of three). Each player gets one on joining, their stadium is built
   from parts by StadiumBuilder, and they spawn there. Plot freed when they leave.
 - Upgrades (saved): Stands 0-4, Floodlights 0-2, Big Screen 0-1, Tea Hut & Club Shop 0-2.
-  Costs in StadiumBuilder.UPGRADES. Gate money: +5 coins per home match for each
-  stands, screen and shop level.
+  Costs in StadiumBuilder.UPGRADES. Coins or Robux (looks-shop branch); no gate money any more
+  (was +5 coins per home match for each stands, screen and shop level).
 - StadiumBuilder was drawn by ChatGPT (branch stadium-art). Stands 0-4 go from wooden benches
   to a four-sided arena. Builder.build returns the model and a fill(rating) function.
 - Crowd: seats fill by the picked eleven's average rating, less anyone out of position (14% at
@@ -437,9 +437,11 @@ Game Settings > Security > Enable Studio Access to API Services.
 
 ## Fair play rule (Mark, 18 Dec 2026)
 - It's a kids' game: nothing predatory. Anything that makes your team better is earned by
-  playing, never only by paying. Robux buys looks only (kits, celebrations, mascots, pitches).
+  playing, never only by paying. Robux buys looks only: kits, celebrations, mascots, pitches, stadium
+  looks, card frames, boots, goal effects, and ground upgrades (which are looks only, no gate money).
+  NO coins and NO packs for Robux (both retired on branch looks-shop; ids kept so in-flight receipts
+  still grant). Nothing bought with Robux changes a stat, a pack, coins or a match.
   No countdown timers, "last chance" offers or pressure pop-ups.
-- (Existing paid packs/coins came before this rule; check them against it before adding more.)
 
 ## Ideas list (Mark, 18 Dec 2026 call) - not started
 1. [x built, not checked in Studio: branch competitions] Wembley-style national stadium (GPT is
@@ -1790,3 +1792,100 @@ art/clearer-celebrations-player-levels, art/competition-screens, art/round2-trop
 ## Old Daily Challenge retired (19 Dec 2026)
 - Mark: "Do what's best". Season.daily no longer pays (no-op); the Season screen's DAILY panel is now
   "DAILY MISSIONS" with a SEE TODAY'S MISSIONS button (show("MISSIONS")). tests/testcareer updated.
+## Looks shop (branch looks-shop)
+Not checked in Studio yet, and NOT RUN AT ALL: the Luau CLI isn't installed on Mark's PC, so tests/looksshop.lua
+(new, in check.sh) and every changed file were only checked by eye and a rough block-balance script.
+JOBS.md job 3: "Robux = looks only, plus stadium upgrades and mascots".
+- Robux buys looks only, nothing else. The coin bundles (500 Coins 3747419457, 1200 Coins 3747419463) are
+  retired like the packs (`retired = true`, ids kept): never offered, "buy" refuses them, but a receipt Roblox is
+  still retrying is handed over once (ProcessReceipt's PRODUCT map still has every Data.SHOP product).
+- Gate money is gone (GATE_MONEY_PER_LEVEL = 0 in StickerServer; the code is kept so fullTime is unchanged).
+  A typical home win, 2-0, at stands 2 / screen 1 / shop 1: before 10 + 30 + 2x5 + 5x4 = 70 coins (fully built
+  85); after 50. Away wins and challenges never had it. Market/pack prices are unchanged (the Player market
+  section's "50-75 a win" is now about 50-60). Screens no longer mention gate money (Club tile, help text, GROUND).
+- Ground upgrades: each level for coins as before OR Robux (Data.LOOKS.upgrades: one developer product a level).
+  A Robux product gives the NEXT level up (whatever level it was made for), so nobody pays for one they already
+  built with coins; fully built = granted, nothing happens. Levels bought with Robux are kept in
+  profile.looks.robuxGround and never count for coin-paying achievements (Builder, Sold Out, Full House:
+  Achievements.progress subtracts them).
+- New files: src/Looks.lua (ModuleScript `Looks`, ReplicatedStorage: shared rules), src/LooksShop.lua (ModuleScript
+  `LooksShop`, ReplicatedStorage: the screen, card frames, mascots walking), src/MascotArt.lua (ModuleScript
+  `MascotArt`, ReplicatedStorage: GPT's six mascots from art/club-mascots-collection as part lists; remake with
+  `py tools/make_mascot_art.py`), src/LooksServer.lua (ModuleScript `LooksServer`, ServerScriptService: receipts,
+  actions, dressing grounds/boots), src/LooksWorld.lua (ModuleScript `LooksWorld`, ServerScriptService: the
+  stadium makeover parts and shows). Missing modules = no looks shop, everything else runs. Save the place after.
+- Prices: ONE table, Data.LOOKS in FootballData (items, bundles, upgrades, TRY_SECONDS, WORDS_MIN/MAX).
+  Most items R$ 25-150, bundles 199-399 (always cheaper than the parts; refused once you own most of it).
+- LOOKS SHOP screen (screens.LOOKS; GROUND's "★ LOOKS SHOP" and the old SHOP's middle column, both named
+  OpenLooksShop): tabs STADIUM / KITS / CARDS / PLAYER / GOALS / BUNDLES, a FEATURED THIS WEEK strip (one item
+  a week in turn, no countdown, no discount), tiles with TRY (45 s at your ground or on you), BUY R$ (id 0 =
+  the price shows, no button), USE / IN USE (one per slot), WORDS for ad boards and the stand name, OWNED,
+  COMING SOON. Passes (Gold Kit, Pitch, Fireworks) and the celebration unlock are shown in KITS/GOALS but still
+  bought through the old SHOP code. Testers get everything free (FREE button, granted for real).
+- Done: shop framework, receipts, stadium paint (club colour / stripes / chequers), metallic/neon finish,
+  seat mosaic (your badge), ad boards with your words, big name sign, flags, extra and coloured floodlights,
+  kick-off light show, pre-match fireworks, smoke flares, tifo, LEGEND statue (your best LEGEND card's name),
+  entrance arch, NAME A STAND (sign over the main stand + first kick-off commentary line), six mascots (walk the
+  forecourt waving; drawn on each player's own screen from a LooksMascot marker, only within 260 studs), card
+  frames (drawn in code until GPT's frames are uploaded; shown round your own stickers in the BOOK/ALBUM; the
+  player attribute CardFrame + LooksShop.frameCard(card, frame) are there for the trade table), boots (avatar),
+  goal effects (smoke / lightning / confetti at your ground on your home goals: OwnerGoals attribute),
+  "MADE AT <CLUB>" plaque at the gate so visitors see it.
+- TODO (COMING SOON in the shop): scarf wall, smoke-cannon tunnel, premium kit packs (flash/neon/retro),
+  hairstyles. Card frames on the trade table (the trading branch can call LooksShop.frameCard with the
+  owner's CardFrame attribute). Frame pictures and all icons (assets from art/robux-looks: set item.icon /
+  item.image to the rbxassetid ids; "" = drawn in code).
+- Your own words (ad boards, stand name): 3-28 letters/numbers/spaces/. ' & - !, once a minute, then
+  TextService FilterStringAsync + GetNonChatStringForBroadcastAsync; any # or a failed filter = refused. Saved as
+  typed and filtered again on every join.
+- Receipts (LooksServer.receipt, asked first by StickerServer's ProcessReceipt): once per PurchaseId
+  (profile.receipts), only PurchaseGranted after the save worked, otherwise taken back (looks and ground) and
+  NotProcessedYet. Never with saving off. Saved as profile.looks = { owned, pick, words, robuxGround }
+  (Looks.clean on load; bad saves = empty).
+- PRODUCTS TO CREATE (developer products, Open Cloud), then put the ids in Data.LOOKS (`id = 0` now):
+  | key | name | R$ |
+  |---|---|---|
+  | paintClub | CLUB COLOUR PAINT | 49 |
+  | paintStripes | STRIPED STANDS | 75 |
+  | paintChequers | CHEQUERED STANDS | 75 |
+  | finishMetallic | METALLIC FINISH | 99 |
+  | finishNeon | NEON FINISH | 99 |
+  | mosaic | SEAT MOSAIC | 99 |
+  | adBoards | YOUR OWN AD BOARDS | 75 |
+  | nameSign | BIG NAME SIGN | 49 |
+  | flags | FLAGS & BANNERS | 49 |
+  | extraLights | EXTRA FLOODLIGHTS | 75 |
+  | colourLights | COLOURED FLOODLIGHTS | 99 |
+  | lightShow | KICK-OFF LIGHT SHOW | 125 |
+  | ledRoof | LED ROOF STRIP | 49 |
+  | preFireworks | PRE-MATCH FIREWORKS | 99 |
+  | flares | SMOKE FLARES | 75 |
+  | tifo | TIFO | 125 |
+  | statue | LEGEND STATUE | 150 |
+  | arch | ENTRANCE ARCH | 99 |
+  | standName | NAME A STAND | 99 |
+  | mascotBear / mascotSeagull / mascotBulldog / mascotSheep / mascotBadger / mascotFox | BEAR / SEAGULL / BULLDOG / SHEEP / BADGER / FOX MASCOT | 99 each |
+  | frameGold | GOLD FRAME | 49 |
+  | frameFlaming / frameIce / frameLightning | FLAMING / ICE / LIGHTNING FRAME | 75 each |
+  | frameDiamond / frameRainbow | DIAMOND / RAINBOW FRAME | 99 each |
+  | bootsCherry / Citrus / Cobalt / Onyx / Orchid / Pearl | CHERRY ... PEARL BOOTS | 25 each |
+  | bootsGlowAqua / bootsGlowLime | GLOW AQUA / GLOW LIME BOOTS | 49 each |
+  | goalSmoke / goalConfetti | GOAL SMOKE / GOAL CONFETTI | 49 each |
+  | goalLightning | GOAL LIGHTNING | 75 |
+  | bundleMatchday | MATCHDAY BUNDLE (bundle) | 199 |
+  | bundleMakeover | STADIUM MAKEOVER (bundle) | 249 |
+  | bundleGoalParty | GOAL PARTY (bundle) | 225 |
+  | bundleFrames | FRAME COLLECTION (bundle) | 349 |
+  | bundleBoots | BOOT ROOM (bundle) | 199 |
+  | bundleMascots | MASCOT SQUAD (bundle) | 399 |
+  | upgrades.stands 1-4 | STANDS LEVEL 1 / 2 / 3 / 4 | 49 / 75 / 99 / 149 |
+  | upgrades.lights 1-2 | FLOODLIGHTS LEVEL 1 / 2 | 49 / 99 |
+  | upgrades.screen 1 | BIG SCREEN | 75 |
+  | upgrades.shop 1-2 | TEA HUT / CLUB SHOP | 49 / 75 |
+  Not to create (COMING SOON or existing): scarfWall, tunnel, kitFlash/Neon/Retro, hair*, and the passes/celebration
+  (kitGold, kitPitch, goalFireworks, goalCeleb point at the existing Data.SHOP items).
+- Studio objects: the five new ModuleScripts above; StickerServer makes RemoteFunction StickerRemotes.LooksAction
+  and RemoteEvent StickerRemotes.LooksChanged through LooksServer.start (nothing to make by hand).
+- Not checked: anything (no Luau here: not compiled, not run). In Studio: how everything looks (paint, mosaic,
+  signs, lights, shows, mascots walking/waving, boots on R15/R6, frames), positions on the turned south row,
+  frame rate with six dressed grounds, a real purchase, the filter on a live server, the shop on a phone.

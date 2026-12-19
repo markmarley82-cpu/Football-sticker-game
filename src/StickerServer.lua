@@ -27,7 +27,8 @@ local COINS_FOR_A_WIN = 30        -- on top of playing
 local COINS_PER_GOAL = 5
 local ARCH_X = 740 -- League Arch's forecourt starts about here (DRESSED TO IMPRESS achievement)
 local MATCH_COOLDOWN = 10         -- seconds between matches, so coins can't be farmed
-local GATE_MONEY_PER_LEVEL = 5    -- extra coins per home match for each stands, screen and shop level
+local GATE_MONEY_PER_LEVEL = 0    -- was 5 a level a home match; 0 since looks-shop: upgrades can be bought with
+                                  -- Robux, so the ground is pride and looks only (Mark, 19 Dec 2026)
 local COINS_FOR_DEFENDING = 15    -- when someone challenges your ground and you don't lose
 -- DERBY MATCHES (Mark, 18 Dec): every challenge between two players on the server is a derby
 local DERBY_PAY_MULTIPLIER = 2    -- the winner's match coins (playing + win + goals, never gate money)
@@ -996,6 +997,7 @@ local function loadProfile(player)
 				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
 				profile.celebs=cleanCelebs(saved.celebs)
+				if type(saved.looks)=="table" then profile.looks=saved.looks end -- LOOKS SHOP (LooksServer tidies it)
 				if Missions then
 					-- today's set kept (cleaned); another day's or a bad one = a new set (made after the team is checked)
 					profile.missions=type(saved.missions)=="table" and Missions.clean(saved.missions,player.UserId,Missions.dayOf(os.time()),nil) or nil
@@ -1157,7 +1159,7 @@ local function writeProfile(player,p,pending)
 				clubCreated=p.clubCreated,clubStep=p.clubStep,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
-				achievements=p.achievements,stats=p.stats,missions=p.missions,
+				achievements=p.achievements,stats=p.stats,missions=p.missions,looks=p.looks,
 				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
 			}
@@ -1585,6 +1587,7 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
+	if atHome and type(profile.standLine) == "string" then table.insert(m.notes, 1, profile.standLine) end -- NAME A STAND
 	local ratings = { home = strength(m.sides[1].xi), away = strength(m.sides[2].xi) } -- for GIANT KILLER, at kick-off
 	Engine.playTo(m, MATCH_STEP)
 	local live = { m = m, ratings = ratings, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName, interactive = interactive,
@@ -2167,6 +2170,7 @@ broadcast = function(player, result, us, away)
 						ours += 1
 						local owner = profiles[player]
 						if owner and owner.passes.fireworks then fireworks(player) end
+						model:SetAttribute("OwnerGoals", (model:GetAttribute("OwnerGoals") or 0) + 1) -- LOOKS SHOP goal effects
 					else
 						theirs += 1
 					end
@@ -3125,6 +3129,13 @@ local CELEB_PRODUCT = Data.SHOP.celebration
 if CELEB_PRODUCT and CELEB_PRODUCT.id ~= 0 then PRODUCT[CELEB_PRODUCT.id] = CELEB_PRODUCT end
 
 MarketplaceService.ProcessReceipt = function(receipt)
+	-- LOOKS SHOP products (src/LooksServer.lua) first; nil = not one of its products
+	local looksModule = script.Parent:FindFirstChild("LooksServer")
+	if looksModule then
+		local ok, decision = pcall(function() return require(looksModule).receipt(receipt) end)
+		if ok and decision then return decision end
+		if not ok then warn("[Looks] " .. tostring(decision)) end
+	end
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local p = player and profiles[player]
 	local item = PRODUCT[receipt.ProductId]
@@ -3320,6 +3331,30 @@ game:BindToClose(function()
 		task.wait(0.2)
 	end
 end)
+
+------------------------------------------------------------
+-- LOOKS SHOP (src/LooksServer.lua, ModuleScript in ServerScriptService; missing = no looks shop).
+-- In its own function so it adds no locals to this chunk.
+------------------------------------------------------------
+;(function()
+	local module = script.Parent:FindFirstChild("LooksServer")
+	local ok, LooksServer = pcall(function() return module and require(module) end)
+	if not ok or type(LooksServer) ~= "table" then
+		warn("[Stickers] No LooksServer module: the looks shop is off. " .. tostring(LooksServer))
+		return
+	end
+	LooksServer.start({
+		profiles = profiles,
+		save = saveProfile,
+		rebuild = function(player) updateGround(player, true) end,
+		stateChanged = function(player, profile) StateChanged:FireClient(player, stateFor(profile)) end,
+		notice = function(player, text) NoticeEvent:FireClient(player, text) end,
+		isTester = isTester,
+		badgeKey = Badge.key,
+		upgrades = Builder.UPGRADES,
+		remotes = remotes,
+	})
+end)()
 
 ------------------------------------------------------------
 -- FREE PACK FOR EVERY HOUR PLAYED, AND AUTOSAVE

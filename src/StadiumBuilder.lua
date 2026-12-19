@@ -58,16 +58,18 @@ do
 end
 
 -- What can be upgraded, how far, and what each level costs
+-- Coins OR Robux (Data.LOOKS.upgrades, one developer product a level). No gate money since
+-- looks-shop (19 Dec 2026): a ground is pride and looks only.
 Builder.UPGRADES = {
 	{ id = "stands", name = "Stands", max = 4, costs = { 150, 300, 600, 1000 },
 		about = { "A covered terrace down one side", "A second stand and practice pitch", "Goal stands, suites and trophy display", "Five rows with glowing roof edges" },
-		perk = "+5 coins a match for every level (bigger crowds)" },
+		perk = "Bigger crowds and a bigger ground (looks only)" },
 	{ id = "lights", name = "Floodlights", max = 2, costs = { 200, 500 },
 		about = { "Two floodlight towers", "Four floodlight towers" }, perk = "Look the business at night" },
 	{ id = "screen", name = "Big Screen", max = 1, costs = { 400 },
-		about = { "Live match feed and last result" }, perk = "+5 coins a match (adverts)" },
+		about = { "Live match feed and last result" }, perk = "Your matches live on the big screen" },
 	{ id = "shop", name = "Tea Hut & Club Shop", max = 2, costs = { 150, 350 },
-		about = { "Tea hut and burger van", "A club shop" }, perk = "+5 coins a match for every level" },
+		about = { "Tea hut and burger van", "A club shop" }, perk = "Somewhere for the fans to get a pie" },
 }
 
 Builder.PITCH_LENGTH = 100

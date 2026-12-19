@@ -199,11 +199,13 @@ function Ach.progress(profile, ctx)
 	p.cards = math.max(p.cards, total) -- the most you've ever had (selling spares doesn't lose it)
 	p.shinies, p.legends, p.goldStars = shinies, legends, golds
 	-- the ground and the club
+	-- Levels bought with Robux (LOOKS SHOP: profile.looks.robuxGround) never count: these pay coins.
 	local g = profile.ground or {}
+	local paid = type(profile.looks) == "table" and type(profile.looks.robuxGround) == "table" and profile.looks.robuxGround or {}
 	local upgrades, allMaxed, standsMaxed = 0, #(ctx.upgrades or {}) > 0, false
-	for _, level in pairs(g) do upgrades += tonumber(level) or 0 end
+	for id, level in pairs(g) do upgrades += math.max(0, (tonumber(level) or 0) - (tonumber(paid[id]) or 0)) end
 	for _, u in ipairs(ctx.upgrades or {}) do
-		local level = tonumber(g[u.id]) or 0
+		local level = (tonumber(g[u.id]) or 0) - (tonumber(paid[u.id]) or 0)
 		if level < u.max then allMaxed = false end
 		if u.id == "stands" and level >= u.max then standsMaxed = true end
 	end

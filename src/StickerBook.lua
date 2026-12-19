@@ -642,6 +642,7 @@ local function makeCard(entry,shiny,size)
 		pad.PaddingTop,pad.PaddingBottom=UDim.new(.12,0),UDim.new(.12,0)
 		pad.Parent=ribbon
 	end
+	if Data.LOOKS and Data.LOOKS.decorate then Data.LOOKS.decorate(card,entry) end -- LOOKS SHOP card frame
 	return card
 end
 
@@ -2167,7 +2168,7 @@ screens.CLUB = function()
 			show("PACKS")
 		end)
 		tile(parent, TILE_ART.GROUND, "TileGround", x + w - halfW, row2, halfW, halfH, PHONE and "GROUND" or "YOUR GROUND",
-			PHONE and string.format("Gate +%d a home match", gateMoney) or string.format("Gate: +%d coins a home match", gateMoney), function()
+			PHONE and "Make it yours" or "Upgrade it and make it yours", function()
 			show("GROUND")
 		end)
 		return matchH + 8 + halfH
@@ -3340,7 +3341,7 @@ screens.PLAY = function()
 	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
 	text(side, "YOUR TACTICS", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
 	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 38, CW - 866, 26, 18, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
-	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK\n\nCheck their style and pick yours on the TACTICS screen.\n\nWin +30, draw +10, +5 a goal, +" .. gateMoney .. " gate money. A pack is " .. packPrice .. " coins.", 16, 70, CW - 866, 224, 15, THEME.text, Enum.Font.GothamBold)
+	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK\n\nCheck their style and pick yours on the TACTICS screen.\n\nWin +30, draw +10, +5 a goal. A pack is " .. packPrice .. " coins.", 16, 70, CW - 866, 224, 15, THEME.text, Enum.Font.GothamBold)
 end
 
 ------------------------------------------------------------
@@ -6312,8 +6313,13 @@ screens.SHOP = function(message)
 			end)
 		end
 	end
-	local blocked = not shop.randomOk
-	local cols = {column(1, "STICKER PACKS"), column(2, "COINS"), column(3, "EXTRAS")}
+	local blocked = false -- nothing random is sold for Robux any more (packs and coins retired, looks-shop)
+	local cols = {column(1, "STICKER PACKS"), column(2, "LOOKS"), column(3, "EXTRAS")}
+	-- coins are earned by playing, never bought: the middle column is the way into the LOOKS SHOP
+	text(content, "Coins come from playing, never Robux. Robux buys looks only: paint, lights, mascots, frames...", cols[2], top + (PHONE and 26 or 38), colW, rowH, PHONE and 12 or 15, THEME.dim, Enum.Font.GothamBold).TextWrapped = true
+	local looksB = btn(content, "OPEN LOOKS SHOP", cols[2], top + (PHONE and 26 or 38) + rowH, colW, PHONE and 36 or 48, THEME.accent, PHONE and 13 or 18, THEME.header)
+	looksB.Name = "OpenLooksShop"
+	looksB.MouseButton1Click:Connect(function() if not locked and screens.LOOKS then show("LOOKS") end end)
 	local y = top + (PHONE and 26 or 38)
 	-- packs are bought with coins on the PACKS screen, never with Robux
 	text(content, "Packs are bought with coins on the PACKS screen. Win matches to earn them!", cols[1], y, colW, rowH * 2, PHONE and 13 or 17, THEME.dim, Enum.Font.GothamBold).TextWrapped = true
@@ -6990,11 +6996,18 @@ screens.GROUND = function()
 		text(content, "FANS  " .. fans, CW - 324, 10, 300, 36, 19, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 	end
 	if PHONE then
-		msg = text(content, string.format("Fans: %s    Coins: %d    +%d a match", fans, coins, gateMoney), 150, 4, CW - 162, 30, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		msg = text(content, string.format("Fans: %s    Coins: %d", fans, coins), 150, 4, CW - 292, 30, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 	else
-		text(content, string.format("Coins: %d     Gate money now: +%d coins every home match", coins, gateMoney), 24, 44, 900, 24, 15, THEME.dim, Enum.Font.GothamBold)
+		text(content, string.format("Coins: %d     Build with coins or Robux: it's all looks.", coins), 24, 44, 640, 24, 15, THEME.dim, Enum.Font.GothamBold)
 		msg = text(content, closeHint, 24, CH - 40, 900, 28, 15, THEME.dim, Enum.Font.GothamBold)
 	end
+	-- LOOKS SHOP: paint, lights, signs, mascots... (screens.LOOKS, src/LooksShop.lua)
+	local looksB = btn(content, PHONE and "LOOKS SHOP" or "★ LOOKS SHOP", PHONE and CW - 132 or CW - 284, PHONE and 4 or 42, PHONE and 124 or 260, PHONE and 30 or 34, THEME.accent, PHONE and 13 or 16, THEME.header)
+	looksB.Name = "OpenLooksShop"
+	looksB.Activated:Connect(function() if not locked and screens.LOOKS then show("LOOKS") end end)
+	local looksMod = ReplicatedStorage:FindFirstChild("LooksShop")
+	local LS = looksMod and select(2, pcall(require, looksMod))
+	if type(LS) ~= "table" then LS = nil end
 	local list = PHONE and scroller(content, 8, 38, CW - 12, CH - 42) or content
 	if PHONE then
 		list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
@@ -7023,6 +7036,26 @@ screens.GROUND = function()
 		if PHONE then
 			bx, by, bw, bh = w - 148, 20, 138, 52
 		end
+		local robux, buyable = nil, false -- the same level for Robux (Data.LOOKS.upgrades)
+		if LS and u.cost then
+			robux, buyable = LS.upgradeCaption(u.id, u.level)
+			if robux and LS.state and LS.state.tester then robux, buyable = "FREE (TESTER)", true end
+		end
+		if robux then
+			by, bh = PHONE and 4 or 6, PHONE and 40 or 46
+			if buyable then
+				local rb = btn(panel, "or " .. robux, bx, by + bh + 4, bw, PHONE and 38 or 46, THEME.panel2, PHONE and 13 or 15)
+				rb.Name = "BuildRobux_" .. u.id
+				rb.Activated:Connect(function()
+					if locked then return end
+					local r = LS.ask("upgrade", u.id)
+					msg.Text = r and r.message ~= "" and r.message or "Roblox's purchase box is open. Ask a grown-up first!"
+					msg.TextColor3 = THEME.accent
+				end)
+			else
+				text(panel, "or " .. robux, bx, by + bh + 4, bw, PHONE and 38 or 46, PHONE and 12 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "RobuxPrice_" .. u.id
+			end
+		end
 		if u.cost then
 			if not PHONE then
 				text(panel, details, 440, 10, 330, 55, 16, THEME.text, Enum.Font.GothamBold)
@@ -7048,6 +7081,72 @@ screens.GROUND = function()
 		end
 	end
 end
+
+------------------------------------------------------------
+-- LOOKS SHOP (src/LooksShop.lua, src/LooksServer.lua): Robux buys looks only. Tabs STADIUM,
+-- KITS, CARDS, PLAYER, GOALS, BUNDLES; TRY before buying; your card frame in the album;
+-- mascots walking round the grounds. In its own function: no new top-level locals.
+------------------------------------------------------------
+;(function()
+local module = ReplicatedStorage:WaitForChild("LooksShop", 10)
+local ok, LS = pcall(function() return module and require(module) end)
+if not ok or type(LS) ~= "table" then
+	warn("[Looks] No LooksShop module: the looks shop is off. " .. tostring(LS))
+	return
+end
+local function ui()
+	return {
+		content = content, PHONE = PHONE, CW = CW, CH = CH, THEME = THEME,
+		box = box, text = text, btn = btn, corner = corner, title = title, show = show,
+		locked = function() return locked end,
+		kit = function()
+			local k = Data.strip(Data.style(manager.style), "home")
+			return { club = rgb(k.shirt), trim = rgb(k.trim) }
+		end,
+		passes = function() return manager.shop and manager.shop.passes or {} end,
+		shopBuy = function(key)
+			local r = action("buy", key) -- the old SHOP's passes and celebration
+			return r and r.message or ""
+		end,
+		sampleCard = function() -- one of your own stickers, to show a frame on
+			local pick
+			for _, e in ipairs(ALL) do
+				if collection[e.key] then pick = e break end
+			end
+			return makeCard(pick or ALL[1], false, UDim2.fromScale(1, 1))
+		end,
+	}
+end
+screens.LOOKS = function(tab, message)
+	LS.screen(ui(), tab, message)
+end
+-- your card frame round your own stickers in the sticker book and album (makeCard calls this)
+Data.LOOKS.decorate = function(card, entry)
+	if entry and not entry.me and (currentScreen == "BOOK" or currentScreen == "ALBUM") and collection[entry.key] then
+		local frame = LS.myFrame()
+		if frame ~= "" then LS.frameCard(card, frame) end
+	end
+end
+-- the server tells us when something's bought, tried or put on: redraw if it's showing
+local changed = remotes:WaitForChild("LooksChanged", 10)
+if changed then
+	changed.OnClientEvent:Connect(function(out)
+		if type(out) ~= "table" then return end
+		LS.state = out.looks or LS.state
+		if locked or not gui.Enabled then return end
+		if currentScreen == "LOOKS" then
+			show("LOOKS", nil, out.message ~= "" and out.message or nil)
+		elseif currentScreen == "GROUND" then
+			show("GROUND")
+		end
+	end)
+end
+task.spawn(LS.startWorld)
+-- what you own, early, so GROUND's Robux buttons know (testers: FREE)
+task.spawn(function()
+	if remotes:WaitForChild("LooksAction", 15) then LS.ask("state") end
+end)
+end)()
 
 ------------------------------------------------------------
 -- STICKER BOOK
