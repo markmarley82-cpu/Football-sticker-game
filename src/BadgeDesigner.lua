@@ -1,4 +1,4 @@
--- Shared pixel crest renderer. Numeric design choices only, no external decals.
+-- Shared crest renderer. Numeric design choices only, no external decals.
 local Badge={}
 Badge.shapes={"Round","Square","Diamond","Shield","Hexagon","Arch","Kite","Pennant","Octagon","Ticket","Medal","Tulip","Heater","Roundel","Oval","Heritage"}
 Badge.fields={"Solid","Halves","Quarters","Stripes","Hoops","Sash","Cross","Chevrons","Checks","Rays","Bullseye","Peaks","Dots","Diamonds","Waves","Split"}
@@ -120,6 +120,37 @@ XBBBAAAABX...
 ...XXXXXXX...
 ....XB.XB....
 ...XXX.XXX...]])
+-- Subdivide the legacy icon grid by following matching orthogonal neighbours.
+-- This softens diagonals while preserving the palette and the original emblem ID.
+local function scale2(grid)
+	local w,h=#grid[1],#grid
+	local out={}
+	local function p(x,y)
+		local row=grid[y]
+		return row and x>=1 and x<=w and row:sub(x,x) or "."
+	end
+	for y=1,h do
+		local top,bottom={},{}
+		for x=1,w do
+			local a,b,c,d,e=p(x,y-1),p(x-1,y),p(x,y),p(x+1,y),p(x,y+1)
+			if a~=e and b~=d then
+				top[x]=(b==a and b or c)..(a==d and d or c)
+				bottom[x]=(b==e and b or c)..(e==d and d or c)
+			else
+				top[x]=c..c
+				bottom[x]=c..c
+			end
+		end
+		out[#out+1]=table.concat(top)
+		out[#out+1]=table.concat(bottom)
+	end
+	return out
+end
+local contoured={}
+for id,grid in pairs(logos) do
+	contoured[id]=scale2(scale2(grid))
+end
+
 local function inside(id,x,y)
 	local a,b=math.abs(x),math.abs(y)
 	if a>1 or b>1 then return false end
@@ -256,7 +287,7 @@ local function classicInside(id,x,y)
 	if id==13 then return a<=.87 and y<1-.67*(a/.87)^1.8 and y>=-1+.055*a end
 	return a<.9-.05*math.cos(4*y) and y<1-.62*a^2 and y>=-1+.17*math.sin(2.4*a)
 end
-local function sprite(t,x,y)
+local function sprite(t,x,y,smooth)
 	if t.badge>=18 then return emblem(t,x,y) end
 	if t.badge==7 then
 		local r=math.sqrt(x*x+y*y)
@@ -267,16 +298,17 @@ local function sprite(t,x,y)
 		if along<3.9 or along>9.2+across*.48 or across<.6 then return t.detail end
 		return t.symbol
 	end
-	local art=logos[t.badge]
+	local art=smooth and contoured[t.badge] or logos[t.badge]
 	if not art then return end
-	local row=art[math.floor(y/2+#art/2)+1]
-	local col=math.floor(x/2+6.5)+1
-	if not row or col<1 or col>13 then return end
+	local sub=smooth and 4 or 1
+	local row=art[math.floor(y/2*sub+#art/2)+1]
+	local col=math.floor(x/2*sub+6.5*sub)+1
+	if not row or col<1 or col>13*sub then return end
 	local v=row:sub(col,col)
 	if v=="X" then return ink elseif v=="A" then return t.symbol elseif v=="B" then return t.detail elseif v=="W" then return white end
 end
 local bands={26,24,23,24.5,26.5,24}
-local function classicPaint(t,x,y)
+local function classicPaint(t,x,y,smooth)
 	local id=t.shape
 	if not classicInside(id,x/28,y/28) then return end
 	if not classicInside(id,x/27,y/27) then return ink end
@@ -299,7 +331,7 @@ local function classicPaint(t,x,y)
 		if y< -11.5 or y>13 then return t.rim end
 		u,v=x/.80,(y-1)/.80
 	else u,v=x/1.25,y/1.25 end
-	local centre=sprite(t,u,v)
+	local centre=sprite(t,u,v,smooth)
 	if centre then return centre end
 	if t.plate>1 then
 		local radius=math.sqrt(u*u+v*v)
@@ -371,8 +403,8 @@ local function letterBand(root,t,size)
 		label(year,.5,.827,.32,.098)
 	end
 end
-local function paint(t,x,y)
-	if t.shape>=13 then return classicPaint(t,x,y) end
+local function paint(t,x,y,smooth)
+	if t.shape>=13 then return classicPaint(t,x,y,smooth) end
 	local shape=t.shape
 	if not inside(shape,x/28,y/28) then return end
 	if not inside(shape,x/26.5,y/26.5) then return ink end
@@ -388,7 +420,7 @@ local function paint(t,x,y)
 	local u,v=x/scale,(y+((shape==4 or shape==8 or shape==12) and 2 or 0))/scale
 	local logoScale=shape==3 and .82 or shape==7 and .94 or 1
 	if t.badge==6 or t.badge==3 then logoScale=logoScale*1.16 end
-	local colour=sprite(t,u*scale/logoScale,v*scale/logoScale)
+	local colour=sprite(t,u*scale/logoScale,v*scale/logoScale,smooth)
 	if colour then return colour end
 	if t.plate>1 then
 		local radius=math.sqrt(u*u+v*v)
@@ -400,15 +432,42 @@ local function paint(t,x,y)
 	end
 	return design(t.backdrop,x,y) and t.motif or t.field
 end
+-- A quarter-cell sampling filter, used only for 2D GUI mounts. A packed
+-- sample includes RGB and coverage separately, so a crest remains transparent
+-- around the silhouette on signs, kits, and screens of any background colour.
+local FULL_RGB=16777216
+local function softPixel(t,x,y,step)
+	local q=step*.25
+	local a,b,c,d=paint(t,x-q,y-q,true),paint(t,x+q,y-q,true),paint(t,x-q,y+q,true),paint(t,x+q,y+q,true)
+	if a==b and a==c and a==d then return a and a+4*FULL_RGB end
+	local rr,gg,bb,count=0,0,0,0
+	local function add(col)
+		if not col then return end
+		count=count+1
+		rr=rr+math.floor(col/65536)
+		gg=gg+math.floor(col/256)%256
+		bb=bb+col%256
+	end
+	add(a); add(b); add(c); add(d)
+	if count==0 then return end
+	return math.floor(rr/count+.5)*65536+math.floor(gg/count+.5)*256+math.floor(bb/count+.5)+count*FULL_RGB
+end
+
 -- Combine equal-colour runs horizontally and vertically before creating GUI objects.
-function Badge.rects(t,n)
+local function rects(t,n,soft)
 	local rects,prev={},{}
+	local step=56/n
 	for j=0,n-1 do
 		local row={}
+		local y=(j+.5)*step-28
 		local start,last=0,nil
 		for i=0,n do
 			local c
-			if i<n then c=paint(t,(i+.5)*56/n-28,(j+.5)*56/n-28) end
+			if i<n then
+				-- Preserve the historical math and exact raw grid for 3D consumers.
+				if soft then c=softPixel(t,(i+.5)*step-28,y,step)
+				else c=paint(t,(i+.5)*56/n-28,(j+.5)*56/n-28) end
+			end
 			if last~=c then
 				if last then
 					local r=prev[start]
@@ -426,24 +485,49 @@ function Badge.rects(t,n)
 	end
 	return rects
 end
+function Badge.rects(t,n)
+	return rects(t,n,false)
+end
+
+-- Bound work and reuse styles that appear in the editor, header and world.
+-- Cache geometry only; never cache Instances or mutate shared design tables.
+local smoothCache,smoothFIFO={},{}
+local cacheLimit,frameLimit=24,1500
+local function mountGeometry(t,n)
+	local key=table.concat({n,t.shape,t.badge,t.backdrop,t.edge,t.plate,t.field,t.motif,t.rim,t.symbol,t.detail,t.lettering or 1},",")
+	local saved=smoothCache[key]
+	if saved then return saved[1],saved[2] end
+	local runs=rects(t,n,true)
+	while #runs>frameLimit and n>24 do
+		n=math.max(24,math.floor(n*.82))
+		runs=rects(t,n,true)
+	end
+	if #smoothFIFO>=cacheLimit then smoothCache[table.remove(smoothFIFO,1)]=nil end
+	smoothFIFO[#smoothFIFO+1]=key
+	smoothCache[key]={runs,n}
+	return runs,n
+end
 function Badge.mount(parent,t,x,y,size,samples)
 	local root=Instance.new("Frame")
 	root.Name="ClubCrest"
 	root.Position=UDim2.fromOffset(x,y)
 	root.Size=UDim2.fromOffset(size,size)
 	root.BackgroundTransparency=1
-	local n=samples or math.min(t.shape>=13 and 224 or 56,size)
+	local n=math.max(1,math.floor(math.min(samples or 104,104,size)))
 	local render=t
 	if size<96 and t.shape>=13 then
 		render={}
 		for k,v in pairs(t) do render[k]=v end
 		render.lettering=1
 	end
+	local runs
+	runs,n=mountGeometry(render,n)
 	local function px(i) return math.floor(i*size/n+.5) end
-	for _,r in ipairs(Badge.rects(render,n)) do
+	for _,r in ipairs(runs) do
 		local f=Instance.new("Frame")
 		f.BorderSizePixel=0
-		f.BackgroundColor3=Badge.colour(r[5])
+		f.BackgroundColor3=Badge.colour(r[5]%FULL_RGB)
+		f.BackgroundTransparency=1-math.floor(r[5]/FULL_RGB)/4
 		f.Position=UDim2.fromOffset(px(r[1]),px(r[2]))
 		f.Size=UDim2.fromOffset(px(r[3])-px(r[1]),px(r[4])-px(r[2]))
 		f.Parent=root
@@ -453,3 +537,4 @@ function Badge.mount(parent,t,x,y,size,samples)
 	return root
 end
 return Badge
+
