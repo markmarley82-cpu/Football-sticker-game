@@ -81,6 +81,23 @@ local cells={
 	["Fiorentiny"]={"F",256,512},
 	["Olympique Lie-On"]={"F",512,512},
 	["Woolves"]={"F",768,512},
+	-- Lower-league clubs (Dec 2026): sheet G isn't drawn yet either, so shirt-coloured badges for now.
+	["Burntley"]={"G",0,0},
+	["Mouthampton"]={"G",256,0},
+	["Middlesbroth"]={"G",512,0},
+	["Birmingjam City"]={"G",768,0},
+	["Wrecksham"]={"G",0,256},
+	["Norwitch City"]={"G",256,256},
+	["Whatford"]={"G",512,256},
+	["Smoke City"]={"G",768,256},
+	["Queens Park Strangers"]={"G",0,512},
+	["Heart Of Midlotion"]={"G",256,512},
+	["Derby Countdown"]={"G",512,512},
+	["Bolt-On Wanderers"]={"G",768,512},
+	["Hibernation"]={"G",0,768},
+	["Aber-Dabber-Deen"]={"G",256,768},
+	["Sheffield Wet Wednesday"]={"G",512,768},
+	["Shamrock Roarers"]={"G",768,768},
 }
 local Crests={cells=cells}
 function Crests.mount(parent,club,images)

@@ -1750,8 +1750,314 @@ local NEW_CLUBS = {
 	} },
 }
 
+------------------------------------------------------------
+-- LOWER-LEAGUE CLUBS (Dec 2026): the 2026-27 Championship and
+-- League One, Scotland and the League of Ireland, rated between
+-- the wee local clubs (56-65) and the big leagues (71+), so
+-- beginners have a ladder of opponents. Players loosely based on
+-- each club's current squad (Wikipedia, Nov-Dec 2026).
+------------------------------------------------------------
+local LOWER_CLUBS = {
+	{ name = "Burntley", kit = { shirt = {108,29,69}, trim = {153,214,234}, shorts = {245,245,245}, pattern = "band" }, formation = "4-3-3", squad = {
+		P("Max Wise", "GK", 72, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Gregoire Cold-Air", "GK", 66, nil, nil, nil, "light skin, short dark hair, young"),
+		P("Hjalmar Eggdal", "DEF", 70, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Max Alley-Cat", "DEF", 69, nil, nil, nil, "brown skin, short black hair, young"),
+		P("Connor Robots", "DEF", 69, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Lucas Pliers", "DEF", 68, nil, nil, nil, "brown skin, short dark hair, young"),
+		P("Oliver Sunny", "DEF", 68, nil, nil, nil, "light skin, short fair hair"),
+		P("Josh Cullender", "MID", 70, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Hanni-Ball Mejbreeze", "MID", 71, 68, 60, 74, "brown skin, curly black hair"),
+		P("Aaron Ram-Sheep", "MID", 70, 66, 52, 76, "light skin, short brown hair, beard"),
+		P("Josh Lorry-Ant", "MID", 68, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Jamie Party", "FWD", 73, 78, 30, 62, "light skin, short brown hair, stubble"),
+		P("Zeki Am-Donut", "FWD", 72, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("Armando Brolly", "FWD", 71, nil, nil, nil, "light skin, short dark hair, tall"),
+		P("Largie Ramen-Zani", "FWD", 71, nil, nil, nil, "dark skin, short black hair, small"),
+		P("Jacob Brown Larson", "FWD", 69, nil, nil, nil, "light skin, short brown hair"),
+		P("Jaydon Bun-Ell", "FWD", 69, nil, nil, nil, "dark skin, short black hair, young"),
+	} },
+	{ name = "Mouthampton", kit = { shirt = {215,25,32}, trim = {245,245,245}, shorts = {25,25,25}, pattern = "stripes" }, formation = "4-3-3", squad = {
+		P("Aaron Ramsdaily", "GK", 73, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Daniel Pretzel", "GK", 68, nil, nil, nil, "light skin, short dark hair, tall"),
+		P("Jack Steppingstones", "DEF", 69, nil, nil, nil, "light skin, short brown hair, beard, tall"),
+		P("Ryan Planning", "DEF", 69, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Nathan Woodpecker", "DEF", 69, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Mads Roar-Slev", "DEF", 68, nil, nil, nil, "light skin, short fair hair"),
+		P("Welly-Ington", "DEF", 68, nil, nil, nil, "brown skin, short black hair"),
+		P("James Breeze", "DEF", 67, nil, nil, nil, "light skin, short brown hair"),
+		P("Finn Azzzz", "MID", 72, 72, 45, 76, "light skin, short dark hair"),
+		P("Flynn Downstairs", "MID", 71, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Tom Fellas", "MID", 70, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Caspar The-Jander", "MID", 69, nil, nil, nil, "light skin, short fair hair, young"),
+		P("Kuryu Matsu-Key", "MID", 68, nil, nil, nil, "light skin, short black hair, young"),
+		P("Cyle Laughin'", "FWD", 70, nil, nil, nil, "brown skin, short black hair, beard"),
+		P("Samuel Eddy-Dozy", "FWD", 69, nil, nil, nil, "dark skin, short black hair"),
+		P("Divin Mum-Bama", "FWD", 68, nil, nil, nil, "dark skin, short black hair, young"),
+		P("Lewis Bobbin", "FWD", 68, nil, nil, nil, "light skin, short brown hair"),
+	} },
+	{ name = "Middlesbroth", kit = { shirt = {225,30,40}, trim = {245,245,245}, shorts = {245,245,245}, pattern = "band" }, formation = "4-5-1", squad = {
+		P("Radek Vitamin", "GK", 70, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Sol Brine", "GK", 66, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Adilson Ma-Landa", "DEF", 70, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Alfie Groans", "DEF", 69, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Callum Brit-Tin", "DEF", 69, nil, nil, nil, "light skin, short brown hair"),
+		P("Max Arf-Arf-Sten", "DEF", 69, nil, nil, nil, "light skin, short fair hair"),
+		P("Luke Ailing", "DEF", 68, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("George Edmund-Sunday", "DEF", 68, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Riley McGreedy", "MID", 71, 70, 50, 74, "light skin, short brown hair"),
+		P("Aidan Morris-Dancer", "MID", 71, nil, nil, nil, "light skin, short brown hair"),
+		P("Jeremy Salami-Ento", "MID", 70, nil, nil, nil, "light skin, short dark hair"),
+		P("Sebastian Bear-Halter", "MID", 69, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Rokas Puck-Stars", "MID", 69, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Connor Baron-Von", "MID", 68, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Tommy Conveyor", "FWD", 71, 74, 30, 62, "light skin, short brown hair"),
+		P("David Strudel", "FWD", 70, nil, nil, nil, "light skin, short dark hair, very tall"),
+		P("Will Lamb-Shear", "FWD", 69, nil, nil, nil, "light skin, short fair hair, young"),
+	} },
+	{ name = "Birmingjam City", kit = { shirt = {0,70,170}, trim = {245,245,245}, shorts = {0,70,170}, pattern = "plain" }, formation = "4-4-2", squad = {
+		P("James Beetle", "GK", 70, nil, nil, nil, "light skin, short brown hair, young, tall"),
+		P("Ryan All-Shop", "GK", 66, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Christoph Clarinet", "DEF", 70, nil, nil, nil, "light skin, short brown hair, beard, tall"),
+		P("Phil New-Man", "DEF", 68, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Ethan Lairdy", "DEF", 68, nil, nil, nil, "light skin, short brown hair"),
+		P("Alex Coach-Train", "DEF", 68, nil, nil, nil, "light skin, short brown hair"),
+		P("Bright Sunny-Samuel", "DEF", 68, nil, nil, nil, "dark skin, short black hair"),
+		P("Lee Bucket-Anan", "DEF", 67, nil, nil, nil, "light skin, short brown hair"),
+		P("Demarai Grey-Day", "MID", 71, 72, 40, 70, "dark skin, short black hair"),
+		P("Paik Seung-Hop", "MID", 70, nil, nil, nil, "light skin, short black hair"),
+		P("Tomoki Iwater", "MID", 70, nil, nil, nil, "light skin, short black hair"),
+		P("Carlos Vice-Tent", "MID", 70, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("Marc Leopard", "MID", 68, nil, nil, nil, "light skin, short brown hair"),
+		P("Patrick Rowboats", "MID", 68, nil, nil, nil, "light skin, short brown hair, small"),
+		P("Jay Sandfield", "FWD", 71, 74, 30, 64, "light skin, short brown hair, young"),
+		P("Marvin Duck-Shh", "FWD", 70, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("August Prickly", "FWD", 69, nil, nil, nil, "light skin, short fair hair, tall"),
+	} },
+	{ name = "Wrecksham", kit = { shirt = {220,20,40}, trim = {245,245,245}, shorts = {245,245,245}, pattern = "plain" }, formation = "3-5-2", squad = {
+		P("Arthur Okon-Kwok", "GK", 69, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Danny Wardrobe", "GK", 66, nil, nil, nil, "light skin, short brown hair"),
+		P("Callum Doyle-Oil", "DEF", 70, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Conor Cuddly", "DEF", 69, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Dominic Hi-Yam", "DEF", 68, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Liberato Cactus", "DEF", 68, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("Max Clue-Worth", "DEF", 67, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Josh Windmill", "MID", 69, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Lewis O'Brain", "MID", 69, nil, nil, nil, "light skin, short brown hair, small"),
+		P("Ryan Barnyard", "MID", 68, nil, nil, nil, "light skin, short brown hair, young"),
+		P("George Tommy-Son", "MID", 68, nil, nil, nil, "light skin, short brown hair"),
+		P("Ben Sheep", "MID", 68, nil, nil, nil, "light skin, short brown hair"),
+		P("Oliver Wrathbone", "MID", 68, nil, nil, nil, "light skin, short brown hair"),
+		P("Matty Jams", "MID", 67, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Kieffer Moor-Moor", "FWD", 70, 72, 40, 58, "light skin, short brown hair, beard, very tall"),
+		P("Sam Smithereens", "FWD", 69, nil, nil, nil, "light skin, short brown hair"),
+		P("Nathan Broad-Bed", "FWD", 69, nil, nil, nil, "light skin, short brown hair"),
+	} },
+	{ name = "Norwitch City", kit = { shirt = {255,226,0}, trim = {0,150,70}, shorts = {0,150,70}, pattern = "plain" }, formation = "4-3-3", squad = {
+		P("Vladan Cover-Vitch", "GK", 69, nil, nil, nil, "light skin, short dark hair, tall"),
+		P("Vicente Rays", "GK", 64, nil, nil, nil, "light skin, short dark hair, young"),
+		P("Jose Cord-Over", "DEF", 69, nil, nil, nil, "brown skin, short black hair, tall"),
+		P("Jack Spacey", "DEF", 68, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Harry Starling", "DEF", 68, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Ruairi McCornfield", "DEF", 67, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Kellen Fishfinger", "DEF", 67, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Kenny McClean-Socks", "MID", 68, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Anis Ben Slime-Ane", "MID", 68, nil, nil, nil, "light skin, short dark hair"),
+		P("Mirko Tropic", "MID", 68, nil, nil, nil, "light skin, short dark hair"),
+		P("Pelle Mattress", "MID", 68, nil, nil, nil, "light skin, short fair hair, young"),
+		P("Jacob Right-Left", "MID", 67, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Ante Crunch", "FWD", 70, 72, 35, 66, "light skin, short dark hair, young"),
+		P("Mathias Twistgarden", "FWD", 70, nil, nil, nil, "light skin, short fair hair"),
+		P("Anthony Moose-Arba", "FWD", 68, nil, nil, nil, "dark skin, short black hair"),
+		P("Andre Brook-Babble", "FWD", 67, nil, nil, nil, "dark skin, short black hair, young"),
+	} },
+	{ name = "Whatford", kit = { shirt = {251,238,35}, trim = {237,33,39}, shorts = {25,25,25}, pattern = "plain" }, formation = "4-4-2", squad = {
+		P("Federico Ravioli-A", "GK", 68, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("Daniel Backman", "GK", 66, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Mattie Paddock", "DEF", 68, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Kevin Kebab", "DEF", 68, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Jeremy Nga-Kiwi", "DEF", 67, nil, nil, nil, "dark skin, short black hair"),
+		P("Krepin Diet-Ta", "DEF", 67, nil, nil, nil, "dark skin, short black hair, beard"),
+		P("Marc Bowla", "DEF", 66, nil, nil, nil, "dark skin, short black hair"),
+		P("Edoardo Bovver", "MID", 70, 66, 58, 72, "light skin, short dark hair"),
+		P("Othmane Ma-Mamma", "MID", 69, nil, nil, nil, "brown skin, short black hair, young"),
+		P("Hector Kipper-Annoy", "MID", 68, nil, nil, nil, "light skin, short dark hair"),
+		P("Martin Pay-Zero", "MID", 68, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("Edo Kay-Ember", "MID", 67, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Stephy Mavi-Diddy", "FWD", 69, nil, nil, nil, "dark skin, short black hair"),
+		P("Michail Ant-Tonio", "FWD", 68, nil, nil, nil, "dark skin, shaved head, beard"),
+		P("Luca Cherry-Garden", "FWD", 68, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Myron Boa-Doo", "FWD", 67, nil, nil, nil, "dark skin, short black hair"),
+		P("Rocco Water", "FWD", 67, nil, nil, nil, "light skin, short dark hair, young"),
+	} },
+	{ name = "Smoke City", kit = { shirt = {224,58,62}, trim = {245,245,245}, shorts = {245,245,245}, pattern = "stripes" }, formation = "4-5-1", squad = {
+		P("Viktor Joe-Hanson", "GK", 69, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Josh Griffins", "GK", 64, nil, nil, nil, "light skin, short brown hair"),
+		P("Ben Will-Not", "DEF", 67, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Aaron Cress-Well", "DEF", 67, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Junior Champ-A-Dew", "DEF", 67, nil, nil, nil, "dark skin, short black hair, young"),
+		P("Ben Gibbon", "DEF", 66, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Eric Bow-Cat", "DEF", 66, nil, nil, nil, "dark skin, short black hair"),
+		P("Bae Jun-Hoho", "MID", 70, 68, 45, 74, "light skin, short black hair, young"),
+		P("Jack McGlimmer", "MID", 68, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Million Man-Hoof", "MID", 68, nil, nil, nil, "dark skin, short black hair"),
+		P("Ben Pear-Son", "MID", 67, nil, nil, nil, "light skin, shaved head, beard"),
+		P("Tomas Rigor", "MID", 67, nil, nil, nil, "light skin, short dark hair"),
+		P("Svante Jingle-Son", "MID", 67, nil, nil, nil, "light skin, short fair hair"),
+		P("Robert Boze-Nick", "FWD", 68, nil, nil, nil, "light skin, short dark hair, tall"),
+		P("Sam Gallop-Gher", "FWD", 66, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Lamine Kiss-Ay", "FWD", 66, nil, nil, nil, "dark skin, short black hair"),
+	} },
+	{ name = "Queens Park Strangers", kit = { shirt = {0,80,170}, trim = {245,245,245}, shorts = {245,245,245}, pattern = "hoops" }, formation = "4-3-3", squad = {
+		P("Pierce Chuckles", "GK", 68, nil, nil, nil, "light skin, short brown hair, young, tall"),
+		P("Calum Warden", "GK", 63, nil, nil, nil, "light skin, short brown hair"),
+		P("Jimmy Dunnit", "DEF", 68, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Tariq Lamp-Tea", "DEF", 68, nil, nil, nil, "dark skin, short black hair, small"),
+		P("Ronnie Edwardrobe", "DEF", 67, nil, nil, nil, "dark skin, short black hair, young"),
+		P("Jake Clarke-Salt-Shaker", "DEF", 67, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Kealey Adam's-Son", "DEF", 66, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Liam Morris-Mint", "DEF", 65, nil, nil, nil, "light skin, short brown hair"),
+		P("Ilias Armchair", "MID", 70, 70, 40, 74, "brown skin, short dark hair, small"),
+		P("Glen Camera", "MID", 68, nil, nil, nil, "dark skin, short black hair"),
+		P("Nicolas Madness", "MID", 67, nil, nil, nil, "light skin, short fair hair"),
+		P("Koki Sight-Oh", "MID", 67, nil, nil, nil, "light skin, short black hair"),
+		P("Harvey Veil", "MID", 66, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Richard Cone", "FWD", 68, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Kwame Poke-You", "FWD", 67, nil, nil, nil, "dark skin, short black hair"),
+		P("Paul Smithy", "FWD", 66, nil, nil, nil, "light skin, short brown hair, small"),
+		P("Rumarn Barrel", "FWD", 66, nil, nil, nil, "dark skin, short black hair"),
+	} },
+	{ name = "Heart Of Midlotion", kit = { shirt = {128,0,32}, trim = {245,245,245}, shorts = {245,245,245}, pattern = "plain" }, formation = "4-4-2", squad = {
+		P("Zander Clock", "GK", 67, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Beau Reuse", "GK", 65, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Craig Hallkettle", "DEF", 67, nil, nil, nil, "light skin, short brown hair, beard, tall"),
+		P("Stephen King-Sleepy", "DEF", 66, nil, nil, nil, "light skin, shaved head, beard"),
+		P("Christian Borscht-Grevink", "DEF", 66, nil, nil, nil, "light skin, short fair hair"),
+		P("Harry Mill-Ink", "DEF", 65, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Stuart Find-It", "DEF", 65, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Blair Spittle", "MID", 67, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Tomas Bent-Magnet", "MID", 67, nil, nil, nil, "light skin, short fair hair"),
+		P("Yan Dandy", "MID", 67, nil, nil, nil, "brown skin, short black hair"),
+		P("Calvin Mill-Er", "MID", 66, nil, nil, nil, "light skin, short brown hair"),
+		P("Sander Kart-Tum", "MID", 66, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Claudio Bragger", "FWD", 69, 72, 30, 60, "light skin, short dark hair, beard"),
+		P("Pierre Laundry Kabore", "FWD", 68, nil, nil, nil, "dark skin, short black hair"),
+		P("Elton Ka-Bang-Oo", "FWD", 67, nil, nil, nil, "dark skin, short black hair"),
+		P("James Wilt-Son", "FWD", 65, nil, nil, nil, "light skin, short brown hair"),
+	} },
+	{ name = "Derby Countdown", kit = { shirt = {245,245,245}, trim = {25,25,25}, shorts = {25,25,25}, pattern = "plain" }, formation = "3-4-3", squad = {
+		P("Jacob Wide-Ell Zetterstorm", "GK", 68, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Josh Vicars", "GK", 63, nil, nil, nil, "light skin, short brown hair"),
+		P("Matt Clerk", "DEF", 67, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Dion Sandcastle", "DEF", 66, nil, nil, nil, "dark skin, short black hair"),
+		P("Sondre Long-Gas", "DEF", 66, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Craig Foresight", "DEF", 65, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Ryan Nyam-Bee", "DEF", 65, nil, nil, nil, "dark skin, short black hair"),
+		P("Sammie Smudge-Ics", "MID", 68, 68, 40, 66, "light skin, short brown hair, small"),
+		P("Lewis Travel-Bus", "MID", 66, nil, nil, nil, "light skin, short brown hair"),
+		P("Bobby Clarky", "MID", 66, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Kenzo Gold-Mine", "MID", 66, nil, nil, nil, "brown skin, short black hair"),
+		P("Joe Award", "MID", 65, nil, nil, nil, "light skin, short brown hair"),
+		P("Carlton Morris-Minor", "FWD", 68, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Patrick Agye-Mango", "FWD", 67, nil, nil, nil, "dark skin, short black hair, young"),
+		P("Rhian Brew-Tea", "FWD", 66, nil, nil, nil, "dark skin, short black hair"),
+		P("Lars-Jorgen Salve-Sun", "FWD", 65, nil, nil, nil, "light skin, short fair hair, tall"),
+	} },
+	{ name = "Bolt-On Wanderers", kit = { shirt = {245,245,245}, trim = {20,30,90}, shorts = {20,30,90}, pattern = "plain" }, formation = "3-5-2", squad = {
+		P("Gavin Bazooka", "GK", 67, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Nathan Broomstick", "GK", 63, nil, nil, nil, "light skin, short brown hair"),
+		P("Eoin Toll-Bridge", "DEF", 66, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Akin Fame-Woo", "DEF", 65, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Lewis Burnt", "DEF", 65, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Chris Fourino", "DEF", 64, nil, nil, nil, "dark skin, short black hair"),
+		P("Gaizka Lazer-Zabal", "DEF", 64, nil, nil, nil, "light skin, short dark hair"),
+		P("Samuel Ice-Ling Junior", "MID", 67, nil, nil, nil, "dark skin, short black hair"),
+		P("Josh Sheen", "MID", 66, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Xavier Simple-Simon", "MID", 66, nil, nil, nil, "dark skin, short black hair, young"),
+		P("Ruben Rodri-Goose", "MID", 66, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("Atsuki It-Oh", "MID", 65, nil, nil, nil, "light skin, short black hair"),
+		P("Ethan Ha-Ha-Hon", "MID", 64, nil, nil, nil, "dark skin, short black hair"),
+		P("Kyliane Ding-Dong", "FWD", 67, nil, nil, nil, "dark skin, short black hair, young"),
+		P("Ryan Hardy-Har", "FWD", 66, nil, nil, nil, "light skin, short brown hair"),
+		P("Thierry Gale-Force", "FWD", 66, nil, nil, nil, "dark skin, short black hair"),
+		P("Sam Dolby", "FWD", 65, nil, nil, nil, "light skin, short brown hair, tall"),
+	} },
+	{ name = "Hibernation", kit = { shirt = {0,120,60}, trim = {245,245,245}, shorts = {245,245,245}, pattern = "band" }, formation = "3-4-3", squad = {
+		P("Raphael Sail-Inger", "GK", 66, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Jordan Blacksmith", "GK", 62, nil, nil, nil, "light skin, short brown hair"),
+		P("Grant Handlebar", "DEF", 66, nil, nil, nil, "light skin, short brown hair, beard, tall"),
+		P("Rocky Bushy-Ree", "DEF", 66, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Jack Ire-Dale", "DEF", 65, nil, nil, nil, "light skin, short brown hair"),
+		P("Marko Ivy-Zitch", "DEF", 65, nil, nil, nil, "light skin, short dark hair, tall"),
+		P("Jordan Obi-Tea", "DEF", 64, nil, nil, nil, "dark skin, short black hair"),
+		P("Josh Mulligatawny", "MID", 66, nil, nil, nil, "light skin, short brown hair"),
+		P("Jamie McGrass", "MID", 66, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Joe New-Well", "MID", 65, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Miguel Chai-Wow", "MID", 65, nil, nil, nil, "dark skin, short black hair"),
+		P("Nicky Catkin", "MID", 64, nil, nil, nil, "light skin, short brown hair"),
+		P("Martin Boil-Egg", "FWD", 67, 70, 30, 62, "light skin, short brown hair, beard, small"),
+		P("Thibault Kiddie", "FWD", 66, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Rabbit Matondo", "FWD", 66, nil, nil, nil, "dark skin, short black hair, small"),
+		P("Nathan Low-Down", "FWD", 65, nil, nil, nil, "light skin, short brown hair, tall"),
+	} },
+	{ name = "Aber-Dabber-Deen", kit = { shirt = {210,20,30}, trim = {245,245,245}, shorts = {210,20,30}, pattern = "plain" }, formation = "4-4-2", squad = {
+		P("Marius Mullet", "GK", 67, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Daniel Kline-Line", "GK", 62, nil, nil, nil, "light skin, short fair hair"),
+		P("Mats Know-Ester", "DEF", 66, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Nicky Dev-Lime", "DEF", 65, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Kristers Toe-Bears", "DEF", 64, nil, nil, nil, "light skin, short fair hair, tall"),
+		P("Gavin Jolly", "DEF", 64, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Jack Mill-Pond", "DEF", 63, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Stuart Leg-Strong", "MID", 67, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Connor Groan-An", "MID", 65, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Ante Pal-Of-Versa", "MID", 65, nil, nil, nil, "light skin, short dark hair"),
+		P("Brad Lions", "MID", 64, nil, nil, nil, "light skin, short brown hair"),
+		P("Hicham Ma-Who", "MID", 64, nil, nil, nil, "brown skin, short black hair"),
+		P("Kevin Nice-Bet", "FWD", 68, 70, 30, 60, "light skin, short brown hair, beard"),
+		P("Ayoub Moo-Loo-Ah", "FWD", 65, nil, nil, nil, "brown skin, short black hair"),
+		P("Toyosi Oh-Lucy-Anya", "FWD", 64, nil, nil, nil, "dark skin, short black hair"),
+	} },
+	{ name = "Sheffield Wet Wednesday", kit = { shirt = {0,70,170}, trim = {245,245,245}, shorts = {25,25,25}, pattern = "stripes" }, formation = "4-4-2", squad = {
+		P("Joe Lumpy", "GK", 66, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Connal True-Man", "GK", 62, nil, nil, nil, "light skin, short brown hair"),
+		P("Liam Super-Cooper", "DEF", 66, nil, nil, nil, "light skin, short brown hair, beard, tall"),
+		P("Di'Shon Saint-Bernard", "DEF", 65, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Liam Palm-Tree", "DEF", 64, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Max Low-Tide", "DEF", 64, nil, nil, nil, "light skin, short brown hair"),
+		P("Yan Celery", "DEF", 64, nil, nil, nil, "brown skin, short black hair"),
+		P("Barry Banana", "MID", 68, 62, 50, 76, "light skin, short brown hair, beard, small"),
+		P("Callum Splattery", "MID", 66, nil, nil, nil, "light skin, short brown hair"),
+		P("Billy Mitch-Bell", "MID", 64, nil, nil, nil, "light skin, short brown hair"),
+		P("Sean Fuse-Wire", "MID", 64, nil, nil, nil, "dark skin, short black hair, young"),
+		P("Ali Al-Hummus", "FWD", 67, 70, 30, 58, "brown skin, short black hair, beard"),
+		P("Jamal Low-Battery", "FWD", 65, nil, nil, nil, "dark skin, short black hair"),
+		P("Louie Berry", "FWD", 65, nil, nil, nil, "light skin, short brown hair, young"),
+		P("Will Grain-Silo", "FWD", 63, nil, nil, nil, "light skin, short brown hair, young"),
+	} },
+	{ name = "Shamrock Roarers", kit = { shirt = {0,140,70}, trim = {245,245,245}, shorts = {245,245,245}, pattern = "hoops" }, formation = "3-5-2", squad = {
+		P("Ed McGinger", "GK", 66, nil, nil, nil, "light skin, ginger hair, beard, tall"),
+		P("Lee Steady", "GK", 60, nil, nil, nil, "light skin, short brown hair"),
+		P("Lee Grace-Face", "DEF", 65, nil, nil, nil, "light skin, short brown hair, tall"),
+		P("Pico Slopes", "DEF", 64, nil, nil, nil, "dark skin, short black hair, tall"),
+		P("Daniel Clearly", "DEF", 64, nil, nil, nil, "light skin, short brown hair"),
+		P("Enda Steamers", "DEF", 63, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Jack Burn", "MID", 67, 64, 45, 74, "light skin, short brown hair, small"),
+		P("Dylan Watts-Up", "MID", 66, nil, nil, nil, "light skin, short brown hair"),
+		P("Danny Mandarin", "MID", 66, nil, nil, nil, "light skin, short dark hair, beard"),
+		P("Matt Healthy", "MID", 65, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Gary O'Kneel", "MID", 65, nil, nil, nil, "light skin, short brown hair"),
+		P("Danny Giant", "MID", 64, nil, nil, nil, "light skin, short brown hair, small"),
+		P("Graham Burp", "FWD", 66, nil, nil, nil, "light skin, short brown hair, beard"),
+		P("Aaron Greenbean", "FWD", 65, nil, nil, nil, "light skin, shaved head, beard"),
+		P("Rory Gaffer-Knee", "FWD", 64, nil, nil, nil, "light skin, short brown hair, tall"),
+	} },
+}
+
 -- Put the new clubs in, then add the extra players to each club.
 for _, club in ipairs(NEW_CLUBS) do
+	table.insert(CLUBS, club)
+end
+for _, club in ipairs(LOWER_CLUBS) do
 	table.insert(CLUBS, club)
 end
 do
@@ -1971,8 +2277,13 @@ Data.CARD_LOOKS = {
 
 Data.STAR_WEIGHTS = { [1] = 10, [2] = 8, [3] = 6, [4] = 3, [5] = 1.5 }
 
+-- Lower-league stickers come up less often in packs (this times their normal weight), so 261
+-- mostly 1-star lads don't swamp the packs: 1 = as often as anyone else of their stars.
+Data.LOWER_LEAGUE_WEIGHT = 0.35
 Data.ALL = {}
 Data.BY_KEY = {}
+local isLower = {}
+for _, club in ipairs(LOWER_CLUBS) do isLower[club] = true end
 for _, club in ipairs(CLUBS) do
 	for _, p in ipairs(club.squad) do
 		local stars = Data.starsFor(p.ovr)
@@ -1981,7 +2292,7 @@ for _, club in ipairs(CLUBS) do
 			player = p,
 			club = club,
 			stars = stars,
-			weight = Data.STAR_WEIGHTS[stars],
+			weight = Data.STAR_WEIGHTS[stars] * (isLower[club] and Data.LOWER_LEAGUE_WEIGHT or 1),
 		}
 		p.appearance = Data.CARD_LOOKS[e.key]
 		if Data.BY_KEY[e.key] then
@@ -2105,7 +2416,16 @@ for _,r in ipairs({{"Leo Longrange","FWD",94},{"Mick Midfield","MID",93},{"Sandy
 	table.insert(Data.editions,special(r[1],r[2],r[3],"LEGEND","brown skin, curly black hair"))
 end
 Data.weekly={}
-for _,c in ipairs(CLUBS) do
+-- Lower-league clubs (65-71) aren't in the rotation: their best lads would be 2-3 star Team of the
+-- Week cards and drag down the Legendary/Gold packs (tests/packtiers.lua). Leaving them out also keeps
+-- every week's eleven exactly as it was before they came in. To put them in, drop the "if" below.
+local weeklyOrder={}
+do
+	local lower={}
+	for _,c in ipairs(LOWER_CLUBS) do lower[c]=true end
+	for _,c in ipairs(CLUBS) do if not lower[c] then table.insert(weeklyOrder,c) end end
+end
+for _,c in ipairs(weeklyOrder) do
 	local best=c.squad[1]
 	for _,p in ipairs(c.squad) do if p.ovr>best.ovr then best=p end end
 	table.insert(Data.weekly,special(best.name,best.pos,math.min(99,best.ovr+4),"TEAM OF THE WEEK",best.look,c,best.role))
