@@ -351,11 +351,7 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Job 3 looks shop: built and merged (branch looks-shop), loaded into Studio's Edit place and it compiles (5 new
-  modules: Looks, LooksShop, MascotArt in ReplicatedStorage; LooksServer, LooksWorld in ServerScriptService). Coin
-  bundles retired, gate money 0. NOT play-tested yet: Mark was play-testing in Studio, so the builder stopped. Don't
-  publish until it's checked. Still to do: create the ~60 developer products with Open Cloud and fill Data.LOOKS ids.
-- Job 4d (branch live-pitch) being built. Job 4b (tidy screens) waits until 4d is merged (it touches every screen).
+- Job 4b (tidy screens) next: jobs 3 and 4d are merged.
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
@@ -363,6 +359,26 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 09:00 - Job 4d live match on your real pitch (branch live-pitch, merged). New modules LivePitchServer
+  (ServerScriptService) and LivePitch (ReplicatedStorage), in Studio (Mark: save the place). During a normal match
+  the men play it out on your own ground's pitch, for you (WATCH ON PITCH button over the match screen) and anyone
+  within 150 studs; a LIVE sign over the gate and on the big screen. Checked in Studio (test save): a league fixture
+  v Glenavoid, WATCH ON PITCH hid the window, both teams on the real pitch in their kits with numbers, the camera
+  follows the ball, 59.8 fps (worst frame 19 ms, 1322 parts); BACK TO MATCH brought the window back at 44'. No
+  errors. NOT checked: a second player watching, the LIVE sign/big-screen overlay close up, sounds and confetti,
+  a goal on the pitch, the south (turned) row, phones. Note: the first click on WATCH ON PITCH didn't register,
+  the second did (may be the Studio mouse tool; worth Mark trying).
+- 19 Dec 09:00 - Job 3 Robux = looks only (branch looks-shop, merged). 500/1200 coin bundles retired in code (ids kept
+  for in-flight receipts). Gate money removed: a 2-0 home win with stands 2, screen 1, shop 1 paid 70 coins before,
+  50 now (85 -> 50 fully built). Ground upgrades for coins OR Robux. New LOOKS SHOP (GROUND > LOOKS SHOP): stadium
+  paint/finish/mosaic/ad boards/name sign/flags/lights/light show/fireworks/flares/tifo/statue/arch/name a stand,
+  6 mascots, 6 card frames, 8 boots, 3 goal effects, 6 bundles; TRY for 45 s. Scarf wall, tunnel, kit packs and
+  hairstyles show COMING SOON. 57 developer products made with Open Cloud (ids in Data.LOOKS; 3747985139 to
+  3747986825). Checked in Studio: GROUND screen with LOOKS SHOP and "or R$ 49" under BUILD, shop tabs and bundles,
+  TRY chequered stands shown on the ground, BUY buttons with prices once the ids went in, no errors.
+  NOT checked: a test purchase (Studio's buy prompt), mascots walking, frames on stickers, boots on avatars, other
+  looks in the world, phones. The old pack/coin products (3747419413/55/57/63) are still on sale on Roblox: the
+  live game still sells them until the new version is published (nothing new can buy them).
 - 19 Dec 08:40 - Job 4c face-to-face trading (branch trading, merged). New modules TradeRules (ReplicatedStorage)
   and TradeServer (ServerScriptService), now in Studio (Mark: save the place so they stay). TRADE prompt (key T) over
   other players within 20 studs; ACCEPT / DECLINE / BLOCK; trade window with both albums, your spares, YOU GIVE / YOU GET,
