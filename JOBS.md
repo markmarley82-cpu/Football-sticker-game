@@ -383,6 +383,22 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 22:25 - CELEBRATION POP-UP (Mark in chat: "the big screen pop up celebration clear view, ok if pre animated...
+  need to use card graphics and team kits"). Commits 3db69c5..90d1f50. SAVED as place version 111, WAITING FOR MARK TO
+  PRESS File > Publish. (v110, tester free packs, went live ~22:00.)
+  CHANGED: on each of YOUR goals (both views, not SKIP, not a watched cup final) the scorer's own sticker card pops up big
+  in the middle of the match screen on a navy panel with GPT's GOAL! burst behind it: "GOAL! <NAME>" over it and
+  "★ <MOVE> ★" under it. The 3D player on the card wears TODAY'S home strip (keeper kit for a keeper, your badge) and
+  does your picked celebration (CardPlayer.celebrate: the move's four key poses on the same joints as the 3D view, looped,
+  on a patch of turf). NORMAL 3.2 s, FAST 1.6 s (Grand Finale 4.4 / 2.4), tap to close, Reduced Motion = no pop-in or
+  turning burst. Flat view: replaces the side goal card for your goals. 3D view: the stadium celebration plays behind it
+  and its small side window (CelebrationPiP) is off. Files: CardPlayer, StickerBook, MatchDay (noPip flag).
+  CHECKED IN STUDIO (computer, test stores, NORMAL): real goals v Dungannon Swiftlets. Flat view: Omari Hutch and your
+  player-manager card (LV 7, PLAYER-MANAGER ribbon) in the yellow/navy kit, KNEE SLIDE pose; 3D view: Leo Longrange's
+  LEGEND card in our kit, no side window. No errors in Output. Real stores checked back in. Screenshots:
+  docs/qa/celebration-popup/.
+  NOT CHECKED: a phone (sized from the phone board's numbers, not seen), FAST, other moves than KNEE SLIDE in a match (the
+  same code; KNEE SLIDE also seen in a stand-alone test), the Grand Finale, a keeper scoring, an away (challenge) goal.
 - 19 Dec 21:55 - TESTERS GET FREE PACKS (Mark 21:20/21:36). Commit 42db87d. SAVED as place version 110, WAITING FOR
   MARK TO PRESS File > Publish (v109, the Feedback button + matchday/supporters art, went live at 21:4x).
   CHANGED: StickerServer BuyPack: a tester (TESTERS list) pays 0 for Matchday/Silver/Gold/Legendary (randomOk rule
