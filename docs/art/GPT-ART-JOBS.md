@@ -274,5 +274,9 @@ Deliver on branch art/robux-looks, assets/ only, one PR. Same house style as the
 3. Boots: 8 boot colour textures for the player (incl. 2 glowing). Hairstyles: 8 simple blocky hair meshes or
    decals that fit the Roblox R15 head.
 4. Goal effects: smoke puff, lightning bolt, confetti piece textures (256x256, transparent) for particle emitters.
-5. A 256x256 shop icon for each item above.
+5. Stadium makeover (the main one): stand paint swatches/textures (stripes, chequers, metallic, neon); ad board
+   and banner frames that take custom text; flag and scarf textures; a tifo flag template that takes a badge;
+   smoke flare and firework textures (256x256, transparent) for particle emitters; a simple LEGEND statue plinth
+   and an entrance arch (Roblox-friendly meshes, low part count).
+6. A 256x256 shop icon for each item above.
 

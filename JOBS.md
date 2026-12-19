@@ -71,6 +71,18 @@ straight away: no questions, no "shall I?", no waiting for "go".
      - CARD FRAMES: gold, flaming, ice, lightning borders round your stickers in the album and on the trade table.
      - Your own player: boots (colours, glow) and hairstyles.
      - Goal effects: smoke, lightning, confetti when you score (alongside Goal Fireworks).
+     - STADIUM MAKEOVER KITS (Mark, 06:18, the main one: "spend Robux to upgrade your stadium, paint it different
+       colours, new signs, more lights, fireworks, smoke"). Looks only, all shown to everyone at your ground and
+       picked in the Club > Stadium screen:
+       - Paint: stand and roof colours (any two club colours, plus metallic and neon), striped/chequered stands.
+       - Seat mosaic: your badge or club name picked out in the seats of the main stand.
+       - Signs: custom ad boards round the pitch (your own words), a big name sign over the entrance, flags and
+         banners on the stands, a scarf wall.
+       - Lights: extra floodlight towers, coloured floodlights in club colours, a light show at kick-off and
+         after a goal, LED strip round the roof.
+       - Pre-match: fireworks over the roof as the teams come out, smoke flares in club colours in your end,
+         a tifo (giant flag over a whole stand) with your badge.
+       - Extras: a statue of your best LEGEND outside, a tunnel with a smoke cannon, a fancy entrance arch.
      Art for these comes from ChatGPT Round 9; wire it as it lands.
    - Update the "Fair play rule" in CLAUDE.md to say Robux now buys looks only (no coins, no packs).
    - Check in Studio: Robux shop shows no coins, upgrade buttons show both prices, a mascot at a ground.
