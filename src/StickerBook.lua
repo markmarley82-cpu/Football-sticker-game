@@ -10358,8 +10358,15 @@ end
 			show(g.go)
 		end)
 		for _, t in ipairs(g.tabs) do
-			local tb = btn(sidebar, t[1], 28, 0, 160, 34, THEME.panel, 14, THEME.text)
+			local tb = btn(sidebar, t[1], 28, 0, 160, 34, Color3.fromRGB(34, 48, 88), 14, THEME.text)
 			tb.Name = "Tab" .. t[2]
+			local edge = Instance.new("UIStroke")
+			edge.Name = "TabEdge"
+			edge.Color = Color3.fromRGB(64, 200, 190)
+			edge.Thickness = 1.5
+			edge.Transparency = 0.5
+			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			edge.Parent = tb
 			tb.TextWrapped = true
 			tb.Visible = false
 			tabs[t[2]] = tb
@@ -10409,7 +10416,7 @@ end
 					tb.Size = UDim2.fromOffset(w - ind, tabH - gap)
 					tb.TextSize = PHONE and 12 or 14
 					local sel = t[2] == t0
-					tb.BackgroundColor3 = sel and Color3.fromRGB(64, 200, 190) or THEME.panel
+					tb.BackgroundColor3 = sel and Color3.fromRGB(64, 200, 190) or Color3.fromRGB(34, 48, 88)
 					tb.TextColor3 = sel and THEME.header or THEME.text
 					y += tabH
 				end
