@@ -22,25 +22,6 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
-TESTERS GET FREE PACKS (Mark, 19 Dec 21:20: "wire up free packs for testers"). Do this FIRST.
-Since packs went coins-only (and the Robux shop lost packs/coins), testers pay like anyone, so the "testers get the
-shop free" perk no longer gives them packs. Make every pack level free for TESTERS (isTester in StickerServer):
-- BuyPack for Matchday / Silver / Gold / Legendary: a tester pays 0 coins and gets the pack (server side; the price
-  sent from the client is still ignored). Keep the randomOk rule as it is.
-- PACKS screen: a tester's BUY buttons say FREE instead of the price (computer and phone).
-- Only packs: market cards, ground upgrades, REFRESH NOW stay at their normal coin price (Mark only asked for packs).
-  Robux looks stay free for testers as before.
-- Update the TESTERS comment at the top of StickerServer, CLAUDE.md ("Testers: ..." lines in Legendary pack, Pack
-  levels, market) and the tests that check "testers pay" for packs (legendpack, packtiers).
-- Check: offline tests; in Studio with a tester id, buy one of each level at 0 coins and open one; a non-tester still
-  pays 150/600/1500/3500.
-- THEN PUBLISH STRAIGHT AWAY (Mark, 21:36: "Yes" to publishing as soon as this is checked, not waiting for the rest
-  of OPEN). Before publishing, also Play in Studio once with what else is on main since v107 (the Feedback button,
-  the 21:10 matchday/supporters art): game loads, Club and PACKS open, the Feedback button opens, no red errors.
-  If something since v107 is broken and not quick to fix, back that part out and publish the rest. Real stores
-  (*_v2) checked back in. Mark presses File > Publish if you can't; tell him in the DONE note when it's waiting.
-  DONE note with the version number and what was and wasn't checked.
-
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
 Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
@@ -402,6 +383,20 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 21:55 - TESTERS GET FREE PACKS (Mark 21:20/21:36). Commit 42db87d. SAVED as place version 110, WAITING FOR
+  MARK TO PRESS File > Publish (v109, the Feedback button + matchday/supporters art, went live at 21:4x).
+  CHANGED: StickerServer BuyPack: a tester (TESTERS list) pays 0 for Matchday/Silver/Gold/Legendary (randomOk rule
+  kept, client price still ignored); stateFor sends their pack prices as 0. PACKS shows FREE (TESTER) and FREE on the
+  BUY buttons (computer and phone use the same check). ODDS screen still shows the real price. Market, upgrades,
+  REFRESH unchanged. TESTERS comment, CLAUDE.md ("Testers get packs free" section) and tests/packtiers.lua updated
+  (tester: all four levels free; legendpack had no tester check).
+  CHECKED IN STUDIO (computer, test stores, Marleypoo9009 added as a tester for the test only, then taken out):
+  PACKS showed FREE on all four; bought one of each, coins stayed 2695, packs 15->16 and Silver/Gold/Legendary 0->1;
+  opened the Gold one (5 cards, 4 NEW, 1 SHINY). Without the tester line: Silver BUY 600, coins 2695->2095; prices
+  150/600/1500/3500 shown. Also played the v109 bits again: game loads, PACKS, FEEDBACK screen, inbox. No red errors.
+  Real stores (*_v2, Feedback_v1) checked back in before saving. Screenshots: docs/qa/tester-packs/.
+  NOT CHECKED: offline tests (no Luau CLI on this PC; packtiers edited but not run), a phone, a real tester account,
+  Matchday/Silver/Legendary openings for a tester (same code as Gold).
 - 19 Dec 21:20 - WIRE THE ART, THEN PUBLISH (Mark 20:50), plus 4f, trading "told why", 4g match parts, jobs 1/5/6/7.
   PUBLISHED as place version 107 (Mark pressed Publish, 21:0x; Open Cloud shows v107 published:true). Real stores
   StickerBook_v2 / *_v2 checked back in before saving.
