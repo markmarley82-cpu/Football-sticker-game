@@ -152,6 +152,18 @@ Studio checks and uploads stay with the main session (one Studio).
        Crustaders (Mark, 06:31, "Who Ate All the Pies?" to "Knees Up Mother Brown"): "CRUSTADERS ATE ALL THE PIES!".
        Glentoe-Ran (Mark, 06:31, to "When the Saints"): "OH WHEN THE TOES GO MARCHING IN!", with a giant foot stomping
        across the Big Screen.
+       Big clubs (Mark, 06:31: "do the bigger teams first"; Claude's picks, Mark can change any):
+       - Not So Real Madrid ("Hala Madrid"): "HALA MADRID... ISH!"
+       - Barcelonely: "ALL BY MYSELF... BARCELONELY!"
+       - Manchester Kitty ("Blue Moon"): "BLUE MOOOON... MEOW!" with a cat on the Big Screen.
+       - Spurz ("Oh When the Spurs Go Marching In"): "OH WHEN THE SPURZ GO JINGLING IN!"
+       - Newcastle Unitea ("Howay the Lads"): "HOWAY THE TEAS! PUT THE KETTLE ON!"
+       - Aston Vanilla: "ONE SCOOP, TWO SCOOPS, ASTON VANILLA!"
+       - Bayern Munchies: "SNACK OF THE SOUTH!"
+       - Juventusk: "JUVEN-TUSK! ELEPHANTS NEVER FORGET!"
+       - Linfeeld: "CAN YOU FEEL IT? LINFEELD!" (local club: keep it neutral, no real Linfield songs)
+       - Rangerz: "RANGERZ! RANGERZ! HOME ON THE RANGE!" (keep it neutral, no real Rangers or Celtic songs beyond the
+         Athenry line above)
        Pick the best pun for each one you find (Mark: "you pick the best pun"). Mark accepts the risk that Roblox's
        audio check flags a song still in copyright (YNWA is from 1945, so more likely than Bubbles): if an upload is
        refused or flagged, give that club a generic chant instead and list it in the DONE note.
