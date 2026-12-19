@@ -330,6 +330,7 @@ Studio checks and uploads stay with the main session (one Studio).
      Wanderers, Hibernation, Aber-Dabber-Deen, Sheffield Wet Wednesday, Shamrock Roarers (Woolves is fine). Find out why
      (missing from sheets E/F or crest-map.csv, or sheet G not uploaded: CREST_IMAGES.G = "") and give every one its
      own crest; if art is missing, add it to docs/art/GPT-ART-JOBS.md as a new round straight away.
+   - (07:33: Mark has deleted the sky and all the Toolbox stuff himself and saved; just check nothing's left.)
    - Planets in the sky: Mark added a "Simulator icon pack" and a custom sky from the Toolbox by mistake. He deleted the
      icon pack. Remove any other Toolbox junk from Workspace/Lighting (check for stray scripts too) and set a plain blue
      sky (delete Lighting.Sky or use a plain one). Make sure the place file's sky is set by our code, not by hand.
@@ -337,6 +338,7 @@ Studio checks and uploads stay with the main session (one Studio).
      pictures. Every looks item needs a preview picture of the actual effect (use ChatGPT's PR #39 art and/or Studio
      screenshots of the effect on a ground), and TRY ON before buying, as in job 3.
    - Packs opened fine (Mark: pass).
+   - The boot room (and every other upgrade/shop item) just says its name: show a preview picture of it too.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
