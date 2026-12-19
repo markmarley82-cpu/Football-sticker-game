@@ -2120,7 +2120,14 @@ Data.ROLE_NAMES = {
 	LW = "Left Wing", ST = "Striker", RW = "Right Wing",
 }
 Data.DEFAULT_ROLE = { GK = "GK", DEF = "CB", MID = "CM", FWD = "ST" }
-Data.OUT_OF_POSITION = 0.75 -- 25% worse in any other role
+Data.OUT_OF_POSITION = 0.75 -- 25% worse in a role that isn't next to his own (another line, or the far side)
+Data.NEIGHBOUR_ROLE = 0.90 -- 10% worse in the role next to his own in the same line (LM<->CM<->RM, LB<->CB<->RB, LW<->ST<->RW)
+-- Roles next to each other in the same line. MatchEngine has the same table: change one, change the other.
+Data.NEIGHBOURS = {
+	LB = { CB = true }, CB = { LB = true, RB = true }, RB = { CB = true },
+	LM = { CM = true }, CM = { LM = true, RM = true }, RM = { CM = true },
+	LW = { ST = true }, ST = { LW = true, RW = true }, RW = { ST = true },
+}
 Data.KEEPER_SWAP = 0.30 -- a keeper outfield, or an outfielder in goal
 
 local ROLE_OVERRIDES = {
@@ -2181,7 +2188,27 @@ function Data.roleFit(natural, playing)
 	if natural == "GK" or playing == "GK" then
 		return Data.KEEPER_SWAP
 	end
+	if Data.NEIGHBOURS[natural] and Data.NEIGHBOURS[natural][playing] then
+		return Data.NEIGHBOUR_ROLE
+	end
 	return Data.OUT_OF_POSITION
+end
+
+-- Formations (Data.FORMATIONS) with a slot for `role`, e.g. LM -> { "4-4-2", "4-5-1", ... }
+function Data.formationsWith(role)
+	local out = {}
+	for _, f in ipairs(Data.FORMATIONS or {}) do
+		local shape = Data.parseFormation(f)
+		if shape then
+			for i = 1, 11 do
+				if Data.roleFor(shape, i) == role then
+					table.insert(out, f)
+					break
+				end
+			end
+		end
+	end
+	return out
 end
 
 -- Share a squad's players out between the roles in each line

@@ -2814,6 +2814,12 @@ screens.TACTICS = function(pickSlot)
 	local RED = Color3.fromRGB(200, 40, 40) -- deeper than THEME.bad, so white writing on it is easy to read
 	local TIRED = Color3.fromRGB(240, 140, 30)
 	local NAVY = Color3.fromRGB(15, 25, 60)
+	-- job 4f: the role next to his own in the same line (LM at CM, CB at LB...) is only 10% worse: amber, not red
+	local AMBER = Color3.fromRGB(255, 176, 0)
+	local NEAR = Data.NEIGHBOUR_ROLE or 0.9
+	local function nearby(natural, role)
+		return natural ~= role and Data.roleFit(natural, role) >= NEAR - 1e-6
+	end
 	local pitch = box(content, PHONE and 8 or 24, top, PW, PH, THEME.pitch, "Pitch")
 	local areaY = PHONE and 44 or 70
 	box(pitch, 0, PH / 2 - 1, PW, 2, THEME.pitchLine)
@@ -2840,7 +2846,7 @@ screens.TACTICS = function(pickSlot)
 	local ROW = { FWD = 0, MID = 1, DEF = 2, GK = 3 }
 	local counts = { GK = 1, DEF = shape.DEF, MID = shape.MID, FWD = shape.FWD }
 	local seenInLine = { GK = 0, DEF = 0, MID = 0, FWD = 0 }
-	local wrongCount, hurtCount, tiredCount, keeperSwap, banCount = 0, 0, 0, false, 0
+	local wrongCount, hurtCount, tiredCount, keeperSwap, banCount, nearCount = 0, 0, 0, false, 0, 0
 
 	-- a small label on a card: one line, shrinks to fit, never under 10
 	local function cardText(parent, s, x, y, w, h, maxSize, colour, font, align, name)
@@ -2862,11 +2868,15 @@ screens.TACTICS = function(pickSlot)
 		local e = Data.BY_KEY[key]
 		local p = e.player
 		local natural = Data.roleOf(p)
-		local wrong = natural ~= role
+		local near = nearby(natural, role) -- a bit out of position (amber, -10%)
+		local wrong = natural ~= role and not near -- properly out of position (red, -25% or a keeper swap)
 		local hurt = injuries[key]
 		local banned = hurt and (manager.suspended or {})[key] -- a red card ban sits in injuries too
 		local fit = fitOf(key)
 		local tired = fit < 60
+		if near then
+			nearCount += 1
+		end
 		if wrong then
 			wrongCount += 1
 			if natural == "GK" or role == "GK" then
@@ -2906,8 +2916,8 @@ screens.TACTICS = function(pickSlot)
 		local border = Instance.new("UIStroke")
 		border.Name = "Border"
 		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		border.Thickness = (wrong or pickSlot == i) and 4 or 0
-		border.Color = pickSlot == i and THEME.accent or RED
+		border.Thickness = (wrong or near or pickSlot == i) and 4 or 0
+		border.Color = pickSlot == i and THEME.accent or near and AMBER or RED
 		border.Parent = holder
 
 		-- the warnings sit on their own layer over the card
@@ -2922,11 +2932,16 @@ screens.TACTICS = function(pickSlot)
 			shade.BackgroundTransparency = 0.45
 			corner(shade, 8)
 		end
-		-- the position this spot wants (red if he isn't one), and his shirt number if there's room
+		-- the position this spot wants, on every spot (red if he's well out of it, amber if it's the one
+		-- next to his), with a navy outline so it reads on any card; his shirt number if there's room
 		local rowH = PHONE and 15 or 18
-		local pillW = PHONE and 22 or 28
-		local pill = box(over, cardX, 0, pillW, rowH, wrong and RED or THEME.accent, "RolePill")
+		local pillW = PHONE and 24 or 30
+		local pill = box(over, cardX, 0, pillW, rowH, wrong and RED or near and AMBER or THEME.accent, "RolePill")
 		corner(pill, 4)
+		local pillEdge = Instance.new("UIStroke")
+		pillEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		pillEdge.Color, pillEdge.Thickness = NAVY, 1
+		pillEdge.Parent = pill
 		cardText(pill, role, 0, 0, pillW, rowH, PHONE and 11 or 13, wrong and THEME.text or NAVY, nil, nil, "Role")
 		local numW = PHONE and 16 or 20
 		if cardW - pillW >= numW + 4 then
@@ -2944,9 +2959,9 @@ screens.TACTICS = function(pickSlot)
 			stripC, say, ink = Color3.fromRGB(20, 20, 24), PHONE and "BANNED" or "SUSPENDED", THEME.text
 		elseif hurt then
 			stripC, say, ink = Color3.new(1, 1, 1), "✚ INJURED", RED
-		elseif wrong then
+		elseif wrong or near then
 			local lose = math.floor((1 - Data.roleFit(natural, role)) * 100 + 0.5)
-			stripC, say, ink = RED, (PHONE and "⚠ " .. natural or "⚠ IS A " .. natural) .. " -" .. lose .. "%", THEME.text
+			stripC, say, ink = near and AMBER or RED, (PHONE and "⚠ " .. natural or "⚠ IS A " .. natural) .. " -" .. lose .. "%", near and NAVY or THEME.text
 		elseif tired then
 			stripC, say, ink = TIRED, "TIRED " .. fit .. "%", NAVY
 		end
@@ -2995,6 +3010,7 @@ screens.TACTICS = function(pickSlot)
 		tap.ZIndex = 3
 		tap.Parent = spot
 		tap:SetAttribute("OutOfPosition", wrong)
+		tap:SetAttribute("NearPosition", near)
 		tap.MouseButton1Click:Connect(function()
 			show("TACTICS", i)
 		end)
@@ -3018,6 +3034,25 @@ screens.TACTICS = function(pickSlot)
 		if tiredCount > 0 then
 			table.insert(others, PHONE and string.format("%d tired: AUTO rests %s", tiredCount, tiredCount == 1 and "him" or "them") or string.format("%d tired (rest %s: AUTO PICK will)", tiredCount, tiredCount == 1 and "him" or "them"))
 		end
+		-- your player-manager's own position: does this formation even have a slot for it? (job 4f)
+		do
+			if meEntry and manager.me and manager.me.picked and Data.formationsWith then
+				local mine = Data.roleOf(meEntry.player)
+				local has = {}
+				for i = 1, 11 do
+					has[Data.roleFor(shape, i)] = true
+				end
+				if not has[mine] then
+					local try = Data.formationsWith(mine)
+					table.insert(others, 1, string.format("Your formation has no %s%s", string.upper(Data.ROLE_NAMES[mine] or mine),
+						#try > 0 and ": try " .. table.concat(try, " or ", 1, math.min(#try, PHONE and 2 or 3)) or ""))
+				end
+			end
+		end
+		if nearCount > 0 then
+			table.insert(others, 1, PHONE and string.format("%d a bit out of position: -10%%", nearCount)
+				or string.format("%d %s a bit out of position: 10%% worse", nearCount, nearCount == 1 and "player" or "players"))
+		end
 		local r = teamRatings(team.slots, shape)
 		if PHONE then
 			-- on a phone the cards are the team sheet: this side is the warning, a hint and the strength bars
@@ -3027,17 +3062,21 @@ screens.TACTICS = function(pickSlot)
 				local lines = {}
 				if wrongCount > 0 then
 					table.insert(lines, string.format("⚠ %d out of position", wrongCount))
-					table.insert(lines, "They play " .. penalty .. " worse.")
+					table.insert(lines, (wrongCount == 1 and "He plays " or "They play ") .. penalty .. " worse.")
 					table.insert(lines, "Tap AUTO or a red card.")
 				end
 				for _, s in ipairs(others) do
 					table.insert(lines, s)
 				end
 				local bh = #lines * 16 + 8
-				local banner = box(side, 6, y, SW - 12, bh, wrongCount > 0 and RED or TIRED, "WarningBanner")
+				local banner = box(side, 6, y, SW - 12, bh, wrongCount > 0 and RED or nearCount > 0 and AMBER or TIRED, "WarningBanner")
 				corner(banner, 6)
 				local w = text(banner, table.concat(lines, "\n"), 8, 4, SW - 28, bh - 8, 13, wrongCount > 0 and THEME.text or NAVY, Enum.Font.GothamBold)
 				w.TextWrapped = false
+				w.TextScaled = true
+				local wCap = Instance.new("UITextSizeConstraint")
+				wCap.MaxTextSize, wCap.MinTextSize = 13, 10
+				wCap.Parent = w
 				w.Name = "TeamWarning"
 				y += bh + 6
 			end
@@ -3060,21 +3099,22 @@ screens.TACTICS = function(pickSlot)
 		for i, key in ipairs(team.slots) do
 			local role = Data.roleFor(shape, i)
 			local p = Data.BY_KEY[key].player
-			local wrong = Data.roleOf(p) ~= role
+			local near = nearby(Data.roleOf(p), role)
+			local wrong = Data.roleOf(p) ~= role and not near
 			local hurt = injuries[key]
 			local y = 36 + (i - 1) * rowH
-			text(side, role, 16, y, 44, rowH - 1, 15, wrong and THEME.bad or THEME.accent, Enum.Font.GothamBlack)
-			local nameT = text(side, p.name, 64, y, SW - 270, rowH - 1, 15, (wrong or hurt) and THEME.bad or THEME.text, Enum.Font.GothamBold)
+			text(side, role, 16, y, 44, rowH - 1, 15, wrong and THEME.bad or near and AMBER or THEME.accent, Enum.Font.GothamBlack)
+			local nameT = text(side, p.name, 64, y, SW - 270, rowH - 1, 15, (wrong or hurt) and THEME.bad or near and AMBER or THEME.text, Enum.Font.GothamBold)
 			nameT.TextWrapped = false
 			nameT.TextTruncate = Enum.TextTruncate.AtEnd
 			local fit = fitOf(key)
 			local note = fit < 100 and string.format("%d   FIT %d%%", p.ovr, fit) or tostring(p.ovr)
 			if hurt then
 				note = string.format("%s (%d)", (manager.suspended or {})[key] and "SUSPENDED" or "INJURED", hurt)
-			elseif wrong then
+			elseif wrong or near then
 				note = string.format("is a %s: -%d%%", Data.roleOf(p), math.floor((1 - Data.roleFit(Data.roleOf(p), role)) * 100 + 0.5))
 			end
-			text(side, note, SW - 196, y, 180, rowH - 1, 14, (wrong or hurt) and THEME.bad or fit < 100 and fitColour(fit) or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			text(side, note, SW - 196, y, 180, rowH - 1, 14, (wrong or hurt) and THEME.bad or near and AMBER or fit < 100 and fitColour(fit) or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		end
 		-- strength bars
 		local y0 = 36 + 11 * rowH + 8
@@ -3098,10 +3138,14 @@ screens.TACTICS = function(pickSlot)
 			if #others > 0 then
 				table.insert(lines, table.concat(others, "     "))
 			end
-			local banner = box(content, 24, top + PH + 6, CW - 48, 42, wrongCount > 0 and RED or TIRED, "WarningBanner")
+			local banner = box(content, 24, top + PH + 6, CW - 48, 42, wrongCount > 0 and RED or nearCount > 0 and AMBER or TIRED, "WarningBanner")
 			corner(banner, 6)
 			local w = text(banner, table.concat(lines, "\n"), 12, 2, CW - 72, 38, #lines > 1 and 14 or 16, wrongCount > 0 and THEME.text or NAVY, Enum.Font.GothamBold)
 			w.TextWrapped = false
+			w.TextScaled = true
+			local wCap = Instance.new("UITextSizeConstraint")
+			wCap.MaxTextSize, wCap.MinTextSize = #lines > 1 and 14 or 16, 11
+			wCap.Parent = w
 			w.Name = "TeamWarning"
 		end
 		return
@@ -3121,7 +3165,7 @@ screens.TACTICS = function(pickSlot)
 		if Data.roleOf(e.player) == role then
 			return 0
 		end
-		return Data.ROLE_LINE[Data.roleOf(e.player)] == Data.ROLE_LINE[role] and 1 or 2
+		return nearby(Data.roleOf(e.player), role) and 1 or 2
 	end
 	table.sort(choices, function(a, b)
 		local ra, rb = rank(a), rank(b)
@@ -3135,7 +3179,7 @@ screens.TACTICS = function(pickSlot)
 	local order, lastGroup = 0, nil
 	local GROUPS = {
 		[0] = { "✓ PLAYS " .. role .. ": NO PENALTY", THEME.good, "GroupRight" },
-		[1] = { PHONE and "⚠ OTHERS: WORSE HERE" or "⚠ OTHER POSITIONS: PLAY WORSE HERE", THEME.bad, "GroupWrong" },
+		[1] = { PHONE and "≈ NEARBY: -10%" or "≈ PLAYS NEARBY: -10%", AMBER, "GroupNear" },
 		[2] = { PHONE and "⚠ OTHERS: WORSE HERE" or "⚠ OTHER POSITIONS: PLAY WORSE HERE", THEME.bad, "GroupWrong" },
 		[3] = { "✚ INJURED OR SUSPENDED", THEME.bad, "GroupInjured" },
 	}
@@ -3145,6 +3189,7 @@ screens.TACTICS = function(pickSlot)
 		local natural = Data.roleOf(p)
 		local fits = natural == role
 		local group = rank(e)
+		local close = group == 1
 		local g = GROUPS[group]
 		if lastGroup ~= g[3] then
 			lastGroup = g[3]
@@ -3165,7 +3210,7 @@ screens.TACTICS = function(pickSlot)
 		order += 1
 		local r = Instance.new("TextButton")
 		local rh = PHONE and 46 or 34
-		r.Name = fits and "PickRight" or "PickWrong"
+		r.Name = fits and "PickRight" or close and "PickNear" or "PickWrong"
 		r.Size = UDim2.fromOffset(rowW, rh)
 		r.BackgroundColor3 = order % 2 == 0 and THEME.rowA or THEME.rowB
 		r.BorderSizePixel = 0
@@ -3173,7 +3218,7 @@ screens.TACTICS = function(pickSlot)
 		r.LayoutOrder = order
 		r.Parent = list
 		if not fits and not injuries[e.key] then
-			box(r, 0, 0, 4, rh, RED, "WrongMark") -- a red edge on every wrong-position choice
+			box(r, 0, 0, 4, rh, close and AMBER or RED, close and "NearMark" or "WrongMark") -- amber edge nearby, red edge wrong
 		end
 		if not PHONE then
 			text(r, starText(e.stars), 8, 0, 66, 34, 13, THEME.accent)
@@ -3189,7 +3234,7 @@ screens.TACTICS = function(pickSlot)
 		if not injuries[e.key] and fitOf(e.key) < 100 then
 			note = note .. string.format("  FIT %d%%", fitOf(e.key))
 		end
-		local noteT = text(r, note .. (at and "  IN TEAM" or ""), PHONE and 8 or 254, PHONE and 22 or 0, PHONE and rowW - 16 or rowW - 260, PHONE and 22 or 34, PHONE and 13 or 14, (injuries[e.key] or not fits) and THEME.bad or THEME.good, Enum.Font.GothamBold)
+		local noteT = text(r, note .. (at and "  IN TEAM" or ""), PHONE and 8 or 254, PHONE and 22 or 0, PHONE and rowW - 16 or rowW - 260, PHONE and 22 or 34, PHONE and 13 or 14, injuries[e.key] and THEME.bad or close and AMBER or not fits and THEME.bad or THEME.good, Enum.Font.GothamBold)
 		noteT.TextWrapped = false
 		noteT.TextScaled = true
 		local cap = Instance.new("UITextSizeConstraint")

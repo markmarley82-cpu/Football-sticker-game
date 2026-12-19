@@ -471,7 +471,7 @@ function Trade.act(player, what, value)
 	if not t then return { message = "You're not trading just now." } end
 	if t.busy then return { message = "Just a moment...", view = Trade.view(t, player) } end
 	local side = t.sides[player]
-	local note
+	local note, pushed
 	if what == "cancel" then
 		close(t, (player.DisplayName or player.Name) .. " called the trade off. Everything went back.")
 		return { message = "Trade called off." }
@@ -509,7 +509,8 @@ function Trade.act(player, what, value)
 			if not r.ok then return { message = r.message or r.theirMessage or "NOT A FAIR SWAP", view = Trade.view(t, player) } end
 			side.ready = true
 			t.active = now()
-			if t.sides[other(t, player)].ready and not t.held then tryHold(t) end
+			-- tryHold always tells both players (HELD or why not): don't push again and wipe its note
+			if t.sides[other(t, player)].ready and not t.held then tryHold(t); pushed = true end
 		end
 	elseif what == "confirm" then
 		if not t.held then return { message = "Both press READY first.", view = Trade.view(t, player) } end
@@ -524,7 +525,7 @@ function Trade.act(player, what, value)
 	else
 		return { message = "?", view = Trade.view(t, player) }
 	end
-	if not t.closed then push(t, note) end
+	if not t.closed and not pushed then push(t, note) end
 	return { view = not t.closed and Trade.view(t, player) or nil }
 end
 

@@ -33,7 +33,13 @@ local STYLE_DEFEND = { attack = 0.88, defence = 1.15 }
 local STYLE_WIN = 1.30       -- bonus for the style that beats the other one
 
 -- Playing out of position: stats are multiplied by this
-local OUT_OF_POSITION = 0.75 -- any other role: 25% worse
+local OUT_OF_POSITION = 0.75 -- a role not next to his own (another line, the far side): 25% worse
+local NEIGHBOUR_ROLE = 0.90  -- the role next to his own in the same line: 10% worse (same as FootballData)
+local NEIGHBOURS = {
+	LB = { CB = true }, CB = { LB = true, RB = true }, RB = { CB = true },
+	LM = { CM = true }, CM = { LM = true, RM = true }, RM = { CM = true },
+	LW = { ST = true }, ST = { LW = true, RW = true }, RW = { ST = true },
+}
 local GK_OUTFIELD = 0.30    -- a keeper playing outfield, or vice versa
 
 -- Stamina
@@ -175,6 +181,9 @@ local function positionPenalty(natural, playing)
 	end
 	if natural == "GK" or playing == "GK" then
 		return GK_OUTFIELD
+	end
+	if NEIGHBOURS[natural] and NEIGHBOURS[natural][playing] then
+		return NEIGHBOUR_ROLE
 	end
 	return OUT_OF_POSITION
 end
