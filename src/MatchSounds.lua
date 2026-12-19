@@ -9,21 +9,21 @@
 local MatchSounds = {}
 
 MatchSounds.SOUNDS = {
-	crowd_loop = "",      -- crowd_loop.ogg: the crowd bed under the match (loops)
-	crowd_cheer = "",     -- crowd_cheer.ogg: a goal (big for yours, small away-end cheer for theirs)
-	crowd_ooh = "",       -- crowd_ooh.ogg: a save, a near miss, off the post
-	crowd_groan = "",     -- crowd_groan.ogg: they score
-	crowd_applause = "",  -- crowd_applause.ogg: full time / Man of the Match
-	whistle_short = "",   -- whistle_short.ogg: a booking
-	whistle_kickoff = "", -- whistle_kickoff.ogg: kick off (both halves)
-	whistle_half = "",    -- whistle_half.ogg: half time (two blasts)
-	whistle_full = "",    -- whistle_full.ogg: full time (three blasts)
-	kick = "",            -- kick.ogg: the ball struck (3D view)
-	net = "",             -- net.ogg: the ball in the net (3D view)
-	post = "",            -- post.ogg: off the post
-	card = "",            -- card.ogg: the yellow/red card pop-up
-	choice = "",          -- choice.ogg: a quick-choice card appears
-	coin = "",            -- coin.ogg: the coin toss (flick ting, then it lands at COIN_LAND)
+	crowd_loop = "rbxassetid://82483724878258",      -- crowd_loop.ogg: the crowd bed under the match (loops)
+	crowd_cheer = "rbxassetid://118759277794954",     -- crowd_cheer.ogg: a goal (big for yours, small away-end cheer for theirs)
+	crowd_ooh = "rbxassetid://122571530851680",       -- crowd_ooh.ogg: a save, a near miss, off the post
+	crowd_groan = "rbxassetid://116525438853861",     -- crowd_groan.ogg: they score
+	crowd_applause = "rbxassetid://132463684200751",  -- crowd_applause.ogg: full time / Man of the Match
+	whistle_short = "rbxassetid://103277743860960",   -- whistle_short.ogg: a booking
+	whistle_kickoff = "rbxassetid://129076248919314", -- whistle_kickoff.ogg: kick off (both halves)
+	whistle_half = "rbxassetid://134902170960140",    -- whistle_half.ogg: half time (two blasts)
+	whistle_full = "rbxassetid://83349205285576",    -- whistle_full.ogg: full time (three blasts)
+	kick = "rbxassetid://77358446163130",            -- kick.ogg: the ball struck (3D view)
+	net = "rbxassetid://74353874561327",             -- net.ogg: the ball in the net (3D view)
+	post = "rbxassetid://98479314067062",            -- post.ogg: off the post
+	card = "rbxassetid://132369554460190",            -- card.ogg: the yellow/red card pop-up
+	choice = "rbxassetid://118986974405722",          -- choice.ogg: a quick-choice card appears
+	coin = "rbxassetid://105420899339980",            -- coin.ogg: the coin toss (flick ting, then it lands at COIN_LAND)
 }
 
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.

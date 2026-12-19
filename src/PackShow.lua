@@ -20,16 +20,16 @@ PackShow.CARD_W, PackShow.CARD_H = 4.4, 6.6 -- the card's size in studs
 -- Sounds (assets/audio/pack, made by tools/make_pack_sounds.py). "" = that one stays silent.
 -- Upload each .ogg to Roblox (Creator Hub > Audio) and put its "rbxassetid://..." here.
 PackShow.SOUNDS = {
-	pack_shake = "",    -- the pack shaking over his head
-	pack_tear = "",     -- the strip ripping off and the pop (deeper and bigger for Silver / Gold / Legendary)
-	reveal_1 = "",      -- a 1-star duplicate: one soft pluck
-	reveal_2 = "",      -- a 2-star, or any NEW 1-star: a two-note chime
-	reveal_3 = "",      -- a 3-star: a strummed chord with sparkle
-	reveal_4 = "",      -- a 4-star or any SHINY: rising arpeggio and shimmer
-	reveal_5 = "",      -- a 5-star or TEAM OF THE WEEK: a short fanfare, bells, cymbal swell
-	legend = "",        -- a LEGEND: drum-roll pickup, big fanfare and choir
-	shiny_sparkle = "", -- on top of the card's own sound when it's shiny
-	drumroll = "",      -- under the card back before the LAST card, when it's 4-star / shiny or better
+	pack_shake = "rbxassetid://101739206910776",    -- the pack shaking over his head
+	pack_tear = "rbxassetid://109899442917838",     -- the strip ripping off and the pop (deeper and bigger for Silver / Gold / Legendary)
+	reveal_1 = "rbxassetid://93394553747996",      -- a 1-star duplicate: one soft pluck
+	reveal_2 = "rbxassetid://123874842277461",      -- a 2-star, or any NEW 1-star: a two-note chime
+	reveal_3 = "rbxassetid://131094847157390",      -- a 3-star: a strummed chord with sparkle
+	reveal_4 = "rbxassetid://127663087741165",      -- a 4-star or any SHINY: rising arpeggio and shimmer
+	reveal_5 = "rbxassetid://131986069150554",      -- a 5-star or TEAM OF THE WEEK: a short fanfare, bells, cymbal swell
+	legend = "rbxassetid://105424271195548",        -- a LEGEND: drum-roll pickup, big fanfare and choir
+	shiny_sparkle = "rbxassetid://89836853351816", -- on top of the card's own sound when it's shiny
+	drumroll = "rbxassetid://126757599541248",      -- under the card back before the LAST card, when it's 4-star / shiny or better
 }
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are all about as loud as
 -- each other, so the cues get bigger by being richer; these only nudge the top ones up a little.

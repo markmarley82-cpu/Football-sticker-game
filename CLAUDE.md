@@ -1652,3 +1652,9 @@ assets/audio/match/ (README there; `--check` prints levels, lengths and the loop
   (Mark unsure about mascots).
 - Two Claude sessions shared one Studio on 18-19 Dec and overwrote each other's play tests.
   Before loading scripts, compare Studio with git and check no other session is running.
+
+## Sounds uploaded (branch sounds, 19 Dec 2026)
+- Mark imported all 25 .ogg files with Studio's Asset Manager (Window > Asset Manager > Import; the
+  MCP upload folder setting couldn't be found). Ids found with Open Cloud inventory-items
+  (inventoryItemAssetTypes=AUDIO) + GetProductInfo names, filled into MatchSounds.SOUNDS and
+  PackShow.SOUNDS.
