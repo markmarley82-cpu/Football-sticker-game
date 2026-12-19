@@ -19,7 +19,9 @@ local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
 -- "A bit shorter": lower them, or set quietEvery to 4 (or 0 for no quiet spells at all).
 local MATCH_PACE = {
 	NORMAL = {
-		minute = 0.07,      -- each of the 90 minutes ticking by on the clock (0.08 before quick choices)
+		half = 45,          -- Mark (19 Dec 2026): a half lasts 45 real seconds. The match clock runs in real time and
+		                    -- stops while the game waits for you (choices, your shot/save, goals, subs, half time)
+		minute = 0.07,      -- (old: each minute's wait before the real-time clock; still the 3D view's shortest step)
 		lineBase = 0.8,     -- a commentary line stays up 0.8 s + perLetter for each letter...
 		perLetter = 0.02,
 		lineMin = 1.6,      -- ...but never less than this (short lines)...
@@ -40,6 +42,7 @@ local MATCH_PACE = {
 		card = 1.6,         -- a yellow or red card pop-up stays this long (with its line)
 	},
 	FAST = {
+		half = 22.5,        -- FAST: half as long
 		minute = 0.035,
 		lineBase = 0.5, perLetter = 0.005, lineMin = 0.6, lineMax = 0.9,
 		quietEvery = 0,
@@ -5020,6 +5023,24 @@ screens.MATCH = function(result)
 	-- How long a commentary line needs on screen: longer lines stay up longer (MATCH_PACE).
 	-- The smaller "why" line under it counts for half.
 	local lineSecs = 1.6 -- the line on screen now
+	-- THE MATCH CLOCK (MATCH_PACE.half): counts match minutes in real time, speed.half seconds a half, from kick off.
+	-- While mclock.stops > 0 (a choice, your shot or save, a goal, the SUBS panel, half time) it stands still.
+	-- Minute n is shown once the clock reaches n; a long line takes time from the minutes after it.
+	local mclock = { at = 0, stops = 0, conn = nil }
+	function mclock.start()
+		if mclock.conn then return end
+		mclock.conn = game:GetService("RunService").Heartbeat:Connect(function(dt)
+			if not content.Parent then
+				mclock.conn:Disconnect()
+				return
+			end
+			if mclock.stops <= 0 and not skipping then
+				mclock.at += dt * 45 / (speed.half or 45)
+			end
+		end)
+	end
+	function mclock.stop() mclock.stops += 1 end
+	function mclock.go() mclock.stops = math.max(0, mclock.stops - 1) end
 	local function readTime(words, why)
 		local letters = #(words or "") + #(why or "") / 2
 		return math.clamp(speed.lineBase + speed.perLetter * letters, speed.lineMin, speed.lineMax)
@@ -5503,6 +5524,7 @@ screens.MATCH = function(result)
 
 	local abandoned, lastGoal = false, nil
 	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
+	mclock.start()
 	for minute = 1, 90 do
 		if abandoned then
 			break
@@ -5511,7 +5533,9 @@ screens.MATCH = function(result)
 		if wantChanges then
 			wantChanges = false
 			if not skipping then
+				mclock.stop() -- the SUBS panel: the clock waits
 				queued = teamTalk(true)
+				mclock.go()
 				subsAlert(false)
 				if #queued.subs > 0 then
 					local names = {}
@@ -5591,6 +5615,7 @@ screens.MATCH = function(result)
 					shotsHere += 1
 					i -= 1
 					local aim, stage
+					mclock.stop() -- the game waits for you: so does the clock
 					if p.choice then
 						aim = yourChoice(p) -- a quick choice: just the button you pressed (or nil)
 					elseif p.defend then
@@ -5608,8 +5633,10 @@ screens.MATCH = function(result)
 							-- a save you didn't dive for is still shown, as the stats decided it
 							stage.play((aim or p.defend) and result.lastShot)
 						end
+						mclock.go()
 						continue
 					end
+					mclock.go()
 					if stage then
 						stage.close()
 					end
@@ -5619,6 +5646,8 @@ screens.MATCH = function(result)
 				break
 			end
 			if ev.kind == "halftime" then
+				mclock.stop() -- half time: the clock waits for the second half
+				mclock.at = math.max(mclock.at, 45)
 				say("", string.format("HALF TIME  %d - %d", score.home, score.away), nil, THEME.accent)
 				sounds.on("halftime")
 				if not skipping then
@@ -5641,11 +5670,13 @@ screens.MATCH = function(result)
 					else
 						caption("The match was finished without you.", "Check your results on the CLUB screen.", THEME.bad, THEME.bad)
 						abandoned = true
+						mclock.go()
 						break
 					end
 				else
 					waitForGo("2ND HALF", speed.halfTime)
 				end
+				mclock.go()
 				sync3D()
 				if not skipping then
 					sounds.on("kickoff")
@@ -5758,6 +5789,7 @@ screens.MATCH = function(result)
 					actOut(ev, shooter)
 				end
 			elseif ev.kind == "goal" then
+				mclock.stop() -- the goal, the replay and the celebration don't eat the half
 				lastGoal = ev
 				if in3D() and not ev.yours then
 					caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
@@ -5780,6 +5812,7 @@ screens.MATCH = function(result)
 				end
 				showGoal(ev, minute)
 				say(minute .. "'", "GOAL", ev.who or clubNames[ev.side], ev.side == "home" and THEME.good or THEME.bad, ev.side, true)
+				mclock.go()
 			else
 				local saved = ev.kind == "save"
 				st[ev.side].shots += 1
@@ -5823,12 +5856,16 @@ screens.MATCH = function(result)
 		if not skipping and sounds.crowdMode then
 			sounds.crowd(in3D() and "3D" or "flat")
 		end
+		-- wait for the match clock to reach the next minute (none if a long line has already used the time)
+		local perMinute = (speed.half or 45) / 45
 		if in3D() then
-			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.max(speed.minute, 0.03))
-		elseif not skipping then
-			task.wait(speed.minute)
+			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.clamp((minute - mclock.at) * perMinute, 0.03, perMinute))
+		end
+		while not skipping and not abandoned and mclock.at < minute and content.Parent do
+			task.wait()
 		end
 	end
+	if mclock.conn then mclock.conn:Disconnect() end
 
 	if abandoned then
 		sounds.crowd(nil)
