@@ -32,6 +32,10 @@ during the game"). Do these FIRST. Publishing: not yet approved for this one; te
    working as the low-power choice. Label the button so the boys know what it's for (e.g. "FLAT VIEW (LOW POWER)" /
    phone "2D LITE"), and once a player picks it, his matches start flat until he switches back. Don't switch anyone
    automatically.
+   CELEBRATION THE SAME IN 2D (Mark, ~22:30): in the flat view the goal celebration must look the same as in 3D: the
+   big scorer's card pop-up (v113: GOAL! <NAME>, the card player in today's kit doing your picked move, same size,
+   same time on screen). Check one of your goals in each view side by side (screenshots of both), computer and the
+   phone simulator, and that nothing (score bug, commentary, side goal card) covers it.
 2. SCORE ALWAYS VISIBLE: Mark can't see the score while the match is playing. Find what hides it (the 3D view's
    placement/ZIndex, the celebration pop-up, the choice card, the commentary caption, or the phone layout) and keep
    both teams, the score and the minute visible the whole match in BOTH views, computer and phone (e.g. a small
