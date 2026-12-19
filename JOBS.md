@@ -212,6 +212,8 @@ Studio checks and uploads stay with the main session (one Studio).
    - Issue #36: Round 8 terrace songs, five leads to audition (When the Saints from St Mary's is the best one).
    - Issue #37 + PR #38 art/terrace-recordings: Round 8 again, one real crowd recording per tune with source notes
      (any source). Use these for the chants; fill docs/AUDIO-SOURCES.md from them.
+     Recordings Mark found himself for the three ChatGPT missed: Who Ate All the Pies and Hi Ho (see the club lines),
+     and the Liquidator: https://www.youtube.com/watch?v=0tI_nXgROw0 (Mark, 06:59).
      Mark (06:54) likes them. TRIM each one: cut the quiet bits before and after, and any talking, commentary or
      music over the top; keep the best 15-40 s of the crowd actually singing, fade in/out 0.3 s, level them all to
      the same loudness so no chant is much louder than another. Send Mark the trimmed files to hear before upload.
