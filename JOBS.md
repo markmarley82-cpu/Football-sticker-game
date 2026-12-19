@@ -451,6 +451,20 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 23:20 - FIVE-BUTTON MENU (Mark in chat: "the manager menu is the next task its too busy too many options";
+  picked the 5-button menu). Branch five-menu. SAVED as place version 114, WAITING FOR MARK TO PRESS File > Publish.
+  CHANGED: the side menu is 5 big buttons: HOME, PLAY (tabs LEAGUE / FRIENDLY / CUPS / TOUR; opens on LEAGUE), TEAM
+  (TACTICS / SQUAD), CARDS (PACKS / STICKER BOOK / MARKET), MY CLUB (GROUND / KITS & BADGE / CELEBRATIONS). Only the
+  group you're in opens its tabs, under its button. ❓ HELP (the HOW TO PLAY tour) and FEEDBACK at the bottom (phone:
+  one row, ❓ and 💬). HOME: no picture tiles and no repeats of the top bar (coins, played, W/D/L gone from the facts);
+  one big PLAY NEXT FIXTURE, then recent results; MISSIONS / ACHIEVEMENTS top right. Every screen is still there.
+  Tutorial now points at CARDS, MY CLUB and HELP; hints say the new names. Button names: MenuCLUB, MenuPLAY,
+  MenuTEAM, MenuCARDS, MenuMYCLUB, tabs Tab<SCREEN>, help HowToPlay (in the side menu now).
+  CHECKED IN STUDIO (computer, Mark's real save, no matches played): HOME, PLAY (LEAGUE tab), CARDS > MARKET, MY CLUB >
+  KITS & BADGE; iPhone 13 simulator sideways: HOME and PLAY with its 4 tabs. No errors in Output. Screenshots:
+  docs/qa/five-menu/ (0 = before).
+  NOT CHECKED: every tab one by one (FRIENDLY, CUPS, TOUR, SQUAD, PACKS, BOOK, GROUND, CELEBRATIONS opened only through
+  the same code), the tutorial end to end, a brand-new player, a real phone.
 - 19 Dec 22:25 - CELEBRATION POP-UP (Mark in chat: "the big screen pop up celebration clear view, ok if pre animated...
   need to use card graphics and team kits"). Commits 3db69c5..90d1f50. PUBLISHED as place version 113 (Mark pressed
   Publish; Open Cloud shows v113 published:true). (v110, tester free packs, went live ~22:00.)
