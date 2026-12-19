@@ -22,6 +22,13 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+PUBLISH APPROVED (Mark, 19 Dec 19:29: "Go ahead do it all and publish"). Do every OPEN job, then job 8's full
+Studio play-through. If the play-through passes (no errors in Output, every screen opens, a match, a pack, the shop,
+a trade with Test > Clients: 2), PUBLISH without waiting for Mark, then write the DONE note with the version number,
+what was checked and what wasn't. If something in the play-through is broken, fix it first; if it can't be fixed,
+publish only if it's not worse than live v73, and say what's broken. Mark still has to press any Roblox upload
+Confirm boxes himself.
+
 IMPORT DONE (Mark, 19 Dec 19:27: "Upload should be complete"): Mark has done the Asset Manager import of
 assets/TO-IMPORT (jobs 5-7 art, round7, round9). Fetch the new ids, fill them in and carry on with jobs 5-7 and the
 rest of OPEN (4f, 4g, chants, trading "told why" test fail), no questions.
