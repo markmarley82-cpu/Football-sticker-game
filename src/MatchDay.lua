@@ -503,7 +503,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local liveConn
 	liveConn=game:GetService("RunService").RenderStepped:Connect(function(dt)
 		if not view.Parent then liveConn:Disconnect() return end
-		if busy>0 or not live.on or (not world and not view.Visible) then return end
+		-- live.held: the match screen is waiting for you (a quick choice, your shot or save): everyone stands still
+		if busy>0 or not live.on or live.held or (not world and not view.Visible) then return end
 		if hz then -- LIVE PITCH on a phone: fewer updates a second
 			live.acc=(live.acc or 0)+dt
 			if live.acc<1/hz then return end
@@ -519,10 +520,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		pos=pos:Lerp(live.ballGoal,1-math.exp(-2.2*dt))
 		ball.CFrame=CF(at(pos,0,.7,0))*CFrame.Angles(t*5,0,t*3)
-		-- the chaser: whoever on the side with the ball is nearest to it
+		-- the chaser: whoever on the side with the ball is nearest to it (never the referee: he never touches it)
 		local chaser,best
 		for _,a in ipairs(actors) do
-			if a.line~="BENCH" and a.line~="GK" and (not live.side or a.side==live.side) then
+			if a.line~="BENCH" and a.line~="GK" and a.line~="REF" and (not live.side or a.side==live.side) then
 				local d=(a.p-pos).Magnitude
 				if not best or d<best then chaser,best=a,d end
 			end
@@ -534,6 +535,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 					goal=at(pos,-a.side*1.4,0,.6)
 				elseif a.line=="GK" then
 					goal=pose(a.base.X,pos.Z*.18)
+				elseif a.line=="REF" then
+					-- the referee follows play from about 9 studs across from the ball, never on it
+					goal=pose(math.clamp(pos.X*.8-4,-40,40),math.clamp(pos.Z+(pos.Z>0 and -9 or 9),-26,26))
 				else
 					-- hold the shape, shift with the ball, and never stand still
 					goal=at(a.base,pos.X*.43+math.sin(t*.8+i)*1.6,0,pos.Z*.23+math.cos(t*.7+i*1.7)*1.6)
@@ -580,6 +584,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		while os.clock()<untilT and view.Parent do
 			game:GetService("RunService").RenderStepped:Wait()
 		end
+	end
+	-- the match screen is waiting for you (quick choice, your shot, your save): true = the live play
+	-- stands still (men, ball, camera) until hold(false); scripted moments still play
+	function scene.hold(on)
+		live.held=on==true or nil
 	end
 	local saved
 	-- the last man shown shooting, so his celebration finds him even if his name isn't on a 3D man
@@ -647,6 +656,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 					dive=d*flank*reach*1.39
 					local ready=initial[i]:Lerp(pose(d*47,0),run)
 					target=at(ready,0,.58*math.sin(leap*math.pi)-.48*leap,flank*reach*(e.kind=="save" and .35 or .72))
+				elseif a.line=="REF" then
+					-- the referee keeps out of the move: off to the far side of it, never near the pass or the shot
+					target=initial[i]:Lerp(pose(d*14,flank*16),f)
 				elseif a.line~="BENCH" and a.line~="GK" then target=initial[i]:Lerp(at(a.base,19*d,0,boot.Z*.36),f) end
 				move(a,target,t,false,swing,dive,face)
 			end
@@ -1305,6 +1317,85 @@ function MatchDay.start(parent,result,soundIds,layout)
 				b[1].Transparency=(u<=0 or u>=1) and 1 or .1+.9*u*u
 			end
 		end
+		-- PICTURE-IN-PICTURE (Mark, 19 Dec: "pop up in their own wee close-up window"): the close-up plays in
+		-- a small window at the side of the match view, with its own camera, a copy of the scorer and of the
+		-- stadium near him. The main camera stays on the match (the TV angle). Appears and goes without any
+		-- sliding or flashing. Not on the live pitch (world mode: no window there). Anything going wrong =
+		-- no window, and the old close-up on the main camera.
+		local pipBox,pipCam,pipParts
+		if not world then
+			local okPip=pcall(function()
+				local vw,vh=view.Size.X.Offset,view.Size.Y.Offset
+				if vw<80 or vh<60 then error("view too small") end
+				local w=math.floor(vw*.36)
+				local h=math.floor(math.min(w*.75,vh*.62))
+				pipBox=Instance.new("Frame")
+				pipBox.Name="CelebrationPiP"
+				pipBox.Size=UDim2.fromOffset(w+6,h+6)
+				pipBox.Position=view.Position+UDim2.fromOffset(vw-w-14,8)
+				pipBox.BackgroundColor3=C(255,230,121)
+				pipBox.BorderSizePixel=0
+				pipBox.ZIndex=view.ZIndex+2
+				local round=Instance.new("UICorner")
+				round.CornerRadius=UDim.new(0,6)
+				round.Parent=pipBox
+				local pip=Instance.new("ViewportFrame")
+				pip.Name="CloseUp"
+				pip.Position=UDim2.fromOffset(3,3)
+				pip.Size=UDim2.fromOffset(w,h)
+				pip.BackgroundColor3=view.BackgroundColor3
+				pip.Ambient=view.Ambient
+				pip.LightColor=view.LightColor
+				pip.LightDirection=view.LightDirection
+				pip.ZIndex=pipBox.ZIndex+1
+				pip.Parent=pipBox
+				pipCam=Instance.new("Camera")
+				pipCam.FieldOfView=CC.fov
+				pipCam.CFrame=CFrame.lookAt(camPos,spot+V(0,3,0))
+				pipCam.Parent=pip
+				pip.CurrentCamera=pipCam
+				local tag=Instance.new("TextLabel")
+				tag.Name="MoveName"
+				tag.BackgroundColor3=C(11,25,48)
+				tag.BackgroundTransparency=.24
+				tag.BorderSizePixel=0
+				tag.Size=UDim2.new(1,0,0,math.max(16,math.floor(h*.13)))
+				tag.Position=UDim2.new(0,0,1,-math.max(16,math.floor(h*.13)))
+				tag.TextColor3=C(255,230,121)
+				tag.Font=Enum.Font.GothamBold
+				tag.TextScaled=true
+				tag.Text=tostring(mv.name or "")
+				tag.ZIndex=pip.ZIndex+1
+				tag.Parent=pip
+				-- the turf (just under the pitch's own top, 1.4) and the stands near him, as they are now
+				local turf=Instance.new("Part")
+				turf.Anchored=true
+				turf.Size=V(90,.2,90)
+				turf.CFrame=CF(spot.X,1.28,spot.Z)
+				turf.Color=C(52,128,58)
+				turf.Material=Enum.Material.Grass
+				turf.Parent=pip
+				for _,p in ipairs(near or {}) do
+					local copy=p:Clone()
+					if copy then copy.Parent=pip end
+				end
+				-- the scorer (his sticker-card self) and the finale's sparks: copied, then moved with him every frame
+				pipParts={}
+				for _,r in ipairs(parts) do
+					local copy=r[1]:Clone()
+					if copy then copy.Parent=pip table.insert(pipParts,{r[1],copy}) end
+				end
+				for _,p in ipairs(fx) do
+					local copy=p:Clone()
+					if copy then copy.Parent=pip table.insert(pipParts,{p,copy,true}) end
+				end
+				pipBox.Parent=view.Parent
+			end)
+			if not okPip then
+				if pipBox then pipBox:Destroy() end
+				pipBox,pipCam,pipParts=nil,nil,nil
+			end
+		end
 		frame(total,function(f,t)
 			local s=f*total
 			local q=poseAt(s)
@@ -1325,9 +1416,20 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 			camPos=camPos:Lerp(camGoal,1-math.exp(-CC.glide*math.max(0,s-lastS)))
 			lastS=s
-			local c=smooth(math.min(1,f/.35))
-			cam.CFrame=camFrom:Lerp(CFrame.lookAt(camPos,focus),c)
-			cam.FieldOfView=fovFrom+(CC.fov-fovFrom)*c
+			if pipBox then
+				-- the close-up in its own window; the main camera stays on the match (TV angle on him)
+				for _,m in ipairs(pipParts) do
+					m[2].CFrame=m[1].CFrame
+					if m[3] then m[2].Size=m[1].Size m[2].Transparency=m[1].Transparency end
+				end
+				pipCam.CFrame=CFrame.lookAt(camPos,focus)
+				camera(spot,false,true)
+				cam.FieldOfView=cam.FieldOfView+(TV_FOV-cam.FieldOfView)*.1
+			else
+				local c=smooth(math.min(1,f/.35))
+				cam.CFrame=camFrom:Lerp(CFrame.lookAt(camPos,focus),c)
+				cam.FieldOfView=fovFrom+(CC.fov-fovFrom)*c
+			end
 			local jog=math.min(1,f/.7)
 			for _,r in ipairs(runs) do
 				local there=jog>=1
@@ -1338,6 +1440,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			atmosphere(t,d)
 		end)
 		for _,p in ipairs(fx) do p:Destroy() end
+		if pipBox then pipBox:Destroy() end
 		undress(scorer)
 		banner.Text=result.weather.."   /   LIVE"
 	end

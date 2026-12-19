@@ -2223,3 +2223,34 @@ Not checked in Studio. Mark (19 Dec 07:12): his LM player-manager showed "out of
 - Trading (same branch): READY no longer pushes a second "table" message after tryHold (it wiped "A card isn't
   on the table any more."); tests/trading.lua:381 "told why".
 - Checked: nothing run (no Luau CLI on this PC). tests/playermanager.lua has new checks (section 12).
+## Match fixes (branch match-4g)
+Not checked in Studio yet. JOBS.md job 4g, the match parts (Mark's play test, 19 Dec 07:25).
+- Decisions pause the match. Why it didn't: the match clock (mclock) already stopped for a choice, your shot
+  and your save, and the server waits (it only finishes a match after HALF_TIME_LIMIT 240 s with no call;
+  MATCH_STEP / PlayOn don't run while a stop is pending). But the play itself never stopped: the flat dots
+  (movePlayers, its own Heartbeat loop) kept passing and tackling, and the 3D men and ball (MatchDay's live
+  play, its own RenderStepped loop) kept running under the card, so the match looked like it carried on.
+  Now the stop block in screens.MATCH sets dots.frozen (movePlayers does nothing) and calls scene.hold(true)
+  (MatchDay: live.held, the live play stands still; scripted moments still play), and puts both back with the
+  clock after the result (or if the match was finished without you). MATCH_PACE.choice: NORMAL 6 -> 8 s,
+  FAST 3 -> 4 s.
+- Celebrations in their own window: scene.celebrate now plays the close-up in a small picture-in-picture
+  (Frame CelebrationPiP with a ViewportFrame CloseUp, top right of the 3D view, about a third of its width,
+  the move's name along the bottom). It has its own camera (the same clear-side celebration camera as before)
+  and copies of the scorer's card self (moved with him every frame), the finale's sparks and the stadium parts
+  near him, on a turf part. The main camera stays on the match: it glides to the TV angle on him (team-mates
+  still jog over in the main view). Appears and goes with no sliding, tweens or flashing. Any error making the
+  window = the old close-up on the main camera. The live pitch (world mode) has no window, unchanged.
+- Goal replays binned: no slow replay after a goal in 3D (MATCH_PACE replay gone) and no REPLAY GOAL button at
+  full time (viewB hidden). MatchDay scene.shot keeps its replay argument (tests/runtime.lua uses it); nothing
+  in the game passes it any more.
+- Referee off the ball (MatchDay, so the 3D view and the live pitch): the live play's chaser (the man on the
+  ball) skips line "REF" (before, with no attack that minute any man could be the chaser, the ref included);
+  the ref follows play about 9 studs across from the ball; in a shot he goes to the far side (d*14, flank*16),
+  away from the pass and the strike. Kick-off/restarts have no carrier in MatchDay; the flat view has no ref.
+- Checked offline only: block/bracket balance (Python counter) of MatchDay, StickerBook and the test; no new
+  top-level locals (StickerBook: only a field on dots). tests/matchsounds.lua PART 5 (source checks for all
+  four) written but NOT run: no Luau CLI on this PC.
+- Not checked: anything in Studio: that it compiles, the frozen play under a choice card (flat and 3D), the
+  window's size/place on computer and phone, how the copied stadium looks in it, frame rate while it plays,
+  the ref in live play and shots.
