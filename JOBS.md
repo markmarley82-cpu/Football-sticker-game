@@ -210,6 +210,19 @@ straight away: no questions, no "shall I?", no waiting for "go".
      boys says he was diddled.
    - Limit requests (one every 10 seconds per player) so nobody can spam them. A BLOCK button on the request stops
      that player asking again.
+4d. **Live match on your real pitch** (Mark, 06:21: "simulate the match on the actual pitch in the overworld, so
+   people can come around and watch the match being played"; "Do your best"). Do AFTER job 4's smoothing fix.
+   - When you play a match, it's also played out on the real pitch at your stadium in the world, in step with
+     the match engine (same events as the match screen). Use the smoothed 3D players (CardPlayer look, tween/lerp).
+   - Anyone in the server can walk into your ground and watch from the stands. A "LIVE: <club> v <club> 1-0 34'"
+     sign over the entrance and on the Big Screen; your crowd chants and goal effects play for them too.
+   - The server sends only key positions a few times a second; each watcher's own device smooths the movement
+     (no 22 server-moved parts). Watchers only get it while near the ground.
+   - Phones: simple low-part players, fewer crowd figures, cap the update rate; check it stays smooth on the
+     iPhone simulator with 2-3 matches going at once in the server.
+   - The player playing the match keeps their normal match screen; they can also choose WATCH ON PITCH to see it
+     from the stands themselves.
+   - Test in Studio with 2 clients (one plays, one walks over and watches). Screenshots and how smooth it was.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
