@@ -77,10 +77,6 @@ straight away: no questions, no "shall I?", no waiting for "go".
      the camera to a clear side, like PackShow.view's raycast). Check several moves and an away/sub scorer.
    - 2D (flat) view: there's no visual when a goal goes in. Pop up a goal card at the side, like the
      celebration (scorer's card, GOAL!, the score), so the flat view gets a moment too.
-   - Big screen OUTSIDE the ground (Mark): "if you're playing a game live, other people can watch it on your big
-     screen." The Big Screen upgrade inside the ground already plays home matches live on the server's clock;
-     add a screen facing the street by the entrance (every ground, or with the Big Screen upgrade) showing the
-     same live feed: both badges, score, minute, commentary line, GOAL! flash. Check another player can watch it.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
