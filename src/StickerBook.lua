@@ -6381,14 +6381,31 @@ end
 screens.OPENING = function(kind)
 	locked=true
 	local tier=Data.packTier(kind)
-	local ok,result=pcall(function() return OpenPackRemote:InvokeServer(tier.id~="normal" and tier.id or nil) end)
+	-- IN-WORLD PACK OPENING (screens.worldPack, src/PackShow.lua): over your player's head when he's
+	-- standing about in the world; otherwise (or if it goes wrong) the OPENING stage as before
+	local world=screens.worldPack
+	local inWorld=world~=nil and world.ok()
+	local ok,result=pcall(function() return OpenPackRemote:InvokeServer(tier.id~="normal" and tier.id or nil,inWorld or nil) end)
 	if not ok or not result then
 		locked=false
 		show("PACKS")
 		return
 	end
 	applyState(result.state)
-	local shown,err=pcall(revealPack,result.cards,tier.id)
+	local shown,err=false,nil
+	if inWorld then
+		shown,err=pcall(world.play,result.cards,tier.id)
+		if shown then
+			shown,err=pcall(world.summary,result.cards,tier.id)
+		end
+		if not shown then
+			warn("In-world pack opening failed, using the screen",err)
+			content:ClearAllChildren()
+		end
+	end
+	if not shown then
+		shown,err=pcall(revealPack,result.cards,tier.id)
+	end
 	locked=false
 	if not shown then
 		warn("Pack display failed",err)
@@ -6407,6 +6424,141 @@ screens.OPENING = function(kind)
 		if left > 0 then show("OPENING", kind) else show("PACKS") end
 	end)
 end
+
+------------------------------------------------------------
+-- IN-WORLD PACK OPENING (branch world-pack-opening). ModuleScript PackShow in ReplicatedStorage does the 3D
+-- show; this block hands it the real card faces (makeCard) and hides the window while it plays. Missing
+-- module = the OPENING stage as before. All in one function: no new top-level locals (Luau's 200 limit).
+-- screens.worldPack = { ok(), play(cards, tierId), summary(cards, tierId) } (used by screens.OPENING).
+------------------------------------------------------------
+;(function()
+local okMod, Show = pcall(function() return require(ReplicatedStorage:WaitForChild("PackShow", 10)) end)
+if not okMod or type(Show) ~= "table" or not Show.play then return end
+local W = {}
+-- the pack's own art, as the OPENING stage uses it
+local function packArt(tierId)
+	local look = TIER_LOOK[tierId] or TIER_LOOK.normal
+	if tierId == "legend" then return PACK_ART.legendWrapper, PACK_ART.legendStrip, nil end
+	local own = (look.wrapper ~= nil and look.wrapper ~= "") and look.wrapper or nil
+	return own or PACK_ART.wrapper, (look.strip ~= nil and look.strip ~= "") and look.strip or PACK_ART.strip, (not own) and look.tint or nil
+end
+local function face(pull, entry)
+	if not entry then return nil end
+	local ok, card = pcall(makeCard, entry, pull.shiny, UDim2.fromScale(1, 1))
+	return ok and card or nil
+end
+local function back()
+	local ok, f = pcall(foil, nil, 0, 0, 184, 276)
+	return ok and f or nil
+end
+local function options(root, tierId, cards, own, who)
+	local wrapper, strip, tint = packArt(tierId)
+	return { root = root, tier = tierId, cards = cards, byKey = Data.BY_KEY, makeFace = face, makeBack = back,
+		packImage = wrapper, stripImage = strip, tint = tint, burstImage = PACK_ART.burst,
+		calm = GuiService.ReducedMotionEnabled, own = own, camera = own and workspace.CurrentCamera or nil,
+		phone = PHONE, who = who }
+end
+-- in the world, with the camera free (not a kit/stadium view)
+function W.ok()
+	return Show.canPlay(localPlayer, workspace.CurrentCamera, kitOrbit ~= nil or not gui.Enabled)
+end
+-- your own pack: the window hides, the show plays at your player, then the window comes back
+function W.play(cards, tierId)
+	local char = localPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then error("no character") end
+	setWindowOpen(false)
+	openGui.Enabled = false
+	GuiService.TouchControlsEnabled = false
+	local handle, controls
+	local ok, err = pcall(function()
+		handle = Show.play(options(root, tierId, cards, true, nil))
+		controls = Show.controls(playerGui, handle, (Show.LOOK[tierId] or Show.LOOK.normal).name, PHONE)
+		handle.wait(40)
+	end)
+	if controls then controls:Destroy() end
+	if handle and not handle.finished then handle.skip() handle.wait(2) end
+	setWindowOpen(true)
+	if not ok then error(err) end
+end
+-- after the show: the same end picture as the OPENING stage (the cards in a row, NEW / SHINY tags, totals)
+function W.summary(cards, tierId)
+	local tier = Data.packTier(tierId)
+	local ordered = Show.order(cards, Data.BY_KEY)
+	local fresh, rare = 0, 0
+	for _, pull in ipairs(ordered) do
+		if pull.isNew then fresh += 1 end
+		if pull.shiny then rare += 1 end
+	end
+	local heading = title(content, string.format((tier.id ~= "normal" and tier.short .. " " or "") .. "PACK OPENED     %d NEW     %d DUPLICATES     %d SHINY", fresh, #ordered - fresh, rare))
+	local SW = 1080
+	local stage = box(content, 0, 0, SW, 600)
+	stage.Name = "PackStage"
+	stage.BackgroundTransparency = 1
+	stage.ClipsDescendants = true
+	if PHONE then
+		local s = Instance.new("UIScale")
+		s.Scale = math.min(0.72, (CW - 16) / (SW * 0.95))
+		s.Parent = stage
+		stage.Position = UDim2.fromOffset((CW - SW * s.Scale) / 2, -50)
+	end
+	for _, a in ipairs({ { PACK_ART.stage, 0, 0, SW, 600, "Backdrop", -3 }, { PACK_ART.pedestal, (SW - 780) / 2, 382, 780, 120, "Pedestal", -2 } }) do
+		local i = Instance.new("ImageLabel")
+		i.Name = a[6]
+		i.BackgroundTransparency = 1
+		i.Image = a[1]
+		i.Position = UDim2.fromOffset(a[2], a[3])
+		i.Size = UDim2.fromOffset(a[4], a[5])
+		i.ZIndex = a[7]
+		i.Parent = stage
+	end
+	local bar = heading.Parent
+	if bar and bar.Name == "HeaderArt" then
+		bar.ZIndex = 5
+		heading.ZIndex = 6
+	end
+	for i, pull in ipairs(ordered) do
+		local e = Data.BY_KEY[pull.key]
+		local x = (SW - 204 * #ordered) / 2 + 10 + 204 * (i - 1)
+		if e then
+			local card = makeCard(e, pull.shiny, UDim2.fromOffset(184, 276))
+			card.AnchorPoint = Vector2.new(.5, .5)
+			card.Position = UDim2.fromOffset(x + 92, 270)
+			card.Parent = stage
+		end
+		local tagW = pull.shiny and 150 or 112
+		local pill = box(stage, x + 92 - tagW / 2, 424, tagW, 28, Color3.fromRGB(16, 22, 52), "Tag")
+		corner(pill, 14)
+		local ring = Instance.new("UIStroke")
+		ring.Color = pull.shiny and Color3.fromRGB(190, 110, 255) or pull.isNew and THEME.good or THEME.dim
+		ring.Thickness = 2
+		ring.Parent = pill
+		text(pill, Show.tag(pull), 0, 0, tagW, 28, 15, pull.shiny and THEME.accent or pull.isNew and THEME.good or THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	end
+end
+screens.worldPack = W
+-- someone else nearby opened one: play it over his head (no camera, no buttons; at most Show.MAX_OTHERS at once)
+local others = 0
+task.spawn(function()
+	local ev = remotes:WaitForChild("PackShow", 30)
+	if not ev then return end
+	ev.OnClientEvent:Connect(function(info)
+		if type(info) ~= "table" or type(info.cards) ~= "table" or #info.cards > 10 then return end
+		if info.userId == localPlayer.UserId or others >= Show.MAX_OTHERS then return end
+		local who = Players:GetPlayerByUserId(info.userId)
+		local char = who and who.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local cam = workspace.CurrentCamera
+		if not root or not cam or (cam.CFrame.Position - root.Position).Magnitude > Show.RANGE + 30 then return end
+		others += 1
+		local ok, handle = pcall(Show.play, options(root, Data.packTier(info.tier).id, info.cards, false, tostring(info.name or who.DisplayName)))
+		task.spawn(function()
+			if ok and handle then pcall(handle.wait, 40) end
+			others -= 1
+		end)
+	end)
+end)
+end)()
 
 ------------------------------------------------------------
 -- GROUND: upgrade your stadium with coins

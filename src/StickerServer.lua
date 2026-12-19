@@ -237,6 +237,10 @@ NoticeEvent.Parent = remotes
 local AchievementEvent = Instance.new("RemoteEvent")
 AchievementEvent.Name = "Achievement"
 AchievementEvent.Parent = remotes
+-- IN-WORLD PACK OPENING (src/PackShow.lua): the cards someone pulled, sent to players standing near him
+local PackShowEvent = Instance.new("RemoteEvent")
+PackShowEvent.Name = "PackShow"
+PackShowEvent.Parent = remotes
 local ClubAction=Instance.new("RemoteFunction")
 ClubAction.Name="ClubAction"
 ClubAction.Parent=remotes
@@ -1287,7 +1291,28 @@ end
 ------------------------------------------------------------
 -- kind = a pack level from Data.PACK_TIERS: "silver", "gold", "legend" (LEGENDARY: at least one
 -- 4-star+, 1 in 5 shiny). Anything else opens a MATCHDAY PACK (the normal pack, Data.packDraw).
-OpenPackRemote.OnServerInvoke = function(player, kind)
+-- In-world pack opening: everyone else within PACK_SHOW_RANGE studs of the opener sees the show over his
+-- head (the opener plays it from OpenPack's answer, so he isn't sent it). Looks only; returns who was sent it.
+local PACK_SHOW_RANGE = 100 -- same as PackShow.RANGE
+local function packShowNearby(player, tierId, cards)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return {} end
+	local light = {}
+	for i, c in ipairs(cards) do light[i] = { key = c.key, shiny = c.shiny, isNew = c.isNew } end
+	local sent = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		local oc = other ~= player and other.Character
+		local oroot = oc and oc:FindFirstChild("HumanoidRootPart")
+		if oroot and (oroot.Position - root.Position).Magnitude <= PACK_SHOW_RANGE then
+			PackShowEvent:FireClient(other, { userId = player.UserId, name = player.DisplayName, tier = tierId, cards = light })
+			table.insert(sent, other)
+		end
+	end
+	return sent
+end
+-- inWorld = true when the opener's screen plays it in the world (then nearby players are sent it too)
+OpenPackRemote.OnServerInvoke = function(player, kind, inWorld)
 	local profile = profiles[player]
 	local tier = Data.packTier(kind)
 	local legend = tier.id == "legend"
@@ -1329,6 +1354,10 @@ OpenPackRemote.OnServerInvoke = function(player, kind)
 		achieve(player, profile)
 	end
 	profile.opening = false
+	if inWorld == true then
+		local ok, err = pcall(packShowNearby, player, tier.id, cards)
+		if not ok then warn("[Stickers] pack show: " .. tostring(err)) end
+	end
 	return { cards = cards, gold = gold, legend = legend, tier = tier.id, state = stateFor(profile) }
 end
 
