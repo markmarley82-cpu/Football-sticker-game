@@ -1,0 +1,72 @@
+[
+  {
+    "filename": "griffin-small-stand.ogg",
+    "role": "small-stand atmosphere",
+    "sampler_start_seconds": 0.0,
+    "source_start_seconds": 8.4,
+    "duration_seconds": 9.0,
+    "source": "https://freesound.org/people/paulw2k/sounds/196463/",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "paulw2k"
+  },
+  {
+    "filename": "griffin-home-goal.ogg",
+    "role": "home goal",
+    "sampler_start_seconds": 9.55,
+    "source_start_seconds": 3.5,
+    "duration_seconds": 6.5,
+    "source": "https://freesound.org/people/paulw2k/sounds/196461/",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "paulw2k"
+  },
+  {
+    "filename": "griffin-free-kick-miss.ogg",
+    "role": "near miss",
+    "sampler_start_seconds": 16.6,
+    "source_start_seconds": 4.6,
+    "duration_seconds": 4.6,
+    "source": "https://freesound.org/people/paulw2k/sounds/196464/",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "paulw2k"
+  },
+  {
+    "filename": "st-marys-chance-gasp.ogg",
+    "role": "chance / gasp",
+    "sampler_start_seconds": 21.75,
+    "source_start_seconds": 4.7,
+    "duration_seconds": 4.6,
+    "source": "https://freesound.org/people/Quistard/sounds/237682/",
+    "license": "https://creativecommons.org/licenses/by/3.0/",
+    "credit": "Quistard"
+  },
+  {
+    "filename": "st-marys-home-goal.ogg",
+    "role": "home goal variant",
+    "sampler_start_seconds": 26.9,
+    "source_start_seconds": 2.9,
+    "duration_seconds": 7.0,
+    "source": "https://freesound.org/people/Quistard/sounds/237678/",
+    "license": "https://creativecommons.org/licenses/by/3.0/",
+    "credit": "Quistard"
+  },
+  {
+    "filename": "wimbledon-distant-rise.ogg",
+    "role": "distant build",
+    "sampler_start_seconds": 34.45,
+    "source_start_seconds": 0.75,
+    "duration_seconds": 6.2,
+    "source": "https://freesound.org/people/Dan_AudioFile/sounds/654083/",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "Dan_AudioFile"
+  },
+  {
+    "filename": "wimbledon-roar.ogg",
+    "role": "cheering swell",
+    "sampler_start_seconds": 41.2,
+    "source_start_seconds": 0.65,
+    "duration_seconds": 6.8,
+    "source": "https://freesound.org/people/Dan_AudioFile/sounds/654085/",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "Dan_AudioFile"
+  }
+]
