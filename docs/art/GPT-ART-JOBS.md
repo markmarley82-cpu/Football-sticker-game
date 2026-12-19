@@ -248,6 +248,18 @@ it's singing about their club (the club name flashes up on screen while it plays
   5. Seven Nation Army ("oh, oh-oh-oh-oh-oh-oh")
   6. Go West
   7. Sweet Caroline ("so good, so good, so good")
+  8. Liquidator (the ska one fans clap along to)
+  9. We Love You (We Do)
+  10. Allez Allez Allez
+  11. Is This the Way to Amarillo
+  12. Can't Take My Eyes Off You ("I love you baby...")
+  13. Campeones, Ole Ole Ole (for winning a trophy)
+  Cheeky ones aimed at the other fans (kid-friendly only, nothing sweary):
+  14. You're Not Singing Anymore
+  15. Is This a Library?
+  16. Who Are Ya?
+  17. Stand Up If You Love (the club)
+  Then any more common UK terrace chants sung by lots of clubs, in the same spirit. No sweary or nasty ones.
 - Crowd singing only: no commentary, no PA music, no swearing. 15-60 seconds is fine.
 - Post them in ONE GitHub issue like #30: a table with the song, the link, the recordist and the licence.
   Don't download them into the repo, and don't edit any game files. The builder takes it from there (JOBS.md).

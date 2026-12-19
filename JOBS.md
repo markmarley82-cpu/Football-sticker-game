@@ -117,7 +117,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
      (e.g. a CREDITS button on HOW TO PLAY or the Robux shop screen) with title, recordist, licence and link for each one
      used, and note it in CLAUDE.md. Reply on issue #30 with what was used and close it.
    - Common terrace songs for YOUR crowd (Mark, 05:50): You'll Never Walk Alone, Glory Glory, Que Sera Sera, When the
-     Saints, Seven Nation Army, Go West, Sweet Caroline, sung by a real crowd. ChatGPT is finding recordings (Round 8 in
+     Saints, Seven Nation Army, Go West, Sweet Caroline, Liquidator, We Love You (We Do), Allez Allez Allez, Amarillo,
+     Can't Take My Eyes Off You, Campeones (trophies), and cheeky ones at the other fans: You're Not Singing Anymore
+     (when you're 2+ up), Is This a Library? (their end quiet), Who Are Ya?, Stand Up If You Love <club>; plus any more
+     common UK chants ChatGPT finds (kid-friendly only). Sung by a real crowd. ChatGPT is finding recordings (Round 8 in
      docs/art/GPT-ART-JOBS.md; it posts them as a GitHub issue like #30). Mark: "if I ask it to be put in, it gets put
      in"; deal with any Roblox audio refusal later and tell him which. Cut and level them, Mark imports, and your crowd
      sings one of them now and then and after your goals, with YOUR club name flashing up in time (as the generic chant).
