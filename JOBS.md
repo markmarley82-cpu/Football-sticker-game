@@ -316,7 +316,7 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Jobs 3, 4 (code parts), 4c: being built in parallel on branches looks-shop, match-view, trading.
+- Jobs 3, 4c: being built in parallel on branches looks-shop, trading.
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
@@ -324,6 +324,16 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 08:20 - Job 4 code parts (branch match-view, merged): smooth 3D movement (each man eased every frame in one
+  loop, legs swing with distance, smooth turning, shot camera glides in), better 3D players (CardPlayer card look: kit,
+  badge, skin, hair, face; MatchDay.CARD_MEN "auto" = on for computers/tablets, plain men on phones), celebration
+  camera keeps the scorer in view (checks the line to him, moves to a clear side), flat view GOAL card at the side
+  (scorer's sticker, GOAL!, minute, score; 2.5 s, tap to close), subs who score now get their shot and celebration
+  in 3D. Checked in Studio (test save): 3D view 59 fps (worst frame 74 ms) with card men, 4576 parts in the view, card
+  men with faces and kits; flat GOAL card for Leo Longrange 12' 1-0; a 3D goal (Bald-Eh 38', 2-0) to its GOAL card; no
+  errors in Output. Not checked: how smooth it looks to a person (stills only), the celebration close-up camera (not
+  caught on screen), a sub or away scorer, phones, frame rate before the change (not measured first).
+  Still open in job 4: the audio parts (chants, club chants, UK clips wiring, AUDIO CREDITS) - waiting on Mark's import.
 - 19 Dec 08:05 - Job 4e, season fixtures (branch season-fixtures, merged). Only Season fixtures (league + cup) earn
   Champions League points and count for tables; clubs picked from PLAY MATCH are FRIENDLIES (coins with fair pay, XP,
   no points), labelled "FRIENDLY - doesn't count for the league". League = each division club twice, home and away (10
