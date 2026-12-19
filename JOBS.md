@@ -22,6 +22,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+SCREENSHOTS (Mark, 07:21: "Can I see them?"): save every Studio screenshot you use as proof to docs/qa/<job>/
+as PNG (small, max 1280 wide) and push them with the DONE note, so Mark can see them from his phone. Go back and
+save the ones for jobs 2, 4 and 4e now if you can retake them.
+
 SWARM IT (Mark, 06:21: "split it up between different agents, so swarm it if you need to"). Run the open jobs
 in parallel with subagents, each in its own git worktree/branch, then merge them one at a time and re-run the
 touched tests after each merge. Split by file so they don't collide: e.g. one on trading (new TradeServer +
