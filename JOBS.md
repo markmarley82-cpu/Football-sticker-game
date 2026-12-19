@@ -384,7 +384,7 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 19 Dec 22:25 - CELEBRATION POP-UP (Mark in chat: "the big screen pop up celebration clear view, ok if pre animated...
-  need to use card graphics and team kits"). Commits 3db69c5..90d1f50. SAVED as place version 111, WAITING FOR MARK TO
+  need to use card graphics and team kits"). Commits 3db69c5..90d1f50. SAVED as place version 113, WAITING FOR MARK TO
   PRESS File > Publish. (v110, tester free packs, went live ~22:00.)
   CHANGED: on each of YOUR goals (both views, not SKIP, not a watched cup final) the scorer's own sticker card pops up big
   in the middle of the match screen on a navy panel with GPT's GOAL! burst behind it: "GOAL! <NAME>" over it and
