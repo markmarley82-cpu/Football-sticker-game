@@ -22,6 +22,14 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+SWARM IT (Mark, 06:21: "split it up between different agents, so swarm it if you need to"). Run the open jobs
+in parallel with subagents, each in its own git worktree/branch, then merge them one at a time and re-run the
+touched tests after each merge. Split by file so they don't collide: e.g. one on trading (new TradeServer +
+MARKET), one on the looks shop and stadium makeover, one on match view/live pitch (MatchEngine, MatchSounds,
+StadiumBuilder), one on fair pay (StickerServer), one wiring ChatGPT's art. StickerBook is one huge file: only one
+agent edits it at a time, or each adds its own `(function() ... end)()` block and the merge is done by hand.
+Studio checks and uploads stay with the main session (one Studio).
+
 1. **Merge `origin/kits-and-badges` into main** (from the phone Claude, 19 Dec 05:00).
    It's main (4dfdcd7) plus:
    - ChatGPT's PR #28: Kit Studio 36 -> 72 patterns (home, away, keeper; no cost).
