@@ -92,6 +92,17 @@ straight away: no questions, no "shall I?", no waiting for "go".
      real club songs for now.
      Mark: "flash up different words if you need to". While it plays, flash parody words round their end / the big
      screen instead of the real lyrics, e.g. "I'M FOREVER BLOWING SANDWICHES!" / "WEST HAM SANDWICH!" (keep it daft).
+   - A chant for EVERY parody club (Mark, 05:25: "find distinct chants for each parody team"). There aren't free
+     recordings of 95 different club songs, and most real club songs are still copyrighted, so:
+     - Gather 8-12 clearly different free crowd-chant recordings from Pixabay (different rhythms: clapping chants,
+       "olé", drum-led, slow terrace songs, whistling; no recognisable real club song apart from West Ham's Bubbles
+       above). Cut and level them like the others; Mark imports them.
+     - Give every club one of them (Data: club.chant), spread so clubs in the same division sound different.
+     - Write each club its own daft parody chant line to flash round their end and on the big screen while it plays,
+       e.g. Arsenull "WE LOVE YOU ARSENULL, WE DO!", Celtick "TICK TOCK, CELTICK!", Woolves "AWOOOO!". Kid-friendly,
+       nothing rude, nothing sectarian (CLAUDE.md: keep the local clubs neutral). Put the lines in FootballData.
+     - Their chant plays when you play them (from their end, after their goals and now and then); your own crowd
+       keeps the generic chant with YOUR club's name.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
