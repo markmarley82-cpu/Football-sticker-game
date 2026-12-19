@@ -1643,22 +1643,25 @@ screens.ACHIEVEMENTS = function()
 				about.Name = "AchAbout"
 				local by = tileH - (PHONE and 22 or 26)
 				local lineH, small = PHONE and 18 or 22, PHONE and 10 or 12
-				local split = math.floor(tileW * (lit and 0.5 or 0.62)) -- the reward sits right of this
+				local split = math.floor(tileW * (lit and 0.5 or 0.46)) -- the reward sits right of this (locked: number inside the bar)
 				if lit then
 					local when = tonumber(earned[a.id])
 					local ok, date = pcall(os.date, "!%d %b %Y", when or 0)
 					text(tile, "✓ " .. (ok and date or "EARNED"), 6, by, split - 6, lineH, small, THEME.good, Enum.Font.GothamBold).Name = "AchDate"
 				else
 					local now = math.min(a.need, tonumber(have[a.id]) or 0)
-					local barW = math.floor(tileW * 0.34)
-					local bar = box(tile, 6, by + (lineH - (PHONE and 8 or 10)) / 2, barW, PHONE and 8 or 10, THEME.panel2, "AchBar")
-					corner(bar, 5)
+					-- the progress number sits inside the bar (tidy-screens): "58/500" no longer runs into the reward
+					local barW, barH = split - 12, lineH - 4
+					local bar = box(tile, 6, by + 2, barW, barH, THEME.panel2, "AchBar")
+					corner(bar, 6)
 					if now > 0 then
-						local fill = box(bar, 0, 0, math.max(4, math.floor(barW * now / a.need)), PHONE and 8 or 10, THEME.draw, "Fill")
-						corner(fill, 5)
+						local fill = box(bar, 0, 0, math.max(6, math.floor(barW * now / a.need)), barH, THEME.draw, "Fill")
+						corner(fill, 6)
 					end
-					local pt = text(tile, string.format("%d/%d", now, a.need), barW + 10, by, split - barW - 12, lineH, small, THEME.dim, Enum.Font.GothamBold)
+					local pt = text(bar, string.format("%d/%d", now, a.need), 0, 0, barW, barH, small, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 					pt.Name = "AchProgress"
+					pt.ZIndex = bar.ZIndex + 2
+					pt.TextStrokeTransparency = 0.4
 					pt.TextScaled = true
 					pt.TextWrapped = false
 					local cap = Instance.new("UITextSizeConstraint")
