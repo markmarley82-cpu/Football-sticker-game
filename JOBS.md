@@ -52,12 +52,27 @@ straight away: no questions, no "shall I?", no waiting for "go".
    - Fair play rule still holds: no pop-ups, no countdowns; it's just pay.
    - Offline tests for the pay table (edges, floor, bonus cap) and a few real matches through the server;
      Studio check of the PLAY MATCH list (computer + phone simulator) and the full-time line.
-3. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
+3. **Robux = looks only, plus stadium upgrades and mascots** (Mark, by voice, 19 Dec 05:15). He wants to
+   make some money if the game does well, without ripping anyone off: "a kid with no Robux can still have the
+   best team". So:
+   - Take the coin bundles off sale (500 Coins 3747419457, 1200 Coins 3747419463), the same way the pack products
+     were retired (`retired = true`, ids kept so in-flight receipts still grant). No Robux -> coins anywhere.
+   - Keep for Robux: goal celebrations, Gold Kit Colours, Pitch Patterns, Goal Fireworks. Add a few flashier
+     looks-only items (your pick, e.g. extra fireworks colours, a celebration bundle, kit pattern packs).
+   - Stadium upgrades for Robux (Mark): each upgrade buyable with coins OR Robux. Because gate money (+5 a home match
+     per stands/screen/shop level) would make a Robux upgrade worth coins, remove gate money from upgrades so the
+     ground is pride and looks only (tell Mark in the DONE note how much a typical home win paid before and after).
+   - Mascots for Robux (Mark, now OK with them: "they're basically do nothing"): wire ChatGPT's
+     art/club-mascots-collection (PR #20, six blocky matchday mascots in club colours) as looks-only Robux items;
+     the mascot wanders round your ground waving. Create the developer products / passes with Open Cloud as before.
+   - Update the "Fair play rule" in CLAUDE.md to say Robux now buys looks only (no coins, no packs).
+   - Check in Studio: Robux shop shows no coins, upgrade buttons show both prices, a mascot at a ground.
+4. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
-4. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
-5. **Crest sheet G**: when ChatGPT's Round 6 arrives (16 lower-league clubs), upload and set
+5. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
+6. **Crest sheet G**: when ChatGPT's Round 6 arrives (16 lower-league clubs), upload and set
    CREST_IMAGES.G in StickerBook and StickerServer.
-6. When 1 and 2 are done: one full Studio play-through of the whole update (new save: Create Your Club,
+7. When 1, 2 and 3 are done: one full Studio play-through of the whole update (new save: Create Your Club,
    YOUR PLAYER, tutorial, a match with choices/cards/MOTM, a pack in the world, missions,
    achievements, market), screenshots, then tell Mark it's ready to publish.
 
