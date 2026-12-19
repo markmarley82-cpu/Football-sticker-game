@@ -5855,6 +5855,11 @@ screens.MATCH = function(result)
 		sync3D()
 		if not skipping and sounds.crowdMode then
 			sounds.crowd(in3D() and "3D" or "flat")
+			-- the home end breaks into song now and then, while they're level or winning
+			local chantAt = MatchSnd.mod and MatchSnd.mod.CHANT_MINUTES
+			if chantAt and chantAt[minute] and speed ~= MATCH_PACE.FAST and score.home >= score.away and not result.watch then
+				sounds.on("chant")
+			end
 		end
 		-- wait for the match clock to reach the next minute (none if a long line has already used the time)
 		local perMinute = (speed.half or 45) / 45

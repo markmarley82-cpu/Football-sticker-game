@@ -17,7 +17,8 @@ MatchSounds.SOUNDS = {
 	crowd_cheer = "rbxassetid://9120974125",     -- Wrestling Crowd 1, Crowd Surges: a goal (big for yours, small away-end cheer for theirs)
 	crowd_ooh = "rbxassetid://9114013034",       -- Crowd Reaction 2: startled "Oh!" (one of its four)
 	crowd_groan = "rbxassetid://9114010280",     -- Crowd Disappointment 1: groans
-	crowd_applause = "rbxassetid://9112766176",  -- Crowd Cheer And Applause 1: full time / Man of the Match
+	crowd_applause = "rbxassetid://9112766176",
+	crowd_chant = "",                            -- fans singing, now and then (tools/make_crowd_from_pixabay.py; id after upload)  -- Crowd Cheer And Applause 1: full time / Man of the Match
 	whistle_short = "rbxassetid://103277743860960",   -- whistle_short.ogg: a booking
 	whistle_kickoff = "rbxassetid://129076248919314", -- whistle_kickoff.ogg: kick off (both halves)
 	whistle_half = "rbxassetid://134902170960140",    -- whistle_half.ogg: half time (two blasts)
@@ -32,7 +33,7 @@ MatchSounds.SOUNDS = {
 
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.
 MatchSounds.VOLUMES = {
-	crowd_loop = 0.6, crowd_cheer = 0.9, crowd_ooh = 1.6, crowd_groan = 1.6, crowd_applause = 1,
+	crowd_loop = 0.6, crowd_cheer = 0.9, crowd_ooh = 1.6, crowd_groan = 1.6, crowd_applause = 1, crowd_chant = 0.7,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
 	kick = 0.6, net = 0.6, post = 0.6, card = 0.55, choice = 0.45, coin = 0.5,
 }
@@ -47,6 +48,8 @@ MatchSounds.CLIPS = {
 MatchSounds.VOLUME = 1 -- all match sounds (like PackShow.VOLUME; 0 = off; the game has no sound setting yet)
 MatchSounds.CROWD = { flat = 0.45, ["3D"] = 1 } -- the crowd bed: x its volume in the flat and 3D views
 MatchSounds.AWAY_CHEER = 0.35 -- their goal: the away end's cheer, this much of the full roar (under the groan)
+MatchSounds.CHANT_AFTER_GOAL = 4.5 -- your goal: the fans break into song this long after the roar
+MatchSounds.CHANT_MINUTES = { [20] = true, [38] = true, [62] = true, [80] = true } -- a song now and then (level or winning)
 MatchSounds.CROWD_FADE = 2.5  -- seconds the crowd fades at full time
 MatchSounds.COIN_LAND = 0.85  -- seconds into coin.ogg where the coin lands
 MatchSounds.CARD_AFTER = 0.25 -- the card sting comes this long after the booking whistle
@@ -74,6 +77,9 @@ function MatchSounds.cues(moment, info)
 	elseif moment == "goal" then
 		if info.mine then
 			add("crowd_cheer")
+			if not fast then
+				add("crowd_chant", 1, MatchSounds.CHANT_AFTER_GOAL)
+			end
 		else
 			add("crowd_groan")
 			add("crowd_cheer", MatchSounds.AWAY_CHEER, 0.1)
@@ -93,6 +99,8 @@ function MatchSounds.cues(moment, info)
 		add("coin", 1, math.max(0, (info.spin or 0) - MatchSounds.COIN_LAND))
 	elseif moment == "choice" then
 		add("choice")
+	elseif moment == "chant" then
+		add("crowd_chant")
 	elseif moment == "motm" or moment == "applause" then
 		add("crowd_applause")
 	elseif moment == "win" then
@@ -130,6 +138,13 @@ function MatchSounds.new(parent, env)
 		local sid = id(key)
 		if not sid then
 			return nil
+		end
+		if key == "crowd_chant" and folder and folder.Parent then
+			-- one song at a time
+			local now = folder:FindFirstChild("crowd_chant")
+			if now and now.IsPlaying then
+				return nil
+			end
 		end
 		local s = Instance.new("Sound")
 		s.Name = key
