@@ -83,6 +83,17 @@ straight away: no questions, no "shall I?", no waiting for "go".
        - Pre-match: fireworks over the roof as the teams come out, smoke flares in club colours in your end,
          a tifo (giant flag over a whole stand) with your badge.
        - Extras: a statue of your best LEGEND outside, a tunnel with a smoke cannon, a fancy entrance arch.
+       - Name a stand (e.g. "The Mark Lindsay Stand"), shown on the stand and in the match commentary.
+     KEEP EVERYTHING (Mark, 06:20: "a lot of customization options because I want to actually make a couple of
+     quid out of this if it takes off"). So build the shop to sell well, still looks only:
+       - A proper LOOKS SHOP with tabs (Stadium, Kits, Cards, Player, Goals), every item with a preview you can
+         try on before buying (see it on your ground / player / card first).
+       - Bundles at a discount (e.g. "Matchday Bundle": floodlights + fireworks + smoke).
+       - A weekly FEATURED item rotating on the front, so there's always something new.
+       - Show off: other players see "Made at <club>" when they visit, and the trade table shows card frames.
+       - Prices sensible for kids (most items 25-150 Robux, bundles 200-400). Put prices in one table so Mark can
+         change them.
+       - Nothing in the shop ever changes a stat, a pack or coins.
      Art for these comes from ChatGPT Round 9; wire it as it lands.
    - Update the "Fair play rule" in CLAUDE.md to say Robux now buys looks only (no coins, no packs).
    - Check in Studio: Robux shop shows no coins, upgrade buttons show both prices, a mascot at a ground.
