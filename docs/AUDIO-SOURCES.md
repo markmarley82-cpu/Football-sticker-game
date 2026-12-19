@@ -1,0 +1,29 @@
+# Audio sources
+
+Every recorded sound in the game, where it came from and its licence, so any of them can be swapped later.
+CC BY ones must also be in the game's AUDIO CREDITS list.
+
+## In use (or waiting for Mark to import)
+
+| Game sound | Tune / what | Source | Credit | Licence |
+|---|---|---|---|---|
+| crowd_loop | terrace bed (St. Pauli v Bochum) | https://pixabay.com/sound-effects/people-soccer-stadium-game-fcsp-vs-buchum-25743/ | Pixabay | Pixabay Content Licence |
+| crowd_cheer (current) | big arena goal | https://pixabay.com/sound-effects/city-football-game-in-a-big-arena-31575/ | Pixabay | Pixabay Content Licence |
+| crowd_groan | disappointment | https://pixabay.com/sound-effects/people-crowd-disappointment-reaction-352718/ | Pixabay | Pixabay Content Licence |
+| crowd_ooh (current) | shocked gasp | https://pixabay.com/sound-effects/people-crowd-shocked-reaction-352766/ | Pixabay | Pixabay Content Licence |
+| crowd_applause | applause | https://pixabay.com/sound-effects/people-sound-effect-crowd-applause-and-cheering-237756/ | Pixabay | Pixabay Content Licence |
+| fcg_chant_saints (new crowd_chant) | When the Saints, Southampton v Hull, St Mary's | https://freesound.org/people/Quistard/sounds/237677/ | Quistard | CC BY 3.0 |
+| fcg_uk_goal | home goal, St Mary's | https://freesound.org/people/Quistard/sounds/237678/ | Quistard | CC BY 3.0 |
+| fcg_uk_ooh | near-miss ooh, St Mary's | https://freesound.org/people/Quistard/sounds/237682/ | Quistard | CC BY 3.0 |
+| fcg_uk_miss | free-kick near miss, Griffin Park | https://freesound.org/people/paulw2k/sounds/196464/ | paulw2k | CC BY 4.0 |
+| fcg_uk_final_roar | large crowd roar, Wimbledon | https://freesound.org/people/Dan_AudioFile/sounds/654085/ | Dan_AudioFile | CC BY 4.0 |
+
+## Club chants: not used, and why
+
+ChatGPT's issue #37 lists leads for 21 terrace tunes. Apart from When the Saints, every lead is a YouTube video or a
+FanChants.com track with an unknown or paid licence, and most of the songs themselves are still in copyright
+(You'll Never Walk Alone, Blue Moon, Hala Madrid, Blue Is the Colour, Go West, Seven Nation Army, Sweet Caroline,
+Amarillo, Que Sera Sera, Can't Take My Eyes Off You, Fields of Athenry, Heigh-Ho...). Claude won't rip those
+recordings into the game: it would put someone else's recordings on Mark's Roblox account, which can bring a
+copyright strike. So the club puns go on the tunes we have free recordings for (When the Saints so far) and a
+club's line flashes up while that crowd sings. Swap in a licensed recording any time by adding a row above.

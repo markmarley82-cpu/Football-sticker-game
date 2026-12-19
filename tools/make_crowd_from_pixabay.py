@@ -32,10 +32,17 @@ SOURCES = {
     61: ("Sound Effect - Crowd Applause and Cheering", "https://pixabay.com/sound-effects/people-sound-effect-crowd-applause-and-cheering-237756/"),
 }
 
+# Freesound (CC BY: credit in the game's AUDIO CREDITS and docs/AUDIO-SOURCES.md). Saved as
+# assets/audio/freesound-src/<file>; the HQ preview mp3 is enough for the game.
+FREESOUND = {
+    "saints": ("saints_237677.mp3", "Football Crowd - When The Saints - Southampton Vs Hull at Saint Mary's Stadium",
+               "Quistard", "CC BY 3.0", "https://freesound.org/people/Quistard/sounds/237677/"),
+}
+
 # key: source, start s, length s, fade-in s, fade-out s, target loudness (RMS dBFS), loop?
 CLIPS = {
     "crowd_loop": (131, 80.0, 45.0, 0.0, 0.0, -21.0, True),      # St. Pauli terraces: singing, clapping, roars
-    "crowd_chant": (120, 0.0, 18.0, 0.4, 2.5, -19.0, False),    # fans singing (breaks out now and then)
+    "crowd_chant": ("saints", 14.0, 24.0, 0.6, 3.0, -19.0, False),  # St Mary's singing When the Saints (Mark: the St. Pauli one "sounds foreign")
     "crowd_cheer": (63, 4.6, 5.0, 0.05, 1.5, -14.0, False),      # a big surge at 5.5 s, then it settles
     "crowd_groan": (13, 0.0, 3.0, 0.02, 0.6, -17.0, False),      # the whole "awww"
     "crowd_ooh": (34, 0.0, 2.2, 0.02, 0.5, -17.0, False),        # a gasp
@@ -44,7 +51,8 @@ CLIPS = {
 
 
 def load(n):
-    s = miniaudio.decode_file(os.path.join(SRC, f"p{n}.mp3"), output_format=miniaudio.SampleFormat.FLOAT32,
+    path = os.path.join(ROOT, "assets", "audio", "freesound-src", FREESOUND[n][0]) if n in FREESOUND else os.path.join(SRC, f"p{n}.mp3")
+    s = miniaudio.decode_file(path, output_format=miniaudio.SampleFormat.FLOAT32,
                               nchannels=1, sample_rate=SR)
     return np.frombuffer(s.samples, dtype=np.float32).astype(np.float64)
 
