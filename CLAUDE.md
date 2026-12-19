@@ -1939,3 +1939,68 @@ Not checked in Studio yet. JOBS.md job 4 (Mark, 19 Dec): code parts only (the ch
   signs worked out on paper), the shirt number on card men's backs, the celebration camera on several moves and
   grounds, an away or sub scorer for real, the flat card on computer and phone, tests/runtime.lua (still its known
   MatchDay.start Connect failure; its mock has no Model:PivotTo, MatchDay falls back to per-part CFrames there).
+
+## Live match on the pitch (branch live-pitch)
+Not checked in Studio yet. JOBS.md job 4d (Mark, 06:21: "simulate the match on the actual pitch in the overworld, so
+people can come around and watch"). Looks only: no match, coin or save changes.
+- What happens: while someone plays a normal match (PLAY MATCH / a fixture: the interactive ones, always at his own
+  ground), the same match is played out on the real pitch at his ground, in step with his match screen. Players near
+  that ground (LivePitchServer.RANGE 150 studs from the pitch centre; grounds are 220 apart) see the 22 men, the ball,
+  shots, saves, goals, subs and the scorer's celebration; "LIVE: <CLUB> v <CLUB> 1-0 34'" (HALF TIME / FULL TIME)
+  hangs over the entrance gate, and his Big Screen (if built) shows LIVE, the names, the score and the minute; the
+  crowd bed, chants (MatchSounds.CHANT_MINUTES and after a home goal), cheers/groans, oohs, whistles, kick/net/post
+  play as 3D Sounds at the ground (MatchSounds.cues, the same table as the match screen); a goal puts GOAL! <NAME> on
+  both signs for 4 s and confetti in the scorer's kit colours at that end. Full time: everyone stops, whistle and
+  applause, the crowd fades, the men stay 20 s (LivePitch.LINGER), then go. Challenges, cups and CL ties don't show.
+- How watchers get it (no server-moved parts, no positions sent): StickerServer's respond() hands each step's payload
+  to LivePitchServer (hook.step). It keeps only pitch events (goal/save/miss/sub/halftime with side, shooter, passer,
+  who, on/off, a post flag; no commentary) and fires RemoteEvent StickerRemotes.LivePitch to players near the ground
+  (and to the player himself wherever he is): "start" once (teams/kits/badges/weather, pitch centre + turned flag,
+  his picked celebration, all events so far), "tick" when something changed (the minute his screen shows + new
+  events only + his next stop minute), at most every LivePitchServer.TICK 0.3 s, "end" (final score), "stop" (walked
+  away / left / a minute after full time). The minute: StickerBook's match loop reports each minute it shows
+  (screens.livePitch.minute -> FireServer "minute", at most every 0.15 s with a trailing send); the server takes it
+  only from the match's own player, never backwards, never past what it has played (REPORT_GAP 0.12). A screen that
+  never reports gets the server's clock (FALLBACK_MINUTE 1.2 s a minute). The server plays up to 5 minutes ahead, so
+  watchers hold the next few events already but only play them when his screen gets there.
+- Each watcher's device (src/LivePitch.lua) replays it with MatchDay's own play: MatchDay.start in a new WORLD MODE
+  (layout.world = CFrame of the pitch centre, turned 180 for the south row like StadiumBuilder info.turn): the same
+  live play, SMOOTH easing, CARD_MEN, scene.shot / sub / celebrate / finish, drawn at world * (pitch spot); no second
+  stadium, fans, weather or banner; the camera is a spare nobody looks through. The driver walks the minutes: a
+  minute's shot events run scene.shot, then scene.minute points the play at that attack; 3+ minutes behind his screen
+  = quick shots, 8+ behind (just walked in, SKIP) = no shots, straight to the minute. Walking in mid-match starts at
+  the current minute (score from the events), subs so far applied. Kick off seen from the start = the walk-out.
+- Phones (StickerBook's PHONE): plain men (CARD_MEN "auto"), no kit prints or bench men (layout.simple), the men moved
+  at most 20 times a second (layout.hz = LivePitch.PHONE_HZ), and only ONE pitch built (MAX_PITCHES_PHONE 1; computers
+  2, nearest first). More matches than that nearby: the signs still show, the men only on the nearest. Fewer crowd
+  figures is NOT done (the fans are the server-built ground's).
+- WATCH ON PITCH (the playing player): a yellow button at the top centre of the screen (own ScreenGui
+  LivePitchControls, DisplayOrder 5) while his match screen is up, not while his screen is stopped for his shot /
+  save / choice. It hides the manager window (setWindowOpen(false)), builds his own match on his pitch and puts the
+  camera at the 3D view's TV spot (height 22, 40 back from the centre, LivePitch.CAMERA) following the ball. BACK TO
+  MATCH, his next shot/save/choice minute (stopAt from the server), minute 90 or the match ending bring the window
+  back. The match screen keeps running underneath the whole time. His own match is never built otherwise.
+- Code: src/LivePitchServer.lua (new, ServerScriptService), src/LivePitch.lua (new, ReplicatedStorage). StickerServer:
+  two lines in respond() + one (function() ... end)() block above Players.PlayerAdded starting it with a ctx
+  (groundOf, celebOf, liveOf, finalOf); kept in a GLOBAL LivePitchHook (the chunk is at the 200-local limit).
+  StickerBook: one line after clockT.Text in the match loop + one (function() ... end)() block before IN-WORLD PACK
+  OPENING (task.spawn, waits 10 s for the module) setting screens.livePitch. MatchDay: world mode (layout.world /
+  simple / hz, the ball kept as a proxy whose CFrame writes go to world * spot, scene.ball()). No new top-level locals.
+  Missing LivePitchServer = no remote, the client gives up after 15 s; missing LivePitch = nothing; both = as before.
+- Studio objects needed: ModuleScript `LivePitchServer` in ServerScriptService and ModuleScript `LivePitch` in
+  ReplicatedStorage (new), updated StickerServer (Script), StickerBook (LocalScript; load with UpdateSourceAsync),
+  MatchDay (ModuleScript, ReplicatedStorage). The RemoteEvent StickerRemotes.LivePitch is made by the server. Save the
+  place after adding the modules.
+- Checked offline only: block/bracket balance of every changed file (Python counter), top-level locals unchanged in
+  StickerServer and StickerBook (Python counter). New tests/livepitch.lua (in check.sh: helpers, the server with
+  stand-ins: who gets it, event slimming, minute clamped / never backwards / rate limited / only his, walk away and
+  back, new events only, stop minute, full time and catch-up, fallback clock, finished without a step, leaving, no
+  ground, south row; source checks of the hooks) but the Luau CLI isn't installed on this PC, so NOTHING was compiled
+  or run (tests/livepitch.lua included).
+- Not checked: anything in Studio: that it compiles; the men on the real pitch (positions/turn on a south-row ground,
+  the ball proxy, card men in the world, first-frame placement), the walk-out from the tunnel side, how in step it
+  feels with his screen, shots/celebrations in the world, the LIVE sign and Big Screen overlay (face, size, ZOffset
+  over the server's board), the 3D sounds and confetti, WATCH ON PITCH (button place over the match screen on
+  computer and phone, the stand camera inside each stand level, coming back for a choice/shot/save), frame rate with
+  2-3 matches at once (Test > Clients: 3) and on the iPhone simulator, two real clients. The Big Screen's own replay
+  after full time (broadcast) is unchanged, so it replays the match on the board after the live one.

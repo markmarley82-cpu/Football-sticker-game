@@ -22,6 +22,8 @@ matches with commentary and 3D highlights.
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |
 | `src/Competitions.lua` | ModuleScript | ServerScriptService | `Competitions` (server cups, Champions League) |
+| `src/LivePitchServer.lua` | ModuleScript | ServerScriptService | `LivePitchServer` (live match on your real pitch: server) |
+| `src/LivePitch.lua` | ModuleScript | ReplicatedStorage | `LivePitch` (live match on your real pitch: watchers' devices) |
 | `src/StickerServer.lua` | Script | ServerScriptService | any |
 | `src/StickerBook.lua` | LocalScript | StarterPlayer > StarterPlayerScripts | any |
 

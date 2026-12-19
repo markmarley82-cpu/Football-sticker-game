@@ -33,10 +33,24 @@ function MatchDay.shot(e)
 	return from,boot,target,d
 end
 -- layout is optional: { x, y, w, h } in pixels inside parent
+-- LIVE PITCH (branch live-pitch, src/LivePitch.lua): layout.world = a CFrame (the real ground's pitch centre,
+-- turned like the ground) plays the same match on the real pitch in the workspace instead of a ViewportFrame:
+-- parent is then a Folder in the workspace, no stadium/fans/weather/banner are built (the real ground has them),
+-- the camera is a spare one nobody looks through, and every man and the ball is drawn at world * (his spot).
+-- layout.simple = plain men without kit prints or bench (phones); layout.hz = the live play moves the men at
+-- most this many times a second (phones). Everything else (the play, the smoothing, shots) is the same code.
 function MatchDay.start(parent,result,soundIds,layout)
-	local view=Instance.new("ViewportFrame")
-	view.Name="MatchDay"
 	layout=layout or {340,120,716,316}
+	local world=layout.world or nil
+	local simple=world and layout.simple==true
+	local hz=world and tonumber(layout.hz) or nil
+	local view=Instance.new(world and "Folder" or "ViewportFrame")
+	view.Name=world and "LivePitchMatch" or "MatchDay"
+	local cam=Instance.new("Camera")
+	cam.FieldOfView=42
+	if world then
+		view.Parent=parent
+	else
 	view.Position=UDim2.fromOffset(layout[1],layout[2])
 	view.Size=UDim2.fromOffset(layout[3],layout[4])
 	local dark=result.weather=="NIGHT"
@@ -45,10 +59,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 	view.LightColor=dark and C(197,220,255) or C(255,237,210)
 	view.LightDirection=V(.25,-1,-.35)
 	view.Parent=parent
-	local cam=Instance.new("Camera")
-	cam.FieldOfView=42
 	cam.Parent=view
 	view.CurrentCamera=cam
+	end
 	local scene={}
 	local function part(name,w,h,d,col)
 		local p=Instance.new("Part")
@@ -58,6 +71,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		p.Material=Enum.Material.SmoothPlastic
 		p.Size=V(w,h,d)
 		p.Color=col
+		if world then p.CanQuery=false p.CanTouch=false p.CastShadow=false end
 		p.Parent=view
 		return p
 	end
@@ -75,7 +89,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		game:GetService("Debris"):AddItem(o,15)
 	end
 	local storage=game:GetService("ReplicatedStorage")
- local builder=require(storage:WaitForChild("GroundPreview"))
+ local builder=not world and require(storage:WaitForChild("GroundPreview"))
  local Data=require(storage:WaitForChild("FootballData"))
  local Badge=require(storage:WaitForChild("BadgeDesigner"))
  local cardOk,CardPlayer=pcall(function() return require(storage:WaitForChild("CardPlayer",5)) end)
@@ -94,6 +108,8 @@ function MatchDay.start(parent,result,soundIds,layout)
   cardMen=not phone
  end
  cardMen=cardMen==true and cardOk
+ local stadium
+ if world then stadium=Instance.new("Model") else
  local s=result.state
  local v=result.stadium or {levels=s.ground,clubName=result.home,kit=result.homeKit,record=s.record,
   ownerName="FCG",rating=result.strength,seats=result.seats,pitch=s.style.pitch}
@@ -102,11 +118,12 @@ function MatchDay.start(parent,result,soundIds,layout)
  -- no lettering, like the small GUI badges) rather than the world's SurfaceGui badge
  local fine=design and Data.style(design)
  if fine then fine.lettering=1 end
- local stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
+ stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
   rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,viewport=true,
   crestRects=fine and Badge.rects(fine,24),crestSamples=24,
   matchAway=(result.challenge and result.homeKit or result.awayKit).shirt,
   matchAwayTrim=(result.challenge and result.homeKit or result.awayKit).trim})
+ end
 	local fans,coach,ads={},{},{}
 	for _,p in ipairs(stadium:GetChildren()) do
 		if p.Name=="Coach" then table.insert(coach,{p,p.CFrame}) end
@@ -122,10 +139,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 	banner.TextColor3=C(255,230,121)
 	banner.Font=Enum.Font.GothamBold
 	banner.TextSize=14
-	banner.Parent=view
+	banner.Parent=not world and view or nil
 	banner.Text=result.weather.."   /   TEAM WALKOUT"
 	local sky={}
-	if result.weather=="RAIN" or result.weather=="SNOW" then
+	if not world and (result.weather=="RAIN" or result.weather=="SNOW") then
 		local rain=result.weather=="RAIN"
 		for i=1,90 do
 			local p=part("Weather",.12,rain and 1.65 or .2,.15,C(235,249,255))
@@ -255,7 +272,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,d in ipairs({-1,1}) do
 			a.limbs[d]={part("Sleeve",.55,1.65,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.65,1.34,.8,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,C(26,29,43))}
 		end
-  if kit then
+  if kit and not simple then
    a.decals={}
    tagKit(a)
    local function decal(name,x,y,w,h,angle,col,z)
@@ -321,7 +338,7 @@ function MatchDay.start(parent,result,soundIds,layout)
  team(result.homeXI,1,result.homeKit,result.homeKeeperKit,result.homeCrest)
  team(result.awayXI,-1,result.awayKit,result.awayKeeperKit,result.awayCrest)
 	local ref=actor("Referee",C(255,247,30),C(15,17,30),"",pose(0,31),pose(-3,-9),0,"REF")
-	for _,d in ipairs({-1,1}) do
+	for _,d in ipairs(simple and {} or {-1,1}) do
 		for i=0,3 do
 			local spot=pose(d*(16+i*3),i==0 and 32 or 33.6)
 			local kit=d==1 and result.homeKit or result.awayKit
@@ -332,6 +349,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	local ball=part("MatchBall",1.42,1.42,1.42,C(255,251,219))
 	ball.Shape=Enum.PartType.Ball
+	if world then
+		-- the ball's spot is kept on the pitch (as everywhere below); the part itself is put at world * spot
+		local real,here=ball,CF()
+		ball=setmetatable({},{__index=function(_,k) if k=="CFrame" then return here end return real[k] end,
+			__newindex=function(_,k,x) if k=="CFrame" then here=x real.CFrame=world*x else real[k]=x end end})
+	end
 	-- busy > 0 while a scripted moment (walk-out, a shot, your save) is being acted out;
 	-- the live TV play below waits for it to finish
 	local busy=0
@@ -406,6 +429,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
 		end
 		a.shown,a.cf,a.p=drawn,cf,p
+		if world then cf=world*cf end -- LIVE PITCH: drawn on the real pitch
 		-- the sticker-card version of him (your shot / your save) stands where he is, facing the same way
 		if a.star then a.star:PivotTo(cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
 		if a.card then poseCard(a,cf,stride,celebrate,swing) return end
@@ -479,7 +503,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local liveConn
 	liveConn=game:GetService("RunService").RenderStepped:Connect(function(dt)
 		if not view.Parent then liveConn:Disconnect() return end
-		if busy>0 or not live.on or not view.Visible then return end
+		if busy>0 or not live.on or (not world and not view.Visible) then return end
+		if hz then -- LIVE PITCH on a phone: fewer updates a second
+			live.acc=(live.acc or 0)+dt
+			if live.acc<1/hz then return end
+			dt,live.acc=live.acc,0
+		end
 		dt=math.min(dt,.1)
 		local t=os.clock()
 		-- the ball: a new short pass or dribble every second or so, around the attack
@@ -709,7 +738,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		model.Parent=view
 		a.star,a.starPose,a.starSide=model,poseName,side
 		showActor(a,false)
-		if a.cf then model:PivotTo(a.cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
+		if a.cf then model:PivotTo((world and world*a.cf or a.cf)*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
 	end
 	local function undress(a,show)
 		if not a or not a.star then return end
@@ -1231,6 +1260,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local runs={}
 		for i=1,math.min(3,#mates) do runs[i]={mates[i],mates[i].shown or mates[i].p,spots[i]} end
 		local base=CF(spot)*CFrame.Angles(0,yaw,0)*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)
+		if world then base=world*base end
 		local camFrom,fovFrom=cam.CFrame,cam.FieldOfView
 		local checked,lastS=0,0
 		banner.Text=tostring(mv.name or "")
@@ -1271,7 +1301,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				local dir=b[2]
 				-- behind him (away from the camera), fanning up and out, then falling and fading
 				local off=(right*dir.X+V(0,dir.Y,0))*(u*4.5*b[3])-toCam*1.2+V(0,2.6-u*u*1.5,0)
-				b[1].CFrame=CF(spot+off)*CFrame.Angles(u*6,u*4,0)
+				b[1].CFrame=(world or CF())*CF(spot+off)*CFrame.Angles(u*6,u*4,0)
 				b[1].Transparency=(u<=0 or u>=1) and 1 or .1+.9*u*u
 			end
 		end
@@ -1339,6 +1369,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	for _,s in ipairs(type(result.subs3D)=="table" and result.subs3D or {}) do
 		pcall(scene.sub,s[1],s[2],s[3],s[4])
 	end
+	-- where the ball is on the pitch (pitch space; LivePitch's stand camera follows it)
+	function scene.ball() return pos end
 	function scene.finish(score)
 		live.on=false -- full time: everyone stops where they are
 		live.ballGoal=pos
