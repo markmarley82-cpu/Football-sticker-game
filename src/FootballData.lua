@@ -2412,8 +2412,27 @@ local function special(name,pos,rating,edition,look,source,role)
 	table.insert(Data.ALL,e)
 	return e
 end
+-- The first four LEGENDs were made-up lads. Mark (19 Dec 2026): only the big parody stars are LEGENDs.
+-- The made-up four stay as cards (anyone who already has one keeps it) but never come out of packs.
 for _,r in ipairs({{"Leo Longrange","FWD",94},{"Mick Midfield","MID",93},{"Sandy Safehands","GK",92},{"Rocky Block","DEF",93}}) do
-	table.insert(Data.editions,special(r[1],r[2],r[3],"LEGEND","brown skin, curly black hair"))
+	special(r[1],r[2],r[3],"LEGEND","brown skin, curly black hair")
+end
+-- LEGEND cards: a boosted edition of a real star's sticker, in his own club's kit and badge.
+-- Key "LEGEND|<club>|<name>": never rename these (same rule as stickers). A name that isn't in
+-- the game any more is just left out.
+local LEGENDS={
+	{"Lionel Messy",96},{"Cristiano Ronaldough",95},{"Kylian Mbappay",96},{"Erling Haalandslide",96},
+	{"Kev De Brownie",94},{"Jude Bellringham",94},{"Virgil van Dyke",93},{"William Salibaba",93},
+	{"Tibo Cortwah",93},
+}
+for _,r in ipairs(LEGENDS) do
+	for i=1,baseCount do
+		local b=Data.ALL[i]
+		if b.player.name==r[1] then
+			table.insert(Data.editions,special(b.player.name,b.player.pos,r[2],"LEGEND",b.player.look,b.club,b.player.role))
+			break
+		end
+	end
 end
 Data.weekly={}
 -- Lower-league clubs (65-71) aren't in the rotation: their best lads would be 2-3 star Team of the
