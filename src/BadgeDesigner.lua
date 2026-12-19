@@ -1,4 +1,4 @@
--- Shared pixel crest renderer. Numeric design choices only, no external decals.
+-- Shared custom crest renderer. Numeric design choices only, no external decals.
 local Badge={}
 Badge.shapes={"Round","Square","Diamond","Shield","Hexagon","Arch","Kite","Pennant","Octagon","Ticket","Medal","Tulip","Heater","Roundel","Oval","Heritage"}
 Badge.fields={"Solid","Halves","Quarters","Stripes","Hoops","Sash","Cross","Chevrons","Checks","Rays","Bullseye","Peaks","Dots","Diamonds","Waves","Split"}
@@ -120,6 +120,87 @@ XBBBAAAABX...
 ...XXXXXXX...
 ....XB.XB....
 ...XXX.XXX...]])
+-- Approximations for the unchanged low-resolution Part crest path.
+full(26,[[...XX.X.XX...
+..XBBXAXBBX..
+.XBBBAAABBBX.
+XBXBAAWAABXBX
+XBBAAXAXAABBX
+XBBAXWAWXABBX
+.XBAAWAWAABX.
+.XBAWWXWWABX.
+..XBAWWWABX..
+..XBBAAABBX..
+...XBBBBBX...
+....XXXXX....]])
+full(27,[[......X......
+.....XAX.....
+....XAAAX....
+...XAAAAX....
+.XXAAAAAX.X..
+XWAAAAAAXXAX.
+XAWAAAABBBAAX
+XAAAAABBBXAAX
+.XXABBBBB.X..
+...XXXXX.....
+....XAX......
+.....X.......]])
+full(28,[[X....X.X....X
+XW..XBABX..WX
+.XWXBAAABXWX.
+..XXAAAAAXX..
+..XAAAAAAAX..
+.XAAAXAXAAAX.
+.XBAAWWWAABX.
+..XAABBBAAX..
+...XBAWABX...
+...XBAAABX...
+....XBBBX....
+.....XXX.....]])
+full(29,[[X.....X.....X
+XA...XAX...AX
+XWA.XAAAX.AWX
+.XAAAXAXAAAX.
+.XAXAAAAAXAX.
+..XWAXAXAWX..
+..XWWAAAWWX..
+...XWAXAWX...
+...XWWXWWX...
+....XWAWX....
+.....XXX.....]])
+full(30,[[X....X.X....X
+XA..XAXAX..AX
+.XAXBABABXAX.
+.XABAABAABAX.
+.XAAABABAAAX.
+..XAAABAAAX..
+..XBAABAABX..
+..XBBBABBBX..
+..XXXXXXXXX..]])
+full(31,[[.XXXXXXXXXXX.
+.XAAAAAAAAAX.
+.XAABAAABAAX.
+.XABBBBBBBAX.
+.XABWAWAWBAX.
+..XBWXAXWBX..
+..XBWAWAWBX..
+..XABBBBBAX..
+...XAAAAAX...
+....XAAAX....
+.....XAX.....
+......X......]])
+full(32,[[.......XXX...
+......XWAXX..
+......XWXXAAX
+......XAAAXX.
+....XXXWAAX..
+...XABWWAX...
+..XABWWWX....
+..XBWWAX.....
+.XBWWX.......
+XBAXX........
+XXX.XAX......
+X...XX.......]])
 local function inside(id,x,y)
 	local a,b=math.abs(x),math.abs(y)
 	if a>1 or b>1 then return false end
@@ -173,7 +254,16 @@ Badge.classics={
  {14,22,1,10,4,1921,0x153D28,0x447247,0xC7A658,0xEACB70,0xFCF2D8},
  {16,21,2,11,3,1956,0x1F294C,0x344777,0xF2BB49,0xF3EBC7,0xF6B73E},
  {13,23,1,12,2,1903,0x152E40,0x5689B6,0x88D8E5,0xEAF5F2,0x62BDCF},
+ -- Club presets: append only, do not renumber existing art or saves.
+ {14,26,1,4,3,1908,0x142946,0x28577A,0xF4CA75,0xE9AB4A,0xFFF2C6},
+ {13,27,6,2,4,1923,0x142B55,0x3285AC,0xC3EEFA,0xA1D1E5,0xF7FBFF},
+ {16,28,4,3,2,1898,0x671B31,0xAB2637,0xF5C98D,0xF1AC88,0xFFEDD7},
+ {15,29,1,8,6,1912,0x272645,0x45366F,0xF0C875,0xC3C0DB,0xF7EDCB},
+ {13,30,5,5,7,1904,0x114732,0x377956,0xE4CD88,0xF0C76D,0xFAECC6},
+ {14,31,1,7,5,1889,0x5A233D,0x234F6C,0xF4D4A4,0xB9DEEF,0xF6B453},
+ {16,32,3,11,8,1956,0x182A3C,0x344250,0xECD7A4,0xC4CFDE,0x557D91},
 }
+Badge.firstClubPreset=13
 function Badge.classic(t,i)
 	local a=Badge.classics[i]
 	t.shape,t.badge,t.backdrop,t.word,t.suffixId,t.year=a[1],a[2],a[3],a[4],a[5],a[6]
@@ -257,7 +347,7 @@ local function classicInside(id,x,y)
 	return a<.9-.05*math.cos(4*y) and y<1-.62*a^2 and y>=-1+.17*math.sin(2.4*a)
 end
 local function sprite(t,x,y)
-	if t.badge>=18 then return emblem(t,x,y) end
+	if t.badge>=18 and t.badge<=25 then return emblem(t,x,y) end
 	if t.badge==7 then
 		local r=math.sqrt(x*x+y*y)
 		if r>13 then return end
@@ -276,7 +366,7 @@ local function sprite(t,x,y)
 	if v=="X" then return ink elseif v=="A" then return t.symbol elseif v=="B" then return t.detail elseif v=="W" then return white end
 end
 local bands={26,24,23,24.5,26.5,24}
-local function classicPaint(t,x,y)
+local function classicPaint(t,x,y,omitEmblem)
 	local id=t.shape
 	if not classicInside(id,x/28,y/28) then return end
 	if not classicInside(id,x/27,y/27) then return ink end
@@ -299,7 +389,7 @@ local function classicPaint(t,x,y)
 		if y< -11.5 or y>13 then return t.rim end
 		u,v=x/.80,(y-1)/.80
 	else u,v=x/1.25,y/1.25 end
-	local centre=sprite(t,u,v)
+	local centre=not omitEmblem and sprite(t,u,v)
 	if centre then return centre end
 	if t.plate>1 then
 		local radius=math.sqrt(u*u+v*v)
@@ -313,7 +403,8 @@ local function classicPaint(t,x,y)
 end
 -- Text is drawn by Roblox at the display resolution. At header size omit
 -- the letters and use the larger central mark for legibility.
-local function letterBand(root,t,size)
+local function letterBand(root,t,size,z,nativeShell)
+	local nativeShield=nativeShell and (t.shape==13 or t.shape==16)
 	if t.shape<13 or t.lettering==1 or size<96 then return end
 	local word=string.upper(Badge.clubs[t.word])
 	local suffix=string.upper(Badge.suffixes[t.suffixId])
@@ -323,7 +414,8 @@ local function letterBand(root,t,size)
 		return math.floor(c/65536)*.299+math.floor(c/256)%256*.587+(c%256)*.114
 	end
 	local colour=t.rim
-	if math.abs(brightness(colour)-brightness(t.field))<85 then colour=brightness(t.field)<140 and white or ink end
+	local behind=nativeShield and ink or t.field
+	if math.abs(brightness(colour)-brightness(behind))<85 then colour=brightness(behind)<140 and white or ink end
 	local function label(str,x,y,w,h,rot)
 		local f=Instance.new("TextLabel")
 		f.Name="Inscription"
@@ -337,11 +429,12 @@ local function letterBand(root,t,size)
 		f.TextColor3=Badge.colour(colour)
 		f.Text=str
 		f.Rotation=rot or 0
-		f.ZIndex=2
+		f.ZIndex=z or 2
 		f.Parent=root
 	end
 	if t.shape==14 or t.shape==15 then
 		local aspect=t.shape==15 and .817 or 1
+		local radius=nativeShell and .358 or .389
 		local function arc(str,dir,sweep)
 			local step=math.min(sweep/(#str-1),.26)
 			for i=1,#str do
@@ -350,7 +443,7 @@ local function letterBand(root,t,size)
 					local a=(i-(#str+1)/2)*step
 					local angle=math.deg(math.atan2(math.sin(a),aspect*math.cos(a)))
 					local width=math.min(.077,step*.36*aspect)
-					label(ch,.5+.389*aspect*math.sin(a),.5-dir*.389*math.cos(a),width,.084,dir*angle)
+					label(ch,.5+radius*aspect*math.sin(a),.5-dir*radius*math.cos(a),width,.084,dir*angle)
 				end
 			end
 		end
@@ -363,16 +456,37 @@ local function letterBand(root,t,size)
 			dot.Size=UDim2.fromOffset(size*.024,size*.024)
 			dot.Rotation=45
 			dot.BorderSizePixel=0
+			if z then dot.ZIndex=z end
 			dot.BackgroundColor3=Badge.colour(colour)
 			dot.Parent=root
 		end
 	else
+		if nativeShield then
+			local function ribbon(y,w,h)
+				local function stripe(dy,height,c)
+					local band=Instance.new("Frame")
+					band.Name="CrestInlay"
+					band.BorderSizePixel=0
+					band.AnchorPoint=Vector2.new(.5,.5)
+					band.Position=UDim2.fromOffset(size*.5,size*(y+dy))
+					band.Size=UDim2.fromOffset(size*w,size*height)
+					band.BackgroundColor3=Badge.colour(c)
+					band.ZIndex=(z or 11)-1
+					band.Parent=root
+				end
+				stripe(0,h,ink)
+				stripe(-h*.5,.007,t.rim)
+				stripe(h*.5,.007,t.rim)
+			end
+			ribbon(.182,.66,.101)
+			ribbon(.824,.34,.087)
+		end
 		label(name,.5,.18,.64,.103)
 		label(year,.5,.827,.32,.098)
 	end
 end
-local function paint(t,x,y)
-	if t.shape>=13 then return classicPaint(t,x,y) end
+local function paint(t,x,y,omitEmblem)
+	if t.shape>=13 then return classicPaint(t,x,y,omitEmblem) end
 	local shape=t.shape
 	if not inside(shape,x/28,y/28) then return end
 	if not inside(shape,x/26.5,y/26.5) then return ink end
@@ -388,7 +502,7 @@ local function paint(t,x,y)
 	local u,v=x/scale,(y+((shape==4 or shape==8 or shape==12) and 2 or 0))/scale
 	local logoScale=shape==3 and .82 or shape==7 and .94 or 1
 	if t.badge==6 or t.badge==3 then logoScale=logoScale*1.16 end
-	local colour=sprite(t,u*scale/logoScale,v*scale/logoScale)
+	local colour=not omitEmblem and sprite(t,u*scale/logoScale,v*scale/logoScale)
 	if colour then return colour end
 	if t.plate>1 then
 		local radius=math.sqrt(u*u+v*v)
@@ -401,14 +515,14 @@ local function paint(t,x,y)
 	return design(t.backdrop,x,y) and t.motif or t.field
 end
 -- Combine equal-colour runs horizontally and vertically before creating GUI objects.
-function Badge.rects(t,n)
+local function paintRects(t,n,omitEmblem)
 	local rects,prev={},{}
 	for j=0,n-1 do
 		local row={}
 		local start,last=0,nil
 		for i=0,n do
 			local c
-			if i<n then c=paint(t,(i+.5)*56/n-28,(j+.5)*56/n-28) end
+			if i<n then c=paint(t,(i+.5)*56/n-28,(j+.5)*56/n-28,omitEmblem) end
 			if last~=c then
 				if last then
 					local r=prev[start]
@@ -426,6 +540,108 @@ function Badge.rects(t,n)
 	end
 	return rects
 end
+-- Keep the established Part-based 3D crest and network payload unchanged.
+function Badge.rects(t,n)
+	return paintRects(t,n,false)
+end
+-- Native alpha atlases for the redrawn custom crests. Add these attributes
+-- to this ModuleScript after uploading the approved white-alpha PNGs. They
+-- are shared by client GUI and server-created SurfaceGui art; no EditableImage,
+-- extra permissions or per-player asset IDs. With absent/unusable IDs, the
+-- original artwork continues to render, including for all existing saves.
+local atlasLetters={"A","B","C","D"}
+local function atlasId(name)
+	if not script then return end
+	local value=script:GetAttribute(name)
+	if type(value)=="number" and value>0 and value%1==0 then
+		value=string.format("%.0f",value)
+	end
+	if type(value)~="string" then return end
+	local number=value:match("^rbxassetid://([1-9]%d*)$") or value:match("^([1-9]%d*)$")
+	if number then return "rbxassetid://"..number end
+end
+local function page(attr,index)
+	return atlasId(attr..atlasLetters[math.floor(index/64)+1]),index%64
+end
+local function texture(root,id,slot,x,y,size,tint,z,name)
+	local thumb=Instance.new("ImageLabel")
+	thumb.Name=name
+	thumb.BackgroundTransparency=1
+	thumb.Position=UDim2.fromOffset(x,y)
+	thumb.Size=UDim2.fromOffset(size,size)
+	thumb.Image=id
+	thumb.ImageColor3=Badge.colour(tint)
+	thumb.ImageRectOffset=Vector2.new((slot%8)*128,math.floor(slot/8)*128)
+	thumb.ImageRectSize=Vector2.new(128,128)
+	thumb.ZIndex=z
+	thumb.Parent=root
+	return thumb
+end
+local function artPlan(t)
+	local shape=t.shape-1
+	local fields,fieldSlot=page("CrestFields",shape*16+t.backdrop-1)
+	local rims,rimSlot=page("CrestRims",shape*6+t.edge-1)
+	local bases=atlasId("CrestBases")
+	local emblemsA=atlasId("CrestEmblemsA")
+	local emblemsB=atlasId("CrestEmblemsB")
+	-- V1 atlas IDs originally contained transparent tiles for badges 26–32.
+	local revision=script and tonumber(script:GetAttribute("CrestEmblemsRevision")) or 1
+	local emblem=(t.badge<=25 or revision>=2) and t.badge>=1 and t.badge<=32 and t.badge~=17 and emblemsA and emblemsB
+	local shell=bases and rims and (t.backdrop==1 or fields)
+	-- Don't replace the whole display with a shell-only badge if the emblem
+	-- atlases aren't configured. An emblem-only install can use the old shell.
+	if not emblem and t.badge~=17 then return end
+	if not shell and not emblem then return end
+	return {shape=shape,bases=shell and bases or nil,fields=fields,fieldSlot=fieldSlot,rims=rims,rimSlot=rimSlot,
+		emblemsA=emblem and emblemsA or nil,emblemsB=emblem and emblemsB or nil,emblemSlot=t.badge-1}
+end
+local function drawShell(root,t,size,art)
+	local bases=art.bases
+	texture(root,bases,art.shape+16,0,0,size,ink,1,"CrestOutline")
+	texture(root,bases,art.shape,0,0,size,t.field,2,"CrestBase")
+	local namedRoundel=(t.shape==14 or t.shape==15) and (t.lettering or 1)>1 and size>=96
+	if namedRoundel then
+		local d=math.floor(size*.615+.5)
+		local at=math.floor((size-d)/2+.5)
+		texture(root,bases,art.shape+16,at,at,d,t.rim,3,"CrestTitleRing")
+		local inner=math.max(1,d-math.floor(size*.026+.5))
+		local inside=math.floor((size-inner)/2+.5)
+		texture(root,bases,art.shape,inside,inside,inner,t.motif,4,"CrestMiddle")
+		if t.backdrop>1 then texture(root,art.fields,art.fieldSlot,inside,inside,inner,t.field,5,"CrestField") end
+	elseif t.backdrop>1 then texture(root,art.fields,art.fieldSlot,0,0,size,t.motif,3,"CrestField") end
+	texture(root,art.rims,art.rimSlot,0,0,size,t.rim,4,"CrestRim")
+end
+local function drawMark(root,t,size,art)
+	local shape=t.shape
+	local portion=.60
+	local centreY=(shape==4 or shape==8 or shape==12) and .47 or .50
+	if shape>=13 and (t.lettering or 1)>1 and size>=96 then
+		portion=(shape==14 or shape==15) and .51 or .49
+		centreY=(shape==13 or shape==16) and .51 or .50
+	elseif shape==3 or shape==7 then
+		portion=shape==3 and .48 or .44
+	elseif shape==15 then
+		portion=.51
+	end
+	local emblemSize=math.floor(size*portion+.5)
+	if art.bases and t.plate>1 then
+		local d=math.floor(size*math.min(.77,portion*1.29)+.5)
+		local px=math.floor((size-d)/2+.5)
+		local py=math.floor(size*centreY-d/2+.5)
+		if t.plate~=6 then texture(root,art.bases,32+t.plate-1,px,py,d,ink,5,"CrestPlate") end
+		texture(root,art.bases,38+t.plate-1,px,py,d,t.rim,6,"CrestPlateEdge")
+	end
+	if art.emblemsA then
+		local x=math.floor((size-emblemSize)/2+.5)
+		local y=math.floor(size*centreY-emblemSize/2+.5)
+		local i=art.emblemSlot
+		texture(root,art.emblemsA,i,x,y,emblemSize,ink,7,"CrestEmblemInk")
+		texture(root,art.emblemsA,i+32,x,y,emblemSize,t.symbol,8,"CrestEmblemMain")
+		texture(root,art.emblemsB,i,x,y,emblemSize,t.detail,9,"CrestEmblemAccent")
+		texture(root,art.emblemsB,i+32,x,y,emblemSize,white,10,"CrestEmblemHighlight")
+	end
+end
+
 function Badge.mount(parent,t,x,y,size,samples)
 	local root=Instance.new("Frame")
 	root.Name="ClubCrest"
@@ -439,17 +655,24 @@ function Badge.mount(parent,t,x,y,size,samples)
 		for k,v in pairs(t) do render[k]=v end
 		render.lettering=1
 	end
-	local function px(i) return math.floor(i*size/n+.5) end
-	for _,r in ipairs(Badge.rects(render,n)) do
-		local f=Instance.new("Frame")
-		f.BorderSizePixel=0
-		f.BackgroundColor3=Badge.colour(r[5])
-		f.Position=UDim2.fromOffset(px(r[1]),px(r[2]))
-		f.Size=UDim2.fromOffset(px(r[3])-px(r[1]),px(r[4])-px(r[2]))
-		f.Parent=root
+	local art=artPlan(render)
+	if art and art.bases then drawShell(root,render,size,art)
+	else
+		local function px(i) return math.floor(i*size/n+.5) end
+		for _,r in ipairs(paintRects(render,n,art and art.emblemsA~=nil)) do
+			local f=Instance.new("Frame")
+			f.BorderSizePixel=0
+			f.BackgroundColor3=Badge.colour(r[5])
+			f.Position=UDim2.fromOffset(px(r[1]),px(r[2]))
+			f.Size=UDim2.fromOffset(px(r[3])-px(r[1]),px(r[4])-px(r[2]))
+			f.Parent=root
+		end
 	end
-	letterBand(root,t,size)
+	if art then drawMark(root,render,size,art) end
+	letterBand(root,t,size,art and 11 or nil,art and art.bases~=nil)
 	root.Parent=parent
 	return root
 end
 return Badge
+
+
