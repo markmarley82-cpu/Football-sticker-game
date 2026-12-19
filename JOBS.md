@@ -166,8 +166,11 @@ Studio checks and uploads stay with the main session (one Studio).
          Athenry line above)
        EVERY CHANT MUST BE A REAL CROWD SINGING ITS TUNE (Mark, 06:34-06:35: "it needs to sound like the tune",
        "I want actual crowd. I don't want built."). NO synthesised or built crowds, no generic chant under a pun.
-       Only real recordings of real crowds (ChatGPT Round 8, issues #30/#36, freesound, Pixabay, BBC Sound Effects
-       RemArc where the licence allows). Many terrace chants share a tune (When the Saints, Go West, Seven Nation
+       Only real recordings of real crowds, from ANYWHERE (Mark, 06:35: "there's thousands of football chants, just
+       pick one... it doesn't matter about the copyright, just do it for now and we'll deal with the copyright
+       later"). Licence is NOT a blocker for now: pick the best real crowd recording of each tune from any source
+       (freesound, Pixabay, YouTube terrace videos, fan sites, ChatGPT's issues #30/#36). Keep a SOURCES list
+       (club, tune, source link, licence or "unknown") in docs/AUDIO-SOURCES.md so they can be swapped later. Many terrace chants share a tune (When the Saints, Go West, Seven Nation
        Army, Knees Up, Glory Glory...), so one real recording of a tune can serve every club whose pun fits it.
        If no real recording of a club's tune turns up, move that club's pun to a tune we DO have a real recording of
        (rewrite the line to fit it) and list the swap in the DONE note for Mark. Play each to Mark (send the files)

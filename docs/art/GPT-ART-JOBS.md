@@ -282,8 +282,8 @@ Deliver on branch art/robux-looks, assets/ only, one PR. Same house style as the
 
 # Round 8 extra (Mark, 19 Dec 06:35): REAL crowds only, one per tune
 Mark wants ACTUAL football crowds singing each tune, never made-up or synthesised audio. For every tune below, find
-real crowd recordings with a licence that allows use in a game (CC0, CC BY, Pixabay, BBC RemArc personal/education
-is NOT enough). Post them as ONE new GitHub issue, same table as #36, one row per tune, best first; say "none found"
+the best real crowd recording from ANY source (YouTube, fan sites, freesound, Pixabay...). Mark (06:35): copyright
+does not matter for now, just find the real crowd singing it; give the link and the licence if known, else "unknown". Post them as ONE new GitHub issue, same table as #36, one row per tune, best first; say "none found"
 for a tune if there isn't one. Tunes: Glory Glory (Battle Hymn), Hi Ho (Heigh-Ho), Blue Is the Colour, Fields of
 Athenry, One-Nil to the Arsenal (Go West), No One Likes Us (Sailing), Who Ate All the Pies (Knees Up Mother Brown),
 When the Saints, Hala Madrid, Blue Moon, Howay the Lads / Blaydon Races, I'm Forever Blowing Bubbles, You'll Never
