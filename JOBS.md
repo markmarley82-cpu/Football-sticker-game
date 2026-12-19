@@ -37,6 +37,7 @@ straight away: no questions, no "shall I?", no waiting for "go".
    your team is, the less coins you get for winning against lower teams. So you can't stay at the
    same level. You have to go up to the new levels that match your team. So it's more fair games."
    Right now a win pays the same (10 + 30 + 5 a goal) whoever you beat, so the boys farm the wee clubs.
+   - Mark agreed (05:11): go by TEAM RATING, not by division (fairer). The Season divisions stay as the ladder.
    - Scale the match coins (win bonus and goal coins; keep the 10 for playing) by the gap between the
      opponent's rating and your team's rating at kick-off (the same strength() numbers GIANT KILLER uses).
      Suggested: opponent within 5 below you or better = full pay; each point weaker beyond that takes 6%
