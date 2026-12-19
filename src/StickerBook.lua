@@ -1538,7 +1538,7 @@ local function relayout()
 
 	sidebar.Position = UDim2.fromOffset(0, headH)
 	sidebar.Size = UDim2.fromOffset(SIDE_W, h - headH)
-	local step = phone and (h - headH - 8) / #menuOrder or 54
+	local step = phone and (h - headH - 8) / (#menuOrder + (screens.placeFeedback and 1 or 0)) or 54 -- FEEDBACK takes the last phone slot
 	for i, b in ipairs(menuOrder) do
 		b.Position = UDim2.fromOffset(phone and 6 or 12, (phone and 6 or 10) + (i - 1) * step)
 		b.Size = UDim2.fromOffset(phone and SIDE_W - 12 or 176, phone and step - 4 or 46)
@@ -1547,6 +1547,7 @@ local function relayout()
 	for _, extra in pairs(menuExtras) do
 		extra.Visible = not phone
 	end
+	if screens.placeFeedback then screens.placeFeedback() end
 	setWide(false)
 	return true
 end
@@ -10217,6 +10218,237 @@ for i, m in ipairs(MENU) do
 end
 menuExtras.logo = picture(sidebar, LOGO_IMAGE, 16, 548, 48, 48, "Logo")
 menuExtras.footer = text(sidebar, "FCG League", 70, 548, 118, 48, 12, THEME.dim, Enum.Font.Gotham)
+
+------------------------------------------------------------
+-- FEEDBACK (branch feedback): a button at the bottom of the side menu for everyone. Ideas, wants and
+-- bug reports go to the server (src/FeedbackServer.lua, DataStore Feedback_v1). The game's owner also
+-- gets an INBOX on the FEEDBACK screen. One function, so no new locals in the main chunk.
+------------------------------------------------------------
+;(function()
+	local F = { view = "form", kind = nil, draft = "", msg = nil, good = false, showDone = false, back = "CLUB", token = 0 }
+	local KINDS = {
+		{ "idea", "💡 IDEA", "FeedbackIdea", Color3.fromRGB(255, 204, 0) },
+		{ "want", "🙏 I WANT...", "FeedbackWant", Color3.fromRGB(90, 170, 255) },
+		{ "bug", "🐞 SOMETHING'S BROKEN", "FeedbackBug", Color3.fromRGB(230, 90, 90) },
+	}
+	local TAGS = { idea = "IDEA", want = "I WANT", bug = "BROKEN" }
+	local function isOwner()
+		return localPlayer.UserId == 8083398768 or (game.CreatorType == Enum.CreatorType.User and localPlayer.UserId == game.CreatorId)
+	end
+	local function remote()
+		if not F.remote then F.remote = remotes:WaitForChild("Feedback", 5) end
+		return F.remote
+	end
+	local function ask(req)
+		local r = remote()
+		if not r then return { ok = false, message = "Feedback isn't switched on yet." } end
+		local ok, out = pcall(function() return r:InvokeServer(req) end)
+		if ok and type(out) == "table" then return out end
+		return { ok = false, message = "Couldn't reach the server. Try again later." }
+	end
+
+	-- the button: computer = beside the FCG logo under MARKET (where the "FCG League" words were);
+	-- phone = one more slot at the bottom of the side menu (relayout leaves room for it)
+	local fb = btn(sidebar, "💬 FEEDBACK", 70, 552, 118, 40, Color3.fromRGB(32, 120, 110), 14)
+	fb.Name = "FeedbackButton"
+	fb.TextWrapped = true
+	if menuExtras.footer then
+		menuExtras.footer:Destroy()
+		menuExtras.footer = nil
+	end
+	screens.placeFeedback = function()
+		if PHONE then
+			local step = (APP_H - HEAD_H - 8) / (#menuOrder + 1)
+			fb.Position = UDim2.fromOffset(6, 6 + #menuOrder * step)
+			fb.Size = UDim2.fromOffset(SIDE_W - 12, step - 4)
+			fb.TextSize = 13
+		else
+			fb.Position = UDim2.fromOffset(70, 552)
+			fb.Size = UDim2.fromOffset(118, 40)
+			fb.TextSize = 14
+		end
+	end
+	screens.placeFeedback()
+	fb.MouseButton1Click:Connect(function()
+		if locked then return end
+		if currentScreen ~= "FEEDBACK" then F.back = currentScreen end
+		F.view = "form"
+		show("FEEDBACK")
+	end)
+
+	local function goBack()
+		local to = F.back
+		if not to or to == "FEEDBACK" or to == "MATCH" or to == "OPENING" or to == "NEWCLUB" or not screens[to] then to = "CLUB" end
+		if not pcall(show, to) then show("CLUB") end
+	end
+
+	local function form()
+		title(content, "FEEDBACK")
+		screens.backButton(content, "FeedbackBack", goBack)
+		local m = PHONE and 12 or 24
+		if isOwner() then
+			local w, h = PHONE and 96 or 140, PHONE and 30 or 40
+			local inbox = btn(content, "INBOX", CW - w * 2 - (PHONE and 16 or 32), PHONE and 3 or 8, w, h, THEME.accent, PHONE and 15 or 18, THEME.header)
+			inbox.Name = "FeedbackInbox"
+			inbox.Activated:Connect(function()
+				if locked then return end
+				F.view, F.msg = "inbox", nil
+				show("FEEDBACK")
+			end)
+		end
+		text(content, "Tell us what you think!", m, PHONE and 36 or 58, CW - m * 2, PHONE and 22 or 36, PHONE and 17 or 26, THEME.accent, Enum.Font.GothamBlack)
+		local by, bh, gap = PHONE and 62 or 104, PHONE and 38 or 60, PHONE and 8 or 12
+		local bw = math.floor((CW - m * 2 - gap * 2) / 3)
+		for i, k in ipairs(KINDS) do
+			local on = F.kind == k[1]
+			local b = btn(content, k[2], m + (i - 1) * (bw + gap), by, bw, bh, on and k[4] or THEME.panel2, PHONE and 13 or 20, on and THEME.header or THEME.text)
+			b.Name = k[3]
+			b.TextWrapped = true
+			b.Activated:Connect(function()
+				if locked then return end
+				F.kind, F.msg = k[1], nil
+				show("FEEDBACK")
+			end)
+		end
+		local boxY, boxH = by + bh + (PHONE and 6 or 14), PHONE and 110 or 220
+		local input = Instance.new("TextBox")
+		input.Name = "FeedbackBox"
+		input.Position = UDim2.fromOffset(m, boxY)
+		input.Size = UDim2.fromOffset(CW - m * 2, boxH)
+		input.BackgroundColor3 = THEME.panel2
+		input.TextColor3 = THEME.text
+		input.PlaceholderText = F.kind and "Type it here..." or "Pick one above, then type it here..."
+		input.PlaceholderColor3 = THEME.dim
+		input.Font = Enum.Font.GothamBold
+		input.TextSize = PHONE and 15 or 20
+		input.MultiLine = true
+		input.TextWrapped = true
+		input.ClearTextOnFocus = false
+		input.TextXAlignment = Enum.TextXAlignment.Left
+		input.TextYAlignment = Enum.TextYAlignment.Top
+		input.Text = F.draft
+		input.Parent = content
+		corner(input, 6)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop = UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 6)
+		pad.Parent = input
+		local edge = Instance.new("UIStroke")
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = THEME.accent
+		edge.Thickness = 1.5
+		edge.Parent = input
+		local rowY = boxY + boxH + 4
+		local counter = text(content, "", CW - m - 90, rowY, 90, PHONE and 18 or 24, PHONE and 12 or 16, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		counter.Name = "FeedbackCount"
+		text(content, "Don't put your real name, address or passwords in here.", m, rowY, CW - m * 2 - 100, PHONE and 18 or 24, PHONE and 12 or 16, THEME.dim)
+		local function count()
+			local s = input.Text
+			local n = utf8.len(s) or #s
+			if n > 300 then
+				local cut = utf8.offset(s, 301)
+				input.Text = cut and s:sub(1, cut - 1) or s:sub(1, 300)
+				return
+			end
+			F.draft = s
+			counter.Text = n .. " / 300"
+			counter.TextColor3 = n >= 280 and THEME.draw or THEME.dim
+		end
+		input:GetPropertyChangedSignal("Text"):Connect(count)
+		count()
+		local sy = rowY + (PHONE and 22 or 34)
+		local sw, sh = PHONE and 140 or 260, PHONE and 40 or 60
+		local status = text(content, F.msg or "", m + sw + 16, sy, CW - m * 2 - sw - 16, sh, PHONE and 14 or 20, F.good and THEME.good or THEME.text, Enum.Font.GothamBold)
+		status.Name = "FeedbackStatus"
+		local send = btn(content, "SEND", m, sy, sw, sh, THEME.accent, PHONE and 18 or 24, THEME.header)
+		send.Name = "FeedbackSend"
+		send.Activated:Connect(function()
+			if locked or F.sending then return end
+			if not F.kind then
+				status.Text, status.TextColor3 = "Pick IDEA, I WANT... or SOMETHING'S BROKEN first.", THEME.draw
+				return
+			end
+			F.sending = true
+			status.Text, status.TextColor3 = "Sending...", THEME.dim
+			local r = ask({ action = "send", kind = F.kind, text = input.Text, screen = F.back or "" })
+			F.sending = false
+			F.msg, F.good = r.message or "", r.ok == true
+			if r.ok then F.draft, F.kind = "", nil end
+			if currentScreen == "FEEDBACK" and F.view == "form" then show("FEEDBACK") end
+		end)
+	end
+
+	local function inbox()
+		title(content, "FEEDBACK INBOX")
+		screens.backButton(content, "FeedbackBack", function()
+			F.view, F.msg = "form", nil
+			show("FEEDBACK")
+		end)
+		local m = PHONE and 8 or 16
+		local w, h = PHONE and 110 or 160, PHONE and 30 or 40
+		local toggle = btn(content, F.showDone and "HIDE DONE" or "SHOW DONE", CW - (PHONE and 96 or 140) - w - (PHONE and 16 or 32), PHONE and 3 or 8, w, h, THEME.panel2, PHONE and 14 or 17)
+		toggle.Name = "FeedbackShowDone"
+		toggle.Activated:Connect(function()
+			if locked then return end
+			F.showDone = not F.showDone
+			show("FEEDBACK")
+		end)
+		local top = PHONE and 38 or 56
+		local status = text(content, F.msg or "Loading...", m, top, CW - m * 2, PHONE and 20 or 26, PHONE and 13 or 17, THEME.dim, Enum.Font.GothamBold)
+		status.Name = "FeedbackStatus"
+		local list = scroller(content, m, top + (PHONE and 24 or 32), CW - m * 2, CH - top - (PHONE and 28 or 40))
+		list.Name = "FeedbackList"
+		F.token += 1
+		local token = F.token
+		task.spawn(function()
+			local r = ask({ action = "inbox", showDone = F.showDone })
+			if token ~= F.token or currentScreen ~= "FEEDBACK" or not list.Parent then return end
+			if not r.ok then
+				status.Text = r.message or "Couldn't open the inbox."
+				return
+			end
+			status.Text = string.format("%d not done · %d kept%s", r.open or 0, r.total or 0, F.msg and ("   " .. F.msg) or "")
+			if #(r.entries or {}) == 0 then
+				text(list, F.showDone and "Nothing here yet." or "All done! Nothing new.", 0, 0, CW - m * 2 - 12, 40, PHONE and 14 or 18, THEME.dim)
+				return
+			end
+			local rowW = CW - m * 2 - 12
+			local doneW = PHONE and 80 or 110
+			local size = PHONE and 13 or 16
+			for i, e in ipairs(r.entries) do
+				local words = TextService:GetTextSize(e.text or "", size, Enum.Font.Gotham, Vector2.new(rowW - doneW - 24, 2000)).Y
+				local rowH = math.max(PHONE and 56 or 70, (PHONE and 24 or 30) + words + 10)
+				local row = box(list, 0, 0, rowW, rowH, i % 2 == 0 and THEME.rowB or THEME.rowA, "FeedbackRow")
+				row.LayoutOrder = i
+				local colour = (e.kind == "bug" and KINDS[3][4]) or (e.kind == "want" and KINDS[2][4]) or KINDS[1][4]
+				local tag = text(row, TAGS[e.kind] or "IDEA", 8, 4, PHONE and 62 or 80, PHONE and 18 or 22, PHONE and 11 or 13, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				tag.BackgroundTransparency = 0
+				tag.BackgroundColor3 = colour
+				corner(tag, 4)
+				local when = (tonumber(e.t) or 0) > 0 and os.date("%d %b %H:%M", e.t) or ""
+				local about = string.format("%s · %s · LV %d · %s · %s · v%d", e.name or "", e.club ~= "" and e.club or "-", e.level or 0, when, e.screen ~= "" and e.screen or "-", e.version or 0)
+				local line = text(row, about, (PHONE and 62 or 80) + 16, 4, rowW - doneW - (PHONE and 62 or 80) - 32, PHONE and 18 or 22, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold)
+				line.TextWrapped = false
+				line.TextTruncate = Enum.TextTruncate.AtEnd
+				local body = text(row, e.text or "", 8, PHONE and 24 or 30, rowW - doneW - 24, words + 4, size, e.done and THEME.dim or THEME.text)
+				body.TextYAlignment = Enum.TextYAlignment.Top
+				local d = btn(row, e.done and "UNDO" or "DONE", rowW - doneW - 8, 8, doneW, PHONE and 30 or 40, e.done and THEME.panel2 or THEME.good, PHONE and 13 or 16, e.done and THEME.text or THEME.header)
+				d.Name = "FeedbackDone"
+				d.Activated:Connect(function()
+					if locked or F.sending then return end
+					F.sending = true
+					local res = ask({ action = "done", id = e.id, done = not e.done })
+					F.sending = false
+					F.msg = res.message
+					if currentScreen == "FEEDBACK" and F.view == "inbox" then show("FEEDBACK") end
+				end)
+			end
+		end)
+	end
+
+	screens.FEEDBACK = function()
+		if F.view == "inbox" and isOwner() then inbox() else form() end
+	end
+end)()
 
 closeB.MouseButton1Click:Connect(function()
 	if not locked then -- stay put while a pack or match is playing out
