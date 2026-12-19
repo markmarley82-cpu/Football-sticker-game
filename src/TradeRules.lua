@@ -115,15 +115,27 @@ end
 -- Words for one side's shortfall: "ADD 1 MORE 4-STAR", plus the coins way: "ADD 1200 COINS".
 function Rules.shortText(s)
 	if not s or #s.units == 0 then return nil end
-	local parts = {}
+	-- the same kind of missing card is said once with its count ("3 3-STARS (OR 9 2-STARS)"), not over and over
+	local parts, order = {}, {}
 	for _, u in ipairs(s.units) do
-		if u.up and u.count == Rules.UP then
-			table.insert(parts, string.format("1 %s (OR %s)", Rules.NAMES[u.up], cardsWords(u.count, u.tier)))
+		local full = u.up and u.count == Rules.UP
+		local key = full and ("up" .. u.up) or ((u.up and "part" or "card") .. u.tier)
+		if not parts[key] then
+			parts[key] = { n = 0, u = u, full = full }
+			table.insert(order, key)
+		end
+		parts[key].n += full and 1 or u.count
+	end
+	local words = {}
+	for _, key in ipairs(order) do
+		local p = parts[key]
+		if p.full then
+			table.insert(words, string.format("%s (OR %s)", cardsWords(p.n, p.u.up), cardsWords(p.n * Rules.UP, p.u.tier)))
 		else
-			table.insert(parts, cardsWords(u.count, u.tier, u.up ~= nil))
+			table.insert(words, cardsWords(p.n, p.u.tier, p.u.up ~= nil))
 		end
 	end
-	return "ADD " .. table.concat(parts, " + ")
+	return "ADD " .. table.concat(words, " + ")
 end
 
 -- The whole check, for one side's point of view as well as the server's.
