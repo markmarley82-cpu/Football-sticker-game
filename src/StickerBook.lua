@@ -9736,6 +9736,601 @@ task.spawn(function()
 	end)
 end)
 
+------------------------------------------------------------
+-- FACE-TO-FACE TRADING (job 4c). Server: TradeServer (ServerScriptService), rules: TradeRules
+-- (ReplicatedStorage, the same code the server uses). A TRADE prompt over every other player (made
+-- on your own screen), a request card with ACCEPT / DECLINE / BLOCK, and the trade window: both
+-- tables, your spares and their album, READY / CONFIRM, HELD while the referee has it, YOU GIVE /
+-- YOU GET, and the cards flying across at the end. TRADE HISTORY and the requests ON/OFF setting
+-- are on MARKET > TRADE & SELL. Missing module or remotes = none of this, everything else runs.
+-- All in one function: StickerBook's main chunk is at Luau's 200-local limit.
+------------------------------------------------------------
+;(function()
+local F = { gui = nil, view = nil, tab = "MINE", albums = {}, got = 0, open = false }
+task.spawn(function()
+	local okR, Rules = pcall(function() return require(ReplicatedStorage:WaitForChild("TradeRules", 60)) end)
+	local fn = remotes:WaitForChild("FaceTrade", 60)
+	local ev = remotes:WaitForChild("FaceTradeEvent", 60)
+	if not okR or type(Rules) ~= "table" or not fn or not ev then
+		return
+	end
+	local okS, Show = pcall(function() return require(ReplicatedStorage:FindFirstChild("PackShow")) end)
+	local function sound(name)
+		if okS and type(Show) == "table" and Show.playLocal then pcall(Show.playLocal, name) end
+	end
+	local function ask(what, value)
+		local ok, r = pcall(function() return fn:InvokeServer(what, value) end)
+		return ok and type(r) == "table" and r or { message = "Please try again in a moment." }
+	end
+	local TIER_COLOUR = { [1] = Color3.fromRGB(150, 160, 185), [2] = Color3.fromRGB(120, 200, 140), [3] = Color3.fromRGB(80, 170, 255),
+		[4] = Color3.fromRGB(190, 120, 255), [5] = Color3.fromRGB(255, 204, 0), [6] = Color3.fromRGB(255, 120, 60) }
+	local function tierWords(tier)
+		return Rules.NAMES[tier] or "?"
+	end
+	-- "Lionel Messy ★★★★★ 5-STAR, plain, LV 1" (a traded copy is always a plain spare: its XP stays on the one you keep)
+	local function cardWords(key, long)
+		local e = Data.BY_KEY[key]
+		if not e then return key end
+		local tier = Rules.tierOf(e)
+		if not long then return e.player.name .. "  " .. string.rep("★", e.stars) end
+		return string.format("%s (%s)  %s  %s, plain, LV 1", e.player.name, e.edition or e.club.name, string.rep("★", e.stars), tierWords(tier))
+	end
+	local function lotWords(cards, coinsIn, long)
+		local parts = {}
+		for _, c in ipairs(cards or {}) do
+			table.insert(parts, (c.n > 1 and (c.n .. " x ") or "") .. cardWords(c.key, long))
+		end
+		if (coinsIn or 0) > 0 then table.insert(parts, coinsIn .. " coins") end
+		return #parts > 0 and table.concat(parts, long and "\n" or ",  ") or "nothing"
+	end
+	local function lift(button)
+		for _, part in ipairs(button:GetChildren()) do
+			if part:IsA("GuiObject") then part.ZIndex = part.Name == "Label" and 3 or 2 end
+		end
+	end
+	local function isPhone()
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		return math.min((vp.X - 10) / 1280, (vp.Y - 70) / 660) < 0.72
+	end
+
+	------------------------------------------------------------
+	-- THE REQUEST CARD: ACCEPT / DECLINE / BLOCK
+	------------------------------------------------------------
+	local requestCard
+	local function dropRequest()
+		if requestCard then requestCard:Destroy() requestCard = nil end
+	end
+	local function showRequest(from, seconds)
+		dropRequest()
+		local f = Instance.new("Frame")
+		f.Name = "TradeRequest"
+		f.AnchorPoint = Vector2.new(1, 0)
+		f.Position = UDim2.new(1, -16, 0, 250)
+		f.Size = UDim2.fromOffset(380, 132)
+		f.BackgroundColor3 = THEME.header
+		f.BorderSizePixel = 0
+		f.Parent = noticeGui
+		corner(f, 8)
+		local ring = Instance.new("UIStroke")
+		ring.Color = THEME.good
+		ring.Thickness = 2
+		ring.Parent = f
+		requestCard = f
+		text(f, (from.name or "Someone") .. " wants to TRADE cards with you!", 12, 6, 356, 64, 17, THEME.text, Enum.Font.GothamBold)
+		local function answer(yes, block)
+			if requestCard ~= f then return end
+			dropRequest()
+			local r = ask("answer", { id = from.id, yes = yes, block = block })
+			if r.message then notice(r.message) end
+		end
+		local a = btn(f, "ACCEPT", 12, 78, 120, 42, THEME.accent, 17, THEME.header)
+		a.Name = "TradeAccept"
+		local d = btn(f, "DECLINE", 138, 78, 120, 42, THEME.panel2, 15)
+		d.Name = "TradeDecline"
+		local b = btn(f, "BLOCK", 264, 78, 104, 42, THEME.bad, 15)
+		b.Name = "TradeBlock"
+		for _, x in ipairs({ a, d, b }) do lift(x) end
+		a.MouseButton1Click:Connect(function() answer(true) end)
+		d.MouseButton1Click:Connect(function() answer(false) end)
+		b.MouseButton1Click:Connect(function() answer(false, true) end)
+		task.delay(seconds or 20, function() if requestCard == f then dropRequest() end end)
+	end
+
+	------------------------------------------------------------
+	-- THE TRADE WINDOW
+	------------------------------------------------------------
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "FaceTradeGui"
+	sg.ResetOnSpawn = false
+	sg.DisplayOrder = 8
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	sg.Enabled = false
+	sg.Parent = playerGui
+	local L -- sizes for this board (computer or phone)
+	local win, scale
+	local timerLabel, lockButton
+	local function layout()
+		local phone = isPhone()
+		L = phone and { W = 740, H = 372, head = 34, title = 16, msg = 20, msgSize = 12, panelY = 58, panelH = 138, cw = 36, ch = 54, gap = 40,
+				browseY = 200, browseH = 128, tileW = 120, tileH = 46, tile = 12, barY = 332, barH = 36, btn = 13, small = 12 }
+			or { W = 1000, H = 590, head = 48, title = 22, msg = 28, msgSize = 15, panelY = 84, panelH = 220, cw = 52, ch = 78, gap = 58,
+				browseY = 310, browseH = 214, tileW = 150, tileH = 56, tile = 13, barY = 532, barH = 48, btn = 17, small = 13 }
+		L.phone = phone
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		scale.Scale = math.clamp(math.min((vp.X - 16) / L.W, (vp.Y - (phone and 16 or 60)) / L.H), 0.3, 1.6)
+		win.Size = UDim2.fromOffset(L.W, L.H)
+	end
+	win = Instance.new("Frame")
+	win.Name = "TradeWindow"
+	win.AnchorPoint = Vector2.new(0.5, 0.5)
+	win.Position = UDim2.fromScale(0.5, 0.5)
+	win.BackgroundColor3 = THEME.bg
+	win.BorderSizePixel = 0
+	win.Parent = sg
+	corner(win, 10)
+	local edge = Instance.new("UIStroke")
+	edge.Color = THEME.accent
+	edge.Thickness = 3
+	edge.Parent = win
+	scale = Instance.new("UIScale")
+	scale.Parent = win
+
+	local function myId() return localPlayer.UserId end
+	local function onTable(side, key)
+		for _, c in ipairs(side and side.cards or {}) do if c.key == key then return c.n end end
+		return 0
+	end
+	local function fetchAlbums()
+		local v = F.view
+		if not v then return end
+		local mine = ask("album", myId())
+		local theirs = ask("album", v.with.id)
+		F.albums[myId()] = mine.album or {}
+		F.albums[v.with.id] = theirs.album or {}
+	end
+
+	local redraw
+	local function put(key, n)
+		local r = ask("put", { key = key, n = n })
+		if r.view then F.view = r.view end
+		if r.message then notice(r.message) end
+		redraw()
+	end
+	local function confirmRare(v, go)
+		local rare = {}
+		for _, c in ipairs(v.mine.cards) do
+			if (c.tier or 0) >= Rules.RARE then table.insert(rare, cardWords(c.key)) end
+		end
+		if #rare == 0 then go() return end
+		local f = box(win, L.W / 2 - 230, L.H / 2 - 110, 460, 220, THEME.header, "AreYouSure")
+		f.ZIndex = 20
+		corner(f, 10)
+		local ring = Instance.new("UIStroke")
+		ring.Color = THEME.bad
+		ring.Thickness = 3
+		ring.Parent = f
+		text(f, "ARE YOU SURE?", 0, 8, 460, 36, 24, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		text(f, "You're giving away " .. table.concat(rare, ", ") .. ". Rare cards are hard to get back!", 16, 46, 428, 104, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		local yes = btn(f, "YES, CONFIRM", 16, 160, 210, 46, THEME.accent, 17, THEME.header)
+		yes.Name = "SureYes"
+		local no = btn(f, "NO, WAIT", 234, 160, 210, 46, THEME.panel2, 17)
+		no.Name = "SureNo"
+		yes.MouseButton1Click:Connect(function() f:Destroy() go() end)
+		no.MouseButton1Click:Connect(function() f:Destroy() end)
+	end
+
+	local function drawSide(parent, side, mine, x, w, v)
+		local panel = box(parent, x, L.panelY, w, L.panelH, THEME.panel, mine and "YouGive" or "YouGet")
+		corner(panel, 8)
+		local heading = mine and "YOU GIVE" or ("YOU GET (" .. string.upper(v.with.name) .. ")")
+		local tH = L.phone and 22 or 28
+		local h = text(panel, heading, 8, 2, w - 150, tH, L.phone and 13 or 17, THEME.accent, Enum.Font.GothamBlack)
+		h.TextTruncate = Enum.TextTruncate.AtEnd
+		h.TextWrapped = false
+		local state = side.confirm and "✓ CONFIRMED" or side.ready and "✓ READY" or "not ready"
+		text(panel, state, w - 146, 2, 140, tH, L.phone and 12 or 15, (side.ready or side.confirm) and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		local y = tH + 4
+		for i, c in ipairs(side.cards) do
+			local e = Data.BY_KEY[c.key]
+			if e then
+				local card = makeCard(e, false, UDim2.fromOffset(L.cw, L.ch))
+				card.Name = "TableCard" .. i
+				card.Position = UDim2.fromOffset(8 + (i - 1) * L.gap, y)
+				card.Parent = panel
+				if c.n > 1 then
+					local tag = text(panel, "x" .. c.n, 8 + (i - 1) * L.gap, y + L.ch - (L.phone and 14 or 18), L.cw, L.phone and 14 or 18, L.phone and 12 or 15, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+					tag.ZIndex = 12
+				end
+				text(panel, tierWords(c.tier), 8 + (i - 1) * L.gap - 3, y + L.ch, L.cw + 6, L.phone and 13 or 16, L.small - 2, TIER_COLOUR[c.tier] or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+				if mine and not v.held then
+					-- tap one of yours on the table to take a copy back off
+					local tap = Instance.new("TextButton")
+					tap.Name = "TakeBack" .. i
+					tap.BackgroundTransparency = 1
+					tap.Text = ""
+					tap.Size = UDim2.fromOffset(L.cw, L.ch)
+					tap.Position = card.Position
+					tap.ZIndex = 15
+					tap.Parent = panel
+					local key, n = c.key, c.n
+					tap.MouseButton1Click:Connect(function() put(key, n - 1) end)
+				end
+			end
+		end
+		if #side.cards == 0 then
+			text(panel, mine and "Tap your spares below to put them on the table." or "Nothing yet.", 8, y, w - 16, L.ch, L.phone and 12 or 15, THEME.dim, Enum.Font.GothamBold)
+		end
+		local cy = y + L.ch + (L.phone and 14 or 18)
+		text(panel, side.coins > 0 and ("+ " .. side.coins .. " COINS") or "", 8, cy, w - 16, L.panelH - cy - 2, L.phone and 13 or 17, THEME.accent, Enum.Font.GothamBlack)
+		if v.held then
+			local stamp = text(panel, "HELD", 0, 0, w, L.panelH, L.phone and 40 or 64, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			stamp.Name = "Held"
+			stamp.TextTransparency = 0.35
+			stamp.Rotation = -8
+			stamp.ZIndex = 14
+			text(panel, "safe with the referee", 0, L.panelH - (L.phone and 16 or 22), w, L.phone and 14 or 20, L.small, THEME.good, Enum.Font.GothamBold, Enum.TextXAlignment.Center).ZIndex = 14
+		end
+		return panel
+	end
+
+	local function drawBrowse(body, v)
+		local y = L.browseY
+		local tabH = L.phone and 24 or 30
+		if v.held then
+			-- the confirm screen: both sides big and clear
+			local half = (L.W - 30) / 2
+			local give = box(body, 10, y, half, L.browseH, THEME.rowA, "SummaryGive")
+			corner(give, 8)
+			text(give, "YOU GIVE", 8, 2, half - 16, tabH, L.phone and 14 or 19, THEME.bad, Enum.Font.GothamBlack)
+			text(give, lotWords(v.mine.cards, v.mine.coins, true), 8, tabH + 2, half - 16, L.browseH - tabH - 6, L.tile, THEME.text, Enum.Font.GothamBold).TextYAlignment = Enum.TextYAlignment.Top
+			local get = box(body, 20 + half, y, half, L.browseH, THEME.rowA, "SummaryGet")
+			corner(get, 8)
+			text(get, "YOU GET", 8, 2, half - 16, tabH, L.phone and 14 or 19, THEME.good, Enum.Font.GothamBlack)
+			text(get, lotWords(v.theirs.cards, v.theirs.coins, true), 8, tabH + 2, half - 16, L.browseH - tabH - 6, L.tile, THEME.text, Enum.Font.GothamBold).TextYAlignment = Enum.TextYAlignment.Top
+			return
+		end
+		local function tab(caption, which, x, w)
+			local on = F.tab == which
+			local b = btn(body, caption, x, y, w, tabH, on and THEME.accent or THEME.panel2, L.phone and 12 or 15, on and THEME.header or THEME.text)
+			b.Name = "TradeTab" .. which
+			b.MouseButton1Click:Connect(function() if F.tab ~= which then F.tab = which redraw() end end)
+		end
+		tab("YOUR SPARES", "MINE", 10, L.phone and 130 or 190)
+		tab(string.upper(v.with.name) .. "'S ALBUM", "THEIRS", L.phone and 146 or 208, L.phone and 200 or 300)
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Name = "TradeAlbum"
+		scroll.Position = UDim2.fromOffset(10, y + tabH + 4)
+		scroll.Size = UDim2.fromOffset(L.W - 20, L.browseH - tabH - 4)
+		scroll.BackgroundColor3 = THEME.rowB
+		scroll.BorderSizePixel = 0
+		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		scroll.CanvasSize = UDim2.new()
+		scroll.ScrollBarThickness = 8
+		scroll.Parent = body
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.fromOffset(L.tileW, L.tileH)
+		grid.CellPadding = UDim2.fromOffset(6, 6)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = scroll
+		local mine = F.tab == "MINE"
+		local list = F.albums[mine and myId() or v.with.id] or {}
+		local shown = 0
+		for i, item in ipairs(list) do
+			local e = Data.BY_KEY[item.key]
+			local free = item.spare - (mine and onTable(v.mine, item.key) or onTable(v.theirs, item.key))
+			if e and (not mine or item.spare > 0) then
+				shown += 1
+				local tile = Instance.new("TextButton")
+				tile.Name = "AlbumTile"
+				tile.LayoutOrder = i
+				tile.AutoButtonColor = mine and free > 0
+				tile.Text = ""
+				tile.BackgroundColor3 = (mine and free <= 0) and THEME.rowA or THEME.panel2
+				tile.BorderSizePixel = 0
+				tile.Parent = scroll
+				corner(tile, 6)
+				local bar = box(tile, 0, 0, 5, L.tileH, TIER_COLOUR[item.tier] or THEME.dim, "Tier")
+				bar.ZIndex = 2
+				local n = text(tile, e.player.name, 9, 1, L.tileW - 12, L.tileH / 2, L.tile, THEME.text, Enum.Font.GothamBold)
+				n.TextWrapped = false
+				n.TextTruncate = Enum.TextTruncate.AtEnd
+				local extra = mine and (free > 0 and (free .. " spare to trade") or "none left") or
+					(item.spare > 0 and ("x" .. item.count .. "  " .. item.spare .. " spare") or ("x" .. item.count))
+				text(tile, (item.tier and tierWords(item.tier) or "can't trade") .. "  " .. extra, 9, L.tileH / 2, L.tileW - 12, L.tileH / 2 - 1, L.small - 1,
+					TIER_COLOUR[item.tier] or THEME.dim, Enum.Font.Gotham)
+				if mine and free > 0 then
+					local key, now = item.key, onTable(v.mine, item.key)
+					tile.MouseButton1Click:Connect(function() put(key, now + 1) end)
+				end
+			end
+		end
+		if shown == 0 then
+			text(scroll, mine and "No spares to trade. You always keep one of each, and shiny cards stay yours." or "Nothing to show yet.",
+				8, 4, L.W - 40, 40, L.small + 1, THEME.dim, Enum.Font.GothamBold)
+		end
+	end
+
+	redraw = function()
+		local v = F.view
+		if not v or not F.open then return end
+		layout()
+		local old = win:FindFirstChild("Body")
+		if old then old:Destroy() end
+		local body = box(win, 0, 0, L.W, L.H, THEME.bg, "Body")
+		body.BackgroundTransparency = 1
+		-- header: who, the clock, CANCEL
+		local head = box(body, 0, 0, L.W, L.head, THEME.header, "TradeHead")
+		corner(head, 10)
+		text(head, "TRADE WITH " .. string.upper(v.with.name), 14, 0, L.W - 330, L.head, L.title, THEME.accent, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
+		timerLabel = text(head, "", L.W - 310, 0, 150, L.head, L.small + 1, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		local cancel = btn(head, "CANCEL", L.W - (L.phone and 118 or 150), 4, L.phone and 110 or 140, L.head - 8, THEME.bad, L.btn)
+		cancel.Name = "TradeCancel"
+		cancel.MouseButton1Click:Connect(function() ask("cancel") end)
+		-- what's missing (or that it's fair)
+		local msg = v.message or v.theirMessage
+		local m = text(body, msg or (v.held and "Both sides HELD. Check YOU GIVE / YOU GET, then CONFIRM." or "FAIR SWAP! Both press READY."),
+			10, L.head + 2, L.W - 20, L.msg, L.msgSize, msg and THEME.bad or THEME.good, Enum.Font.GothamBlack)
+		m.Name = "TradeMessage"
+		local half = (L.W - 30) / 2
+		drawSide(body, v.mine, true, 10, half, v)
+		drawSide(body, v.theirs, false, 20 + half, half, v)
+		drawBrowse(body, v)
+		-- the bottom row: USE COINS, READY, CONFIRM
+		local bw = L.phone and 170 or 230
+		if (v.needCoins or 0) > 0 and not v.held then
+			local on = v.mine.useCoins
+			local c = btn(body, on and ("COINS IN: " .. v.mine.coins) or ("USE COINS: " .. v.needCoins), 10, L.barY, bw + 30, L.barH,
+				on and THEME.accent or THEME.panel2, L.btn, on and THEME.header or THEME.text)
+			c.Name = "TradeCoins"
+			c.MouseButton1Click:Connect(function()
+				local r = ask("coins", not on)
+				if r.view then F.view = r.view end
+				if r.message then notice(r.message) end
+				redraw()
+			end)
+		end
+		local readyOn = v.mine.ready or v.held
+		local ready = btn(body, readyOn and "NOT READY" or "READY", L.W - 2 * bw - 20, L.barY, bw, L.barH,
+			(v.fair or readyOn) and THEME.accent or THEME.rowB, L.btn, (v.fair or readyOn) and THEME.header or THEME.dim)
+		ready.Name = "TradeReady"
+		ready.MouseButton1Click:Connect(function()
+			if not readyOn and not v.fair then notice(v.message or v.theirMessage or "NOT A FAIR SWAP") return end
+			local r = ask("ready", not readyOn)
+			if r.view then F.view = r.view end
+			if r.message then notice(r.message) end
+			redraw()
+		end)
+		local confirm = btn(body, v.mine.confirm and "WAITING..." or "CONFIRM", L.W - bw - 10, L.barY, bw, L.barH,
+			v.held and not v.mine.confirm and THEME.good or THEME.rowB, L.btn, v.held and THEME.text or THEME.dim)
+		confirm.Name = "TradeConfirm"
+		lockButton = v.held and not v.mine.confirm and confirm or nil
+		F.lockUntil = os.clock() + (v.lock or 0)
+		F.endsAt = os.clock() + (v.timeLeft or 60)
+		confirm.MouseButton1Click:Connect(function()
+			if not v.held or v.mine.confirm then return end
+			if os.clock() < F.lockUntil then notice("CONFIRM unlocks in a moment: check the table first.") return end
+			confirmRare(v, function()
+				local r = ask("confirm")
+				if r.view then F.view = r.view redraw() end
+				if r.message and r.message ~= "Done." then notice(r.message) end
+			end)
+		end)
+	end
+
+	-- the clock and the 3-second CONFIRM lock, counted on this screen
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if F.open and F.view then
+				if timerLabel and timerLabel.Parent then
+					timerLabel.Text = string.format("%d s left", math.max(0, math.ceil((F.endsAt or 0) - os.clock())))
+				end
+				if lockButton and lockButton.Parent then
+					local left = (F.lockUntil or 0) - os.clock()
+					lockButton.Text = left > 0 and string.format("CONFIRM (%d)", math.ceil(left)) or "CONFIRM"
+				end
+			end
+		end
+	end)
+
+	local function openWindow(view)
+		F.view, F.open, F.tab = view, true, "MINE"
+		sg.Enabled = true
+		F.albums = {}
+		redraw()
+		task.spawn(function()
+			fetchAlbums()
+			redraw()
+		end)
+	end
+	local function closeWindow()
+		F.open, F.view = false, nil
+		sg.Enabled = false
+		local old = win:FindFirstChild("Body")
+		if old then old:Destroy() end
+	end
+	-- TRADE DONE: the cards fly across, a sound, then the window goes
+	local function flyAcross(info)
+		local body = win:FindFirstChild("Body")
+		local give, get = body and body:FindFirstChild("YouGive"), body and body:FindFirstChild("YouGet")
+		sound("reveal_4")
+		if give and get and not GuiService.ReducedMotionEnabled then
+			local shift = get.Position.X.Offset - give.Position.X.Offset
+			for _, pair in ipairs({ { give, shift }, { get, -shift } }) do
+				for _, card in ipairs(pair[1]:GetChildren()) do
+					if card.Name:sub(1, 9) == "TableCard" then
+						card.ZIndex = 18
+						TweenService:Create(card, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+							{ Position = card.Position + UDim2.fromOffset(pair[2], 0), Rotation = pair[2] > 0 and 12 or -12 }):Play()
+					end
+				end
+			end
+		end
+		local banner = text(win, "TRADE DONE!", 0, L.H / 2 - 40, L.W, 80, L.phone and 40 or 60, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		banner.Name = "TradeDone"
+		banner.ZIndex = 30
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = THEME.header
+		stroke.Thickness = 3
+		stroke.Parent = banner
+		task.delay(2.2, function()
+			if banner.Parent then banner:Destroy() end
+			closeWindow()
+		end)
+	end
+
+	ev.OnClientEvent:Connect(function(info)
+		if type(info) ~= "table" then return end
+		if info.kind == "request" and info.from then
+			showRequest(info.from, info.seconds)
+		elseif info.kind == "requestGone" then
+			dropRequest()
+		elseif info.kind == "open" and info.view then
+			dropRequest()
+			openWindow(info.view)
+		elseif info.kind == "table" and info.view then
+			if not F.open then openWindow(info.view) return end
+			F.view = info.view
+			if info.note and info.note ~= "" then notice(info.note) end
+			redraw()
+		elseif info.kind == "closed" then
+			if info.done then
+				local gotWords, gaveWords = {}, {}
+				for key, n in pairs(info.got and info.got.cards or {}) do table.insert(gotWords, (n > 1 and n .. " x " or "") .. cardWords(key)) end
+				for key, n in pairs(info.gave and info.gave.cards or {}) do table.insert(gaveWords, (n > 1 and n .. " x " or "") .. cardWords(key)) end
+				if info.got and info.got.coins > 0 then table.insert(gotWords, info.got.coins .. " coins") end
+				if info.gave and info.gave.coins > 0 then table.insert(gaveWords, info.gave.coins .. " coins") end
+				notice("TRADE DONE! You got " .. table.concat(gotWords, ", ") .. ". You gave " .. table.concat(gaveWords, ", ") .. ".")
+				for _, line in ipairs(info.news or {}) do notice(line) end
+				if F.open then flyAcross(info) end
+			else
+				closeWindow()
+				if info.reason then notice(info.reason) end
+			end
+		end
+	end)
+	-- a trade already going (the screen was reloaded)
+	task.spawn(function()
+		local r = ask("status")
+		if r.view then openWindow(r.view) end
+	end)
+
+	------------------------------------------------------------
+	-- THE TRADE PROMPT over every other player (made on this screen only)
+	------------------------------------------------------------
+	local function promptFor(other, character)
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		if not root or root:FindFirstChild("TradePrompt") then return end
+		local p = Instance.new("ProximityPrompt")
+		p.Name = "TradePrompt"
+		p.ActionText = "TRADE"
+		p.ObjectText = other.DisplayName
+		p.KeyboardKeyCode = Enum.KeyCode.T
+		p.HoldDuration = 0
+		p.MaxActivationDistance = 12
+		p.RequiresLineOfSight = false
+		p.Parent = root
+		p.Triggered:Connect(function()
+			if F.open then notice("Finish this trade first.") return end
+			local r = ask("request", other.UserId)
+			if r.message then notice(r.message) end
+		end)
+	end
+	local function watch(other)
+		if other == localPlayer then return end
+		other.CharacterAdded:Connect(function(c) promptFor(other, c) end)
+		if other.Character then task.spawn(promptFor, other, other.Character) end
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, other in ipairs(Players:GetPlayers()) do watch(other) end
+
+	------------------------------------------------------------
+	-- MARKET > TRADE & SELL: TRADE HISTORY (the last 20 trades) and the requests ON/OFF setting
+	------------------------------------------------------------
+	local function historyPanel()
+		local r = ask("history")
+		local f = box(content, PHONE and 6 or 40, PHONE and 6 or 20, CW - (PHONE and 12 or 80), CH - (PHONE and 12 or 40), THEME.header, "TradeHistoryPanel")
+		f.ZIndex = 40
+		corner(f, 10)
+		local w = f.Size.X.Offset
+		text(f, "TRADE HISTORY", 14, 4, w - 200, PHONE and 30 or 40, PHONE and 18 or 24, THEME.accent, Enum.Font.GothamBlack).ZIndex = 41
+		local close = btn(f, "BACK", w - (PHONE and 96 or 140), 6, PHONE and 88 or 128, PHONE and 28 or 36, THEME.panel2, PHONE and 13 or 16)
+		close.Name = "HistoryBack"
+		close.ZIndex = 41
+		close.MouseButton1Click:Connect(function() f:Destroy() end)
+		local y = PHONE and 38 or 50
+		local toggle = btn(f, "TRADE REQUESTS: " .. (r.off and "OFF" or "ON"), 14, y, PHONE and 220 or 300, PHONE and 30 or 38,
+			r.off and THEME.panel2 or THEME.accent, PHONE and 13 or 16, r.off and THEME.text or THEME.header)
+		toggle.Name = "TradeRequestsToggle"
+		toggle.ZIndex = 41
+		toggle.MouseButton1Click:Connect(function()
+			local s = ask("setting", { off = not r.off })
+			notice(s.message or "")
+			f:Destroy()
+			historyPanel()
+		end)
+		if (r.blocks or 0) > 0 then
+			local unblock = btn(f, "UNBLOCK ALL (" .. r.blocks .. ")", (PHONE and 240 or 330), y, PHONE and 180 or 240, PHONE and 30 or 38, THEME.panel2, PHONE and 13 or 16)
+			unblock.Name = "TradeUnblock"
+			unblock.ZIndex = 41
+			unblock.MouseButton1Click:Connect(function()
+				ask("setting", { clearBlocks = true })
+				f:Destroy()
+				historyPanel()
+			end)
+		end
+		y += PHONE and 36 or 48
+		local list = scroller(f, 10, y, w - 20, f.Size.Y.Offset - y - 8)
+		list.Name = "HistoryList"
+		list.ZIndex = 41
+		local log = r.log or {}
+		if #log == 0 then
+			text(list, "No trades yet. Walk up to another player and press TRADE.", 4, 0, w - 40, 40, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold).ZIndex = 42
+		end
+		local function lot(l)
+			local parts = {}
+			for key, n in pairs(l and l.cards or {}) do table.insert(parts, (n > 1 and n .. " x " or "") .. cardWords(key)) end
+			if l and (l.coins or 0) > 0 then table.insert(parts, l.coins .. " coins") end
+			return #parts > 0 and table.concat(parts, ", ") or "nothing"
+		end
+		for i, e in ipairs(log) do
+			local row = box(list, 0, 0, w - 34, PHONE and 58 or 66, i % 2 == 1 and THEME.rowA or THEME.rowB, "HistoryRow")
+			row.LayoutOrder = i
+			row.ZIndex = 42
+			local when = os.date("!%d %b %H:%M", e.t or 0)
+			local a = text(row, when .. "   with " .. tostring(e.with), 8, 2, w - 50, PHONE and 18 or 22, PHONE and 12 or 15, THEME.accent, Enum.Font.GothamBold)
+			a.ZIndex = 43
+			local b = text(row, "GAVE: " .. lot(e.gave), 8, PHONE and 20 or 24, w - 50, PHONE and 18 or 20, PHONE and 11 or 13, THEME.text, Enum.Font.Gotham)
+			b.ZIndex = 43
+			b.TextTruncate = Enum.TextTruncate.AtEnd
+			local c = text(row, "GOT: " .. lot(e.got), 8, PHONE and 38 or 44, w - 50, PHONE and 18 or 20, PHONE and 11 or 13, THEME.text, Enum.Font.Gotham)
+			c.ZIndex = 43
+			c.TextTruncate = Enum.TextTruncate.AtEnd
+		end
+	end
+	local market = screens.MARKET
+	screens.MARKET = function(...)
+		market(...)
+		if marketTab ~= "TRADE" or currentScreen ~= "MARKET" then return end
+		local b
+		if PHONE then
+			-- phones: at the right of the note line (the top row is full)
+			local note = content:FindFirstChild("MarketNote")
+			if note then note.Size = UDim2.fromOffset(note.Size.X.Offset - 118, note.Size.Y.Offset) end
+			b = btn(content, "HISTORY", CW - 118, 36, 110, 24, THEME.panel2, 12)
+		else
+			b = btn(content, "TRADE HISTORY", CW - 400 - 196, 8, 188, 36, THEME.panel2, 15)
+		end
+		b.Name = "TradeHistory"
+		b.MouseButton1Click:Connect(function()
+			if not locked and not content:FindFirstChild("TradeHistoryPanel") then historyPanel() end
+		end)
+	end
+end)
+end)()
+
 -- DAILY STREAK: a big card in the middle of the screen the first time you're on each day
 StreakEvent.OnClientEvent:Connect(function(info)
 	if type(info) ~= "table" then
