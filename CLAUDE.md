@@ -1512,3 +1512,41 @@ the club sign. It was Badge.rects(style, 12): a 12 x 12 grid of coloured blocks.
 - Mark: "Dont keep saves from before this update". STORE_NAME is now StickerBook_v2 and the
   competition stores are CLTeams_v2 / Competitions_v2 / CLPoints_v2. Nothing is carried over (Robux
   buys included). The v1 stores are not read and were NOT deleted (Mark not asked about deleting).
+
+## GPT art round 2 + new crests (branch wire-gpt-art)
+Not checked in Studio yet. Mark (19 Dec): "The reskins ok go". Merged GPT's art/new-club-crests-e-f (latest redesign),
+art/clearer-celebrations-player-levels, art/competition-screens, art/round2-trophies-cabinet. NOT the mascots
+(art/club-mascots-collection: Mark isn't sure).
+- NOTHING IS UPLOADED YET: every new id is "" (0 in Celebrations), and each falls back to the old look. The list, order and
+  target constants: docs/art/UPLOAD-ROUND-2.md (20 PNGs). After uploading: `python3 tools/fill_ids.py ids.txt` (lines
+  "<file name> <id>"; finds each constant by its `-- upload: <path>` comment; --dry-run to preview).
+- Crests E/F: GPT's cells match ClubCrests and assets/ui/crest-map.csv exactly (28 of 28, sheet letters too; every badge
+  inside its 256 cell, F's bottom row blank), so no map change. CREST_IMAGES.E/F in StickerBook and StickerServer.
+- Level badges (lv1-5, bronze to diamond): SCENE_ART.round2.levels in StickerBook (kept inside SCENE_ART: no new top-level
+  locals). makeCard puts the badge (LevelBadge, attribute Level) where the "LV n" ribbon was, from LV 2 as before; your
+  player-manager card keeps its purple text ribbon (LV 1-30, no art for that). Squad details (computer preview and phone
+  details) get a 28 px badge before the level line. No id = the text ribbon as before.
+- Celebrations: Celebrations.NEW_CARDS["high-kick"/"backflip"] replace those two cards' pictures once filled; 0 = the old
+  uploaded pictures stay. The locked versions aren't used (the screen greys the normal one).
+- CUPS / CL (still DESK_ONLY): cups-header and champions-league-header are the title bars (HEADER_ART.CUPS/CL when filled;
+  title() keeps their right end from x 600 as drawn, not 720). SERVER CUP panel: server-cup-header bar. An 8-team bracket
+  (cup or CL) goes on GPT's bracket picture with names/scores in the manifest's slots (MAP in drawBracket; the phone picture is
+  used in these panels because it fits bigger, never stretched); badges hidden (ties don't carry them; names take the room),
+  scores only after a result, pens/walkover after the winner's name, a yellow ring on your tie. 4-team cups and no art = the
+  old columns. CUPS left panel: League Arch card while the final is next/live (cupView.atArch), CUP WINNERS card with the
+  champion's crest or badge and name when done (cupView.champion; Competitions: human entries now carry style), else the
+  players list. Server Cup trophy beside the rules, CL trophy top right of the knockout panel (gold if you've won one,
+  locked picture if not). Club screen Trophies fact: two small trophies before "n / n". Notices "YOU WON THE SERVER CUP!" /
+  "CHAMPIONS LEAGUE WINNERS!" get the trophy picture. Trophy models / cabinet (.rbxmx) not used.
+- Studio scripts that change: StickerBook (UpdateSourceAsync), StickerServer (crest ids only), Celebrations, Competitions,
+  ClubCrests (comment only).
+- Checked offline only: luau-compile all 22 src files (also with fake ids filled); roster, competitions (76),
+  playermanager (3928), achievements (444) pass. tools/fill_ids.py on a scratch copy: all 20 filled (22 lines, crests in both
+  scripts), unknown name / bad id refused, dry run writes nothing. A scratch layout harness (tests/runtime.lua's mocks, not in
+  the repo) with fake ids on the computer board and phones 760x390, 844x390, 900x414: CUPS in 6 states (sign-up, 4-team,
+  8-team, final, done with a league club, done with you), CL, CLUB, SQUAD details, a notice: 6139 inside/overlap checks,
+  0 problems (it does catch a trophy moved onto the rules). Smallest new text: 12 px scores on the CUPS/CL board = 7.1 px on a
+  760x390 phone (the shrunk DESK_ONLY board; the old "to play" line was the same size). Without ids: 24 screens show the old
+  look (plain bracket, players list, text ribbon, Play Match bar), old celebration pictures.
+- Not checked: anything in Studio, the real pictures in Roblox (no uploads yet; the mock only measures boxes), real Gotham
+  widths, how the badges read at card size, a real cup/CL week, a real phone. tests/runtime.lua still has its known failure.

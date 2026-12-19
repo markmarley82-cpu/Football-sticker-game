@@ -136,8 +136,8 @@ local CREST_IMAGES={
 	B="rbxassetid://99920539147708",
 	C="rbxassetid://128702642559409",
 	D="rbxassetid://94970912839835",
-	E="", -- not drawn yet: plain kit-colour badges for the newer clubs
-	F="",
+	E="", -- upload: assets/ui/CRESTS_E.png ("" = plain kit-colour badges for the 16 clubs on it)
+	F="", -- upload: assets/ui/CRESTS_F.png (12 clubs)
 	G="", -- lower-league clubs: not drawn yet
 }
 local Season=require(script.Parent:WaitForChild("Season"))

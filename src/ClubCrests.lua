@@ -51,8 +51,8 @@ local cells={
 	["Portadoon"]={"D",0,0},
 	["Glenavoid"]={"D",256,0},
 	["Dungannon Swiftlets"]={"D",512,0},
-	-- More stars (Dec 2026): sheets E and F aren't drawn yet, so these clubs show the
-	-- shirt-coloured badge until CRESTS_E / CRESTS_F are uploaded and their ids set.
+	-- More stars (Dec 2026): sheets E and F are drawn (GPT, art/new-club-crests-e-f; same cells).
+	-- They show the shirt-coloured badge until CRESTS_E / CRESTS_F are uploaded and their ids set.
 	["Inter Miaowmi"]={"E",0,0},
 	["Al Gnasher"]={"E",256,0},
 	["Al Hilarious"]={"E",512,0},

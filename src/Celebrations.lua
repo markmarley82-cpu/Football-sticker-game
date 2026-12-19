@@ -188,8 +188,17 @@ C.MOVES = {
 		{root={2,26,4},arms={{-79,5,-77},{-93,0,20}},legs={{-7,0,-8},{9,0,8}},elbows={-7,-94},knees={0,0},lift=0,t=0.49,name="Sweep"},
 		{root={0,7,0},arms={{-40,0,-28},{-52,0,21}},legs={{0,0,0},{0,0,0}},elbows={-23,-37},knees={0,0},lift=0,t=0.87,name="Release"}}},
 }
+-- GPT art round 2: clearer HIGH KICK and BACKFLIP cards (docs/art/UPLOAD-ROUND-2.md).
+-- 0 = not uploaded yet: the card keeps its old picture above. tools/fill_ids.py fills these in.
+C.NEW_CARDS = {
+	["high-kick"] = 0, -- upload: assets/ui/goal-celebrations/cards/high-kick.png
+	["backflip"] = 0, -- upload: assets/ui/goal-celebrations/cards/backflip.png
+}
 C.BY_KEY = {}
 for i, mv in ipairs(C.MOVES) do
+	if (tonumber(C.NEW_CARDS[mv.key]) or 0) ~= 0 then
+		mv.image = C.NEW_CARDS[mv.key]
+	end
 	mv.index = i
 	C.BY_KEY[mv.key] = mv
 end
