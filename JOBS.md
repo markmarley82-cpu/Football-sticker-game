@@ -22,6 +22,13 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
+copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
+Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
+Hi Ho ArXxAkFnDmY, Liquidator 0tI_nXgROw0, Chelsea/Blue Is the Colour WeCSADzcsRc). Download the audio on the PC
+(yt-dlp -x), trim as in job 4, list every source in docs/AUDIO-SOURCES.md, upload. If Roblox's audio check refuses
+one, use a free-tune fallback for that club only and list it in the DONE note. Don't ask again.
+
 PUBLISH APPROVED (Mark, 19 Dec 19:29: "Go ahead do it all and publish"). Do every OPEN job, then job 8's full
 Studio play-through. If the play-through passes (no errors in Output, every screen opens, a match, a pack, the shop,
 a trade with Test > Clients: 2), PUBLISH without waiting for Mark, then write the DONE note with the version number,
