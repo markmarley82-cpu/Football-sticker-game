@@ -1,0 +1,19 @@
+{
+  "baseline": "29c732a255b5c34847b5ae9b98118c3767bc29eb",
+  "artOnly": true,
+  "celebrationCards": [
+    {"key":"high-kick","oldRobloxImageId":"81493603899650","image":"cards/high-kick.png","locked":"cards/high-kick-locked.png"},
+    {"key":"backflip","oldRobloxImageId":"88107964507141","image":"cards/backflip.png","locked":"cards/backflip-locked.png"}
+  ],
+  "cardSize": [512, 512],
+  "levelsDirectory": "assets/ui/player-levels",
+  "levelBadgeSize": [128,128],
+  "levelBadges": [
+    {"level":1,"theme":"Bronze","file":"lv1.png"},
+    {"level":2,"theme":"Silver","file":"lv2.png"},
+    {"level":3,"theme":"Gold","file":"lv3.png"},
+    {"level":4,"theme":"Platinum","file":"lv4.png"},
+    {"level":5,"theme":"Diamond","file":"lv5.png"}
+  ],
+  "studioState":"Source PNGs only. Upload and replace the two image IDs and old LV ribbon; no runtime code changes. Retain accessible numeric labels and fallbacks."
+}
