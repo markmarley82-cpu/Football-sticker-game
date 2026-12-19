@@ -225,4 +225,160 @@ function Player.mount(viewport,entry,custom)
 	model.Parent=viewport
 	return cam,CFrame.new(cx,cy,0).Position,distance
 end
+-- CELEBRATION ON A CARD (Mark, 19 Dec: "big screen pop up celebration clear view... use card graphics and
+-- team kits"). The card's own 3D player does a celebration move (Celebrations.MOVES entry: four key poses on
+-- the joints below, the same ones MatchDay uses in the 3D view) in the kit given in custom (today's strip).
+-- Builds into `viewport`, plays for about `seconds` (or the move's own length), loops until opts.stop() says
+-- so or the time is up, then leaves him standing. Looks only. Returns false if it couldn't build.
+local CREST={Face=true,Eye=true,Glint=true,Brow=true,Sideburn=true,Jaw=true,Mouth=true,Teeth=true,
+	Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true}
+local LIMB={Sleeve="arm",Cuff="arm",Captain="arm",Arm="fore",Tape="fore",Glove="fore",
+	Shorts="hip",Knee="hip",Sock="calf",SockStripe="calf",Boot="calf",Sole="calf",Stud="calf"}
+local REST={root={0,0,0},arms={{25,0,-7},{-19,0,7}},legs={{0,0,-3},{0,0,3}},elbows={-18,-18},knees={0,0},lift=0,t=0}
+local function deg(x,y,z) return CFrame.Angles(math.rad(x),math.rad(y),math.rad(z)) end
+local function joints(q,w)
+	local root=deg(q.root[1],q.root[2],q.root[3])
+	local body=root*CFrame.new(0,.76,0)
+	local j={body=body,head=body*CFrame.new(0,1.48,.08)*deg(-5,7,0)}
+	for k,i in ipairs({-1,1}) do
+		local arm=body*CFrame.new(i*(w/2+.21),.47,0)*deg(q.arms[k][1],q.arms[k][2],q.arms[k][3])
+		local hip=root*CFrame.new(i*.392,0,0)*deg(q.legs[k][1],q.legs[k][2],q.legs[k][3])
+		j[k]={arm=arm,fore=arm*CFrame.new(0,-.61,0)*deg(q.elbows[k],0,0),hip=hip,calf=hip*CFrame.new(0,-.84,0)*deg(q.knees[k],0,0)}
+	end
+	return j
+end
+local function lowest(j,L)
+	local y=math.huge
+	local function pt(cf,x,py,z) y=math.min(y,(cf*Vector3.new(x,py,z)).Y) end
+	for k=1,2 do
+		pt(j[k].calf,0,-L-.37,-.4) pt(j[k].calf,0,-L-.37,.72) pt(j[k].calf,0,0,0) pt(j[k].fore,0,-1.2,0)
+	end
+	pt(j.head,0,.83,0) pt(j.head,0,-.7,0) pt(j.body,0,-.8,0) pt(j.body,0,.8,0)
+	return y
+end
+local function num(v,d) return type(v)=="number" and v or d end
+local function list(v,d)
+	v=type(v)=="table" and v or {}
+	local out={}
+	for i=1,#d do out[i]=num(v[i],d[i]) end
+	return out
+end
+local function tidy(p)
+	p=type(p)=="table" and p or {}
+	local arms=type(p.arms)=="table" and p.arms or {}
+	local legs=type(p.legs)=="table" and p.legs or {}
+	return {root=list(p.root,REST.root),arms={list(arms[1],REST.arms[1]),list(arms[2],REST.arms[2])},
+		legs={list(legs[1],REST.legs[1]),list(legs[2],REST.legs[2])},elbows=list(p.elbows,REST.elbows),
+		knees=list(p.knees,REST.knees),lift=num(p.lift,0),t=num(p.t,0)}
+end
+local function blend(a,b,u)
+	local function mix(p,q) local out={} for i=1,#p do out[i]=p[i]+(q[i]-p[i])*u end return out end
+	return {root=mix(a.root,b.root),arms={mix(a.arms[1],b.arms[1]),mix(a.arms[2],b.arms[2])},
+		legs={mix(a.legs[1],b.legs[1]),mix(a.legs[2],b.legs[2])},elbows=mix(a.elbows,b.elbows),
+		knees=mix(a.knees,b.knees),lift=a.lift+(b.lift-a.lift)*u}
+end
+local function smooth(u) return u*u*(3-2*u) end
+function Player.celebrate(viewport,entry,custom,move,opts)
+	opts=opts or {}
+	if type(move)~="table" or type(move.poses)~="table" or #move.poses==0 then return false end
+	local c={}
+	for k,v in pairs(custom or {}) do c[k]=v end
+	c.pose,c.ball,c.side="stand",false,1
+	local okA,a=pcall(Player.resolve,entry,c)
+	if not okA or type(a)~="table" then return false end
+	local model=Instance.new("Model")
+	model.Name="CelebratingPlayer"
+	local parts={}
+	local okG=pcall(geometry,a,function(name,cf,size,col,round)
+		local p=Instance.new("Part")
+		p.Name=name
+		p.Anchored=true
+		p.CanCollide=false
+		p.CanQuery=false
+		p.CanTouch=false
+		p.CastShadow=false
+		p.Material=Enum.Material.SmoothPlastic
+		if round then p.Shape=Enum.PartType.Ball end
+		p.Size=size
+		p.CFrame=cf
+		p.Color=Color3.fromRGB(col[1],col[2],col[3])
+		p.Parent=model
+		table.insert(parts,{p,name,cf})
+	end)
+	if not okG or #parts==0 then model:Destroy() return false end
+	local w,L=1.62,1.04
+	for _,r in ipairs(parts) do
+		if r[2]=="Jersey" then w=r[1].Size.X end
+		if r[2]=="Sock" then L=r[1].Size.Y end
+	end
+	local rest=joints(REST,w)
+	local limb=0
+	for _,r in ipairs(parts) do
+		if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
+		local group=CREST[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
+		r.limb=(group=="head" or group=="body") and 0 or limb
+		r.group=group
+		local from=r.limb==0 and rest[group] or rest[r.limb][group]
+		r.rel=from:Inverse()*r[3]
+	end
+	local ground=lowest(rest,L)
+	-- a patch of turf to stand on, and a camera wide enough for flips and slides
+	local turf=Instance.new("Part")
+	turf.Name="Turf"
+	turf.Anchored=true
+	turf.Size=Vector3.new(30,.2,30)
+	turf.CFrame=CFrame.new(0,ground-.1,0)
+	turf.Color=Color3.fromRGB(58,138,64)
+	turf.Material=Enum.Material.SmoothPlastic
+	turf.Parent=model
+	local cam=Instance.new("Camera")
+	cam.FieldOfView=40
+	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+3.6,13.5),Vector3.new(0,ground+2.3,0))
+	cam.Parent=viewport
+	viewport.CurrentCamera=cam
+	viewport.Ambient=Color3.fromRGB(173,181,208)
+	viewport.LightColor=Color3.fromRGB(255,242,215)
+	viewport.LightDirection=Vector3.new(.5,-.8,-1)
+	model.Parent=viewport
+	-- the timeline (as MatchDay: ease from standing into pose 1, then through the rest)
+	local lastT=math.max(.3,tidy(move.poses[#move.poses]).t)
+	local slow=move.finale and 1 or 1.6
+	if opts.fast then slow=move.finale and .5 or .6/lastT end
+	local into=opts.fast and .12 or .3
+	local keys,times={tidy(REST)},{0}
+	for _,p in ipairs(move.poses) do
+		local q=tidy(p)
+		table.insert(keys,q)
+		table.insert(times,math.max(times[#times]+.05,into+q.t*slow))
+	end
+	local hold=opts.fast and .2 or .45
+	local cycle=times[#times]+hold
+	local function poseAt(s)
+		for k=2,#keys do
+			if s<times[k] then return blend(keys[k-1],keys[k],smooth((s-times[k-1])/(times[k]-times[k-1]))) end
+		end
+		return keys[#keys]
+	end
+	local function place(q)
+		local j=joints(q,w)
+		local here=CFrame.new(0,ground-lowest(j,L)+q.lift,0)
+		for _,r in ipairs(parts) do
+			local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
+			r[1].CFrame=here*joint*r.rel
+		end
+	end
+	local seconds=tonumber(opts.seconds) or cycle
+	local start=os.clock()
+	while viewport.Parent and not (opts.stop and opts.stop()) do
+		local s=os.clock()-start
+		if s>=seconds then break end
+		local inCycle=s%cycle
+		-- after the move, ease back to standing before it goes round again
+		if inCycle>times[#times] then place(blend(keys[#keys],keys[1],smooth((inCycle-times[#times])/hold)))
+		else place(poseAt(inCycle)) end
+		game:GetService("RunService").RenderStepped:Wait()
+	end
+	if viewport.Parent then place(keys[#keys]) end
+	return true
+end
 return Player

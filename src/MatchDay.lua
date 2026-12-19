@@ -1323,7 +1323,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- sliding or flashing. Not on the live pitch (world mode: no window there). Anything going wrong =
 		-- no window, and the old close-up on the main camera.
 		local pipBox,pipCam,pipParts
-		if not world then
+		if not world and not scene.noPip then -- noPip: the match screen shows its own big card pop-up instead
 			local okPip=pcall(function()
 				local vw,vh=view.Size.X.Offset,view.Size.Y.Offset
 				if vw<80 or vh<60 then error("view too small") end

@@ -5623,7 +5623,7 @@ screens.MATCH = function(result)
 		-- gets his sticker card, GOAL! and the score at the side, away from the end where the dots celebrate.
 		-- Soft: it slides in and out (just appears and goes with Reduced Motion), no flashing; gone after
 		-- 2.5 s (FAST 1.2 s) or a tap. SKIP: never shown (or cut at once).
-		if not in3D() then
+		if not in3D() and not ev.celebPopped then
 			(function()
 				local calm = GuiService.ReducedMotionEnabled
 				local h = math.floor(midH * 0.86)
@@ -6250,6 +6250,130 @@ screens.MATCH = function(result)
 					scene.shot(ev, speed == MATCH_PACE.FAST, false)
 					-- no replay any more (Mark, 19 Dec: "they just look like you scored 2 goals")
 				end
+				-- CELEBRATION POP-UP (Mark, 19 Dec: "the big screen pop up celebration clear view... use card graphics
+				-- and team kits"): our goal = the scorer's own sticker card, big in the middle, and the 3D player on it
+				-- does your picked celebration in today's kit (CardPlayer.celebrate). Both views; tap to close.
+				-- NORMAL about 3.2 s, FAST 1.6 s, SKIP never. In 3D the stadium celebration plays behind it (its wee
+				-- side window is off). Looks only.
+				local popDone = true
+				if ev.side == "home" and not skipping and not result.watch and Celebs and CardPlayer.celebrate then
+					(function()
+						local pick = manager.celebs and manager.celebs.pick
+						local mv
+						for _, m in ipairs(Celebs.MOVES or {}) do if m.key == pick then mv = m end end
+						if not mv and Celebs.FINALE and Celebs.FINALE.key == pick then mv = Celebs.FINALE end
+						local entry = ev.who and findSticker(ev.who, ev.side)
+						if not (mv and entry) then return end
+						local fast = speed == MATCH_PACE.FAST
+						local secs = fast and 1.6 or 3.2
+						if mv.finale then secs = fast and 2.4 or 4.4 end
+						local calm = GuiService.ReducedMotionEnabled
+						local h = math.floor(midH * 0.94)
+						local cw = math.floor(h * 0.62)
+						local ch = math.floor(cw / 0.692)
+						local bw = math.floor(cw * 1.9)
+						local pop = Instance.new("TextButton")
+						pop.Name = "CelebrationPopup"
+						pop.Text = ""
+						pop.AutoButtonColor = false
+						pop.BackgroundTransparency = 1
+						pop.Size = UDim2.fromOffset(bw, h)
+						pop.AnchorPoint = Vector2.new(0.5, 0.5)
+						pop.Position = UDim2.fromOffset(pad + sceneW / 2, midY + midH / 2)
+						pop.ZIndex = 30
+						pop.Parent = content
+						local scale = Instance.new("UIScale")
+						scale.Scale = calm and 1 or 0.6
+						scale.Parent = pop
+						-- GPT's GOAL! burst behind the card, turning slowly
+						local burst = Instance.new("ImageLabel")
+						burst.Name = "Burst"
+						burst.BackgroundTransparency = 1
+						burst.Image = "rbxassetid://90953534502430"
+						burst.ScaleType = Enum.ScaleType.Fit
+						burst.AnchorPoint = Vector2.new(0.5, 0.5)
+						burst.Position = UDim2.fromScale(0.5, 0.52)
+						burst.Size = UDim2.fromOffset(bw, math.floor(bw * 0.5))
+						burst.ImageTransparency = 0.15
+						burst.ZIndex = 30
+						burst.Parent = pop
+						local holder = Instance.new("Frame")
+						holder.Name = "Card"
+						holder.BackgroundTransparency = 1
+						holder.AnchorPoint = Vector2.new(0.5, 0)
+						holder.Position = UDim2.new(0.5, 0, 0, math.floor((h - ch) * 0.35))
+						holder.Size = UDim2.fromOffset(cw, ch)
+						holder.ZIndex = 31
+						holder.Parent = pop
+						local okCard, card = pcall(makeCard, entry, false, UDim2.fromOffset(cw, ch))
+						if not (okCard and card) then pop:Destroy() return end
+						card.Parent = holder
+						local view
+						for _, d in ipairs(card:GetDescendants()) do
+							if d:IsA("ViewportFrame") then view = d break end
+						end
+						if not view then pop:Destroy() return end
+						view:ClearAllChildren() -- his card picture: replaced by him celebrating in today's strip
+						local keeper = entry.player.pos == "GK"
+						local strip = keeper and result.homeKeeperKit or result.homeKit
+						local crest = type(result.homeCrest) == "table" and not result.homeCrest.name
+							and Badge.rects(Data.style(result.homeCrest), 12) or nil
+						local tag = Instance.new("TextLabel")
+						tag.Name = "MoveName"
+						tag.BackgroundColor3 = THEME.header
+						tag.BackgroundTransparency = 0.1
+						tag.BorderSizePixel = 0
+						tag.AnchorPoint = Vector2.new(0.5, 0)
+						tag.Position = UDim2.new(0.5, 0, 0, math.floor((h - ch) * 0.35) + ch + 4)
+						tag.Size = UDim2.fromOffset(math.floor(cw * 1.3), math.max(18, math.floor(h * 0.08)))
+						tag.Font = Enum.Font.GothamBlack
+						tag.TextScaled = true
+						tag.TextColor3 = THEME.accent
+						tag.Text = "★ " .. tostring(mv.name or "") .. " ★"
+						tag.ZIndex = 32
+						tag.Parent = pop
+						corner(tag, 6)
+						local words = Instance.new("TextLabel")
+						words.Name = "GoalWords"
+						words.BackgroundTransparency = 1
+						words.AnchorPoint = Vector2.new(0.5, 1)
+						words.Position = UDim2.new(0.5, 0, 0, math.floor((h - ch) * 0.35) - 2)
+						words.Size = UDim2.fromOffset(bw, math.max(16, math.floor((h - ch) * 0.35)))
+						words.Font = Enum.Font.GothamBlack
+						words.TextScaled = true
+						words.TextColor3 = THEME.accent
+						words.TextStrokeTransparency = 0.3
+						words.Text = "GOAL!  " .. string.upper(ev.who or "")
+						words.ZIndex = 32
+						words.Parent = pop
+						local closed = false
+						pop.Activated:Connect(function() closed = true end)
+						if scene then scene.noPip = true end
+						popDone = false
+						if not calm then
+							TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+						end
+						task.spawn(function()
+							task.spawn(function()
+								while pop.Parent and not calm do
+									burst.Rotation = (burst.Rotation + 0.4) % 360
+									RunService.RenderStepped:Wait()
+								end
+							end)
+							local okC, err = pcall(CardPlayer.celebrate, view, entry,
+								{ kit = strip, keeper = keeper, crest = crest, crestSamples = crest and 12 or nil }, mv,
+								{ fast = fast, seconds = secs, stop = function() return closed or skipping or not content.Parent end })
+							if not okC then warn("[CelebrationPopup] " .. tostring(err)) end
+							if not calm and pop.Parent and not skipping then
+								TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.6 }):Play()
+								task.wait(0.2)
+							end
+							pop:Destroy()
+							popDone = true
+						end)
+						ev.celebPopped = true
+					end)()
+				end
 				-- our goal (your shot too): the scorer does your picked celebration. Looks only.
 				-- Not when skipping (in3D is false then); FAST gets the quick version.
 				if ev.side == "home" and in3D() and scene.celebrate and not result.watch then
@@ -6259,6 +6383,7 @@ screens.MATCH = function(result)
 						if not ok then warn("[Celebrate] " .. tostring(err)) end
 					end
 				end
+				while not popDone and content.Parent do task.wait() end
 				showGoal(ev, minute)
 				say(minute .. "'", "GOAL", ev.who or clubNames[ev.side], ev.side == "home" and THEME.good or THEME.bad, ev.side, true)
 				mclock.go()
