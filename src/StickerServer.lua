@@ -60,7 +60,7 @@ local PLOT_ORIGINS = {
 	Vector3.new(-220, 0, -110), Vector3.new(0, 0, -110), Vector3.new(220, 0, -110),
 	Vector3.new(-220, 0, 110), Vector3.new(0, 0, 110), Vector3.new(220, 0, 110),
 }
-local STORE_NAME = "StickerBook_v1"
+local STORE_NAME = "StickerBook_v2" -- fresh start with the Dec 2026 update (v1 saves are not read)
 
 ------------------------------------------------------------
 local Players = game:GetService("Players")

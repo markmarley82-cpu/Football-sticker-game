@@ -1507,3 +1507,8 @@ the club sign. It was Badge.rects(style, 12): a 12 x 12 grid of coloured blocks.
 - Not checked: anything in Studio: how the badges look, whether the centre one points the right way (if it's upside
   down, turn the CentreCrest carrier 180 degrees), crispness, frame rate with 6 grounds, night, the south (turned)
   row, phones, the client fill (StickerBook track) running for real.
+
+## Fresh start (Dec 2026 update)
+- Mark: "Dont keep saves from before this update". STORE_NAME is now StickerBook_v2 and the
+  competition stores are CLTeams_v2 / Competitions_v2 / CLPoints_v2. Nothing is carried over (Robux
+  buys included). The v1 stores are not read and were NOT deleted (Mark not asked about deleting).

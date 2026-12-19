@@ -221,10 +221,10 @@ for _,p in ipairs({p1,p2}) do
  if api.p[p].clubName==champ then ok(got==330 and api.p[p].trophies.serverCups==1,"winner's trophy") end
  total+=got
 end
-local waiting=stores["Competitions_v1"].data["prize_3"]
+local waiting=stores["Competitions_v2"].data["prize_3"]
 ok(waiting and waiting.coins>=30,"left mid-cup: prize waits in the DataStore")
 p3=join(3)
-ok(api.p[p3].coins>=30 and not next(stores["Competitions_v1"].data["prize_3"]),"prize claimed on rejoin")
+ok(api.p[p3].coins>=30 and not next(stores["Competitions_v2"].data["prize_3"]),"prize claimed on rejoin")
 if api.p[p3].clubName==champ then ok(api.p[p3].trophies.serverCups==1,"trophy given on rejoin") end
 -- a new one can start once the last is done; then 1 player only -> called off
 r=ask(p1,"start") ok(r.message:find("open"),"new cup after one's done")
@@ -268,7 +268,7 @@ ok(api.p[p2].cl.today==before2+1 and api.p[p1].cl.today==before1,"a challenge co
 C.clTick()
 local ord=ordered["CLPoints_v1/w"..week0]
 ok(ord and ord.data["1"]==c1.points,"points in the OrderedDataStore for this week")
-local snap=stores["CLTeams_v1"].data["u1"]
+local snap=stores["CLTeams_v2"].data["u1"]
 ok(snap and #snap.slots==11 and snap.name==api.p[p1].clubName and #snap.levels==11,"team snapshot saved")
 local back=api.teamFromSnapshot(snap)
 ok(back and #back.lineup==11 and back.kit and back.crest,"snapshot back into a team")
@@ -288,7 +288,7 @@ T=T+7*86400 -- next Monday
 local week1=C.weekOf(T)
 clock+=400 C.cupTick() -- the old cup's arch time runs out
 C.clTick()
-local draw=stores["Competitions_v1"].data["cl_"..week1]
+local draw=stores["Competitions_v2"].data["cl_"..week1]
 ok(draw and draw.size==8 and #draw.seeds==8 and draw.seeds[1].id==1 and draw.seeds[8].id==8,"draw made from last week's top 8")
 ok(draw.slots[1]==1 and draw.slots[2]==8 and draw.slots[3]==4 and draw.slots[4]==5,"seeded 1v8, 4v5...")
 cv=ask(p1,"cl").cl
@@ -297,7 +297,7 @@ local coinsBefore={} for _,p in ipairs(ps) do coinsBefore[p.UserId]=api.p[p].coi
 local played=ask(p1,"clPlay")
 ok(played.match and played.match.backTo=="CL" and played.match.competition:find("Champions League") and #played.match.homeXI==11,"tie played: "..tostring(played.message))
 ok(not played.match.watch and played.match.home==api.p[p1].clubName,"you're the home side")
-draw=stores["Competitions_v1"].data["cl_"..week1]
+draw=stores["Competitions_v2"].data["cl_"..week1]
 ok(draw.res.t1 and draw.res.t1.by=="play" and draw.res.t1.who==1,"result kept for both")
 clock+=20
 ok(ask(people[8],"clPlay").message,"the other side can't play it again")
@@ -308,7 +308,7 @@ failUpdate=true
 local f=ask(people[4],"clPlay")
 failUpdate=false
 ok(f.message and f.message:find("didn't count"),"failed save: "..tostring(f.message))
-ok(not stores["Competitions_v1"].data["cl_"..week1].res.t2,"no result after a failed save")
+ok(not stores["Competitions_v2"].data["cl_"..week1].res.t2,"no result after a failed save")
 -- seed 9 isn't in it
 ok(ask(people[9],"clPlay").message:find("not in"),"not in it")
 -- one seed leaves before the rest are simulated
@@ -317,12 +317,12 @@ leave(p7)
 -- Wednesday: quarter finals nobody played are simulated
 T=T+2*86400
 C.clTick()
-draw=stores["Competitions_v1"].data["cl_"..week1]
+draw=stores["Competitions_v2"].data["cl_"..week1]
 ok(draw.res.t2 and draw.res.t3 and draw.res.t4 and draw.res.t2.by=="sim" and not draw.res.t7,"QFs simulated Wednesday")
 -- Sunday: the rest
 T=T+4*86400
 C.clTick()
-draw=stores["Competitions_v1"].data["cl_"..week1]
+draw=stores["Competitions_v2"].data["cl_"..week1]
 ok(draw.res.t5 and draw.res.t6 and draw.res.t7,"semis and final done by Sunday")
 local ft=archLog[#archLog]
 ok(ft[1]=="CHAMPIONS LEAGUE FINAL" and ft[5]=="FULL TIME" and ft[4]~="","League Arch shows the CL final: "..table.concat(ft," | "))
