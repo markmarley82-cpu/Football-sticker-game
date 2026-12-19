@@ -144,6 +144,8 @@ Studio checks and uploads stay with the main session (one Studio).
        Manchester Untied (Mark, 06:28): "Glory Glory" -> "GLORY GLORY, MAN UNTIED!" then "TIE YOUR LACES, MAN UNTIED!".
        Woolves (Mark, 06:29): "Hi Ho Wolverhampton" -> "HI HO, WOOLVERHAMPTON!" then "SHEEP IN WOLVES' CLOTHING!",
        with a wee sheep in a wolf costume on the Big Screen (ask ChatGPT for the picture if needed).
+       Recording (Mark found it, 06:58): https://www.youtube.com/watch?v=ArXxAkFnDmY (starts about 4 s in), Wolves fans
+       singing it to "Hi Ho Silver Lining" (not Heigh-Ho). Trim as below.
        Chelsea Buns (Mark, 06:29): "Blue Is the Colour" -> "BLUE IS THE COLOUR, BUNS ARE THE GAME!".
        Celtick: "The Fields of Athenry" -> "THE FIELDS OF ATHEN-TICK!".
        Arsenull (Mark, 06:29): "One-Nil to the Arsenal" -> "NIL-NIL TO THE ARSENULL!".
