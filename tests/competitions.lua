@@ -266,7 +266,7 @@ api.p[p2].lastMatch=-1e9
 api.challenge(p2,p1)
 ok(api.p[p2].cl.today==before2+1 and api.p[p1].cl.today==before1,"a challenge counts for the challenger only")
 C.clTick()
-local ord=ordered["CLPoints_v1/w"..week0]
+local ord=ordered["CLPoints_v2/w"..week0]
 ok(ord and ord.data["1"]==c1.points,"points in the OrderedDataStore for this week")
 local snap=stores["CLTeams_v2"].data["u1"]
 ok(snap and #snap.slots==11 and snap.name==api.p[p1].clubName and #snap.levels==11,"team snapshot saved")
