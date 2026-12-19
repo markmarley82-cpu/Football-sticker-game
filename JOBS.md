@@ -159,13 +159,18 @@ straight away: no questions, no "shall I?", no waiting for "go".
      nine 3-stars for a 5-star. The table must balance on that rule, or READY stays greyed out with "NOT A FAIR
      SWAP" and shows what's missing (e.g. "ADD 1 MORE 4-STAR"). No other value maths. Applies to the MARKET
      TRADE & SELL board too.
+     COINS TO MAKE UP THE DIFFERENCE (Mark, 06:15): if a side is short, coins can stand in for the missing
+     card(s) at a FIXED price per tier (use the market BUY price for that tier; table at the top of the trade code).
+     E.g. two 4-stars + the price of a 4-star for a 5-star. Coins can only top up: each side must put in at least
+     one card. The game works out the exact coins needed and fills the box itself ("ADD 400 COINS"), so nobody
+     can be talked into overpaying. Coins are only earned coins (Robux never buys coins, job 3).
    - The confirm screen shows both sides big and clear: each card's name, stars, rarity and level, with a
      "YOU GIVE / YOU GET" summary.
    - Rare cards (4-star+, LEGENDs) get an extra "Are you sure?" before confirming.
    - The server re-checks both players still own every card at the moment of the swap; if not, cancel the whole
      trade and give nothing. Never trust the client.
-   - Cards only: no coins, no Robux, no promises of "I'll give you it after". Nothing can be given for nothing
-     unless both sides tick it on purpose.
+   - Cards, plus coins only as the fixed top-up above. No Robux, no promises of "I'll give you it after", no
+     gifts for nothing.
    - A trade can't start during a match or pack opening; walking away or leaving cancels it cleanly.
    - Keep a log of the last 20 trades per player (TRADE HISTORY in the market) so Mark can check if one of the
      boys says he was diddled.
