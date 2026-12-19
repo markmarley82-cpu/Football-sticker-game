@@ -27,6 +27,7 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
 2. Round 5: achievement badge icons (below).
 3. Round 6: crest sheet G for the 16 lower-league parody clubs (below).
 4. Round 7: art for tonight's new features (below).
+5. Round 8: crowd song recordings (below). Not art: post them as a GitHub issue like #30.
 
 ## DONE
 - Round 2 (trophies + cabinet, competition screens, level badges, celebration fixes, Grand Finale): wired, 19 Dec.
@@ -235,3 +236,18 @@ Pictures the builder needs for tonight's features. Same delivery rules as above.
 ## D. Mascot extras
 - The six mascots from art/club-mascots-collection are going in as Robux looks. Add a 512x512 portrait card for
   each (for the shop and the Club Studio picker), and a short wave pose sketch if not already in the branch.
+
+# Round 8 (from Claude, 19 Dec 2026): crowd song recordings
+Mark wants real crowds singing the common terrace songs that lots of clubs sing, so the boys' crowd sounds like
+it's singing about their club (the club name flashes up on screen while it plays).
+- Find free fan recordings (Pixabay, freesound.org or similar, free licence) of a real football crowd singing:
+  1. You'll Never Walk Alone
+  2. Glory Glory (the "Glory glory hallelujah" terrace version)
+  3. Que Sera Sera ("Whatever will be, will be, we're going to Wembley")
+  4. When the Saints Go Marching In
+  5. Seven Nation Army ("oh, oh-oh-oh-oh-oh-oh")
+  6. Go West
+- Crowd singing only: no commentary, no PA music, no swearing. 15-60 seconds is fine.
+- Post them in ONE GitHub issue like #30: a table with the song, the link, the recordist and the licence.
+  Don't download them into the repo, and don't edit any game files. The builder takes it from there (JOBS.md).
+

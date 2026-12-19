@@ -116,6 +116,12 @@ straight away: no questions, no "shall I?", no waiting for "go".
      songs, commentary or PA music, and Mark imports them. CC BY needs credit: add an AUDIO CREDITS list in the game
      (e.g. a CREDITS button on HOW TO PLAY or the Robux shop screen) with title, recordist, licence and link for each one
      used, and note it in CLAUDE.md. Reply on issue #30 with what was used and close it.
+   - Common terrace songs for YOUR crowd (Mark, 05:50): You'll Never Walk Alone, Glory Glory, Que Sera Sera, When the
+     Saints, Seven Nation Army, Go West, sung by a real crowd. ChatGPT is finding recordings (Round 8 in
+     docs/art/GPT-ART-JOBS.md; it posts them as a GitHub issue like #30). Mark: "if I ask it to be put in, it gets put
+     in"; deal with any Roblox audio refusal later and tell him which. Cut and level them, Mark imports, and your crowd
+     sings one of them now and then and after your goals, with YOUR club name flashing up in time (as the generic chant).
+     Credit any CC BY ones in the audio credits list.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 (ChatGPT now works from docs/art/GPT-ART-JOBS.md and delivers on art/* branches: wire each one in as it arrives.)
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
