@@ -127,6 +127,18 @@ straight away: no questions, no "shall I?", no waiting for "go".
      Credit any CC BY ones in the audio credits list.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 (ChatGPT now works from docs/art/GPT-ART-JOBS.md and delivers on art/* branches: wire each one in as it arrives.)
+   ChatGPT delivered (19 Dec 06:00-06:07), all inside assets/ and docs/ only, so merge each, upload and wire:
+   - PR #32 art/silver-gold-foil: Round 4 Silver and Gold pack art (job 5 below).
+   - PR #33 art/achievement-medals: Round 5, 49 achievement medals (job 6).
+   - PR #34 art/lower-league-g: Round 6, crest sheet G for the 16 lower-league clubs (job 7).
+   - PR #35 art/match-shop-mascots: Round 7, goal pop-ups, chant banners, 14 shop icons, mascot portraits (jobs 3 and 4).
+   - PR #31 art/uk-crowd-recordings-review: the seven UK crowd clips from issue #30.
+   - Issue #36: Round 8 terrace songs, five leads to audition (When the Saints from St Mary's is the best one).
+4b. **Easier to use: tidy the screens more** (Mark, 06:07: the tutorial and cleaner buttons are in, "if you could tidy
+   it up more, that would be brilliant"). Go through every screen on the computer board and the iPhone simulator and cut
+   the clutter: fewer words, bigger and clearer buttons, one obvious "what to do next" on each screen, consistent button
+   names and places (BACK always in the same spot), nothing small or crammed. Keep every button name the tutorial and
+   tests use. Screenshot before and after for Mark.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
