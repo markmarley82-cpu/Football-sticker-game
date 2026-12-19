@@ -83,6 +83,13 @@ straight away: no questions, no "shall I?", no waiting for "go".
      Mark imports it. NOT a real club's song (no West Ham "Bubbles", no Man United chants: copyright, and it would
      sound like that club). While the chant plays, flash YOUR club's name on the big screen and round the stands
      ("MARK'S ROVERS! MARK'S ROVERS!") in time with it, so it feels like the crowd is singing your name.
+   - West Ham Sandwich's own chant (Mark, 05:24: "put it in the parody West Ham team"): when you play West Ham
+     Sandwich, their fans sing "I'm Forever Blowing Bubbles", from Pixabay's "west ham bubbles"
+     (https://pixabay.com/sound-effects/people-west-ham-bubbles-77370/, free licence). Cut and level it with
+     tools/make_crowd_from_pixabay.py and Mark imports it. Play it from their end now and then and after their goals
+     (it's their song, not yours). Mark knows Roblox's audio check might flag a known tune (the song is from 1919, so
+     public domain in the US). If the upload is refused or flagged, drop it and say so in the DONE note. No other
+     real club songs for now.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
