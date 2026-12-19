@@ -316,7 +316,7 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Jobs 3, 4 (code parts), 4c, 4e: being built in parallel on branches looks-shop, match-view, trading, season-fixtures.
+- Jobs 3, 4 (code parts), 4c: being built in parallel on branches looks-shop, match-view, trading.
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
@@ -324,6 +324,17 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 08:05 - Job 4e, season fixtures (branch season-fixtures, merged). Only Season fixtures (league + cup) earn
+  Champions League points and count for tables; clubs picked from PLAY MATCH are FRIENDLIES (coins with fair pay, XP,
+  no points), labelled "FRIENDLY - doesn't count for the league". League = each division club twice, home and away (10
+  rounds) + 3 cup rounds after rounds 3, 6, 9. FIXTURES list on SEASON with NEXT highlighted, big PLAY NEXT FIXTURE
+  button (also on Club home). Points a week: before up to 210 (about 170-180 just by beating the weakest club 10 times
+  a day); after still max 210 but only by winning every fixture v your division; about 100 a week for an even team.
+  Reading taken: challenges (derbies) aren't fixtures, so they no longer earn CL points either. Away fixtures are
+  still played at your own ground. Checked in Studio (test save): SEASON screen (table, FIXTURES R1 H v Dungannon
+  NEXT, cup QF after R3, R6 A), PLAY NEXT FIXTURE started that match, "LEAGUE FIXTURE 1 of 10 (HOME): counts for the
+  table", full pay 85 (fair pay doesn't cut fixtures), "League table updated". Not checked: tests/fixtures.lua (no
+  Luau CLI), phone layout, the Club home button, a whole season, an old half-finished season save.
 - 19 Dec 07:40 - Job 2, fair pay (branch fair-pay, merged). One table FAIR_PAY at the top of StickerServer:
   full pay if the opponent is 5 or fewer points below your team (strength() at kick-off) or stronger; 6% off per point
   beyond that, floor 20%; +3% per point stronger, cap +50%. Only the win bonus (30) and goal coins (5 each) are scaled;
