@@ -320,7 +320,8 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Jobs 3, 4c: being built in parallel on branches looks-shop, trading.
+- Job 3 (branch looks-shop) and job 4d (branch live-pitch) being built. Job 4b (tidy screens) waits until they're
+  merged (it touches every screen).
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
@@ -328,6 +329,20 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 08:40 - Job 4c face-to-face trading (branch trading, merged). New modules TradeRules (ReplicatedStorage)
+  and TradeServer (ServerScriptService), now in Studio (Mark: save the place so they stay). TRADE prompt (key T) over
+  other players within 20 studs; ACCEPT / DECLINE / BLOCK; trade window with both albums, your spares, YOU GIVE / YOU GET,
+  READY then CONFIRM, CONFIRM locked 3 s after any change, "ARE YOU SURE?" for 4-star+, HELD while in escrow (saved in
+  the profile, given back on join), one decision record so a crash mid-swap can't lose or copy cards, 60 s timeout,
+  cancelled at 35 studs apart / match / pack / leaving, max 8 cards a side, 1 request per 10 s, TRADE HISTORY (last 20)
+  with TRADE REQUESTS ON/OFF and UNBLOCK ALL on MARKET. Rules: like for like; 3 of a tier = 1 of the tier above (one step
+  only); coins top up at market prices (75/150/400/1200/6000; LEGEND 18000 = three 5-stars, my reading); the board's
+  TRADE & SELL swaps are like for like too. Checked in Studio: TradeRules in Studio (5v5 ok, 4v5 "ADD 2 MORE 4-STARS OR
+  ADD 2400 COINS", 4,4,4 v 5 ok, 4,4+1200 v 5 ok, nine 3-stars v 5 refused, coins alone refused, LEGEND v 5,5,5 ok);
+  the server starts the remotes; MARKET > TRADE & SELL > TRADE HISTORY panel; no errors. Fixed: the "not fair" message
+  repeated the same card nine times; it now says "ADD 9 3-STARS (OR 27 2-STARS)".
+  NOT checked: a real two-player trade (the Studio tool only runs one player: Mark, try Test > Clients: 2), the trade
+  window and request card, the fly-across, tests/trading.lua (no Luau CLI), phones.
 - 19 Dec 08:20 - Job 4 code parts (branch match-view, merged): smooth 3D movement (each man eased every frame in one
   loop, legs swing with distance, smooth turning, shot camera glides in), better 3D players (CardPlayer card look: kit,
   badge, skin, hair, face; MatchDay.CARD_MEN "auto" = on for computers/tablets, plain men on phones), celebration
