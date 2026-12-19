@@ -1658,3 +1658,22 @@ assets/audio/match/ (README there; `--check` prints levels, lengths and the loop
   MCP upload folder setting couldn't be found). Ids found with Open Cloud inventory-items
   (inventoryItemAssetTypes=AUDIO) + GetProductInfo names, filled into MatchSounds.SOUNDS and
   PackShow.SOUNDS.
+
+## Team kits and LEGENDs (branch team-kits, 19 Dec 2026)
+- Mark: "players for a team need to wear the new team's kit", "kits for everyone", "team only", "new badges too".
+  Anyone in your team wears your kit (home; keeper kit for a GK) and has your badge in the card corner, on the
+  team's screens only: Tactics team sheet, Squad details (if he's in the eleven), the GOAL card and MAN OF THE
+  MATCH card (findSticker, home side, your team). How: a copy of his entry with teamKit = true; isOurs() counts
+  teamKit, so ourStrip/cardCrest/buildAvatar dress him. Sticker Book, packs and market keep his own club's kit.
+  The 3D match men already wore the team kit (MatchDay actor kit = homeKit).
+- Mark: "only main parody players should be legends; local lads can be trained up but not main cards".
+  LEGEND cards (Data.editions, the pack pool) are now 9 parody stars as a boosted edition in their own club's
+  kit: Lionel Messy 96, Cristiano Ronaldough 95, Kylian Mbappay 96, Erling Haalandslide 96, Kev De Brownie 94,
+  Jude Bellringham 94, Virgil van Dyke 93, William Salibaba 93, Tibo Cortwah 93 (LEGENDS table in FootballData,
+  keys "LEGEND|<club>|<name>": never rename). The old made-up four (Leo Longrange, Mick Midfield, Sandy
+  Safehands, Rocky Block) are still cards (owners keep them) but no longer come out of packs.
+- Checked in Studio (test saves): 9 legends in the pool, old Leo card still known; Tactics: 11 of 11 cards in
+  your stripes with your badge, keeper in your keeper kit; Sticker Book: a team player in his club's kit;
+  a match: 2 goal cards and MOTM card with your badge/kit; no errors.
+- Not checked: Squad details screen, a phone, a LEGEND pulled from a pack, offline tests (packtiers/roster use
+  #Data.editions; not run, no Luau CLI here).
