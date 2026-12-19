@@ -164,15 +164,14 @@ Studio checks and uploads stay with the main session (one Studio).
        - Linfeeld: "CAN YOU FEEL IT? LINFEELD!" (local club: keep it neutral, no real Linfield songs)
        - Rangerz: "RANGERZ! RANGERZ! HOME ON THE RANGE!" (keep it neutral, no real Rangers or Celtic songs beyond the
          Athenry line above)
-       EVERY CHANT MUST SOUND LIKE ITS TUNE (Mark, 06:34: "it needs to sound like the tune"). No generic chant
-       under a club's pun line. For each song above (and the terrace songs list): use a real crowd recording if
-       ChatGPT finds one (Round 8, issues #30/#36); otherwise MAKE one: write the melody out as notes, then build a
-       muffled crowd singing it from crowd vowel sounds ("ohhh", "ahhh", "ay") pitch-shifted to each note, 30-60
-       voices layered with slight timing and pitch spread, stadium reverb, low-pass so the words are vague (Mark's
-       "if you think of the words, they turn into the words"), clapping/drum on the beat. Script it (python + numpy/
-       ffmpeg or sox) so every tune is one melody line in a table and can be regenerated. 15-25 s loops, upload like
-       the other sounds. Mark accepts the copyright risk on tunes. Play each one to Mark (send the files) before
-       uploading the lot.
+       EVERY CHANT MUST BE A REAL CROWD SINGING ITS TUNE (Mark, 06:34-06:35: "it needs to sound like the tune",
+       "I want actual crowd. I don't want built."). NO synthesised or built crowds, no generic chant under a pun.
+       Only real recordings of real crowds (ChatGPT Round 8, issues #30/#36, freesound, Pixabay, BBC Sound Effects
+       RemArc where the licence allows). Many terrace chants share a tune (When the Saints, Go West, Seven Nation
+       Army, Knees Up, Glory Glory...), so one real recording of a tune can serve every club whose pun fits it.
+       If no real recording of a club's tune turns up, move that club's pun to a tune we DO have a real recording of
+       (rewrite the line to fit it) and list the swap in the DONE note for Mark. Play each to Mark (send the files)
+       before uploading the lot.
        Pick the best pun for each one you find (Mark: "you pick the best pun"). Mark accepts the risk that Roblox's
        audio check flags a song still in copyright (YNWA is from 1945, so more likely than Bubbles): if an upload is
        refused or flagged, give that club a generic chant instead and list it in the DONE note.
