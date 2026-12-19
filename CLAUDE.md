@@ -1667,3 +1667,7 @@ art/clearer-celebrations-player-levels, art/competition-screens, art/round2-trop
   look (plain bracket, players list, text ribbon, Play Match bar), old celebration pictures.
 - Not checked: anything in Studio, the real pictures in Roblox (no uploads yet; the mock only measures boxes), real Gotham
   widths, how the badges read at card size, a real cup/CL week, a real phone. tests/runtime.lua still has its known failure.
+
+## Old Daily Challenge retired (19 Dec 2026)
+- Mark: "Do what's best". Season.daily no longer pays (no-op); the Season screen's DAILY panel is now
+  "DAILY MISSIONS" with a SEE TODAY'S MISSIONS button (show("MISSIONS")). tests/testcareer updated.

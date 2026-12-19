@@ -7355,9 +7355,8 @@ local function phoneSeason(s,message)
 		option(({"QUARTER-FINAL","SEMI-FINAL","FINAL"})[s.cup].." / "..manager.cup,8,y,tw,function() playRound("cup") end)
 	elseif not manager.league then option("START NEXT SEASON",8,y,tw,function() action("next") show("SEASON") end) end
 	local rx,rw=tw+18,CW-tw-26
-	heading(rx,56,rw,"DAILY: 25 COINS + PACK")
-	local d=s.daily
-	text(content,d.claimed and "Reward collected" or string.format("Matches %d/2   Goals %d/3\nPack %d/1",d.played,d.goals,d.opened),rx,84,rw,36,14,THEME.text,Enum.Font.GothamBold)
+	heading(rx,56,rw,"DAILY MISSIONS")
+	option("SEE TODAY'S MISSIONS",rx,81,rw,function() show("MISSIONS") end)
 	heading(rx,124,rw,"ACADEMY")
 	local nextCard=Data.academy[s.youth+1]
 	if nextCard then
@@ -7404,9 +7403,8 @@ screens.SEASON=function(message)
 	if manager.cup then
 		option(({"QUARTER-FINAL","SEMI-FINAL","FINAL"})[s.cup].."   /   "..manager.cup,24,430,530,function() playRound("cup") end)
 	elseif not manager.league then option("START NEXT SEASON",24,430,530,function() action("next") show("SEASON") end) end
-	heading(580,99,450,"DAILY CHALLENGE   /   25 COINS + PACK")
-	local d=s.daily
-	text(content,d.claimed and "Reward collected" or string.format("Matches %d/2     Goals %d/3     Pack %d/1",d.played,d.goals,d.opened),580,135,466,32,17,THEME.text)
+	heading(580,99,450,"DAILY MISSIONS")
+	option("SEE TODAY'S MISSIONS",580,131,470,function() show("MISSIONS") end)
 	heading(580,194,450,"ACADEMY")
 	local nextCard=Data.academy[s.youth+1]
 	if nextCard then
