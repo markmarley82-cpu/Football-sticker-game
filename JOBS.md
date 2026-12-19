@@ -42,6 +42,18 @@ during the game"). Do these FIRST. Publishing: not yet approved for this one; te
    score bug in the top corner of the 3D view if the scoreboard can't stay). Check during play, after a goal, under a
    choice card, at half time, and on the phone simulator (iPhone 13 sideways). Screenshots to docs/qa/match-view/.
 
+GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no separate job:
+- PR #47 (branch art/match-moments, Round 10): 14 PNGs for the card-style moments: yellow/red bursts, BOOKED! /
+  SENT OFF! / INJURED! / SUBSTITUTION / PENALTY! headlines, yellow/red card in hand, PHWEET! whistle puff, injury,
+  substitution and penalty bursts, and referee-reference.png (ref look: charcoal kit, white piping). Placement notes
+  in the PR (paired cards at 36% / 64% of the burst width, about 25% wide each; injury card centred at 35%). Use
+  these for the REF/CARD and CARD-STYLE POP-UPS jobs instead of code-drawn stand-ins.
+- PR #48 (art/league-finishing-touches): 17 match/stadium/collection treatments, 7 animation sheets, 9 LEGEND
+  signatures, 8 parody pitchside boards (1024x256, physical perimeter boards only; Mark removed scarf waving: no
+  scarves in the crowd celebration). See assets/league-extras/README.md and assets/parody-boards/README.md. Wire
+  after the card jobs.
+Queue the pictures for import (Mark presses Confirm) and tell him when it's waiting.
+
 REF, WHISTLE AND CARD ANIMATIONS (Mark, 19 Dec ~22:35: "animations for red cards and yellow, maybe a ref blowing a
 whistle to stop play"). After MATCH VIEW NOTES. Looks only: never changes a booking, a result or the timing the server
 uses. Publishing: tell Mark when it's checked and ready.
