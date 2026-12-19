@@ -5612,7 +5612,7 @@ screens.MATCH = function(result)
 	local motmPanel
 	local motm = result.motm
 	if motm and motm.name then
-		say("", "★ MAN OF THE MATCH: " .. motm.name, nil, THEME.accent)
+		-- (his line in Key Moments comes from the news below: "Man of the Match: X! +5 XP")
 		spotlight("★ MAN OF THE MATCH", motm.name, motm.side, THEME.accent)
 		local pw = PHONE and 150 or 250
 		motmPanel = btn(content, "", pad + 6, midY + 6, pw, midH - 12, THEME.header, 14)
@@ -8952,6 +8952,11 @@ end)
 StreakEvent.OnClientEvent:Connect(function(info)
 	if type(info) ~= "table" then
 		return
+	end
+	-- a new day can start mid-match (after midnight): wait until the match or pack is over,
+	-- so the card never covers a choice, a shot or a pack
+	while currentScreen == "MATCH" or currentScreen == "OPENING" do
+		task.wait(1)
 	end
 	local W, H = 620, 330
 	local card = Instance.new("Frame")
