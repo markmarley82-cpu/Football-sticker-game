@@ -26,6 +26,12 @@ SCREENSHOTS (Mark, 07:21: "Can I see them?"): save every Studio screenshot you u
 as PNG (small, max 1280 wide) and push them with the DONE note, so Mark can see them from his phone. Go back and
 save the ones for jobs 2, 4 and 4e now if you can retake them.
 
+TRADING TEST FAILS (phone Claude, 07:25, ran tests/trading.lua with Luau on jobs-main 13d5213 and on origin/trading):
+"trading.lua:381: FAIL: told why". The safety part passes (a card gone at READY: nothing held, nothing taken), but
+the player never sees why: after tryHold pushes "A card isn't on the table any more." another "table" message with
+note = nil goes out straight after (both last "table" notes are nil), so the reason is wiped. Make the READY handler
+not push again after tryHold has pushed (or keep the note). Phone Claude will re-run the test when you push.
+
 SWARM IT (Mark, 06:21: "split it up between different agents, so swarm it if you need to"). Run the open jobs
 in parallel with subagents, each in its own git worktree/branch, then merge them one at a time and re-run the
 touched tests after each merge. Split by file so they don't collide: e.g. one on trading (new TradeServer +
