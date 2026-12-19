@@ -22,20 +22,18 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
-WIRE THE ART, THEN PUBLISH (Mark, 19 Dec 20:50, replaces his 20:40 "just publish it now"). Do this FIRST.
-1. Put the ids from Mark's 19:27 import (docs/art/import-19dec-ids.csv and the 20:06 ids) into the code: job 1's
-   9 custom-crest pictures (BadgeDesigner), job 5 Silver/Gold pack art (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and
-   PACK_ART, tint off), job 6 achievement badges (AchUI.badge), job 7 crest sheet G (CREST_IMAGES.G in StickerBook
-   AND StickerServer), and the round7 / round9 / league-art pictures wherever they belong.
-2. Studio check of each screen the art touches (computer): Badge editor + presets, PACKS (Silver/Gold art, no tint)
-   and a Silver or Gold opening, ACHIEVEMENTS, a lower-league club's crest (PLAY MATCH list / Season table), the
-   Looks Shop and anything round7/round9 feeds. Screenshots to docs/qa/art/. No red errors in Output.
-3. Then PUBLISH. Don't wait for the chants, the UK clips or job 8's full play-through. If an id is missing or a
-   picture is wrong, leave that one on its stand-in and list it in the DONE note rather than holding the publish.
-   If the game won't start or is clearly worse than live v73, don't publish: fix it if quick, otherwise write here
-   what's broken.
-4. DONE note: version number, what art went in, what was checked and what wasn't. Then carry on with the rest of
-   OPEN as the next update (the 19:29 "publish when everything's done" note applies to that one).
+TESTERS GET FREE PACKS (Mark, 19 Dec 21:20: "wire up free packs for testers"). Do this FIRST.
+Since packs went coins-only (and the Robux shop lost packs/coins), testers pay like anyone, so the "testers get the
+shop free" perk no longer gives them packs. Make every pack level free for TESTERS (isTester in StickerServer):
+- BuyPack for Matchday / Silver / Gold / Legendary: a tester pays 0 coins and gets the pack (server side; the price
+  sent from the client is still ignored). Keep the randomOk rule as it is.
+- PACKS screen: a tester's BUY buttons say FREE instead of the price (computer and phone).
+- Only packs: market cards, ground upgrades, REFRESH NOW stay at their normal coin price (Mark only asked for packs).
+  Robux looks stay free for testers as before.
+- Update the TESTERS comment at the top of StickerServer, CLAUDE.md ("Testers: ..." lines in Legendary pack, Pack
+  levels, market) and the tests that check "testers pay" for packs (legendpack, packtiers).
+- Check: offline tests; in Studio with a tester id, buy one of each level at 0 coins and open one; a non-tester still
+  pays 150/600/1500/3500. Then it goes out with the next publish (the 19:29 rule).
 
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
