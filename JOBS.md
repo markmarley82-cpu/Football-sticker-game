@@ -384,8 +384,8 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 19 Dec 22:25 - CELEBRATION POP-UP (Mark in chat: "the big screen pop up celebration clear view, ok if pre animated...
-  need to use card graphics and team kits"). Commits 3db69c5..90d1f50. SAVED as place version 113, WAITING FOR MARK TO
-  PRESS File > Publish. (v110, tester free packs, went live ~22:00.)
+  need to use card graphics and team kits"). Commits 3db69c5..90d1f50. PUBLISHED as place version 113 (Mark pressed
+  Publish; Open Cloud shows v113 published:true). (v110, tester free packs, went live ~22:00.)
   CHANGED: on each of YOUR goals (both views, not SKIP, not a watched cup final) the scorer's own sticker card pops up big
   in the middle of the match screen on a navy panel with GPT's GOAL! burst behind it: "GOAL! <NAME>" over it and
   "★ <MOVE> ★" under it. The 3D player on the card wears TODAY'S home strip (keeper kit for a keeper, your badge) and
@@ -399,8 +399,7 @@ Studio checks and uploads stay with the main session (one Studio).
   docs/qa/celebration-popup/.
   NOT CHECKED: a phone (sized from the phone board's numbers, not seen), FAST, other moves than KNEE SLIDE in a match (the
   same code; KNEE SLIDE also seen in a stand-alone test), the Grand Finale, a keeper scoring, an away (challenge) goal.
-- 19 Dec 21:55 - TESTERS GET FREE PACKS (Mark 21:20/21:36). Commit 42db87d. SAVED as place version 110, WAITING FOR
-  MARK TO PRESS File > Publish (v109, the Feedback button + matchday/supporters art, went live at 21:4x).
+- 19 Dec 21:55 - TESTERS GET FREE PACKS (Mark 21:20/21:36). Commit 42db87d. PUBLISHED as place version 110 (v109, the Feedback button + matchday/supporters art, went live at 21:4x).
   CHANGED: StickerServer BuyPack: a tester (TESTERS list) pays 0 for Matchday/Silver/Gold/Legendary (randomOk rule
   kept, client price still ignored); stateFor sends their pack prices as 0. PACKS shows FREE (TESTER) and FREE on the
   BUY buttons (computer and phone use the same check). ODDS screen still shows the real price. Market, upgrades,
