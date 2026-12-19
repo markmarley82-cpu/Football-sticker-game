@@ -289,5 +289,15 @@ Studio checks and uploads stay with the main session (one Studio).
    YOUR PLAYER, tutorial, a match with choices/cards/MOTM, a pack in the world, missions,
    achievements, market), screenshots, then tell Mark it's ready to publish.
 
+## IN PROGRESS (builder, 19 Dec 07:15)
+- Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
+  the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
+- Jobs 2, 3, 4 (code parts), 4c: being built in parallel on branches fair-pay, looks-shop, match-view, trading.
+- Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
+  clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
+- Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
+  copyright = copyright-strike risk on Mark's account. Puns go on tunes with free recordings instead.
+  See docs/AUDIO-SOURCES.md.
+
 ## DONE
 (nothing yet)
