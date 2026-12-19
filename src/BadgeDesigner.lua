@@ -120,6 +120,87 @@ XBBBAAAABX...
 ...XXXXXXX...
 ....XB.XB....
 ...XXX.XXX...]])
+-- Approximations for the unchanged low-resolution Part crest path.
+full(26,[[...XX.X.XX...
+..XBBXAXBBX..
+.XBBBAAABBBX.
+XBXBAAWAABXBX
+XBBAAXAXAABBX
+XBBAXWAWXABBX
+.XBAAWAWAABX.
+.XBAWWXWWABX.
+..XBAWWWABX..
+..XBBAAABBX..
+...XBBBBBX...
+....XXXXX....]])
+full(27,[[......X......
+.....XAX.....
+....XAAAX....
+...XAAAAX....
+.XXAAAAAX.X..
+XWAAAAAAXXAX.
+XAWAAAABBBAAX
+XAAAAABBBXAAX
+.XXABBBBB.X..
+...XXXXX.....
+....XAX......
+.....X.......]])
+full(28,[[X....X.X....X
+XW..XBABX..WX
+.XWXBAAABXWX.
+..XXAAAAAXX..
+..XAAAAAAAX..
+.XAAAXAXAAAX.
+.XBAAWWWAABX.
+..XAABBBAAX..
+...XBAWABX...
+...XBAAABX...
+....XBBBX....
+.....XXX.....]])
+full(29,[[X.....X.....X
+XA...XAX...AX
+XWA.XAAAX.AWX
+.XAAAXAXAAAX.
+.XAXAAAAAXAX.
+..XWAXAXAWX..
+..XWWAAAWWX..
+...XWAXAWX...
+...XWWXWWX...
+....XWAWX....
+.....XXX.....]])
+full(30,[[X....X.X....X
+XA..XAXAX..AX
+.XAXBABABXAX.
+.XABAABAABAX.
+.XAAABABAAAX.
+..XAAABAAAX..
+..XBAABAABX..
+..XBBBABBBX..
+..XXXXXXXXX..]])
+full(31,[[.XXXXXXXXXXX.
+.XAAAAAAAAAX.
+.XAABAAABAAX.
+.XABBBBBBBAX.
+.XABWAWAWBAX.
+..XBWXAXWBX..
+..XBWAWAWBX..
+..XABBBBBAX..
+...XAAAAAX...
+....XAAAX....
+.....XAX.....
+......X......]])
+full(32,[[.......XXX...
+......XWAXX..
+......XWXXAAX
+......XAAAXX.
+....XXXWAAX..
+...XABWWAX...
+..XABWWWX....
+..XBWWAX.....
+.XBWWX.......
+XBAXX........
+XXX.XAX......
+X...XX.......]])
 local function inside(id,x,y)
 	local a,b=math.abs(x),math.abs(y)
 	if a>1 or b>1 then return false end
@@ -173,7 +254,16 @@ Badge.classics={
  {14,22,1,10,4,1921,0x153D28,0x447247,0xC7A658,0xEACB70,0xFCF2D8},
  {16,21,2,11,3,1956,0x1F294C,0x344777,0xF2BB49,0xF3EBC7,0xF6B73E},
  {13,23,1,12,2,1903,0x152E40,0x5689B6,0x88D8E5,0xEAF5F2,0x62BDCF},
+ -- Club presets: append only, do not renumber existing art or saves.
+ {14,26,1,4,3,1908,0x142946,0x28577A,0xF4CA75,0xE9AB4A,0xFFF2C6},
+ {13,27,6,2,4,1923,0x142B55,0x3285AC,0xC3EEFA,0xA1D1E5,0xF7FBFF},
+ {16,28,4,3,2,1898,0x671B31,0xAB2637,0xF5C98D,0xF1AC88,0xFFEDD7},
+ {15,29,1,8,6,1912,0x272645,0x45366F,0xF0C875,0xC3C0DB,0xF7EDCB},
+ {13,30,5,5,7,1904,0x114732,0x377956,0xE4CD88,0xF0C76D,0xFAECC6},
+ {14,31,1,7,5,1889,0x5A233D,0x234F6C,0xF4D4A4,0xB9DEEF,0xF6B453},
+ {16,32,3,11,8,1956,0x182A3C,0x344250,0xECD7A4,0xC4CFDE,0x557D91},
 }
+Badge.firstClubPreset=13
 function Badge.classic(t,i)
 	local a=Badge.classics[i]
 	t.shape,t.badge,t.backdrop,t.word,t.suffixId,t.year=a[1],a[2],a[3],a[4],a[5],a[6]
@@ -257,7 +347,7 @@ local function classicInside(id,x,y)
 	return a<.9-.05*math.cos(4*y) and y<1-.62*a^2 and y>=-1+.17*math.sin(2.4*a)
 end
 local function sprite(t,x,y)
-	if t.badge>=18 then return emblem(t,x,y) end
+	if t.badge>=18 and t.badge<=25 then return emblem(t,x,y) end
 	if t.badge==7 then
 		local r=math.sqrt(x*x+y*y)
 		if r>13 then return end
@@ -313,7 +403,8 @@ local function classicPaint(t,x,y,omitEmblem)
 end
 -- Text is drawn by Roblox at the display resolution. At header size omit
 -- the letters and use the larger central mark for legibility.
-local function letterBand(root,t,size,z)
+local function letterBand(root,t,size,z,nativeShell)
+	local nativeShield=nativeShell and (t.shape==13 or t.shape==16)
 	if t.shape<13 or t.lettering==1 or size<96 then return end
 	local word=string.upper(Badge.clubs[t.word])
 	local suffix=string.upper(Badge.suffixes[t.suffixId])
@@ -323,7 +414,8 @@ local function letterBand(root,t,size,z)
 		return math.floor(c/65536)*.299+math.floor(c/256)%256*.587+(c%256)*.114
 	end
 	local colour=t.rim
-	if math.abs(brightness(colour)-brightness(t.field))<85 then colour=brightness(t.field)<140 and white or ink end
+	local behind=nativeShield and ink or t.field
+	if math.abs(brightness(colour)-brightness(behind))<85 then colour=brightness(behind)<140 and white or ink end
 	local function label(str,x,y,w,h,rot)
 		local f=Instance.new("TextLabel")
 		f.Name="Inscription"
@@ -342,6 +434,7 @@ local function letterBand(root,t,size,z)
 	end
 	if t.shape==14 or t.shape==15 then
 		local aspect=t.shape==15 and .817 or 1
+		local radius=nativeShell and .358 or .389
 		local function arc(str,dir,sweep)
 			local step=math.min(sweep/(#str-1),.26)
 			for i=1,#str do
@@ -350,7 +443,7 @@ local function letterBand(root,t,size,z)
 					local a=(i-(#str+1)/2)*step
 					local angle=math.deg(math.atan2(math.sin(a),aspect*math.cos(a)))
 					local width=math.min(.077,step*.36*aspect)
-					label(ch,.5+.389*aspect*math.sin(a),.5-dir*.389*math.cos(a),width,.084,dir*angle)
+					label(ch,.5+radius*aspect*math.sin(a),.5-dir*radius*math.cos(a),width,.084,dir*angle)
 				end
 			end
 		end
@@ -368,6 +461,26 @@ local function letterBand(root,t,size,z)
 			dot.Parent=root
 		end
 	else
+		if nativeShield then
+			local function ribbon(y,w,h)
+				local function stripe(dy,height,c)
+					local band=Instance.new("Frame")
+					band.Name="CrestInlay"
+					band.BorderSizePixel=0
+					band.AnchorPoint=Vector2.new(.5,.5)
+					band.Position=UDim2.fromOffset(size*.5,size*(y+dy))
+					band.Size=UDim2.fromOffset(size*w,size*height)
+					band.BackgroundColor3=Badge.colour(c)
+					band.ZIndex=(z or 11)-1
+					band.Parent=root
+				end
+				stripe(0,h,ink)
+				stripe(-h*.5,.007,t.rim)
+				stripe(h*.5,.007,t.rim)
+			end
+			ribbon(.182,.66,.101)
+			ribbon(.824,.34,.087)
+		end
 		label(name,.5,.18,.64,.103)
 		label(year,.5,.827,.32,.098)
 	end
@@ -471,7 +584,9 @@ local function artPlan(t)
 	local bases=atlasId("CrestBases")
 	local emblemsA=atlasId("CrestEmblemsA")
 	local emblemsB=atlasId("CrestEmblemsB")
-	local emblem=t.badge>=1 and t.badge<=25 and t.badge~=17 and emblemsA and emblemsB
+	-- V1 atlas IDs originally contained transparent tiles for badges 26–32.
+	local revision=script and tonumber(script:GetAttribute("CrestEmblemsRevision")) or 1
+	local emblem=(t.badge<=25 or revision>=2) and t.badge>=1 and t.badge<=32 and t.badge~=17 and emblemsA and emblemsB
 	local shell=bases and rims and (t.backdrop==1 or fields)
 	-- Don't replace the whole display with a shell-only badge if the emblem
 	-- atlases aren't configured. An emblem-only install can use the old shell.
@@ -484,7 +599,16 @@ local function drawShell(root,t,size,art)
 	local bases=art.bases
 	texture(root,bases,art.shape+16,0,0,size,ink,1,"CrestOutline")
 	texture(root,bases,art.shape,0,0,size,t.field,2,"CrestBase")
-	if t.backdrop>1 then texture(root,art.fields,art.fieldSlot,0,0,size,t.motif,3,"CrestField") end
+	local namedRoundel=(t.shape==14 or t.shape==15) and (t.lettering or 1)>1 and size>=96
+	if namedRoundel then
+		local d=math.floor(size*.615+.5)
+		local at=math.floor((size-d)/2+.5)
+		texture(root,bases,art.shape+16,at,at,d,t.rim,3,"CrestTitleRing")
+		local inner=math.max(1,d-math.floor(size*.026+.5))
+		local inside=math.floor((size-inner)/2+.5)
+		texture(root,bases,art.shape,inside,inside,inner,t.motif,4,"CrestMiddle")
+		if t.backdrop>1 then texture(root,art.fields,art.fieldSlot,inside,inside,inner,t.field,5,"CrestField") end
+	elseif t.backdrop>1 then texture(root,art.fields,art.fieldSlot,0,0,size,t.motif,3,"CrestField") end
 	texture(root,art.rims,art.rimSlot,0,0,size,t.rim,4,"CrestRim")
 end
 local function drawMark(root,t,size,art)
@@ -545,9 +669,10 @@ function Badge.mount(parent,t,x,y,size,samples)
 		end
 	end
 	if art then drawMark(root,render,size,art) end
-	letterBand(root,t,size,art and 11 or nil)
+	letterBand(root,t,size,art and 11 or nil,art and art.bases~=nil)
 	root.Parent=parent
 	return root
 end
 return Badge
+
 

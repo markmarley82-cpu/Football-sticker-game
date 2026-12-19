@@ -104,7 +104,39 @@ set(25,'Rose',O('M64 19Q79 9 87 27Q111 26 106 49Q126 65 107 80Q109 103 86 101Q72
  O('M64 37Q79 28 86 46Q102 51 94 67Q96 84 78 88Q65 99 53 88Q36 89 32 72Q23 58 44 48Q50 35 64 37Z','accent'),
  O('M64 51 78 61 74 76H56L50 61Z','main'),el(64,65,5,5,'highlight'),
  P('M29 42 44 34 51 44 39 52Z M88 38l10 10-10 6-8-7Z M83 94l-13 9-8-9 8-6Z','highlight'))
-assert sorted(D)==list(range(1,26))
+set(26,'Lion',O('M64 12 77 21 98 18 100 32 115 39 108 50 119 66 108 75 111 92 96 95 87 111 70 108 64 118 52 108 35 111 27 96 13 92 18 76 8 66 20 51 13 39 29 33 31 17 50 21Z','accent'),
+ O('M35 52Q31 37 45 35L55 42H76L85 35Q98 37 93 54L92 83Q85 99 64 105Q43 99 36 83Z'),
+ P('M39 76Q50 69 64 77Q78 69 89 76Q84 92 64 99Q44 92 39 76Z','highlight'),
+ P('M42 57l14 5-4 7-9-2ZM86 57l-14 5 4 7 9-2ZM55 78h18l-9 9Z','ink'),line('M64 86q-4 8-12 5m12-5q4 8 12 5','ink',3))
+set(27,'Shark',O('M12 83Q31 64 48 53Q48 32 70 17L73 44Q100 40 118 54Q123 62 113 71L93 93Q70 111 47 91L31 92 17 106Z'),
+ P('M33 78Q58 64 76 66Q103 69 116 58L113 69 92 90Q73 106 51 92Z','highlight'),
+ P('M43 58 56 46 65 30 64 51 79 49 73 59Z','accent'),
+ P('M99 58l12-2-6 7h-7Z','ink'),line('M97 75 Q83 91 67 83M77 60 73 67m-4-8-4 7','ink',4),
+ P('M81 82l2 6 6-10Z M74 84l-2 4-4-6Z','ink'))
+set(28,'Bull',O('M36 31Q14 34 12 12Q4 41 28 56L17 61 31 74 41 69 43 94Q64 116 85 94L87 69 97 74 111 61 100 56Q124 41 116 12Q114 34 92 31Q65 19 36 31Z'),
+ P('M15 24Q19 38 37 39L30 50Q16 42 15 24Z M113 24Q109 38 91 39L98 50Q112 42 113 24Z','highlight'),
+ O('M46 79Q65 69 83 79L86 94Q64 111 43 94Z','accent'),
+ P('M36 54l23 10-7 5-10-5ZM92 54 69 64l7 5 10-5Z','ink'),el(56,86,4,4,'ink'),el(72,86,4,4,'ink'))
+set(29,'Wolf',O('M23 15 48 32 68 29 85 35 107 18 113 53 104 79Q88 96 64 114 37 93 23 79L15 52Z'),
+ P('M23 23 40 43 28 48Z M103 27 87 45 104 51Z','accent'),
+ P('M19 57 40 68 56 63 64 83 74 64 89 72 110 61 99 79 64 108 30 82Z','highlight'),
+ P('M32 56 51 64 44 70 35 65Z M96 56 77 64 84 70 93 65Z M54 83H74L64 95Z','ink'),
+ line('M64 95l-8 5m8-5 8 5','ink',3))
+set(30,'Crown',O('M22 92 12 34 39 52 64 17 89 52 116 34 106 92Z','accent'),
+ P('M25 89 20 47 39 60 64 29 65 89Z','highlight'),
+ P('M66 89V31L89 60 108 46 102 89Z','main'),
+ O('M22 91H106V107H22Z','accent'),O('M64 66 73 76 64 86 55 76Z','main',3),
+ el(12,34,7,7,'accent','ink',4),el(64,18,8,8,'accent','ink',4),el(116,34,7,7,'accent','ink',4))
+set(31,'Shield Ball',O('M17 69 54 31H74L111 69 98 104H30Z'),
+ P('M27 74 64 101 102 74 92 98H36Z','accent'),
+ el(64,63,35,35,'highlight','ink',5),O('M64 47 79 57 74 75H54L49 57Z'),
+ P('M39 38l12 4-2 15-16 1 1-11Z M89 38l-12 4 2 15 16 1-1-11Z M57 89h14l-7-13Z','ink'))
+set(32,'Magpie',O('M10 102 39 67 43 62Q42 43 55 30Q75 13 96 33L119 40 108 52 95 54Q89 77 65 85L46 88 33 107Z','main'),
+ P('M62 35Q76 24 93 34L87 54Q80 66 60 64L48 57 53 44Z','highlight'),
+ O('M92 34 119 40 111 52 92 51Z','accent',4),el(85,41,5,5,'ink'),
+ P('M30 87 64 58 78 65Q62 84 46 86L31 101 16 102Z','accent'),line('M32 90 58 75','ink',3))
+
+assert sorted(D)==list(range(1,33))
 def atom(z,ch=None):
  f,s,d,w=z
  fill='none' if f is None else C[f] if ch is None else ('#ffffff' if f==ch else '#000000')
@@ -126,7 +158,7 @@ for file,plane in [('emblems-a',('ink','main')),('emblems-b',('accent','highligh
  a=Image.new('RGBA',g.size,(255,255,255,255)); a.putalpha(ImageChops.multiply(g.getchannel('R'),g.getchannel('A')))
  for z in range(64):
   x,y=z%8*128,z//8*128;tile=a.crop((x,y,x+128,y+128));bb=tile.getchannel('A').getbbox()
-  if z%32==16 or z%32>=25:assert bb is None
+  if z%32==16:assert bb is None
   if bb:assert min(bb[:2])>=3 and max(bb[2:])<=125,(file,z,bb)
  a.save(o/(file+'.png'),optimize=True)
 (o/'emblem-map.json').write_text(json.dumps({i:n for i,(n,_) in D.items()},indent=2)+'\n')

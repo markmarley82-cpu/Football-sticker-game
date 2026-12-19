@@ -214,9 +214,11 @@ local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
 -- builds each player only when their card scrolls into view.
 local avatarQueue = nil
 -- Your own lads (the starters and academy) belong to your club, so they wear the kit and
--- badge you designed in Club Studio, not the old teal starter kit.
+-- badge you designed in Club Studio, not the old teal starter kit. So does anyone picked in your
+-- team, on the team's screens (a copy of his entry with teamKit = true; the Sticker Book, packs and
+-- market keep his own club's kit).
 local function isOurs(entry)
-	return entry and (entry.starter or entry.youth) and true or false
+	return entry and (entry.starter or entry.youth or entry.teamKit) and true or false
 end
 local function ourStrip(entry)
 	local style = Data.style(manager.style or {})
@@ -2385,7 +2387,9 @@ local function phoneDetails(e)
 		end)
 		if not showKit then
 			local rec = collection[e.key]
-			makeCard(e, rec ~= nil and rec.shiny > 0).Parent = left
+			local worn = e
+			if inTeam(e.key) then worn = table.clone(e); worn.teamKit = true end -- in your team: your kit
+			makeCard(worn, rec ~= nil and rec.shiny > 0).Parent = left
 			local isGK = p.pos == "GK"
 			text(right, string.format("%s   %s\n%s", Data.roleOf(p), e.club.name,
 				isGK and ("RATING " .. p.ovr) or string.format("ATT %d   DEF %d   PAS %d", p.att, p.def, p.pas)), 10, 40, rw - 20, 60, 15, THEME.dim, Enum.Font.GothamBold)
@@ -2545,7 +2549,9 @@ screens.SQUAD = function()
     local rec=collection[e.key]
     local holder=box(preview,18,8,width-36,selected and 371 or 411,THEME.panel)
     holder.BackgroundTransparency=1
-    makeCard(e,rec~=nil and rec.shiny>0).Parent=holder
+    local worn=e
+    if selected then worn=table.clone(e) worn.teamKit=true end -- in your team: your kit
+    makeCard(worn,rec~=nil and rec.shiny>0).Parent=holder
     text(preview,levelLine(e.key),12,selected and 381 or 431,width-24,24,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="LevelLine"
    end
    if not selected then sticker() return end
@@ -2784,7 +2790,9 @@ screens.TACTICS = function(pickSlot)
 		holder.Parent = spot
 		corner(holder, 8)
 		local rec = collection[key]
-		makeCard(e, not e.me and rec ~= nil and rec.shiny > 0, UDim2.fromOffset(cardW, cardH)).Parent = holder
+		local worn = table.clone(e)
+		worn.teamKit = true -- in your team: your kit and badge
+		makeCard(worn, not e.me and rec ~= nil and rec.shiny > 0, UDim2.fromOffset(cardW, cardH)).Parent = holder
 		local border = Instance.new("UIStroke")
 		border.Name = "Border"
 		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -3580,6 +3588,8 @@ local function findSticker(name, side)
 		for _, key in ipairs(team.slots) do
 			local e = Data.BY_KEY[key]
 			if e and e.player.name == name then
+				e = table.clone(e)
+				e.teamKit = true -- he plays for you: your kit and badge
 				return e
 			end
 		end
@@ -7808,7 +7818,7 @@ screens.BADGES=function(original)
 	local t=Data.style(original)
 	local history={}
 	local layer=1
-	local tab=7
+	local tab=10
 	local choices={}
 	local preview
 	local panel=box(content,24,64,324,391,THEME.panel)
@@ -7971,15 +7981,22 @@ screens.BADGES=function(original)
 		end
 		choices={}
 		options:ClearAllChildren()
-		if tab==7 then
-			for i,a in ipairs(Badge.classics) do
-				tile("classic",i,Badge.clubs[a[4]],(i-1)%3*230,math.floor((i-1)/3)*84,222)
+		if tab==7 or tab==10 then
+			local first=tab==7 and 1 or Badge.firstClubPreset
+			local last=tab==7 and Badge.firstClubPreset-1 or #Badge.classics
+			for i=first,last do
+				local a=Badge.classics[i]
+				local j=i-first
+				local label=Badge.clubs[a[4]]
+				if tab==10 then label=label.." "..Badge.suffixes[a[5]] end
+				tile("classic",i,label,j%3*230,math.floor(j/3)*84,222)
 			end
 			return
 		end
 		if tab==8 then
-			for i=18,25 do
-				tile("badge",i,Data.mascots[i],(i-18)%2*344,math.floor((i-18)/2)*84,335)
+			for i=17,#Data.mascots do
+				local j=i-17
+				tile("badge",i,Data.mascots[i],j%4*172,math.floor(j/4)*84,165)
 			end
 			return
 		end
@@ -8007,8 +8024,8 @@ screens.BADGES=function(original)
 	for i,name in ipairs({"SHAPE","BACKDROP","LOGO","FINISH","COLOURS","PRESETS"}) do
 		tabs[i]=button(content,name,369+(i-1)*115,64,108,46,function() tab=i refresh() end)
 	end
-	for i,name in ipairs({"CLASSIC","EMBLEMS","LETTERING"}) do
-		tabs[6+i]=button(content,name,369+(i-1)*230,9,222,43,function()
+	for i,name in ipairs({"CLASSIC","EMBLEMS","LETTERING","CLUB PRESETS"}) do
+		tabs[6+i]=button(content,name,369+(i-1)*172,9,165,43,function()
 			tab=6+i
 			if tab==9 and t.shape<13 then
 				remember()
@@ -8409,7 +8426,9 @@ end
 				PHONE and 15 or 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			cap.Name = "WizardBadgeName"
 			picker("WizardLogo", "LOGO", Data.mascots[t.badge] or "", function(dir)
-				Badge.preset(t, cycle(t.badge <= 16 and t.badge or 1, 16, dir))
+				local nextLogo=cycle(t.badge,#Data.mascots,dir)
+				if nextLogo<=16 then Badge.preset(t,nextLogo)
+				else t.badge=nextLogo end
 			end)
 			picker("WizardShape", "SHAPE", Badge.shapes[t.shape] or "", function(dir)
 				t.shape = cycle(t.shape <= 12 and t.shape or 1, 12, dir)
@@ -8424,8 +8443,20 @@ end
 			end
 			colourRow("WizardBadgeColour", "MAIN COLOUR", "field")
 			colourRow("WizardLogoColour", "LOGO COLOUR", "symbol")
-			local shuffle = btn(pane, "SURPRISE ME!", 0, y, listW, tap, THEME.panel2, textS)
+			local halfW=math.floor((listW-gap)/2)
+			local shuffle = btn(pane, "SURPRISE ME!", 0, y, halfW, tap, THEME.panel2, textS)
 			shuffle.Name = "WizardShuffle"
+			local clubPreset=btn(pane,"CLUB PRESET",halfW+gap,y,listW-halfW-gap,tap,THEME.panel2,textS)
+			clubPreset.Name="WizardClubPreset"
+			clubPreset.Activated:Connect(function()
+				if locked or w.busy then return end
+				local first=Badge.firstClubPreset
+				local last=#Badge.classics
+				local nextPreset=(w.crestPreset or first-1)+1
+				w.crestPreset=nextPreset>last and first or nextPreset
+				Badge.classic(t,w.crestPreset)
+				show("NEWCLUB")
+			end)
 			shuffle.Activated:Connect(function()
 				if locked or w.busy then return end
 				Badge.preset(t, math.random(16))
