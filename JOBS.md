@@ -22,6 +22,18 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+MATCH VIEW NOTES (Mark, 19 Dec ~22:10, playing v113: "3d match view should be standard also the score is hidden
+during the game"). Do these FIRST. Publishing: not yet approved for this one; tell Mark when it's checked and ready.
+1. 3D VIEW BY DEFAULT: every match starts in the 3D view (StickerBook screens.MATCH: want3D starts false, ~line 4553;
+   the button then offers FLAT VIEW). Same for challenges, cups and the cup-final WATCH view. Remember the choice per
+   player if he switches to FLAT (your call how), but a new player starts in 3D. Phones too; if the frame rate on the
+   phone simulator is clearly bad, say so in the DONE note. Crowd sound follows (sounds.crowd "3D").
+2. SCORE ALWAYS VISIBLE: Mark can't see the score while the match is playing. Find what hides it (the 3D view's
+   placement/ZIndex, the celebration pop-up, the choice card, the commentary caption, or the phone layout) and keep
+   both teams, the score and the minute visible the whole match in BOTH views, computer and phone (e.g. a small
+   score bug in the top corner of the 3D view if the scoreboard can't stay). Check during play, after a goal, under a
+   choice card, at half time, and on the phone simulator (iPhone 13 sideways). Screenshots to docs/qa/match-view/.
+
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
 Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
