@@ -247,6 +247,7 @@ it's singing about their club (the club name flashes up on screen while it plays
   4. When the Saints Go Marching In
   5. Seven Nation Army ("oh, oh-oh-oh-oh-oh-oh")
   6. Go West
+  7. Sweet Caroline ("so good, so good, so good")
 - Crowd singing only: no commentary, no PA music, no swearing. 15-60 seconds is fine.
 - Post them in ONE GitHub issue like #30: a table with the song, the link, the recordist and the licence.
   Don't download them into the repo, and don't edit any game files. The builder takes it from there (JOBS.md).
