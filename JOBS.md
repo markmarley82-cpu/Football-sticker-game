@@ -101,6 +101,11 @@ straight away: no questions, no "shall I?", no waiting for "go".
      - Write each club its own daft parody chant line to flash round their end and on the big screen while it plays,
        e.g. Arsenull "WE LOVE YOU ARSENULL, WE DO!", Celtick "TICK TOCK, CELTICK!", Woolves "AWOOOO!". Kid-friendly,
        nothing rude, nothing sectarian (CLAUDE.md: keep the local clubs neutral). Put the lines in FootballData.
+     - Mark (05:25): for the famous clubs, use their REAL fan song where a free fan recording exists on Pixabay, and
+       flash a pun instead of the real words. Liverpuddle: "You'll Never Walk Alone" -> "YOU'LL NEVER PADDLE ALONE!".
+       Pick the best pun for each one you find (Mark: "you pick the best pun"). Mark accepts the risk that Roblox's
+       audio check flags a song still in copyright (YNWA is from 1945, so more likely than Bubbles): if an upload is
+       refused or flagged, give that club a generic chant instead and list it in the DONE note.
      - Their chant plays when you play them (from their end, after their goals and now and then); your own crowd
        keeps the generic chant with YOUR club's name.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
