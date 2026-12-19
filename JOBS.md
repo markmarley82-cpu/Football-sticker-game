@@ -108,6 +108,14 @@ straight away: no questions, no "shall I?", no waiting for "go".
        refused or flagged, give that club a generic chant instead and list it in the DONE note.
      - Their chant plays when you play them (from their end, after their goals and now and then); your own crowd
        keeps the generic chant with YOUR club's name.
+   - UK crowd recordings (GitHub issue #30, from ChatGPT for Mark): seven freesound.org recordings from real UK grounds
+     (Griffin Park, St Mary's, Wimbledon; CC BY 3.0/4.0). Mark wants a British feel (the Pixabay chant "sounds foreign"),
+     so audition them against the current Pixabay set and use the UK ones wherever they sound better: home goal roar,
+     near-miss gasp, missed chance, small-ground bed, big-ground roar for League Arch finals. Download the originals
+     (freesound needs a login), cut and level them like tools/make_crowd_from_pixabay.py, check by ear for swearing,
+     songs, commentary or PA music, and Mark imports them. CC BY needs credit: add an AUDIO CREDITS list in the game
+     (e.g. a CREDITS button on HOW TO PLAY or the Robux shop screen) with title, recordist, licence and link for each one
+     used, and note it in CLAUDE.md. Reply on issue #30 with what was used and close it.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 (ChatGPT now works from docs/art/GPT-ART-JOBS.md and delivers on art/* branches: wire each one in as it arrives.)
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
