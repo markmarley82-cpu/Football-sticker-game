@@ -1538,16 +1538,11 @@ local function relayout()
 
 	sidebar.Position = UDim2.fromOffset(0, headH)
 	sidebar.Size = UDim2.fromOffset(SIDE_W, h - headH)
-	local step = phone and (h - headH - 8) / (#menuOrder + (screens.placeFeedback and 1 or 0)) or 54 -- FEEDBACK takes the last phone slot
-	for i, b in ipairs(menuOrder) do
-		b.Position = UDim2.fromOffset(phone and 6 or 12, (phone and 6 or 10) + (i - 1) * step)
-		b.Size = UDim2.fromOffset(phone and SIDE_W - 12 or 176, phone and step - 4 or 46)
-		b.TextSize = phone and 15 or 17
-	end
 	for _, extra in pairs(menuExtras) do
 		extra.Visible = not phone
 	end
 	if screens.placeFeedback then screens.placeFeedback() end
+	if screens.placeMenu then screens.placeMenu() end -- the five big buttons and the open group's tabs
 	setWide(false)
 	return true
 end
@@ -1569,11 +1564,7 @@ local function show(name, ...)
 	end
 	currentScreen = name
 	setWide(name == "MATCH" or name == "NEWCLUB" or (PHONE and (name == "OPENING" or name == "KITS")))
-	for n, b in pairs(menuButtons) do
-		local active = n == name or (n == "CLUB" and (name == "ACHIEVEMENTS" or name == "MISSIONS")) or ((name == "TOUR" or name == "CUPS" or name == "CL") and n == "PLAY") or (n == "DESIGN" and (name == "BADGES" or name == "KITS" or name == "CELEBS")) or (n == "BOOK" and name == "ALBUM") or (n == "MARKET" and name == "TRADES")
-		b.BackgroundColor3 = active and THEME.accent or THEME.panel2
-		b.TextColor3 = active and THEME.header or THEME.text
-	end
+	if screens.placeMenu then screens.placeMenu() end -- lights the group, opens its tabs
 	screens[name](...)
 end
 
@@ -2143,9 +2134,7 @@ screens.CLUB = function()
 		local facts = {
 			{ "Manager", localPlayer.Name, "FactManager" },
 			{ "Formation", team and team.formation or "-", "FactFormation" },
-			{ "Played", tostring(record.played), "FactPlayed" },
-			{ "Won / Drawn / Lost", string.format("%d / %d / %d", record.won, record.drawn, record.lost), "FactRecord" },
-			{ "Coins", tostring(coins), "FactCoins" },
+			-- played, won/drawn/lost and coins are in the bar along the top (five-menu: no repeats)
 			{ "Login streak", (streak.count or 0) == 1 and "1 day" or string.format("%d days", streak.count or 0), "FactStreak" },
 			{ "Trophies (Cup / CL)", string.format("%d / %d", trophies.serverCups or 0, trophies.championsLeagues or 0), "FactTrophies" },
 			-- DERBY ROW: the derby record line goes here, as its own fact, e.g.
@@ -2162,22 +2151,16 @@ screens.CLUB = function()
 	-- the guided tour, for anyone who wants to see it again: top right, beside the title.
 	-- HOW TO PLAY, ACHIEVEMENTS and MISSIONS are navy (tidy-screens): the one yellow thing to press
 	-- on this screen is PLAY NEXT FIXTURE.
-	local howW, howH = PHONE and 118 or 160, PHONE and 28 or 38
-	local how = btn(content, "HOW TO PLAY", CW - howW - (PHONE and 8 or 16), PHONE and 3 or 6, howW, howH, THEME.panel2, PHONE and 13 or 16, THEME.text)
-	how.Name = "HowToPlay"
-	how.Activated:Connect(function()
-		if not locked and startTutorial then
-			startTutorial()
-		end
-	end)
-	-- ACHIEVEMENTS n/49: beside HOW TO PLAY (branch achievements)
-	local leftOfButtons = CW - howW - (PHONE and 8 or 16) -- where the next button along must end
+	-- HOW TO PLAY is now ❓ HELP at the bottom of the side menu (five-menu)
+	local howH = PHONE and 28 or 38
+	-- ACHIEVEMENTS n/49: top right (branch achievements)
+	local leftOfButtons = CW - (PHONE and 8 or 16) + (PHONE and 6 or 10) -- where the next button along must end (plus its gap)
 	if manager.achievements and manager.achievements.total then
 		local n = 0
 		for _ in pairs(manager.achievements.earned or {}) do n += 1 end
 		local achW = PHONE and 132 or 210
 		local ach = btn(content, string.format(PHONE and "ACHIEVE %d/%d" or "ACHIEVEMENTS  %d/%d", n, manager.achievements.total),
-			CW - howW - achW - (PHONE and 14 or 26), PHONE and 3 or 6, achW, howH, THEME.panel2, PHONE and 13 or 16, THEME.text)
+			leftOfButtons - achW - (PHONE and 6 or 10), PHONE and 3 or 6, achW, howH, THEME.panel2, PHONE and 13 or 16, THEME.text)
 		ach.Name = "AchievementsButton"
 		ach.Activated:Connect(function()
 			if not locked then show("ACHIEVEMENTS") end
@@ -2362,7 +2345,7 @@ screens.CLUB = function()
 		local firstY = PHONE and 32 or 38
 		local rowH, badgeS = PHONE and 28 or 32, PHONE and 22 or 26
 		if #history == 0 then
-			fitText(results, "No matches yet. Pick an opponent in PLAY MATCH.", pad, firstY, w - pad * 2, 36, PHONE and 14 or 16, THEME.dim, Enum.Font.Gotham)
+			fitText(results, "No matches yet. Tap PLAY NEXT FIXTURE to start.", pad, firstY, w - pad * 2, 36, PHONE and 14 or 16, THEME.dim, Enum.Font.Gotham)
 		end
 		local scoreW = PHONE and 52 or 64
 		for i, m in ipairs(history) do
@@ -2396,11 +2379,11 @@ screens.CLUB = function()
 		end
 		local rx = 580
 		local rw = CW - 16 - rx
-		local used = tiles(content, rx, top, rw)
-		-- SEASON FIXTURES: the one big yellow button, what to do next
-		screens.playNextFixture(content, rx, top + used + 8, rw, 66, 22)
-		used += 74
-		resultsPanel(content, rx, top + used + 8, rw, bottom - (top + used + 8))
+		-- five-menu: no picture tiles (PACKS and GROUND are on the menu). The one big thing to
+		-- press is PLAY NEXT FIXTURE, then your recent results under it.
+		local bigH = 170
+		screens.playNextFixture(content, rx, top, rw, bigH, 36)
+		resultsPanel(content, rx, top + bigH + 12, rw, bottom - (top + bigH + 12))
 		return
 	end
 
@@ -2423,23 +2406,17 @@ screens.CLUB = function()
 	local page = box(scroll, 0, 0, inner, viewH, THEME.panel, "ClubPage")
 	page.BackgroundTransparency = 1
 	local info = infoPanel(page, 0, 0, iw, viewH - 4)
-	local used = tiles(page, rx, 0, rw)
-	screens.playNextFixture(page, rx, used + 6, rw, 50, 17) -- SEASON FIXTURES: the one big yellow button
-	used += 56
-	local y2 = math.max(viewH, used + 8, info.Size.Y.Offset + 8)
+	-- five-menu: no picture tiles (PACKS and GROUND are on the menu): PLAY NEXT FIXTURE big,
+	-- your recent results under it; scroll down for your player card
+	local bigH = 96
+	screens.playNextFixture(page, rx, 0, rw, bigH, 22) -- SEASON FIXTURES: the one big yellow button
+	resultsPanel(page, rx, bigH + 6, rw, viewH - 4 - bigH - 6)
+	local y2 = math.max(viewH, info.Size.Y.Offset + 8)
 	local below = 0
 	if meEntry then
-		local h2 = 160
-		youPanel(scroll, 0, y2, iw, h2)
-		below = h2
+		below = 160
+		youPanel(scroll, 0, y2, inner, below)
 	end
-	local resultsH = (PHONE and 32 or 38) + math.max(1, math.min(6, #history)) * 28 + 8
-	if meEntry then
-		resultsPanel(scroll, rx, y2, rw, math.max(160, resultsH))
-	else
-		resultsPanel(scroll, 0, y2, inner, resultsH)
-	end
-	below = math.max(below, meEntry and math.max(160, resultsH) or resultsH)
 	page.Size = UDim2.fromOffset(inner, y2)
 	scroll.CanvasSize = UDim2.fromOffset(0, y2 + below + 6)
 end
@@ -3522,7 +3499,7 @@ screens.PLAY = function()
 		end
 	end)
 	local myStyle = Data.cleanStyle(team and team.style)
-	local hint = PHONE and "Friendly: tap a club to play." or "Friendly: tap a club to play. League games are on SEASON."
+	local hint = PHONE and "Friendly: tap a club to play." or "Friendly: tap a club to play. League games are on the LEAGUE tab."
 	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, PHONE and 14 or 16,
 		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
 	fixtureMessage = ""
@@ -3635,7 +3612,7 @@ screens.PLAY = function()
 	text(side, "YOUR TACTICS", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
 	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 40, CW - 866, 30, 22, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
 	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK", 16, 86, CW - 866, 90, 17, THEME.text, Enum.Font.GothamBold)
-	text(side, "Change it on TACTICS.", 16, 236, CW - 866, 40, 16, THEME.dim, Enum.Font.GothamBold)
+	text(side, "Change it on TEAM > TACTICS.", 16, 236, CW - 866, 40, 16, THEME.dim, Enum.Font.GothamBold)
 end
 
 ------------------------------------------------------------
@@ -8304,7 +8281,7 @@ screens.DESIGN=function(t,msg)
 		limit.Parent=tl
 		return tl
 	end
-	title(content,"CLUB STUDIO")
+	title(content,"KITS & BADGE")
 	local BW,BH,STEP=PHONE and 0 or 328,40,PHONE and 46 or 48 -- button width (phone: set below), height, row step
 	local HEAD=PHONE and 30 or 34 -- a section's title
 	local function opt(parent,caption,x,y,w,click)
@@ -9544,7 +9521,7 @@ end
 				show("NEWCLUB")
 			end)
 			y += tap + gap
-			note(w.message or "More badge options in CLUB STUDIO later.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
+			note(w.message or "More badge options in MY CLUB later.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
 		elseif step == 3 then
 			kitView(preview, 0, 0, previewW, bodyH)
 			local k = t.kits.home
@@ -9563,7 +9540,7 @@ end
 			picker("WizardPattern", "PATTERN", string.upper(Data.kitPatterns[k.pattern] or ""), function(dir)
 				k.pattern = cycle(k.pattern, #Data.kitPatterns, dir)
 			end)
-			note(w.message or "Away and keeper kits: CLUB STUDIO, any time.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
+			note(w.message or "Away and keeper kits: MY CLUB, any time.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
 		elseif step == 4 then
 			local size = PHONE and math.min(90, bodyH - 120) or 170
 			badgeIn(preview, size, math.floor((previewW - size) / 2), PHONE and 8 or 20)
@@ -9656,11 +9633,11 @@ startTutorial = (function()
 					or "Packs are full of player stickers. You get a free pack for every hour you play."
 			end,
 			targets = function()
-				return { packs > 0 and named(content, "OpenPack") or menuButtons.PACKS }
+				return { packs > 0 and named(content, "OpenPack") or menuButtons.CARDS }
 			end,
 			press = "OPENING",
 			doneTitle = "BRILLIANT!",
-			doneBody = "Your new stickers are in your STICKER BOOK. Shiny ones are rare!",
+			doneBody = "Your new stickers are in CARDS > STICKER BOOK. Shiny ones are rare!",
 		},
 		{
 			screen = "TACTICS",
@@ -9691,10 +9668,10 @@ startTutorial = (function()
 		},
 		{
 			screen = "CLUB",
-			title = "CLUB STUDIO",
-			body = "Design your own kit and badge in CLUB STUDIO. You wear your kit when you walk about!",
+			title = "MY CLUB",
+			body = "Design your own kit and badge in MY CLUB. You wear your kit when you walk about!",
 			targets = function()
-				return { menuButtons.DESIGN }
+				return { menuButtons.MYCLUB }
 			end,
 			needed = true,
 		},
@@ -9710,9 +9687,9 @@ startTutorial = (function()
 		{
 			screen = "CLUB",
 			title = "HAVE FUN!",
-			body = "That's it, boss! Press HOW TO PLAY on the Club screen to see this again.",
+			body = "That's it, boss! Press ❓ HELP at the bottom of the menu to see this again.",
 			targets = function()
-				return { named(content, "HowToPlay") }
+				return { named(sidebar, "HowToPlay") }
 			end,
 			last = true,
 		},
@@ -10333,29 +10310,130 @@ screens.TRADES=function(response)
 	show("MARKET", "TRADE", response)
 end
 
-local MENU = {
-	{ "CLUB", "CLUB" },
-	{ "SQUAD", "SQUAD" },
-	{ "TACTICS", "TACTICS" },
-	{ "PLAY MATCH", "PLAY" },
-	{ "GROUND", "GROUND" },
-	{ "PACKS", "PACKS" },
-	{ "STICKER BOOK", "BOOK" },
-	{"SEASON","SEASON"},{"CLUB STUDIO","DESIGN"},{"MARKET","MARKET"},
-}
-for i, m in ipairs(MENU) do
-	local b = btn(sidebar, m[1], 12, 10 + (i - 1) * 54, 176, 46, THEME.panel2, 17)
-	b.Name = "Menu" .. m[2]
-	b:SetAttribute("Nav", true) -- the selected one wears GPT's teal
-	menuButtons[m[2]] = b
-	menuOrder[i] = b
-	b.MouseButton1Click:Connect(function()
-		if locked then
-			return
+------------------------------------------------------------
+-- THE SIDE MENU (branch five-menu, Mark 19 Dec: "too busy too many options"): five big buttons,
+-- HOME / PLAY / TEAM / CARDS / MY CLUB. The group you're in opens up to show its tabs (smaller
+-- buttons under it); the others stay closed. Every screen is still there, just grouped.
+-- menuButtons[group] = the big button; menuTabs[screen] = a tab. One function: no new locals.
+------------------------------------------------------------
+;(function()
+	local GROUPS = {
+		{ key = "HOME", label = "🏠 HOME", name = "MenuCLUB", go = "CLUB", tabs = {},
+			also = { CLUB = 1, ACHIEVEMENTS = 1, MISSIONS = 1, YOURPLAYER = 1 } },
+		{ key = "PLAY", label = "⚽ PLAY", name = "MenuPLAY", go = "SEASON",
+			tabs = { { "LEAGUE", "SEASON" }, { "FRIENDLY", "PLAY" }, { "CUPS", "CUPS" }, { "TOUR", "TOUR" } },
+			also = { CL = "CUPS" } },
+		{ key = "TEAM", label = "👕 TEAM", name = "MenuTEAM", go = "TACTICS",
+			tabs = { { "TACTICS", "TACTICS" }, { "SQUAD", "SQUAD" } }, also = {} },
+		{ key = "CARDS", label = "🃏 CARDS", name = "MenuCARDS", go = "PACKS",
+			tabs = { { "PACKS", "PACKS" }, { "STICKER BOOK", "BOOK" }, { "MARKET", "MARKET" } },
+			also = { ODDS = "PACKS", SHOP = "PACKS", ALBUM = "BOOK", TRADES = "MARKET" } },
+		{ key = "MYCLUB", label = "🏟 MY CLUB", name = "MenuMYCLUB", go = "GROUND",
+			tabs = { { "GROUND", "GROUND" }, { "KITS & BADGE", "DESIGN" }, { "CELEBRATIONS", "CELEBS" } },
+			also = { BADGES = "DESIGN", KITS = "DESIGN" } },
+	}
+	local tabs = {} -- [screen] = tab button
+	screens.menuTabs = tabs
+	-- which group and which tab a screen belongs to
+	local function where(name)
+		for _, g in ipairs(GROUPS) do
+			for _, t in ipairs(g.tabs) do
+				if t[2] == name then return g, name end
+			end
+			local a = g.also[name]
+			if a then return g, type(a) == "string" and a or nil end
 		end
-		show(m[2])
+		return nil, nil
+	end
+	for i, g in ipairs(GROUPS) do
+		local b = btn(sidebar, g.label, 12, 10 + (i - 1) * 54, 176, 46, THEME.panel2, 18)
+		b.Name = g.name
+		b:SetAttribute("Nav", true) -- the selected one wears GPT's teal
+		menuButtons[g.key] = b
+		menuOrder[i] = b
+		b.MouseButton1Click:Connect(function()
+			if locked then return end
+			-- already in this group: stay put (so tapping PLAY on the Cups tab doesn't jump away)
+			if where(currentScreen) == g then return end
+			show(g.go)
+		end)
+		for _, t in ipairs(g.tabs) do
+			local tb = btn(sidebar, t[1], 28, 0, 160, 34, THEME.panel, 14, THEME.text)
+			tb.Name = "Tab" .. t[2]
+			tb.TextWrapped = true
+			tb.Visible = false
+			tabs[t[2]] = tb
+			tb.MouseButton1Click:Connect(function()
+				if locked or currentScreen == t[2] then return end
+				show(t[2])
+			end)
+		end
+	end
+	-- HELP (the HOW TO PLAY tour), at the bottom of the menu beside FEEDBACK
+	local help = btn(sidebar, "❓ HELP", 12, 500, 176, 40, THEME.panel2, 15, THEME.text)
+	help.Name = "HowToPlay"
+	help.MouseButton1Click:Connect(function()
+		if not locked and startTutorial then startTutorial() end
 	end)
-end
+	-- place everything: big buttons, the open group's tabs under its button, then HELP / FEEDBACK
+	screens.placeMenu = function()
+		local g0, t0 = where(currentScreen)
+		local open = g0 and #g0.tabs > 0 and g0 or nil
+		local fb = sidebar:FindFirstChild("FeedbackButton")
+		local x, w = PHONE and 6 or 12, PHONE and SIDE_W - 12 or 176
+		local mainH, tabH, gap
+		if PHONE then
+			local avail = APP_H - HEAD_H - 8
+			-- five big buttons, the open tabs (smaller), and one shared HELP / FEEDBACK row
+			mainH = math.floor(avail / (6 + 0.78 * (open and #open.tabs or 0)))
+			tabH, gap = math.floor(mainH * 0.78), 3
+		else
+			mainH, tabH, gap = 46, 34, 6
+		end
+		local y = PHONE and 6 or 10
+		for _, g in ipairs(GROUPS) do
+			local b = menuButtons[g.key]
+			b.Position = UDim2.fromOffset(x, y)
+			b.Size = UDim2.fromOffset(w, mainH - (PHONE and 4 or 0))
+			b.TextSize = PHONE and 15 or 18
+			local on = g == g0
+			b.BackgroundColor3 = on and THEME.accent or THEME.panel2
+			b.TextColor3 = on and THEME.header or THEME.text
+			y += mainH + (PHONE and 0 or 8)
+			for _, t in ipairs(g.tabs) do
+				local tb = tabs[t[2]]
+				tb.Visible = g == open
+				if g == open then
+					local ind = PHONE and 10 or 16
+					tb.Position = UDim2.fromOffset(x + ind, y)
+					tb.Size = UDim2.fromOffset(w - ind, tabH - gap)
+					tb.TextSize = PHONE and 12 or 14
+					local sel = t[2] == t0
+					tb.BackgroundColor3 = sel and Color3.fromRGB(64, 200, 190) or THEME.panel
+					tb.TextColor3 = sel and THEME.header or THEME.text
+					y += tabH
+				end
+			end
+		end
+		if PHONE then
+			-- HELP and FEEDBACK share the last row
+			local rowY = APP_H - HEAD_H - 4 - mainH
+			help.Position = UDim2.fromOffset(x, rowY)
+			help.Size = UDim2.fromOffset(math.floor(w * 0.34), mainH - 4)
+			help.Text, help.TextSize = "❓", 16
+			if fb then
+				fb.Position = UDim2.fromOffset(x + math.floor(w * 0.34) + 4, rowY)
+				fb.Size = UDim2.fromOffset(w - math.floor(w * 0.34) - 4, mainH - 4)
+				fb.Text, fb.TextSize = "💬", 16
+			end
+		else
+			help.Position = UDim2.fromOffset(12, 500)
+			help.Size = UDim2.fromOffset(176, 40)
+			help.Text, help.TextSize = "❓ HELP", 15
+			if fb then fb.Text = "💬 FEEDBACK" end
+		end
+	end
+end)()
 menuExtras.logo = picture(sidebar, LOGO_IMAGE, 16, 548, 48, 48, "Logo")
 menuExtras.footer = text(sidebar, "FCG League", 70, 548, 118, 48, 12, THEME.dim, Enum.Font.Gotham)
 
