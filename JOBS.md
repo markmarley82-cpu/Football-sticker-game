@@ -142,6 +142,8 @@ Studio checks and uploads stay with the main session (one Studio).
      - Mark (05:25): for the famous clubs, use their REAL fan song where a free fan recording exists on Pixabay, and
        flash a pun instead of the real words. Liverpuddle: "You'll Never Walk Alone" -> "YOU'LL NEVER PADDLE ALONE!".
        Manchester Untied (Mark, 06:28): "Glory Glory" -> "GLORY GLORY, MAN UNTIED!" then "TIE YOUR LACES, MAN UNTIED!".
+       Woolves (Mark, 06:29): "Hi Ho Wolverhampton" -> "HI HO, WOOLVERHAMPTON!" then "SHEEP IN WOLVES' CLOTHING!",
+       with a wee sheep in a wolf costume on the Big Screen (ask ChatGPT for the picture if needed).
        Pick the best pun for each one you find (Mark: "you pick the best pun"). Mark accepts the risk that Roblox's
        audio check flags a song still in copyright (YNWA is from 1945, so more likely than Bubbles): if an upload is
        refused or flagged, give that club a generic chant instead and list it in the DONE note.
