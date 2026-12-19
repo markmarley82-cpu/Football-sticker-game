@@ -33,7 +33,13 @@ shop free" perk no longer gives them packs. Make every pack level free for TESTE
 - Update the TESTERS comment at the top of StickerServer, CLAUDE.md ("Testers: ..." lines in Legendary pack, Pack
   levels, market) and the tests that check "testers pay" for packs (legendpack, packtiers).
 - Check: offline tests; in Studio with a tester id, buy one of each level at 0 coins and open one; a non-tester still
-  pays 150/600/1500/3500. Then it goes out with the next publish (the 19:29 rule).
+  pays 150/600/1500/3500.
+- THEN PUBLISH STRAIGHT AWAY (Mark, 21:36: "Yes" to publishing as soon as this is checked, not waiting for the rest
+  of OPEN). Before publishing, also Play in Studio once with what else is on main since v107 (the Feedback button,
+  the 21:10 matchday/supporters art): game loads, Club and PACKS open, the Feedback button opens, no red errors.
+  If something since v107 is broken and not quick to fix, back that part out and publish the rest. Real stores
+  (*_v2) checked back in. Mark presses File > Publish if you can't; tell him in the DONE note when it's waiting.
+  DONE note with the version number and what was and wasn't checked.
 
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
