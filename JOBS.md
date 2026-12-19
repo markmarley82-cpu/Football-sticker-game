@@ -355,3 +355,4 @@ Studio checks and uploads stay with the main session (one Studio).
   Checked in Studio (test save): the list (95 rows, WIN +42 at the bottom clubs up to +73 near our level, GOOD MATCH
   on the clubs around us), a 2-0 v Dungannon paid 43 (was 75), a 1-0 v Glenavoid paid 42 with the easy-win line.
   Not checked: tests/fairpay.lua (no Luau CLI on this PC), phone layout, a win v a stronger club (bonus line).
+  (Phone Claude ran them on main 07:21: tests/fairpay.lua PASS 1014 checks; tests/fixtures.lua ALL PASS 326 checks.)
