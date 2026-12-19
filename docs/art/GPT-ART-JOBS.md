@@ -11,14 +11,15 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
 
 ### STRICT RULES (Mark: be very straight, don't go off on your own)
 1. Do ONLY what an OPEN round asks for. Nothing extra, nothing "while I'm here", no new ideas.
-2. One round at a time, top of the OPEN list first. One branch and one PR per round. Then stop.
+2. One round at a time, top of the OPEN list first. One branch and one PR per round.
 3. Only add files under assets/ (and the round's README/manifest). Do NOT touch src/, tests/, tools/,
    JOBS.md, CLAUDE.md or anything else. Do NOT edit game code. Do NOT merge anything into main.
 4. Use the EXACT file names, sizes and folders the round gives. If a size isn't given, stay inside 1024x1024.
 5. Do NOT redo or "improve" art that is already done unless a round says so.
 6. If something in a round is unclear, do the simplest version that matches the words, and write in the PR
    what you weren't sure about. Don't invent extra parts.
-7. When the round is delivered: move it to DONE with the date and PR number, and stop.
+7. When a round is delivered, move it to DONE with the date and PR number, then go STRAIGHT ON to the next OPEN
+   round. Don't stop to ask Mark "shall I carry on?" or wait for a yes. Keep going until OPEN is empty.
 
 ## OPEN
 1. Round 4: Silver and Gold pack wrappers + tear strips (below). Right now they're the Matchday pack tinted,
