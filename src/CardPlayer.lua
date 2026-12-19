@@ -333,7 +333,7 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	turf.Parent=model
 	local cam=Instance.new("Camera")
 	cam.FieldOfView=40
-	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+3.6,13.5),Vector3.new(0,ground+2.3,0))
+	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+3.2,11),Vector3.new(0,ground+2.4,0))
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
 	viewport.Ambient=Color3.fromRGB(173,181,208)
