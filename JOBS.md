@@ -149,6 +149,7 @@ Studio checks and uploads stay with the main session (one Studio).
        Chelsea Buns (Mark, 06:29): "Blue Is the Colour" -> "BLUE IS THE COLOUR, BUNS ARE THE GAME!".
        Mark (07:00): the Blue Is the Colour recording in issue #37 (KWenPw7XZ30) "isn't great": don't use it; find a
        better real crowd recording of it (or use one Mark pastes in).
+       Use this one (Mark found it, 07:00): https://www.youtube.com/watch?v=WeCSADzcsRc. Trim as below.
        Celtick: "The Fields of Athenry" -> "THE FIELDS OF ATHEN-TICK!".
        Arsenull (Mark, 06:29): "One-Nil to the Arsenal" -> "NIL-NIL TO THE ARSENULL!".
        Cliftonvillains (Mark, 06:30, to the tune of Millwall's "No One Likes Us"): "WE ARE THE VILLAINS, WE ARE THE
