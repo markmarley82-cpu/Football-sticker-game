@@ -150,6 +150,8 @@ Studio checks and uploads stay with the main session (one Studio).
        Cliftonvillains (Mark, 06:30, to the tune of Millwall's "No One Likes Us"): "WE ARE THE VILLAINS, WE ARE THE
        VILLAINS, NO ONE LIKES US, WE DON'T CARE!".
        Crustaders (Mark, 06:31, "Who Ate All the Pies?" to "Knees Up Mother Brown"): "CRUSTADERS ATE ALL THE PIES!".
+       Recording for it (Mark found it, 06:56): https://www.youtube.com/watch?v=UP0ozXF2VMY (starts about 7 s in). Trim as
+       below.
        Glentoe-Ran (Mark, 06:31, to "When the Saints"): "OH WHEN THE TOES GO MARCHING IN!", with a giant foot stomping
        across the Big Screen.
        Big clubs (Mark, 06:31: "do the bigger teams first"; Claude's picks, Mark can change any):
