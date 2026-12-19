@@ -22,13 +22,20 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
-PUBLISH NOW (Mark, 19 Dec 20:40, from his phone: "Ok just publish it now"). Do this FIRST, before anything else
-below. Publish what's on main now. Don't wait for the remaining OPEN jobs (art ids for 1/5-7, chants, UK clips)
-or job 8's full play-through. Run a quick start check only: Play in Studio, the game loads, the Club screen opens,
-no red errors in Output. If that passes, publish. If the game won't start or is clearly worse than live v73, don't
-publish: fix it if it's quick, otherwise write here what's broken. Then write the DONE note with the version number
-and what was and wasn't checked. After publishing, carry on with the rest of OPEN as a later update (the 19:29
-"publish when everything's done" note still applies to that next update).
+WIRE THE ART, THEN PUBLISH (Mark, 19 Dec 20:50, replaces his 20:40 "just publish it now"). Do this FIRST.
+1. Put the ids from Mark's 19:27 import (docs/art/import-19dec-ids.csv and the 20:06 ids) into the code: job 1's
+   9 custom-crest pictures (BadgeDesigner), job 5 Silver/Gold pack art (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and
+   PACK_ART, tint off), job 6 achievement badges (AchUI.badge), job 7 crest sheet G (CREST_IMAGES.G in StickerBook
+   AND StickerServer), and the round7 / round9 / league-art pictures wherever they belong.
+2. Studio check of each screen the art touches (computer): Badge editor + presets, PACKS (Silver/Gold art, no tint)
+   and a Silver or Gold opening, ACHIEVEMENTS, a lower-league club's crest (PLAY MATCH list / Season table), the
+   Looks Shop and anything round7/round9 feeds. Screenshots to docs/qa/art/. No red errors in Output.
+3. Then PUBLISH. Don't wait for the chants, the UK clips or job 8's full play-through. If an id is missing or a
+   picture is wrong, leave that one on its stand-in and list it in the DONE note rather than holding the publish.
+   If the game won't start or is clearly worse than live v73, don't publish: fix it if quick, otherwise write here
+   what's broken.
+4. DONE note: version number, what art went in, what was checked and what wasn't. Then carry on with the rest of
+   OPEN as the next update (the 19:29 "publish when everything's done" note applies to that one).
 
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
