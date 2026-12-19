@@ -6105,6 +6105,13 @@ local function revealPack(cards,kind)
 		stage.Position=UDim2.fromOffset((CW-SW*s.Scale)/2,-50)
 	end
 	local calm=GuiService.ReducedMotionEnabled
+	-- the pack sounds (PackShow.SOUNDS / PackShow.playLocal), flat on the screen; silent without PackShow or ids
+	local okShow,Show=pcall(function() return require(ReplicatedStorage:FindFirstChild("PackShow")) end)
+	if not okShow or type(Show)~="table" or not Show.playLocal then Show=nil end
+	local function cue(name,speed,louder)
+		if Show then pcall(Show.playLocal,name,speed,louder) end
+	end
+	local tear=Show and Show.LOOK[tier.id] and Show.LOOK[tier.id].tear or {1,1}
 	-- GPT's stage: spotlights and a floor, teal until a shiny card turns, then violet
 	local function art(image,x,y,w,h,name)
 		local i=Instance.new("ImageLabel")
@@ -6297,6 +6304,7 @@ local function revealPack(cards,kind)
 		edge.Parent=label
 		gradeShow(3,SW/2,324,false)
 	end
+	cue("pack_shake",tear[1],tear[2])
 	if not calm then
 		animate(wrapper,.22,{Position=UDim2.fromOffset(SW/2-116,112)})
 		animate(strip,.22,{Position=UDim2.fromOffset(SW/2-116,112)}).Completed:Wait()
@@ -6312,19 +6320,35 @@ local function revealPack(cards,kind)
 		strip.Position=UDim2.fromOffset(SW/2-116,112)
 		task.wait(.25)
 	end
+	cue("pack_tear",tear[1],tear[2])
 	animate(strip,.32,{Position=UDim2.fromOffset(SW/2+175,10),Rotation=calm and 0 or 35,ImageTransparency=.2})
 	task.wait(.12)
 	animate(wrapper,.35,{Position=UDim2.fromOffset(SW/2-116,625),Rotation=calm and 0 or -14}).Completed:Wait()
 	strip:Destroy()
 	wrapper:Destroy()
+	-- effects grade (same as PackShow.grade): 4 LEGEND, 3 special edition or 5-star, 2 shiny, 1 new, 0 duplicate
 	local function priority(pull)
 		local e=Data.BY_KEY[pull.key]
-		return e.edition=="LEGEND" and 4 or e.edition and 3 or pull.shiny and 2 or pull.isNew and 1 or 0
+		return e.edition=="LEGEND" and 4 or (e.edition or (e.stars or 0)>=5) and 3 or pull.shiny and 2 or pull.isNew and 1 or 0
 	end
+	-- card level, lowest to highest (same as PackShow.level): 1 a 1-star duplicate, 2 a 2-star or NEW 1-star,
+	-- 3 a 3-star, 4 a 4-star or shiny, 5 a 5-star / Team of the Week, 6 a LEGEND. Picks the order and the sound.
+	local function level(pull)
+		if Show then return Show.level(pull,Data.BY_KEY[pull.key]) end
+		local g,stars=priority(pull),Data.BY_KEY[pull.key].stars or 1
+		return g==4 and 6 or g==3 and 5 or (pull.shiny or stars>=4) and 4 or stars>=3 and 3 or (stars>=2 or pull.isNew) and 2 or 1
+	end
+	-- lowest first, the best saved for last (same order as PackShow.order and the in-world end screen)
 	for i,pull in ipairs(cards) do pull.index=i end
 	table.sort(cards,function(a,b)
-		local x,y=priority(a),priority(b)
-		return x<y or (x==y and a.index<b.index)
+		local x,y=level(a),level(b)
+		if x~=y then return x<y end
+		x,y=priority(a),priority(b)
+		if x~=y then return x<y end
+		x,y=Data.BY_KEY[a.key].stars or 0,Data.BY_KEY[b.key].stars or 0
+		if x~=y then return x<y end
+		if (a.shiny==true)~=(b.shiny==true) then return b.shiny==true end
+		return a.index<b.index
 	end)
 	local back={}
 	local function left(i) return (SW-204*#cards)/2+10+204*(i-1) end
@@ -6339,6 +6363,8 @@ local function revealPack(cards,kind)
 		local x=left(i)
 		local special=priority(pull)>=2
 		heading.Text=e.edition or (pull.shiny and "SHINY STICKER" or packName)
+		local roll=i==#cards and i>1 and level(pull)>=4 -- the best card's last: a drum roll while its back waits
+		if roll then cue("drumroll") end
 		if special then
 			local halo=Instance.new("UIStroke")
 			halo.Thickness=4
@@ -6347,9 +6373,12 @@ local function revealPack(cards,kind)
 			animate(back[i],.18,{Position=UDim2.fromOffset(x,104)})
 			task.wait(.25)
 		end
+		if roll then task.wait((Show and Show.DRUMROLL_WAIT or .7)-(special and .25 or 0)) end
 		animate(back[i],.13,{Position=UDim2.fromOffset(x+92,132),Size=UDim2.fromOffset(0,276)}).Completed:Wait()
 		back[i]:Destroy()
 		gradeShow(priority(pull),x+92,270,pull.shiny)
+		cue(Show and Show.CUES[level(pull)] or "")
+		if pull.shiny then cue("shiny_sparkle") end
 		local card=makeCard(e,pull.shiny,UDim2.fromOffset(184,276))
 		card.AnchorPoint=Vector2.new(.5,.5)
 		card.Position=UDim2.fromOffset(x+92,270)
@@ -6457,7 +6486,7 @@ local function options(root, tierId, cards, own, who)
 	return { root = root, tier = tierId, cards = cards, byKey = Data.BY_KEY, makeFace = face, makeBack = back,
 		packImage = wrapper, stripImage = strip, tint = tint, burstImage = PACK_ART.burst,
 		calm = GuiService.ReducedMotionEnabled, own = own, camera = own and workspace.CurrentCamera or nil,
-		phone = PHONE, who = who }
+		phone = PHONE, who = who, guiParent = playerGui }
 end
 -- in the world, with the camera free (not a kit/stadium view)
 function W.ok()

@@ -1338,12 +1338,12 @@ with all the effects". Looks only: the server still draws the cards; odds, price
   (PackShow.GRADE): duplicate = none; NEW = teal glow, ring, a few sparkles; SHINY = violet beams, more sparkles, keeps
   twinkling, "SHINY!"; 5-star / Team of the Week = gold beams, gold ring, sparkles + confetti, "5 STAR!" / "TEAM OF THE
   WEEK!", a gentle camera shake; LEGEND = rainbow-and-gold beams, the biggest burst, "LEGEND!", a slightly bigger shake.
-  No flashes or strobes: the light swells and fades. Sounds: PackShow.SOUNDS (tear, card, big) are "" (the game has no
-  sound ids yet), so it's silent until ids are put in.
+  No flashes or strobes: the light swells and fades. Sounds: see "Pack sounds" below (branch pack-sounds).
 - Then the window comes back with the usual end screen (the cards in a row with their tags and "SILVER PACK OPENED  5 NEW
   ...  2 SHINY", gold star banners, DONE / OPEN ANOTHER), drawn by screens.worldPack.summary.
 - TAP anywhere = 3x faster (PackShow.FAST); SKIP ▶▶ (bottom right) = straight to the end screen. Timings: a 5-card pack
-  takes about 7.3 s (5 duplicates) to 9.6 s (with a LEGEND); tapping after the first card about 4.6 s; SKIP ends at once.
+  takes about 7.3 s (5 duplicates) to 10 s (with a LEGEND and its drum roll); tapping after the first card about 4.6 s;
+  SKIP ends at once.
   Tune with PackShow.GRADE[n].hold, PACK_TIME, GAP, END_HOLD.
 - Reduced Motion (GuiService.ReducedMotionEnabled): no spinning, pop, rise animation or shake; a third of the particles.
 - Others see it: OpenPack(kind, true) (the second argument only when the opener's screen plays it in the world) makes the
@@ -1373,6 +1373,58 @@ with all the effects". Looks only: the server still draws the cards; odds, price
   BillboardGui, beams/rings/particles, the camera framing), readability on a real phone (card is about 60% of the screen
   height on the opener's phone; others far away see it small), another player watching, frame rate, the tutorial's
   first pack, R6 characters, StickerBook in the runtime mock with the new block.
+- Pack sounds (branch pack-sounds). Mark (19 Dec): "The card openings should have an audio cue, open from lowest to
+  highest with the audio more intense the higher the card level". Original sounds made by tools/make_pack_sounds.py
+  (synthesised, no samples) in assets/audio/pack/ (README there; `--check` prints levels and draws
+  pack_sounds_sheet.png). All about equally loud (rising only 3.5 dB from reveal_1 to legend): bigger = richer.
+  IDS TO FILL AFTER UPLOAD: every one is "" in PackShow.SOUNDS, so the game is silent until Mark uploads the .ogg files
+  (Creator Hub > Audio) and puts the rbxassetid:// ids in. A "" id is skipped (the rest still play).
+  | File | Key | When it plays |
+  |---|---|---|
+  | pack_shake.ogg | pack_shake | the pack rising and shaking |
+  | pack_tear.ogg | pack_tear | the strip tearing off; Silver/Gold/Legendary play it deeper and louder (LOOK[tier].tear = PlaybackSpeed 1/0.95/0.9/0.84, volume x1/1.1/1.2/1.3) |
+  | reveal_1.ogg | reveal_1 | card level 1: a 1-star duplicate (soft pluck) |
+  | reveal_2.ogg | reveal_2 | level 2: a 2-star, or any NEW 1-star (two-note chime) |
+  | reveal_3.ogg | reveal_3 | level 3: a 3-star (strummed chord, sparkle) |
+  | reveal_4.ogg | reveal_4 | level 4: a 4-star or any SHINY (rising arpeggio, shimmer) |
+  | reveal_5.ogg | reveal_5 | level 5: a 5-star or TEAM OF THE WEEK (fanfare, bells, cymbal swell) |
+  | legend.ogg | legend | level 6: a LEGEND (drum-roll pickup, big fanfare, choir) |
+  | shiny_sparkle.ogg | shiny_sparkle | on top of any shiny card's own sound |
+  | drumroll.ogg | drumroll | under the LAST card's back (it waits 0.7 s, DRUMROLL_WAIT) when that card is level 4+ |
+  Card level = PackShow.level (PackShow.CUES maps it to the file). The cards now come up by LEVEL, lowest first
+  (PackShow.order: level, then duplicate/new/shiny, then stars, then the server's order), so the sounds only ever get
+  bigger. Fixes Mark's Studio pack, where NEW cards came in the server's order (3-star, 1-star, 4-star...). The end
+  screen row (W.summary) and the OPENING stage fallback (revealPack) use the same order; the stage's effects grade
+  now also counts a plain 5-star as special (as the world show always did).
+  Where they play: the world show = 3D Sounds in the show's anchor part over the opener's head (RollOffMinDistance 12,
+  RollOffMaxDistance 100 = RANGE, InverseTapered), so nearby players hear it; someone else's show plays at
+  OTHERS_VOLUME 0.6. Volumes per sound in PackShow.VOLUMES, all of them x PackShow.VOLUME (1; 0 = off; the game has
+  no sound volume setting to follow yet). A sound still ringing when the show ends finishes in a PackShowEcho part
+  (Debris, 3 s); SKIP cuts them. The OPENING stage fallback plays the same cues flat (PackShow.playLocal ->
+  SoundService:PlayLocalSound) if the PackShow module is there.
+- Studio fixes (19 Dec, from Mark's Studio test: screen filled by a giant blocky badge, no 3D player on the card,
+  "Manage your club" prompt over the card, cards out of order):
+  - Camera: it was 11 studs in front of the player even when something was there; at his club sign it sat inside the
+    sign, so the whole screen was the sign's pixel badge. Now PackShow.view raycasts (ignoring his character, the show
+    and see-through parts) and picks the first clear spot: in front, then 35/70/110 degrees either side, then behind;
+    if all are blocked it comes in closer (not under 5 studs). 12 studs back (phone 10), looking at 3.2 studs above the
+    root (phone 4.2), 1.2 higher: feet to headline in view, card clearly above his head. Numbers in PackShow.VIEW.
+  - The burst picture behind the card is a little smaller (0.75 / 0.92 of the billboard width, was 0.8 / 1).
+  - The card's 3D player: ViewportFrames don't draw in a BillboardGui in the workspace, only in one in PlayerGui. The
+    billboards now go in PlayerGui (opts.guiParent, Adornee = the anchor) and are destroyed at the end.
+  - Hidden while it plays, put back after: the opener's name tag / health bar (Humanoid.DisplayDistanceType None), any
+    BillboardGui or ProximityPrompt in his character, and on your own show every ProximityPrompt
+    (ProximityPromptService.Enabled false).
+- Checked offline only (pack-sounds): luau-compile of all src files, luau-analyze PackShow (only Roblox globals);
+  tools/make_pack_sounds.py --check (10 of 10: 44.1 kHz mono, 0.7-2.6 s, peaks -1.2 to -10.3 dBFS, no clipping,
+  9-29 KB); tests/packshow.lua (12239 checks, new: every level -> sound incl. LEGEND, TOTW, 5-star, duplicate 1-star,
+  new 1-star, shiny + sparkle; Mark's Studio pack in the right order; 8000 packs across all 4 levels never go down a
+  level; the sounds in order in the show with ids filled in, deeper Legendary tear, quieter for others, "" skipped,
+  VOLUME 0, SKIP; billboards in PlayerGui; prompts/name tag hidden and restored; the camera picking a clear side,
+  coming closer when boxed in, ignoring see-through parts). packtiers, legendpack pass.
+- Not checked: nobody has listened to the sounds in the game (or at all, by a person); how loud they feel next to the
+  match sounds; the new camera spot, the 3D player on the card and the hidden prompt in Studio; the OPENING stage
+  fallback's sounds and order (no runtime mock run); a phone.
 
 ## Lower-league clubs (branch lower-leagues)
 - Not checked in Studio yet. Mark: keep the 10 wee Northern Irish clubs "but mix in some other lower

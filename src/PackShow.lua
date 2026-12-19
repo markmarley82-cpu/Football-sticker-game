@@ -17,17 +17,39 @@ PackShow.RANGE = 100        -- studs: other players this close see your pack ope
 PackShow.MAX_OTHERS = 3     -- other people's shows on your screen at once (more are skipped)
 PackShow.HEIGHT = 6.2       -- studs above the HumanoidRootPart where the cards hang
 PackShow.CARD_W, PackShow.CARD_H = 4.4, 6.6 -- the card's size in studs
--- Sounds: "" = silent (the game has no sound ids uploaded yet). Put rbxassetid:// ids here.
-PackShow.SOUNDS = { tear = "", card = "", big = "" }
+-- Sounds (assets/audio/pack, made by tools/make_pack_sounds.py). "" = that one stays silent.
+-- Upload each .ogg to Roblox (Creator Hub > Audio) and put its "rbxassetid://..." here.
+PackShow.SOUNDS = {
+	pack_shake = "",    -- the pack shaking over his head
+	pack_tear = "",     -- the strip ripping off and the pop (deeper and bigger for Silver / Gold / Legendary)
+	reveal_1 = "",      -- a 1-star duplicate: one soft pluck
+	reveal_2 = "",      -- a 2-star, or any NEW 1-star: a two-note chime
+	reveal_3 = "",      -- a 3-star: a strummed chord with sparkle
+	reveal_4 = "",      -- a 4-star or any SHINY: rising arpeggio and shimmer
+	reveal_5 = "",      -- a 5-star or TEAM OF THE WEEK: a short fanfare, bells, cymbal swell
+	legend = "",        -- a LEGEND: drum-roll pickup, big fanfare and choir
+	shiny_sparkle = "", -- on top of the card's own sound when it's shiny
+	drumroll = "",      -- under the card back before the LAST card, when it's 4-star / shiny or better
+}
+-- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are all about as loud as
+-- each other, so the cues get bigger by being richer; these only nudge the top ones up a little.
+PackShow.VOLUMES = { pack_shake = 0.45, pack_tear = 0.5, reveal_1 = 0.45, reveal_2 = 0.5, reveal_3 = 0.5,
+	reveal_4 = 0.55, reveal_5 = 0.6, legend = 0.65, shiny_sparkle = 0.4, drumroll = 0.45 }
+PackShow.VOLUME = 1          -- all pack sounds (the game has no sound volume setting yet; 0 = off)
+PackShow.OTHERS_VOLUME = 0.6 -- someone else's pack, heard from nearby (and it fades with distance)
+PackShow.DRUMROLL_WAIT = 0.7 -- seconds the card back waits with the drum roll before a big last card
+-- the reveal sound for each card level (PackShow.level): lowest to highest
+PackShow.CUES = { "reveal_1", "reveal_2", "reveal_3", "reveal_4", "reveal_5", "legend" }
 PackShow.SPARKLE = "rbxasset://textures/particles/sparkles_main.dds" -- built into Roblox
 
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 -- each pack level's colours: main (light, ring) and second (beams, sparkles)
 PackShow.LOOK = {
-	normal = { name = "MATCHDAY PACK", main = rgb(80, 230, 200), second = rgb(255, 214, 0), beams = 0 },
-	silver = { name = "SILVER PACK", main = rgb(205, 216, 235), second = rgb(255, 255, 255), beams = 8, tint = rgb(200, 212, 232) },
-	gold = { name = "GOLD PACK", main = rgb(255, 190, 50), second = rgb(255, 236, 150), beams = 10, tint = rgb(255, 200, 70) },
-	legend = { name = "LEGENDARY PACK", main = rgb(150, 80, 220), second = rgb(255, 205, 40), beams = 14 },
+-- tear = { PlaybackSpeed, volume x }: the dearer the pack, the deeper and bigger the rip
+	normal = { name = "MATCHDAY PACK", main = rgb(80, 230, 200), second = rgb(255, 214, 0), beams = 0, tear = { 1, 1 } },
+	silver = { name = "SILVER PACK", main = rgb(205, 216, 235), second = rgb(255, 255, 255), beams = 8, tint = rgb(200, 212, 232), tear = { 0.95, 1.1 } },
+	gold = { name = "GOLD PACK", main = rgb(255, 190, 50), second = rgb(255, 236, 150), beams = 10, tint = rgb(255, 200, 70), tear = { 0.9, 1.2 } },
+	legend = { name = "LEGENDARY PACK", main = rgb(150, 80, 220), second = rgb(255, 205, 40), beams = 14, tear = { 0.84, 1.3 } },
 }
 -- effects for each card grade
 PackShow.GRADE = {
@@ -52,25 +74,83 @@ function PackShow.grade(pull, entry)
 	return pull.isNew and 1 or 0
 end
 
--- The order the cards flash up: worst first, the best saved for last (a copy; the input is untouched)
+-- The card's level, lowest to highest (Mark: "open from lowest to highest, the audio more intense the
+-- higher the card level"). It picks the reveal sound (CUES) and the order the cards come up in.
+--   1  a 1-star duplicate
+--   2  a 2-star, or a NEW 1-star
+--   3  a 3-star
+--   4  a 4-star, or any SHINY
+--   5  a 5-star or TEAM OF THE WEEK (any special edition but LEGEND)
+--   6  a LEGEND
+function PackShow.level(pull, entry)
+	local g = PackShow.grade(pull, entry)
+	if g == 4 then return 6 end
+	if g == 3 then return 5 end
+	local stars = entry and entry.stars or 1
+	if pull.shiny or stars >= 4 then return 4 end
+	if stars >= 3 then return 3 end
+	if stars >= 2 or pull.isNew then return 2 end
+	return 1
+end
+
+-- The sounds for a card as it turns over: its level's cue, plus the sparkle on a shiny one
+function PackShow.cues(pull, entry)
+	local list = { PackShow.CUES[PackShow.level(pull, entry)] }
+	if pull.shiny then list[2] = "shiny_sparkle" end
+	return list
+end
+
+-- The order the cards flash up: lowest level first, the best saved for last (a copy; the input is
+-- untouched). Same level: duplicate before new before shiny, fewer stars first, then the server's order.
 function PackShow.order(cards, byKey)
 	local list = {}
 	for i, pull in ipairs(cards or {}) do
+		local entry = byKey and byKey[pull.key]
 		list[i] = { key = pull.key, shiny = pull.shiny == true, isNew = pull.isNew == true, index = i,
-			grade = PackShow.grade(pull, byKey and byKey[pull.key]) }
+			grade = PackShow.grade(pull, entry), level = PackShow.level(pull, entry), stars = entry and entry.stars or 0 }
 	end
 	table.sort(list, function(a, b)
-		return a.grade < b.grade or (a.grade == b.grade and a.index < b.index)
+		if a.level ~= b.level then return a.level < b.level end
+		if a.grade ~= b.grade then return a.grade < b.grade end
+		if a.stars ~= b.stars then return a.stars < b.stars end
+		if a.shiny ~= b.shiny then return b.shiny end
+		return a.index < b.index
 	end)
 	return list
+end
+
+-- the drum roll plays before the last card when it's this good (4-star / shiny or better)
+function PackShow.drumroll(ordered, i)
+	local pull = ordered[i]
+	return i == #ordered and i > 1 and pull ~= nil and (pull.level or 0) >= 4
+end
+
+-- Play a pack sound flat (not in the world): the OPENING stage on the screen uses this.
+-- speed / louder are optional. Returns the Sound, or nil when the id is "" (silent).
+function PackShow.playLocal(name, speed, louder)
+	local id = PackShow.SOUNDS[name]
+	if not id or id == "" or (PackShow.VOLUME or 0) <= 0 then return nil end
+	local s = Instance.new("Sound")
+	s.Name = "PackSound_" .. name
+	s.SoundId = id
+	s.Volume = (PackShow.VOLUMES[name] or 0.5) * (louder or 1) * PackShow.VOLUME
+	s.PlaybackSpeed = speed or 1
+	local ok = pcall(function() game:GetService("SoundService"):PlayLocalSound(s) end)
+	if not ok then
+		s.Parent = game:GetService("SoundService")
+		s:Play()
+	end
+	task.delay(4, function() s:Destroy() end)
+	return s
 end
 
 -- Seconds the whole show takes (for 5 cards about 6-10 s; tapping makes it FAST times quicker)
 function PackShow.duration(ordered, calm, fast)
 	local t = calm and 1.0 or PackShow.PACK_TIME
-	for _, pull in ipairs(ordered) do
+	for i, pull in ipairs(ordered) do
 		-- the back shows, it flips, the card holds, then a short gap
 		t += PackShow.GRADE[pull.grade].hold + PackShow.GAP + (pull.grade >= 2 and 0.33 or 0.2)
+		if PackShow.drumroll(ordered, i) then t += PackShow.DRUMROLL_WAIT - (pull.grade >= 2 and 0.25 or 0.12) end
 	end
 	t += PackShow.END_HOLD
 	return fast and t / PackShow.FAST or t
@@ -114,6 +194,66 @@ function PackShow.nearby(origin, others, range)
 	return list
 end
 
+-- Where the opener's camera sits: in front of him, a few studs back, looking at him with the card
+-- above his head and the world round about. If something is in the way in front (his club sign, a
+-- wall: in Studio the camera ended up inside the sign and the screen was all badge), it tries the
+-- sides, then behind, and failing all of those comes in closer. ignore = his character, the show.
+-- Returns { dir (flat unit vector from him to the camera), dist, up (look-at height), rise }.
+PackShow.VIEW = { dist = 12, phoneDist = 10, up = 3.2, phoneUp = 4.2, rise = 1.2, closest = 5 }
+function PackShow.view(root, phone, ignore)
+	local V = PackShow.VIEW
+	local want = phone and V.phoneDist or V.dist
+	local up = phone and V.phoneUp or V.up
+	local front = root.CFrame.LookVector
+	front = Vector3.new(front.X, 0, front.Z)
+	if front.Magnitude < 0.1 then front = Vector3.new(0, 0, -1) end
+	front = front.Unit
+	local best = { dir = front, dist = want, up = up, rise = V.rise }
+	local ok = pcall(function()
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local skip = {}
+		for _, x in ipairs(ignore or {}) do if x then table.insert(skip, x) end end
+		params.FilterDescendantsInstances = skip
+		-- how far a ray gets before something solid and visible (see-through parts don't count)
+		local function clear(from, to)
+			local dirv = to - from
+			for _ = 1, 6 do
+				local hit = workspace:Raycast(from, dirv, params)
+				if not hit then return dirv.Magnitude end
+				local part = hit.Instance
+				if part and (part.Transparency >= 0.9 or not part.CanCollide and part.Transparency > 0.5) then
+					table.insert(skip, part)
+					params.FilterDescendantsInstances = skip
+				else
+					return (hit.Position - from).Magnitude
+				end
+			end
+			return 0
+		end
+		local focus = root.Position + Vector3.new(0, up, 0)
+		local card = root.Position + Vector3.new(0, PackShow.HEIGHT, 0)
+		local bestRoom = -1
+		for _, deg in ipairs({ 0, 35, -35, 70, -70, 110, -110, 180 }) do
+			local a = math.rad(deg)
+			local dir = Vector3.new(front.X * math.cos(a) - front.Z * math.sin(a), 0, front.X * math.sin(a) + front.Z * math.cos(a))
+			local spot = focus + dir * want + Vector3.new(0, V.rise, 0)
+			-- room from the player out to the camera, and from the camera to the card (+1 stud to spare)
+			local room = math.min(clear(focus, spot + dir), clear(card, spot + dir))
+			if room >= want + 0.9 then
+				best = { dir = dir, dist = want, up = up, rise = V.rise }
+				return
+			end
+			if room > bestRoom then
+				bestRoom = room
+				best = { dir = dir, dist = math.max(V.closest, room - 1.5), up = up, rise = V.rise }
+			end
+		end
+	end)
+	if not ok then best = { dir = front, dist = want, up = up, rise = V.rise } end
+	return best
+end
+
 ------------------------------------------------------------
 -- THE SHOW
 ------------------------------------------------------------
@@ -132,6 +272,8 @@ end
 --   who       the opener's name (shown to everyone else over the pack)
 --   onCard    optional function(i, pull) as each card shows
 --   parent    where the 3D bits go (default workspace)
+--   guiParent where the BillboardGuis go (StickerBook: PlayerGui). ViewportFrames (the card's 3D player)
+--             only draw in a BillboardGui that sits in PlayerGui, not one in the workspace; default = the anchor
 -- Returns a handle: handle.skip(), handle.faster(), handle.finished, handle.wait(), handle.folder
 function PackShow.play(opts)
 	local TweenService = game:GetService("TweenService")
@@ -190,15 +332,23 @@ function PackShow.play(opts)
 			left -= (dt or 0.05) * handle.speed
 		end
 	end
-	local function sound(name)
+	-- a sound in the world at the show (nearby players hear it too, fading out by RANGE studs).
+	-- "" ids are skipped. speed / louder: optional PlaybackSpeed and volume x.
+	handle.sounds = {}
+	local function sound(name, speed, louder)
 		local id = PackShow.SOUNDS[name]
-		if not id or id == "" or handle.skipped then return end
+		if not id or id == "" or handle.skipped or (PackShow.VOLUME or 0) <= 0 then return end
 		local s = Instance.new("Sound")
+		s.Name = "PackSound_" .. name
 		s.SoundId = id
-		s.Volume = opts.own and 0.6 or 0.35
+		s.Volume = (PackShow.VOLUMES[name] or 0.5) * (louder or 1) * PackShow.VOLUME * (opts.own and 1 or PackShow.OTHERS_VOLUME)
+		s.PlaybackSpeed = speed or 1
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance = 12
 		s.RollOffMaxDistance = PackShow.RANGE
 		s.Parent = anchor
 		s:Play()
+		table.insert(handle.sounds, s)
 	end
 	-- particles: one emitter for sparkles, one for confetti; both fired in bursts
 	local sparkles = Instance.new("ParticleEmitter")
@@ -294,7 +444,9 @@ function PackShow.play(opts)
 		end
 	end
 
-	-- a billboard over the head: the pack, then each card. Sized in studs so it sits in the world.
+	-- a billboard over the head: the pack, then each card. Sized in studs (UDim2 scale on a
+	-- BillboardGui = studs), so it stays the same size in the world however near the camera is.
+	local boards = {}
 	local function billboard(name, w, h)
 		local bb = Instance.new("BillboardGui")
 		bb.Name = name
@@ -304,7 +456,8 @@ function PackShow.play(opts)
 		bb.LightInfluence = 0
 		bb.MaxDistance = PackShow.RANGE + 20
 		bb.ResetOnSpawn = false
-		bb.Parent = anchor
+		bb.Parent = opts.guiParent or anchor
+		table.insert(boards, bb)
 		return bb
 	end
 	local function label(parent, words, y, h, colour, edgeColour)
@@ -324,10 +477,46 @@ function PackShow.play(opts)
 		return t
 	end
 
+	-- out of the way while it plays: the opener's name tag / health bar and anything hanging over his
+	-- head, and (own show) every ProximityPrompt on your screen (e.g. "Manage your club" at your sign)
+	local hidden = {}
+	pcall(function()
+		local char = root and root.Parent
+		local hum = char and char.FindFirstChildOfClass and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hidden.hum, hidden.tag = hum, hum.DisplayDistanceType
+			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+		hidden.boards = {}
+		if char and char.GetDescendants then
+			for _, d in ipairs(char:GetDescendants()) do
+				if (d:IsA("BillboardGui") or d:IsA("ProximityPrompt")) and d.Enabled then
+					d.Enabled = false
+					table.insert(hidden.boards, d)
+				end
+			end
+		end
+		if opts.own then
+			local pps = game:GetService("ProximityPromptService")
+			if pps then
+				hidden.pps, hidden.ppsOn = pps, pps.Enabled
+				pps.Enabled = false
+			end
+		end
+	end)
+	local function unhide()
+		pcall(function()
+			if hidden.hum and hidden.hum.Parent then hidden.hum.DisplayDistanceType = hidden.tag end
+			for _, d in ipairs(hidden.boards or {}) do if d.Parent then d.Enabled = true end end
+			if hidden.pps then hidden.pps.Enabled = hidden.ppsOn end
+		end)
+	end
+
 	-- every frame: follow the player, turn the beams to the camera, and (own) frame the camera
 	local cam = opts.own and opts.camera or nil
 	local oldCam = cam and { type = cam.CameraType, cf = cam.CFrame, subject = cam.CameraSubject }
 	local shake = { amount = 0, till = 0 }
+	local view -- where the camera sits (PackShow.view), worked out on the first frame
 	if cam then cam.CameraType = Enum.CameraType.Scriptable end
 	local stepper = RunService.RenderStepped or RunService.Heartbeat
 	conns[#conns + 1] = stepper:Connect(function(dt)
@@ -347,14 +536,10 @@ function PackShow.play(opts)
 			end
 		end
 		if cam then
-			-- in front of the player, a little above, looking at the cards (closer on a phone)
-			local front = root.CFrame.LookVector
-			front = Vector3.new(front.X, 0, front.Z)
-			if front.Magnitude < 0.1 then front = Vector3.new(0, 0, -1) end
-			front = front.Unit
-			local focus = root.Position + Vector3.new(0, opts.phone and PackShow.HEIGHT - 0.4 or PackShow.HEIGHT - 2, 0)
-			local dist = opts.phone and 8 or 11
-			local cf = CFrame.lookAt(focus + front * dist + Vector3.new(0, 1, 0), focus)
+			-- in front of the player (or the clearest side), looking at him with the card above his head
+			view = view or PackShow.view(root, opts.phone, { root.Parent, folder })
+			local focus = root.Position + Vector3.new(0, view.up, 0)
+			local cf = CFrame.lookAt(focus + view.dir * view.dist + Vector3.new(0, view.rise, 0), focus)
 			if shake.amount > 0 and os.clock() < shake.till then
 				local k = shake.amount * (shake.till - os.clock()) / 0.35
 				cf = cf * CFrame.new((math.random() - 0.5) * k, (math.random() - 0.5) * k, 0)
@@ -368,6 +553,28 @@ function PackShow.play(opts)
 		handle.finished = true
 		handle.aborted = true -- stops the show's own loop if it's still going
 		for _, c in ipairs(conns) do c:Disconnect() end
+		unhide()
+		for _, bb in ipairs(boards) do bb:Destroy() end
+		-- let a big sound ring out after the show (not after SKIP): it moves to a little part of its own
+		if not handle.skipped then
+			pcall(function()
+				local ringing = {}
+				for _, snd in ipairs(handle.sounds) do
+					if snd.Parent and snd.IsPlaying == true then table.insert(ringing, snd) end
+				end
+				if #ringing > 0 then
+					local tail = Instance.new("Part")
+					tail.Name = "PackShowEcho"
+					tail.Anchored, tail.CanCollide, tail.CanQuery, tail.CanTouch = true, false, false, false
+					tail.Transparency = 1
+					tail.Size = Vector3.new(0.2, 0.2, 0.2)
+					tail.CFrame = anchor.CFrame
+					tail.Parent = folder.Parent
+					for _, snd in ipairs(ringing) do snd.Parent = tail end
+					game:GetService("Debris"):AddItem(tail, 3)
+				end
+			end)
+		end
 		if cam and oldCam then
 			cam.CameraType = Enum.CameraType.Custom
 			cam.CameraSubject = oldCam.subject
@@ -411,6 +618,7 @@ function PackShow.play(opts)
 		light.Color = look.main
 		tween(light, 0.4, { Brightness = 2.5 })
 		if look.beams > 0 then beams(look.beams, { look.main, look.second }, 7) end
+		sound("pack_shake", look.tear[1], look.tear[2])
 		-- up it goes
 		local start = os.clock()
 		while lift < PackShow.HEIGHT and not handle.skipped and not handle.aborted do
@@ -430,7 +638,7 @@ function PackShow.play(opts)
 		else
 			sleep(0.2)
 		end
-		sound("tear")
+		sound("pack_tear", look.tear[1], look.tear[2])
 		tween(strip, 0.3, { Position = UDim2.fromScale(0.6, -0.5), Rotation = calm and 0 or 35, ImageTransparency = 1 })
 		sleep(0.15)
 		tween(wrap, 0.3, { ImageTransparency = 1, Size = UDim2.fromScale(1.3, 1.3) })
@@ -460,7 +668,7 @@ function PackShow.play(opts)
 				halo.AnchorPoint = Vector2.new(0.5, 0.5)
 				halo.Position = UDim2.fromScale(0.5, 0.45)
 				halo.SizeConstraint = Enum.SizeConstraint.RelativeXX -- a square, as wide as the billboard (or a bit less)
-				halo.Size = UDim2.fromScale(pull.grade >= 3 and 1 or 0.8, pull.grade >= 3 and 1 or 0.8)
+				halo.Size = UDim2.fromScale(pull.grade >= 3 and 0.92 or 0.75, pull.grade >= 3 and 0.92 or 0.75)
 				halo.ZIndex = 1
 				halo.Parent = cardBB
 				if not calm then tween(halo, g.hold + 0.3, { Rotation = 45 }, Enum.EasingStyle.Linear) end
@@ -478,7 +686,13 @@ function PackShow.play(opts)
 				back.Size = UDim2.fromScale(1, 1)
 				back.Parent = holder
 				tween(holder, 0.12, { Size = UDim2.fromScale(cw, ch) })
-				sleep(pull.grade >= 2 and 0.25 or 0.12) -- a big one keeps you waiting a moment longer
+				if PackShow.drumroll(ordered, i) then
+					-- the best card's last: a drum roll while its back waits a moment longer
+					sound("drumroll")
+					sleep(PackShow.DRUMROLL_WAIT)
+				else
+					sleep(pull.grade >= 2 and 0.25 or 0.12) -- a big one keeps you waiting a moment longer
+				end
 				tween(holder, 0.08, { Size = UDim2.fromScale(0, ch) })
 				sleep(0.08)
 				back:Destroy()
@@ -496,7 +710,7 @@ function PackShow.play(opts)
 			tween(holder, 0.14, { Size = UDim2.fromScale(cw, ch) })
 			tween(pop, 0.2, { Scale = pull.grade >= 2 and not calm and 1.08 or 1 }, Enum.EasingStyle.Back)
 			-- effects by grade
-			sound(pull.grade >= 3 and "big" or "card")
+			for _, name in ipairs(PackShow.cues(pull, entry)) do sound(name) end
 			glow(g.light, g.colours[1])
 			if g.ring then ring(g.colours[1], pull.grade >= 3 and 18 or 11) end
 			beams(g.beams, g.colours, pull.grade >= 4 and 12 or 9)

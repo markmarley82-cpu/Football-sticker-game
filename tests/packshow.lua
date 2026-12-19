@@ -123,7 +123,7 @@ ok(S.headline(ord[5],B[legendKey])=="LEGEND!" and S.headline(ord[4],B[fiveKey])=
 local plain5={} for i=1,5 do plain5[i]={key=plainKey,isNew=i%2==0} end
 local d1,d2=S.duration(S.order(plain5,B)),S.duration(ord)
 ok(d1>=6 and d1<=10,"plain pack "..d1.." s")
-ok(d2>=6 and d2<=10,"pack with a LEGEND "..d2.." s")
+ok(d2>=6 and d2<=10.5,"pack with a LEGEND (and its drum roll) "..d2.." s")
 ok(S.duration(ord,false,true)<d2/2,"tap to speed up")
 -- fallback rule
 local root=newInst("Part") root.Position=v(10,3,10) root.CFrame=cf(v(10,3,10))
@@ -176,7 +176,7 @@ for _,tier in ipairs({"normal","silver","gold","legend"}) do
 	ok(clean,tier..": everything cleaned up ("..tostring(what)..")")
 	ok(h.folder.dead,tier..": folder gone")
 	ok(camera.CameraType==Enum.CameraType.Custom,tier..": camera given back")
-	ok(showTime>=6 and showTime<=10.5,tier..": took "..showTime.." s")
+	ok(showTime>=6 and showTime<=11,tier..": took "..showTime.." s")
 	local emitted,beams,rings,lights=0,0,0,0
 	for _,o in ipairs(made) do
 		if o.ClassName=="ParticleEmitter" then emitted+=(o.emitted or 0) end
@@ -242,6 +242,174 @@ do
 	for _,o in ipairs(made) do if o.Name=="PackShowTap" then tap=o end if o.Name=="PackShowSkip" then sk=o end end
 	tap.click() sk.click()
 	ok(fast and skip and sg.Name=="PackShowControls","tap and SKIP buttons work")
+end
+------------------------------------------------------------
+-- branch pack-sounds: card level -> sound, lowest to highest, the sounds in the show, Studio fixes
+------------------------------------------------------------
+local byStars={}
+for _,e in ipairs(D.ALL) do
+	if not e.edition then byStars[e.stars]=byStars[e.stars] or e.key end
+end
+ok(byStars[1] and byStars[2] and byStars[3] and byStars[4] and byStars[5],"found 1-5 star cards")
+local function cueOf(pull) return table.concat(S.cues(pull,B[pull.key]),"+") end
+ok(cueOf({key=legendKey,isNew=true})=="legend","LEGEND -> legend")
+ok(cueOf({key=legendKey,shiny=true})=="legend+shiny_sparkle","shiny LEGEND -> legend + sparkle")
+ok(cueOf({key=totwKey})=="reveal_5","Team of the Week -> reveal_5")
+ok(cueOf({key=byStars[5]})=="reveal_5" and cueOf({key=byStars[5],isNew=true})=="reveal_5","5-star -> reveal_5")
+ok(cueOf({key=byStars[4]})=="reveal_4" and cueOf({key=byStars[4],isNew=true})=="reveal_4","4-star -> reveal_4")
+ok(cueOf({key=byStars[3]})=="reveal_3" and cueOf({key=byStars[3],isNew=true})=="reveal_3","3-star -> reveal_3")
+ok(cueOf({key=byStars[2]})=="reveal_2" and cueOf({key=byStars[2],isNew=true})=="reveal_2","2-star -> reveal_2")
+ok(cueOf({key=byStars[1]})=="reveal_1","duplicate 1-star -> reveal_1")
+ok(cueOf({key=byStars[1],isNew=true})=="reveal_2","new 1-star -> reveal_2")
+ok(cueOf({key=byStars[1],shiny=true})=="reveal_4+shiny_sparkle","shiny 1-star -> reveal_4 + sparkle")
+ok(cueOf({key=byStars[4],shiny=true,isNew=true})=="reveal_4+shiny_sparkle","shiny 4-star -> reveal_4 + sparkle")
+ok(cueOf({key=byStars[5],shiny=true})=="reveal_5+shiny_sparkle","shiny 5-star -> reveal_5 + sparkle")
+-- Mark's Studio pack (19 Dec): the end row showed 3-star, 1-star, 4-star, 4-star shiny, TOTW (server order).
+do
+	local studio={{key=byStars[3],isNew=true},{key=byStars[1],isNew=true},{key=byStars[4],isNew=true},{key=byStars[4],isNew=true,shiny=true},{key=totwKey,isNew=true}}
+	local o=S.order(studio,B)
+	ok(o[1].key==byStars[1] and o[2].key==byStars[3] and o[3].key==byStars[4] and not o[3].shiny and o[4].shiny and o[5].key==totwKey,
+		"Studio pack now: 1-star, 3-star, 4-star, shiny 4-star, TOTW")
+	ok(S.drumroll(o,5) and not S.drumroll(o,4),"drum roll before the last card only (TOTW)")
+	local dupes={} for i=1,5 do dupes[i]={key=byStars[3]} end
+	ok(not S.drumroll(S.order(dupes,B),5),"no drum roll when the last card is a 3-star")
+end
+-- every pack level, 2000 packs each: the levels (and so the sounds) never go down, the best is last
+local trips=0
+for _,tier in ipairs({"normal","silver","gold","legend"}) do
+	for n=1,2000 do
+		local entries=D.tierPack(tier,n%9)
+		local cards={}
+		for i,e in ipairs(entries) do cards[i]={key=e.key,shiny=math.random()<0.15,isNew=math.random()<0.5} end
+		local o=S.order(cards,B)
+		local best=0
+		for i,c in ipairs(cards) do best=math.max(best,S.level(c,B[c.key])) end
+		for i=2,#o do
+			if o[i].level<o[i-1].level then trips+=1 end
+			if o[i].level==o[i-1].level and o[i].grade<o[i-1].grade then trips+=1 end
+		end
+		if o[#o].level~=best then trips+=1 end
+		if S.CUES[o[#o].level]~=S.cues(o[#o],B[o[#o].key])[1] then trips+=1 end
+	end
+end
+ok(trips==0,"8000 packs (all 4 levels): lowest to highest every time, best last ("..trips.." wrong)")
+ok(S.CUES[1]=="reveal_1" and S.CUES[5]=="reveal_5" and S.CUES[6]=="legend","CUES lowest to highest")
+-- every cue has a key in SOUNDS and a volume; all "" until Mark uploads them
+for _,name in ipairs({"pack_shake","pack_tear","reveal_1","reveal_2","reveal_3","reveal_4","reveal_5","legend","shiny_sparkle","drumroll"}) do
+	ok(S.SOUNDS[name]=="" and S.VOLUMES[name] and S.VOLUMES[name]>0,"sound "..name.." listed, \"\" for now")
+end
+-- the sounds in the show: none while the ids are "", then every one in the right order once they're filled
+local function sounds()
+	local list={}
+	for _,o in ipairs(made) do if o.ClassName=="Sound" then list[#list+1]=o end end
+	return list
+end
+run(pack,"legend",{own=true})
+ok(#sounds()==0,"\"\" ids: no Sound made at all")
+ok(S.playLocal("reveal_1")==nil,"\"\" id: playLocal is silent")
+local saved=table.clone(S.SOUNDS)
+for k in pairs(S.SOUNDS) do S.SOUNDS[k]="rbxassetid://"..k end
+do
+	local h=run(pack,"legend",{own=true})
+	local got={} for _,s in ipairs(sounds()) do got[#got+1]=s.Name:gsub("PackSound_","") end
+	-- pack: dup 1-2 star, new 1-2 star, shiny, 5-star, LEGEND
+	local want={"pack_shake","pack_tear",S.CUES[ord[1].level],S.CUES[ord[2].level],"reveal_4","shiny_sparkle","reveal_5","drumroll","legend"}
+	ok(table.concat(got,",")==table.concat(want,","),"sounds in order: "..table.concat(got,","))
+	local tear
+	for _,s in ipairs(sounds()) do
+		if s.Name=="PackSound_pack_tear" then tear=s end
+		ok(s.SoundId=="rbxassetid://"..s.Name:gsub("PackSound_","") and s.RollOffMaxDistance==S.RANGE and s.Parent==nil,"sound "..s.Name.." in the world, cleaned up")
+	end
+	ok(tear.PlaybackSpeed==S.LOOK.legend.tear[1] and tear.PlaybackSpeed<1 and math.abs(tear.Volume-S.VOLUMES.pack_tear*S.LOOK.legend.tear[2])<1e-9,"Legendary tear deeper and bigger")
+	ok(h.finished and allClean(),"with sounds: cleaned up")
+end
+do
+	run(pack,"normal",{own=false,who="Kid"})
+	for _,s in ipairs(sounds()) do
+		if s.Name=="PackSound_pack_tear" then ok(s.PlaybackSpeed==1 and math.abs(s.Volume-S.VOLUMES.pack_tear*S.OTHERS_VOLUME)<1e-9,"someone else's Matchday tear: normal speed, quieter") end
+	end
+	S.SOUNDS.drumroll=""
+	run(pack,"gold",{own=true})
+	local names={} for _,s in ipairs(sounds()) do names[s.Name]=true end
+	ok(not names.PackSound_drumroll and names.PackSound_legend,"one \"\" id skipped, the rest still play")
+	S.VOLUME=0
+	run(pack,"gold",{own=true})
+	ok(#sounds()==0,"VOLUME 0: silent")
+	S.VOLUME=1
+	-- SKIP: nothing more plays after it
+	local h=run(pack,"silver",{own=true,hook=function(h,faces) if #faces>=1 then h.skip() end end})
+	local after=0 for _,s in ipairs(sounds()) do if s.Name=="PackSound_legend" then after+=1 end end
+	ok(h.finished and after==0,"SKIP: the later cards' sounds don't play")
+end
+for k in pairs(S.SOUNDS) do S.SOUNDS[k]=saved[k] end
+-- billboards in PlayerGui (the card's 3D player only draws there), all gone after
+do
+	local pg=newInst("PlayerGui")
+	made,stepFns,showTime,hook={},{},0,nil
+	local seen=0
+	local o={root=root,tier="gold",cards=pack,byKey=B,own=true,camera=camera,guiParent=pg,parent=workspace,burstImage="rbxassetid://3",
+		makeFace=function() seen=math.max(seen,#pg:GetChildren()) return newInst("Frame") end,makeBack=function() return newInst("Frame") end}
+	local h=S.play(o)
+	pump()
+	local bbs=0
+	for _,x in ipairs(made) do if x.ClassName=="BillboardGui" then bbs+=1 ok(x.Adornee~=nil,"billboard adorned to the show") end end
+	ok(seen>=1 and bbs>=2 and #pg:GetChildren()==0 and h.finished,"billboards in PlayerGui ("..bbs.."), all gone after")
+end
+-- hidden during the show: the opener's name tag, things over his head, ProximityPrompts (Mark's "Manage your club")
+do
+	local pps={Enabled=true}
+	services.ProximityPromptService=pps
+	local hum2={DisplayDistanceType="Viewer",Parent=true}
+	local tag={Enabled=true,Parent=true,IsA=function(_,c) return c=="BillboardGui" end}
+	local model=newInst("Model")
+	function model:FindFirstChildOfClass(c) return c=="Humanoid" and hum2 or nil end
+	function model:GetDescendants() return {tag} end
+	model.Parent=workspace
+	root.Parent=model
+	local during
+	run(pack,"normal",{own=true,hook=function(h,faces) if #faces==2 then during={pps.Enabled,hum2.DisplayDistanceType,tag.Enabled} end end})
+	ok(during and during[1]==false and during[2]==Enum.HumanoidDisplayDistanceType.None and during[3]==false,"during: prompts off, name tag and head billboard hidden")
+	ok(pps.Enabled==true and hum2.DisplayDistanceType=="Viewer" and tag.Enabled==true,"after: all back as they were")
+	pps.Enabled=true
+	run(pack,"normal",{own=false,who="Kid"})
+	ok(pps.Enabled==true,"someone else's show leaves your prompts alone")
+	root.Parent=workspace
+	services.ProximityPromptService=nil
+end
+-- camera: in front when it's clear, another side when something's in the way, closer when boxed in
+do
+	RaycastParams={new=function() return {} end}
+	local blocked -- function(dir) -> distance to a wall or nil
+	workspace.Raycast=function(_,from,dirv)
+		local d=blocked(dirv.Unit)
+		if d and d<dirv.Magnitude then return {Position=from+dirv.Unit*d,Instance={Transparency=0,CanCollide=true}} end
+		return nil
+	end
+	root.CFrame=cf(v(10,3,10)) -- LookVector (0,0,-1)
+	blocked=function() return nil end
+	local w=S.view(root,false,{})
+	ok(w.dist==S.VIEW.dist and math.abs(w.dir.Z+1)<1e-6,"clear: camera in front, "..w.dist.." studs")
+	blocked=function(d) if d.Z<-0.5 then return 2 end end -- his club sign right in front
+	w=S.view(root,false,{})
+	ok(w.dist==S.VIEW.dist and w.dir.Z>-0.5,"sign in front: camera goes to a clear side")
+	blocked=function() return 7 end -- boxed in
+	w=S.view(root,true,{})
+	ok(w.dist>=S.VIEW.closest and w.dist<=7,"boxed in: comes in closer ("..w.dist.." studs)")
+	local seeThrough=0
+	workspace.Raycast=function(_,from,dirv)
+		seeThrough+=1
+		if seeThrough%2==1 then return {Position=from+dirv.Unit*1,Instance={Transparency=1,CanCollide=false}} end
+		return nil
+	end
+	w=S.view(root,false,{})
+	ok(w.dist==S.VIEW.dist and math.abs(w.dir.Z+1)<1e-6,"see-through parts don't count")
+	workspace.Raycast=nil
+	RaycastParams=nil
+	w=S.view(root,false,{})
+	ok(w.dist==S.VIEW.dist,"no Raycast (stand-in): in front")
+	-- the card sits above his head and the camera sees from his feet to the headline
+	local half=math.tan(math.rad(35))*S.VIEW.dist
+	ok(S.VIEW.up-half<-2.8 and S.VIEW.up+half>S.HEIGHT+4,"computer framing: feet to headline in view")
 end
 print("part 1 (PackShow) checks so far: "..checks)
 
