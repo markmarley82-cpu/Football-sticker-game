@@ -351,8 +351,6 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Job 4b (tidy screens): being built on branch tidy-screens. Before pictures of every computer screen are in
-  docs/screens/before-tidy/; after pictures come with the Studio check.
 - Jobs 5-7 art: pictures from PRs #32 (6 silver/gold pack), #33 (49 medals, ach_*), #34 (CRESTS_G) are in
   assets/TO-IMPORT; #35 (27, round7/) and #39 (115, round9/) in subfolders. Waiting on Mark's Asset Manager import;
   then the ids go in and each screen gets checked in Studio.
@@ -363,6 +361,19 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 10:30 - Job 4b tidy the screens (branch tidy-screens, merged). Words that shrink to fit were drawn at about
+  two thirds size on big screens: fixed once for every screen, so small writing is bigger everywhere. One BACK rule:
+  a navy BACK top right of the content on every sub-screen (achievements, missions, your player, shop, odds,
+  celebrations, tour, cups, CL, album, trade history, looks shop). Club: PLAY NEXT FIXTURE is the one big yellow
+  button, the three top buttons navy. Tactics: surname plates on every pitch card, style buttons on their own row.
+  Play Match: one short line, side panel cut to your tactics. Season: stray line gone, FIXTURES readable over the
+  picture. Club Studio: SEATS no longer a red button. Squad: the right panel shows you instead of an empty box.
+  Shorter, bigger notes on Packs/Ground/Market/Looks Shop. No button the tutorial or tests use was renamed.
+  Checked in Studio (computer, test save): compiles, no errors in Output; after pictures of Club, Squad, Tactics,
+  Play Match, Packs, Season, Club Studio, Achievements in docs/screens/after-tidy (before ones in before-tidy);
+  Achievements BACK goes back to Club. Fixed in Studio: '58/500' ran into '+300 coins +1 pack' on locked medals
+  (number now inside the bar). NOT checked: phones, the other BACK buttons, Ground/Market/Looks Shop/Album after
+  pictures. Small things left: 'Won / Drawn / Lost' and 'Trophies (Cup / CL)' wrap onto two lines on Club.
 - 19 Dec 09:00 - Job 4d live match on your real pitch (branch live-pitch, merged). New modules LivePitchServer
   (ServerScriptService) and LivePitch (ReplicatedStorage), in Studio (Mark: save the place). During a normal match
   the men play it out on your own ground's pitch, for you (WATCH ON PITCH button over the match screen) and anyone
