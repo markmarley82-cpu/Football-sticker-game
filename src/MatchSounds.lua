@@ -9,11 +9,15 @@
 local MatchSounds = {}
 
 MatchSounds.SOUNDS = {
-	crowd_loop = "rbxassetid://82483724878258",      -- crowd_loop.ogg: the crowd bed under the match (loops)
-	crowd_cheer = "rbxassetid://118759277794954",     -- crowd_cheer.ogg: a goal (big for yours, small away-end cheer for theirs)
-	crowd_ooh = "rbxassetid://122571530851680",       -- crowd_ooh.ogg: a save, a near miss, off the post
-	crowd_groan = "rbxassetid://116525438853861",     -- crowd_groan.ogg: they score
-	crowd_applause = "rbxassetid://132463684200751",  -- crowd_applause.ogg: full time / Man of the Match
+	-- The five crowd sounds are real recordings from Roblox's free sound library (Pro Sound Effects, licensed by
+	-- Roblox), swapped in 19 Dec 2026: Mark said our made-up crowd sounded bad. Long recordings play a piece
+	-- (MatchSounds.CLIPS). Our old ones: crowd_loop 82483724878258, crowd_cheer 118759277794954, crowd_ooh
+	-- 122571530851680, crowd_groan 116525438853861, crowd_applause 132463684200751.
+	crowd_loop = "rbxassetid://9112779886",      -- Fight Crowd Walla 1: a big crowd, steady chatter, claps, whistles (56 s, loops)
+	crowd_cheer = "rbxassetid://9120974125",     -- Wrestling Crowd 1, Crowd Surges: a goal (big for yours, small away-end cheer for theirs)
+	crowd_ooh = "rbxassetid://9114013034",       -- Crowd Reaction 2: startled "Oh!" (one of its four)
+	crowd_groan = "rbxassetid://9114010280",     -- Crowd Disappointment 1: groans
+	crowd_applause = "rbxassetid://9112766176",  -- Crowd Cheer And Applause 1: full time / Man of the Match
 	whistle_short = "rbxassetid://103277743860960",   -- whistle_short.ogg: a booking
 	whistle_kickoff = "rbxassetid://129076248919314", -- whistle_kickoff.ogg: kick off (both halves)
 	whistle_half = "rbxassetid://134902170960140",    -- whistle_half.ogg: half time (two blasts)
@@ -28,9 +32,17 @@ MatchSounds.SOUNDS = {
 
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.
 MatchSounds.VOLUMES = {
-	crowd_loop = 0.5, crowd_cheer = 0.8, crowd_ooh = 0.6, crowd_groan = 0.55, crowd_applause = 0.6,
+	crowd_loop = 0.6, crowd_cheer = 0.9, crowd_ooh = 1.6, crowd_groan = 1.6, crowd_applause = 1,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
 	kick = 0.6, net = 0.6, post = 0.6, card = 0.55, choice = 0.45, coin = 0.5,
+}
+-- The piece of a long recording to play: from (seconds in), len (seconds), fade (seconds at the end).
+-- Picked from a loudness map of each file (AudioAnalyzer, 19 Dec 2026), not by ear.
+MatchSounds.CLIPS = {
+	crowd_cheer = { from = 8.8, len = 4.2, fade = 1.2 },    -- the surge peaks at about 9.5-11 s
+	crowd_ooh = { from = 0.9, len = 1.3, fade = 0.4 },      -- the first "Oh!" (loudest at 1-1.5 s)
+	crowd_groan = { from = 0, len = 2.6, fade = 0.8 },
+	crowd_applause = { from = 28.5, len = 4.5, fade = 1.5 }, -- its loudest stretch
 }
 MatchSounds.VOLUME = 1 -- all match sounds (like PackShow.VOLUME; 0 = off; the game has no sound setting yet)
 MatchSounds.CROWD = { flat = 0.45, ["3D"] = 1 } -- the crowd bed: x its volume in the flat and 3D views
@@ -124,6 +136,24 @@ function MatchSounds.new(parent, env)
 		s.SoundId = sid
 		s.Volume = (MatchSounds.VOLUMES[key] or 0.5) * (vol or 1) * MatchSounds.VOLUME
 		s.Parent = holder()
+		local clip = MatchSounds.CLIPS[key]
+		if clip then
+			-- only a piece of a long recording: start part-way in, fade out, then it's gone
+			s.TimePosition = clip.from or 0
+			if env.delay then
+				local fade = clip.fade or 0.5
+				env.delay(math.max(0, (clip.len or 3) - fade), function()
+					if s.Parent then
+						if env.tween and fade > 0 then
+							env.tween:Create(s, TweenInfo.new(fade), { Volume = 0 }):Play()
+						end
+						env.delay(fade, function()
+							if s.Parent then s:Destroy() end
+						end)
+					end
+				end)
+			end
+		end
 		s:Play()
 		table.insert(self.played, key)
 		if s.Ended then
