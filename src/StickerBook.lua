@@ -5980,6 +5980,15 @@ screens.MATCH = function(result)
 		well(result.homeCrest, myClub, 0.1845, "HomeCrest")
 		well(result.awayCrest, theirClub, 0.8155, "AwayCrest")
 	end
+	-- the MAN OF THE MATCH panel waits until the full-time card has gone, so it doesn't cover the badges
+	if motmPanel then
+		motmPanel.Visible = false
+		f.Destroying:Connect(function()
+			if motmPanel.Parent then
+				motmPanel.Visible = true
+			end
+		end)
+	end
 	-- then clear the way, so the stats and key moments can be read (or tap it away)
 	local tapAway = Instance.new("TextButton")
 	tapAway.Name = "TapAway"
