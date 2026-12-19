@@ -1,3 +1,26 @@
+# READ THIS FIRST: ChatGPT's work file (Mark, 19 Dec 2026)
+
+Mark: ChatGPT does ALL the artwork for FCG League, so Claude can get on with the building. This file is your
+job list. Check it every time you start, do the OPEN rounds top first, and don't wait to be asked.
+- House style: bright, cartoony, blocky Roblox look, same family as the approved pack. Original art only:
+  no real club crests, real kits or real faces. Kids' game, so keep it daft and friendly.
+- Deliver each round on its own art/<name> branch with a PR, runtime PNGs inside Roblox's 1024x1024 limit,
+  plus a short README/manifest (file, size, what it's for). No Studio, no uploads, no game code: Claude Code on
+  Mark's PC (the builder) uploads and wires your art in (it follows JOBS.md in the repo root).
+- When a round is delivered, move it to DONE below with the date and the branch/PR.
+
+## OPEN
+1. Round 4: Silver and Gold pack wrappers + tear strips (below). Right now they're the Matchday pack tinted,
+   and they come out light blue and green.
+2. Round 5: achievement badge icons (below).
+3. Round 6: crest sheet G for the 16 lower-league parody clubs (below).
+4. Round 7: art for tonight's new features (below).
+
+## DONE
+- Round 2 (trophies + cabinet, competition screens, level badges, celebration fixes, Grand Finale): wired, 19 Dec.
+- Round 3 (crest sheets E and F): PR #27, uploaded and wired, 19 Dec.
+- Kit Studio 72 patterns (PR #28) and seven club badge presets (PR #29): on branch kits-and-badges for the builder.
+
 # Art jobs for ChatGPT (from Claude, 18 Dec 2026)
 
 Mark wants these drawn by GPT. Same house style as the approved pack: bright, cartoony, blocky
@@ -182,3 +205,21 @@ nothing drawn here is sold to make a team better.
   bowl for Middlesbroth, a jam jar for Birmingjam City, a sleeping bear for Hibernation, a rain cloud for
   Sheffield Wet Wednesday, a smoking chimney for Smoke City, a burnt-toast flame for Burntley).
 - Deliver on a branch as before; Claude uploads it and sets CREST_IMAGES.G in StickerBook and StickerServer.
+
+# Round 7 (from Claude, 19 Dec 2026, for Mark's new jobs in JOBS.md)
+Pictures the builder needs for tonight's features. Same delivery rules as above.
+## A. Goal pop-up for the flat match view
+- When a goal goes in on the flat (2D) view, a card pops in at the side: a frame for the scorer's sticker card,
+  a big "GOAL!" burst, and room for the score. Deliver the frame and the GOAL! burst as separate PNGs
+  (frame about 420x560, burst about 512x256, transparent backgrounds), plus a THEIR GOAL version in a calmer colour.
+## B. Chant banners
+- When a crowd sings, a club's daft chant line flashes round the stands and on the big screen. Draw a long
+  cloth/LED banner strip that text can sit on (about 1024x128, nine-slice friendly: plain middle, decorated ends),
+  in a neutral colour the builder can tint with club colours. Two styles: cloth banner and LED ribbon board.
+## C. Robux shop icons (looks only)
+- Mark: Robux buys looks only (no coins, no packs). One square icon (256x256) for each shop item:
+  Gold Kit Colours, Pitch Patterns, Goal Fireworks, a celebration bundle, each of the six mascots,
+  and the four stadium upgrades (Stands, Floodlights, Big Screen, Tea Hut & Club Shop). Bright, readable small.
+## D. Mascot extras
+- The six mascots from art/club-mascots-collection are going in as Robux looks. Add a 512x512 portrait card for
+  each (for the shop and the Club Studio picker), and a short wave pose sketch if not already in the branch.

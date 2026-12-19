@@ -109,6 +109,7 @@ straight away: no questions, no "shall I?", no waiting for "go".
      - Their chant plays when you play them (from their end, after their goals and now and then); your own crowd
        keeps the generic chant with YOUR club's name.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
+(ChatGPT now works from docs/art/GPT-ART-JOBS.md and delivers on art/* branches: wire each one in as it arrives.)
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
