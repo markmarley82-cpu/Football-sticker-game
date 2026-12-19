@@ -280,6 +280,19 @@ Studio checks and uploads stay with the main session (one Studio).
    - The player playing the match keeps their normal match screen; they can also choose WATCH ON PITCH to see it
      from the stands themselves.
    - Test in Studio with 2 clients (one plays, one walks over and watches). Screenshots and how smooth it was.
+4e. **No farming the league by picking the same weak team** (Mark, 07:05: "worried about getting to the top of
+   the league just by playing the same team over and over"; agreed: "a proper fixture list... only fixtures count").
+   Now: PLAY MATCH lets you pick any club, and every normal match earns weekly CHAMPIONS LEAGUE points (3 a win,
+   first 10 a day), so beating the weakest club 10 times a day tops the table.
+   - Only SEASON fixtures (league + cup) earn Champions League points and count for any table. Matches picked
+     freely from PLAY MATCH become FRIENDLIES: still pay coins (with job 2's fair pay) and XP, but no table points.
+     Label them clearly: "FRIENDLY - doesn't count for the league".
+   - Make the Season league proper: play each club in your division twice, home and away (5 clubs = 10 rounds),
+     shown as a FIXTURES list with the next match highlighted and a big PLAY NEXT FIXTURE button on the home screen.
+     Keep promotion/relegation as now (top two up, last down).
+   - Daily cap on Champions League points stays (first 10 fixtures a day).
+   - Tell Mark in the DONE note how many points a week a player can now get, before and after.
+   - Tests: Season fixture order (each opponent twice, home and away), friendlies give 0 CL points.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
