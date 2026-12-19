@@ -67,12 +67,23 @@ straight away: no questions, no "shall I?", no waiting for "go".
      the mascot wanders round your ground waving. Create the developer products / passes with Open Cloud as before.
    - Update the "Fair play rule" in CLAUDE.md to say Robux now buys looks only (no coins, no packs).
    - Check in Studio: Robux shop shows no coins, upgrade buttons show both prices, a mascot at a ground.
-4. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
+4. **Match view notes** (Mark, by voice, 19 Dec 05:17, from playing it):
+   - 3D view: the players still move jerkily. Make movement smooth (tween / lerp every frame between the
+     server steps instead of jumping; check the frame rate in Studio before and after).
+   - 3D view: the players are very basic characters. Make them look better (e.g. use the CardPlayer card-self
+     look the shot / celebration men already use, with kit, skin, hair) if the frame rate allows.
+   - Celebration close-up: when the camera zooms in, the scorer isn't always visible. Make the camera always
+     frame him (aim at his current position, keep anything between camera and scorer out of the way or move
+     the camera to a clear side, like PackShow.view's raycast). Check several moves and an away/sub scorer.
+   - 2D (flat) view: there's no visual when a goal goes in. Pop up a goal card at the side, like the
+     celebration (scorer's card, GOAL!, the score), so the flat view gets a moment too.
+   - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
+5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
-5. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
-6. **Crest sheet G**: when ChatGPT's Round 6 arrives (16 lower-league clubs), upload and set
+6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
+7. **Crest sheet G**: when ChatGPT's Round 6 arrives (16 lower-league clubs), upload and set
    CREST_IMAGES.G in StickerBook and StickerServer.
-7. When 1, 2 and 3 are done: one full Studio play-through of the whole update (new save: Create Your Club,
+8. When 1-4 are done: one full Studio play-through of the whole update (new save: Create Your Club,
    YOUR PLAYER, tutorial, a match with choices/cards/MOTM, a pack in the world, missions,
    achievements, market), screenshots, then tell Mark it's ready to publish.
 
