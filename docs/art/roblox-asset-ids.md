@@ -70,3 +70,22 @@ Files in assets/ui/pack-reveal/legendary (see its README).
 | legendary-pack.png (512x768 sealed pack) | 105345774100506 | LEGEND_PACK_IMAGE, PACKS screen beside the normal pack |
 | legendary-wrapper-open.png (reveal wrapper, top 121 rows clear) | 107885270939143 | PACK_ART.legendWrapper, revealPack when legend |
 | legendary-tear-strip.png (512x121 seal) | 127910728337275 | PACK_ART.legendStrip, revealPack when legend |
+
+## Wired 19 Dec 2026 (branch art-wire; all ids in docs/art/import-19dec-ids.csv)
+| Picture | Asset id | Where |
+|---|---|---|
+| round10 matchday-pack (teal, FCG logo) | 123417567634732 | StickerBook PACK_IMAGE: MATCHDAY column on PACKS |
+| round10 matchday-wrapper-open | 137256089982480 | PACK_ART.wrapper: OPENING stage + PackShow (in the world) |
+| round10 matchday-tear-strip | 75991949022268 | PACK_ART.strip: same |
+| silver-pack / silver-wrapper-open / silver-tear-strip | 127128338857337 / 106623115101352 / 138320757081195 | SILVER_PACK_IMAGE, PACK_ART.silverWrapper / silverStrip (tint off) |
+| gold-pack / gold-wrapper-open / gold-tear-strip | 139652041644763 / 72278335715245 / 70532750555970 | GOLD_PACK_IMAGE, PACK_ART.goldWrapper / goldStrip (tint off) |
+| ach_<id> (49 medals, 256x256) | see csv | Achievements.IMAGES[id] -> AchUI.badge (screen tiles, pop-up card) |
+| headers: achievements, missions, market, shop, odds, yourplayer, looks | 81905336763499, 98692150191574, 79413009221383, 94275605204027, 120306115211792, 83985576149503, 74676582257279 | HEADER_ART.ACHIEVEMENTS / MISSIONS / MARKET (+TRADES) / SHOP / ODDS / YOURPLAYER / LOOKS (title()) |
+| ground-upgrades stands-1..4, lights-1..2, screen-1, shop-1..2 | see csv | screens.GROUND `preview` table: next level's picture on each upgrade row |
+| round7 shop_gold-kit-colours, shop_pitch-patterns, shop_goal-fireworks | 110418538185713, 88889970030123, 102199671798990 | Robux SHOP pass rows (computer only) |
+| round7 shop_goal-frame / shop_goal-burst | 81467814879963 / 90953534502430 | flat-view goal card, your goal |
+| round7 shop_their-goal-frame / shop_their-goal-burst | 70810883263398 / 127889412841660 | flat-view goal card, their goal |
+| round10 chant-screen woolves / glentoe-ran / manchester-kitty | 114467540166058 / 80547273154720 / 78022651008489 | StadiumBuilder.CHANT_SCREENS only (TODO: no per-club chant hook yet) |
+Not wired (no screen for them yet): round7 shop_celebration-bundle, shop_stands/floodlights/big-screen/tea-hut-club-shop
+(the GROUND rows use the round 10 previews), the six mascot shop icons and mascots_cards_* (Looks Shop / mascot picker),
+shop_chant-cloth / chant-led, shop_wave-pose (a pose reference, not a picture to show).
