@@ -6,8 +6,9 @@
 -- SERVER CUP: players on the same server sign up (90 s), the server fills the
 -- draw to 4 or 8 with wee league clubs and plays a round every 45 s. The final is
 -- announced 30 s ahead and played at League Arch; everyone can watch it.
--- CHAMPIONS LEAGUE: every normal match and challenge earns weekly points (3 a win,
--- 1 a draw, 10 matches a day counted). Each Monday last week's top 8 (or top 4)
+-- CHAMPIONS LEAGUE: SEASON FIXTURES (league and cup, from the SEASON screen or PLAY NEXT
+-- FIXTURE) earn weekly points (3 a win, 1 a draw, 10 fixtures a day counted). Friendlies picked
+-- from PLAY MATCH and challenges earn none (StickerServer fullTime decides). Each Monday last week's top 8 (or top 4)
 -- go into a knockout, one tie per round, played by whichever player plays it first.
 -- Fair play: nothing bought helps. Prizes are coins, packs and trophies.
 
@@ -874,7 +875,7 @@ end
 
 local function clView(player)
 	local profile = ctx.profiles[player]
-	local v = { rules = string.format("Every normal match and challenge earns points: %d a win, %d a draw (%d matches a day count). Each Monday last week's top 8 (top 4 if fewer) play a knockout: quarter finals open Monday, semis Wednesday, final Friday. Play your tie whenever you like; one left unplayed is simulated. Prizes: quarter finals %d, semis %d, final %d, winners %d coins + %d packs + trophy.",
+	local v = { rules = string.format("Season fixtures (league and cup) earn points: %d a win, %d a draw (%d fixtures a day count; friendlies and challenges don't). Each Monday last week's top 8 (top 4 if fewer) play a knockout: quarter finals open Monday, semis Wednesday, final Friday. Play your tie whenever you like; one left unplayed is simulated. Prizes: quarter finals %d, semis %d, final %d, winners %d coins + %d packs + trophy.",
 		Comp.CL_WIN, Comp.CL_DRAW, Comp.CL_DAILY_CAP, Comp.CL_PRIZES.QF, Comp.CL_PRIZES.SF, Comp.CL_PRIZES.F, Comp.CL_PRIZES.W, Comp.CL_WIN_PACKS) }
 	if clOff or not mainStore then
 		v.off = clOff or "The Champions League is resting just now. Try again later."
@@ -930,7 +931,7 @@ function Comp.matchPlayed(player, profile, gf, ga)
 	profile.clSnapDirty = true
 	profile.dirty = true
 	if not counted then
-		return string.format("Champions League: %d matches a day count, so this one didn't.", Comp.CL_DAILY_CAP)
+		return string.format("Champions League: %d fixtures a day count, so this one didn't.", Comp.CL_DAILY_CAP)
 	end
 	profile.clPointsDirty = true
 	if got > 0 then

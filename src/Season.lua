@@ -1,9 +1,33 @@
 -- ServerScriptService. No client-supplied scores or progress.
+-- The season: your division's league (6 clubs: you + 5) and the FCG Cup (3 rounds).
+-- League: every club twice, home and away (Season.ROUNDS = 10 rounds). The cup rounds
+-- sit between league rounds in the fixture list (Season.CUP_AFTER). Only these
+-- fixtures count for the table and Champions League points; anything picked freely
+-- from PLAY MATCH is a FRIENDLY (StickerServer decides which, never the client).
 local Season={}
+Season.VERSION=2
+Season.ROUNDS=10
+Season.CUP_AFTER={3,6,9} -- cup round k comes after league round CUP_AFTER[k]
+Season.CUP_NAMES={"QUARTER-FINAL","SEMI-FINAL","FINAL"}
 function Season.new()
-	return {division=3,number=1,round=1,cup=1,tableRows={},trophies={},youth=0,news="Win promotion by finishing in the top two."}
+	return {v=Season.VERSION,length=Season.ROUNDS,division=3,number=1,round=1,cup=1,tableRows={},trophies={},results={},cupResults={},youth=0,
+		news="Win promotion by finishing in the top two."}
 end
-local schedule={{2,3,6,4,5},{3,4,2,5,6},{4,5,3,6,2},{5,6,4,2,3},{6,2,5,3,4}}
+-- the first half of the season (each club once); rows: 1 = you, 2-6 = the other five.
+-- Round r: you v f[1], f[2] v f[3], f[4] v f[5]. The second half is the same rounds
+-- again with home and away swapped. (Before Dec 2026 the season was only these 5.)
+local first={{2,3,6,4,5},{3,4,2,5,6},{4,5,3,6,2},{5,6,4,2,3},{6,2,5,3,4}}
+-- the three matches of a league round: { {home row, away row}, ... }; yours first
+function Season.pairings(s,round)
+	local length=s.length or Season.ROUNDS
+	if round<1 or round>length then return nil end
+	local f=first[(round-1)%#first+1]
+	local list={{1,f[1]},{f[2],f[3]},{f[4],f[5]}}
+	if round>#first then
+		for _,p in ipairs(list) do p[1],p[2]=p[2],p[1] end
+	end
+	return list
+end
 local function record(a,b,x,y)
 	a.played=a.played+1
 	a.diff=a.diff+x-y
@@ -39,37 +63,106 @@ function Season.setup(s,clubs,name)
 	local count=s.division==1 and #sorted-2*size or size
 	for j=1,5 do s.tableRows[j+1]=row(sorted[(3-s.division)*size+1+((s.number-1)*5+j-1)%count].name) end
 end
+local function cupOpponent(s,k,clubs)
+	return clubs[1+(s.number*13+k*7)%#clubs].name
+end
+-- your next league or cup opponent: name, and for the league true if you're at home
 function Season.fixture(s,mode,clubs)
-	if mode=="league" and schedule[s.round] then return s.tableRows[schedule[s.round][1]].name end
-	if mode=="cup" and s.cup<=3 then return clubs[1+(s.number*13+s.cup*7)%#clubs].name end
+	if mode=="league" then
+		local p=Season.pairings(s,s.round)
+		if p and s.tableRows[p[1][2]] then
+			local you=p[1][1]==1
+			return s.tableRows[you and p[1][2] or p[1][1]].name,you
+		end
+	end
+	if mode=="cup" and s.cup<=3 then return cupOpponent(s,s.cup,clubs),true end
+end
+-- where the cup rounds go in the fixture list (an old 5-round season: after 2, 4, 5)
+local function cupAfter(s)
+	if (s.length or Season.ROUNDS)==Season.ROUNDS then return Season.CUP_AFTER end
+	return {2,4,5}
+end
+-- The whole season as a list, in the order it's meant to be played:
+-- { kind = "league"/"cup", round, name (opponent), home, label, done, out, gf, ga, next }
+-- done = played (cup: decided), out = a cup round you never reach (knocked out).
+-- Exactly one entry (the first not done or out) has next = true, unless the season is over.
+function Season.fixtures(s,clubs)
+	local list={}
+	local after=cupAfter(s)
+	local length=s.length or Season.ROUNDS
+	local results,cupResults=s.results or {},s.cupResults or {}
+	local function addCup(k)
+		local r=cupResults[k]
+		local out=s.cup==4 and s.cupOut~=nil and k>s.cupOut
+		table.insert(list,{kind="cup",round=k,name=cupOpponent(s,k,clubs),home=true,label="CUP "..Season.CUP_NAMES[k],
+			done=s.cup>k and not out,out=out or nil,gf=r and r.gf,ga=r and r.ga})
+	end
+	for r=1,length do
+		local p=Season.pairings(s,r)
+		local you=p[1][1]==1
+		local row=s.tableRows[you and p[1][2] or p[1][1]]
+		local res=results[r]
+		table.insert(list,{kind="league",round=r,name=row and row.name or "?",home=you,label="LEAGUE "..r.." / "..length,
+			done=r<s.round,gf=res and res.gf,ga=res and res.ga})
+		for k,a in ipairs(after) do if a==r then addCup(k) end end
+	end
+	for _,f in ipairs(list) do
+		if not f.done and not f.out then f.next=true break end
+	end
+	return list
+end
+-- the fixture PLAY NEXT FIXTURE plays: mode ("league"/"cup"), opponent, home; nil when the season's done
+function Season.nextFixture(s,clubs)
+	for _,f in ipairs(Season.fixtures(s,clubs)) do
+		if f.next then return f.kind,f.name,f.home,f end
+	end
+end
+-- the line on the match screen for a fixture
+function Season.label(s,mode,clubs)
+	if mode=="cup" and s.cup<=3 then return "FCG CUP "..Season.CUP_NAMES[s.cup]..": a season fixture" end
+	if mode=="league" then
+		local name,home=Season.fixture(s,"league",clubs)
+		if name then return string.format("LEAGUE FIXTURE %d of %d (%s): counts for the table",s.round,s.length or Season.ROUNDS,home and "HOME" or "AWAY") end
+	end
+	return nil
 end
 local function trophy(s,label)
 	table.insert(s.trophies,1,"Season "..s.number.."  /  "..label)
 	if #s.trophies>50 then table.remove(s.trophies) end
 end
 function Season.finish(s,mode,r,lookup,simulate)
-	local x,y=r.homeGoals,r.awayGoals
+	local x,y=r.homeGoals,r.awayGoals -- yours first, theirs second
 	if mode=="cup" then
+		if s.cup>3 then return end
+		s.cupResults=s.cupResults or {}
+		s.cupResults[s.cup]={gf=x,ga=y}
 		if x==y then s.news="Cup draw. Replay the tie." return end
-		if x<y then s.cup=4 s.news="Out of the cup. Try again next season." return end
+		if x<y then s.cupOut=s.cup s.cup=4 s.news="Out of the cup. Try again next season." return end
 		s.cup=s.cup+1
 		if s.cup==4 then trophy(s,"FCG Cup") s.news="FCG Cup winners!" else s.news="Through to the next round!" end
 		return
 	end
-	local f=schedule[s.round]
+	local length=s.length or Season.ROUNDS
+	local p=Season.pairings(s,s.round)
+	if not p then return end
 	local rows=s.tableRows
-	for i=1,5,2 do
-		local a,b=rows[i==1 and 1 or f[i-1]],rows[f[i]]
-		if i>1 then
+	s.results=s.results or {}
+	s.results[s.round]={gf=x,ga=y}
+	for i,pair in ipairs(p) do
+		local a,b=rows[pair[1]],rows[pair[2]]
+		local hx,hy
+		if i==1 then
+			if pair[1]==1 then hx,hy=x,y else hx,hy=y,x end
+		else
 			local res=simulate(lookup(a.name),lookup(b.name))
-			x,y=res.homeGoals,res.awayGoals
+			hx,hy=res.homeGoals,res.awayGoals
 		end
-		record(a,b,x,y)
-		record(b,a,y,x)
+		record(a,b,hx,hy)
+		record(b,a,hy,hx)
 	end
 	s.round=s.round+1
 	s.news="League table updated."
-	if s.round==6 then
+	if s.round==length+1 then
 		for place,row in ipairs(Season.ranking(s)) do
 			if row==rows[1] then
 				if place==1 then trophy(s,"Division "..s.division.." champions") end
@@ -80,12 +173,59 @@ function Season.finish(s,mode,r,lookup,simulate)
 	end
 end
 function Season.advance(s)
-	if s.round~=6 or s.cup<=3 then return false end
-	s.division=s.nextDivision
+	if s.round~=(s.length or Season.ROUNDS)+1 or s.cup<=3 then return false end
+	s.division=s.nextDivision or s.division
 	s.number=s.number+1
 	s.round,s.cup,s.tableRows=1,1,{}
+	s.v,s.length,s.results,s.cupResults,s.cupOut,s.nextDivision=Season.VERSION,Season.ROUNDS,{},{},nil,nil
 	s.news="New season. Top two go up, last goes down."
 	return true
+end
+-- A season from a save, made safe. Old saves (before the home-and-away fixtures) had a
+-- 5-round season: one still running carries on into the new second half (its first 5
+-- rounds were exactly the new first half); one already finished stays 5 rounds long so
+-- START NEXT SEASON works as before.
+function Season.clean(saved)
+	if type(saved)~="table" then return Season.new() end
+	local s=saved
+	local function int(v,lo,hi,d)
+		v=tonumber(v)
+		if not v or v~=v then return d end
+		return math.clamp(math.floor(v),lo,hi)
+	end
+	if s.v~=Season.VERSION then
+		s.length=(tonumber(s.round)==6 and s.nextDivision~=nil) and 5 or Season.ROUNDS
+		s.v=Season.VERSION
+	end
+	s.length=(s.length==5) and 5 or Season.ROUNDS
+	s.division=int(s.division,1,3,3)
+	s.number=int(s.number,1,1e9,1)
+	s.round=int(s.round,1,s.length+1,1)
+	s.cup=int(s.cup,1,4,1)
+	s.youth=int(s.youth,0,1e9,0)
+	if type(s.tableRows)~="table" then s.tableRows={} s.round=1 end
+	if #s.tableRows>0 and #s.tableRows~=6 then s.tableRows={} s.round=1 end
+	if type(s.trophies)~="table" then s.trophies={} end
+	if type(s.news)~="string" then s.news="" end
+	local function cleanResults(t,max)
+		local out={}
+		if type(t)=="table" then
+			for i=1,max do
+				local r=t[i]
+				if type(r)=="table" and tonumber(r.gf) and tonumber(r.ga) then out[i]={gf=math.floor(tonumber(r.gf)),ga=math.floor(tonumber(r.ga))} end
+			end
+		end
+		return out
+	end
+	s.results=cleanResults(s.results,s.length)
+	s.cupResults=cleanResults(s.cupResults,3)
+	s.cupOut=s.cup==4 and tonumber(s.cupOut) and int(s.cupOut,1,3,nil) or nil
+	if s.round==s.length+1 then
+		s.nextDivision=int(s.nextDivision,1,3,s.division)
+	else
+		s.nextDivision=nil
+	end
+	return s
 end
 function Season.daily(profile,action,day)
 	local s=profile.season

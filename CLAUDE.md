@@ -593,8 +593,8 @@ Comp.start(ctx) near the bottom; numbers are at the top of Competitions.lua.
 - Cup prizes: everyone who entered 30 coins; runner-up +100; winner +300, +1 pack and a Server
   Cup trophy. Online: straight into the profile (saved). Left already: kept in Competitions_v1
   key prize_<UserId> and handed over next time they join.
-- CHAMPIONS LEAGUE: every normal match (incl. auto-finished ones) and challenge (the challenger
-  only) earns weekly points: 3 win, 1 draw, 0 loss; only the first 10 matches a UTC day count.
+- CHAMPIONS LEAGUE: (changed on branch season-fixtures: only SEASON FIXTURES earn points now, see
+  "Season fixtures" below) 3 win, 1 draw, 0 loss; only the first 10 a UTC day count.
   profile.cl = { week, points, day, today, prized } (saved). Weeks start Monday 00:00 UTC.
 - DataStores: OrderedDataStore `CLPoints_v1`, scope "w<week>", key "<UserId>" = that week's points
   (SetAsync of the total, every ~minute and on leaving). DataStore `CLTeams_v1`, key "u<UserId>" =
@@ -1790,3 +1790,66 @@ art/clearer-celebrations-player-levels, art/competition-screens, art/round2-trop
 ## Old Daily Challenge retired (19 Dec 2026)
 - Mark: "Do what's best". Season.daily no longer pays (no-op); the Season screen's DAILY panel is now
   "DAILY MISSIONS" with a SEE TODAY'S MISSIONS button (show("MISSIONS")). tests/testcareer updated.
+
+## Season fixtures (branch season-fixtures)
+Not checked in Studio yet. JOBS.md 4e (Mark, 19 Dec): "worried about getting to the top of the league just by playing the
+same team over and over". Before, every PLAY MATCH match earned Champions League points, so beating the weakest club
+10 times a day topped the table.
+- FIXTURES vs FRIENDLIES (decided on the server, never the client): PlayMatch(club, mode). mode "league" / "cup" / "next"
+  = a SEASON FIXTURE: the server takes the opponent from the season (Season.fixture / Season.nextFixture), whatever club
+  name the client sends; any other mode is refused. No mode (a club picked from PLAY MATCH) = a FRIENDLY. live.mode
+  says which; fullTime only calls Comp.matchPlayed (CL points) and Season.finish (the table) for fixtures. Friendlies
+  still pay coins (whatever the pay table says), XP, fitness, record, missions and achievements as before.
+  Challenges (derbies) aren't fixtures either: no CL points for either side now (they were the challenger's).
+- Labels: payload.matchLabel / payload.friendly. Match screen: a line at kick off, "FRIENDLY - doesn't count for the
+  league" (dim) or "LEAGUE FIXTURE 3 of 10 (AWAY): counts for the table" / "FCG CUP SEMI-FINAL: a season fixture"
+  (accent). Full time (◆ line, clNews): "FRIENDLY - doesn't count for the league: no Champions League points."
+  PLAY MATCH's hint line says "FRIENDLY - doesn't count for the league (play your fixtures on SEASON)" (phone: the
+  first part only; it used to show your formation and style there). FRIENDLY_LABEL is a global in StickerServer.
+- The league (src/Season.lua): you + 5 clubs of your division, each twice: rounds 1-5 at home (exactly the old 5-round
+  schedule), rounds 6-10 the same pairings with home and away swapped (Season.pairings; every club plays once a round,
+  all 30 home-and-away pairings once). Season.ROUNDS 10. The cup's 3 rounds sit after league rounds 3, 6, 9
+  (Season.CUP_AFTER) in the fixture list: L L L CUP-QF L L L CUP-SF L L L CUP-F L (13). A cup draw = replay (stays
+  next); knocked out = the later cup rounds show OUT. Promotion/relegation unchanged: top two up, last down, at the end
+  of the 10 rounds; START NEXT SEASON once the league and cup are both done.
+  Away fixtures are still played at YOUR ground (atHome stays true: your gate money, your stadium in 3D). "Away" is the
+  fixture list's H/A only for now; a real away ground needs a club stadium in the match payload (not done).
+- Saved season (profile.season): v = 2, length = 10, results[round] = {gf, ga} (yours), cupResults[k], cupOut.
+  Season.clean on load: old saves (no v) half way through the 5-round season carry on into round 6-10 (their first 5
+  rounds were the same fixtures); an old save already finished (round 6 with nextDivision) stays 5 rounds long so START
+  NEXT SEASON works, then the next season is 10. Bad numbers are clamped, a table of the wrong size starts the season again,
+  a missing/rubbish season = a new one.
+- State: stateFor sends fixtures = Season.fixtures(s) (kind, round, name, home, label, done, out, gf, ga, next).
+  (league / cup are still sent as before.)
+- Screens: SEASON (computer): league table (rows 33 apart, "Top two go up, last goes down" by the LEAGUE heading), then
+  FIXTURES (a scrolling list: "R3  H  v Club   2-1  W", cup rows "CUP QF", the next one in accent with NEXT / REPLAY,
+  OUT rows dim; scrolled to the next one) and a big PLAY NEXT FIXTURE button (two lines: "v Club (HOME) · LEAGUE 3 / 10";
+  "SEASON FINISHED / START NEXT SEASON" when it's all played). Phone: table rows 25 apart, the button, then the list.
+  The old LEAGUE / QUARTER-FINAL option buttons are gone (playRound is still there, unused). CLUB home: the same big
+  button (named PlayNextFixture) under the three tiles (computer 52 high, RECENT RESULTS 60 shorter; phone 44 high in
+  the scrolling page). Both are screens.fixtureList / screens.playNextFixture (on the screens table, no new top-level
+  locals). No existing button renamed.
+- Competitions: rules text on the CL screen and the over-the-cap line now say fixtures ("10 fixtures a day count").
+- CHAMPIONS LEAGUE POINTS A WEEK (the cap is unchanged: the first 10 fixtures a UTC day count, 3 a win, 1 a draw):
+  | | most possible | what it takes |
+  |---|---|---|
+  | before | 30 a day, 210 a week | any 10 matches: pick the weakest club (Dungannon Swiftlets, rated ~56 v the starting lads' ~75) 10 times a day; an estimated 75-85% wins = about 25 a day, 170-180 a week, with no skill |
+  | after | 30 a day, 210 a week | win all 10 fixtures every day: every club in your division home and away plus the cup; a whole season (11-13+ fixtures) is about a day at the cap |
+  Realistic after: against a division as good as you (the tests/choices.lua numbers: ~42% wins, ~19% draws) 10 fixtures
+  = about 14-15 points a day, about 100 a week at the cap. A team too good for its division wins it and goes up after
+  10 league rounds (one day), so you can't stay in an easy division: the points come from being good, not from hours.
+  Playing 4 fixtures a day = about 6 a day, 40 a week. (Estimates from the old simulation numbers: not re-simulated,
+  the Luau CLI isn't on this PC.)
+- Tests: new tests/fixtures.lua (in check.sh): each opponent twice (home once, away once), all 30 pairings, every club
+  once a round, cup after rounds 3/6/9, next-fixture order through a whole season (cup replay, cup out, OUT rows never
+  next), results kept, promotion and relegation, old half-way and finished saves, bad saves; on the real StickerServer
+  with the real Competitions points code: friendlies v a division club = 0 points and no table, still pay and XP; a
+  "league" request with a made-up club plays the season's opponent; bad modes/clubs refused; PLAY NEXT FIXTURE through 13
+  fixtures (10 counted, the cap line after), a friendly after the cap, a new day; season over = noFixture, then START NEXT
+  SEASON; a challenge = no points either side; save/load of the season, results and points; an old 5-round save through
+  the real load (cup QF next after round 3); a rubbish season. tests/testcareer.lua (10 rounds, each club twice home and
+  away) and tests/competitions.lua (friendlies 0, fixtures via PlayMatch "next" capped at 10, challenge 0) updated.
+- NOT RUN: the Luau CLI isn't installed on this PC, so none of the tests above (new or changed) have been run, and
+  nothing was compiled. Not checked: anything in Studio, how the fixture list and the big buttons look (computer and
+  phone; the RichText two-line caption), the kick-off label, Club's shorter RECENT RESULTS box, merging with fair-pay /
+  trading / looks-shop / match-view (all four touch StickerBook/StickerServer).

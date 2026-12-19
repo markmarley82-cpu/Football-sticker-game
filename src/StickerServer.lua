@@ -1016,7 +1016,7 @@ local function loadProfile(player)
 				end
 				-- no Competitions module: keep the saved points as they are
 				if Comp then profile.cl=Comp.cleanCL(saved.cl) elseif type(saved.cl)=="table" then profile.cl=saved.cl end
-				if type(saved.season)=="table" then profile.season=saved.season end
+				profile.season=Season.clean(saved.season) -- old 5-round seasons carry on into home and away (Season.clean)
 				profile.coins = math.max(0, math.floor(tonumber(saved.coins) or STARTING_COINS))
 				if type(saved.record) == "table" then
 					for k in pairs(profile.record) do
@@ -1232,6 +1232,7 @@ local function stateFor(profile)
 	return {
 		style=profile.style, shirtNumbers=Data.lineupNumbers(profile.team.slots,profile.shirtNumbers), season=s,ranking=Season.ranking(s),
 		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
+		fixtures=Season.fixtures(s,Data.CLUBS), -- the season's fixture list, next one marked (SEASON screen, PLAY NEXT FIXTURE)
 		clubName = profile.clubName,
 		wearKit = profile.wearKit,
 		tutorialDone = profile.tutorialDone or profile.record.played > 0, -- old saves with matches played count as done
@@ -1456,6 +1457,7 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 	return stateFor(profile)
 end
 
+FRIENDLY_LABEL = "FRIENDLY - doesn't count for the league" -- a global (StickerServer is near Luau's local limit too)
 local function findClub(name)
 	for _, c in ipairs(Data.CLUBS) do
 		if c.name == name then
@@ -1561,6 +1563,8 @@ local function payload(profile, live, r)
 		attacks = r.attacks,
 		homeXI = sheet(r.homeXI,live.mine.shirtNumbers,live.m.minute),
 		awayXI = sheet(r.awayXI,opponent.shirtNumbers),
+		matchLabel = live.matchLabel, -- "FRIENDLY - doesn't count for the league" or the fixture (PlayMatch)
+		friendly = live.friendly or nil,
 	}
 end
 
@@ -1637,8 +1641,14 @@ local function fullTime(player, profile)
 		profile.record.lost += 1
 	end
 	profile.coins += coins
-	-- Champions League points for this week (normal matches and challenges you play)
-	local clNews = Comp and profile.cl and Comp.matchPlayed(player, profile, r.homeGoals, r.awayGoals) or nil
+	-- Champions League points for this week: SEASON FIXTURES only (league and cup, live.mode, set by the
+	-- server in PlayMatch). Anything picked from PLAY MATCH is a friendly: coins and XP, no points, no table.
+	local clNews
+	if live.mode then
+		clNews = Comp and profile.cl and Comp.matchPlayed(player, profile, r.homeGoals, r.awayGoals) or nil
+	elseif not opponent.isPlayer then
+		clNews = FRIENDLY_LABEL .. ": no Champions League points."
+	end
 	table.insert(profile.history, 1, { opponent = opponent.name, scored = r.homeGoals, conceded = r.awayGoals })
 	while #profile.history > 8 do
 		table.remove(profile.history)
@@ -1727,7 +1737,13 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 		-- a match left at half time: finish it as it stands first
 		fullTime(player, profile)
 	end
+	-- mode "league" / "cup" / "next" (PLAY NEXT FIXTURE) = a SEASON FIXTURE: the server picks the
+	-- opponent from the season, so a fixture can't be faked. No mode = a FRIENDLY (any club).
 	if mode then
+		if mode=="next" then
+			mode=Season.nextFixture(profile.season,Data.CLUBS)
+			if not mode then return { noFixture = true } end
+		end
 		if mode~="cup" and mode~="league" then return nil end
 		clubName=Season.fixture(profile.season,mode,Data.CLUBS)
 	end
@@ -1739,7 +1755,9 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	if wait then
 		return { tooSoon = wait }
 	end
-	kickOff(player, profile, club, true, mode, true)
+	local live = kickOff(player, profile, club, true, mode, true)
+	live.matchLabel = mode and Season.label(profile.season, mode, Data.CLUBS) or FRIENDLY_LABEL
+	live.friendly = not mode
 	return respond(player, profile)
 end
 
