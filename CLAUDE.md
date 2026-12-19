@@ -1707,3 +1707,12 @@ assets/audio/match/ (README there; `--check` prints levels, lengths and the loop
   parts appeared); MOTM hidden 6 s then shown. No errors.
 - Not checked: how the finale looks (no screenshot of it), the CUP WINNERS card (needs a finished cup), a level
   badge on a real LV 2+ card, the cabinet's left-to-right fix (made after the screenshot), phones.
+
+## Real crowd sounds (branch art-and-motm, 19 Dec 2026)
+- Mark: "the crowd audio sounds like shit". The five crowd sounds are now Pro Sound Effects recordings from
+  Roblox's free library (licensed by Roblox): crowd_loop 9112779886 (Fight Crowd Walla 1, loops), crowd_cheer
+  9120974125 (Wrestling Crowd surges), crowd_ooh 9114013034 (Crowd Reaction "Oh!"), crowd_groan 9114010280,
+  crowd_applause 9112766176. MatchSounds.CLIPS plays a piece of each long one (from, len, fade), picked from a
+  loudness map (AudioAnalyzer), not by ear. Old made-up ids are in the comment in MatchSounds.SOUNDS.
+- Checked in Studio (test saves): a match: 5 cheers played 8.8-13 s of the surge, 12 oohs 0.9-1.9 s, the bed looped
+  the whole match. Not checked: how they sound (nobody has listened), the groan and the applause, phones.
