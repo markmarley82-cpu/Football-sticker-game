@@ -3343,7 +3343,7 @@ screens.PLAY = function()
 			text(r, c.club.formation .. "  " .. clubStyle, 330, 0, 140, 34, 15, STYLE_COLOURS[clubStyle], Enum.Font.GothamBold)
 			text(r, stars, 470, 0, 110, 34, 15, THEME.accent)
 			text(r, string.format("%.0f", c.rating), 580, 0, 56, 34, 15, THEME.dim)
-			payLabel(r, c.club, 640, 2, 112, 30, 14)
+			payLabel(r, c.club, 636, 1, 120, 32, 18)
 		end
 		r.MouseButton1Click:Connect(function()
 			if starting or locked then
@@ -6123,10 +6123,10 @@ screens.MATCH = function(result)
 		words(string.format("%d-%d", result.homeGoals, result.awayGoals), 0.5, 0.526, 0.2, 0.2, 0.19, ink, "Score")
 		words(string.upper(result.home), 0.1845, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "HomeName")
 		words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
-		words(pay, 0.5, 0.868, 0.48, 0.06, 0.045, THEME.accent, "Coins")
+		words(pay, 0.5, result.fairPayNews and 0.85 or 0.868, 0.48, result.fairPayNews and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
 		if result.fairPayNews then
-			-- FAIR PAY: why the coins were cut (or the bonus for beating a stronger club), under the coins
-			local fp = words(result.fairPayNews, 0.5, 0.935, 0.74, 0.06, 0.03, THEME.draw, "FairPay")
+			-- FAIR PAY: why the coins were cut (or the bonus for beating a stronger club), inside the coins box under the coins
+			local fp = words(result.fairPayNews, 0.5, 0.902, 0.44, 0.06, 0.026, Color3.new(1, 1, 1), "FairPay")
 			fp.TextWrapped = true
 		end
 		local logo = Instance.new("ImageLabel")
