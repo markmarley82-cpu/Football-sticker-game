@@ -5,7 +5,7 @@ All PNGs have transparent backgrounds. Use the same assets in both match views. 
 | PNG | Pixels | Use |
 | --- | --- | --- |
 | yellow-burst.png | 1024 × 1024 | Yellow booking backdrop behind player and referee |
-| red-burst.png | 1024 × 1024 | Red sending-off backdrop behind player and referee |
+| red-burst.png | 1024 × 1024 | Red light burst behind one sticker and a free-standing referee |
 | booked-headline.png | 1024 × 224 | BOOKED! |
 | sent-off-headline.png | 1024 × 224 | SENT OFF! |
 | yellow-hand.png | 256 × 256 | Raised yellow card with matching yellow burst |
@@ -22,3 +22,9 @@ All PNGs have transparent backgrounds. Use the same assets in both match views. 
 Centre paired cards at 36% and 64% of the burst width. Use about 25% width each. For injury use one centred card at 35% width. Keep the headline separate. Referee reference uses a charcoal black kit with white piping, dark brown hair, tan skin and a silver whistle on a grey cord.
 
 All 14 PNGs checked for dimensions, alpha and transparent borders. Reviewed static layouts at 320 pixels across. No Studio changes, Roblox uploads or gameplay tests.
+
+## Approved red-card update
+
+FCG-Red.mp4 is the approved motion reference for SENT OFF! and supersedes the red panel in preview.jpg. It uses a reconstructed match screenshot for review only. Leave the live pitch visible with no backdrop panel. Use red-burst.png, sent-off-headline.png and whistle-puff.png. Keep the live player sticker on the left and the black-kit referee on the right without a second sticker. The referee raises the red card as the player bows his head. Use red-hand.png for the low-power hand effect.
+
+Normal playback lasts 3.5 seconds. Bring the card in over 0.41 seconds, start the burst at 0.09 and the headline at 0.18. Raise the referee's arm from 0.39 to 0.89, show the whistle puff from 0.74 to 1.30 and slide out at 3.15. Keep the score and minute visible. The sample name, match background and controls in the MP4 are for illustration only.
