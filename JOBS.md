@@ -148,6 +148,21 @@ straight away: no questions, no "shall I?", no waiting for "go".
    saved straight away, with checks so nothing is lost or copied if someone leaves mid-trade. Cards fly across with a
    wee effect and a sound. Players can turn trade requests off in settings. Keep the MARKET TRADE & SELL board too,
    for trading with mates who aren't online. Test with two players in Studio (Test > Clients: 2) and screenshot.
+   SCAM-PROOF (Mark, 06:13 "make sure it's safe from scams"):
+   - Any change to the table clears both READY/CONFIRM, and CONFIRM is locked for 3 seconds after any change, so
+     nobody can swap a card out at the last second.
+   - The confirm screen shows both sides big and clear: each card's name, stars, rarity and level, with a
+     "YOU GIVE / YOU GET" summary and a warning if you're giving much more than you get (by star/rarity value).
+   - Rare cards (4-star+, LEGENDs) get an extra "Are you sure?" before confirming.
+   - The server re-checks both players still own every card at the moment of the swap; if not, cancel the whole
+     trade and give nothing. Never trust the client.
+   - Cards only: no coins, no Robux, no promises of "I'll give you it after". Nothing can be given for nothing
+     unless both sides tick it on purpose.
+   - A trade can't start during a match or pack opening; walking away or leaving cancels it cleanly.
+   - Keep a log of the last 20 trades per player (TRADE HISTORY in the market) so Mark can check if one of the
+     boys says he was diddled.
+   - Limit requests (one every 10 seconds per player) so nobody can spam them. A BLOCK button on the request stops
+     that player asking again.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
