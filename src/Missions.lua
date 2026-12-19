@@ -54,6 +54,38 @@ for _, tier in ipairs(M.ORDER) do
 	end
 end
 
+-- Pictures (ChatGPT's league-art bundle, assets/league-art/missions; uploaded 19 Dec 2026).
+-- One per mission id, plus "bonus" for all three done. Looks only: the counts and rewards
+-- on the screen stay live text. An id missing here = the old plain tier tag / tick badge.
+M.IMAGES = {
+	["play-2"] = "rbxassetid://98085420303796",
+	["goals-3"] = "rbxassetid://99455088112091",
+	["open-pack"] = "rbxassetid://74179300687055",
+	["win"] = "rbxassetid://78575321197429",
+	["clean-sheet"] = "rbxassetid://77699568066944",
+	["motm"] = "rbxassetid://137772945452592",
+	["good-call"] = "rbxassetid://92903071807588",
+	["your-shot"] = "rbxassetid://136354331283761",
+	["your-save"] = "rbxassetid://114457789930745",
+	["me-score"] = "rbxassetid://112450018061402",
+	["celebrate"] = "rbxassetid://105503834840923",
+	["new-formation"] = "rbxassetid://98450176177435",
+	["market-buy"] = "rbxassetid://81397846167389",
+	bonus = "rbxassetid://122557799207537",
+}
+
+-- The picture for a mission id (or "bonus"); also finds it by the mission's name (the
+-- pop-up only gets the name). nil = no picture.
+function M.imageFor(id, name)
+	if id and M.IMAGES[id] then return M.IMAGES[id] end
+	if name then
+		for key, d in pairs(M.BY_ID) do
+			if d.name == name then return M.IMAGES[key] end
+		end
+	end
+	return nil
+end
+
 function M.dayOf(now)
 	return math.floor((tonumber(now) or 0) / 86400)
 end

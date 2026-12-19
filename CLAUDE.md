@@ -2254,3 +2254,28 @@ Not checked in Studio yet. JOBS.md job 4g, the match parts (Mark's play test, 19
 - Not checked: anything in Studio: that it compiles, the frozen play under a choice card (flat and 3D), the
   window's size/place on computer and phone, how the copied stadium looks in it, frame rate while it plays,
   the ref in live play and shots.
+
+## League art wired (branch league-art)
+Not checked in Studio yet, and nothing compiled or run (no Luau CLI on this PC). ChatGPT's art/league-art-bundle
+(PNGs in assets/league-art, its README says how each is used; ids in docs/art/roblox-asset-ids.md "League art").
+Looks only: every number, caption, button and button Name stays live. No new top-level locals in StickerBook.
+- MISSIONS: Missions.IMAGES[id] (+ bonus) and Missions.imageFor(id, name) in src/Missions.lua. MISSIONS screen: a picture
+  down the left of each row (84 px computer / 52 phone; the tier tag, words and bar move right) and on the bonus row.
+  Mission pop-up: the picture in place of the green tick badge, with a small green ✓ on its corner (bonus: the bonus
+  picture, no tick). The pop-up finds it by the mission's name (the server event has no id). No module = old look.
+- Daily streak card: today's day-1..day-7 picture (info.slot) at the bottom left, the TODAY line beside it (shrinks to fit).
+- Match: card pop-up uses the yellow / red pictures (square, no tilt). TACTICS: the SUSPENDED / BANNED ribbon has the
+  suspended picture as a 14-16 px icon (was a wee red card; may be too small to read). MAN OF THE MATCH panel: motm-frame
+  behind the real card (card fitted in the frame's central 500 x 730 of 640 x 960), motm-award top right (was the ★).
+- SEASON (computer and phone): once the league is over (nextDivision set) screens.seasonEndArt draws champions (1st, any
+  division), promotion (nextDivision < division) or relegation (nextDivision > division) at the TROPHY MUSEUM; the shelf
+  gets narrower. Nothing for mid-table.
+- Trades: TRADE & SELL: a picture beside "Offering ...": success only when the server's answer starts "Trade complete.",
+  review when someone has asked to swap with your offer, offer while you have one on the board. Face-to-face: offer picture
+  on the request card, review picture by the message line while both sides are HELD, the handshake (success) over TRADE
+  DONE! only (FaceTradeEvent closed with done = the server has swapped).
+- HOW TO PLAY: speech card n shows tutorial picture n (01-08) where the FCG logo was (110 px computer / 62 phone).
+- Chants: screens.CHANT_ART (Liverpuddle, Manchester Untied) ids only, TODO: no big-screen chant picture hook yet.
+- Listing icon / collect / volley: for the Roblox game page, not in the game (ids in roblox-asset-ids.md).
+- Not checked: anything in Studio (that StickerBook still compiles, how every picture looks and fits, phones), whether the
+  suspended icon reads at that size, the MOTM frame lining up with the card, the season pictures at a real season end.
