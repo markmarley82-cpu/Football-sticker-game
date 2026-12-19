@@ -164,6 +164,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
      E.g. two 4-stars + the price of a 4-star for a 5-star. Coins can only top up: each side must put in at least
      one card. The game works out the exact coins needed and fills the box itself ("ADD 400 COINS"), so nobody
      can be talked into overpaying. Coins are only earned coins (Robux never buys coins, job 3).
+     ESCROW (Mark, 06:16): when both press READY, the server takes both sides' cards and coins off them and holds
+     them (saved, so a crash or leaving can't lose them). Only when both CONFIRM do they go across, all in one go.
+     Cancel, walk away, leave or time out (60 s) = everything goes straight back to its owner. Show "HELD" on the
+     table while it's in escrow. Give anything held back on join if a server died mid-trade.
    - The confirm screen shows both sides big and clear: each card's name, stars, rarity and level, with a
      "YOU GIVE / YOU GET" summary.
    - Rare cards (4-star+, LEGENDs) get an extra "Are you sure?" before confirming.
