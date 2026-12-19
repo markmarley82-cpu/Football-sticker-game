@@ -353,6 +353,9 @@ Studio checks and uploads stay with the main session (one Studio).
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
 - Job 4b (tidy screens): being built on branch tidy-screens. Before pictures of every computer screen are in
   docs/screens/before-tidy/; after pictures come with the Studio check.
+- Jobs 5-7 art: pictures from PRs #32 (6 silver/gold pack), #33 (49 medals, ach_*), #34 (CRESTS_G) are in
+  assets/TO-IMPORT; #35 (27, round7/) and #39 (115, round9/) in subfolders. Waiting on Mark's Asset Manager import;
+  then the ids go in and each screen gets checked in Studio.
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
