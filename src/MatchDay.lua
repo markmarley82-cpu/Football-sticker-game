@@ -830,6 +830,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not Celebrations then return end
 		local mv
 		for _,m in ipairs(Celebrations.MOVES or {}) do if m.key==key then mv=m end end
+		if not mv and Celebrations.FINALE and Celebrations.FINALE.key==key then mv=Celebrations.FINALE end
 		if not mv or type(mv.poses)~="table" or #mv.poses==0 then return end
 		local d=(e.side=="home" or e.side==1) and 1 or -1
 		local name=e.shooter or e.who
@@ -875,6 +876,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local lastT=math.max(.3,tidy(mv.poses[#mv.poses]).t)
 		local slow=fast and .6/lastT or 1.6
 		if not fast and tonumber(seconds) then slow=math.min(slow,math.max(.5,(seconds-.7)/lastT)) end
+		-- THE GRAND FINALE: its t are real seconds on one 3.8 s clock, played as drawn (FAST: twice as quick,
+		-- sparks too); the match screen's usual cap doesn't shorten it
+		if mv.finale then slow=fast and .5 or 1 end
 		local into=fast and .12 or .3
 		local keys,times={tidy(REST)},{0}
 		for _,p in ipairs(mv.poses) do
@@ -905,6 +909,47 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local camFrom,fovFrom=cam.CFrame,cam.FieldOfView
 		local camTo=CFrame.lookAt(camPos,look)
 		banner.Text=tostring(mv.name or "")
+		-- THE GRAND FINALE's sparks (GPT's effect cues, as glowing parts: particles don't show in this view):
+		-- a cyan and pink ring out from his boots as he lands (1.34 s), then a gold burst behind him with the
+		-- fist punch (1.62 s); all gone before play carries on
+		local fx={}
+		if mv.finale then
+			local function spark(name,w,h,d,col)
+				local p=part(name,w,h,d,col)
+				p.Material=Enum.Material.Neon
+				p.Transparency=1
+				p.CastShadow=false
+				table.insert(fx,p)
+				return p
+			end
+			fx.rings={spark("FinaleRing",.25,1,1,C(80,240,230)),spark("FinaleRing",.25,1,1,C(255,110,200))}
+			for _,r in ipairs(fx.rings) do r.Shape=Enum.PartType.Cylinder end
+			fx.bits={}
+			for i=1,18 do
+				local a=(i/18)*math.pi*2
+				table.insert(fx.bits,{spark("FinaleSpark",.35,.35,.35,i%3==0 and C(255,250,210) or C(255,200,60)),V(math.cos(a),.6+math.sin(a)*.9,0),.8+(i%4)*.25})
+			end
+		end
+		local function finaleFx(s,here)
+			if not mv.finale then return end
+			local land,punch=into+1.34*slow,into+1.62*slow
+			local foot=(here*CF(0,-2.1,0)).Position
+			for k,r in ipairs(fx.rings) do
+				local u=math.clamp((s-land-(k-1)*.08*slow)/(.5*slow),0,1)
+				local size=1+u*(k==1 and 9 or 7)
+				r.Size=V(.2,size,size)
+				r.CFrame=CF(foot)*CFrame.Angles(0,0,math.pi/2)
+				r.Transparency=(u<=0 or u>=1) and 1 or .2+.8*u
+			end
+			local u=math.clamp((s-punch)/(1.3*slow),0,1)
+			for _,b in ipairs(fx.bits) do
+				local dir=b[2]
+				-- behind him (away from the camera), fanning up and out, then falling and fading
+				local off=(right*dir.X+V(0,dir.Y,0))*(u*4.5*b[3])-toCam*1.2+V(0,2.6-u*u*1.5,0)
+				b[1].CFrame=CF(spot+off)*CFrame.Angles(u*6,u*4,0)
+				b[1].Transparency=(u<=0 or u>=1) and 1 or .1+.9*u*u
+			end
+		end
 		frame(total,function(f,t)
 			local s=f*total
 			local q=poseAt(s)
@@ -915,6 +960,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
 				r[1].CFrame=here*joint*r.rel
 			end
+			finaleFx(s,here)
 			local c=smooth(math.min(1,f/.35))
 			cam.CFrame=camFrom:Lerp(camTo,c)
 			cam.FieldOfView=fovFrom+(34-fovFrom)*c
@@ -927,6 +973,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 			atmosphere(t,d)
 		end)
+		for _,p in ipairs(fx) do p:Destroy() end
 		undress(scorer)
 		banner.Text=result.weather.."   /   LIVE"
 	end

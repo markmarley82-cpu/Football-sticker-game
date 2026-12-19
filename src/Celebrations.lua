@@ -12,7 +12,7 @@ C.MOVES = {
 		{root={-29,0,0},arms={{-90,0,-42},{-80,0,39}},legs={{81,0,-6},{76,0,6}},elbows={-18,-18},knees={52,54},lift=0.04,t=0.22,name="Drop"},
 		{root={-28,0,0},arms={{15,0,-79},{15,0,79}},legs={{103,0,-7},{99,0,7}},elbows={-18,-18},knees={19,21},lift=0,t=0.47,name="Slide"},
 		{root={-8,0,0},arms={{-18,0,-21},{-20,0,20}},legs={{-22,0,-8},{23,0,10}},elbows={-18,-18},knees={0,0},lift=0.02,t=0.86,name="Stand"}}},
-	{key="backflip",name="BACKFLIP",image=88107964507141,poses={
+	{key="backflip",name="BACKFLIP",image=82447963877078,poses={
 		{root={20,0,0},arms={{42,0,-13},{42,0,13}},legs={{-35,0,-2},{-35,0,2}},elbows={-18,-18},knees={0,0},lift=0,t=0,name="Load"},
 		{root={-42,0,0},arms={{-164,0,-17},{-160,0,17}},legs={{19,0,-2},{20,0,2}},elbows={-18,-18},knees={0,0},lift=0.72,t=0.24,name="Lift"},
 		{root={-197,0,0},arms={{-72,0,-19},{-72,0,19}},legs={{-73,0,-6},{-69,0,6}},elbows={-18,-18},knees={53,55},lift=1.05,t=0.49,name="Inverted"},
@@ -157,7 +157,7 @@ C.MOVES = {
 		{root={-7,0,0},arms={{-151,0,-44},{-151,0,44}},legs={{1,0,-10},{1,0,10}},elbows={-15,-15},knees={0,0},lift=0,t=0.2,name="Press up"},
 		{root={7,0,0},arms={{-61,0,-44},{-61,0,44}},legs={{-14,0,-10},{-14,0,10}},elbows={-86,-86},knees={26,26},lift=0,t=0.45,name="Bring back"},
 		{root={-4,0,0},arms={{-158,0,-43},{-158,0,43}},legs={{2,0,-10},{2,0,10}},elbows={-14,-14},knees={0,0},lift=0,t=0.68,name="Press again"}}},
-	{key="high-kick",name="HIGH KICK",image=81493603899650,poses={
+	{key="high-kick",name="HIGH KICK",image=110060110200515,poses={
 		{root={0,0,0},arms={{-19,0,-21},{-17,0,22}},legs={{-12,0,-7},{11,0,7}},elbows={-18,-18},knees={0,0},lift=0,t=0,name="Ready"},
 		{root={-9,11,0},arms={{-19,0,-41},{-20,0,44}},legs={{-74,0,-11},{11,0,9}},elbows={-18,-18},knees={87,9},lift=0,t=0.23,name="Lift knee"},
 		{root={-12,12,0},arms={{-5,0,-66},{-41,0,46}},legs={{-113,0,-10},{9,0,9}},elbows={-9,-20},knees={5,8},lift=0,t=0.46,name="Kick up"},
@@ -188,9 +188,28 @@ C.MOVES = {
 		{root={2,26,4},arms={{-79,5,-77},{-93,0,20}},legs={{-7,0,-8},{9,0,8}},elbows={-7,-94},knees={0,0},lift=0,t=0.49,name="Sweep"},
 		{root={0,7,0},arms={{-40,0,-28},{-52,0,21}},legs={{0,0,0},{0,0,0}},elbows={-23,-37},knees={0,0},lift=0,t=0.87,name="Release"}}},
 }
+-- THE GRAND FINALE (GPT, assets/ui/goal-celebrations/grand-finale): the reward for owning all 36 moves.
+-- NOT in MOVES on purpose: never sold, never the next unlock, never counted in "n / 36". The server says you
+-- own it when every key in C.FINALE.needs is in your saved collection. Its poses' t are real seconds on one
+-- 3.8 s clock (MatchDay plays them as they are, not x1.6). image/locked: uploaded 19 Dec 2026.
+C.FINALE = {key="grand-finale",name="THE GRAND FINALE",image=119285695492314,locked=83891857511319,seconds=3.8,finale=true,
+	needs={"knee-slide","backflip","aeroplane","robot-dance","belly-flop","cup-your-ear","fist-pump","take-a-bow","binoculars","shrug","dab","star-jump","archer","air-guitar","heart-hands","salute","disco-point","muscle-flex","penguin-waddle","spin-and-point","air-drums","double-stomp","one-knee-point","heel-click","cartwheel","rock-the-baby","moonwalk","take-a-seat","shadowbox","raise-the-roof","high-kick","forward-roll","hopscotch","freeze-frame","badge-tap","sprinkler"},
+	poses={
+		{root={9,-24,0},arms={{-36,0,-22},{18,0,22}},legs={{-28,0,-8},{23,0,7}},elbows={-38,-20},knees={18,27},lift=0,t=0,name="Take a step"},
+		{root={17,-12,0},arms={{-61,0,-26},{-60,0,27}},legs={{-45,0,-10},{-43,0,10}},elbows={-46,-45},knees={57,54},lift=0,t=0.31,name="Load the jump"},
+		{root={-9,17,13},arms={{-124,0,-66},{-123,0,65}},legs={{-19,0,-26},{-14,0,28}},elbows={-15,-15},knees={28,25},lift=0.9,t=0.6,name="Leave turf"},
+		{root={-4,181,0},arms={{-151,0,-72},{-150,0,72}},legs={{-26,0,-30},{-23,0,32}},elbows={-13,-13},knees={31,26},lift=1.37,t=0.84,name="Spin in the air"},
+		{root={-6,331,-11},arms={{-86,0,-91},{-80,0,92}},legs={{-18,0,-31},{-16,0,29}},elbows={-7,-8},knees={20,22},lift=0.95,t=1.08,name="Open out"},
+		{root={19,354,0},arms={{-68,0,-38},{-68,0,39}},legs={{-35,0,-13},{-34,0,13}},elbows={-51,-51},knees={43,42},lift=0,t=1.34,name="Land in the sparks"},
+		{root={-10,365,-6},arms={{-169,0,-28},{12,0,29}},legs={{-10,0,-9},{8,0,11}},elbows={-9,-36},knees={8,9},lift=0,t=1.62,name="Fist to the sky"},
+		{root={-8,367,-8},arms={{-162,0,-29},{13,0,31}},legs={{-7,0,-10},{5,0,12}},elbows={-13,-35},knees={3,9},lift=0,t=2.36,name="Hold the finish"},
+		{root={3,363,0},arms={{-25,0,-21},{-18,0,19}},legs={{-10,0,-8},{15,0,8}},elbows={-30,-18},knees={11,15},lift=0,t=3.19,name="Settle"},
+		{root={1,360,0},arms={{-12,0,-13},{-10,0,11}},legs={{-3,0,-4},{2,0,5}},elbows={-17,-17},knees={4,5},lift=0,t=3.65,name="Return to play"},
+	}}
 C.BY_KEY = {}
 for i, mv in ipairs(C.MOVES) do
 	mv.index = i
 	C.BY_KEY[mv.key] = mv
 end
+C.BY_KEY[C.FINALE.key] = C.FINALE
 return C

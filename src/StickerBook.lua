@@ -78,7 +78,20 @@ local HEADER_ART = {
 	SEASON = "rbxassetid://121626931737851", DESIGN = "rbxassetid://103418582191873", KITS = "rbxassetid://118656030415433",
 	BADGES = "rbxassetid://97903561230948", TRADES = "rbxassetid://137918293908566", MARKET = "rbxassetid://137918293908566",
 	SHOP = "rbxassetid://103997315750365", ODDS = "rbxassetid://103997315750365",
-	CUPS = "rbxassetid://125432683765688", CL = "rbxassetid://125432683765688", -- Play Match's bar for now
+	-- GPT's competition screens (assets/ui/competition-screens, uploaded 19 Dec 2026)
+	CUPS = "rbxassetid://89395331912433", CL = "rbxassetid://101150560555122",
+	-- not screens: the rest of GPT's cup and trophy pictures, kept here because StickerBook is near Luau's
+	-- 200-local limit (no new top-level locals). title() only ever looks up screen names.
+	_comp = {
+		serverCupBar = "rbxassetid://107695706282667", -- SERVER CUP header bar (960x128, title at 39,35 575x65)
+		arch = "rbxassetid://87187397025965", -- FINAL AT LEAGUE ARCH (1024x512)
+		winner = "rbxassetid://98150069024472", -- CUP WINNERS card (1024x512): badge well 443,172 138x138; name 234,368 556x59
+		cup = "rbxassetid://113137799981392", cupLocked = "rbxassetid://125536560157271", -- Server Cup trophy (512x512)
+		cl = "rbxassetid://106630483109417", clLocked = "rbxassetid://101367604604591", -- Champions League trophy
+		-- player level badges LV 1-5, bronze to diamond (assets/ui/player-levels, 128x128)
+		levels = { "rbxassetid://93800919707589", "rbxassetid://83194843595578", "rbxassetid://95206589199407",
+			"rbxassetid://90231458092513", "rbxassetid://100725603269443" },
+	},
 }
 local PACK_ART = {
 	stage = "rbxassetid://127257135579017", stageShiny = "rbxassetid://104588239240682",
@@ -593,7 +606,27 @@ local function makeCard(entry,shiny,size)
 	-- a bright LV ribbon once he's levelled up by playing matches for you
 	-- (your own card always shows his level: LV 1 to 30)
 	local level=entry.me and entry.level or levelOf(entry.key)
-	if level>1 or entry.me then
+	local lvArt=not entry.me and HEADER_ART._comp.levels[level]
+	if level>1 and lvArt then
+		-- GPT's level badge (bronze 1 ... diamond 5) where the ribbon was; the words stay for screen readers
+		local lv=Instance.new("ImageLabel")
+		lv.Name="LevelRibbon"
+		lv.BackgroundTransparency=1
+		lv.Image=lvArt
+		lv.SizeConstraint=Enum.SizeConstraint.RelativeXX
+		lv.Size=UDim2.fromScale(.3,.3)
+		lv.Position=UDim2.fromScale(.66,.17)
+		lv.ZIndex=7
+		lv:SetAttribute("Level",level)
+		local words=Instance.new("TextLabel")
+		words.Name="LevelWords"
+		words.BackgroundTransparency=1
+		words.TextTransparency=1
+		words.Text="LV "..level
+		words.Size=UDim2.fromScale(1,1)
+		words.Parent=lv
+		lv.Parent=card
+	elseif level>1 or entry.me then
 		local ribbon=label(card,"LV "..level,UDim2.fromScale(.24,.066),UDim2.fromScale(.7,.205),Color3.new(1,1,1))
 		ribbon.Name="LevelRibbon"
 		ribbon.BackgroundTransparency=0
@@ -2008,6 +2041,26 @@ screens.CLUB = function()
 			l.Name = "FactLabel" -- may go onto two lines (a long derby rival's name)
 			local v = fitText(row, f[2], split, 0, w - 12 - split - 8, rowH - 2, PHONE and 15 or 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 			v.Name, v.TextWrapped = "FactValue", false
+			if f[3] == "FactTrophies" then
+				-- GPT's trophies: grey with a padlock until you've won one, then in colour with how many
+				local art, tr = HEADER_ART._comp, manager.trophies or {}
+				local ih = rowH - 2
+				local cw = ih + (PHONE and 22 or 30)
+				for k, t in ipairs({ { tr.championsLeagues or 0, art.cl, art.clLocked, "TrophyCL" }, { tr.serverCups or 0, art.cup, art.cupLocked, "TrophyCup" } }) do
+					local x0 = w - 12 - 6 - k * cw
+					local im = Instance.new("ImageLabel")
+					im.Name = t[4]
+					im.BackgroundTransparency = 1
+					im.Image = t[1] > 0 and t[2] or t[3]
+					im.Position = UDim2.fromOffset(x0, 0)
+					im.Size = UDim2.fromOffset(ih, ih)
+					im.Parent = row
+					local n = text(row, "x" .. t[1], x0 + ih, 0, cw - ih, ih, PHONE and 13 or 16, t[1] > 0 and THEME.accent or THEME.dim, Enum.Font.GothamBlack)
+					n.TextWrapped = false
+				end
+				v.Visible = false
+				l.Size = UDim2.fromOffset(w - 12 - 2 * cw - 20, rowH - 2)
+			end
 		end
 		local more = fitText(info, string.format(PHONE and "Squad %d  ·  Stickers %d/%d  ·  Packs %d" or "MORE:  Squad %d  ·  Stickers %d / %d  ·  Packs to open %d", #ownedEntries(), collectedCount(), #ALL, packs),
 			10, h - moreH - 2, w - 20, moreH, PHONE and 12 or 14, THEME.dim, Enum.Font.Gotham)
@@ -3332,6 +3385,34 @@ local function drawBracket(parent, x, y, w, h, rounds)
 				t.TextTruncate = Enum.TextTruncate.AtEnd
 			end
 			text(b, tie.score ~= "" and tie.score or "to play", 8, 44, colW - 16, 20, 12, tie.score ~= "" and THEME.accent or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			if c == cols and m == 1 and tie.win and tie[tie.win] then
+				-- the final is won: GPT's CUP WINNERS card under it (the trophy in the well, the winner's name)
+				local cwW = colW
+				local cwH = math.floor(cwW / 2)
+				local top = cy + 74
+				if top + cwH > y + h then
+					top = math.max(y + 28, cy - cwH - 8)
+				end
+				local card = Instance.new("ImageLabel")
+				card.Name = "CupWinners"
+				card.BackgroundTransparency = 1
+				card.Image = HEADER_ART._comp.winner
+				card.Position = UDim2.fromOffset(cx, top)
+				card.Size = UDim2.fromOffset(cwW, cwH)
+				card.Parent = parent
+				local s = cwW / 1024
+				local cup = Instance.new("ImageLabel")
+				cup.Name = "Trophy"
+				cup.BackgroundTransparency = 1
+				cup.Image = HEADER_ART._comp.cup
+				cup.Position = UDim2.fromOffset(math.floor(443 * s), math.floor(172 * s))
+				cup.Size = UDim2.fromOffset(math.floor(138 * s), math.floor(138 * s))
+				cup.Parent = card
+				local nm = text(card, tie[tie.win], math.floor(234 * s), math.floor(368 * s), math.floor(556 * s), math.floor(59 * s), math.max(11, math.floor(34 * s)), Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				nm.Name = "WinnerName"
+				nm.TextWrapped = false
+				nm.TextTruncate = Enum.TextTruncate.AtEnd
+			end
 		end
 	end
 end
@@ -3358,7 +3439,20 @@ screens.CUPS = function(message)
 	end
 	local left = box(content, 24, 56, 440, CH - 76, THEME.panel, "ServerCup")
 	corner(left, 8)
-	text(left, "SERVER CUP", 16, 8, 408, 30, 22, THEME.accent, Enum.Font.GothamBlack)
+	do -- GPT's SERVER CUP bar (the icon end kept its shape: nine-slice like title())
+		local bar = Instance.new("ImageLabel")
+		bar.Name = "ServerCupBar"
+		bar.BackgroundTransparency = 1
+		bar.Image = HEADER_ART._comp.serverCupBar
+		bar.ScaleType = Enum.ScaleType.Slice
+		bar.SliceCenter = Rect.new(140, 10, 720, 118)
+		bar.SliceScale = 34 / 128
+		bar.Position = UDim2.fromOffset(10, 4)
+		bar.Size = UDim2.fromOffset(420, 34)
+		bar.Parent = left
+		local t = text(bar, "SERVER CUP", 14, 0, 300, 34, 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		t.TextWrapped = false
+	end
 	if not v then
 		text(left, "Cups aren't available just now.", 16, 44, 408, 40, 16, THEME.dim, Enum.Font.GothamBold)
 		return
@@ -3433,8 +3527,17 @@ screens.CUPS = function(message)
 	if v.bracket then
 		drawBracket(right, 12, 10, CW - 528, CH - 96, v.bracket)
 	else
+		local rw = CW - 504
+		local aw = math.min(rw - 48, 2 * (CH - 76 - 150))
+		local arch = Instance.new("ImageLabel")
+		arch.Name = "FinalAtLeagueArch"
+		arch.BackgroundTransparency = 1
+		arch.Image = HEADER_ART._comp.arch
+		arch.Position = UDim2.fromOffset(math.floor((rw - aw) / 2), 16)
+		arch.Size = UDim2.fromOffset(aw, math.floor(aw / 2))
+		arch.Parent = right
 		text(right, "The draw is made when sign-ups close: 2 to 8 players, filled to 4 or 8 with wee league clubs. The final is played at League Arch and everyone can watch.",
-			24, 24, CW - 552, 120, 16, THEME.dim, Enum.Font.GothamBold)
+			24, 24 + math.floor(aw / 2), CW - 552, 100, 16, THEME.dim, Enum.Font.GothamBold)
 	end
 end
 
@@ -7503,7 +7606,7 @@ screens.CELEBS=function(message)
 	grid.BorderSizePixel = 0
 	grid.ScrollBarThickness = PHONE and 6 or 8
 	grid.ScrollingDirection = Enum.ScrollingDirection.Y
-	grid.CanvasSize = UDim2.fromOffset(0, math.ceil(#Celebs.MOVES / cols) * (cardH + gap))
+	grid.CanvasSize = UDim2.fromOffset(0, math.ceil((#Celebs.MOVES + (Celebs.FINALE and 1 or 0)) / cols) * (cardH + gap))
 	grid.Parent = content
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(cardW, cardH)
@@ -7520,7 +7623,10 @@ screens.CELEBS=function(message)
 		r = action("buy", item.key)
 		show("CELEBS", r and r.message ~= "" and r.message or "Finish buying in Roblox's own box.")
 	end
-	for i, mv in ipairs(Celebs.MOVES) do
+	-- the 36 moves, then THE GRAND FINALE (own all 36 to get it; never sold)
+	local cards = table.clone(Celebs.MOVES)
+	if Celebs.FINALE then table.insert(cards, Celebs.FINALE) end
+	for i, mv in ipairs(cards) do
 		local owned, inUse = c.owned[mv.key] == true, c.pick == mv.key
 		local card = Instance.new("TextButton")
 		card.Name = "Celeb_" .. mv.key
@@ -7580,14 +7686,14 @@ screens.CELEBS=function(message)
 				show("CELEBS", r and r.message ~= "" and r.message or nil)
 			end)
 		else
-			local buyW = canBuy and (PHONE and 48 or 62) or 0
-			local words = mv.key == nextKey and string.format("%d more goal%s", c.toNext or 5, c.toNext == 1 and "" or "s") or "LOCKED"
+			local buyW = canBuy and not mv.finale and (PHONE and 48 or 62) or 0
+			local words = mv.finale and string.format("COLLECT ALL %d", #Celebs.MOVES) or mv.key == nextKey and string.format("%d more goal%s", c.toNext or 5, c.toNext == 1 and "" or "s") or "LOCKED"
 			local w = text(card, words, pad, rowY, rowW - buyW - 2, rowH, small, mv.key == nextKey and THEME.accent or THEME.dim, Enum.Font.GothamBold, buyW > 0 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
 			w.TextScaled = true -- shrinks to fit beside the buy button
 			local most = Instance.new("UITextSizeConstraint")
 			most.MaxTextSize = small
 			most.Parent = w
-			if canBuy then
+			if buyW > 0 then
 				local b = btn(card, priceText, pad + rowW - buyW, rowY, buyW, rowH, THEME.accent, small, THEME.header)
 				b.Name = "Buy_" .. mv.key
 				b.Activated:Connect(function() if not locked then buy(mv.key) end end)

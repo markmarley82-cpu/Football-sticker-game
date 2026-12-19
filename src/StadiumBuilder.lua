@@ -33,6 +33,18 @@ do
 	end
 end
 
+-- GPT's trophy cabinet and the two trophies (a ModuleScript "TrophyArt" in ReplicatedStorage).
+-- Without it the Honours room keeps its plain gold cups.
+local TrophyArt
+do
+	local storage = game:GetService("ReplicatedStorage")
+	local module = storage:FindFirstChild("TrophyArt") or storage:WaitForChild("TrophyArt", 3)
+	if module then
+		local ok, art = pcall(require, module)
+		if ok then TrophyArt = art end
+	end
+end
+
 -- ChatGPT's world art (a ModuleScript "WorldArt" in ReplicatedStorage): its four parody
 -- sponsors go on the pitchside ad boards. Without it the boards keep their old words.
 local WorldArt
@@ -715,7 +727,49 @@ function Builder.build(parent, origin, levels, info)
 	if s>=3 then
 		piece("Gallery",-20,4.6,59,10,7,6,navy)
 		lettering(piece("Honours",-20,7,62.4,10,2,.3,club),"HONOURS")
-		for i=1,s-1 do
+		if TrophyArt then
+			-- GPT's trophy cabinet in front of the Honours room, facing the street (+Z), with every trophy
+			-- you've won on its shelves: Champions Leagues first, then Server Cups (9 slots; info.trophies).
+			local SC = 0.33
+			local base = CFrame.new(origin + V(-20, 1.05, 63.2)) * CFrame.Angles(0, math.pi, 0)
+			local mats = {}
+			for _, m in ipairs(Enum.Material:GetEnumItems()) do mats[m.Value] = m end
+			local function build(list, at, name, trimColour)
+				local holder = Instance.new("Model")
+				holder.Name = name
+				for _, d in ipairs(list) do
+					local p = Instance.new("Part")
+					p.Name = d[1]
+					p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+					p.Size = V(d[2][1], d[2][2], d[2][3]) * SC
+					local c = d[3]
+					p.CFrame = at * CFrame.new(c[1] * SC, c[2] * SC, c[3] * SC, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12])
+					p.Color = (trimColour and d[1]:sub(1, 5) == "Trim_") and trimColour or C(d[4][1], d[4][2], d[4][3])
+					p.Material = mats[d[5]] or Enum.Material.SmoothPlastic
+					p.Transparency = d[6]
+					p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+					if d[7] == 0 then p.Shape = Enum.PartType.Ball elseif d[7] == 2 then p.Shape = Enum.PartType.Cylinder end
+					p.Parent = holder
+				end
+				holder.Parent = model
+				return holder
+			end
+			local cabinet = build(TrophyArt.cabinet, base, "TrophyCabinet", club)
+			local won = info.trophies or {}
+			local cls, cups = math.max(0, math.floor(tonumber(won.championsLeagues) or 0)), math.max(0, math.floor(tonumber(won.serverCups) or 0))
+			model:SetAttribute("Trophies", cls + cups)
+			local n = 0
+			for k, count in ipairs({ cls, cups }) do
+				for _ = 1, count do
+					n += 1
+					local slot = TrophyArt.slots[n]
+					if not slot then break end
+					build(k == 1 and TrophyArt.championsLeague or TrophyArt.serverCup, base * CFrame.new(slot[1] * SC, slot[2] * SC, slot[3] * SC),
+						k == 1 and "ChampionsLeagueTrophy" or "ServerCupTrophy").Parent = cabinet
+				end
+			end
+		end
+		for i=1,TrophyArt and 0 or s-1 do
 			local x=-26+3*i
 			piece("Plinth",x,2.3,62.6,2.2,2.5,1.6,steel)
 			piece("Stem",x,4,62.6,.45,1.25,.5,gold)

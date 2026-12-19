@@ -780,28 +780,41 @@ end
 local function celebKnown(key)
 	return type(key) == "string" and #key <= 40 and (Celebs == nil or Celebs.BY_KEY[key] ~= nil)
 end
+-- THE GRAND FINALE (Celebrations.FINALE): yours once every one of its needs (the 36 moves) is in your SAVED
+-- collection. Worked out each time, never stored, never sold, never the "next" unlock.
+local function isFinale(key)
+	return Celebs ~= nil and Celebs.FINALE ~= nil and key == Celebs.FINALE.key
+end
+local function hasFinale(owned)
+	if not (Celebs and Celebs.FINALE) then return false end
+	for _, key in ipairs(Celebs.FINALE.needs) do
+		if owned[key] ~= true then return false end
+	end
+	return true
+end
 -- from a save: keep good keys only, the three starters always, old saves get the defaults
 local function cleanCelebs(saved)
 	local c = newCelebs()
 	if type(saved) ~= "table" then return c end
 	if type(saved.owned) == "table" then
 		for key, yes in pairs(saved.owned) do
-			if yes == true and celebKnown(key) then c.owned[key] = true end
+			if yes == true and celebKnown(key) and not isFinale(key) then c.owned[key] = true end
 		end
 	end
 	if celebKnown(saved.pick) then c.pick = saved.pick end -- checked against what's owned on join
 	c.goals = math.max(0, math.floor(tonumber(saved.goals) or 0))
-	if celebKnown(saved.want) and not c.owned[saved.want] then c.want = saved.want end
+	if celebKnown(saved.want) and not c.owned[saved.want] and not isFinale(saved.want) then c.want = saved.want end
 	return c
 end
 local function ownsCeleb(profile, key)
+	if isFinale(key) then return profile.tester or hasFinale(profile.celebs.owned) end
 	return profile.tester or profile.celebs.owned[key] == true
 end
 -- the next one still locked, in Celebrations.MOVES order (wanted first when asked)
 local function nextCeleb(profile, preferWanted)
 	if not Celebs then return nil end
 	local want = profile.celebs.want
-	if preferWanted and want and Celebs.BY_KEY[want] and not profile.celebs.owned[want] then
+	if preferWanted and want and Celebs.BY_KEY[want] and not isFinale(want) and not profile.celebs.owned[want] then
 		return Celebs.BY_KEY[want]
 	end
 	for _, mv in ipairs(Celebs.MOVES) do
@@ -824,11 +837,15 @@ local function celebGoals(profile, goals)
 	c.goals = before + goals
 	profile.dirty = true
 	local names = {}
+	local hadFinale = hasFinale(c.owned)
 	for _ = 1, math.floor(c.goals / GOALS_PER_CELEB) - math.floor(before / GOALS_PER_CELEB) do
 		local mv = nextCeleb(profile, false)
 		if not mv then break end
 		giveCeleb(profile, mv)
 		table.insert(names, mv.name)
+	end
+	if not hadFinale and hasFinale(c.owned) then
+		table.insert(names, Celebs.FINALE.name .. " (you've collected them all!)")
 	end
 	if #names == 0 then return nil end
 	return "New celebration: " .. table.concat(names, ", ") .. "!"
@@ -841,6 +858,7 @@ local function celebState(profile)
 	if profile.tester and Celebs then
 		for _, mv in ipairs(Celebs.MOVES) do owned[mv.key] = true end
 	end
+	if Celebs and Celebs.FINALE and (profile.tester or hasFinale(c.owned)) then owned[Celebs.FINALE.key] = true end
 	return { owned = owned, pick = c.pick, goals = c.goals, want = c.want, every = GOALS_PER_CELEB,
 		toNext = GOALS_PER_CELEB - c.goals % GOALS_PER_CELEB, free = profile.tester == true }
 end
@@ -1945,6 +1963,7 @@ local function buildGround(player)
 		ownerName = player.DisplayName,
 		record = profile.record,
 		lastResult = lastResultText(profile),
+		trophies = profile.trophies, -- GPT's trophy cabinet in the Honours room (stands 3+)
 		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=pitchFor(profile),venue=Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
 		rating = strength(myTeamForMatch(profile).lineup),
 		turn = plot >= 4 and ReplicatedStorage:FindFirstChild("TownArt") ~= nil, -- south row faces the road
@@ -2836,6 +2855,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	elseif action=="celebWant" then
 		-- the locked one you'd like to buy (the Robux fast forward gives you this one)
 		if not celebKnown(value) or not Celebs then message="That isn't a celebration."
+		elseif isFinale(value) then message="THE GRAND FINALE can't be bought: collect all "..#Celebs.MOVES.." to get it."
 		elseif ownsCeleb(p,value) then message="You already have that one."
 		else
 			p.celebs.want=value
@@ -3240,6 +3260,12 @@ if Comp then
 			if p then
 				achieve(player, p) -- a Server Cup or Champions League prize may have earned one
 				StateChanged:FireClient(player, stateFor(p))
+				-- a new trophy goes in the cabinet at your ground
+				local t, g = p.trophies or {}, groundModel[player]
+				local nowWon = (t.serverCups or 0) + (t.championsLeagues or 0)
+				if g and g:GetAttribute("Trophies") ~= nil and g:GetAttribute("Trophies") ~= nowWon then
+					buildGround(player)
+				end
 			end
 		end,
 		-- Champions League: how far you got (QF, SF, F, W), for the BIG NIGHT achievement
