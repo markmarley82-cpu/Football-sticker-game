@@ -2254,3 +2254,29 @@ Not checked in Studio yet. JOBS.md job 4g, the match parts (Mark's play test, 19
 - Not checked: anything in Studio: that it compiles, the frozen play under a choice card (flat and 3D), the
   window's size/place on computer and phone, how the copied stadium looks in it, frame rate while it plays,
   the ref in live play and shots.
+
+## Art wired 19 Dec (branch art-wire)
+Not checked in Studio. Jobs 5, 6 and the pack / preview parts of 4g. Ids: docs/art/roblox-asset-ids.md "Wired 19 Dec 2026".
+- Packs: Matchday now uses GPT's round 10 teal pack (FCG logo) on PACKS, the OPENING stage and the in-world show
+  (PACK_IMAGE, PACK_ART.wrapper / strip). Silver and Gold have their own art (SILVER_PACK_IMAGE, GOLD_PACK_IMAGE,
+  PACK_ART.silver*/gold*), so the tint is off everywhere (PackShow gets the art from StickerBook's packArt; its
+  LOOK.tint fields are no longer used). All four packs carry the FCG logo in the art itself: no overlay needed.
+  Matchday is teal/yellow, Silver silver/blue, Gold gold/brown, Legendary purple/gold.
+- Achievements: Achievements.IMAGES[id] = the 49 medals. AchUI.badge shows the picture (ImageLabel AchBadge, attribute
+  Medal = id): full colour when earned, ImageColor3 grey + 0.35 transparent while locked; no id = the drawn badge.
+  Used by the screen tiles and the pop-up card.
+- Header bars: ACHIEVEMENTS, MISSIONS, MARKET (and TRADES), SHOP, ODDS, YOURPLAYER, LOOKS have GPT's own bars
+  (HEADER_ART; LooksShop already calls StickerBook's title(), so no LooksShop change).
+- GROUND: each upgrade row shows a picture of its NEXT level (tag NEXT; BUILT with the top level once full) on the
+  left (computer 128x96, phone 96x72; Frame UpgradePreview); name, pips and words moved right. No button renamed.
+- Robux SHOP: icons on the Gold Kit Colours, Pitch Patterns and Goal Fireworks rows (computer only, ShopIcon).
+- Flat-view goal card: GPT's goal frame (yours / theirs) with the scorer's card in its window, the GOAL! burst over the
+  lower card, scorer + minute and the score in the frame's bottom bar. Panel is now 0.75 x its height (was 0.6).
+- Chant pictures: StadiumBuilder.CHANT_SCREENS (Woolves, Glentoe-Ran, Manchester Kitty) only, TODO: no per-club chant
+  moment exists for the big screen yet.
+- Not wired: round 7 celebration-bundle, the stands/floodlights/big-screen/tea-hut icons, mascot icons and cards,
+  chant-cloth / chant-led strips, wave-pose.
+- Checked offline only: no Luau on this PC, nothing compiled or run. Block balance and no new top-level locals checked
+  by script; tests/matchsounds.lua's goal-card distance checks measured (all inside their limits).
+- Not checked: anything in Studio: how the new packs, medals, header bars, previews, shop icons and goal frame look
+  (computer or phone), that every id loads.

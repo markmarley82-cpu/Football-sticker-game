@@ -78,8 +78,11 @@ local HEADER_ART = {
 	GROUND = "rbxassetid://81203756506587", PACKS = "rbxassetid://103997315750365", OPENING = "rbxassetid://112829394767229",
 	BOOK = "rbxassetid://74257211614743", ALBUM = "rbxassetid://124312078681991", ALBUM_CLUB = "rbxassetid://97772345445500",
 	SEASON = "rbxassetid://121626931737851", DESIGN = "rbxassetid://103418582191873", KITS = "rbxassetid://118656030415433",
-	BADGES = "rbxassetid://97903561230948", TRADES = "rbxassetid://137918293908566", MARKET = "rbxassetid://137918293908566",
-	SHOP = "rbxassetid://103997315750365", ODDS = "rbxassetid://103997315750365",
+	BADGES = "rbxassetid://97903561230948",
+	-- GPT's round 10 sub-menu bars (960x128, same shape: icon at the right end; uploaded 19 Dec 2026)
+	TRADES = "rbxassetid://79413009221383", MARKET = "rbxassetid://79413009221383", SHOP = "rbxassetid://94275605204027",
+	ODDS = "rbxassetid://120306115211792", ACHIEVEMENTS = "rbxassetid://81905336763499", MISSIONS = "rbxassetid://98692150191574",
+	YOURPLAYER = "rbxassetid://83985576149503", LOOKS = "rbxassetid://74676582257279",
 	-- GPT's competition screens (assets/ui/competition-screens, uploaded 19 Dec 2026)
 	CUPS = "rbxassetid://89395331912433", CL = "rbxassetid://101150560555122",
 	-- not screens: the rest of GPT's cup and trophy pictures, kept here because StickerBook is near Luau's
@@ -98,12 +101,15 @@ local HEADER_ART = {
 local PACK_ART = {
 	stage = "rbxassetid://127257135579017", stageShiny = "rbxassetid://104588239240682",
 	burst = "rbxassetid://136677449016914", burstShiny = "rbxassetid://113008089862823",
-	pedestal = "rbxassetid://99620091493287", wrapper = "rbxassetid://73509995727883", strip = "rbxassetid://130204121968994",
+	pedestal = "rbxassetid://99620091493287",
+	-- MATCHDAY wrapper + strip: GPT's round 10 teal pack with the FCG logo (was 73509995727883 / 130204121968994)
+	wrapper = "rbxassetid://137256089982480", strip = "rbxassetid://75991949022268",
 	-- GPT's Legendary Pack (assets/ui/pack-reveal/legendary): open wrapper (top 121 of 768 rows clear) + its seal strip
 	legendWrapper = "rbxassetid://107885270939143", legendStrip = "rbxassetid://127910728337275",
-	-- SILVER and GOLD PACK wrappers + tear strips (GPT art job, docs/art/GPT-ART-JOBS.md Round 4).
-	-- "" until uploaded: the normal wrapper and strip tinted silver / gold are used instead.
-	silverWrapper = "", silverStrip = "", goldWrapper = "", goldStrip = "",
+	-- SILVER and GOLD PACK wrappers + tear strips (GPT Round 4, uploaded 19 Dec 2026; all carry the FCG logo).
+	-- "" = the normal wrapper and strip tinted silver / gold instead.
+	silverWrapper = "rbxassetid://106623115101352", silverStrip = "rbxassetid://138320757081195",
+	goldWrapper = "rbxassetid://72278335715245", goldStrip = "rbxassetid://70532750555970",
 }
 local TILE_ART = { MATCH = "rbxassetid://114718944633445", PACKS = "rbxassetid://108257200187673", GROUND = "rbxassetid://79819899202414" }
 local FULL_TIME_ART = {
@@ -126,11 +132,11 @@ local SCENE_ART = {
 -- which menu screens get a room behind them (none behind the odds numbers, packs opening,
 -- the sticker book or the designers)
 local SCENE_FOR = { CLUB = "club", SEASON = "club", TACTICS = "tactics", GROUND = "ground", TOUR = "ground", PACKS = "packs", SHOP = "packs" }
-local PACK_IMAGE = "rbxassetid://88094457496130"       -- sticker pack, on the PACKS screen
+local PACK_IMAGE = "rbxassetid://123417567634732"      -- MATCHDAY pack on PACKS: GPT's round 10 teal pack with the FCG logo (was 88094457496130)
 local LEGEND_PACK_IMAGE = "rbxassetid://105345774100506" -- GPT's sealed Legendary Pack (512x768), beside it on PACKS
--- sealed SILVER / GOLD packs (GPT art job, Round 4). "" = the normal pack picture tinted silver / gold.
-local SILVER_PACK_IMAGE = ""
-local GOLD_PACK_IMAGE = ""
+-- sealed SILVER / GOLD packs (GPT Round 4, uploaded 19 Dec 2026). "" = the normal pack picture tinted silver / gold.
+local SILVER_PACK_IMAGE = "rbxassetid://127128338857337"
+local GOLD_PACK_IMAGE = "rbxassetid://139652041644763"
 -- How each pack level looks on PACKS and when it's opened (odds, prices: Data.PACK_TIERS)
 local TIER_LOOK = {
 	normal = { art = PACK_IMAGE, colour = Color3.fromRGB(255, 204, 0) },
@@ -194,7 +200,7 @@ do
 	if ok and type(m) == "table" and m.MOVES then Celebs = m end
 end
 if HEADER_ART.CLUB then
-	HEADER_ART.ACHIEVEMENTS = HEADER_ART.CLUB -- until GPT draws its own bar
+	HEADER_ART.ACHIEVEMENTS = HEADER_ART.ACHIEVEMENTS or HEADER_ART.CLUB -- GPT's own bar (round 10)
 end
 if Celebs and (tonumber(Celebs.HEADER_IMAGE) or 0) ~= 0 then
 	HEADER_ART.CELEBS = "rbxassetid://" .. Celebs.HEADER_IMAGE -- GPT's header bar for the screen
@@ -1526,10 +1532,23 @@ if not AchUI.mod then
 	return
 end
 AchUI.grey = Color3.fromRGB(70, 76, 92)
--- a round badge drawn in code until GPT's art is in: tier-coloured rim, category-coloured
+-- GPT's medal picture (Achievements.IMAGES[id]) when there is one: full colour when earned, dark grey and
+-- faded while locked. Otherwise a round badge drawn in code: tier-coloured rim, category-coloured
 -- middle, the icon letters on top. lit = earned (colour); otherwise greyed out.
 function AchUI.badge(parent, a, x, y, size, lit)
 	local mod = AchUI.mod
+	local img = type(mod.IMAGES) == "table" and a.id and mod.IMAGES[a.id]
+	if type(img) == "string" and img ~= "" then
+		local pic = picture(parent, img, x, y, size, size, "AchBadge")
+		if pic then
+			pic:SetAttribute("Medal", a.id)
+			if not lit then
+				pic.ImageColor3 = Color3.fromRGB(105, 110, 125)
+				pic.ImageTransparency = 0.35
+			end
+			return pic
+		end
+	end
 	local tier = mod.TIERS[a.tier] or mod.TIERS.bronze
 	local catColour = { 120, 120, 140 }
 	for _, c in ipairs(mod.CATEGORIES) do
@@ -1860,7 +1879,7 @@ end)()
 ------------------------------------------------------------
 -- All inside one function so it adds no locals to the main chunk (Luau's 200-local limit).
 ;(function()
-HEADER_ART.MISSIONS = HEADER_ART.CLUB -- until GPT draws its own bar
+HEADER_ART.MISSIONS = HEADER_ART.MISSIONS or HEADER_ART.CLUB -- GPT's own bar (round 10)
 local colours = { easy = { 70, 180, 90 }, medium = { 60, 140, 230 }, fun = { 255, 110, 180 } }
 local names = { easy = "EASY", medium = "MEDIUM", fun = "FUN" }
 do
@@ -5427,7 +5446,9 @@ screens.MATCH = function(result)
 			(function()
 				local calm = GuiService.ReducedMotionEnabled
 				local h = math.floor(midH * 0.86)
-				local w = math.floor(h * 0.6)
+				-- GPT's round 7 goal frame (420x560: card window 70,32 280x420; score bar 60,472 300x58) and GOAL! burst
+				local art = mine and { "rbxassetid://81467814879963", "rbxassetid://90953534502430" } or { "rbxassetid://70810883263398", "rbxassetid://127889412841660" }
+				local w = math.floor(h * 0.75)
 				local left = ev.side == "home" -- you attack right, so your lads celebrate on the right
 				local y = math.floor((midH - h) / 2)
 				local to = UDim2.fromOffset(left and 10 or pitchW - w - 10, y)
@@ -5436,22 +5457,22 @@ screens.MATCH = function(result)
 				panel.Name = "FlatGoalCard"
 				panel.Text = ""
 				panel.AutoButtonColor = false
-				panel.BackgroundColor3 = Color3.fromRGB(11, 25, 48)
-				panel.BackgroundTransparency = 0.08
+				panel.BackgroundTransparency = 1
 				panel.BorderSizePixel = 0
 				panel.Size = UDim2.fromOffset(w, h)
 				panel.Position = calm and to or from
 				panel.ZIndex = 8
 				panel.Parent = pitch
-				corner(panel, 8)
-				local edge = Instance.new("UIStroke")
-				edge.Color = stripes[ev.side] or THEME.accent
-				edge.Thickness = 3
-				edge.Parent = panel
-				local cardW = math.floor(w * 0.84)
+				local frame = picture(panel, art[1], 0, 0, w, h, "GoalFrame")
+				frame.ScaleType = Enum.ScaleType.Stretch
+				frame.ZIndex = 8
+				local winW, winH = w * 280 / 420, h * 420 / 560
+				local cardW = math.floor(math.min(winW, winH * 0.692))
 				local cardH = math.floor(cardW / 0.692)
-				local top = math.floor(h * 0.03)
+				local top = math.floor(h * 32 / 560 + (winH - cardH) / 2)
 				local entry = ev.who and findSticker(ev.who, ev.side)
+				local burst = picture(panel, art[2], math.floor(w * 0.02), math.floor(h * 0.66 - w * 0.24), math.floor(w * 0.96), math.floor(w * 0.48), "GoalBurst")
+				burst.ZIndex = 10
 				if entry then
 					local holder = box(panel, math.floor((w - cardW) / 2), top, cardW, cardH, nil, "Scorer")
 					holder.BackgroundTransparency = 1
@@ -5461,16 +5482,18 @@ screens.MATCH = function(result)
 						card.Parent = holder
 					end
 				end
-				local ty = entry and top + cardH + 2 or math.floor(h * 0.25)
-				local room = math.max(30, h - ty - 6)
+				local ty = math.floor(h * 474 / 560) -- in the frame's score bar (the burst says GOAL!)
+				local room = math.floor(h * 54 / 560)
 				local rows = {
 					{ "GOAL!", 0.46, ev.side == "home" and THEME.accent or Color3.fromRGB(255, 120, 120), PHONE and 24 or 40 },
 					{ string.format("%s  %d'", ev.who or clubNames[ev.side], minute), 0.27, THEME.text, PHONE and 12 or 18 },
 					{ string.format("%d - %d", score.home, score.away), 0.27, THEME.accent, PHONE and 14 or 22 },
 				}
+				rows[1][2], rows[2][2], rows[3][2] = 0, 0.5, 0.5
 				for i, r in ipairs(rows) do
 					local rh = math.floor(room * r[2])
-					local t = text(panel, r[1], 4, ty, w - 8, rh, r[4], r[3], Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					if rh < 1 then continue end
+					local t = text(panel, r[1], math.floor(w * 66 / 420), ty, math.floor(w * 288 / 420), rh, r[4], r[3], Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					t.Name = i == 1 and "GoalWords" or i == 2 and "GoalScorer" or "GoalScore"
 					t.TextWrapped = false
 					t.TextScaled = true
@@ -6525,7 +6548,15 @@ screens.SHOP = function(message)
 		corner(panel, 8)
 		local bw = PHONE and 62 or 96
 		text(panel, thing.name, 10, PHONE and 4 or 8, colW - bw - 20, PHONE and 20 or 26, nameSize, THEME.text, Enum.Font.GothamBlack)
-		local a = text(panel, about, 10, PHONE and 24 or 36, colW - bw - 20, rowH - (PHONE and 32 or 48), aboutSize, THEME.dim, Enum.Font.GothamBold)
+		-- GPT's round 7 shop icons (256x256, uploaded 19 Dec 2026): computer only (no room on a phone row)
+		local icon = not PHONE and ({ goldKit = "rbxassetid://110418538185713", pitch = "rbxassetid://88889970030123",
+			fireworks = "rbxassetid://102199671798990" })[thing.key]
+		local ax = 10
+		if icon then
+			picture(panel, icon, 8, 36, 48, 48, "ShopIcon")
+			ax = 62
+		end
+		local a = text(panel, about, ax, PHONE and 24 or 36, colW - bw - 10 - ax, rowH - (PHONE and 32 or 48), icon and aboutSize - 1 or aboutSize, THEME.dim, Enum.Font.GothamBold)
 		a.TextWrapped = true
 		a.TextYAlignment = Enum.TextYAlignment.Top
 		if owned then
@@ -7258,12 +7289,31 @@ screens.GROUND = function()
 	if PHONE then
 		list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
 	end
+	-- GPT's round 10 previews of each level (512x384, see-through background; uploaded 19 Dec 2026)
+	local preview = {
+		stands = { "rbxassetid://133386426578849", "rbxassetid://87908446446323", "rbxassetid://126775656650621", "rbxassetid://81523020644628" },
+		lights = { "rbxassetid://100084480288388", "rbxassetid://136936510083625" },
+		screen = { "rbxassetid://131936070103999" },
+		shop = { "rbxassetid://85754823014380", "rbxassetid://71728044049980" },
+	}
 	for i, u in ipairs(upgrades) do
 		local w = PHONE and CW - 24 or CW - 48
 		local panel = box(list, 24, 80 + (i - 1) * 118, w, PHONE and 92 or 106, THEME.panel, "Upgrade_" .. u.id)
 		panel.LayoutOrder = i
 		local x = PHONE and 12 or 20
-		text(panel, string.upper(u.name), x, PHONE and 4 or 8, PHONE and w - 170 or 400, PHONE and 26 or 30, PHONE and 17 or 20, THEME.accent, Enum.Font.GothamBlack)
+		-- a picture of the NEXT level (the top level once it's fully built), on the left of the row
+		local pics = preview[u.id]
+		local lv = u.cost and (u.level or 0) + 1 or (u.level or u.max)
+		local pic = pics and pics[math.clamp(lv, 1, #pics)]
+		if pic then
+			local pw, ph = PHONE and 96 or 128, PHONE and 72 or 96
+			local well = box(panel, PHONE and 6 or 10, PHONE and 10 or 5, pw, ph, THEME.panel2, "UpgradePreview")
+			corner(well, 6)
+			picture(well, pic, 0, 0, pw, ph, "Picture")
+			text(well, u.cost and "NEXT" or "BUILT", 4, ph - 18, pw - 8, 16, PHONE and 10 or 12, u.cost and THEME.accent or THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Right).Name = "PreviewTag"
+			x = (PHONE and 6 or 10) + pw + (PHONE and 8 or 12)
+		end
+		text(panel, string.upper(u.name), x, PHONE and 4 or 8, PHONE and w - 170 - x + 12 or 420 - x, PHONE and 26 or 30, PHONE and 17 or 20, THEME.accent, Enum.Font.GothamBlack)
 		-- level pips
 		for k = 1, u.max do
 			local pip = box(panel, x + (k - 1) * 30, PHONE and 34 or 44, 24, PHONE and 12 or 14, k <= u.level and THEME.good or THEME.panel2)
@@ -7274,9 +7324,9 @@ screens.GROUND = function()
 			details ..= "  •  " .. u.nextCapacity .. " capacity"
 		end
 		if PHONE then
-			text(panel, details, x, 50, w - 170, 38, 14, THEME.text)
+			text(panel, details, x, 50, w - 158 - x, 38, 14, THEME.text)
 		else
-			text(panel, u.perk, 20, 66, 560, 30, 16, THEME.dim, Enum.Font.GothamBold)
+			text(panel, u.perk, x, 62, 430 - x, 40, 15, THEME.dim, Enum.Font.GothamBold)
 		end
 		local bx, by, bw, bh = w - 230, 28, 210, 50
 		if PHONE then

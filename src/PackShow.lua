@@ -1,7 +1,7 @@
 -- PackShow: opening a pack out in the 3D world (branch world-pack-opening).
 -- ModuleScript named exactly `PackShow`, in ReplicatedStorage. Used by StickerBook (client).
 --
--- The pack appears above your player's head (tinted for its level), shakes, the strip tears
+-- The pack appears above your player's head (its own art from StickerBook: opts.packImage / stripImage), shakes, the strip tears
 -- off and it bursts open; then each card flashes up one at a time over his head, big, with
 -- light beams, sparkles, confetti, a glow ring and a light, scaled to how good the card is.
 -- Everyone nearby sees it too (the server sends them the cards: StickerServer packShowNearby).
