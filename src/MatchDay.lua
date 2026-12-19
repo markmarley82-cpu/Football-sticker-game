@@ -46,6 +46,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		return p
 	end
 	local function sound(name)
+		-- MATCH SOUNDS: StickerBook passes soundIds.play (MatchSounds); it plays kick / net / post and
+		-- ignores the rest (it does the whistles and crowd itself)
+		if type(soundIds.play)=="function" then pcall(soundIds.play,name) return end
 		local id=soundIds[name]
 		if not id or id=="" then return end
 		local o=Instance.new("Sound")
@@ -348,7 +351,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if math.abs(u)>1 then return nil end
 			return u<-.25 and -.58*math.sin((u+1)*math.pi/.75) or 1.08*math.sin((u+.25)*math.pi/1.25)
 		end
+		local struck=false
 		frame(fast and .34 or replay and 1.65 or 1.16,function(f,t)
+			if not struck and f>=.62 then struck=true sound("kick") end
 			local shot=math.max(0,(f-.62)/.38)
 			local run=math.min(1,f/.62)
 			if f<.32 then pos=start:Lerp(pass,f/.32)
@@ -383,6 +388,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local function recover(f,t)
 			move(keeper,landing:Lerp(pose(d*47,0),f),t,false,nil,d*flank*(1-f)*1.39,d*math.pi/2)
 		end
+		if (e.kind=="save" or e.kind=="miss") and string.find(e.text or "","post") then sound("post") end
 		if e.kind=="save" then
 			frame(fast and .12 or .48,function(f,t)
 				recover(f,t)
@@ -393,6 +399,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif e.kind=="miss" then
 			frame(fast and .1 or .3,recover)
 		elseif e.kind=="goal" then
+			sound("net")
 			if not replay then sound("cheer") end
 			frame(fast and .18 or .82,function(f,t)
 				recover(f,t)
@@ -567,7 +574,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 			return u<-.25 and -.58*math.sin((u+1)*math.pi/.75) or 1.08*math.sin((u+.25)*math.pi/1.25)
 		end
 		local ballFrom=spot+V(0,.7,0)
+		local struck=false
 		frame(1.05,function(f,t)
+			if not struck and f>=.45 then struck=true sound("kick") end
 			local run=math.min(1,f/.45)
 			star(shooter,f<.4 and "run" or "kick")
 			move(shooter,runFrom:Lerp(kickAt,run),t,false,strike(f,.45),nil,-math.pi/2)
@@ -585,6 +594,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			atmosphere(t)
 		end)
 		local landing,last=keeper.p,ball.Position
+		if shot.outcome=="post" then sound("post") end
 		if shot.outcome=="save" or shot.outcome=="post" then
 			-- and away it bounces
 			local away=V(gx-9,1.5+.7,last.Z+(last.Z>=0 and 7 or -7))
@@ -593,6 +603,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				atmosphere(t,-1)
 			end)
 		elseif shot.outcome=="goal" then
+			sound("net")
 			sound("cheer")
 			frame(.25,function(f,t)
 				ball.CFrame=CF(last:Lerp(V(gx+2.6,last.Y*.6,last.Z),f))
@@ -690,7 +701,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local diveSign=diveZ>0 and -1 or diveZ<0 and 1 or 0 -- he faces +X, so the roll is the other way
 		local late=shot.timing=="late" and .18 or 0
 		local ballFrom=spot+V(0,.7,0)
+		local struck=false
 		frame(.75,function(f,t)
+			if not struck and f>=.2 then struck=true sound("kick") end
 			local swing=f<.25 and 1.08*math.sin(f/.25*math.pi) or nil
 			move(shooter,kickAt,t,false,swing,nil,math.pi/2)
 			local fly=math.max(0,(f-.2)/.8)
@@ -704,6 +717,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			atmosphere(t)
 		end)
 		local landing,last=keeper.p,ball.Position
+		if shot.outcome=="post" then sound("post") end
 		if shot.outcome=="save" or shot.outcome=="post" then
 			local away=V(-gx+9,2.2,last.Z+(last.Z>=0 and 7 or -7))
 			frame(.6,function(f,t)
@@ -711,6 +725,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				atmosphere(t,1)
 			end)
 		elseif shot.outcome=="goal" then
+			sound("net")
 			sound("cheer")
 			frame(.25,function(f,t) ball.CFrame=CF(last:Lerp(V(-gx-2.6,last.Y*.6,last.Z),f)) end)
 			frame(1,function(f,t)

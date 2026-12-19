@@ -13,6 +13,7 @@ matches with commentary and 3D highlights.
 | `src/ClubCrests.lua` | ModuleScript | ReplicatedStorage | `ClubCrests` |
 | `src/MatchDay.lua` | ModuleScript | ReplicatedStorage | `MatchDay` |
 | `src/Celebrations.lua` | ModuleScript | ReplicatedStorage | `Celebrations` |
+| `src/MatchSounds.lua` | ModuleScript | ReplicatedStorage | `MatchSounds` (match screen sounds) |
 | `src/WorldArt.lua` | ModuleScript | ReplicatedStorage | `WorldArt` |
 | `src/EastTownArt.lua` | ModuleScript | ReplicatedStorage | `EastTownArt` |
 | `src/LeagueArchArt.lua` | ModuleScript | ReplicatedStorage | `LeagueArchArt` |

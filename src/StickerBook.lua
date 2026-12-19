@@ -3538,40 +3538,31 @@ end
 ------------------------------------------------------------
 -- How long things stay on screen: MATCH_PACE, at the top of this script
 
--- Sounds, all free ones from Pro Sound Effects in the Creator Store.
--- Set any of them to "" to switch it off.
-local SOUNDS = {
-	ourGoal = { "rbxassetid://9120975406", 0.8 },
-	theirGoal = { "rbxassetid://9120974911", 0.4 },
-	whistle = { "rbxassetid://9117261163", 0.35 },
-	fullTime = { "rbxassetid://9117259669", 0.35 },
-}
-local soundPlayers = {}
-do
-	local speaker = Instance.new("AudioDeviceOutput")
-	speaker.Name = "MatchSpeaker"
-	speaker.Parent = SoundService
-	for name, info in pairs(SOUNDS) do
-		if info[1] ~= "" then
-			local p = Instance.new("AudioPlayer")
-			p.Name = "Match_" .. name
-			p.Asset = info[1]
-			p.Volume = info[2]
-			local wire = Instance.new("Wire")
-			wire.SourceInstance = p
-			wire.TargetInstance = speaker
-			wire.Parent = p
-			p.Parent = SoundService
-			soundPlayers[name] = p
+-- MATCH SOUNDS (branch match-sounds): ModuleScript MatchSounds in ReplicatedStorage (original sounds from
+-- tools/make_match_sounds.py; ids "" until uploaded = silent). Looked up the first time a match starts
+-- (false = not looked yet, nil = missing). One table, so no new top-level locals (Luau's 200 limit).
+-- (The old Pro Sound Effects AudioPlayers that were here are gone: matches were silent with them.)
+local MatchSnd = { mod = false }
+function MatchSnd.player(parent)
+	if MatchSnd.mod == false then
+		local ok, m = pcall(function()
+			return require(ReplicatedStorage:FindFirstChild("MatchSounds") or ReplicatedStorage:WaitForChild("MatchSounds", 3))
+		end)
+		MatchSnd.mod = ok and type(m) == "table" and m.new and m or nil
+	end
+	if MatchSnd.mod then
+		local ok, p = pcall(MatchSnd.mod.new, parent, { tween = TweenService, delay = task.delay })
+		if ok and p then
+			return p
 		end
 	end
-end
-local function playSound(name)
-	local p = soundPlayers[name]
-	if p then
-		p.TimePosition = 0
-		p:Play()
-	end
+	-- no module: a stand-in that does nothing
+	local quiet = { played = {}, cued = {} }
+	function quiet.cue() return {} end
+	function quiet.play() end
+	function quiet.crowd() end
+	function quiet.stop() end
+	return quiet
 end
 
 -- Find the sticker that goes with a name in the commentary
@@ -4177,6 +4168,21 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	local speed = MATCH_PACE.NORMAL
 	local paused = false
+	-- MATCH SOUNDS (src/MatchSounds.lua): sounds.on(moment, info) plays a moment's cues with this match's
+	-- speed (FAST = fewer) and SKIP (none); sounds.crowd("flat" / "3D" / nil) is the crowd bed. Its Folder
+	-- sits in content, so leaving the screen stops everything. MatchDay's 3D shot calls soundIds.play.
+	local sounds = MatchSnd.player(content)
+	function sounds.on(moment, info)
+		info = info or {}
+		info.skipping = skipping
+		info.fast = speed == MATCH_PACE.FAST
+		return sounds.cue(moment, info)
+	end
+	soundIds.play = MatchSnd.mod and function(name)
+		if name == "kick" or name == "net" or name == "post" then
+			sounds.on(name)
+		end
+	end or nil
 	local controls = box(content, pad, controlsY, W - pad * 2, btnH, THEME.bg, "Controls")
 	local normalW, skipW, goW = PHONE and 84 or 120, PHONE and 66 or 100, PHONE and 150 or 220
 	local normalB = btn(controls, "NORMAL", 0, 0, normalW, btnH, THEME.accent, PHONE and 15 or 18, THEME.header)
@@ -4261,6 +4267,7 @@ screens.MATCH = function(result)
 	skipB.MouseButton1Click:Connect(function()
 		skipping = true
 		paused = false
+		sounds.crowd(nil, 0.5) -- SKIP: no sounds
 	end)
 	goB.MouseButton1Click:Connect(function()
 		paused = false
@@ -4272,6 +4279,9 @@ screens.MATCH = function(result)
 		end
 		want3D = not want3D
 		viewB.Text = want3D and (PHONE and "FLAT" or "FLAT VIEW") or (PHONE and "3D" or "3D VIEW")
+		if sounds.crowdMode and not skipping then
+			sounds.crowd(want3D and "3D" or "flat")
+		end
 		if view3D then
 			view3D.Visible = want3D
 		end
@@ -4750,6 +4760,7 @@ screens.MATCH = function(result)
 		local landed = math.random() < 0.5 and "HEADS" or "TAILS"
 		local turns = landed == "HEADS" and 8 or 9 -- half turns: even ends heads up
 		local spin = MATCH_PACE.coinSpin * quick
+		sounds.on("coin", { spin = calm and 0 or spin }) -- the flick; it lands as the coin lands
 		local t0 = os.clock()
 		while not calm and not skipping and os.clock() - t0 < spin do
 			local t = (os.clock() - t0) / spin
@@ -4842,6 +4853,7 @@ screens.MATCH = function(result)
 		corner(bar, 4)
 		bar.Size = UDim2.fromScale(1, 1)
 		TweenService:Create(bar, TweenInfo.new(secs, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
+		sounds.on("choice")
 		if PHONE then phoneHud.setBlocked(true) end
 		local started = os.clock()
 		while not picked and not skipping and os.clock() - started < secs do
@@ -5116,7 +5128,7 @@ screens.MATCH = function(result)
 		end
 		scorePop.Scale = 1.5
 		TweenService:Create(scorePop, TweenInfo.new(0.8, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		playSound(mine and "ourGoal" or "theirGoal")
+		sounds.on("goal", { mine = mine }) -- the home end roars; theirs: a groan and the away end's smaller cheer
 		local f = bigMoment(content, W, controlsY - 4, {
 			title = mine and "GOAL!" or "THEY SCORE",
 			color = mine and THEME.accent or Color3.fromRGB(255, 120, 120),
@@ -5370,7 +5382,10 @@ screens.MATCH = function(result)
 	end
 	sync3D(true)
 	say("", "Kick off!", nil, THEME.accent)
-	playSound("whistle")
+	if not skipping then
+		sounds.crowd(in3D() and "3D" or "flat")
+	end
+	sounds.on("kickoff")
 	playOn(kickOffSide)
 
 	local abandoned, lastGoal = false, nil
@@ -5492,8 +5507,8 @@ screens.MATCH = function(result)
 			end
 			if ev.kind == "halftime" then
 				say("", string.format("HALF TIME  %d - %d", score.home, score.away), nil, THEME.accent)
+				sounds.on("halftime")
 				if not skipping then
-					playSound("whistle")
 					clockT.Text = "HALF TIME"
 					caption(string.format("Half time: %s %d - %d %s", result.home, score.home, score.away, result.away),
 						result.halfTime and "Change your style or make subs, then press 2ND HALF." or "Press 2ND HALF when you're ready.")
@@ -5520,6 +5535,7 @@ screens.MATCH = function(result)
 				end
 				sync3D()
 				if not skipping then
+					sounds.on("kickoff")
 					playOn("away")
 				end
 			elseif ev.kind == "score" then
@@ -5565,6 +5581,7 @@ screens.MATCH = function(result)
 					spotlight(red and "SENT OFF!" or "BOOKED!", ev.who, ev.side, cardColour)
 					caption(ev.text, ev.why, cardColour, stripes[ev.side])
 					local pop = cardPopup(red, ev.who)
+					sounds.on("booking")
 					lineSecs = math.max(readTime(ev.text, ev.why), speed.card or 1)
 					hold("line")
 					pop:Destroy()
@@ -5665,9 +5682,16 @@ screens.MATCH = function(result)
 					caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
 					local shownAt = os.clock()
 					lineSecs = readTime(ev.text, ev.why)
+					-- sounds: ooh (not on FAST) and a clang off the post; in 3D after the shot (MatchDay does
+					-- the kick and the post), flat as the dot's shot arrives. Your shot/save's 3D did its own post.
+					local show3D = in3D() and not ev.yours
+					if not show3D then
+						sounds.on(saved and "save" or "miss", { post = not ev.yours and string.find(ev.text or "", "post") ~= nil, at = 0.3 })
+					end
 					actShot(ev)
-					if in3D() and not ev.yours then
+					if show3D then
 						scene.shot(ev, speed == MATCH_PACE.FAST, false)
+						sounds.on(saved and "save" or "miss")
 					end
 					holdSince(shownAt) -- the 3D shot counts towards reading time
 					-- the keeper starts again
@@ -5683,6 +5707,9 @@ screens.MATCH = function(result)
 		end
 		updateStats()
 		sync3D()
+		if not skipping and sounds.crowdMode then
+			sounds.crowd(in3D() and "3D" or "flat")
+		end
 		if in3D() then
 			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.max(speed.minute, 0.03))
 		elseif not skipping then
@@ -5691,6 +5718,7 @@ screens.MATCH = function(result)
 	end
 
 	if abandoned then
+		sounds.crowd(nil)
   if PHONE then phoneHud.abandoned=true;phoneHud.refresh() end
 		normalB.Visible, fastB.Visible, skipB.Visible, viewB.Visible, subsB.Visible = false, false, false, false, false
 		goB.Text = "CONTINUE"
@@ -5708,7 +5736,10 @@ screens.MATCH = function(result)
 	score.home, score.away = result.homeGoals, result.awayGoals
 	scoreT.Text = score.home .. " - " .. score.away
 	clockT.Text = "FULL TIME"
-	playSound("fullTime")
+	sounds.crowd(nil) -- the crowd fades (MatchSounds.CROWD_FADE)
+	sounds.on("fulltime")
+	-- applause for the Man of the Match (or just for the match) as the whistle ends
+	sounds.on(result.motm and result.motm.name and "motm" or "applause", { at = 1.2 })
 	local verdict, vcol = "A DRAW", THEME.draw
 	if result.watch then
 		-- someone else's match: say who won (a cup final can go to penalties)
@@ -5853,7 +5884,7 @@ screens.MATCH = function(result)
 
 	local won = result.homeGoals > result.awayGoals
 	if won then
-		playSound("ourGoal")
+		sounds.on("win", { at = 1.0 })
 	end
 	local f = bigMoment(content, W, controlsY - 4, {
 		title = "",

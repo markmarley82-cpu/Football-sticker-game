@@ -1573,3 +1573,60 @@ no streak, no "last chance": the screen only says "New missions tomorrow"; missi
   three missions and the bonus fit without scrolling on every board (the note line scrolls on the 58 px bar phones).
 - Not checked: anything in Studio (real Gotham widths, the green button, the pop-up and the full-time line in a real
   match, a real midnight roll-over, real DataStores), the pop-up card in the mock, a real phone.
+## Match sounds (branch match-sounds)
+Not checked in Studio yet. Matches were silent (the old Pro Sound Effects AudioPlayers in StickerBook never played;
+they are gone). Original sounds made by tools/make_match_sounds.py (synthesised, no samples, nothing downloaded) in
+assets/audio/match/ (README there; `--check` prints levels, lengths and the loop seam and draws match_sounds_sheet.png).
+- New ModuleScript src/MatchSounds.lua -> ReplicatedStorage, named exactly `MatchSounds` (save the place after adding it).
+  Missing = matches stay silent, everything else runs. SOUNDS (ids), VOLUMES (per sound), VOLUME (master, like
+  PackShow.VOLUME; 0 = off; the game has no mute/volume setting to follow yet), CROWD (flat 0.45 / 3D 1 of the bed),
+  AWAY_CHEER 0.35, CROWD_FADE 2.5 s, COIN_LAND 0.85 s, CARD_AFTER 0.25 s. MatchSounds.cues(moment, info) is the table of
+  what plays when; MatchSounds.new(parent) plays them (Sounds in a MatchSounds Folder on the match screen, so leaving
+  the screen stops them).
+- IDS TO FILL AFTER UPLOAD: every id is "" in MatchSounds.SOUNDS, so matches stay silent until Mark uploads the 15 .ogg
+  files (Creator Hub > Audio) and puts the rbxassetid:// ids in. A "" id is skipped silently (the rest still play).
+  | File | Key | When it plays |
+  |---|---|---|
+  | crowd_loop.ogg | crowd_loop | under the match from kick off (8 s loop): flat view quieter, 3D louder (follows the 3D button); fades at full time, quick fade on SKIP |
+  | crowd_cheer.ogg | crowd_cheer | YOUR goal (full roar); THEIR goal at 35% (the away end, with the groan); a win at full time (1 s after the whistle) |
+  | crowd_groan.ogg | crowd_groan | their goal |
+  | crowd_ooh.ogg | crowd_ooh | every save / miss (both sides, your shot/save results too); not on FAST |
+  | crowd_applause.ogg | crowd_applause | full time, 1.2 s after the whistle, with the MAN OF THE MATCH panel |
+  | whistle_kickoff.ogg | whistle_kickoff | kick off and the second-half kick off |
+  | whistle_half.ogg | whistle_half | half time |
+  | whistle_full.ogg | whistle_full | full time |
+  | whistle_short.ogg | whistle_short | a booking (yellow or red) |
+  | card.ogg | card | the card pop-up, 0.25 s after the whistle |
+  | kick.ogg | kick | 3D view only: each shot struck (MatchDay scene.shot, your shot scene.kick, your save scene.save); replays too |
+  | net.ogg | net | 3D view only: the ball hits the net (goals and their replays) |
+  | post.ogg | post | off the post: flat view with the ooh; 3D as the ball hits it (engine shots whose line says "post", your shot/save outcome "post") |
+  | choice.ogg | choice | a quick-choice card appears |
+  | coin.ogg | coin | the coin toss: started so its landing clink (0.85 s in) comes as the coin lands (Reduced Motion: at once) |
+- FAST: everything but the crowd ooh. SKIP: nothing (the crowd fades in 0.5 s and nothing plays after, full time included).
+  Reduced Motion doesn't change sounds. Challenges, cups and the cup final WATCH view are the same match screen, so the same
+  cues ("yours" = the home side, as the screen's colours already do). A challenge result that arrives while you're busy
+  (just a notice) and the defender's notices have no match screen, so no sounds.
+- Wiring: StickerBook has one top-level table MatchSnd (replaces the old SOUNDS / soundPlayers / playSound: 3 locals out,
+  1 in) that loads the module the first time a match starts (FindFirstChild, else WaitForChild 3 s). Inside screens.MATCH:
+  `sounds` (MatchSnd.player(content)) and sounds.on(moment, info), which adds this match's FAST / SKIP. MatchDay's
+  sound(name) now calls soundIds.play(name) when StickerBook sets it (only with the module there); StickerBook plays
+  kick / net / post from it and ignores MatchDay's own whistle/cheer/chant names (it does those itself).
+- Checked offline only: luau-compile of all 23 src files; luau-analyze MatchSounds (only Roblox globals);
+  tools/make_match_sounds.py --check (15 of 15: 44.1 kHz mono, loop 8.00 s, cheer 3.60, ooh/groan 1.50, applause 2.60,
+  the rest 0.35-1.95 s; each within 1.5 dB of its target level; peaks -2.3 to -13.1 dBFS, no clipping; 5-72 KB; loop seam
+  0.19 of a normal sample step, the 200 ms across the join +2.6 dB of the loop's usual level). New tests/matchsounds.lua
+  (in check.sh, 150 checks: every moment's cues incl. goal yours/theirs, save/miss/post, booking, kick off, half/full time,
+  coin timing, choice, MOTM, win, 3D kick/net/post; FAST no ooh; SKIP none; "" ids make nothing and don't error, one ""
+  id skipped while the rest play; volumes; crowd flat < 3D, fade, stop; VOLUME 0; stop() cancels delayed cues; the match
+  screen and MatchDay call each moment). choices (70751), playermanager (3928), packshow (12239) pass; tests/runtime.lua
+  has its known failure (MatchDay.start's Connect). A scratch copy of tests/runtime.lua (mocks patched, not in the repo)
+  played the REAL match screen with every id filled in, 11 matches: NORMAL flat x6 (incl. 4-0, 3-2, 0-1), FAST x3, SKIP,
+  NORMAL 3D; 9 counted by asserts (5 NORMAL, 3 FAST, 3D), the first NORMAL one printed only (same pattern). In those: 2 kick-off whistles, 1 half, 1 full, a coin per coin toss, a pop per choice card
+  (3-5 a match), whistle + sting per card pop-up (0-6), a full cheer per goal for and a groan + small cheer per goal
+  against (+1 cheer for a win), one ooh per SAVED/MISSED line (none on FAST), applause with the MOTM panel, the crowd
+  faded at full time; SKIP: no sound after the skip; 3D: crowd at the 3D level, kick 13 / net 4 (2 goals + their
+  replays) / a post clang.
+- Not checked: anything in Studio; nobody has listened to the sounds (in the game or at all); how loud they are next to
+  each other and next to the pack sounds; the Sound objects under a GUI Folder actually playing in Roblox (they should:
+  a Sound not in a part plays everywhere); the TweenService fade on Sound.Volume; a phone; your shot/save scenes'
+  kick/post timing (not in the mock); whether the boys find the whistles too much.

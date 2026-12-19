@@ -1,0 +1,295 @@
+-- MATCH SOUNDS (branch match-sounds): src/MatchSounds.lua with small Roblox stand-ins.
+-- Part 1: which cues each moment plays (goal yours / theirs, save, miss, post, booking, kick off, half and full
+--         time, coin toss, choice, Man of the Match, win), FAST plays fewer (no ooh), SKIP none.
+-- Part 2: the player: "" ids are skipped silently (nothing made, nothing errors), filled ids make Sounds with the
+--         right volume and timing, master VOLUME 0 = silence, the crowd bed (flat quieter than 3D, fades, stops).
+-- Part 3: the match screen (StickerBook) and the 3D view (MatchDay) call each moment where it happens (source check;
+--         the real screen is played in a scratch copy of tests/runtime.lua, see CLAUDE.md "Match sounds").
+local checks = 0
+local function ok(c, m)
+	checks += 1
+	if not c then
+		error("FAIL: " .. m, 2)
+	end
+end
+
+------------------------------------------------------------
+-- Roblox stand-ins
+------------------------------------------------------------
+local made = {}
+local function newInst(class)
+	local o = { ClassName = class, children = {}, dead = false, playing = false, Volume = 0.5 }
+	function o:Destroy()
+		self.dead = true
+		self.Parent = nil
+	end
+	function o:Play()
+		self.playing = true
+		self.plays = (self.plays or 0) + 1
+	end
+	function o:Stop()
+		self.playing = false
+	end
+	o.Ended = { Connect = function(_, f) o.onEnded = f end }
+	made[#made + 1] = o
+	return o
+end
+Instance = { new = newInst }
+TweenInfo = { new = function(secs) return { secs = secs } end }
+local tweens = {}
+local Tween = { Create = function(_, obj, info, props)
+	return { Play = function()
+		tweens[#tweens + 1] = { obj = obj, secs = info.secs, props = props }
+		for k, x in pairs(props) do obj[k] = x end
+	end }
+end }
+local delayed = {}
+local function delay(secs, f)
+	delayed[#delayed + 1] = { secs = secs, f = f }
+end
+local function runDelayed()
+	local list = delayed
+	delayed = {}
+	for _, d in ipairs(list) do d.f() end
+	return list
+end
+
+local MS = dofile("MatchSounds.lua")
+
+------------------------------------------------------------
+-- PART 1: the cue table
+------------------------------------------------------------
+local function keys(list)
+	local out = {}
+	for _, c in ipairs(list) do out[#out + 1] = c[1] end
+	return table.concat(out, ",")
+end
+local function find(list, key)
+	for _, c in ipairs(list) do
+		if c[1] == key then return c end
+	end
+end
+ok(keys(MS.cues("kickoff")) == "whistle_kickoff", "kick off whistle")
+ok(keys(MS.cues("halftime")) == "whistle_half", "half time whistle")
+ok(keys(MS.cues("fulltime")) == "whistle_full", "full time whistle")
+-- your goal: the big roar only
+local yours = MS.cues("goal", { mine = true })
+ok(keys(yours) == "crowd_cheer" and yours[1][2] == 1, "your goal = full cheer, got " .. keys(yours))
+-- their goal: the groan and the away end's smaller cheer (both played, yours bigger)
+local theirs = MS.cues("goal", { mine = false })
+ok(find(theirs, "crowd_groan") and find(theirs, "crowd_cheer"), "their goal = groan + away cheer, got " .. keys(theirs))
+ok(find(theirs, "crowd_cheer")[2] == MS.AWAY_CHEER and MS.AWAY_CHEER < 1, "away cheer smaller than yours")
+ok(not find(yours, "crowd_groan"), "no groan on your goal")
+-- saves, misses, posts
+ok(keys(MS.cues("save")) == "crowd_ooh", "save = ooh")
+ok(keys(MS.cues("miss")) == "crowd_ooh", "miss = ooh")
+ok(keys(MS.cues("save", { post = true })) == "post,crowd_ooh", "post = clang + ooh")
+ok(find(MS.cues("save", { post = true }), "crowd_ooh")[3] > 0, "the ooh comes after the clang")
+-- FAST: fewer (no ooh), the clang still plays
+ok(keys(MS.cues("save", { fast = true })) == "", "FAST: no ooh on a save")
+ok(keys(MS.cues("miss", { fast = true, post = true })) == "post", "FAST: post clang only")
+ok(keys(MS.cues("goal", { mine = true, fast = true })) == "crowd_cheer", "FAST: goals still cheer")
+-- bookings
+local booking = MS.cues("booking")
+ok(keys(booking) == "whistle_short,card", "booking = whistle + card sting, got " .. keys(booking))
+ok(booking[2][3] == MS.CARD_AFTER and booking[1][3] == 0, "card sting after the whistle")
+-- coin toss: lands as the coin lands
+local coin = MS.cues("coin", { spin = 2 })
+ok(keys(coin) == "coin" and math.abs(coin[1][3] - (2 - MS.COIN_LAND)) < 1e-9, "coin timed to land at 2 s")
+ok(MS.cues("coin", { spin = 1 })[1][3] == 1 - MS.COIN_LAND, "FAST coin (1 s spin)")
+ok(MS.cues("coin", { spin = 0 })[1][3] == 0, "Reduced Motion coin (no spin) plays at once")
+ok(keys(MS.cues("choice")) == "choice", "choice pop")
+ok(keys(MS.cues("motm")) == "crowd_applause", "Man of the Match applause")
+ok(keys(MS.cues("applause")) == "crowd_applause", "full time applause")
+ok(keys(MS.cues("win")) == "crowd_cheer", "a win at full time cheers")
+ok(MS.cues("motm", { at = 1.2 })[1][3] == 1.2, "at = wait before")
+for _, k in ipairs({ "kick", "net", "post" }) do
+	ok(keys(MS.cues(k)) == k, "3D " .. k)
+end
+-- SKIP: nothing at all
+for _, m in ipairs({ "kickoff", "halftime", "fulltime", "goal", "save", "miss", "booking", "coin", "choice", "motm", "win", "kick", "net", "post" }) do
+	ok(#MS.cues(m, { skipping = true, mine = true, post = true }) == 0, "SKIP plays nothing for " .. m)
+end
+ok(#MS.cues("nonsense") == 0, "unknown moment = nothing")
+-- every cue names a sound in SOUNDS and VOLUMES (so a filled id always plays)
+local everyKey = {}
+for _, m in ipairs({ "kickoff", "halftime", "fulltime", "booking", "coin", "choice", "motm", "win", "kick", "net", "post" }) do
+	for _, c in ipairs(MS.cues(m, { spin = 2 })) do everyKey[c[1]] = true end
+end
+for _, info in ipairs({ { mine = true }, { mine = false }, { post = true } }) do
+	for _, c in ipairs(MS.cues(info.post and "save" or "goal", info)) do everyKey[c[1]] = true end
+end
+everyKey.crowd_loop = true
+local n = 0
+for k in pairs(everyKey) do
+	n += 1
+	ok(MS.SOUNDS[k] ~= nil and MS.VOLUMES[k], "SOUNDS/VOLUMES have " .. k)
+end
+local inTable = 0
+for k, id in pairs(MS.SOUNDS) do
+	inTable += 1
+	ok(everyKey[k], "sound " .. k .. " is used by some moment")
+	ok(id == "", k .. " id is \"\" until uploaded")
+end
+ok(n == 15 and inTable == 15, "15 sounds, all used: " .. n .. "/" .. inTable)
+print(string.format("PASS cue table: goal yours/theirs, save/miss/post, booking, kick off, half/full time, coin, choice, MOTM, win, 3D kick/net/post; FAST no ooh; SKIP none (%d checks)", checks))
+
+------------------------------------------------------------
+-- PART 2: the player
+------------------------------------------------------------
+-- "" ids: everything asked for, nothing made, nothing errors
+local screen = newInst("Frame")
+local before = #made
+local p = MS.new(screen, { tween = Tween, delay = delay })
+for _, m in ipairs({ "kickoff", "goal", "save", "booking", "coin", "choice", "halftime", "fulltime", "motm", "kick", "net", "post" }) do
+	p.cue(m, { mine = true, spin = 2, post = true })
+end
+p.crowd("flat")
+p.crowd("3D")
+p.crowd(nil)
+runDelayed()
+ok(#made == before, "\"\" ids: no Sound or Folder made (" .. (#made - before) .. ")")
+ok(#p.played == 0 and #p.cued == 12, "\"\" ids: 12 moments asked for, none played")
+
+-- ids filled in
+for k in pairs(MS.SOUNDS) do MS.SOUNDS[k] = "rbxassetid://" .. k end
+local function soundsMade(from)
+	local list = {}
+	for i = from + 1, #made do
+		if made[i].ClassName == "Sound" then list[#list + 1] = made[i] end
+	end
+	return list
+end
+before = #made
+p = MS.new(screen, { tween = Tween, delay = delay })
+p.cue("goal", { mine = true })
+local s = soundsMade(before)
+ok(#s == 1 and s[1].SoundId == "rbxassetid://crowd_cheer" and s[1].playing, "your goal plays the cheer")
+ok(math.abs(s[1].Volume - MS.VOLUMES.crowd_cheer) < 1e-9, "cheer at its volume")
+ok(s[1].Parent and s[1].Parent.Name == "MatchSounds" and s[1].Parent.Parent == screen, "in a MatchSounds folder on the screen")
+s[1].onEnded()
+ok(s[1].dead, "a finished one-shot is tidied away")
+before = #made
+p.cue("goal", { mine = false })
+s = soundsMade(before)
+ok(#s == 1 and s[1].SoundId == "rbxassetid://crowd_groan", "their goal: the groan at once")
+local d = runDelayed()
+s = soundsMade(before)
+ok(#d == 1 and #s == 2 and s[2].SoundId == "rbxassetid://crowd_cheer", "then the away cheer")
+ok(math.abs(s[2].Volume - MS.VOLUMES.crowd_cheer * MS.AWAY_CHEER) < 1e-9, "away cheer quieter than yours")
+before = #made
+p.cue("booking")
+ok(#soundsMade(before) == 1 and soundsMade(before)[1].SoundId == "rbxassetid://whistle_short", "booking: whistle first")
+d = runDelayed()
+ok(d[1].secs == MS.CARD_AFTER and soundsMade(before)[2].SoundId == "rbxassetid://card", "then the card sting")
+before = #made
+p.cue("coin", { spin = 2 })
+ok(#soundsMade(before) == 0 and delayed[1].secs == 2 - MS.COIN_LAND, "coin waits so it lands with the coin")
+runDelayed()
+ok(soundsMade(before)[1].SoundId == "rbxassetid://coin", "coin played")
+for _, m in ipairs({ "choice", "halftime", "fulltime", "kickoff", "motm", "save" }) do
+	before = #made
+	p.cue(m)
+	local want = ({ choice = "choice", halftime = "whistle_half", fulltime = "whistle_full", kickoff = "whistle_kickoff",
+		motm = "crowd_applause", save = "crowd_ooh" })[m]
+	ok(#soundsMade(before) == 1 and soundsMade(before)[1].SoundId == "rbxassetid://" .. want, m .. " plays " .. want)
+end
+before = #made
+p.cue("save", { fast = true })
+ok(#soundsMade(before) == 0, "FAST save: nothing")
+p.cue("goal", { mine = true, skipping = true })
+ok(#soundsMade(before) == 0, "SKIP goal: nothing")
+-- one id left "" while the rest are filled: just that one is skipped
+MS.SOUNDS.card = ""
+before = #made
+p.cue("booking")
+runDelayed()
+ok(#soundsMade(before) == 1 and soundsMade(before)[1].SoundId == "rbxassetid://whistle_short", "\"\" card id skipped, whistle still plays")
+MS.SOUNDS.card = "rbxassetid://card"
+
+-- the crowd bed
+before = #made
+p.crowd("flat")
+local loop = soundsMade(before)[1]
+ok(loop and loop.Looped and loop.playing and loop.SoundId == "rbxassetid://crowd_loop", "crowd loop starts, looped")
+local flatVol = loop.Volume
+ok(math.abs(flatVol - MS.CROWD.flat * MS.VOLUMES.crowd_loop) < 1e-9, "flat level")
+p.crowd("flat")
+ok(#soundsMade(before) == 1, "same mode again: nothing new")
+p.crowd("3D")
+ok(loop.Volume > flatVol and #soundsMade(before) == 1, "3D louder, same loop")
+p.crowd("flat")
+ok(math.abs(loop.Volume - flatVol) < 1e-9, "back to flat")
+p.crowd(nil)
+ok(loop.Volume == 0 and tweens[#tweens].secs == MS.CROWD_FADE and loop.playing, "full time: fades over CROWD_FADE")
+runDelayed()
+ok(not loop.playing and loop.dead, "then stops")
+before = #made
+p.crowd("3D", 0)
+local loop2 = soundsMade(before)[1]
+p.crowd(nil, 0.5)
+ok(tweens[#tweens].secs == 0.5, "SKIP fades quickly")
+runDelayed()
+ok(loop2.dead, "SKIP: loop gone")
+
+-- master volume
+MS.VOLUME = 0.5
+before = #made
+p.cue("choice")
+ok(math.abs(soundsMade(before)[1].Volume - MS.VOLUMES.choice * 0.5) < 1e-9, "master VOLUME scales")
+MS.VOLUME = 0
+before = #made
+p.cue("goal", { mine = true })
+p.crowd("3D")
+p.cue("booking")
+runDelayed()
+ok(#soundsMade(before) == 0, "VOLUME 0 = silence")
+MS.VOLUME = 1
+
+-- stop (leaving the screen)
+before = #made
+local q = MS.new(screen, { tween = Tween, delay = delay })
+q.crowd("flat")
+q.cue("goal", { mine = false })
+q.stop()
+runDelayed()
+local after = soundsMade(before)
+ok(#after == 2 and after[1].SoundId == "rbxassetid://crowd_loop" and after[2].SoundId == "rbxassetid://crowd_groan",
+	"stopped: loop + groan only, the delayed away cheer doesn't play (" .. #after .. ")")
+ok(after[1].dead, "stopped: crowd loop gone")
+q.crowd("flat")
+ok(#soundsMade(before) == 2, "stopped: crowd doesn't come back")
+print(string.format("PASS player: \"\" ids skipped (nothing made), filled ids play with volumes and timing, crowd flat < 3D, fades, VOLUME 0, stop (%d checks)", checks))
+
+------------------------------------------------------------
+-- PART 3: where the match screen and the 3D view call them
+------------------------------------------------------------
+local book = io.open("StickerBook.lua"):read("*a")
+local match = assert(book:match("screens%.MATCH = function%(result%)(.-)\n%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-\n"), "match screen found")
+local function after(anchor, call, within)
+	local i = string.find(match, anchor, 1, true)
+	ok(i, "anchor " .. anchor)
+	local j = string.find(match, call, i, true)
+	ok(j and j - i < (within or 400), call .. " just after " .. anchor)
+end
+after('local function showGoal(ev, minute)', 'sounds.on("goal", { mine = mine })', 1800)
+after('say("", "Kick off!", nil, THEME.accent)', 'sounds.on("kickoff")', 200)
+after('if ev.kind == "halftime" then', 'sounds.on("halftime")', 200)
+after('if ev.kind == "halftime" then', 'sounds.on("kickoff")', 2000)
+after('local pop = cardPopup(red, ev.who)', 'sounds.on("booking")', 80)
+after('local spin = MATCH_PACE.coinSpin * quick', 'sounds.on("coin", { spin = calm and 0 or spin })', 80)
+after('local function yourChoice(info)', 'sounds.on("choice")', 4000)
+after('clockT.Text = "FULL TIME"', 'sounds.on("fulltime")', 200)
+after('clockT.Text = "FULL TIME"', '"motm" or "applause"', 400)
+after('local saved = ev.kind == "save"', 'sounds.on(saved and "save" or "miss"', 1200)
+after('skipping = true', 'sounds.crowd(nil, 0.5)', 80)
+ok(not string.find(book, "playSound", 1, true), "the old silent playSound is gone")
+ok(string.find(match, 'soundIds.play = MatchSnd.mod and function(name)', 1, true), "3D view routed through MatchSounds")
+local md = io.open("MatchDay.lua"):read("*a")
+ok(string.find(md, 'if type(soundIds.play)=="function" then pcall(soundIds.play,name) return end', 1, true), "MatchDay hook")
+local _, kicks = string.gsub(md, 'sound%("kick"%)', "")
+local _, nets = string.gsub(md, 'sound%("net"%)', "")
+local _, posts = string.gsub(md, 'sound%("post"%)', "")
+ok(kicks == 3 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
+print(string.format("PASS wiring: match screen calls goal/kick off/half time/second half/booking/coin/choice/full time/MOTM/save-miss/SKIP; MatchDay kick/net/post (%d checks)", checks))
+print("ALL MATCH SOUNDS CHECKS PASS: " .. checks)
