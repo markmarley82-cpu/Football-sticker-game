@@ -1801,10 +1801,12 @@ local function respond(player, profile)
 	live.started = os.clock()
 	if not m.pending and m.minute >= 90 then
 		local _, out = fullTime(player, profile)
+		if LivePitchHook and live.interactive then pcall(LivePitchHook.step, player, out, true, live) end -- LIVE PITCH
 		return out
 	end
 	local r = Engine.result(m)
 	local out = payload(profile, live, r)
+	if LivePitchHook and live.interactive then pcall(LivePitchHook.step, player, out, false, live) end -- LIVE PITCH
 	if not m.pending then
 		-- who could come on: not anyone on the pitch, or already taken off
 		local names = {}
@@ -3421,6 +3423,39 @@ if Trade.server then
 		Trade.server = nil
 	end
 end
+-- LIVE MATCH ON YOUR REAL PITCH (src/LivePitchServer.lua, ModuleScript in ServerScriptService; missing = off).
+-- A global (LivePitchHook), not a local: this chunk is at Luau's 200-local limit. respond() calls it.
+;(function()
+	local module = script.Parent:FindFirstChild("LivePitchServer")
+	if not module then return end
+	local ok, err = pcall(function()
+		LivePitchHook = require(module).start({
+			Players = Players, remotes = remotes,
+			groundOf = function(player)
+				local plot = plotOf[player]
+				if not plot or not groundModel[player] then return nil end
+				return PLOT_ORIGINS[plot], plot >= 4 and ReplicatedStorage:FindFirstChild("TownArt") ~= nil -- as buildGround
+			end,
+			celebOf = function(player)
+				local p = profiles[player]
+				return p and p.celebs and p.celebs.pick or nil
+			end,
+			liveOf = function(player)
+				local p = profiles[player]
+				return p and p.live
+			end,
+			finalOf = function(player)
+				local p = profiles[player]
+				local h = p and p.history and p.history[1]
+				return h and { h.scored, h.conceded } or nil
+			end,
+		})
+	end)
+	if not ok then
+		LivePitchHook = nil
+		warn("[Stickers] Live pitch didn't start: " .. tostring(err))
+	end
+end)()
 
 Players.PlayerAdded:Connect(onJoin)
 for _, p in ipairs(Players:GetPlayers()) do

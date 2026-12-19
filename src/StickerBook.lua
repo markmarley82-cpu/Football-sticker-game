@@ -5662,6 +5662,7 @@ screens.MATCH = function(result)
 			break
 		end
 		clockT.Text = minute .. "'"
+		if screens.livePitch then pcall(screens.livePitch.minute, minute) end -- LIVE PITCH: watchers stay in step
 		if wantChanges then
 			wantChanges = false
 			if not skipping then
@@ -6984,6 +6985,28 @@ screens.OPENING = function(kind)
 		if left > 0 then show("OPENING", kind) else show("PACKS") end
 	end)
 end
+
+------------------------------------------------------------
+-- LIVE MATCH ON YOUR REAL PITCH (branch live-pitch). ModuleScript LivePitch in ReplicatedStorage plays the
+-- matches being played near you out on the real pitch, and gives your own match WATCH ON PITCH. Missing
+-- module (or the server's LivePitchServer) = nothing happens. screens.livePitch = { minute(n), watch(on) }:
+-- the match screen tells it each minute it shows. All in one function: no new top-level locals (Luau's 200 limit).
+------------------------------------------------------------
+;(function()
+	task.spawn(function()
+		local mod = ReplicatedStorage:WaitForChild("LivePitch", 10)
+		local ok, LP = pcall(function() return mod and require(mod) end)
+		if not ok or type(LP) ~= "table" or not LP.start then return end
+		local okStart, h = pcall(LP.start, { playerGui = playerGui, phone = function() return PHONE end,
+			setWindowOpen = setWindowOpen, openGui = openGui,
+			matchShowing = function() return currentScreen == "MATCH" and gui.Enabled end })
+		if okStart and type(h) == "table" then
+			screens.livePitch = h
+		elseif not okStart then
+			warn("[LivePitch] " .. tostring(h))
+		end
+	end)
+end)()
 
 ------------------------------------------------------------
 -- IN-WORLD PACK OPENING (branch world-pack-opening). ModuleScript PackShow in ReplicatedStorage does the 3D
