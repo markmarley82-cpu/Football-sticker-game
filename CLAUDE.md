@@ -48,6 +48,7 @@ wants Claude to do the building; he tests and gives notes.
 | src/StickerServer.lua | Script (packs, team, matches, coins, grounds, challenges, saving) | ServerScriptService |
 | src/CardPlayer.lua | ModuleScript, named exactly `CardPlayer` | ReplicatedStorage |
 | src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
+| src/PackShow.lua | ModuleScript, named exactly `PackShow` (in-world pack opening) | ReplicatedStorage |
 | (newer modules) | see README | |
 
 ## Working with Mark
@@ -1308,3 +1309,54 @@ out of place players". All inside screens.TACTICS (no new top-level locals).
   is 9.8 px on a 1280x720 screen (the board shrinks a little there).
 - Not checked: anything in Studio (real Gotham widths, how 11 little 3D players look and how fast they draw, the red
   border/strip colours), a real phone.
+
+## In-world pack opening (branch world-pack-opening)
+Not checked in Studio yet. Mark (19 Dec): "Make opening a pack an ingame thing the cards flash up above the players heads
+with all the effects". Looks only: the server still draws the cards; odds, prices and pack contents are unchanged.
+- New ModuleScript src/PackShow.lua -> ReplicatedStorage, named exactly `PackShow` (save the place after adding it).
+  Missing = packs open on the OPENING stage as before. New RemoteEvent StickerRemotes.PackShow (made by StickerServer).
+- What happens (any pack level, from OPEN on PACKS or OPEN ANOTHER): the manager window and MANAGER button hide, the camera
+  swings in front of your player (closer on a phone), the pack (its own art; Silver/Gold tinted) rises over his head in a
+  glow of its colours (Silver/Gold/Legendary also get light beams), shakes, the strip tears off and it bursts (glow ring,
+  sparkles). Then each card flashes up over his head one at a time, worst first and the best last (PackShow.order): the
+  card back shows, flips round to the real sticker face (StickerBook's makeCard in a BillboardGui, so shiny cards shimmer
+  as in the book), a burst picture turns behind it, and the NEW / SHINY / DUPLICATE tag sits under it. Effects by grade
+  (PackShow.GRADE): duplicate = none; NEW = teal glow, ring, a few sparkles; SHINY = violet beams, more sparkles, keeps
+  twinkling, "SHINY!"; 5-star / Team of the Week = gold beams, gold ring, sparkles + confetti, "5 STAR!" / "TEAM OF THE
+  WEEK!", a gentle camera shake; LEGEND = rainbow-and-gold beams, the biggest burst, "LEGEND!", a slightly bigger shake.
+  No flashes or strobes: the light swells and fades. Sounds: PackShow.SOUNDS (tear, card, big) are "" (the game has no
+  sound ids yet), so it's silent until ids are put in.
+- Then the window comes back with the usual end screen (the cards in a row with their tags and "SILVER PACK OPENED  5 NEW
+  ...  2 SHINY", gold star banners, DONE / OPEN ANOTHER), drawn by screens.worldPack.summary.
+- TAP anywhere = 3x faster (PackShow.FAST); SKIP ▶▶ (bottom right) = straight to the end screen. Timings: a 5-card pack
+  takes about 7.3 s (5 duplicates) to 9.6 s (with a LEGEND); tapping after the first card about 4.6 s; SKIP ends at once.
+  Tune with PackShow.GRADE[n].hold, PACK_TIME, GAP, END_HOLD.
+- Reduced Motion (GuiService.ReducedMotionEnabled): no spinning, pop, rise animation or shake; a third of the particles.
+- Others see it: OpenPack(kind, true) (the second argument only when the opener's screen plays it in the world) makes the
+  server send { userId, name, tier, cards } to every other player whose character is within 100 studs (packShowNearby,
+  PACK_SHOW_RANGE in StickerServer = PackShow.RANGE). Their screen plays the same show over the opener's head with
+  "<name> is opening a GOLD PACK" over the pack, no camera change, no buttons; at most 3 at once (PackShow.MAX_OTHERS),
+  billboards hidden beyond 120 studs, all cleaned up after (about 10 s). The opener isn't sent it (he plays his own).
+- Falls back to the OPENING stage (as before, unchanged) when: PackShow missing, no character / no HumanoidRootPart /
+  dead, the camera isn't the normal one (Custom), a kit/stadium orbit view, the window closed, or the show errors
+  (warn in Output, then the stage plays). The character going mid-show (reset, leave) stops it and cleans up.
+- Code: all StickerBook client code is one (function() ... end)() block just before GROUND (no new top-level locals);
+  screens.OPENING asks screens.worldPack.ok() and passes the flag. Button names unchanged (OpenPack, OpenAnother...);
+  the tutorial's OPEN A PACK step still completes (currentScreen is OPENING during the show). New names: ScreenGui
+  PackShowControls (PackShowTap, PackShowSkip, PackShowTitle); workspace Folder PackShow (ShowAnchor, Beam, Pulse parts,
+  BillboardGuis Pack, Card, Who).
+- Checked offline only: luau-compile of all 22 src files; luau-analyze PackShow (only Roblox globals); new
+  tests/packshow.lua (in check.sh, 12145 checks): grades and order (LEGEND last, server list untouched), tags/headlines,
+  timings, the fallback rule (no character, no root, dead, busy, camera taken), all four pack levels through the show with
+  Roblox stand-ins (a face for all 5 cards in order, every part/emitter/light/billboard destroyed, frame hook disconnected,
+  camera back to Custom, effects counted), a plain pack is a small show, Reduced Motion, someone else's show (name label,
+  camera untouched), tap faster, SKIP, character gone mid-show, the buttons; and the real StickerServer: the old call sends
+  nothing, in-world sends to the 2 players within 100 studs only (not 150 studs, not unspawned, not the opener) with the
+  exact cards, the tier for Gold, no character = opened but nothing sent, only `true` counts, 2000 in-world packs (shiny
+  ~10%, real cards). packtiers, legendpack, playermanager (3390), achievements (444), market (10964) pass;
+  tests/runtime.lua stops at MatchDay.start's Connect as before.
+- Not checked: anything in Studio: how it actually looks (billboard sizes, the card face and its 3D player inside a
+  BillboardGui, beams/rings/particles, the camera framing), readability on a real phone (card is about 60% of the screen
+  height on the opener's phone; others far away see it small), another player watching, frame rate, the tutorial's
+  first pack, R6 characters, StickerBook in the runtime mock with the new block.
+
