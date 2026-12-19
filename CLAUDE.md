@@ -1886,3 +1886,56 @@ same team over and over". Before, every PLAY MATCH match earned Champions League
   nothing was compiled. Not checked: anything in Studio, how the fixture list and the big buttons look (computer and
   phone; the RichText two-line caption), the kick-off label, Club's shorter RECENT RESULTS box, merging with fair-pay /
   trading / looks-shop / match-view (all four touch StickerBook/StickerServer).
+## Match view fixes (branch match-view)
+Not checked in Studio yet. JOBS.md job 4 (Mark, 19 Dec): code parts only (the chants are another session's job).
+- Smooth 3D men (MatchDay): the live play already eased everyone's target, but the drawing jerked: legs snapped
+  between a full stride and none as a man crossed a tiny speed line, he flipped to face every wobble, the TV camera
+  cut into each shot, and every man was ~30 separate CFrame writes a frame. Now move() draws him smoothly in the same
+  one RenderStepped loop (no tweens): in live play the drawn man (a.shown) eases to where the play puts him
+  (1 - e^(-follow*dt) a frame, so a new chaser or attack never makes him jump); in scripted moments (shots, your
+  shot/save, celebration) he's drawn exactly on the already smooth path; he turns smoothly (towards where he's
+  going, or the ball when standing); his legs swing by distance covered (none standing, full at a run); a cut
+  (t = 0, a jump over 7 studs, not drawn for 0.3 s) puts him there at once. The shot camera now glides from the live
+  camera. Plain men's body, head, shorts, hair and kit prints are one Model (one PivotTo a frame) + 6 limb parts.
+  Numbers: MatchDay.SMOOTH at the top (follow 14, turn 9, gait 7, walk 5, stride 2.4, maxStep 15, snap 7, stale 0.3,
+  camera 5). Shots start from where the men are drawn (a.shown).
+- Card men: MatchDay.CARD_MEN at the top: "auto" (default) = the 22 players are their sticker-card selves
+  (CardPlayer.geometry: kit, badge, skin, hair, face, shirt number on the back) on computers and tablets, plain men
+  on phones (StickerBook passes layout.phone = PHONE to all three MatchDay.start calls; without it a screen under
+  500 high counts as a phone); true = always, false = never. Each card man is 5 rigid Models (body+head, 2 arms,
+  2 legs) on CardPlayer's joints (REST, joints, same as the celebration), so his run is 5 PivotTos a frame; the
+  tiniest bits (eye glints, studs, teeth, tongue, dimple, soles) are left off. Bench, managers and referee stay plain.
+  The your-shot / your-save / celebration poses still swap in a separate "Star" model as before.
+- Celebration camera (scene.celebrate): ViewportFrames can't raycast, so it checks by hand (like PackShow.view): the
+  line from the scorer's chest and head to the camera against the stadium's solid parts (Transparency < 0.5, over 0.8
+  studs; listed once, then only those near him) and the other men as drawn. It tries the old touchline close-up, then
+  35/70/110 degrees either way, then the far side; boxed in = closer on the side with most room (not under 6 studs).
+  The scorer faces that camera; every frame the camera aims at his body where it is now (lifts, slides), and every
+  0.25 s re-checks and glides to a clear side if someone walks in. MatchDay.CELEB_CAM (height 7, fov 34, closest 6,
+  recheck 0.25, glide 4).
+- Subs and stand-ins: scene.sub(side, off, on, look) renames the 3D man coming off (card men are rebuilt with the
+  new man's look). StickerBook's swapDot calls it and keeps the list (dots.subs3D, copied onto each new result by
+  regroup as result.subs3D) so a 3D view built later (switching from FLAT, or your shot) replays them. A name with no
+  3D man: scene.shot / celebrate use the man last shown shooting, else his side's outfield man nearest the ball,
+  dressed with the scorer's name (dress(..., as)). Before this a sub's goal showed no shot and no celebration in 3D.
+- Wiring checked in code: scene.celebrate(ev, pick, FAST, speed.celebrate) runs for every home goal while the 3D view
+  is showing (engine goals after scene.shot + replay; your shot after scene.kick/backToMatch), not for away goals,
+  watched finals or SKIP; MatchDay.celebrate itself handles side "away" or 1/-1. A view switched on from FLAT is built
+  by sync3D at the end of the minute, so a goal in that same minute is still a flat one (gets the flat card).
+- Flat view goal card (StickerBook showGoal, after the goal roar, only when not in 3D): a navy card slides in at the
+  side of the pitch away from the end where the dots celebrate (yours: left; theirs: right): the scorer's sticker
+  (makeCard via findSticker; no card if he isn't found), GOAL! (yellow yours / soft red theirs), "Name 23'", the score.
+  2.5 s (FAST 1.2 s) or a tap (FlatGoalCard is a TextButton), then slides out; the big GOAL card follows as before.
+  Reduced Motion: appears and goes without sliding. No flashing. SKIP: not shown. Code inside showGoal in a
+  (function() ... end)() block (no new locals in the match screen or main chunk). Flat matches are ~2.5 s longer a goal.
+- Checked offline only: block/bracket balance of the changed files (a Python counter: function/if/do vs end, repeat vs
+  until, brackets) and the new source checks emulated in Python. The Luau CLI isn't installed on this PC, so nothing
+  was compiled or run: tests/matchsounds.lua has a new PART 4 (33 source checks: the constants, one RenderStepped loop,
+  no tweens, the smoothing lines, card men switch, celebration camera, stand-in, scene.sub and the replay, phone flag on
+  all three MatchDay.start calls, swapDot/regroup, the flat card's place, makeCard, GOAL!, score, Reduced Motion, tap,
+  2.5/1.2 s, no flashing, the celebrate call) but it hasn't been run.
+- Not checked: anything in Studio: the frame rate before/after (Mark asked; card men are ~45 parts each vs ~30 plain,
+  set CARD_MEN = false if it drops), how smooth it looks, the card men's run cycle direction (kick leg and arm swing
+  signs worked out on paper), the shirt number on card men's backs, the celebration camera on several moves and
+  grounds, an away or sub scorer for real, the flat card on computer and phone, tests/runtime.lua (still its known
+  MatchDay.start Connect failure; its mock has no Model:PivotTo, MatchDay falls back to per-part CFrames there).

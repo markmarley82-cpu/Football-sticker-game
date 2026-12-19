@@ -7,6 +7,22 @@ local function at(p,dx,dy,dz) return p+V(dx,dy,dz) end
 local function field(x,line,n,i)
 	return pose(x*({GK=-46,DEF=-28,MID=-9,FWD=11})[line],(i-(n+1)/2)*48/(n+1))
 end
+-- 3D MATCH MEN: numbers to tune (branch match-view)
+-- CARD_MEN: the match men are their sticker-card selves (CardPlayer.geometry: kit, badge, skin, hair, face)
+-- instead of plain blocks. true = always, false = never (plain men, cheapest), "auto" = plain on phones
+-- (StickerBook passes layout.phone; without it, a screen under 500 points high counts as a phone).
+MatchDay.CARD_MEN="auto"
+-- SMOOTH: how the drawn men follow the play, every frame, in one loop. follow = how fast the drawn man
+-- catches up with where the live play puts him (per second; higher = tighter, lower = floatier); turn = how
+-- fast he turns to face where he's going; gait = how fast his legs go from standing to running; walk = the
+-- speed (studs a second) of a full stride; stride = leg swing per stud covered; maxStep = fastest leg swing
+-- (radians a second); snap = a jump bigger than this (studs) is a cut, not a run (new scene, replay);
+-- stale = not drawn for this long (seconds) = put straight there; camera = how fast the TV camera eases.
+MatchDay.SMOOTH={follow=14,turn=9,gait=7,walk=5,stride=2.4,maxStep=15,snap=7,stale=.3,camera=5}
+-- CELEB_CAM: the goal celebration close-up. height = camera height, fov = zoom, closest = nearest it comes
+-- in when every side is blocked, recheck = seconds between checks that nothing has walked in the way,
+-- glide = how fast it moves to a new clear spot.
+MatchDay.CELEB_CAM={height=7,fov=34,closest=6,recheck=.25,glide=4}
 -- Shared with offline trajectory tests.
 function MatchDay.shot(e)
 	local d=e.side=="home" and 1 or -1
@@ -63,6 +79,21 @@ function MatchDay.start(parent,result,soundIds,layout)
  local Data=require(storage:WaitForChild("FootballData"))
  local Badge=require(storage:WaitForChild("BadgeDesigner"))
  local cardOk,CardPlayer=pcall(function() return require(storage:WaitForChild("CardPlayer",5)) end)
+ cardOk=cardOk and type(CardPlayer)=="table"
+ -- card men (MatchDay.CARD_MEN): on unless switched off, or "auto" on a phone
+ local cardMen=MatchDay.CARD_MEN
+ if cardMen=="auto" then
+  local phone=layout.phone
+  if phone==nil then
+   local okSize,small=pcall(function()
+    local size=workspace.CurrentCamera.ViewportSize
+    return math.min(size.X,size.Y)<500
+   end)
+   phone=okSize and small==true
+  end
+  cardMen=not phone
+ end
+ cardMen=cardMen==true and cardOk
  local s=result.state
  local v=result.stadium or {levels=s.ground,clubName=result.home,kit=result.homeKit,record=s.record,
   ownerName="FCG",rating=result.strength,seats=result.seats,pitch=s.style.pitch}
@@ -102,23 +133,131 @@ function MatchDay.start(parent,result,soundIds,layout)
 			sky[i]=p
 		end
 	end
-		local actors={}
+	local REST={root={0,0,0},arms={{25,0,-7},{-19,0,7}},legs={{0,0,-3},{0,0,3}},
+		elbows={-18,-18},knees={0,0},lift=0,t=0}
+	local HEAD={Face=true,Eye=true,Glint=true,Brow=true,Sideburn=true,Jaw=true,Mouth=true,Teeth=true,
+		Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true}
+	local LIMB={Sleeve="arm",Cuff="arm",Captain="arm",Arm="fore",Tape="fore",Glove="fore",
+		Shorts="hip",Knee="hip",Sock="calf",SockStripe="calf",Boot="calf",Sole="calf",Stud="calf"}
+	local function deg(x,y,z) return CFrame.Angles(math.rad(x),math.rad(y),math.rad(z)) end
+	-- the joint frames for a pose, in the card's own space (w = shirt width)
+	local function joints(q,w)
+		local root=deg(q.root[1],q.root[2],q.root[3])
+		local body=root*CF(0,.76,0)
+		local j={body=body,head=body*CF(0,1.48,.08)*deg(-5,7,0)}
+		for k,i in ipairs({-1,1}) do
+			local arm=body*CF(i*(w/2+.21),.47,0)*deg(q.arms[k][1],q.arms[k][2],q.arms[k][3])
+			local hip=root*CF(i*.392,0,0)*deg(q.legs[k][1],q.legs[k][2],q.legs[k][3])
+			j[k]={arm=arm,fore=arm*CF(0,-.61,0)*deg(q.elbows[k],0,0),hip=hip,calf=hip*CF(0,-.84,0)*deg(q.knees[k],0,0)}
+		end
+		return j
+	end
+	-- CARD MEN: the sticker-card self (CardPlayer.geometry: kit, badge, skin, hair, face) as five rigid
+	-- pieces on CardPlayer's joints (body and head, two arms, two legs), so his run is 5 PivotTos a frame.
+	-- The tiniest bits (eye glints, studs, teeth...) are left off: they can't be seen from the TV camera.
+	local TINY={Glint=true,Stud=true,Teeth=true,Tongue=true,Dimple=true,Sole=true}
+	local function cardMan(a,kit,crest,shirtNumber)
+		local entry={key=a.name,player={name=a.name,look=a.look or "",pos="MID"},club={kit=kit}}
+		local ok,look=pcall(CardPlayer.resolve,entry,{pose="stand",ball=false,keeper=a.line=="GK",
+			side=1,crest=crest,crestSamples=crest and 6 or nil})
+		if not ok or type(look)~="table" then return nil end
+		local made={}
+		local okGeo=pcall(CardPlayer.geometry,look,function(name,cf,size,c,round)
+			if TINY[name] then return end
+			local p=Instance.new("Part")
+			p.Name=name
+			p.Anchored=true
+			p.CanCollide=false
+			p.CanQuery=false
+			p.CanTouch=false
+			p.CastShadow=false
+			p.Material=Enum.Material.SmoothPlastic
+			if round then p.Shape=Enum.PartType.Ball end
+			p.Size=size
+			p.CFrame=cf
+			p.Color=Color3.fromRGB(c[1],c[2],c[3])
+			table.insert(made,{p,name})
+		end)
+		if not okGeo or #made==0 then
+			for _,r in ipairs(made) do r[1]:Destroy() end
+			return nil
+		end
+		local w=1.62
+		for _,r in ipairs(made) do if r[2]=="Jersey" then w=r[1].Size.X end end
+		local rest=joints(REST,w)
+		local root=Instance.new("Model")
+		root.Name="CardMan"
+		local function seg(name)
+			local m=Instance.new("Model")
+			m.Name=name
+			m.Parent=root
+			return m
+		end
+		local rig={root=root,w=w,parts={},body=seg("Body"),arms={seg("Arm"),seg("Arm")},legs={seg("Leg"),seg("Leg")}}
+		local limb=0
+		for _,r in ipairs(made) do
+			if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
+			local group=HEAD[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
+			r[1].Parent=(group=="arm" or group=="fore") and rig.arms[limb] or (group=="hip" or group=="calf") and rig.legs[limb] or rig.body
+			table.insert(rig.parts,r[1])
+			if r[2]=="Jersey" then rig.jersey=r[1] end
+		end
+		-- his number on the back of the shirt (the card faces +Z, so the back is -Z and reads mirrored)
+		if shirtNumber and Data.shirtNumberRects then
+			local c=kit.shirt
+			local ink=c[1]*.299+c[2]*.587+c[3]*.114>140 and C(16,25,40) or C(250,250,243)
+			for _,r in ipairs(Data.shirtNumberRects(shirtNumber)) do
+				local p=Instance.new("Part")
+				p.Name="Shirt Number"
+				p.Anchored=true
+				p.CanCollide=false
+				p.CastShadow=false
+				p.Material=Enum.Material.SmoothPlastic
+				p.Size=V(r[3],r[4],.018)
+				p.CFrame=rest.body*CF(-r[1],r[2]+.05,-.452)
+				p.Color=ink
+				p.Parent=rig.body
+				table.insert(rig.parts,p)
+			end
+		end
+		-- each piece turns about its own joint
+		rig.body.WorldPivot=rest.body
+		for k=1,2 do
+			rig.arms[k].WorldPivot=rest[k].arm
+			rig.legs[k].WorldPivot=rest[k].hip
+		end
+		root.Parent=view
+		return rig
+	end
+	local function tagKit(a)
+		if not a.kit or not a.body then return end
+		a.body:SetAttribute("KitSide",a.side)
+		a.body:SetAttribute("KitRole",a.line)
+		if a.shirtNumber then a.body:SetAttribute("ShirtNumber",a.shirtNumber) end
+	end
+	local actors={}
 	local function actor(name,shirt,shorts,look,start,base,side,line,kit,crest,shirtNumber)
+		local a={name=name,p=start,base=base,side=side,line=line,limbs={},look=look,kit=kit,crest=crest,shirtNumber=shirtNumber}
+		if cardMen and kit and line~="BENCH" then a.card=cardMan(a,kit,crest,shirtNumber) end
+		if a.card then
+			a.body=a.card.jersey
+			tagKit(a)
+			table.insert(actors,a)
+			return a
+		end
 		local skin=C(247,185,126)
 		if look:find("dark skin") then skin=C(108,60,41) elseif look:find("brown skin") then skin=C(164,94,48) end
 		local hair=look:find("blond") and C(243,197,92) or look:find("ginger") and C(176,66,27) or C(39,27,28)
-		local a={name=name,p=start,base=base,side=side,line=line,body=part(name,1.76,1.78,1.04,shirt),
-			head=part("Head",1.32,1.3,1.3,skin),short=part("Shorts",1.73,.65,1.05,shorts),limbs={},
-			look=look,kit=kit,crest=crest}
+		a.body=part(name,1.76,1.78,1.04,shirt)
+		a.head=part("Head",1.32,1.3,1.3,skin)
+		a.short=part("Shorts",1.73,.65,1.05,shorts)
 		if not look:find("shaved") then a.hair=part("Hair",1.43,look:find("curly") and .72 or .43,1.38,hair) end
 		for _,d in ipairs({-1,1}) do
 			a.limbs[d]={part("Sleeve",.55,1.65,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.65,1.34,.8,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,C(26,29,43))}
 		end
   if kit then
    a.decals={}
-   a.body:SetAttribute("KitSide",side)
-   a.body:SetAttribute("KitRole",line)
-   if shirtNumber then a.body:SetAttribute("ShirtNumber",shirtNumber) end
+   tagKit(a)
    local function decal(name,x,y,w,h,angle,col,z)
     table.insert(a.decals,{part(name,w,h,.018,col),CF(x,y,z or -.535)*CFrame.Angles(0,0,math.rad(angle or 0))})
    end
@@ -152,6 +291,18 @@ function MatchDay.start(parent,result,soundIds,layout)
     end
    end
   end
+		-- body, shorts, head, hair and kit prints never move against each other: one Model, one PivotTo a frame
+		local rig=Instance.new("Model")
+		rig.Name="MatchMan"
+		local function hold(p,cf) p.CFrame=cf p.Parent=rig end
+		hold(a.body,CF(0,2.8,0))
+		hold(a.short,CF(0,1.72,0))
+		hold(a.head,CF(0,4.3,0))
+		if a.hair then hold(a.hair,CF(0,4.93,0)) end
+		for _,d in ipairs(a.decals or {}) do hold(d[1],CF(0,2.8,0)*d[2]) end
+		rig.WorldPivot=CF()
+		rig.Parent=view
+		a.rig=rig
 		table.insert(actors,a)
 		return a
 	end
@@ -181,35 +332,99 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	local ball=part("MatchBall",1.42,1.42,1.42,C(255,251,219))
 	ball.Shape=Enum.PartType.Ball
+	-- busy > 0 while a scripted moment (walk-out, a shot, your save) is being acted out;
+	-- the live TV play below waits for it to finish
+	local busy=0
+	local pos=pose(0,0) -- where the ball is
+	local SM=MatchDay.SMOOTH
+	local function turnTo(from,to,u)
+		local d=(to-from+math.pi)%(2*math.pi)-math.pi
+		return from+d*u
+	end
+	-- a card man's pieces on CardPlayer's joints: legs and arms swing with his stride, arms up to celebrate,
+	-- the kicking leg (match man's d = 1 side = the card's first leg) follows swing
+	local function poseCard(a,cf,stride,celebrate,swing)
+		local c=a.card
+		local arms,legs={},{}
+		local s=math.deg(stride)
+		for k=1,2 do
+			local ra,rl=REST.arms[k],REST.legs[k]
+			local sk=k==1 and s or -s
+			legs[k]={rl[1]+sk*.8,rl[2],rl[3]}
+			arms[k]=celebrate and {0,0,(k==1 and -1 or 1)*150} or {ra[1]-sk*.7,ra[2],ra[3]}
+		end
+		if swing then legs[1][1]=-math.deg(swing) end
+		local j=joints({root=REST.root,arms=arms,legs=legs,elbows=REST.elbows,knees=REST.knees},c.w)
+		local here=cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)
+		c.body:PivotTo(here*j.body)
+		for k=1,2 do
+			c.arms[k]:PivotTo(here*j[k].arm)
+			c.legs[k]:PivotTo(here*j[k].hip)
+		end
+	end
+	-- Draw a man heading for p. SMOOTHING (MatchDay.SMOOTH): in live play the drawn man (a.shown) eases
+	-- towards p every frame, so a change of plan (a new chaser, a new attack) never makes him jump; in a
+	-- scripted moment (busy) he is drawn exactly at p, which is already a smooth path. Either way he turns
+	-- smoothly, and his legs swing by the distance he covers (none standing still, full at a run), not by
+	-- the clock, so nobody flickers between running and standing. t == 0, a long gap or a big jump = a cut:
+	-- drawn there at once.
 	local function move(a,p,t,celebrate,swing,dive,face)
-		local v=p-a.p
-		local stride=v.Magnitude>.008 and math.sin(t*14)*.68 or 0
-		if v.Magnitude>.008 then a.yaw=math.atan2(-v.X,-v.Z) end
-		if face then a.yaw=face end
-		local cf=CF(p)*CFrame.Angles(0,a.yaw or math.pi,0)
+		local now=os.clock()
+		local dt=a.drawnAt and now-a.drawnAt or math.huge
+		local shown=a.shown
+		local snap=t==0 or not shown or dt>SM.stale or (p-shown).Magnitude>SM.snap
+		local drawn=p
+		if not snap and busy==0 then
+			drawn=shown:Lerp(p,1-math.exp(-SM.follow*dt))
+		end
+		a.drawnAt=now
+		local step=snap and 0 or (drawn-shown).Magnitude
+		local speed=(not snap and dt>1e-4) and step/dt or 0
+		local gait=a.gait or 0
+		if not snap then gait+=(math.clamp(speed/SM.walk,0,1)-gait)*(1-math.exp(-SM.gait*dt)) end
+		a.gait=gait
+		a.phase=(a.phase or 0)+(snap and 0 or math.min(step*SM.stride,SM.maxStep*dt))
+		local stride=math.sin(a.phase)*.68*gait
+		-- which way he faces: told (face), where he's going, or (standing about) the ball
+		local want,rate=face,face and SM.turn*1.6 or SM.turn
+		if not want then
+			local v=snap and p-a.p or drawn-shown
+			v=V(v.X,0,v.Z) -- a jump or a dive isn't a way to face
+			if v.Magnitude>(snap and .008 or .8*dt) then
+				want=math.atan2(-v.X,-v.Z)
+			elseif not snap and a.line~="BENCH" then
+				local b=V(pos.X-drawn.X,0,pos.Z-drawn.Z)
+				if b.Magnitude>2 then want,rate=math.atan2(-b.X,-b.Z),SM.turn*.4 end
+			end
+		end
+		if want then
+			if snap or not a.yaw then a.yaw=want else a.yaw=turnTo(a.yaw,want,1-math.exp(-rate*dt)) end
+		end
+		local cf=CF(drawn)*CFrame.Angles(0,a.yaw or math.pi,0)
 		if dive then
 			-- Roll around the hips so the boots leave the turf and the hands lead.
 			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
 		end
-		a.body.CFrame=cf*CF(0,2.8,0)
-		a.cf=cf
+		a.shown,a.cf,a.p=drawn,cf,p
 		-- the sticker-card version of him (your shot / your save) stands where he is, facing the same way
 		if a.star then a.star:PivotTo(cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
-  for _,decal in ipairs(a.decals or {}) do decal[1].CFrame=a.body.CFrame*decal[2] end
-		a.short.CFrame=cf*CF(0,1.72,0)
-		a.head.CFrame=cf*CF(0,4.3,0)
-		if a.hair then a.hair.CFrame=cf*CF(0,4.93,0) end
+		if a.card then poseCard(a,cf,stride,celebrate,swing) return end
+		if a.rig and a.rig.PivotTo then
+			a.rig:PivotTo(cf)
+		else
+			a.body.CFrame=cf*CF(0,2.8,0)
+			for _,decal in ipairs(a.decals or {}) do decal[1].CFrame=a.body.CFrame*decal[2] end
+			a.short.CFrame=cf*CF(0,1.72,0)
+			a.head.CFrame=cf*CF(0,4.3,0)
+			if a.hair then a.hair.CFrame=cf*CF(0,4.93,0) end
+		end
 		for d,l in pairs(a.limbs) do
 			l[1].CFrame=cf*CF(d*1.12,3.48,0)*CFrame.Angles(-d*stride,0,celebrate and d*2.65 or dive and d*math.abs(dive)*2.02 or 0)*CF(0,-.68,0)
 			local leg=cf*CF(.44*d,1.61,0)*CFrame.Angles(swing and d==1 and swing or stride*d,0,0)
 			l[2].CFrame=leg*CF(0,-.61,0)
 			l[3].CFrame=leg*CF(0,-1.36,-.15)
 		end
-		a.p=p
 	end
-	-- busy > 0 while a scripted moment (walk-out, a shot, your save) is being acted out;
-	-- the live TV play below waits for it to finish
-	local busy=0
 	local function frame(seconds,draw)
 		busy+=1
 		local now=os.clock()
@@ -239,16 +454,22 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 	end
 	local TV_HEIGHT,TV_BACK,TV_FOV=22,40,40
-	local function camera(p,close)
+	local camClock=0
+	-- ease = glide there (SMOOTH.camera) instead of cutting; the first call after a while still cuts
+	local function camera(p,close,ease)
+		local want
 		if close then
 			local x=p.X*.78
-			cam.CFrame=CFrame.lookAt(V(x,21,34),V(x,1,p.Z*.54))
+			want=CFrame.lookAt(V(x,21,34),V(x,1,p.Z*.54))
 		else
 			-- the same TV angle as live play, so nothing jumps to a high wide shot
-			cam.CFrame=CFrame.lookAt(V(p.X*.72,TV_HEIGHT,TV_BACK),V(p.X*.8,0,p.Z*.4))
+			want=CFrame.lookAt(V(p.X*.72,TV_HEIGHT,TV_BACK),V(p.X*.8,0,p.Z*.4))
 		end
+		local now=os.clock()
+		local dt=now-camClock
+		camClock=now
+		if ease and dt<.3 then cam.CFrame=cam.CFrame:Lerp(want,1-math.exp(-SM.camera*dt)) else cam.CFrame=want end
 	end
-	local pos=pose(0,0)
 
 	-- LIVE TV PLAY: between the big moments the players never freeze. Every frame they
 	-- ease towards where the play is, the nearest man chases the ball, the ball is
@@ -296,6 +517,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local want=CFrame.lookAt(V(pos.X*.72,TV_HEIGHT,TV_BACK),V(pos.X*.8,0,pos.Z*.4))
 		cam.FieldOfView=cam.FieldOfView+(TV_FOV-cam.FieldOfView)*(1-math.exp(-2*dt))
 		cam.CFrame=cam.CFrame:Lerp(want,1-math.exp(-2.4*dt))
+		camClock=t
 		atmosphere(t)
 	end)
 	function scene.enter()
@@ -331,18 +553,34 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 	end
 	local saved
+	-- the last man shown shooting, so his celebration finds him even if his name isn't on a 3D man
+	local lastShooter
+	-- someone to act it out when the name isn't on a 3D man: his side's outfield man nearest the ball
+	local function standIn(d)
+		local best,bd
+		for _,a in ipairs(actors) do
+			if a.side==d and a.line~="BENCH" and a.line~="GK" then
+				local dist=((a.shown or a.p)-pos).Magnitude
+				if not bd or dist<bd then best,bd=a,dist end
+			end
+		end
+		return best
+	end
 	function scene.shot(e,fast,replay)
 		local pass,boot,finish,d=MatchDay.shot(e)
 		local scorer,passer,keeper
 		for _,a in ipairs(actors) do
-			if a.side==d and a.name==e.shooter then scorer=a end
-			if a.side==d and a.name==e.passer then passer=a end
+			if a.side==d and a.name==e.shooter and a.line~="BENCH" then scorer=a end
+			if a.side==d and a.name==e.passer and a.line~="BENCH" then passer=a end
 			if a.side==-d and a.line=="GK" then keeper=a end
 		end
+		if not scorer then scorer=standIn(d) end
+		if passer==scorer then passer=nil end
 		if not scorer or not keeper then return end
-		banner.Text=(replay and "REPLAY    " or "")..e.minute.."'   "..e.shooter
+		lastShooter={name=e.shooter,a=scorer,side=d}
+		banner.Text=(replay and "REPLAY    " or "")..e.minute.."'   "..tostring(e.shooter or "")
 		local start,initial=pos,{}
-		for i,a in ipairs(actors) do initial[i]=a.p end
+		for i,a in ipairs(actors) do initial[i]=a.shown or a.p end
 		if replay and saved and saved.event==e then
 			start,initial=saved.pos,saved.actors
 			for i,a in ipairs(actors) do a.p=initial[i] end
@@ -384,7 +622,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				move(a,target,t,false,swing,dive,face)
 			end
 			ball.CFrame=CF(at(pos,0,shot>0 and math.sin(shot*math.pi)*2 or .7,0))
-			camera(pos,replay)
+			camera(pos,replay,not replay)
 			atmosphere(t)
 		end)
 		local landing=keeper.p
@@ -409,7 +647,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				local spin=e.minute%3==0 and f*math.pi*2 or 0
 				local runOut=e.minute%3==1 and 6*f or 0
 				move(scorer,at(kick,0,math.abs(math.sin(f*math.pi*2))*1.8,runOut),t,true,nil,nil,math.pi+spin)
-				camera(kick,true)
+				camera(kick,true,true)
 				atmosphere(t,d)
 			end)
 		end
@@ -429,6 +667,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- hide or show a player (the keeper, while you see through his eyes)
 	local function showActor(a,on)
+		if a.card then
+			for _,p in ipairs(a.card.parts) do p.Transparency=on and 0 or 1 end
+			return
+		end
 		local parts={a.body,a.head,a.short,a.hair}
 		for _,l in pairs(a.limbs) do for _,p in ipairs(l) do table.insert(parts,p) end end
 		for _,d in ipairs(a.decals or {}) do table.insert(parts,d[1]) end
@@ -437,12 +679,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- Your shot and your save: swap the plain match man for his sticker-card self (face,
 	-- hair, beard, kit) in a pose: stand, run, kick or save. side 1/-1 = which way he leans.
 	-- keep (optional): a list that gets {part, name, cf} for every part, for posing him later.
-	local function dress(a,poseName,side,keep)
+	-- as (optional) = { name, look }: dress him as someone else (a stand-in for a scorer with no 3D man)
+	local function dress(a,poseName,side,keep,as)
 		if not cardOk or not a then return end
 		if a.star and a.starPose==poseName and a.starSide==side then return end
 		if a.star then a.star:Destroy() end
 		local kit=a.kit or {shirt={210,210,210},trim={40,40,40},shorts={40,40,40}}
-		local entry={key=a.name,player={name=a.name,look=a.look or "",pos="MID"},club={kit=kit}}
+		local who=as and as.name or a.name
+		local entry={key=tostring(who),player={name=tostring(who),look=as and as.look or a.look or "",pos="MID"},club={kit=kit}}
 		local ok,look=pcall(CardPlayer.resolve,entry,{pose=poseName,ball=false,keeper=a.line=="GK",
 			side=side or 1,crest=a.crest,crestSamples=a.crest and 6 or nil})
 		if not ok then return end
@@ -514,7 +758,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		banner.Visible=false
 		star(shooter,"stand")
 		star(keeper,"stand")
-		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true}
+		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true,name=shooterName}
 		-- the keeper bounces on his line while you choose
 		task.spawn(function()
 			local t0=os.clock()
@@ -560,6 +804,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		set.swaying=false
 		shotSet=nil
 		local gx,shooter,keeper,spot=set.gx,set.shooter,set.keeper,set.spot
+		lastShooter={name=set.name,a=shooter,side=1}
 		local col,row,kc=shot.col or 2,shot.row or 1,shot.keeperCol or 2
 		local target=V(gx+.6,SPOT_Y[row],SPOT_Z[col])
 		if shot.outcome=="miss" then target=V(gx+5,9.6,SPOT_Z[col]*1.2)
@@ -759,25 +1004,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- poses; the angles go on the same joints CardPlayer uses, so REST below must match
 	-- CardPlayer's "stand" pose (side 1) exactly.
 	local Celebrations
-	local REST={root={0,0,0},arms={{25,0,-7},{-19,0,7}},legs={{0,0,-3},{0,0,3}},
-		elbows={-18,-18},knees={0,0},lift=0,t=0}
-	local HEAD={Face=true,Eye=true,Glint=true,Brow=true,Sideburn=true,Jaw=true,Mouth=true,Teeth=true,
-		Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true}
-	local LIMB={Sleeve="arm",Cuff="arm",Captain="arm",Arm="fore",Tape="fore",Glove="fore",
-		Shorts="hip",Knee="hip",Sock="calf",SockStripe="calf",Boot="calf",Sole="calf",Stud="calf"}
-	local function deg(x,y,z) return CFrame.Angles(math.rad(x),math.rad(y),math.rad(z)) end
-	-- the joint frames for a pose, in the card's own space (w = shirt width)
-	local function joints(q,w)
-		local root=deg(q.root[1],q.root[2],q.root[3])
-		local body=root*CF(0,.76,0)
-		local j={body=body,head=body*CF(0,1.48,.08)*deg(-5,7,0)}
-		for k,i in ipairs({-1,1}) do
-			local arm=body*CF(i*(w/2+.21),.47,0)*deg(q.arms[k][1],q.arms[k][2],q.arms[k][3])
-			local hip=root*CF(i*.392,0,0)*deg(q.legs[k][1],q.legs[k][2],q.legs[k][3])
-			j[k]={arm=arm,fore=arm*CF(0,-.61,0)*deg(q.elbows[k],0,0),hip=hip,calf=hip*CF(0,-.84,0)*deg(q.knees[k],0,0)}
-		end
-		return j
-	end
+	-- (REST, HEAD, LIMB, deg and joints are up by the card men: MatchDay's 3D men use them too)
 	-- lowest point of boots, knees, hands, head and body, so we can keep him on the turf
 	local function lowest(j,L)
 		local y=math.huge
@@ -821,6 +1048,98 @@ function MatchDay.start(parent,result,soundIds,layout)
 			knees=mix(a.knees,b.knees),lift=a.lift+(b.lift-a.lift)*u}
 	end
 	local function smooth(u) return u*u*(3-2*u) end
+	-- CELEBRATION CAMERA (like PackShow.view): the ViewportFrame has no raycasts, so the line from the camera
+	-- to the scorer is checked by hand against the stadium's solid parts (see-through and tiny ones don't
+	-- count; listed once) and the other men (as they're drawn).
+	local CC=MatchDay.CELEB_CAM
+	local solids
+	local function solidList()
+		if solids then return solids end
+		solids={}
+		for _,p in ipairs(stadium:GetDescendants()) do
+			if p:IsA("BasePart") and p.Transparency<.5 and math.max(p.Size.X,p.Size.Y,p.Size.Z)>=.8 then
+				table.insert(solids,p)
+			end
+		end
+		return solids
+	end
+	-- where along from -> to (0..1) the segment enters part p; nil = it doesn't, or from is inside p
+	local function boxHit(p,from,to)
+		local cf,size=p.CFrame,p.Size
+		local a,b=cf:PointToObjectSpace(from),cf:PointToObjectSpace(to)
+		local hx,hy,hz=size.X/2,size.Y/2,size.Z/2
+		if math.abs(a.X)<=hx and math.abs(a.Y)<=hy and math.abs(a.Z)<=hz then return nil end
+		local t0,t1=0,1
+		for _,ax in ipairs({{a.X,b.X,hx},{a.Y,b.Y,hy},{a.Z,b.Z,hz}}) do
+			local s,dd,h=ax[1],ax[2]-ax[1],ax[3]
+			if math.abs(dd)<1e-6 then
+				if s<-h or s>h then return nil end
+			else
+				local u1,u2=(-h-s)/dd,(h-s)/dd
+				if u1>u2 then u1,u2=u2,u1 end
+				if u1>t0 then t0=u1 end
+				if u2<t1 then t1=u2 end
+				if t0>t1 then return nil end
+			end
+		end
+		return t0
+	end
+	-- distance from point c to the segment from -> to, and how far along it (0..1) the nearest point is
+	local function segDist(c,from,to)
+		local dv=to-from
+		local l2=dv:Dot(dv)
+		local u=l2>0 and math.clamp((c-from):Dot(dv)/l2,0,1) or 0
+		return (from+dv*u-c).Magnitude,u
+	end
+	-- how much of the way (0..1) from the scorer to the camera is clear
+	local function clearTo(from,to,near,skip)
+		local best=1
+		for _,p in ipairs(near) do
+			if p.Parent and segDist(p.Position,from,to)<=p.Size.Magnitude/2 then
+				local u=boxHit(p,from,to)
+				if u and u<best then best=u end
+			end
+		end
+		for _,a in ipairs(actors) do
+			if a~=skip and a.shown then
+				for _,h in ipairs({1,2.8,4.4}) do
+					local dist,u=segDist(a.shown+V(0,h,0),from,to)
+					if dist<.9 and u<best then best=u end
+				end
+			end
+		end
+		return best
+	end
+	-- the camera spot: the touchline-side close-up if it can see him, else the first clear side (35, 70,
+	-- 110 degrees either way, then the far side), else in closer on the side with the most room.
+	-- Returns the spot, the flat way from him to it, and the parts near enough to matter.
+	local function celebCam(spot,d,skip,near)
+		local pref=V(spot.X-d*6,CC.height,math.min(spot.Z+15,32))
+		local flat=V(pref.X-spot.X,0,pref.Z-spot.Z)
+		local dist=math.max(flat.Magnitude,CC.closest+1)
+		local dir=flat.Magnitude>.01 and flat.Unit or V(0,0,1)
+		local chest,head=spot+V(0,2.9,0),spot+V(0,4.6,0)
+		if not near then
+			near={}
+			local reach=dist+4
+			for _,p in ipairs(solidList()) do
+				if (p.Position-spot).Magnitude-p.Size.Magnitude/2<reach then table.insert(near,p) end
+			end
+		end
+		local bestU,bestSpot,bestDir=-1,nil,dir
+		for _,angle in ipairs({0,35,-35,70,-70,110,-110,180}) do
+			local r=math.rad(angle)
+			local dv=V(dir.X*math.cos(r)-dir.Z*math.sin(r),0,dir.X*math.sin(r)+dir.Z*math.cos(r))
+			local there=V(spot.X,CC.height,spot.Z)+dv*dist
+			local u=math.min(clearTo(chest,there,near,skip),clearTo(head,there,near,skip))
+			if u>=.999 then return there,dv,near end
+			if u>bestU then bestU,bestSpot,bestDir=u,there,dv end
+		end
+		-- boxed in: come in closer (not nearer than CC.closest), stopping 1.5 studs short of what's in the way
+		local want=(bestSpot-chest).Magnitude
+		local u=math.max(CC.closest/want,bestU-1.5/want)
+		return chest+(bestSpot-chest)*math.min(1,u),bestDir,near
+	end
 	-- e = the goal event (side, shooter or who), key = which move, fast = about a second,
 	-- seconds = at most this long (StickerBook's MATCH_PACE), else about 2-2.5 s
 	function scene.celebrate(e,key,fast,seconds)
@@ -841,19 +1160,22 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,a in ipairs(actors) do
 			if a.side==d and a.name==name and a.line~="BENCH" then scorer=a end
 		end
+		-- not on a 3D man (a sub the view didn't hear about): whoever was just shown scoring, else a stand-in,
+		-- dressed with the scorer's name
+		if not scorer and lastShooter and lastShooter.side==d and (lastShooter.name==name or not name) then scorer=lastShooter.a end
+		if not scorer then scorer=standIn(d) end
 		if not scorer then return end
-		-- where he is, and a close TV camera on him from the touchline side
+		local as=(name and scorer.name~=name) and {name=name,look=type(e.look)=="string" and e.look or ""} or nil
+		-- where he is, and a close TV camera on him from a side where nothing is in the way
 		local spot=pose(scorer.p.X,scorer.p.Z)
-		local camPos=V(spot.X-d*6,7,math.min(spot.Z+15,32))
-		local look=spot+V(0,2.2,0)
-		local toCam=V(camPos.X-spot.X,0,camPos.Z-spot.Z)
-		toCam=toCam.Magnitude>.01 and toCam.Unit or V(0,0,1)
+		local camPos,toCam,near=celebCam(spot,d,scorer)
+		local camGoal=camPos
 		local yaw=math.atan2(-toCam.X,-toCam.Z)
 		move(scorer,spot,0,false,nil,nil,yaw)
 		-- dress him and sort his parts onto CardPlayer's joints
 		local parts={}
 		undress(scorer,false)
-		dress(scorer,"stand",1,parts)
+		dress(scorer,"stand",1,parts,as)
 		if not scorer.star or #parts==0 then
 			undress(scorer)
 			showActor(scorer,true)
@@ -907,10 +1229,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local right=V(toCam.Z,0,-toCam.X)
 		local spots={spot-toCam*2.6+right*3.2,spot-toCam*2.6-right*3.2,spot-toCam*4.2}
 		local runs={}
-		for i=1,math.min(3,#mates) do runs[i]={mates[i],mates[i].p,spots[i]} end
+		for i=1,math.min(3,#mates) do runs[i]={mates[i],mates[i].shown or mates[i].p,spots[i]} end
 		local base=CF(spot)*CFrame.Angles(0,yaw,0)*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)
 		local camFrom,fovFrom=cam.CFrame,cam.FieldOfView
-		local camTo=CFrame.lookAt(camPos,look)
+		local checked,lastS=0,0
 		banner.Text=tostring(mv.name or "")
 		-- THE GRAND FINALE's sparks (GPT's effect cues, as glowing parts: particles don't show in this view):
 		-- a cyan and pink ring out from his boots as he lands (1.34 s), then a gold burst behind him with the
@@ -964,9 +1286,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 				r[1].CFrame=here*joint*r.rel
 			end
 			finaleFx(s,here)
+			-- the camera aims at him where he is now (jumping, sliding, on his knees); every CELEB_CAM.recheck
+			-- seconds it checks nothing has come between, and if something has it glides to a clear side
+			local focus=(here*j.body).Position+V(0,.4,0)
+			if s-checked>=CC.recheck then
+				checked=s
+				if clearTo(focus,camGoal,near,scorer)<.999 then camGoal=celebCam(spot,d,scorer,near) end
+			end
+			camPos=camPos:Lerp(camGoal,1-math.exp(-CC.glide*math.max(0,s-lastS)))
+			lastS=s
 			local c=smooth(math.min(1,f/.35))
-			cam.CFrame=camFrom:Lerp(camTo,c)
-			cam.FieldOfView=fovFrom+(34-fovFrom)*c
+			cam.CFrame=camFrom:Lerp(CFrame.lookAt(camPos,focus),c)
+			cam.FieldOfView=fovFrom+(CC.fov-fovFrom)*c
 			local jog=math.min(1,f/.7)
 			for _,r in ipairs(runs) do
 				local there=jog>=1
@@ -979,6 +1310,34 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,p in ipairs(fx) do p:Destroy() end
 		undress(scorer)
 		banner.Text=result.weather.."   /   LIVE"
+	end
+	-- A substitution: the man coming off becomes the man coming on (his name, and for card men his look),
+	-- so shots and celebrations find him. side = "home"/"away"; look = his look words (optional).
+	function scene.sub(side,off,on,look)
+		local d=(side=="home" or side==1) and 1 or -1
+		for _,a in ipairs(actors) do
+			if a.side==d and a.name==off and a.line~="BENCH" then
+				a.name=on
+				a.look=type(look)=="string" and look or ""
+				if a.card then
+					local fresh=cardMan(a,a.kit,a.crest,a.shirtNumber)
+					if fresh then
+						a.card.root:Destroy()
+						a.card=fresh
+						a.body=fresh.jersey
+						tagKit(a)
+						if a.star then showActor(a,false) end
+					end
+				end
+				if a.cf then move(a,a.p,0) end
+				return true
+			end
+		end
+		return false
+	end
+	-- subs made before this view was built (StickerBook keeps them in result.subs3D: { side, off, on, look })
+	for _,s in ipairs(type(result.subs3D)=="table" and result.subs3D or {}) do
+		pcall(scene.sub,s[1],s[2],s[3],s[4])
 	end
 	function scene.finish(score)
 		live.on=false -- full time: everyone stops where they are

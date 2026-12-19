@@ -4295,7 +4295,7 @@ screens.MATCH = function(result)
 	local function sync3D(intro)
 		-- called between moments of the match, so the 3D players never get two orders at once
 		if want3D and not scene then
-			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH })
+			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH, phone = PHONE })
 			view3D = content:FindFirstChild("MatchDay")
 			if view3D then
 				corner(view3D, 6)
@@ -4467,7 +4467,7 @@ screens.MATCH = function(result)
 			string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
 		-- the 3D stadium, made big for the shot
 		if not scene then
-			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH })
+			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH, phone = PHONE })
 			view3D = content:FindFirstChild("MatchDay")
 			if view3D then
 				corner(view3D, 6)
@@ -4660,7 +4660,7 @@ screens.MATCH = function(result)
 		caption(string.format("%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
 			"Tap where to dive, high or low, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
 		if not scene then
-			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH })
+			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH, phone = PHONE })
 			view3D = content:FindFirstChild("MatchDay")
 			if view3D then
 				corner(view3D, 6)
@@ -5107,6 +5107,7 @@ screens.MATCH = function(result)
 	end
 
 	local function regroup(r)
+		r.subs3D = dots.subs3D -- subs so far, for a 3D view built later (swapDot)
 		byMinute, attacksByMinute = {}, {}
 		for _, ev in ipairs(r.events) do
 			byMinute[ev.minute] = byMinute[ev.minute] or {}
@@ -5123,6 +5124,18 @@ screens.MATCH = function(result)
 			dots[side][off] = nil
 			dots[side][on] = man
 			man.name = on
+		end
+		-- the 3D men too (MatchDay scene.sub), now and for a 3D view built later (MatchDay.start reads
+		-- result.subs3D; regroup carries the list onto each new result from the server)
+		if off and on then
+			local entry = findSticker(on, side)
+			local look = entry and entry.player and entry.player.look or nil
+			dots.subs3D = dots.subs3D or {}
+			table.insert(dots.subs3D, { side, off, on, look })
+			result.subs3D = dots.subs3D
+			if scene and scene.sub then
+				pcall(scene.sub, side, off, on, look)
+			end
 		end
 	end
 
@@ -5297,6 +5310,87 @@ screens.MATCH = function(result)
 		scorePop.Scale = 1.5
 		TweenService:Create(scorePop, TweenInfo.new(0.8, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		sounds.on("goal", { mine = mine }) -- the home end roars; theirs: a groan and the away end's smaller cheer
+		-- FLAT VIEW GOAL CARD (branch match-view): the 3D view has the scorer's celebration; the flat pitch
+		-- gets his sticker card, GOAL! and the score at the side, away from the end where the dots celebrate.
+		-- Soft: it slides in and out (just appears and goes with Reduced Motion), no flashing; gone after
+		-- 2.5 s (FAST 1.2 s) or a tap. SKIP: never shown (or cut at once).
+		if not in3D() then
+			(function()
+				local calm = GuiService.ReducedMotionEnabled
+				local h = math.floor(midH * 0.86)
+				local w = math.floor(h * 0.6)
+				local left = ev.side == "home" -- you attack right, so your lads celebrate on the right
+				local y = math.floor((midH - h) / 2)
+				local to = UDim2.fromOffset(left and 10 or pitchW - w - 10, y)
+				local from = UDim2.fromOffset(left and -w - 12 or pitchW + 12, y)
+				local panel = Instance.new("TextButton")
+				panel.Name = "FlatGoalCard"
+				panel.Text = ""
+				panel.AutoButtonColor = false
+				panel.BackgroundColor3 = Color3.fromRGB(11, 25, 48)
+				panel.BackgroundTransparency = 0.08
+				panel.BorderSizePixel = 0
+				panel.Size = UDim2.fromOffset(w, h)
+				panel.Position = calm and to or from
+				panel.ZIndex = 8
+				panel.Parent = pitch
+				corner(panel, 8)
+				local edge = Instance.new("UIStroke")
+				edge.Color = stripes[ev.side] or THEME.accent
+				edge.Thickness = 3
+				edge.Parent = panel
+				local cardW = math.floor(w * 0.84)
+				local cardH = math.floor(cardW / 0.692)
+				local top = math.floor(h * 0.03)
+				local entry = ev.who and findSticker(ev.who, ev.side)
+				if entry then
+					local holder = box(panel, math.floor((w - cardW) / 2), top, cardW, cardH, nil, "Scorer")
+					holder.BackgroundTransparency = 1
+					holder.ZIndex = 9
+					local okCard, card = pcall(makeCard, entry, false, UDim2.fromOffset(cardW, cardH))
+					if okCard and card then
+						card.Parent = holder
+					end
+				end
+				local ty = entry and top + cardH + 2 or math.floor(h * 0.25)
+				local room = math.max(30, h - ty - 6)
+				local rows = {
+					{ "GOAL!", 0.46, ev.side == "home" and THEME.accent or Color3.fromRGB(255, 120, 120), PHONE and 24 or 40 },
+					{ string.format("%s  %d'", ev.who or clubNames[ev.side], minute), 0.27, THEME.text, PHONE and 12 or 18 },
+					{ string.format("%d - %d", score.home, score.away), 0.27, THEME.accent, PHONE and 14 or 22 },
+				}
+				for i, r in ipairs(rows) do
+					local rh = math.floor(room * r[2])
+					local t = text(panel, r[1], 4, ty, w - 8, rh, r[4], r[3], Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					t.Name = i == 1 and "GoalWords" or i == 2 and "GoalScorer" or "GoalScore"
+					t.TextWrapped = false
+					t.TextScaled = true
+					t.ZIndex = 9
+					local cap = Instance.new("UITextSizeConstraint")
+					cap.MaxTextSize = r[4]
+					cap.MinTextSize = 8
+					cap.Parent = t
+					ty += rh
+				end
+				local done = false
+				panel.Activated:Connect(function()
+					done = true
+				end)
+				if not calm then
+					TweenService:Create(panel, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = to }):Play()
+				end
+				local secs = speed == MATCH_PACE.FAST and 1.2 or 2.5
+				local shownAt = os.clock()
+				while not done and not skipping and content.Parent and os.clock() - shownAt < secs do
+					task.wait()
+				end
+				if not calm and not skipping and content.Parent then
+					TweenService:Create(panel, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = from }):Play()
+					task.wait(0.25)
+				end
+				panel:Destroy()
+			end)()
+		end
 		local f = bigMoment(content, W, controlsY - 4, {
 			title = mine and "GOAL!" or "THEY SCORE",
 			color = mine and THEME.accent or Color3.fromRGB(255, 120, 120),
