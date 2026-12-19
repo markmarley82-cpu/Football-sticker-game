@@ -520,14 +520,23 @@ function Badge.mount(parent,t,x,y,size,samples)
 		for k,v in pairs(t) do render[k]=v end
 		render.lettering=1
 	end
+	-- Analytic heraldic symbols are already smooth at the existing large-preview
+	-- sampling. Keep their higher-resolution path; the contour repair targets
+	-- legacy sprite symbols and the small 2D marks that visibly stair-step.
+	local keepDetail=t.shape>=13 and t.badge>=18 and size>=96
 	local runs
-	runs,n=mountGeometry(render,n)
+	if keepDetail then
+		n=samples or math.min(224,size)
+		runs=Badge.rects(render,n)
+	else
+		runs,n=mountGeometry(render,n)
+	end
 	local function px(i) return math.floor(i*size/n+.5) end
 	for _,r in ipairs(runs) do
 		local f=Instance.new("Frame")
 		f.BorderSizePixel=0
-		f.BackgroundColor3=Badge.colour(r[5]%FULL_RGB)
-		f.BackgroundTransparency=1-math.floor(r[5]/FULL_RGB)/4
+		f.BackgroundColor3=Badge.colour(keepDetail and r[5] or r[5]%FULL_RGB)
+		f.BackgroundTransparency=keepDetail and 0 or 1-math.floor(r[5]/FULL_RGB)/4
 		f.Position=UDim2.fromOffset(px(r[1]),px(r[2]))
 		f.Size=UDim2.fromOffset(px(r[3])-px(r[1]),px(r[4])-px(r[2]))
 		f.Parent=root
