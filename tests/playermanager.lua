@@ -156,21 +156,24 @@ print("PASS YOUR PLAYER: positions, keeper swap, hair, always pick me, Auto Pick
 local goalsByMe,wins,named=0,0,0
 local beforeXP=pa.me.xp
 local res
+local eligible=0 -- matches he could play: a red card bans him for the next ones (match choices)
 for n=1,12 do
+ local out=((pa.injuries and pa.injuries["ME|1"] or 0)>0) or ((pa.suspended and pa.suspended["ME|1"] or 0)>0)
+ if not out then eligible+=1 end
  res=play(a,D.CLUBS[#D.CLUBS].name)
  for _,ev in ipairs(res.events) do if ev.kind=="goal" and ev.side=="home" and ev.who=="Kid1" then goalsByMe+=1 if ev.text:find("Kid1") then named+=1 end end end
  if res.homeGoals>res.awayGoals then wins+=1 end
 end
-ok(pa.me.matches==12,"12 matches counted: "..pa.me.matches)
-ok(pa.me.xp>=beforeXP+12*8,"XP from matches: "..pa.me.xp)
+ok(eligible>=10 and pa.me.matches==eligible,"every match he could play counted: "..pa.me.matches.." of "..eligible)
+ok(pa.me.xp>=beforeXP+(eligible-1)*8,"XP from matches: "..pa.me.xp)
 ok(pa.xp["ME|1"]==nil,"never on the sticker ladder")
 ok(D.BY_KEY["ME|1"].level==D.meLevelOf(pa.me.xp) and D.BY_KEY["ME|1"].level>=4,"levelled up: LV "..D.BY_KEY["ME|1"].level)
 ok(D.BY_KEY["ME|1"].player.ovr>55,"stats went up: "..D.BY_KEY["ME|1"].player.ovr)
 local found=false
 for _,x in ipairs(api.myTeam(pa).lineup) do if x.key=="ME|1" then found=x.player.ovr==D.BY_KEY["ME|1"].player.ovr end end
 ok(found,"he plays at his level")
-ok(api.state(pa).me.matches==12,"state shows matches")
-print(string.format("PASS 12 matches: %d XP, LV %d, overall %d, %d goals by him, %d wins",pa.me.xp,D.BY_KEY["ME|1"].level,D.BY_KEY["ME|1"].player.ovr,goalsByMe,wins))
+ok(api.state(pa).me.matches==eligible,"state shows matches")
+print(string.format("PASS 12 matches (%d he could play): %d XP, LV %d, overall %d, %d goals by him, %d wins",eligible,pa.me.xp,D.BY_KEY["ME|1"].level,D.BY_KEY["ME|1"].player.ovr,goalsByMe,wins))
 
 -- (a CM at LV 1 doesn't always score in 12 matches: if he didn't, keep playing engine matches till he does)
 if goalsByMe==0 then

@@ -1308,3 +1308,53 @@ out of place players". All inside screens.TACTICS (no new top-level locals).
   is 9.8 px on a 1280x720 screen (the board shrinks a little there).
 - Not checked: anything in Studio (real Gotham widths, how 11 little 3D players look and how fast they draw, the red
   border/strip colours), a real phone.
+
+## Lower-league clubs (branch lower-leagues)
+- Not checked in Studio yet. Mark: keep the 10 wee Northern Irish clubs "but mix in some other lower
+  leagues from England etc". 16 new parody clubs in LOWER_CLUBS (FootballData, after NEW_CLUBS), 266
+  players loosely based on the Nov-Dec 2026 squads on Wikipedia. Each real player at one club only
+  (Kyle Walker / Ward-Prowse are already at West Ham Sandwich, Hatate at Celtick, Ahmedhodzic elsewhere,
+  so left out). Now 95 clubs, 1676 player stickers.
+- Ratings (best-eleven average, the PLAY MATCH number) fill the gap between Linfeeld (64.8) and the
+  big leagues (Rangerz / Vancouver Nightcaps 71.2):
+  | Club | Real club | Rating |
+  |---|---|---:|
+  | Shamrock Roarers | Shamrock Rovers (League of Ireland) | 65.4 |
+  | Sheffield Wet Wednesday | Sheffield Wednesday (League One) | 65.5 |
+  | Aber-Dabber-Deen | Aberdeen | 65.5 |
+  | Hibernation | Hibernian | 65.8 |
+  | Bolt-On Wanderers | Bolton Wanderers | 66.1 |
+  | Derby Countdown | Derby County | 66.7 |
+  | Heart Of Midlotion | Heart of Midlothian | 67.0 |
+  | Queens Park Strangers | QPR | 67.7 |
+  | Smoke City | Stoke City | 67.7 |
+  | Whatford | Watford | 68.3 |
+  | Norwitch City | Norwich City | 68.5 |
+  | Wrecksham | Wrexham | 68.9 |
+  | Birmingjam City | Birmingham City | 69.7 |
+  | Mouthampton | Southampton | 69.9 |
+  | Middlesbroth | Middlesbrough | 69.9 |
+  | Burntley | Burnley | 70.7 |
+  (Coventry, Ipswich and Hull aren't in the 2026-27 Championship, so not used.)
+- All above Linfeeld on purpose: the server cup fills with the 10 weakest clubs, which are still the 10
+  wee local ones. PLAY MATCH sorts by rating, so they sit between the local clubs and the rest.
+- Season divisions: 95 clubs = 31 a division (Division 1 gets 32). Division 3 is now the 10 local clubs,
+  the 16 lower-league ones and the 5 weakest others.
+- Crests: sheet G (cells + assets/ui/crest-map.csv), CREST_IMAGES.G = "" in StickerBook and StickerServer,
+  so shirt-coloured badges until GPT draws CRESTS_G (art job Round 6). VENUES variants 80-95, stands 2-3.
+- Packs: lower-league stickers have Data.LOWER_LEAGUE_WEIGHT = 0.35 of the normal weight for their stars,
+  so 266 mostly 1-star lads don't swamp the packs. Matchday pack now: 1-star 25.0% (was 19.0%), 2-star
+  26.4% (28.0), 3-star 32.6% (36.0), 4-star 9.2% (10.1), 5-star 0.81% (0.90). At weight 1 it would have
+  been 1-star 33.6%, 5-star 0.69%. Odds screen and draws use the same weights (roster test checks it).
+- Team of the Week: the lower-league clubs are left out of the weekly rotation (their best would be 2-3
+  star TOTW cards, which made the Legendary pack fail tests/packtiers.lua's "clearly better than Gold"
+  check). The rotation is exactly as before, so this week's eleven didn't change. Gold stars, album
+  pages, market, opponents, GIANT KILLER all work off Data.CLUBS / the rating as for any club.
+- tests/playermanager.lua: the "12 matches counted" check now counts only matches he could play (he can
+  be sent off and banned since match choices; it failed here when the last club in the list changed).
+- Checked offline: luau-compile on all 21 src files; roster (95 clubs, 1676 stickers), packtiers
+  (7,756,882 checks), market (10,980), playermanager (3,928), achievements (444), derby (320), choices
+  (70,751), legendpack, cards, testcareer, testgrounds, badges, competitions (76) pass. runtime has its
+  known failure (same as without this branch).
+- Not checked: anything in Studio (the fallback badges, grounds, PLAY MATCH list on computer and phone,
+  album pages), whether the parody names land with the boys.

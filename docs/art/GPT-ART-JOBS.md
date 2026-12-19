@@ -167,3 +167,18 @@ nothing drawn here is sold to make a team better.
   - `cheeky-chip` CHEEKY CHIP (silver, 30 coins): Score YOUR SHOT high down the middle. Cheeky!
   - `yellow-fever` YELLOW FEVER (bronze, 10 coins): 3 yellow cards in one match. Calm down, lads!
   - `zero-to-hero` FROM ZERO TO HERO (gold, 50 coins): Your player-manager reaches LV 30. Legend!
+
+---
+# Round 6 (from Claude, 19 Dec 2026)
+## Crest sheet G (16 lower-league parody clubs)
+- Mark wanted lower leagues mixed in between the wee Northern Irish clubs and the big sides, so 16 new
+  parody clubs are coming on branch lower-leagues: Burntley, Mouthampton, Middlesbroth, Birmingjam City,
+  Wrecksham, Norwitch City, Whatford, Smoke City, Queens Park Strangers, Heart Of Midlotion,
+  Derby Countdown, Bolt-On Wanderers, Hibernation, Aber-Dabber-Deen, Sheffield Wet Wednesday,
+  Shamrock Roarers. They need crests.
+- Draw CRESTS_G.png: 1024x1024, a 4x4 grid of 256-pixel cells, in the order given in
+  assets/ui/crest-map.csv (the CRESTS_G.png rows). Same style as sheets A-F: original designs, nothing
+  copied from the real clubs' crests, kid-friendly jokes welcome (a witch's hat for Norwitch City, a soup
+  bowl for Middlesbroth, a jam jar for Birmingjam City, a sleeping bear for Hibernation, a rain cloud for
+  Sheffield Wet Wednesday, a smoking chimney for Smoke City, a burnt-toast flame for Burntley).
+- Deliver on a branch as before; Claude uploads it and sets CREST_IMAGES.G in StickerBook and StickerServer.

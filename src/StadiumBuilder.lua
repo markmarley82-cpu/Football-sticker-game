@@ -872,6 +872,22 @@ Builder.VENUES = {
 	["Fiorentiny"]={"Petal Palace", 3, 77},
 	["Olympique Lie-On"]={"Snooze Stadium", 4, 78},
 	["Woolves"]={"Knitting Nest", 3, 79},
+	["Burntley"]={"Bonfire Bank", 3, 80},
+	["Mouthampton"]={"Saints Sandwich Shop", 3, 81},
+	["Middlesbroth"]={"Soup Kitchen Park", 3, 82},
+	["Birmingjam City"]={"Jam Jar Lane", 3, 83},
+	["Wrecksham"]={"Shipwreck Ground", 3, 84},
+	["Norwitch City"]={"Broomstick Road", 3, 85},
+	["Whatford"]={"Wotsit Road", 3, 86},
+	["Smoke City"]={"Chimney Pot Park", 2, 87},
+	["Queens Park Strangers"]={"Loft-Us Lane", 2, 88},
+	["Heart Of Midlotion"]={"Tyne Lotion Park", 2, 89},
+	["Derby Countdown"]={"Ticking Clock Park", 2, 90},
+	["Bolt-On Wanderers"]={"Nut And Bolt Arena", 2, 91},
+	["Hibernation"]={"Duvet Dome", 2, 92},
+	["Aber-Dabber-Deen"]={"Granite Giggle", 2, 93},
+	["Sheffield Wet Wednesday"]={"Drizzle Park", 2, 94},
+	["Shamrock Roarers"]={"Four-Leaf Field", 2, 95},
 }
 
 function Builder.visit(parent,club,rating)
