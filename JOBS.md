@@ -22,6 +22,14 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+PUBLISH NOW (Mark, 19 Dec 20:40, from his phone: "Ok just publish it now"). Do this FIRST, before anything else
+below. Publish what's on main now. Don't wait for the remaining OPEN jobs (art ids for 1/5-7, chants, UK clips)
+or job 8's full play-through. Run a quick start check only: Play in Studio, the game loads, the Club screen opens,
+no red errors in Output. If that passes, publish. If the game won't start or is clearly worse than live v73, don't
+publish: fix it if it's quick, otherwise write here what's broken. Then write the DONE note with the version number
+and what was and wasn't checked. After publishing, carry on with the rest of OPEN as a later update (the 19:29
+"publish when everything's done" note still applies to that next update).
+
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
 Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
