@@ -52,7 +52,14 @@ GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no
   signatures, 8 parody pitchside boards (1024x256, physical perimeter boards only; Mark removed scarf waving: no
   scarves in the crowd celebration). See assets/league-extras/README.md and assets/parody-boards/README.md. Wire
   after the card jobs.
-Queue the pictures for import (Mark presses Confirm) and tell him when it's waiting.
+- PR #49 (art/matchday-streets, Mark approved): assets/world/matchday-streets/: 25 editable models (supporters,
+  stalls, cup parade), 20 motion tracks, 4 transparent signs, placement data and a builder README. Needs Studio
+  import, kit/crest binding, crowd size by attendance, coach routing, clearances round ground upgrades, and a
+  phone frame-rate check. Wire after #48.
+START NOW (Mark, 23:58: "start wiring all that on"): before the match-view job, merge #47, #48 and #49 into main and
+put ALL their pictures (and #49's models) in assets/TO-IMPORT in one go, then tell Mark the Asset Manager import is
+waiting so he can do it while you carry on. Then the jobs in order (match view, card jobs with #47's art, #48, #49),
+each id filled in as soon as the import is done.
 
 REF, WHISTLE AND CARD ANIMATIONS (Mark, 19 Dec ~22:35: "animations for red cards and yellow, maybe a ref blowing a
 whistle to stop play"). After MATCH VIEW NOTES. Looks only: never changes a booking, a result or the timing the server
