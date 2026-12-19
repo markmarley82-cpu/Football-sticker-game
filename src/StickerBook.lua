@@ -7664,7 +7664,7 @@ screens.CELEBS=function(message)
 				tile.TextColor3 = Color3.fromRGB(160, 166, 180)
 			end
 		end
-		if not owned then
+		if not owned and not (mv.finale and (tonumber(mv.locked) or 0) ~= 0) then -- the finale's locked art has its own padlock
 			padlock(pic, (cardW - pad * 2) / 2, picH / 2 + (PHONE and 4 or 6), PHONE and 22 or 32)
 		end
 		local nameT = text(card, mv.name, pad, pad + picH + 2, cardW - pad * 2, nameH, PHONE and 12 or 15, owned and THEME.text or THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)

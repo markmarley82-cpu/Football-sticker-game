@@ -764,7 +764,8 @@ function Builder.build(parent, origin, levels, info)
 					n += 1
 					local slot = TrophyArt.slots[n]
 					if not slot then break end
-					build(k == 1 and TrophyArt.championsLeague or TrophyArt.serverCup, base * CFrame.new(slot[1] * SC, slot[2] * SC, slot[3] * SC),
+					-- -x: the cabinet is turned to face the street, so this fills each shelf left to right as you look at it
+					build(k == 1 and TrophyArt.championsLeague or TrophyArt.serverCup, base * CFrame.new(-slot[1] * SC, slot[2] * SC, slot[3] * SC),
 						k == 1 and "ChampionsLeagueTrophy" or "ServerCupTrophy").Parent = cabinet
 				end
 			end
