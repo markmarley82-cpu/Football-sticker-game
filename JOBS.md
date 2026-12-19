@@ -151,8 +151,13 @@ straight away: no questions, no "shall I?", no waiting for "go".
    SCAM-PROOF (Mark, 06:13 "make sure it's safe from scams"):
    - Any change to the table clears both READY/CONFIRM, and CONFIRM is locked for 3 seconds after any change, so
      nobody can swap a card out at the last second.
+   - FAIR TRADES ONLY (Mark, 06:13: no "level 1 card for your legendary card"). Every card gets a trade value
+     (stars, rarity, LEGEND, level). A trade is BLOCKED, not just warned, unless both sides are close in value
+     (each side between 75% and 133% of the other; tune in a table at the top of the trade code). LEGENDs only
+     swap for LEGENDs or for cards adding up to the same value. A fair-o-meter on the table shows red/amber/green,
+     and READY stays greyed out with "NOT A FAIR SWAP" until it's green. Nobody can even send a daft offer.
    - The confirm screen shows both sides big and clear: each card's name, stars, rarity and level, with a
-     "YOU GIVE / YOU GET" summary and a warning if you're giving much more than you get (by star/rarity value).
+     "YOU GIVE / YOU GET" summary.
    - Rare cards (4-star+, LEGENDs) get an extra "Are you sure?" before confirming.
    - The server re-checks both players still own every card at the moment of the swap; if not, cancel the whole
      trade and give nothing. Never trust the client.
