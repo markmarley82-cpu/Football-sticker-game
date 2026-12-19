@@ -1280,16 +1280,20 @@ Match are in every match (they're in the engine).
 ## Team selection cards (branch team-sheet-cards)
 Not checked in Studio yet. Mark (18 Dec): "The team selection needs work should have cards in positions and warning for
 out of place players". All inside screens.TACTICS (no new top-level locals).
-- Pitch: a wee sticker card in every formation spot instead of the round dots (teal card, gold border, sky-to-grass
-  picture with the lad in it via buildAvatar, yellow surname banner). Top row over the picture: overall, the position
-  this spot wants (yellow pill; red if he isn't one), shirt number in the corner if there's room. Long surnames go on
-  two lines, broken at the hyphen nearest the middle (nameLines). Cards are still buttons named Slot1..Slot11
-  (attribute OutOfPosition); tap = the pick list, as before. Computer: pitch 520x466, cards up to 92x104; phone:
-  pitch 60% of the width, cards about 69-74 x 68-80.
-- On each card, across the bottom of the picture (one strip, in this order): SUSPENDED (phone BANNED; black strip with a
-  wee red card), ✚ INJURED (white strip, red writing, picture shaded), out of position (red strip "⚠ IS A CB -25%",
-  phone "⚠ CB -25%"; the cut comes from Data.roleFit, so a keeper swap says -70%) plus a thick red border, TIRED 45%
-  (orange). A fitness bar (orange under 60) sits above the strip when he isn't 100%; computer cards also show the %.
+- Pitch: the REAL sticker card in every formation spot (Mark 18 Dec: "Needs the actual card"): makeCard(entry, shiny,
+  UDim2.fromOffset(w, h)), the same card the Sticker Book / Squad / packs draw, shiny if his collection record says so,
+  your own player-manager card (gold-red frame, ribbon) for you. Each spot (Frame SpotN on the Cards layer) holds
+  CardFrame (the card, red UIStroke Border 4 px when he's out of position, accent when it's the spot being picked),
+  Warnings (overlays) and on top a clear TextButton SlotN (attribute OutOfPosition; tap = the pick list; tutorial and
+  tests use the names). Size: 2 wide by 3 high, four rows down the pitch: computer 72x109, phones 46x70 (760x430: 53x80).
+  Overlays: the position this spot wants (yellow pill top left, red if he isn't one), shirt number top right on a navy
+  chip if there's room.
+- On each card, a ribbon across the bottom (a bit wider than the card so the words stay 10 px+), in this order:
+  SUSPENDED (phone BANNED; black, with a wee red card), ✚ INJURED (white, red writing, card shaded), out of position
+  (red, "⚠ IS A CB -25%", phone "⚠ CB -25%"; the cut comes from Data.roleFit, so a keeper swap says -70%), TIRED 45%
+  (orange). A fitness bar (orange under 60) sits above it when he isn't 100%; computer cards with no ribbon show the %.
+- Shine: shiny cards and your own card add gradients to shineGradients / shinyGradients; the RenderStepped loop drops
+  them once their Parent is nil, and show() clears content (Destroy cascades), so TACTICS redraws don't pile them up.
 - Banner (TeamWarning, never a pop-up, never blocks PLAY MATCH): computer = a red strip under the pitch, "⚠ 2 players
   out of position: they play 25% worse. Tap AUTO PICK or tap the red cards to fix." with suspended / injured / tired on a
   second line (orange strip if nobody is out of position). Phone = the side panel is now YOUR TEAM: the warning box,
@@ -1297,14 +1301,13 @@ out of place players". All inside screens.TACTICS (no new top-level locals).
   computer only (the cards are the team sheet on a phone).
 - Pick list: grouped, right position first: "✓ PLAYS LB: NO PENALTY" (green, "✓ LB 72"), then "⚠ OTHER POSITIONS: PLAY
   WORSE HERE" (red edge, red "CM 72 → 54 -25%"), then "✚ INJURED OR SUSPENDED". Rows PickRight / PickWrong.
-- Checked offline only: luau-compile of every src file; tests playermanager (3390), roster, derby (320), packtiers,
-  choices (71807), achievements (444) pass (after merging big-update 4ef5e16). A scratch copy of tests/runtime.lua (not in
-  the repo) drew TACTICS for all 9 formations, a clean team and a squad with 2 out of position, 1 injured, 1 suspended,
-  1 tired, on the computer board (1080x600) and phones 760x390, 844x390, 760x430, 900x414, 932x430: 108 screens, every
-  element inside its parent and the screen, no overlaps, nothing cut off or under 10 px (rough Gotham widths); exactly 2
-  red cards and 1 red-card strip each time; the banner has all four counts. Pick list on all 6 boards: right-position rows
-  first, then the wrong ones with their cut; tapping red cards and the first right-position player fixed both (2 -> 0),
-  and the out-of-position line left the banner. Only finding: the computer pick list's longest note sits at 10 px, which
-  is 9.8 px on a 1280x720 screen (the board shrinks a little there).
-- Not checked: anything in Studio (real Gotham widths, how 11 little 3D players look and how fast they draw, the red
-  border/strip colours), a real phone.
+- Checked offline only (real cards, 19 Dec): luau-compile of all 21 src files; tests playermanager (3390), choices (71807),
+  achievements (444), derby (320), packtiers pass. The scratch copy of tests/runtime.lua (not in the repo) drew TACTICS
+  for all 9 formations, a clean team and a problem squad (2 out of position, 1 injured, 1 suspended, 1 tired), on the
+  computer board and phones 760x390, 844x390, 760x430, 900x414, 932x430: 108 screens, a real makeCard card (2:3) in
+  all 11 spots every time, no card or ribbon overlapping another, every spot on the pitch, nothing outside its parent,
+  cut off or under 10 px; exactly 2 red cards and 1 red-card strip; banner has all four counts. Pick list on all 6
+  boards: right-position rows first, red cards 2 -> 0 by tapping SlotN and picking. Only finding (old): the computer pick
+  list's longest note is 9.8 px on a 1280x720 screen.
+- Not checked: anything in Studio (how 11 real cards with 3D players look and how fast they draw, whether the card
+  words are readable at 46x70 on a phone, that taps reach SlotN over the card, the stroke colours), a real phone.
