@@ -9,16 +9,17 @@
 local MatchSounds = {}
 
 MatchSounds.SOUNDS = {
-	-- The five crowd sounds are real recordings from Roblox's free sound library (Pro Sound Effects, licensed by
-	-- Roblox), swapped in 19 Dec 2026: Mark said our made-up crowd sounded bad. Long recordings play a piece
-	-- (MatchSounds.CLIPS). Our old ones: crowd_loop 82483724878258, crowd_cheer 118759277794954, crowd_ooh
-	-- 122571530851680, crowd_groan 116525438853861, crowd_applause 132463684200751.
-	crowd_loop = "rbxassetid://9112779886",      -- Fight Crowd Walla 1: a big crowd, steady chatter, claps, whistles (56 s, loops)
-	crowd_cheer = "rbxassetid://9120974125",     -- Wrestling Crowd 1, Crowd Surges: a goal (big for yours, small away-end cheer for theirs)
-	crowd_ooh = "rbxassetid://9114013034",       -- Crowd Reaction 2: startled "Oh!" (one of its four)
-	crowd_groan = "rbxassetid://9114010280",     -- Crowd Disappointment 1: groans
-	crowd_applause = "rbxassetid://9112766176",
-	crowd_chant = "",                            -- fans singing, now and then (tools/make_crowd_from_pixabay.py; id after upload)  -- Crowd Cheer And Applause 1: full time / Man of the Match
+	-- The crowd: real recordings from Pixabay's free sound effects (Mark, 19 Dec 2026: "i want it to have a real
+	-- football feel"), cut and levelled by tools/make_crowd_from_pixabay.py (sources listed there), imported by Mark.
+	-- Before: Pro Sound Effects (crowd_loop 9112779886, cheer 9120974125, ooh 9114013034, groan 9114010280,
+	-- applause 9112766176, played as pieces) and before that our made-up ones (82483724878258, 118759277794954,
+	-- 122571530851680, 116525438853861, 132463684200751).
+	crowd_loop = "rbxassetid://114667084710089",     -- St. Pauli v Bochum terraces: singing, clapping, roars (45 s, loops)
+	crowd_cheer = "rbxassetid://83444842497419",     -- a big roar, then it settles (5 s): your goal; theirs, quietly
+	crowd_ooh = "rbxassetid://113585736144573",      -- a gasp (2.2 s): a save, a near miss, off the post
+	crowd_groan = "rbxassetid://117138520946837",    -- "awww" (3 s): they score
+	crowd_applause = "rbxassetid://91046532519712",  -- applause and cheering (5.5 s): full time / Man of the Match
+	crowd_chant = "rbxassetid://118734098046450",    -- fans singing (18 s): after your goal, and now and then
 	whistle_short = "rbxassetid://103277743860960",   -- whistle_short.ogg: a booking
 	whistle_kickoff = "rbxassetid://129076248919314", -- whistle_kickoff.ogg: kick off (both halves)
 	whistle_half = "rbxassetid://134902170960140",    -- whistle_half.ogg: half time (two blasts)
@@ -33,18 +34,13 @@ MatchSounds.SOUNDS = {
 
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.
 MatchSounds.VOLUMES = {
-	crowd_loop = 0.6, crowd_cheer = 0.9, crowd_ooh = 1.6, crowd_groan = 1.6, crowd_applause = 1, crowd_chant = 0.7,
+	crowd_loop = 0.5, crowd_cheer = 1, crowd_ooh = 0.7, crowd_groan = 0.7, crowd_applause = 0.7, crowd_chant = 0.6,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
 	kick = 0.6, net = 0.6, post = 0.6, card = 0.55, choice = 0.45, coin = 0.5,
 }
 -- The piece of a long recording to play: from (seconds in), len (seconds), fade (seconds at the end).
 -- Picked from a loudness map of each file (AudioAnalyzer, 19 Dec 2026), not by ear.
-MatchSounds.CLIPS = {
-	crowd_cheer = { from = 8.8, len = 4.2, fade = 1.2 },    -- the surge peaks at about 9.5-11 s
-	crowd_ooh = { from = 0.9, len = 1.3, fade = 0.4 },      -- the first "Oh!" (loudest at 1-1.5 s)
-	crowd_groan = { from = 0, len = 2.6, fade = 0.8 },
-	crowd_applause = { from = 28.5, len = 4.5, fade = 1.5 }, -- its loudest stretch
-}
+MatchSounds.CLIPS = {} -- the crowd files are already cut to length (nothing to trim now)
 MatchSounds.VOLUME = 1 -- all match sounds (like PackShow.VOLUME; 0 = off; the game has no sound setting yet)
 MatchSounds.CROWD = { flat = 0.45, ["3D"] = 1 } -- the crowd bed: x its volume in the flat and 3D views
 MatchSounds.AWAY_CHEER = 0.35 -- their goal: the away end's cheer, this much of the full roar (under the groan)
