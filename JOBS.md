@@ -293,6 +293,17 @@ Studio checks and uploads stay with the main session (one Studio).
    - Daily cap on Champions League points stays (first 10 fixtures a day).
    - Tell Mark in the DONE note how many points a week a player can now get, before and after.
    - Tests: Season fixture order (each opponent twice, home and away), friendlies give 0 CL points.
+4f. **Player-manager says "out of position" at left mid** (Mark, 07:12: made his player-manager a Left Midfielder,
+   fielded him, and the team screen said he was out of position). Likely cause: out of position is per exact role
+   (LM, CM, RM...), and 3-man midfields (4-3-3, 3-4-3 has 4...) have only CM slots (MatchEngine LINE_ROLES), so an LM
+   in any middle slot or a CM slot is "out of position" and plays 25% worse, same as a striker at centre back.
+   - First reproduce it in Studio with Mark's setup (LM player-manager, his formation) and say exactly why.
+   - Fix: make the slot names show on the pitch (LM / CM / RM under each spot) so you can see where he fits; AUTO PICK
+     must put the player-manager in his own role when the formation has it; if the formation has no slot for his
+     role, say so ("Your formation has no LEFT MID: try 4-4-2 or 4-5-1").
+   - Softer penalty for a NEIGHBOURING role in the same line (LM<->CM<->RM, LB<->CB<->RB, LW<->ST<->RW): 10% worse,
+     not 25%, shown in amber not red. Wrong line (mid at centre back) stays 25%, keeper swaps as now.
+   - Tests: an LM at CM is 10%, at CB 25%; Studio screenshot of Mark's case before and after.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
