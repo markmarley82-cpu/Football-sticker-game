@@ -398,6 +398,25 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 19 Dec 21:20 - WIRE THE ART, THEN PUBLISH (Mark 20:50), plus 4f, trading "told why", 4g match parts, jobs 1/5/6/7.
+  PUBLISH: place saved to Roblox (save version 107, real stores StickerBook_v2 / *_v2 checked back in); waiting on Mark to
+  press File > Publish to Roblox in Studio (the builder can't press Studio's publish). Live version number to follow.
+  ART IN (ids: docs/art/import-19dec-ids.csv, 407 pictures re-uploaded through Studio because Asset Manager imports can't
+  be listed): Matchday/Silver/Gold pack art with the FCG logo, tint off (job 5); 49 achievement medals, grey when locked
+  (job 6); CREST_IMAGES.G for the 16 lower-league clubs in StickerBook and StickerServer (job 7); custom-crest sheets as
+  BadgeDesigner defaults (job 1); Looks Shop preview on every item + frame overlays; ground upgrade next-level pictures;
+  7 screen header bars; Robux shop icons; flat-view goal card frame; league-art bundle (missions, login days, yellow/red
+  cards, MOTM frame, season end, trades, tutorial cards); UK crowd clips (Saints chant, goal, ooh, miss, final roar) with
+  an AUDIO CREDITS screen on the Robux SHOP. Also: trading "told why" fix, 4f (next-door position -10% amber, LM
+  player-manager placed at LM, "formation has no LEFT MID" banner), 4g match parts (play freezes under a choice, 8 s;
+  celebration in a small window; no 3D replays; ref never chases the ball).
+  CHECKED IN STUDIO (computer, test save, all 14 changed scripts loaded from 2c8c1c9, no red errors in Output): PACKS
+  (4 arts), bought Silver 3150->2550 and opened it (5 cards), ACHIEVEMENTS medals, PLAY MATCH list (16 sheet-G crests
+  drawn), LOOKS SHOP previews, GROUND previews, BADGE STUDIO presets (custom-crest sheets load). Screenshots docs/qa/art/.
+  NOT CHECKED: phones; a match (choice freeze, celebration window, cards/MOTM art, UK sounds by ear); missions, login,
+  season-end, trade and tutorial pictures; a Gold opening; the in-world card over the head (missed it in screenshots);
+  the 4f amber look; a two-player trade. Not in this update: ChatGPT's 20:23 matchday-and-supporters batch (69 pictures,
+  uploaded, ids in the csv): next update. Chants: free-licence recordings only (see IN PROGRESS note).
 - 19 Dec 10:30 - Job 4b tidy the screens (branch tidy-screens, merged). Words that shrink to fit were drawn at about
   two thirds size on big screens: fixed once for every screen, so small writing is bigger everywhere. One BACK rule:
   a navy BACK top right of the content on every sub-screen (achievements, missions, your player, shop, odds,
