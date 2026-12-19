@@ -1730,3 +1730,17 @@ assets/audio/match/ (README there; `--check` prints levels, lengths and the loop
   half 57 s; the SUBS panel held the clock at 3'; the save had every starter at 76% after a match; Engine numbers
   above. Not checked: a quick choice holding the clock (none came up while timed), FAST, the 3D view's timing,
   Auto Pick resting tired men, phones.
+
+## Pixabay terrace crowd (branch art-and-motm, 19 Dec 2026)
+- Mark: "i want it to have a real football feel". The crowd is now real recordings from Pixabay's free sound
+  effects, cut and levelled by tools/make_crowd_from_pixabay.py (sources and cut points listed there; needs
+  pip install miniaudio numpy soundfile). Pixabay's licence: fine in a game, not to be passed on as standalone files,
+  so assets/audio/pixabay-src and assets/audio/match-pixabay are in .gitignore. Mark imported the six .ogg files
+  with Asset Manager; ids in MatchSounds.SOUNDS. CLIPS is empty now (the files are already cut).
+- crowd_loop = St. Pauli v Bochum terraces (45 s loop), crowd_chant = fans singing (18 s, new: 4.5 s after your
+  goal, and at 20/38/62/80' while level or winning; one at a time; not on FAST or SKIP or watch).
+- Zedge ringtones were NOT used (Mark asked): many are TV rips and real club songs; Roblox's audio copyright check
+  would count against Mark's account. The PSE ids tried earlier are in the SOUNDS comment.
+- Checked in Studio (test saves): a 4-0 match: the loop looped, 5 roars, 5 chants (4 after goals, 1 at a set
+  minute), 5 gasps, applause at full time, every one loaded and played to the end. Not checked: the groan (no
+  goal against), how any of it sounds (nobody has listened), phones.
