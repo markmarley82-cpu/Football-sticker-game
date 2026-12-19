@@ -1475,3 +1475,35 @@ with all the effects". Looks only: the server still draws the cards; odds, price
   known failure (same as without this branch).
 - Not checked: anything in Studio (the fallback badges, grounds, PLAY MATCH list on computer and phone,
   album pages), whether the parody names land with the boys.
+
+## Badges in the world (branch crest-surfaces)
+Not checked in Studio yet. Mark (19 Dec): his badge showed as a "pixel turkey" in the centre circle and on the back of
+the club sign. It was Badge.rects(style, 12): a 12 x 12 grid of coloured blocks.
+- Now the world shows the real badge, the same picture as Club "YOUR BADGE" / Club Studio (BadgeDesigner.mount).
+  StadiumBuilder's badge() puts a see-through carrier part (Transparency 1, no collide) with an EMPTY SurfaceGui
+  "BadgeGui" (FixedSize canvas 280 px for 8+ studs, else 160; LightInfluence 0 so it reads day and night;
+  AlwaysOnTop false; MaxDistance 300) tagged with attributes BadgeKey (Badge.key) and BadgeSize. Only the key
+  replicates. Each player's own StickerBook (track(), the same Grounds watcher that already draws the sign's front
+  badge from CrestDesign) decodes it and calls Badge.mount: classic lettered badges at 112 squares a side (lettering
+  as text), others at 56, like the screens. pcall'd: a badge that won't draw leaves the carrier empty.
+- Surfaces: centre circle (CentreCrest, 11 x 11, Top face, top of the badge meant to point at the main stand),
+  the two main-stand crests (StandCrest, 3.12, Back face = towards the pitch), the pitch side of the entrance sign
+  (EntranceCrest, 4.4, Front face: reads the right way round from inside the ground, no mirroring), and the big
+  screen's HomeWell (Frame tagged BadgeKey / BadgeSize 72). The sign's street face was already the real badge.
+- 3D match view (MatchDay) is a ViewportFrame, where SurfaceGuis don't draw: MatchDay passes viewport = true and
+  finer blocks (Badge.rects at 24 a side, lettering off, crestSamples = 24; up to ~190 parts a crest), so no 12x12 there either.
+- Fallback: no badge key but crestRects = the old blocks (emblem() now takes any grid size via info.crestSamples).
+  Left at 12x12 on purpose: supporters' flag badges (FlagCrest, hundreds of tiny flags) and kit crests on match men.
+  League clubs' grounds (TOUR) never had a crest (initials), so ClubCrests sheets aren't involved.
+- Studio scripts that change: StadiumBuilder (ModuleScript, ServerScriptService; the server's GroundPreview copy
+  follows it), StickerBook (LocalScript, StarterPlayerScripts; load with UpdateSourceAsync), MatchDay (ModuleScript,
+  ReplicatedStorage). BadgeDesigner (ModuleScript, ReplicatedStorage), StickerServer, ClubCrests, FootballData unchanged.
+- Cost: a classic badge is ~750 frames at 112 (others ~250-550 at 56); a ground is about 4 badges, drawn on each
+  player's own screen only.
+- Checked offline only: luau-compile on all src; tests/testgrounds.lua has a new check (5 stand levels: one carrier
+  each for centre/entrance, two for the stands, every BadgeGui has the key, size 160+, LightInfluence 0, see-through
+  carrier, centre carrier 11 x 11 not block squares; the scoreboard home well tagged; viewport build = 24-a-side
+  blocks and no BadgeGui); roster, playermanager, derby, badges, testcareer pass; runtime has its known failure.
+- Not checked: anything in Studio: how the badges look, whether the centre one points the right way (if it's upside
+  down, turn the CentreCrest carrier 180 degrees), crispness, frame rate with 6 grounds, night, the south (turned)
+  row, phones, the client fill (StickerBook track) running for real.

@@ -13,7 +13,8 @@ local parts
 Vector3={new=v};Color3={fromRGB=v,new=v};CFrame={new=function(p,y,z)return type(p)=="table" and p or v(p,y,z) end,Angles=function(_,a)return a end}
 Vector2={new=v};UDim2={fromScale=v,fromOffset=v}
 Enum=setmetatable({},{__index=function()return {}end})
-Instance={new=function(kind)local p={SetAttribute=function(o,k,v)o[k]=v end,Destroy=function(o)o.dead=true end};if kind=='Part' then table.insert(parts,p) end;return p end}
+local guis={}
+Instance={new=function(kind)local p={SetAttribute=function(o,k,v)o[k]=v end,Destroy=function(o)o.dead=true end};if kind=='Part' then table.insert(parts,p) end;if kind=='SurfaceGui' or kind=='Frame' then table.insert(guis,p) end;return p end}
 local function findArt(_, name)
  return ({Supporters="Supporters",GroundArt="GroundArt"})[name]
 end
@@ -102,3 +103,55 @@ for level=0,4 do
 end
 print("PASS initials and entrance at 5/5 levels; capacity "..table.concat(capacity,"/")..
  "; crowd at rating 75 "..table.concat(attendance,"/"))
+
+-- crest-surfaces: with a badge key the centre circle, both stand crests and the back of the entrance
+-- sign each get ONE see-through part carrying a SurfaceGui "BadgeGui" tagged with that key (the client
+-- draws the real badge into it); no 12x12 block crest on those big surfaces. The scoreboard's home
+-- well is tagged too. In a ViewportFrame (viewport = true) they're finer blocks instead.
+local style=Badge.classic(D.style(),1)
+local key=Badge.key(style)
+local surfaces=0
+for level=0,4 do
+ parts={} guis={}
+ local built=B.build({},v(),{stands=level,screen=level>=2 and 1 or 0},{clubName="Harbour Athletic",ownerName="Mark",
+  kit=D.MY_KIT,record={played=0,won=0,drawn=0,lost=0},rating=75,crest=key,crestRects=Badge.rects(style,12)})
+ local found={}
+ for _,part in ipairs(parts) do found[part.Name]=(found[part.Name] or 0)+1 end
+ assert(found.CentreCrest==1 and found.EntranceCrest==1,"one carrier each")
+ assert((found.StandCrest or 0)==(level>0 and 2 or 0),"two stand carriers")
+ local onPart={}
+ for _,g in ipairs(guis) do
+  if g.Name=="BadgeGui" then
+   local part=g.Parent
+   assert(g.BadgeKey==key and g.BadgeSize>=160 and g.LightInfluence==0 and g.AlwaysOnTop==false)
+   assert(part.Transparency==1 and part.CanCollide==false)
+   assert(Badge.decode(g.BadgeKey).badge==style.badge and Badge.decode(g.BadgeKey).shape==style.shape)
+   onPart[part.Name]=(onPart[part.Name] or 0)+1
+   surfaces=surfaces+1
+  end
+ end
+ assert(onPart.CentreCrest==1 and onPart.EntranceCrest==1 and (onPart.StandCrest or 0)==(level>0 and 2 or 0))
+ assert(onPart.CentreCrest and onPart.EntranceCrest)
+ -- the old flat block crest is gone: the centre carrier is 11 x 11, not 1-stud squares
+ for _,part in ipairs(parts) do
+  if part.Name=="CentreCrest" then assert(part.Size.X==11 and part.Size.Z==11) end
+  if part.Name=="EntranceCrest" then assert(part.Size.X==4.4 and part.Size.Y==4.4) end
+ end
+ local wells=0
+ for _,g in ipairs(guis) do if g.Name=="HomeWell" and g.BadgeKey==key and g.BadgeSize==72 then wells=wells+1 end end
+ assert(wells==(level>=2 and 1 or 0),"scoreboard home well tagged")
+end
+-- in a ViewportFrame: blocks from finer squares (24 a side), no BadgeGui
+local fine=D.style(style) fine.lettering=1
+local rects=Badge.rects(fine,24)
+parts={} guis={}
+B.build({},v(),{stands=2,screen=1},{clubName="Harbour Athletic",ownerName="Mark",kit=D.MY_KIT,
+ record={played=0,won=0,drawn=0,lost=0},rating=75,crest=key,viewport=true,crestRects=rects,crestSamples=24})
+local found={}
+for _,part in ipairs(parts) do found[part.Name]=(found[part.Name] or 0)+1 end
+for _,g in ipairs(guis) do assert(g.Name~="BadgeGui") end
+assert(found.CentreCrest==#rects and found.EntranceCrest==#rects and found.StandCrest==2*#rects)
+for _,part in ipairs(parts) do
+ if part.Name=="CentreCrest" then assert(part.Size.X<=11.001 and part.Size.Z<=11.001 and math.abs(part.CFrame.X)<5.6 and math.abs(part.CFrame.Z)<5.6) end
+end
+print("PASS badge surfaces: "..surfaces.." BadgeGuis over 5 levels with key "..key.."; viewport "..#rects.." blocks a crest")
