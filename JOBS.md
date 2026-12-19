@@ -65,6 +65,13 @@ straight away: no questions, no "shall I?", no waiting for "go".
    - Mascots for Robux (Mark, now OK with them: "they're basically do nothing"): wire ChatGPT's
      art/club-mascots-collection (PR #20, six blocky matchday mascots in club colours) as looks-only Robux items;
      the mascot wanders round your ground waving. Create the developer products / passes with Open Cloud as before.
+   - MORE LOOKS TO BUY (Mark, 06:18), all looks only, everyone at the ground sees them:
+     - CUSTOM KITS: the Kit Studio stays free with its basic patterns; premium kit packs for Robux (flash
+       patterns, metallic and neon colours, sponsor-style chest logos of your own badge, retro collars).
+     - CARD FRAMES: gold, flaming, ice, lightning borders round your stickers in the album and on the trade table.
+     - Your own player: boots (colours, glow) and hairstyles.
+     - Goal effects: smoke, lightning, confetti when you score (alongside Goal Fireworks).
+     Art for these comes from ChatGPT Round 9; wire it as it lands.
    - Update the "Fair play rule" in CLAUDE.md to say Robux now buys looks only (no coins, no packs).
    - Check in Studio: Robux shop shows no coins, upgrade buttons show both prices, a mascot at a ground.
 4. **Match view notes** (Mark, by voice, 19 Dec 05:17, from playing it):

@@ -28,6 +28,7 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
 3. Round 6: crest sheet G for the 16 lower-league parody clubs (below).
 4. Round 7: art for tonight's new features (below).
 5. Round 8: crowd song recordings (below). Not art: post them as a GitHub issue like #30.
+6. Round 9: Robux looks (below).
 
 ## DONE
 - Round 2 (trophies + cabinet, competition screens, level badges, celebration fixes, Grand Finale): wired, 19 Dec.
@@ -263,4 +264,15 @@ it's singing about their club (the club name flashes up on screen while it plays
 - Crowd singing only: no commentary, no PA music, no swearing. 15-60 seconds is fine.
 - Post them in ONE GitHub issue like #30: a table with the song, the link, the recordist and the licence.
   Don't download them into the repo, and don't edit any game files. The builder takes it from there (JOBS.md).
+
+# Round 9 (from Claude, 19 Dec 2026): Robux looks (looks only, no stats)
+Deliver on branch art/robux-looks, assets/ only, one PR. Same house style as the shop icons in Round 7.
+1. Premium kit pattern packs: 3 packs of 6 patterns each (Flash, Retro, Neon), same format and size as the
+   existing Kit Studio patterns. Plus 4 metallic/neon colour swatches.
+2. Card frames: 6 sticker border overlays (Gold, Flaming, Ice, Lightning, Diamond, Rainbow), transparent PNG,
+   same size as a sticker card, centre clear.
+3. Boots: 8 boot colour textures for the player (incl. 2 glowing). Hairstyles: 8 simple blocky hair meshes or
+   decals that fit the Roblox R15 head.
+4. Goal effects: smoke puff, lightning bolt, confetti piece textures (256x256, transparent) for particle emitters.
+5. A 256x256 shop icon for each item above.
 
