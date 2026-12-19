@@ -1,0 +1,716 @@
+{
+  "schema": 1,
+  "coordinateConvention": "x, y, width, height in native pixels; scale by the displayed image bounds without stretching the artwork. Use existing localized header styles. Team names in brackets and winner card are live; fit/ellipsis long names and retain full accessible name. Hide empty badges; only display scores after a result. Bind matches in top-to-bottom draw order, winner of quarterfinals 1/2 feeds semifinal 1 and 3/4 feeds semifinal 2. Select phone variant for tight landscape layout; if portrait cannot fit readable text, scroll or offer round tabs rather than shrinking every label.",
+  "assets": [
+    {
+      "file": "cups-header.png",
+      "sizePx": [
+        960,
+        128
+      ],
+      "bindings": {
+        "title": [
+          39,
+          35,
+          575,
+          65
+        ]
+      }
+    },
+    {
+      "file": "server-cup-header.png",
+      "sizePx": [
+        960,
+        128
+      ],
+      "bindings": {
+        "title": [
+          39,
+          35,
+          575,
+          65
+        ]
+      }
+    },
+    {
+      "file": "champions-league-header.png",
+      "sizePx": [
+        960,
+        128
+      ],
+      "bindings": {
+        "title": [
+          39,
+          35,
+          575,
+          65
+        ]
+      }
+    },
+    {
+      "file": "bracket-desktop.png",
+      "sizePx": [
+        1280,
+        520
+      ],
+      "bindings": [
+        {
+          "round": "QUARTERFINALS",
+          "matches": [
+            [
+              {
+                "badge": [
+                  36,
+                  78,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  74,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  77,
+                  36,
+                  33
+                ]
+              },
+              {
+                "badge": [
+                  36,
+                  119,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  115,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  118,
+                  36,
+                  33
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  36,
+                  190,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  186,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  189,
+                  36,
+                  33
+                ]
+              },
+              {
+                "badge": [
+                  36,
+                  231,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  227,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  230,
+                  36,
+                  33
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  36,
+                  302,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  298,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  301,
+                  36,
+                  33
+                ]
+              },
+              {
+                "badge": [
+                  36,
+                  343,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  339,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  342,
+                  36,
+                  33
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  36,
+                  414,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  410,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  413,
+                  36,
+                  33
+                ]
+              },
+              {
+                "badge": [
+                  36,
+                  455,
+                  30,
+                  30
+                ],
+                "name": [
+                  75,
+                  451,
+                  245,
+                  39
+                ],
+                "score": [
+                  326,
+                  454,
+                  36,
+                  33
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "round": "SEMIFINALS",
+          "matches": [
+            [
+              {
+                "badge": [
+                  464,
+                  134,
+                  30,
+                  30
+                ],
+                "name": [
+                  503,
+                  130,
+                  245,
+                  39
+                ],
+                "score": [
+                  754,
+                  133,
+                  36,
+                  33
+                ]
+              },
+              {
+                "badge": [
+                  464,
+                  175,
+                  30,
+                  30
+                ],
+                "name": [
+                  503,
+                  171,
+                  245,
+                  39
+                ],
+                "score": [
+                  754,
+                  174,
+                  36,
+                  33
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  464,
+                  358,
+                  30,
+                  30
+                ],
+                "name": [
+                  503,
+                  354,
+                  245,
+                  39
+                ],
+                "score": [
+                  754,
+                  357,
+                  36,
+                  33
+                ]
+              },
+              {
+                "badge": [
+                  464,
+                  399,
+                  30,
+                  30
+                ],
+                "name": [
+                  503,
+                  395,
+                  245,
+                  39
+                ],
+                "score": [
+                  754,
+                  398,
+                  36,
+                  33
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "round": "FINAL",
+          "matches": [
+            [
+              {
+                "badge": [
+                  898,
+                  246,
+                  30,
+                  30
+                ],
+                "name": [
+                  937,
+                  242,
+                  261,
+                  39
+                ],
+                "score": [
+                  1204,
+                  245,
+                  36,
+                  33
+                ]
+              },
+              {
+                "badge": [
+                  898,
+                  287,
+                  30,
+                  30
+                ],
+                "name": [
+                  937,
+                  283,
+                  261,
+                  39
+                ],
+                "score": [
+                  1204,
+                  286,
+                  36,
+                  33
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "file": "bracket-phone.png",
+      "sizePx": [
+        760,
+        390
+      ],
+      "bindings": [
+        {
+          "round": "QUARTERFINALS",
+          "matches": [
+            [
+              {
+                "badge": [
+                  26,
+                  65,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  62,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  65,
+                  29,
+                  23
+                ]
+              },
+              {
+                "badge": [
+                  26,
+                  96,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  93,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  96,
+                  29,
+                  23
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  26,
+                  148,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  145,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  148,
+                  29,
+                  23
+                ]
+              },
+              {
+                "badge": [
+                  26,
+                  179,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  176,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  179,
+                  29,
+                  23
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  26,
+                  231,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  228,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  231,
+                  29,
+                  23
+                ]
+              },
+              {
+                "badge": [
+                  26,
+                  262,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  259,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  262,
+                  29,
+                  23
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  26,
+                  314,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  311,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  314,
+                  29,
+                  23
+                ]
+              },
+              {
+                "badge": [
+                  26,
+                  345,
+                  23,
+                  23
+                ],
+                "name": [
+                  58,
+                  342,
+                  127,
+                  29
+                ],
+                "score": [
+                  191,
+                  345,
+                  29,
+                  23
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "round": "SEMIFINALS",
+          "matches": [
+            [
+              {
+                "badge": [
+                  285,
+                  107,
+                  23,
+                  23
+                ],
+                "name": [
+                  317,
+                  104,
+                  125,
+                  29
+                ],
+                "score": [
+                  448,
+                  107,
+                  29,
+                  23
+                ]
+              },
+              {
+                "badge": [
+                  285,
+                  138,
+                  23,
+                  23
+                ],
+                "name": [
+                  317,
+                  135,
+                  125,
+                  29
+                ],
+                "score": [
+                  448,
+                  138,
+                  29,
+                  23
+                ]
+              }
+            ],
+            [
+              {
+                "badge": [
+                  285,
+                  273,
+                  23,
+                  23
+                ],
+                "name": [
+                  317,
+                  270,
+                  125,
+                  29
+                ],
+                "score": [
+                  448,
+                  273,
+                  29,
+                  23
+                ]
+              },
+              {
+                "badge": [
+                  285,
+                  304,
+                  23,
+                  23
+                ],
+                "name": [
+                  317,
+                  301,
+                  125,
+                  29
+                ],
+                "score": [
+                  448,
+                  304,
+                  29,
+                  23
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "round": "FINAL",
+          "matches": [
+            [
+              {
+                "badge": [
+                  543,
+                  190,
+                  23,
+                  23
+                ],
+                "name": [
+                  575,
+                  187,
+                  125,
+                  29
+                ],
+                "score": [
+                  706,
+                  190,
+                  29,
+                  23
+                ]
+              },
+              {
+                "badge": [
+                  543,
+                  221,
+                  23,
+                  23
+                ],
+                "name": [
+                  575,
+                  218,
+                  125,
+                  29
+                ],
+                "score": [
+                  706,
+                  221,
+                  29,
+                  23
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "file": "final-at-league-arch.png",
+      "sizePx": [
+        1024,
+        512
+      ],
+      "bindings": {}
+    },
+    {
+      "file": "winner-confetti.png",
+      "sizePx": [
+        1024,
+        512
+      ],
+      "bindings": {
+        "badge": [
+          443,
+          172,
+          138,
+          138
+        ],
+        "name": [
+          234,
+          368,
+          556,
+          59
+        ]
+      }
+    }
+  ]
+}

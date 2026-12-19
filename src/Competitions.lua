@@ -321,6 +321,12 @@ local function cupView(player)
 	-- seconds to the next thing (sign-ups closing, the next round, the final), for the countdown
 	local nextAt = c.phase == "signup" and c.closes or c.phase == "playing" and (c.finalAt or c.nextAt) or nil
 	v.secs = nextAt and math.max(0, nextAt - now()) or nil
+	-- for GPT's competition art: the League Arch card while the final is next or live, the winner card after
+	v.atArch = c.phase == "final" or (c.phase == "playing" and c.finalAt ~= nil)
+	if c.phase == "done" and c.championEntry then
+		local w = c.championEntry
+		v.champion = { name = w.name, style = type(w.style) == "table" and w.style or nil, club = w.club and w.club.name or nil }
+	end
 	v.entrants = {}
 	for _, e in ipairs(c.order) do table.insert(v.entrants, { name = e.name, human = true, you = e.id == player.UserId }) end
 	if c.ties then
@@ -502,6 +508,7 @@ local function playFinal(c)
 		c.revealed = true
 		c.phase = "done"
 		c.champion = winner.name
+		c.championEntry = winner
 		c.clearAt = now() + Comp.CUP_KEEP
 		local loser = res.win == "a" and eb or ea
 		for _, e in ipairs(c.order) do
@@ -567,7 +574,7 @@ local function joinCup(player)
 	if humansIn(c) >= Comp.MAX_HUMANS then return "The Server Cup is full (8 players)." end
 	local team = ctx.teamFor(player)
 	if not team then return "Pick your team first." end
-	local e = { id = player.UserId, name = profile.clubName, team = team }
+	local e = { id = player.UserId, name = profile.clubName, team = team, style = profile.style } -- style: his badge on the winner card
 	c.humans[player.UserId] = e
 	table.insert(c.order, e)
 	pushCup()

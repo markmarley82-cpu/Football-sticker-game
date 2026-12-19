@@ -108,6 +108,36 @@ local SCENE_ART = {
 	halftime = { desk = "rbxassetid://134424173073975", phone = "rbxassetid://83842176847242" },
 	fulltime = { desk = "rbxassetid://130251389418264", phone = "rbxassetid://104395410176819" },
 }
+-- GPT art round 2 (list and order: docs/art/UPLOAD-ROUND-2.md). "" = not uploaded yet, so the
+-- old look stays (text LV ribbon, plain headers and bracket, no trophy pictures).
+-- After uploading: python3 tools/fill_ids.py ids.txt fills these in by the file name on each line.
+-- (Kept inside SCENE_ART: StickerBook is at Luau's local limit, so no new top-level locals.)
+SCENE_ART.round2 = {
+	levels = { -- player level badges LV 1-5 (bronze to diamond), on cards from LV 2 and in squad details
+		"", -- upload: assets/ui/player-levels/lv1.png
+		"", -- upload: assets/ui/player-levels/lv2.png
+		"", -- upload: assets/ui/player-levels/lv3.png
+		"", -- upload: assets/ui/player-levels/lv4.png
+		"", -- upload: assets/ui/player-levels/lv5.png
+	},
+	cupsHeader = "", -- upload: assets/ui/competition-screens/cups-header.png
+	serverCupHeader = "", -- upload: assets/ui/competition-screens/server-cup-header.png
+	clHeader = "", -- upload: assets/ui/competition-screens/champions-league-header.png
+	bracketDesk = "", -- upload: assets/ui/competition-screens/runtime/bracket-desktop-1024.png (1280x520 drawn, downscaled for Roblox; the map stays in 1280 px)
+	bracketPhone = "", -- upload: assets/ui/competition-screens/bracket-phone.png
+	finalArch = "", -- upload: assets/ui/competition-screens/final-at-league-arch.png
+	winner = "", -- upload: assets/ui/competition-screens/winner-confetti.png
+	trophyCup = "", -- upload: assets/grounds/trophies/server-cup.png
+	trophyCupLocked = "", -- upload: assets/grounds/trophies/server-cup-locked.png
+	trophyCL = "", -- upload: assets/grounds/trophies/champions-league.png
+	trophyCLLocked = "", -- upload: assets/grounds/trophies/champions-league-locked.png
+}
+if SCENE_ART.round2.cupsHeader ~= "" then
+	HEADER_ART.CUPS = SCENE_ART.round2.cupsHeader
+end
+if SCENE_ART.round2.clHeader ~= "" then
+	HEADER_ART.CL = SCENE_ART.round2.clHeader
+end
 -- which menu screens get a room behind them (none behind the odds numbers, packs opening,
 -- the sticker book or the designers)
 local SCENE_FOR = { CLUB = "club", SEASON = "club", TACTICS = "tactics", GROUND = "ground", TOUR = "ground", PACKS = "packs", SHOP = "packs" }
@@ -137,8 +167,8 @@ local CREST_IMAGES = {
 	B = "rbxassetid://99920539147708",
 	C = "rbxassetid://128702642559409",
 	D = "rbxassetid://94970912839835",
-	E = "", -- not drawn yet: plain kit-colour badges for the newer clubs
-	F = "",
+	E = "", -- upload: assets/ui/CRESTS_E.png ("" = plain kit-colour badges for the 16 clubs on it)
+	F = "", -- upload: assets/ui/CRESTS_F.png (12 clubs)
 	G = "", -- lower-league clubs: not drawn yet
 }
 
@@ -591,7 +621,20 @@ local function makeCard(entry,shiny,size)
 	-- a bright LV ribbon once he's levelled up by playing matches for you
 	-- (your own card always shows his level: LV 1 to 30)
 	local level=entry.me and entry.level or levelOf(entry.key)
-	if level>1 or entry.me then
+	local lvArt=not entry.me and SCENE_ART.round2.levels[level] or ""
+	if level>1 and lvArt~="" then
+		-- GPT's level badge (bronze LV 1 to diamond LV 5) in the ribbon's spot; the numeral is in the picture
+		local lv=Instance.new("ImageLabel")
+		lv.Name="LevelBadge"
+		lv.BackgroundTransparency=1
+		lv.Image=lvArt
+		lv.ScaleType=Enum.ScaleType.Fit
+		lv.Position=UDim2.fromScale(.73,.165)
+		lv.Size=UDim2.fromScale(.21,.14) -- square on a 2:3 card
+		lv.ZIndex=7
+		lv:SetAttribute("Level",level) -- the level in words, for tests and anyone reading the tree
+		lv.Parent=card
+	elseif level>1 or entry.me then
 		local ribbon=label(card,"LV "..level,UDim2.fromScale(.24,.066),UDim2.fromScale(.7,.205),Color3.new(1,1,1))
 		ribbon.Name="LevelRibbon"
 		ribbon.BackgroundTransparency=0
@@ -921,7 +964,10 @@ local function title(parent, s)
 	end
 	local t
 	if art then
-		local iconW = (960 - 720) * h / 128 -- the right-hand end with the icon, kept as drawn
+		-- round 2's CUPS / CL bars have stripes before the icon: keep from x 600 on as drawn
+		local r2 = SCENE_ART.round2
+		local sliceR = (art == r2.cupsHeader or art == r2.clHeader or art == r2.serverCupHeader) and 600 or 720
+		local iconW = (960 - sliceR) * h / 128 -- the right-hand end with the icon, kept as drawn
 		local function widthFor(words)
 			local textW = TextService:GetTextSize(words, size, Enum.Font.GothamBlack, Vector2.new(2000, h)).X
 			return math.min(CW - x * 2, math.max(h * 8, textW + h * 0.6 + iconW + 12))
@@ -934,7 +980,7 @@ local function title(parent, s)
 		bar.Size = UDim2.fromOffset(w, h)
 		bar.Image = art
 		bar.ScaleType = Enum.ScaleType.Slice
-		bar.SliceCenter = Rect.new(140, 10, 720, 118)
+		bar.SliceCenter = Rect.new(140, 10, sliceR, 118)
 		bar.SliceScale = h / 128
 		bar.Parent = parent
 		t = text(bar, s, h * 0.35, 0, w - h * 0.35 - iconW - 6, h, size, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
@@ -2004,7 +2050,20 @@ screens.CLUB = function()
 			corner(row, 4)
 			local l = fitText(row, f[1], 8, 0, split - 12, rowH - 2, PHONE and 13 or 15, THEME.dim, Enum.Font.GothamBold)
 			l.Name = "FactLabel" -- may go onto two lines (a long derby rival's name)
-			local v = fitText(row, f[2], split, 0, w - 12 - split - 8, rowH - 2, PHONE and 15 or 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			local vx = split
+			if f[3] == "FactTrophies" then
+				-- GPT's two trophies, small, before the numbers (gold if won, greyed with a lock if not)
+				local r2, tr = SCENE_ART.round2, manager.trophies or {}
+				local s = math.min(rowH - 6, PHONE and 22 or 28)
+				for _, t in ipairs({ { (tr.serverCups or 0) > 0 and r2.trophyCup or r2.trophyCupLocked, "TrophyCupIcon" },
+					{ (tr.championsLeagues or 0) > 0 and r2.trophyCL or r2.trophyCLLocked, "TrophyCLIcon" } }) do
+					if t[1] ~= "" then
+						picture(row, t[1], vx, math.floor((rowH - 2 - s) / 2), s, s, t[2])
+						vx += s + 2
+					end
+				end
+			end
+			local v = fitText(row, f[2], vx, 0, w - 12 - vx - 8, rowH - 2, PHONE and 15 or 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 			v.Name, v.TextWrapped = "FactValue", false
 		end
 		local more = fitText(info, string.format(PHONE and "Squad %d  ·  Stickers %d/%d  ·  Packs %d" or "MORE:  Squad %d  ·  Stickers %d / %d  ·  Packs to open %d", #ownedEntries(), collectedCount(), #ALL, packs),
@@ -2390,7 +2449,11 @@ local function phoneDetails(e)
 			text(right, string.format("%s   %s\n%s", Data.roleOf(p), e.club.name,
 				isGK and ("RATING " .. p.ovr) or string.format("ATT %d   DEF %d   PAS %d", p.att, p.def, p.pas)), 10, 40, rw - 20, 60, 15, THEME.dim, Enum.Font.GothamBold)
 			text(right, string.format("FIT %d%%%s", fitOf(e.key), injuries[e.key] and ((manager.suspended or {})[e.key] and "   SUSPENDED" or "   INJURED") or ""), 10, 104, rw - 20, 26, 15, injuries[e.key] and THEME.bad or fitColour(fitOf(e.key)), Enum.Font.GothamBold)
-			text(right, levelLine(e.key), 10, 132, rw - 20, 26, 15, THEME.accent, Enum.Font.GothamBold)
+			local lvArt = not Data.isMe(e.key) and SCENE_ART.round2.levels[levelOf(e.key)] or ""
+			if lvArt ~= "" then
+				picture(right, lvArt, 10, 131, 28, 28, "LevelBadge") -- GPT's level badge before the line
+			end
+			text(right, levelLine(e.key), lvArt ~= "" and 44 or 10, 132, rw - (lvArt ~= "" and 54 or 20), 26, 15, THEME.accent, Enum.Font.GothamBold).Name = "LevelLine"
 			if selected then
 				btn(right, "SHOW CLUB KIT", 10, ch - 96, rw - 20, 40, THEME.panel2, 16).Activated:Connect(function()
 					showKit = true
@@ -2546,7 +2609,12 @@ screens.SQUAD = function()
     local holder=box(preview,18,8,width-36,selected and 371 or 411,THEME.panel)
     holder.BackgroundTransparency=1
     makeCard(e,rec~=nil and rec.shiny>0).Parent=holder
-    text(preview,levelLine(e.key),12,selected and 381 or 431,width-24,24,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="LevelLine"
+    local lvArt=not Data.isMe(e.key) and SCENE_ART.round2.levels[levelOf(e.key)] or ""
+    local lineY=selected and 381 or 431
+    if lvArt~="" then
+     picture(preview,lvArt,12,lineY-2,28,28,"LevelBadge") -- GPT's level badge before the line
+    end
+    text(preview,levelLine(e.key),lvArt~="" and 44 or 12,lineY,width-(lvArt~="" and 56 or 24),24,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="LevelLine"
    end
    if not selected then sticker() return end
    local function clubKit(message)
@@ -3301,6 +3369,71 @@ local function drawBracket(parent, x, y, w, h, rounds)
 	if cols == 0 then
 		return
 	end
+	-- An 8-team knockout goes on GPT's bracket picture (assets/ui/competition-screens, its
+	-- manifest.json "live binding map"): names and scores in the slots drawn for them. Whichever of
+	-- the computer / phone pictures comes out bigger in the box is used, never stretched.
+	-- Badges: the ties don't carry them, so the badge squares stay hidden (the names take the room).
+	-- A 4-team cup (no quarter finals) and missing art keep the plain columns below.
+	local r2 = SCENE_ART.round2
+	if cols == 3 and #rounds[1].ties == 4 and #rounds[2].ties == 2 and #rounds[3].ties == 1 and (r2.bracketDesk ~= "" or r2.bracketPhone ~= "") then
+		-- per side: name x, y, w, h, score x, y, w, h, badge x, y, w, h (pixels on the picture)
+		local MAP = {
+			desk={w=1280,h=520,rounds={{{{75,74,245,39,326,77,36,33,36,78,30,30},{75,115,245,39,326,118,36,33,36,119,30,30}},{{75,186,245,39,326,189,36,33,36,190,30,30},{75,227,245,39,326,230,36,33,36,231,30,30}},{{75,298,245,39,326,301,36,33,36,302,30,30},{75,339,245,39,326,342,36,33,36,343,30,30}},{{75,410,245,39,326,413,36,33,36,414,30,30},{75,451,245,39,326,454,36,33,36,455,30,30}}},{{{503,130,245,39,754,133,36,33,464,134,30,30},{503,171,245,39,754,174,36,33,464,175,30,30}},{{503,354,245,39,754,357,36,33,464,358,30,30},{503,395,245,39,754,398,36,33,464,399,30,30}}},{{{937,242,261,39,1204,245,36,33,898,246,30,30},{937,283,261,39,1204,286,36,33,898,287,30,30}}}}},
+			phone={w=760,h=390,rounds={{{{58,62,127,29,191,65,29,23,26,65,23,23},{58,93,127,29,191,96,29,23,26,96,23,23}},{{58,145,127,29,191,148,29,23,26,148,23,23},{58,176,127,29,191,179,29,23,26,179,23,23}},{{58,228,127,29,191,231,29,23,26,231,23,23},{58,259,127,29,191,262,29,23,26,262,23,23}},{{58,311,127,29,191,314,29,23,26,314,23,23},{58,342,127,29,191,345,29,23,26,345,23,23}}},{{{317,104,125,29,448,107,29,23,285,107,23,23},{317,135,125,29,448,138,29,23,285,138,23,23}},{{317,270,125,29,448,273,29,23,285,273,23,23},{317,301,125,29,448,304,29,23,285,304,23,23}}},{{{575,187,125,29,706,190,29,23,543,190,23,23},{575,218,125,29,706,221,29,23,543,221,23,23}}}}},
+		}
+		local best, scale, image
+		for key, art in pairs({ desk = r2.bracketDesk, phone = r2.bracketPhone }) do
+			local m = MAP[key]
+			local sc = math.min(w / m.w, h / m.h)
+			if art ~= "" and (not scale or sc > scale) then
+				best, scale, image = m, sc, art
+			end
+		end
+		local bw, bh = math.floor(best.w * scale), math.floor(best.h * scale)
+		local pic = picture(parent, image, x + math.floor((w - bw) / 2), y + math.floor((h - bh) / 2), bw, bh, "BracketArt")
+		local function px(v)
+			return math.floor(v * scale + 0.5)
+		end
+		for c, round in ipairs(rounds) do
+			for k, tie in ipairs(round.ties) do
+				local slots = best.rounds[c][k]
+				-- goals each side from "2 - 1 (4-3 pens)"; pens and walkovers go after the winner's name
+				local ga, gb = string.match(tie.score or "", "^(%d+) %- (%d+)")
+				local pens = string.match(tie.score or "", "%((.-) pens%)")
+				for i, side in ipairs({ "a", "b" }) do
+					local q = slots[i]
+					-- no badge to show: the name starts where the badge square would be
+					local nx, nw = q[9], q[1] + q[3] - q[9]
+					local colour = tie.win == nil and THEME.text or tie.win == side and THEME.good or THEME.dim
+					local words = (tie.win == side and "✓ " or "") .. tie[side]
+					if tie.win == side and pens then
+						words ..= " (pens " .. pens .. ")"
+					elseif tie.win == side and tie.score == "walkover" then
+						words ..= " (walkover)"
+					end
+					local t = text(pic, words, px(nx), px(q[2]), px(nw), px(q[4]), math.max(11, math.min(18, px(q[4] * 0.68))), colour, Enum.Font.GothamBold)
+					t.Name = "BracketName"
+					t.TextWrapped = false
+					t.TextTruncate = Enum.TextTruncate.AtEnd
+					local goals = side == "a" and ga or gb
+					if goals then -- scores only once the tie is played
+						local g = text(pic, goals, px(q[5]), px(q[6]), px(q[7]), px(q[8]), math.max(11, math.min(18, px(q[8] * 0.7))), tie.win == side and THEME.accent or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+						g.Name = "BracketScore"
+					end
+				end
+				if tie.you then -- your tie: a yellow ring round both rows
+					local a, b = slots[1], slots[2]
+					local ring = box(pic, px(a[9]) - 3, px(a[2]) - 2, px(a[5] + a[7] - a[9]) + 6, px(b[2] + b[4] - a[2]) + 4, THEME.accent, "YourTie")
+					ring.BackgroundTransparency = 1
+					local stroke = Instance.new("UIStroke")
+					stroke.Color = THEME.accent
+					stroke.Thickness = 2
+					stroke.Parent = ring
+				end
+			end
+		end
+		return
+	end
 	local gap = 10
 	local colW = math.floor((w - gap * (cols - 1)) / cols)
 	for c, round in ipairs(rounds) do
@@ -3350,7 +3483,17 @@ screens.CUPS = function(message)
 	end
 	local left = box(content, 24, 56, 440, CH - 76, THEME.panel, "ServerCup")
 	corner(left, 8)
-	text(left, "SERVER CUP", 16, 8, 408, 30, 22, THEME.accent, Enum.Font.GothamBlack)
+	local r2 = SCENE_ART.round2
+	if r2.serverCupHeader ~= "" then
+		-- GPT's purple SERVER CUP bar (the title in its dark box, the trophy end kept as drawn)
+		local bar = picture(left, r2.serverCupHeader, 8, 4, 424, 34, "ServerCupHeader")
+		bar.ScaleType = Enum.ScaleType.Slice
+		bar.SliceCenter = Rect.new(140, 10, 600, 118)
+		bar.SliceScale = 34 / 128
+		text(bar, "SERVER CUP", 12, 0, 424 - 12 - (960 - 600) * 34 / 128 - 6, 34, 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+	else
+		text(left, "SERVER CUP", 16, 8, 408, 30, 22, THEME.accent, Enum.Font.GothamBlack)
+	end
 	if not v then
 		text(left, "Cups aren't available just now.", 16, 44, 408, 40, 16, THEME.dim, Enum.Font.GothamBold)
 		return
@@ -3410,14 +3553,51 @@ screens.CUPS = function(message)
 			end
 		end).Name = "WatchFinal"
 	end
-	text(left, string.format("PLAYERS IN (%d)", v.humans or 0), 16, 188, 408, 24, 15, THEME.accent, Enum.Font.GothamBlack)
-	local names = {}
-	for _, e in ipairs(v.entrants or {}) do
-		table.insert(names, (e.you and "★ " or "• ") .. e.name)
+	-- GPT's cards (2:1) where the players list goes: League Arch while the final is next or on,
+	-- CUP WINNERS with the champion's badge and name once it's over. No art = the list as before.
+	local cardW, cardH = 384, 192
+	local cardX, cardY = (440 - cardW) / 2, 186
+	if v.champion and r2.winner ~= "" then
+		local card = picture(left, r2.winner, cardX, cardY, cardW, cardH, "WinnerCard")
+		local k = cardW / 1024
+		local champ = v.champion
+		local bx, by, bs = math.floor(443 * k), math.floor(172 * k), math.floor(138 * k)
+		local club
+		for _, c in ipairs(Data.CLUBS) do
+			if c.name == champ.club then club = c break end
+		end
+		if club then
+			local well = box(card, bx + 4, by + 4, bs - 8, bs - 8, THEME.panel, "WinnerBadge")
+			well.BackgroundTransparency = 1
+			Crests.mount(well, club, CREST_IMAGES)
+		elseif champ.style then
+			pcall(function() Badge.mount(card, Data.style(champ.style), bx + 4, by + 4, bs - 8) end)
+		end
+		local n = text(card, string.upper(champ.name or "?"), math.floor(234 * k) + 6, math.floor(368 * k), math.floor(556 * k) - 12, math.floor(59 * k), 18, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		n.Name = "WinnerName"
+		n.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize, limit.MinTextSize = 18, 11
+		limit.Parent = n
+	elseif v.atArch and r2.finalArch ~= "" then
+		picture(left, r2.finalArch, cardX, cardY, cardW, cardH, "FinalArchCard")
+	else
+		text(left, string.format("PLAYERS IN (%d)", v.humans or 0), 16, 188, 408, 24, 15, THEME.accent, Enum.Font.GothamBlack)
+		local names = {}
+		for _, e in ipairs(v.entrants or {}) do
+			table.insert(names, (e.you and "★ " or "• ") .. e.name)
+		end
+		local who = text(left, #names > 0 and table.concat(names, "\n") or "-", 16, 214, 408, 170, 15, THEME.text, Enum.Font.GothamBold)
+		who.TextYAlignment = Enum.TextYAlignment.Top
 	end
-	local who = text(left, #names > 0 and table.concat(names, "\n") or "-", 16, 214, 408, 170, 15, THEME.text, Enum.Font.GothamBold)
-	who.TextYAlignment = Enum.TextYAlignment.Top
-	local rules = text(left, v.rules or "", 16, CH - 76 - 140, 408, 130, 13, THEME.dim, Enum.Font.Gotham)
+	-- the Server Cup trophy beside the prizes: gold once you've won one, greyed with a lock until then
+	local won = (manager.trophies or {}).serverCups or 0
+	local cupArt = won > 0 and r2.trophyCup or r2.trophyCupLocked
+	local rulesX = cupArt ~= "" and 80 or 16
+	if cupArt ~= "" then
+		picture(left, cupArt, 12, CH - 76 - 76, 60, 60, "CupTrophy")
+	end
+	local rules = text(left, v.rules or "", rulesX, CH - 76 - 140, 424 - rulesX, 130, 13, THEME.dim, Enum.Font.Gotham)
 	rules.TextYAlignment = Enum.TextYAlignment.Bottom
 
 	local right = box(content, 480, 56, CW - 504, CH - 76, THEME.panel, "Bracket")
@@ -3492,7 +3672,12 @@ screens.CL = function(message)
 	local right = box(content, 480, 56, CW - 504, CH - 76, THEME.panel, "Knockout")
 	corner(right, 8)
 	local rw = CW - 504
-	text(right, "THIS WEEK'S CHAMPIONS LEAGUE", 16, 6, rw - 32, 28, 20, THEME.accent, Enum.Font.GothamBlack)
+	-- the Champions League trophy at the top right: gold once you've won it, greyed with a lock until then
+	local clArt = ((manager.trophies or {}).championsLeagues or 0) > 0 and SCENE_ART.round2.trophyCL or SCENE_ART.round2.trophyCLLocked
+	if clArt ~= "" then
+		picture(right, clArt, rw - 46, 3, 30, 30, "CLTrophy")
+	end
+	text(right, "THIS WEEK'S CHAMPIONS LEAGUE", 16, 6, rw - (clArt ~= "" and 72 or 32), 28, 20, THEME.accent, Enum.Font.GothamBlack)
 	if message then
 		text(right, message, 16, 34, rw - 32, 22, 14, THEME.draw, Enum.Font.GothamBold)
 	end
@@ -9231,7 +9416,14 @@ local function notice(message)
 	f.BorderSizePixel = 0
 	f.Parent = noticeGui
 	corner(f, 8)
-	local t = text(f, message, 12, 6, 356, 78, 16, THEME.text, Enum.Font.GothamBold)
+	-- a cup won: GPT's trophy beside the prize line (round 2 art; none until uploaded)
+	local msg = tostring(message)
+	local art = string.find(msg, "WON THE SERVER CUP", 1, true) and SCENE_ART.round2.trophyCup
+		or string.find(msg, "CHAMPIONS LEAGUE WINNERS", 1, true) and SCENE_ART.round2.trophyCL or ""
+	if art ~= "" then
+		picture(f, art, 8, 13, 64, 64, "NoticeTrophy")
+	end
+	local t = text(f, message, art ~= "" and 78 or 12, 6, art ~= "" and 290 or 356, 78, 16, THEME.text, Enum.Font.GothamBold)
 	t.Name = "NoticeText"
 	task.delay(7, function()
 		f:Destroy()
