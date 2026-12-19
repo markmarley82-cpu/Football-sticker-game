@@ -77,6 +77,12 @@ straight away: no questions, no "shall I?", no waiting for "go".
      the camera to a clear side, like PackShow.view's raycast). Check several moves and an away/sub scorer.
    - 2D (flat) view: there's no visual when a goal goes in. Pop up a goal card at the side, like the
      celebration (scorer's card, GOAL!, the score), so the flat view gets a moment too.
+   - Crowd chant (Mark): the current crowd_chant (Pixabay St. Pauli fans) "sounds foreign". Swap it for a generic
+     British-sounding terrace chant from Pixabay: try PWLPL's "Stadium chant" versions (pixabay.com search
+     "stadium chant"), pick the most British-sounding one, cut and level it with tools/make_crowd_from_pixabay.py,
+     Mark imports it. NOT a real club's song (no West Ham "Bubbles", no Man United chants: copyright, and it would
+     sound like that club). While the chant plays, flash YOUR club's name on the big screen and round the stands
+     ("MARK'S ROVERS! MARK'S ROVERS!") in time with it, so it feels like the crowd is singing your name.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
