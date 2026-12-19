@@ -3,6 +3,11 @@
 Mark is making this Roblox game for his three sons. He's new to Roblox Studio and
 wants Claude to do the building; he tests and gives notes.
 
+**READ JOBS.md FIRST (19 Dec 2026).** Claude Code on Mark's PC is the builder. Mark's
+instructions from his phone are added to JOBS.md. Check it at the start of every session,
+after every job and every ~15 minutes while idle, and do the OPEN jobs straight away with
+no questions. Only publishing and Roblox's upload Confirm box still wait for Mark.
+
 ## The game
 - Rags to riches: you start as a wee club with a tiny ground and a squad of nobodies.
 - Collect player stickers from packs, build your team from them, play other teams.
