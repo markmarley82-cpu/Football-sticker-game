@@ -1677,3 +1677,33 @@ assets/audio/match/ (README there; `--check` prints levels, lengths and the loop
   a match: 2 goal cards and MOTM card with your badge/kit; no errors.
 - Not checked: Squad details screen, a phone, a LEGEND pulled from a pack, offline tests (packtiers/roster use
   #Data.editions; not run, no Luau CLI here).
+
+## GPT round 2 art + MOTM fix (branch art-and-motm, 19 Dec 2026)
+- Full time: the MAN OF THE MATCH panel stays hidden while the full-time card is up (6 s or tap), then shows.
+- Merged art/round2-trophies-cabinet, art/competition-screens, art/clearer-celebrations-player-levels,
+  art/grand-finale-v66-handoff. 22 pictures uploaded with the MCP (ids in StickerBook HEADER_ART / HEADER_ART._comp
+  and Celebrations). HEADER_ART._comp holds the non-header pictures (StickerBook is at the local limit).
+- CUPS / CL screens: GPT's header bars; the SERVER CUP bar in the left panel; FINAL AT LEAGUE ARCH picture until
+  the draw; once a final is won, a CUP WINNERS card under it (trophy in the well, winner's name).
+- Club screen: Trophies row shows GPT's two trophies (grey + padlock until won) with "xN".
+- Trophy cabinet: src/TrophyArt.lua (ModuleScript in ReplicatedStorage, part lists made from GPT's .rbxmx; save the
+  place). StadiumBuilder puts it in front of the Honours room (stands 3+) at 0.33 scale facing the street, Trim in
+  the club colour, every CL trophy then Server Cup on the 9 shelves (info.trophies). The model's "Trophies"
+  attribute is the count; Competitions' pushState rebuilds the ground when it changes. Old plain cups only
+  without TrophyArt.
+- Level badges: sticker LV 2-5 show GPT's bronze/silver/gold/platinum/diamond badge instead of the "LV n" ribbon
+  (hidden LevelWords label keeps the words). The player-manager's LV 1-30 keeps the purple ribbon.
+- HIGH KICK and BACKFLIP cards: GPT's clearer pictures (image ids only).
+- THE GRAND FINALE: Celebrations.FINALE (not in MOVES; in BY_KEY). Yours when all 36 keys in FINALE.needs are in
+  your saved collection (hasFinale, worked out each time, never stored); testers have it. Never sold: celebWant
+  refuses it, nextCeleb skips it, saves drop it from owned/want. Full time line when the 36th unlock completes the
+  set. Celebrations screen: 37th card, "COLLECT ALL 36", no BUY. MatchDay plays its poses on their own 3.8 s clock
+  (FAST half), not the usual cap, with a cyan/pink landing ring and a gold burst (Neon parts: particles don't
+  show in the ViewportFrame), all removed after. GPT's fx PNGs are not used.
+- Checked in Studio (test saves): Club trophies row; a test ground with 2 CL + 3 cups in the cabinet (screenshot) and
+  Mark's own ground with an empty cabinet; CUPS (headers, League Arch picture) and CL screens; the Celebrations
+  screen (37 cards, new HIGH KICK art, finale COLLECT ALL 36 without BUY); the server refusing to sell or let
+  you pick the finale; with this account briefly a tester, the finale picked and run in a 3D match (its ring
+  parts appeared); MOTM hidden 6 s then shown. No errors.
+- Not checked: how the finale looks (no screenshot of it), the CUP WINNERS card (needs a finished cup), a level
+  badge on a real LV 2+ card, the cabinet's left-to-right fix (made after the screenshot), phones.
