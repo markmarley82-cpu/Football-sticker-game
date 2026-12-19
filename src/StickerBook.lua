@@ -14,7 +14,7 @@ local REVEAL_DELAY = 0.45         -- seconds between cards flipping in
 -- MATCH PACE: how long a match takes on screen, in seconds. Only what is shown and for
 -- how long: the server decides the result, and nothing here changes it.
 -- A NORMAL match is about 2 minutes from KICK OFF to FULL TIME (2:15 with the coin toss and quick choices), 2.5 in the 3D view
--- (replays and celebrations); FAST about a minute (half of it your shots and saves).
+-- (celebrations); FAST about a minute (half of it your shots and saves).
 -- "A bit longer": raise lineMin/lineMax and goal, or set quietEvery to 2.
 -- "A bit shorter": lower them, or set quietEvery to 4 (or 0 for no quiet spells at all).
 local MATCH_PACE = {
@@ -34,9 +34,9 @@ local MATCH_PACE = {
 		goal = 2.6,         -- the GOAL card
 		afterGoal = 0.6,    -- then a breath before they kick off again
 		celebrate = 1.8,    -- your scorer's celebration in the 3D view (at most)
-		replay = true,      -- the slow replay of a goal in the 3D view (about 2.5 s)
 		halfTime = 10,      -- half time carries on by itself after this, unless you touch the panel
-		choice = 6,         -- a quick choice (free kick, corner...): seconds to pick before the safe default
+		choice = 8,         -- a quick choice (free kick, corner...): seconds to pick before the safe default
+		                    -- (Mark 19 Dec: the match clock and the play stand still while the card is up)
 		callHold = 0.75,    -- the line saying what you called stays this part of a normal line...
 		endHold = 0.6,      -- ...and the line saying how it ended (a goal or a save has its own moment)
 		card = 1.6,         -- a yellow or red card pop-up stays this long (with its line)
@@ -49,9 +49,8 @@ local MATCH_PACE = {
 		goalSteps = 1, yourSteps = 1, bigChanceSteps = 0, chanceSteps = 0,
 		goal = 1.3, afterGoal = 0.3,
 		celebrate = 1,      -- the quick version (about a second)
-		replay = false,
 		halfTime = 6,
-		choice = 3,         -- quick choices pick the safe default after 3 s
+		choice = 4,         -- quick choices pick the safe default after 4 s (the match stands still meanwhile)
 		callHold = 0.75, endHold = 0.6,
 		card = 0.8,
 	},
@@ -4146,6 +4145,9 @@ screens.MATCH = function(result)
 	end
 
 	local function movePlayers(dt)
+		if dots.frozen then
+			return -- the match is waiting for you (a quick choice, your shot or save): everyone stands still
+		end
 		dt = math.min(dt, 0.05) * tempo
 		playTime += dt
 		if flight then
@@ -5810,6 +5812,9 @@ screens.MATCH = function(result)
 					i -= 1
 					local aim, stage
 					mclock.stop() -- the game waits for you: so does the clock
+					-- ...and so does the play: the flat dots and the 3D men stand still until you pick (Mark, 19 Dec)
+					dots.frozen = true
+					if scene and scene.hold then pcall(scene.hold, true) end
 					if p.choice then
 						aim = yourChoice(p) -- a quick choice: just the button you pressed (or nil)
 					elseif p.defend then
@@ -5827,9 +5832,13 @@ screens.MATCH = function(result)
 							-- a save you didn't dive for is still shown, as the stats decided it
 							stage.play((aim or p.defend) and result.lastShot)
 						end
+						dots.frozen = false
+						if scene and scene.hold then pcall(scene.hold, false) end
 						mclock.go()
 						continue
 					end
+					dots.frozen = false
+					if scene and scene.hold then pcall(scene.hold, false) end
 					mclock.go()
 					if stage then
 						stage.close()
@@ -5983,17 +5992,12 @@ screens.MATCH = function(result)
 					actOut(ev, shooter)
 				end
 			elseif ev.kind == "goal" then
-				mclock.stop() -- the goal, the replay and the celebration don't eat the half
+				mclock.stop() -- the goal and the celebration don't eat the half
 				lastGoal = ev
 				if in3D() and not ev.yours then
 					caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
 					scene.shot(ev, speed == MATCH_PACE.FAST, false)
-					if speed.replay and in3D() then
-						-- straight away, the replay: slower, and the camera in close on the scorer
-						caption("REPLAY", string.format("%s'  %s", minute, ev.who or ""), THEME.accent, stripes[ev.side])
-						scene.shot(ev, false, true)
-						caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
-					end
+					-- no replay any more (Mark, 19 Dec: "they just look like you scored 2 goals")
 				end
 				-- our goal (your shot too): the scorer does your picked celebration. Looks only.
 				-- Not when skipping (in3D is false then); FAST gets the quick version.
@@ -6201,32 +6205,9 @@ screens.MATCH = function(result)
   phoneHud.finished=true
   phoneHud.open=false
   phoneHud.refresh()
-  viewB.Parent=controls -- the end-of-match replay stays visible outside the drawer
  end
-	if lastGoal then
-		-- watch the last goal again in 3D
-		viewB.Text = PHONE and "REPLAY" or "REPLAY GOAL"
-		viewB.Size = UDim2.fromOffset(PHONE and 90 or 160, btnH)
-		viewB.Position = UDim2.fromOffset(PHONE and 183 or 0, 0)
-		local busy = false
-		viewB.MouseButton1Click:Connect(function()
-			if busy then
-				return
-			end
-			busy = true
-   if PHONE then phoneHud.open=false;phoneHud.refresh() end
-			if motmPanel then
-				motmPanel.Visible = false
-			end
-			want3D = true
-			sync3D()
-			scene.shot(lastGoal, false, true)
-			scene.finish(scoreT.Text)
-			busy = false
-		end)
-	else
-		viewB.Visible = false
-	end
+	-- no REPLAY GOAL button any more (Mark, 19 Dec: goal replays "just look like you scored 2 goals")
+	viewB.Visible = false
 	goB.Text = "CONTINUE"
 	goB.Visible = true
 	locked = false
