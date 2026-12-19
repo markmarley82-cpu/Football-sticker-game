@@ -154,8 +154,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
    - LIKE FOR LIKE ONLY (Mark, 06:13: "if you want to trade a legendary, you have to trade another legendary. If
      you want to trade a 5 star, you have to trade another 5 star"). Each card on the table must be matched by a
      card of the SAME tier on the other side: LEGEND for LEGEND, 5-star for 5-star, 4-star for 4-star and so on.
-     Same number of each tier both sides, or READY stays greyed out with "MUST BE LIKE FOR LIKE" and shows which
-     tier is missing. No value maths, no making up a legend with a pile of lower cards. Applies to the MARKET
+     TRADING UP (Mark, 06:14): THREE cards of one tier can stand in for ONE card of the tier just above (three
+     4-stars for one 5-star, three 5-stars for one LEGEND, three 3-stars for one 4-star...). One step up only: no
+     nine 3-stars for a 5-star. The table must balance on that rule, or READY stays greyed out with "NOT A FAIR
+     SWAP" and shows what's missing (e.g. "ADD 1 MORE 4-STAR"). No other value maths. Applies to the MARKET
      TRADE & SELL board too.
    - The confirm screen shows both sides big and clear: each card's name, stars, rarity and level, with a
      "YOU GIVE / YOU GET" summary.
