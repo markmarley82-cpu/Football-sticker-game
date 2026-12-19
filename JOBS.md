@@ -42,6 +42,28 @@ during the game"). Do these FIRST. Publishing: not yet approved for this one; te
    score bug in the top corner of the 3D view if the scoreboard can't stay). Check during play, after a goal, under a
    choice card, at half time, and on the phone simulator (iPhone 13 sideways). Screenshots to docs/qa/match-view/.
 
+REF, WHISTLE AND CARD ANIMATIONS (Mark, 19 Dec ~22:35: "animations for red cards and yellow, maybe a ref blowing a
+whistle to stop play"). After MATCH VIEW NOTES. Looks only: never changes a booking, a result or the timing the server
+uses. Publishing: tell Mark when it's checked and ready.
+- 3D view, on every booking (event kind "card"): play pauses; the ref (MatchDay's Referee actor) jogs to the player,
+  raises his arm and blows the whistle (whistle_short with his arm up; a small whistle-puff or "PHWEET!" bubble is
+  fine), then holds the YELLOW or RED card up high over his head facing the player (a card part in his hand, bright,
+  readable from the TV camera). Camera cuts in close enough to see ref, card and player (same clear-view check as the
+  celebration camera). The player: yellow = hands on head / arms out in protest, then jogs back; RED = head down and
+  walks off the pitch towards the tunnel, and he's REMOVED from the 3D pitch for the rest of the match (fixes "the 3D
+  men aren't taken off after a red"). Second yellow: the yellow first, then the red.
+- Also the whistle to stop play where it fits: fouls before a free kick / penalty choice, half time and full time
+  (ref's arm up + whistle with the existing whistle sounds).
+- 2D (flat / low-power) view: the existing card pop-up gets a matching animation: a small ref figure or the ref's
+  hand raising the card into view with the whistle, then "BOOKED! <name>" / "SENT OFF! <name>"; the red-carded dot
+  leaves the pitch as now. Keep it light (low-power view).
+- Timing: about 2.5 s for a yellow, 3.5 s for a red on NORMAL; FAST about half; SKIP none. Reduced Motion: no camera
+  shake or quick zoom. No flashing.
+- Art: do it with parts and poses in code (like the celebrations). If a picture would help (whistle-puff, card in hand),
+  add it to docs/art/GPT-ART-JOBS.md as a ChatGPT art job instead of waiting.
+- Check in Studio: a yellow, a second yellow and a straight red in 3D and 2D (force them in a test copy if needed),
+  computer and phone simulator; screenshots to docs/qa/cards/; frame rate during the animation.
+
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
 Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
