@@ -64,9 +64,13 @@ function MatchDay.start(parent,result,soundIds,layout)
  local v=result.stadium or {levels=s.ground,clubName=result.home,kit=result.homeKit,record=s.record,
   ownerName="FCG",rating=result.strength,seats=result.seats,pitch=s.style.pitch}
  local design=v.crest and Badge.decode(v.crest) or result.homeCrest
+ -- SurfaceGuis don't draw in a ViewportFrame, so the badge here is finer blocks (24 a side,
+ -- no lettering, like the small GUI badges) rather than the world's SurfaceGui badge
+ local fine=design and Data.style(design)
+ if fine then fine.lettering=1 end
  local stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
-  rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,
-  crestRects=design and Badge.rects(Data.style(design),12),
+  rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,viewport=true,
+  crestRects=fine and Badge.rects(fine,24),crestSamples=24,
   matchAway=(result.challenge and result.homeKit or result.awayKit).shirt,
   matchAwayTrim=(result.challenge and result.homeKit or result.awayKit).trim})
 	local fans,coach,ads={},{},{}

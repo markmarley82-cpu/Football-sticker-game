@@ -147,8 +147,10 @@ function Builder.scoreboardFace(sg, info)
 	label("AwayName", 764, 385, 1040, 428, 18)
 	local words = label("ScreenText", 80, 480, 1020, 548, 22, Color3.fromRGB(255, 224, 85))
 	words.Text = info.lastResult or "WELCOME!"
+	local homeWell
 	for _, side in ipairs({ { "HomeWell", 198 }, { "AwayWell", 902 } }) do
 		local well = Instance.new("Frame")
+		homeWell = homeWell or well
 		well.Name = side[1]
 		well.BackgroundTransparency = 1
 		well.Position = UDim2.fromOffset((side[2] - 72) * k, (272 - 72) * k)
@@ -156,16 +158,21 @@ function Builder.scoreboardFace(sg, info)
 		well.ZIndex = 2
 		well.Parent = sg
 	end
-	-- the home badge from its pixel squares (the same ones painted on the stands)
-	if info.crestRects then
-		local well = sg.HomeWell
+	-- the home badge: the real picture, drawn by each player's own game from the badge key
+	-- (BadgeKey/BadgeSize, see StickerBook track); the old pixel squares only without a key
+	if info.crest and not info.viewport then
+		homeWell:SetAttribute("BadgeKey", info.crest)
+		homeWell:SetAttribute("BadgeSize", 72)
+	elseif info.crestRects then
+		local well = homeWell
 		for _, r in ipairs(info.crestRects) do
 			local n = r[5]
 			local f = Instance.new("Frame")
 			f.BorderSizePixel = 0
 			f.BackgroundColor3 = Color3.fromRGB(math.floor(n / 65536), math.floor(n / 256) % 256, n % 256)
-			f.Position = UDim2.fromScale(r[1] / 12, r[2] / 12)
-			f.Size = UDim2.fromScale((r[3] - r[1]) / 12, (r[4] - r[2]) / 12)
+			local n = info.crestSamples or 12
+			f.Position = UDim2.fromScale(r[1] / n, r[2] / n)
+			f.Size = UDim2.fromScale((r[3] - r[1]) / n, (r[4] - r[2]) / n)
 			f.ZIndex = 3
 			f.Parent = well
 		end
@@ -174,6 +181,9 @@ end
 
 -- Build a stadium. levels = { stands = 0..4, lights = 0..2, screen = 0..1, shop = 0..2 }
 -- info = { clubName, ownerName, record = { played, won, drawn, lost }, lastResult = "..." , kit = { shirt, trim } }
+-- Badge: info.crest = Badge.key (world: SurfaceGui badges drawn by the client), info.crestRects =
+-- Badge.rects squares (flags, and the block fallback), info.crestSamples = their grid size (12 if
+-- not said), info.viewport = true when built in a ViewportFrame (blocks, as SurfaceGuis don't draw).
 -- Returns the Model.
 function Builder.build(parent, origin, levels, info)
 	local model = Instance.new("Model")
@@ -248,16 +258,53 @@ function Builder.build(parent, origin, levels, info)
    end
   end
  end
- local function emblem(name,rects,x,y,z,size,back)
+ -- Block crest from Badge.rects squares (info.crestSamples a side, 12 if not said). Only used
+ -- where a SurfaceGui can't draw (a ViewportFrame: the 3D match view) or with no badge key.
+ -- flat = lying on the pitch, top of the badge towards the main stand (-Z).
+ local function emblem(name,rects,x,y,z,size,back,flat)
   if not rects then return end
   local dir=back and -1 or 1
+  local n=info.crestSamples or 12
+  local px=size/n
   for _,r in ipairs(rects) do
-   local n=r[5]
-   local col=C(math.floor(n/65536),math.floor(n/256)%256,n%256)
-   local px=size/12
-   piece(name,x+dir*((r[1]+r[3])/2-6)*px,y+(6-(r[2]+r[4])/2)*px,z,
-    (r[3]-r[1])*px,(r[4]-r[2])*px,.12,col).CastShadow=false
+   local c=r[5]
+   local col=C(math.floor(c/65536),math.floor(c/256)%256,c%256)
+   local u,v,w,h=((r[1]+r[3])/2-n/2)*px,(n/2-(r[2]+r[4])/2)*px,(r[3]-r[1])*px,(r[4]-r[2])*px
+   if flat then
+    local p=piece(name,x+u,y,z-v,w,.06,h,col)
+    p.CastShadow=false
+    p.Transparency=.1
+   else
+    piece(name,x+dir*u,y+v,z,w,h,.12,col).CastShadow=false
+   end
   end
+ end
+ -- YOUR REAL BADGE in the world (branch crest-surfaces): a see-through carrier part with an
+ -- empty SurfaceGui "BadgeGui" tagged with the badge key; each player's own game draws the
+ -- same picture as the Club screen into it (StickerBook track -> BadgeDesigner.mount), so
+ -- only the key replicates. Unlit (LightInfluence 0) so it reads day and night.
+ -- face: the face the badge shows on; flat = lying on the pitch (Top face).
+ -- In a ViewportFrame (info.viewport) SurfaceGuis don't draw, so blocks instead; with no key
+ -- at all the old block crest from info.crestRects is the fallback.
+ local function badge(name,x,y,z,size,face,back,flat)
+  local key=not info.viewport and info.crest or nil
+  if not key then return emblem(name,info.crestRects,x,y,z,size,back,flat) end
+  local p=piece(name,x,y,z,size,flat and .05 or size,flat and size or .05,navy)
+  p.Transparency=1
+  p.CastShadow=false
+  local canvas=size>=8 and 280 or 160 -- about 25 / 50 pixels a stud: crisp, lettering shows
+  local gui=Instance.new("SurfaceGui")
+  gui.Name="BadgeGui"
+  gui.Face=face
+  gui.SizingMode=Enum.SurfaceGuiSizingMode.FixedSize
+  gui.CanvasSize=Vector2.new(canvas,canvas)
+  gui.LightInfluence=0
+  gui.AlwaysOnTop=false
+  gui.MaxDistance=300
+  gui:SetAttribute("BadgeKey",key)
+  gui:SetAttribute("BadgeSize",canvas)
+  gui.Parent=p
+  return p
  end
 	-- Street edge, gate forecourt and turf apron
 	block("Ground",V(180,1,164),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
@@ -399,16 +446,7 @@ function Builder.build(parent, origin, levels, info)
 		for _,z in ipairs({-9,9}) do piece("SixYard",side*47,1.46,z,6,.08,.4,WHITE) end
 	end
 	-- The club badge painted in the centre circle, top towards the main stand
-	if info.crestRects then
-		local size,px=11,11/12
-		for _,r in ipairs(info.crestRects) do
-			local n=r[5]
-			local paint=piece("CentreCrest",((r[1]+r[3])/2-6)*px,1.49,((r[2]+r[4])/2-6)*px,
-				(r[3]-r[1])*px,.06,(r[4]-r[2])*px,C(math.floor(n/65536),math.floor(n/256)%256,n%256))
-			paint.CastShadow=false
-			paint.Transparency=.1
-		end
-	end
+	badge("CentreCrest",0,1.49,0,11,Enum.NormalId.Top,false,true)
 	local seats={}
 	local function terrace(side,ends,mid,len,rows,covered)
 		local base=ends and 57 or 38
@@ -492,8 +530,9 @@ function Builder.build(parent, origin, levels, info)
 											local f=Instance.new("Frame")
 											f.BorderSizePixel=0
 											f.BackgroundColor3=C(math.floor(n/65536),math.floor(n/256)%256,n%256)
-											f.Position=UDim2.fromOffset(41+r[1]*4.4,2+r[2]*4.4) -- above the stripe
-											f.Size=UDim2.fromOffset((r[3]-r[1])*4.4,(r[4]-r[2])*4.4)
+											local k=52.8/(info.crestSamples or 12)
+											f.Position=UDim2.fromOffset(41+r[1]*k,2+r[2]*k) -- above the stripe
+											f.Size=UDim2.fromOffset((r[3]-r[1])*k,(r[4]-r[2])*k)
 											f.Parent=gui
 										end
 										gui.Parent=p
@@ -531,9 +570,9 @@ function Builder.build(parent, origin, levels, info)
    panelLettering("SeatInitial",initials,0,3.48,z+.295,size,WHITE)
    if s>=1 then
     piece("StandCrestPlate",-10,3.55,z,4.0,3.5,.46,navy)
-    emblem("StandCrest",info.crestRects,-10,3.55,z+.295,3.12)
+    badge("StandCrest",-10,3.55,z+.27,3.12,Enum.NormalId.Back) -- Back = +Z, towards the pitch
     piece("StandCrestPlate",10,3.55,z,4.0,3.5,.46,navy)
-    emblem("StandCrest",info.crestRects,10,3.55,z+.295,3.12)
+    badge("StandCrest",10,3.55,z+.27,3.12,Enum.NormalId.Back)
    end
   end
 		if s>=3 and not ends and side<0 then
@@ -692,7 +731,8 @@ function Builder.build(parent, origin, levels, info)
  -- The public face still has the text and crest GUI; the pitch-facing enamel
  -- plaque is geometry so the ground keeps its identity in the 3D match view.
  piece("EntranceCrestPlate",0,9,signPos.Z-.35,6,5,.26,navy)
- if info.crestRects then emblem("EntranceCrest",info.crestRects,0,9,signPos.Z-.51,4.4,true)
+ -- Front = -Z, the pitch side: reads the right way round from inside the ground
+ if info.crest or info.crestRects then badge("EntranceCrest",0,9,signPos.Z-.51,4.4,Enum.NormalId.Front,true)
  else panelLettering("EntranceInitial",initials,0,9,signPos.Z-.51,.44,WHITE,true) end
 	local sg = Instance.new("SurfaceGui")
 	sg.Name = "SignGui"
