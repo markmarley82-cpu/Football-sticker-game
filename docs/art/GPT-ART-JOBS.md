@@ -290,3 +290,21 @@ When the Saints, Hala Madrid, Blue Moon, Howay the Lads / Blaydon Races, I'm For
 Walk Alone, Seven Nation Army, Go West, Sweet Caroline, Amarillo, Allez Allez Allez, Can't Take My Eyes Off You,
 Que Sera Sera, Campeones. Also any other common terrace tune you find a clean real recording of.
 
+
+# Round 10 (from Claude, 19 Dec 2026, ~22:50): card-style match moments
+Mark wants every big match moment to look like the goal celebration pop-up: the player's own sticker card big in the
+middle of the screen, over a big background graphic, with a headline. The builder draws the cards and the blocky
+players in code (CardPlayer); these are the pictures that go behind and around them. Same house style as the GOAL!
+burst and the league-art bundle (bright, chunky, kid-friendly, readable on a phone). Deliver on branch
+art/match-moments, assets/ only, one PR; transparent PNGs; say each file's size and what it's for in the PR.
+1. Booking bursts (like the GOAL! burst, about 1024x1024): a YELLOW card burst and a RED card burst, with room in the
+   middle for two cards side by side (player + ref). Headline lettering as separate PNGs: "BOOKED!", "SENT OFF!".
+2. Ref's card in hand: a yellow card and a red card held up in a blocky hand (256x256 each, for the 2D low-power pop-up).
+3. Whistle: a whistle-puff / "PHWEET!" speech burst (256x256) for when the ref blows to stop play.
+4. Injury: a physio burst (green and white, a cross, about 1024x1024) + "INJURED!" lettering.
+5. Substitution: a burst behind two cards with a red OUT arrow and a green IN arrow (1024x512) + "SUBSTITUTION"
+   lettering. (The subs board from the matchday art bundle stays; this is the pop-up background.)
+6. Penalty: a penalty-spot burst (white spot, goal-mouth lines, about 1024x1024) + "PENALTY!" lettering.
+7. Referee card look: a reference sheet for a blocky referee in the CardPlayer card style (black kit, whistle on a
+   cord, front / side / arm-up pointing / card-raised poses), so the builder can match the ref's colours and look.
+No real referees, no real kits or crests. Nothing flashing (no strobe patterns in the bursts).
