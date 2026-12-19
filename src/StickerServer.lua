@@ -25,6 +25,19 @@ local COINS_FOR_PLAYING = 10
 local COINS_FOR_A_DRAW = 10       -- on top of playing
 local COINS_FOR_A_WIN = 30        -- on top of playing
 local COINS_PER_GOAL = 5
+-- FAIR PAY (Mark, 19 Dec: "the better your team is, the less coins you get for winning against lower
+-- teams"). NORMAL matches against league clubs only (picked on PLAY MATCH): the win bonus and goal coins
+-- (never the 10 for playing, the draw bonus or gate money) are scaled by the gap between the two teams'
+-- ratings at kick-off (strength(), the same numbers GIANT KILLER uses). Season fixtures, derbies/challenges,
+-- cups, Champions League, missions, achievements, streak and free packs are unchanged.
+local FAIR_PAY = {
+	fullWithin = 5,       -- opponent up to this many points below you (or stronger) = full pay
+	cutPerPoint = 0.06,   -- each point weaker beyond that takes 6% off
+	floor = 0.20,         -- never less than 20% (never zero)
+	bonusPerPoint = 0.03, -- opponent stronger than you: +3% for each point above you...
+	bonusCap = 0.50,      -- ...up to +50%
+	goodMatch = 5,        -- PLAY MATCH says GOOD MATCH for clubs within this many points either side of you
+}
 local ARCH_X = 740 -- League Arch's forecourt starts about here (DRESSED TO IMPRESS achievement)
 local MATCH_COOLDOWN = 10         -- seconds between matches, so coins can't be farmed
 local GATE_MONEY_PER_LEVEL = 5    -- extra coins per home match for each stands, screen and shop level
@@ -167,9 +180,38 @@ local function strength(xi)
 	end
 	return total/math.max(1,#xi)
 end
+FAIR_PAY.ratings = {} -- league club name -> its kick-off rating (the same eleven the engine picks)
 for i,c in ipairs(Data.CLUBS) do
 	local xi=Engine.pickXI(c.squad,c.formation)
-	preview:SetAttribute("Rating"..i,strength(xi))
+	FAIR_PAY.ratings[c.name]=strength(xi)
+	preview:SetAttribute("Rating"..i,FAIR_PAY.ratings[c.name])
+end
+-- FAIR PAY: what share of the win bonus and goal coins a normal match against a league club pays
+-- (1 = full pay, 0.2 = the floor, up to 1.5 against a much stronger club)
+function FAIR_PAY.multiplier(mine, theirs)
+	mine, theirs = tonumber(mine), tonumber(theirs)
+	if not mine or not theirs or mine ~= mine or theirs ~= theirs then
+		return 1
+	end
+	local gap = theirs - mine -- above 0: they're stronger
+	if gap > 0 then
+		return 1 + math.min(FAIR_PAY.bonusCap, gap * FAIR_PAY.bonusPerPoint)
+	end
+	local beyond = -gap - FAIR_PAY.fullWithin
+	if beyond <= 0 then
+		return 1
+	end
+	return math.max(FAIR_PAY.floor, 1 - beyond * FAIR_PAY.cutPerPoint)
+end
+-- the coins a match pays (playing + draw/win + goals; gate money is added separately).
+-- fair = FAIR_PAY.multiplier (1 for anything that isn't a normal match against a league club)
+function FAIR_PAY.coins(goalsFor, goalsAgainst, fair)
+	local scaled = COINS_PER_GOAL * goalsFor + (goalsFor > goalsAgainst and COINS_FOR_A_WIN or 0)
+	local coins = COINS_FOR_PLAYING + math.floor(scaled * (fair or 1) + 0.5)
+	if goalsFor == goalsAgainst then
+		coins += COINS_FOR_A_DRAW
+	end
+	return coins, scaled
 end
 preview.Parent=ReplicatedStorage
 local fillSeats={}
@@ -1226,6 +1268,28 @@ local function upgradeList(profile)
 end
 
 local achCtx = { Data = Data, upgrades = Builder.UPGRADES } -- what the achievements checker needs to know
+-- FAIR PAY on the PLAY MATCH list: for each league club, what a 1-0 win would pay you now (playing, win
+-- bonus and one goal, scaled, plus gate money), the share (%) and whether it's a GOOD MATCH for your level.
+-- Only for show: the pay itself is worked out at full time from the kick-off ratings.
+function FAIR_PAY.state(profile)
+	local ok, mine = pcall(function() return strength(myTeamForMatch(profile).lineup) end)
+	if not ok or type(mine) ~= "number" then
+		return nil
+	end
+	local gate = gateMoney(profile)
+	local clubs = {}
+	for _, c in ipairs(Data.CLUBS) do
+		local theirs = FAIR_PAY.ratings[c.name]
+		local fair = FAIR_PAY.multiplier(mine, theirs)
+		clubs[c.name] = {
+			win = FAIR_PAY.coins(1, 0, fair) + gate,
+			pct = math.floor(fair * 100 + 0.5),
+			good = theirs ~= nil and math.abs(theirs - mine) <= FAIR_PAY.goodMatch or nil,
+		}
+	end
+	return { rating = mine, full = FAIR_PAY.coins(1, 0, 1) + gate, clubs = clubs }
+end
+
 local function stateFor(profile)
 	local s=profile.season
 	Season.daily(profile,nil,math.floor(os.time()/86400))
@@ -1279,6 +1343,7 @@ local function stateFor(profile)
 			Missions.ensure(profile, profile.userId) -- past midnight UTC: the new day's set
 			return Missions.state(profile)
 		end)() or nil, -- DAILY MISSIONS: today's three and the bonus
+		fairPay = FAIR_PAY.state(profile), -- PLAY MATCH: what a win pays v each club, GOOD MATCH
 	}
 end
 
@@ -1590,6 +1655,8 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	local live = { m = m, ratings = ratings, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName, interactive = interactive,
 		weather = ({"SUN","RAIN","SNOW","NIGHT"})[1 + profile.record.played % 4] }
 	live.interactive = interactive == true
+	-- FAIR PAY: only a normal match (no Season fixture) against a league club
+	live.fair = not mode and not opponent.isPlayer and FAIR_PAY.ratings[opponent.name] ~= nil and findClub(opponent.name) == opponent
 	profile.live = live
 	return live
 end
@@ -1623,20 +1690,31 @@ local function fullTime(player, profile)
 	local levelNews, motmNews = giveXP(profile, r, "home")
 	local celebNews = celebGoals(profile, r.homeGoals) -- every few goals: a new celebration
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
-	local coins = COINS_FOR_PLAYING + COINS_PER_GOAL * r.homeGoals
+	-- FAIR PAY: the win bonus and goal coins scaled by the kick-off ratings (normal matches v league clubs only)
+	local fair = live.fair and live.ratings and FAIR_PAY.multiplier(live.ratings.home, live.ratings.away) or 1
+	local coins, fullScaled = FAIR_PAY.coins(r.homeGoals, r.awayGoals, fair)
 	local gate = atHome and gateMoney(profile) or 0
 	coins += gate
 	profile.record.played += 1
 	if r.homeGoals > r.awayGoals then
-		coins += COINS_FOR_A_WIN
 		profile.record.won += 1
 	elseif r.homeGoals == r.awayGoals then
-		coins += COINS_FOR_A_DRAW
 		profile.record.drawn += 1
 	else
 		profile.record.lost += 1
 	end
 	profile.coins += coins
+	local fairNews
+	if live.fair and fullScaled > 0 then
+		local diff = math.floor(fullScaled * fair + 0.5) - fullScaled -- coins less (or more) than full pay
+		if diff < 0 and r.homeGoals > r.awayGoals then
+			fairNews = string.format("Easy win: %s are well below your team, so only %d coins. Try a club nearer your level!", opponent.name, coins)
+		elseif diff < 0 then
+			fairNews = string.format("%s are well below your team, so your goals paid less. Try a club nearer your level!", opponent.name)
+		elseif diff > 0 and r.homeGoals > r.awayGoals then
+			fairNews = string.format("Big win: %s are stronger than your team, so +%d bonus coins!", opponent.name, diff)
+		end
+	end
 	-- Champions League points for this week (normal matches and challenges you play)
 	local clNews = Comp and profile.cl and Comp.matchPlayed(player, profile, r.homeGoals, r.awayGoals) or nil
 	table.insert(profile.history, 1, { opponent = opponent.name, scored = r.homeGoals, conceded = r.awayGoals })
@@ -1669,6 +1747,8 @@ local function fullTime(player, profile)
 	out.missionNews = #missionNews > 0 and missionNews or nil
 	out.coinsEarned = coins
 	out.gateMoney = gate
+	out.fairPay = live.fair and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
+	out.fairPayNews = fairNews
 	if live.mode then
 		Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)
 		out.competition=profile.season.news
