@@ -1,4 +1,4 @@
--- Shared crest renderer. Numeric design choices only, no external decals.
+-- Shared custom crest renderer. Numeric design choices only, no external decals.
 local Badge={}
 Badge.shapes={"Round","Square","Diamond","Shield","Hexagon","Arch","Kite","Pennant","Octagon","Ticket","Medal","Tulip","Heater","Roundel","Oval","Heritage"}
 Badge.fields={"Solid","Halves","Quarters","Stripes","Hoops","Sash","Cross","Chevrons","Checks","Rays","Bullseye","Peaks","Dots","Diamonds","Waves","Split"}
@@ -120,37 +120,6 @@ XBBBAAAABX...
 ...XXXXXXX...
 ....XB.XB....
 ...XXX.XXX...]])
--- Subdivide the legacy icon grid by following matching orthogonal neighbours.
--- This softens diagonals while preserving the palette and the original emblem ID.
-local function scale2(grid)
-	local w,h=#grid[1],#grid
-	local out={}
-	local function p(x,y)
-		local row=grid[y]
-		return row and x>=1 and x<=w and row:sub(x,x) or "."
-	end
-	for y=1,h do
-		local top,bottom={},{}
-		for x=1,w do
-			local a,b,c,d,e=p(x,y-1),p(x-1,y),p(x,y),p(x+1,y),p(x,y+1)
-			if a~=e and b~=d then
-				top[x]=(b==a and b or c)..(a==d and d or c)
-				bottom[x]=(b==e and b or c)..(e==d and d or c)
-			else
-				top[x]=c..c
-				bottom[x]=c..c
-			end
-		end
-		out[#out+1]=table.concat(top)
-		out[#out+1]=table.concat(bottom)
-	end
-	return out
-end
-local contoured={}
-for id,grid in pairs(logos) do
-	contoured[id]=scale2(scale2(grid))
-end
-
 local function inside(id,x,y)
 	local a,b=math.abs(x),math.abs(y)
 	if a>1 or b>1 then return false end
@@ -287,7 +256,7 @@ local function classicInside(id,x,y)
 	if id==13 then return a<=.87 and y<1-.67*(a/.87)^1.8 and y>=-1+.055*a end
 	return a<.9-.05*math.cos(4*y) and y<1-.62*a^2 and y>=-1+.17*math.sin(2.4*a)
 end
-local function sprite(t,x,y,smooth)
+local function sprite(t,x,y)
 	if t.badge>=18 then return emblem(t,x,y) end
 	if t.badge==7 then
 		local r=math.sqrt(x*x+y*y)
@@ -298,17 +267,16 @@ local function sprite(t,x,y,smooth)
 		if along<3.9 or along>9.2+across*.48 or across<.6 then return t.detail end
 		return t.symbol
 	end
-	local art=smooth and contoured[t.badge] or logos[t.badge]
+	local art=logos[t.badge]
 	if not art then return end
-	local sub=smooth and 4 or 1
-	local row=art[math.floor(y/2*sub+#art/2)+1]
-	local col=math.floor(x/2*sub+6.5*sub)+1
-	if not row or col<1 or col>13*sub then return end
+	local row=art[math.floor(y/2+#art/2)+1]
+	local col=math.floor(x/2+6.5)+1
+	if not row or col<1 or col>13 then return end
 	local v=row:sub(col,col)
 	if v=="X" then return ink elseif v=="A" then return t.symbol elseif v=="B" then return t.detail elseif v=="W" then return white end
 end
 local bands={26,24,23,24.5,26.5,24}
-local function classicPaint(t,x,y,smooth)
+local function classicPaint(t,x,y,omitEmblem)
 	local id=t.shape
 	if not classicInside(id,x/28,y/28) then return end
 	if not classicInside(id,x/27,y/27) then return ink end
@@ -331,7 +299,7 @@ local function classicPaint(t,x,y,smooth)
 		if y< -11.5 or y>13 then return t.rim end
 		u,v=x/.80,(y-1)/.80
 	else u,v=x/1.25,y/1.25 end
-	local centre=sprite(t,u,v,smooth)
+	local centre=not omitEmblem and sprite(t,u,v)
 	if centre then return centre end
 	if t.plate>1 then
 		local radius=math.sqrt(u*u+v*v)
@@ -345,7 +313,7 @@ local function classicPaint(t,x,y,smooth)
 end
 -- Text is drawn by Roblox at the display resolution. At header size omit
 -- the letters and use the larger central mark for legibility.
-local function letterBand(root,t,size)
+local function letterBand(root,t,size,z)
 	if t.shape<13 or t.lettering==1 or size<96 then return end
 	local word=string.upper(Badge.clubs[t.word])
 	local suffix=string.upper(Badge.suffixes[t.suffixId])
@@ -369,7 +337,7 @@ local function letterBand(root,t,size)
 		f.TextColor3=Badge.colour(colour)
 		f.Text=str
 		f.Rotation=rot or 0
-		f.ZIndex=2
+		f.ZIndex=z or 2
 		f.Parent=root
 	end
 	if t.shape==14 or t.shape==15 then
@@ -395,6 +363,7 @@ local function letterBand(root,t,size)
 			dot.Size=UDim2.fromOffset(size*.024,size*.024)
 			dot.Rotation=45
 			dot.BorderSizePixel=0
+			if z then dot.ZIndex=z end
 			dot.BackgroundColor3=Badge.colour(colour)
 			dot.Parent=root
 		end
@@ -403,8 +372,8 @@ local function letterBand(root,t,size)
 		label(year,.5,.827,.32,.098)
 	end
 end
-local function paint(t,x,y,smooth)
-	if t.shape>=13 then return classicPaint(t,x,y,smooth) end
+local function paint(t,x,y,omitEmblem)
+	if t.shape>=13 then return classicPaint(t,x,y,omitEmblem) end
 	local shape=t.shape
 	if not inside(shape,x/28,y/28) then return end
 	if not inside(shape,x/26.5,y/26.5) then return ink end
@@ -420,7 +389,7 @@ local function paint(t,x,y,smooth)
 	local u,v=x/scale,(y+((shape==4 or shape==8 or shape==12) and 2 or 0))/scale
 	local logoScale=shape==3 and .82 or shape==7 and .94 or 1
 	if t.badge==6 or t.badge==3 then logoScale=logoScale*1.16 end
-	local colour=sprite(t,u*scale/logoScale,v*scale/logoScale,smooth)
+	local colour=not omitEmblem and sprite(t,u*scale/logoScale,v*scale/logoScale)
 	if colour then return colour end
 	if t.plate>1 then
 		local radius=math.sqrt(u*u+v*v)
@@ -432,42 +401,15 @@ local function paint(t,x,y,smooth)
 	end
 	return design(t.backdrop,x,y) and t.motif or t.field
 end
--- A quarter-cell sampling filter, used only for 2D GUI mounts. A packed
--- sample includes RGB and coverage separately, so a crest remains transparent
--- around the silhouette on signs, kits, and screens of any background colour.
-local FULL_RGB=16777216
-local function softPixel(t,x,y,step)
-	local q=step*.25
-	local a,b,c,d=paint(t,x-q,y-q,true),paint(t,x+q,y-q,true),paint(t,x-q,y+q,true),paint(t,x+q,y+q,true)
-	if a==b and a==c and a==d then return a and a+4*FULL_RGB end
-	local rr,gg,bb,count=0,0,0,0
-	local function add(col)
-		if not col then return end
-		count=count+1
-		rr=rr+math.floor(col/65536)
-		gg=gg+math.floor(col/256)%256
-		bb=bb+col%256
-	end
-	add(a); add(b); add(c); add(d)
-	if count==0 then return end
-	return math.floor(rr/count+.5)*65536+math.floor(gg/count+.5)*256+math.floor(bb/count+.5)+count*FULL_RGB
-end
-
 -- Combine equal-colour runs horizontally and vertically before creating GUI objects.
-local function rects(t,n,soft)
+local function paintRects(t,n,omitEmblem)
 	local rects,prev={},{}
-	local step=56/n
 	for j=0,n-1 do
 		local row={}
-		local y=(j+.5)*step-28
 		local start,last=0,nil
 		for i=0,n do
 			local c
-			if i<n then
-				-- Preserve the historical math and exact raw grid for 3D consumers.
-				if soft then c=softPixel(t,(i+.5)*step-28,y,step)
-				else c=paint(t,(i+.5)*56/n-28,(j+.5)*56/n-28) end
-			end
+			if i<n then c=paint(t,(i+.5)*56/n-28,(j+.5)*56/n-28,omitEmblem) end
 			if last~=c then
 				if last then
 					local r=prev[start]
@@ -485,63 +427,125 @@ local function rects(t,n,soft)
 	end
 	return rects
 end
+-- Keep the established Part-based 3D crest and network payload unchanged.
 function Badge.rects(t,n)
-	return rects(t,n,false)
+	return paintRects(t,n,false)
+end
+-- Native alpha atlases for the redrawn custom crests. Add these attributes
+-- to this ModuleScript after uploading the approved white-alpha PNGs. They
+-- are shared by client GUI and server-created SurfaceGui art; no EditableImage,
+-- extra permissions or per-player asset IDs. With absent/unusable IDs, the
+-- original artwork continues to render, including for all existing saves.
+local atlasLetters={"A","B","C","D"}
+local function atlasId(name)
+	if not script then return end
+	local value=script:GetAttribute(name)
+	if type(value)=="number" and value>0 and value%1==0 then
+		value=string.format("%.0f",value)
+	end
+	if type(value)~="string" then return end
+	local number=value:match("^rbxassetid://([1-9]%d*)$") or value:match("^([1-9]%d*)$")
+	if number then return "rbxassetid://"..number end
+end
+local function page(attr,index)
+	return atlasId(attr..atlasLetters[math.floor(index/64)+1]),index%64
+end
+local function texture(root,id,slot,x,y,size,tint,z,name)
+	local thumb=Instance.new("ImageLabel")
+	thumb.Name=name
+	thumb.BackgroundTransparency=1
+	thumb.Position=UDim2.fromOffset(x,y)
+	thumb.Size=UDim2.fromOffset(size,size)
+	thumb.Image=id
+	thumb.ImageColor3=Badge.colour(tint)
+	thumb.ImageRectOffset=Vector2.new((slot%8)*128,math.floor(slot/8)*128)
+	thumb.ImageRectSize=Vector2.new(128,128)
+	thumb.ZIndex=z
+	thumb.Parent=root
+	return thumb
+end
+local function artPlan(t)
+	local shape=t.shape-1
+	local fields,fieldSlot=page("CrestFields",shape*16+t.backdrop-1)
+	local rims,rimSlot=page("CrestRims",shape*6+t.edge-1)
+	local bases=atlasId("CrestBases")
+	local emblemsA=atlasId("CrestEmblemsA")
+	local emblemsB=atlasId("CrestEmblemsB")
+	local emblem=t.badge>=1 and t.badge<=25 and t.badge~=17 and emblemsA and emblemsB
+	local shell=bases and rims and (t.backdrop==1 or fields)
+	-- Don't replace the whole display with a shell-only badge if the emblem
+	-- atlases aren't configured. An emblem-only install can use the old shell.
+	if not emblem and t.badge~=17 then return end
+	if not shell and not emblem then return end
+	return {shape=shape,bases=shell and bases or nil,fields=fields,fieldSlot=fieldSlot,rims=rims,rimSlot=rimSlot,
+		emblemsA=emblem and emblemsA or nil,emblemsB=emblem and emblemsB or nil,emblemSlot=t.badge-1}
+end
+local function drawShell(root,t,size,art)
+	local bases=art.bases
+	texture(root,bases,art.shape+16,0,0,size,ink,1,"CrestOutline")
+	texture(root,bases,art.shape,0,0,size,t.field,2,"CrestBase")
+	if t.backdrop>1 then texture(root,art.fields,art.fieldSlot,0,0,size,t.motif,3,"CrestField") end
+	texture(root,art.rims,art.rimSlot,0,0,size,t.rim,4,"CrestRim")
+end
+local function drawMark(root,t,size,art)
+	local shape=t.shape
+	local portion=.60
+	local centreY=(shape==4 or shape==8 or shape==12) and .47 or .50
+	if shape>=13 and (t.lettering or 1)>1 and size>=96 then
+		portion=(shape==14 or shape==15) and .51 or .49
+		centreY=(shape==13 or shape==16) and .51 or .50
+	elseif shape==3 or shape==7 then
+		portion=shape==3 and .48 or .44
+	elseif shape==15 then
+		portion=.51
+	end
+	local emblemSize=math.floor(size*portion+.5)
+	if art.bases and t.plate>1 then
+		local d=math.floor(size*math.min(.77,portion*1.29)+.5)
+		local px=math.floor((size-d)/2+.5)
+		local py=math.floor(size*centreY-d/2+.5)
+		if t.plate~=6 then texture(root,art.bases,32+t.plate-1,px,py,d,ink,5,"CrestPlate") end
+		texture(root,art.bases,38+t.plate-1,px,py,d,t.rim,6,"CrestPlateEdge")
+	end
+	if art.emblemsA then
+		local x=math.floor((size-emblemSize)/2+.5)
+		local y=math.floor(size*centreY-emblemSize/2+.5)
+		local i=art.emblemSlot
+		texture(root,art.emblemsA,i,x,y,emblemSize,ink,7,"CrestEmblemInk")
+		texture(root,art.emblemsA,i+32,x,y,emblemSize,t.symbol,8,"CrestEmblemMain")
+		texture(root,art.emblemsB,i,x,y,emblemSize,t.detail,9,"CrestEmblemAccent")
+		texture(root,art.emblemsB,i+32,x,y,emblemSize,white,10,"CrestEmblemHighlight")
+	end
 end
 
--- Bound work and reuse styles that appear in the editor, header and world.
--- Cache geometry only; never cache Instances or mutate shared design tables.
-local smoothCache,smoothFIFO={},{}
-local cacheLimit,frameLimit=24,1500
-local function mountGeometry(t,n)
-	local key=table.concat({n,t.shape,t.badge,t.backdrop,t.edge,t.plate,t.field,t.motif,t.rim,t.symbol,t.detail,t.lettering or 1},",")
-	local saved=smoothCache[key]
-	if saved then return saved[1],saved[2] end
-	local runs=rects(t,n,true)
-	while #runs>frameLimit and n>24 do
-		n=math.max(24,math.floor(n*.82))
-		runs=rects(t,n,true)
-	end
-	if #smoothFIFO>=cacheLimit then smoothCache[table.remove(smoothFIFO,1)]=nil end
-	smoothFIFO[#smoothFIFO+1]=key
-	smoothCache[key]={runs,n}
-	return runs,n
-end
 function Badge.mount(parent,t,x,y,size,samples)
 	local root=Instance.new("Frame")
 	root.Name="ClubCrest"
 	root.Position=UDim2.fromOffset(x,y)
 	root.Size=UDim2.fromOffset(size,size)
 	root.BackgroundTransparency=1
-	local n=math.max(1,math.floor(math.min(samples or 104,104,size)))
+	local n=samples or math.min(t.shape>=13 and 224 or 56,size)
 	local render=t
 	if size<96 and t.shape>=13 then
 		render={}
 		for k,v in pairs(t) do render[k]=v end
 		render.lettering=1
 	end
-	-- Analytic heraldic symbols are already smooth at the existing large-preview
-	-- sampling. Keep their higher-resolution path; the contour repair targets
-	-- legacy sprite symbols and the small 2D marks that visibly stair-step.
-	local keepDetail=t.shape>=13 and t.badge>=18 and size>=96
-	local runs
-	if keepDetail then
-		n=samples or math.min(224,size)
-		runs=Badge.rects(render,n)
+	local art=artPlan(render)
+	if art and art.bases then drawShell(root,render,size,art)
 	else
-		runs,n=mountGeometry(render,n)
+		local function px(i) return math.floor(i*size/n+.5) end
+		for _,r in ipairs(paintRects(render,n,art and art.emblemsA~=nil)) do
+			local f=Instance.new("Frame")
+			f.BorderSizePixel=0
+			f.BackgroundColor3=Badge.colour(r[5])
+			f.Position=UDim2.fromOffset(px(r[1]),px(r[2]))
+			f.Size=UDim2.fromOffset(px(r[3])-px(r[1]),px(r[4])-px(r[2]))
+			f.Parent=root
+		end
 	end
-	local function px(i) return math.floor(i*size/n+.5) end
-	for _,r in ipairs(runs) do
-		local f=Instance.new("Frame")
-		f.BorderSizePixel=0
-		f.BackgroundColor3=Badge.colour(keepDetail and r[5] or r[5]%FULL_RGB)
-		f.BackgroundTransparency=keepDetail and 0 or 1-math.floor(r[5]/FULL_RGB)/4
-		f.Position=UDim2.fromOffset(px(r[1]),px(r[2]))
-		f.Size=UDim2.fromOffset(px(r[3])-px(r[1]),px(r[4])-px(r[2]))
-		f.Parent=root
-	end
-	letterBand(root,t,size)
+	if art then drawMark(root,render,size,art) end
+	letterBand(root,t,size,art and 11 or nil)
 	root.Parent=parent
 	return root
 end

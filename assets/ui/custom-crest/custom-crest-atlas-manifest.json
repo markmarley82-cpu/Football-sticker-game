@@ -1,0 +1,60 @@
+{
+  "cell": 128,
+  "columns": 8,
+  "tileGuard": 3,
+  "size": 1024,
+  "shapes": [
+    "Round",
+    "Square",
+    "Diamond",
+    "Shield",
+    "Hexagon",
+    "Arch",
+    "Kite",
+    "Pennant",
+    "Octagon",
+    "Ticket",
+    "Medal",
+    "Tulip",
+    "Heater",
+    "Roundel",
+    "Oval",
+    "Heritage"
+  ],
+  "fields": [
+    "Solid",
+    "Halves",
+    "Quarters",
+    "Stripes",
+    "Hoops",
+    "Sash",
+    "Cross",
+    "Chevrons",
+    "Checks",
+    "Rays",
+    "Bullseye",
+    "Peaks",
+    "Dots",
+    "Diamonds",
+    "Waves",
+    "Split"
+  ],
+  "bases": {
+    "asset": "CustomCrestBases.png",
+    "fillSlots": "0..15 by shape",
+    "inkSlots": "16..31 by shape",
+    "plateFillSlots": "32..37 by plate",
+    "plateRimSlots": "38..43 by plate"
+  },
+  "fieldsIndex": "(shape-1)*16+backdrop-1, then floor(index/64) selects A\u2013D and index%64 selects slot",
+  "rimsIndex": "(shape-1)*6+edge-1, then floor(index/64) selects A/B and index%64 selects slot",
+  "emblems": {
+    "A": "0-based slots 0\u201331 ink, 32\u201363 symbol",
+    "B": "slots 0\u201331 detail, 32\u201363 white highlight",
+    "idToSlot": "badge-1",
+    "blankBadgeIds": [
+      17
+    ]
+  },
+  "note": "All tiles are original white-alpha masks, to be tinted at draw time. Other slots are transparent."
+}
