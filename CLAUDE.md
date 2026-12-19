@@ -1630,3 +1630,25 @@ assets/audio/match/ (README there; `--check` prints levels, lengths and the loop
   each other and next to the pack sounds; the Sound objects under a GUI Folder actually playing in Roblox (they should:
   a Sound not in a part plays everywhere); the TweenService fade on Sound.Volume; a phone; your shot/save scenes'
   kick/post timing (not in the mock); whether the boys find the whistles too much.
+
+## Everything together (branch everything, 19 Dec 2026)
+- = big-update (all of the other session's branches: achievements, missions, market, sounds,
+  crest surfaces, world pack opening, lower leagues, team-sheet cards...) + GPT's crest sheets
+  E and F (art/new-club-crests-e-f), uploaded: E rbxassetid://91585372665200,
+  F rbxassetid://94966715178773, set in CREST_IMAGES in StickerBook and StickerServer.
+- Studio had been loaded with an earlier copy of crest-surfaces (nothing in it missing from git).
+- New ModuleScripts made in Studio: MatchSounds and Missions (ReplicatedStorage).
+- Saves: the real stores are StickerBook_v2, CLPoints_v2, CLTeams_v2, Competitions_v2. For a
+  Studio test, gsub all four (StickerServer STORE_NAME and Comp.*_STORE in Competitions), not
+  just STORE_NAME. Put them back after.
+- Checked in Studio (test stores): Club screen with MISSIONS / ACHIEVEMENTS, Play Match list with
+  the new crests (Inter Miaowmi, Leeks United, Trabzonsprout, Breadford...), the cat crest on the
+  scoreboard and full-time card, a match (coin toss, SKIP) to FULL TIME, no errors in Output.
+- Not checked: sounds (all 25 ids are still "": the .ogg files need uploading; the MCP upload
+  needs assets/audio approved in Studio's Assistant Settings > MCP Permissions), phones.
+- Known: MAN OF THE MATCH panel covers half of the home badge and name on the full-time card.
+- GPT art still not wired: art/round2-trophies-cabinet, art/competition-screens,
+  art/clearer-celebrations-player-levels, art/grand-finale-v66-handoff, art/club-mascots-collection
+  (Mark unsure about mascots).
+- Two Claude sessions shared one Studio on 18-19 Dec and overwrote each other's play tests.
+  Before loading scripts, compare Studio with git and check no other session is running.
