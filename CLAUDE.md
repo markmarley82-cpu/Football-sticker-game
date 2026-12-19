@@ -1716,3 +1716,17 @@ assets/audio/match/ (README there; `--check` prints levels, lengths and the loop
   loudness map (AudioAnalyzer), not by ear. Old made-up ids are in the comment in MatchSounds.SOUNDS.
 - Checked in Studio (test saves): a match: 5 cheers played 8.8-13 s of the surge, 12 oohs 0.9-1.9 s, the bed looped
   the whole match. Not checked: how they sound (nobody has listened), the groan and the applause, phones.
+
+## 45-second halves and fitness fix (branch art-and-motm, 19 Dec 2026)
+- Mark: "45 seconds halves times pauses and game pauses while you make a choice keep the timer". The match clock
+  (mclock in screens.MATCH, StickerBook) now runs in real time: MATCH_PACE.NORMAL.half = 45 s a half (FAST 22.5).
+  It stands still while the game waits: quick choices, your shot/save, a goal (card, replay, celebration), the
+  SUBS panel and half time. Minute n shows once the clock reaches n; a long commentary line uses up the minutes
+  after it (the clock doesn't stop for reading). speed.minute is now only the 3D view's shortest step.
+- Mark: "team fitness doesn't seem to work". Fitness was saved and went down (25 a match), but MatchEngine's
+  FIT_FULL was 60: anyone above 60% played at full strength and showed LEGS 100%. FIT_FULL is now 100: 76% fit
+  plays at 96%, 50% at 91%, 0% at 82% (TIRED_FLOOR unchanged); the late-match fade is unchanged.
+- Checked in Studio (test saves): a NORMAL match, kick off to half time 102 s with about 55 s of stops, second
+  half 57 s; the SUBS panel held the clock at 3'; the save had every starter at 76% after a match; Engine numbers
+  above. Not checked: a quick choice holding the clock (none came up while timed), FAST, the 3D view's timing,
+  Auto Pick resting tired men, phones.
