@@ -70,6 +70,26 @@ uses. Publishing: tell Mark when it's checked and ready.
 - Check in Studio: a yellow, a second yellow and a straight red in 3D and 2D (force them in a test copy if needed),
   computer and phone simulator; screenshots to docs/qa/cards/; frame rate during the animation.
 
+CARD-STYLE POP-UPS FOR THE OTHER BIG MOMENTS (Mark, 19 Dec ~22:45: "good, make the jobs"). After the card animations.
+The rule: big match moments show as the game's sticker cards, like the v113 goal celebration: the player's own card
+(CardPlayer, today's kit, his face) big in the middle of the screen, doing the moment, over a big background graphic,
+with a headline and his name. Same in 3D (pitch animation behind it) and 2D / low power. Looks only; NORMAL about
+2.5 s, FAST half, SKIP none, tap to close, Reduced Motion = no pop-in or zoom, no flashing. Reuse the celebration
+pop-up's code so they all look like one family.
+1. INJURY: "INJURED!" + name; his card limping / holding his leg, a physio-cross graphic behind (green/white). Then,
+   if a sub covers him, go straight into 2.
+2. SUBSTITUTION: "SUBSTITUTION" with both cards side by side: the man going OFF (arrow out, red, his card dimmed and
+   walking off) and the man coming ON (arrow in, green, jogging on), the fourth official's number board behind
+   (GPT's subs board art from a186a1b if it fits). Both your subs and the computer's (theirs smaller/shorter, e.g.
+   1.5 s). Half-time subs: one combined card showing all changes, not one pop-up each.
+3. PENALTY: "PENALTY!" with the taker's card placing the ball / stepping up and their keeper's card on the line
+   opposite, the ref (card style, as in the booking job) pointing to the spot with the whistle. Then the existing
+   YOUR SHOT / YOUR SAVE / engine penalty plays as now; a scored penalty then gets the normal goal celebration pop-up.
+- Art: use what's there (CardPlayer poses, GPT's match art). If a background graphic is missing (physio cross,
+  penalty spot burst), use a simple code-drawn one and add the picture to docs/art/GPT-ART-JOBS.md for ChatGPT.
+- Check in Studio: each of the three in 3D and 2D, computer and phone simulator (force them in a test copy if
+  needed), nothing covering the score bug; screenshots to docs/qa/card-moments/; frame rate. Tell Mark when ready.
+
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
 Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
