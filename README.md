@@ -22,6 +22,8 @@ matches with commentary and 3D highlights.
 | `src/MatchEngine.lua` | ModuleScript | ServerScriptService | `MatchEngine` (exactly) |
 | `src/StadiumBuilder.lua` | ModuleScript | ServerScriptService | `StadiumBuilder` (exactly) |
 | `src/Competitions.lua` | ModuleScript | ServerScriptService | `Competitions` (server cups, Champions League) |
+| `src/TradeRules.lua` | ModuleScript | ReplicatedStorage | `TradeRules` (fair-swap rules, used by server and client) |
+| `src/TradeServer.lua` | ModuleScript | ServerScriptService | `TradeServer` (face-to-face trading) |
 | `src/StickerServer.lua` | Script | ServerScriptService | any |
 | `src/StickerBook.lua` | LocalScript | StarterPlayer > StarterPlayerScripts | any |
 

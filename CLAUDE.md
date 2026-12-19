@@ -54,6 +54,8 @@ no questions. Only publishing and Roblox's upload Confirm box still wait for Mar
 | src/CardPlayer.lua | ModuleScript, named exactly `CardPlayer` | ReplicatedStorage |
 | src/StickerBook.lua | LocalScript | StarterPlayer > StarterPlayerScripts |
 | src/PackShow.lua | ModuleScript, named exactly `PackShow` (in-world pack opening) | ReplicatedStorage |
+| src/TradeRules.lua | ModuleScript, named exactly `TradeRules` (fair-swap rules: server and client) | ReplicatedStorage |
+| src/TradeServer.lua | ModuleScript, named exactly `TradeServer` (face-to-face trading) | ServerScriptService |
 | (newer modules) | see README | |
 
 ## Working with Mark
@@ -1790,3 +1792,60 @@ art/clearer-celebrations-player-levels, art/competition-screens, art/round2-trop
 ## Old Daily Challenge retired (19 Dec 2026)
 - Mark: "Do what's best". Season.daily no longer pays (no-op); the Season screen's DAILY panel is now
   "DAILY MISSIONS" with a SEE TODAY'S MISSIONS button (show("MISSIONS")). tests/testcareer updated.
+
+## Face-to-face trading (branch trading)
+Not checked in Studio yet. Job 4c (Mark, 19 Dec 06:12-06:16): walk up to a player, TRADE, look through each other's
+albums, swap spares, safe from scams. Cards and coins only (coins only as the fixed top-up); no Robux, no "I'll give
+you it after", no gifts for nothing.
+- New ModuleScripts: src/TradeRules.lua -> ReplicatedStorage `TradeRules` (pure rules, the server and the client use the
+  same code); src/TradeServer.lua -> ServerScriptService `TradeServer` (started from StickerServer with Trade.start(ctx),
+  like Competitions). TradeServer makes RemoteFunction `FaceTrade` and RemoteEvent `FaceTradeEvent` in StickerRemotes.
+  Missing TradeServer or TradeRules = no face-to-face trading (the MARKET board then also skips the like-for-like check);
+  everything else runs. Save the place after adding them.
+- RULES (TradeRules, numbers at the top): tiers 1-STAR .. 5-STAR, TEAM OF THE WEEK = 5-STAR, LEGEND above (tierOf; gold
+  stars, academy, starters and ME cards can't be traded). Like for like; THREE of a tier stand in for ONE of the tier just
+  above (one step only: nine 3-stars are no 5-star). Coins can fill a missing card at a fixed price: PRICES = the market
+  BUY price (75/150/400/1200/6000; must match Data.MARKET_PRICES, the test checks), LEGEND 18000 (three 5-stars). A
+  missing card costs its tier's price, or the missing lower cards' price if that's less (two 4-stars + 1200 for a
+  5-star). Each side needs at least one card. READY is greyed with "NOT A FAIR SWAP: ADD 1 MORE 4-STAR OR ADD 1200 COINS";
+  USE COINS puts in exactly that (the server works it out; any other amount isn't fair). TABLE_MAX 8 cards a side.
+- The MARKET TRADE & SELL board is like for like too (StickerServer "request"/"accept": "NOT A FAIR SWAP: like for like
+  only"). Still one spare for one spare there (no coins on the board).
+- What can go on the table: plain spares (you keep one, shiny copies stay yours, the spare listed on the MARKET board is
+  kept), same as the board. tradeOk / swapBlocked as the board. Needs a saved profile (canSave) when saving is on.
+- Flow: TRADE prompt (ProximityPrompt TradePrompt in each other player's HumanoidRootPart, made on each player's own
+  screen, key T, 12 studs). Server checks: within 20 studs, not in a match (profile.live) or opening a pack, not already
+  trading, one request every 10 s per player, the other hasn't BLOCKED you or turned requests OFF. Request card (right of
+  the screen): ACCEPT / DECLINE / BLOCK, goes after 20 s. Trade window (own ScreenGui FaceTradeGui; computer board
+  1000x590, phone board 740x372, scaled to fit): YOU GIVE / YOU GET tables (real cards, tier under each, x2, coins),
+  READY/CONFIRMED ticks, YOUR SPARES (tap to put one on; tap a card on your table to take one off) and <NAME>'S ALBUM
+  (everything they own, with spares marked) tabs, the message line, USE COINS, READY, CONFIRM, CANCEL, seconds left.
+- Any change (a card, coins, NOT READY) clears both READY/CONFIRM and locks CONFIRM for 3 s (CONFIRM_LOCK).
+- ESCROW: both READY -> the server checks it all again (fair, every card still a spare, coins there), takes both sides'
+  cards and coins off them into profile.f2f.held = { id, with, withId, give, take } and saves both at once (a failed save
+  = called off, all back). The window says HELD and shows YOU GIVE / YOU GET in full (name, club, stars, tier, plain, LV 1:
+  a traded copy is a plain spare, its XP stays on the copy you keep). Rare cards (4-STAR+) ask "ARE YOU SURE?" first.
+- Both CONFIRM: re-check both held lots still match the table, then ONE decision record ("f2f_<guid>" in the main store,
+  first writer wins, the same decision() the board's swap uses), then each gets exactly what the other had taken off him,
+  saved. Crash between: on join (Trade.joined) a held lot asks the decision record "cancel": no commit written = your own
+  back; commit written = you get the swap. Store down on join = it stays held (and saved) and is asked again (5 tries).
+- Called off (everything straight back, saved): CANCEL, 60 s with nothing happening (TIMEOUT), more than 35 studs apart
+  (WALK_AWAY), leaving (StickerServer's PlayerRemoving calls Trade.leaving before the save), a match or a pack starting.
+- Done: cards fly across the window, a sound (PackShow reveal_4, if PackShow is there), "TRADE DONE!", a notice with what
+  you got and gave, gold stars checked (checkGold).
+- TRADE HISTORY: profile.f2f.log, the last 20 trades (when, with whom, gave, got), on MARKET > TRADE & SELL (TRADE HISTORY
+  button top right on a computer, HISTORY at the right of the note line on a phone). The panel also has TRADE REQUESTS:
+  ON/OFF (profile.f2f.off) and UNBLOCK ALL (n) (profile.f2f.blocks). StickerServer saves profile.f2f as it is
+  (loadProfile keeps saved.f2f; TradeServer.clean tidies it on join).
+- StickerServer changes (small): load TradeServer/TradeRules at the top, f2f in loadProfile and writeProfile, the board's
+  like-for-like line, Trade.joined in onJoin, Trade.leaving in PlayerRemoving, Trade.start(ctx) before PlayerAdded.
+  StickerBook: one (function() ... end)() block before DAILY STREAK (all of it waits for the remotes in a task), which
+  also wraps screens.MARKET to add the TRADE HISTORY button.
+- Checked: nothing has been run. The Luau CLI isn't installed on this PC, so tests/trading.lua (new, in check.sh: the rules
+  incl. 3000 random tables, requests/range/spam/block/OFF/decline, escrow and the save, CONFIRM lock, a change while held,
+  the swap with nothing made or lost, history (20), leaving mid-trade, crash while held, crash after the commit, store
+  down on join, ownership re-check at READY and at the swap, decision/save failures, timeout, walking away, match/pack,
+  the real StickerServer saving f2f and the board refusing a 4-star for a 3-star) was written but NOT run, and nothing was
+  compiled (only a bracket/keyword balance check by script).
+- Not checked: everything in Studio (two players: Test > Clients: 2), the window and request card on computer and phone,
+  the prompt over players, the fly-across, real DataStores, a server crash for real.

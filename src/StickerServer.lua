@@ -154,6 +154,16 @@ do
 	local ok, m = pcall(function() return require(script.Parent:FindFirstChild("Competitions")) end)
 	if ok and type(m) == "table" and m.start then Comp = m else warn("[Stickers] No Competitions module: cups are off.") end
 end
+-- FACE-TO-FACE TRADING (ModuleScript "TradeServer" next to this script; it needs "TradeRules" in
+-- ReplicatedStorage, which the MARKET board's like-for-like check uses too). Missing = no trading face to face.
+-- One table (Trade.server, Trade.rules) so the main chunk only gains one local.
+local Trade = {}
+do
+	local ok, m = pcall(function() return require(script.Parent:FindFirstChild("TradeServer")) end)
+	if ok and type(m) == "table" and m.start then Trade.server = m else warn("[Stickers] No TradeServer module: face-to-face trading is off.") end
+	local okR, r = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("TradeRules", 10)) end)
+	if okR and type(r) == "table" and r.check then Trade.rules = r else Trade.server = nil end
+end
 local Engine = require(script.Parent:WaitForChild("MatchEngine"))
 local stadiumSource=script.Parent:WaitForChild("StadiumBuilder")
 local Builder=require(stadiumSource)
@@ -955,6 +965,7 @@ local function loadProfile(player)
 		userId = player.UserId, -- daily missions are picked by user id and day (not saved)
 		missions = nil, -- DAILY MISSIONS: today's { day, list, progress, done, bonus, form } (made on join / a new day)
 		market = nil, -- PLAYER MARKET: this period's transfer list { period, refreshes, keys, bought } (made when first looked at)
+		f2f = nil, -- FACE-TO-FACE TRADING: { held (escrow), log, blocks, off } (TradeServer cleans it on join)
 	}
 	refreshMe(profile)
 	if store then
@@ -995,6 +1006,7 @@ local function loadProfile(player)
 				profile.tutorialDone=saved.tutorialDone==true
 				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
+				if type(saved.f2f)=="table" then profile.f2f=saved.f2f end -- trading: held cards are given back on join (TradeServer)
 				profile.celebs=cleanCelebs(saved.celebs)
 				if Missions then
 					-- today's set kept (cleaned); another day's or a bad one = a new set (made after the team is checked)
@@ -1157,7 +1169,7 @@ local function writeProfile(player,p,pending)
 				clubCreated=p.clubCreated,clubStep=p.clubStep,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
-				achievements=p.achievements,stats=p.stats,missions=p.missions,
+				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,
 				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
 			}
@@ -3018,6 +3030,8 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local q=profiles[other]
 		local give,take=offers[player],offers[other]
 		if q and swapBlocked(q) then message="That player can't swap stickers where they live."
+		elseif Trade.rules and give and take and not Trade.rules.likeForLike(Data.BY_KEY[give],Data.BY_KEY[take]) then
+			message="NOT A FAIR SWAP: like for like only (a 4-star for a 4-star, a LEGEND for a LEGEND)."
 		elseif q and q.canSave and not q.writing and other~=player and give and take and give~=take and give==value.give and take==value.take and spare(p,give) and spare(q,take) then
 			if action=="request" and not requests[other] then
 				requests[other]={sender=player,give=give,take=take}
@@ -3103,6 +3117,7 @@ local function onJoin(player)
 		watchKit(player)
 		claimStreak(player, profile)
 		if Comp and profile.cl then Comp.joined(player, profile) end
+		if Trade.server then Trade.server.joined(player, profile) end -- anything held when a server stopped mid-trade
 		-- achievements the save already proves: an old save's first time gets one summary card
 		if achieve(player, profile, profile.achRetro) > 0 then StateChanged:FireClient(player, stateFor(profile)) end
 		profile.achRetro = nil
@@ -3279,6 +3294,25 @@ if Comp then
 	end
 end
 
+if Trade.server then
+	local ok, err = pcall(Trade.server.start, {
+		Data = Data, Rules = Trade.rules, Players = Players, remotes = remotes, profiles = profiles,
+		saving = store ~= nil, decision = store and decision or nil, newId = uniqueId,
+		save = function(player, p) p.dirty = true return saveProfile(player, p, true) end,
+		listed = function(player) return offers[player] end, -- the MARKET board's listed spare is kept
+		swapBlocked = swapBlocked, SWAP_BLOCKED = SWAP_BLOCKED, checkGold = checkGold,
+		notice = function(player, msg) NoticeEvent:FireClient(player, msg) end,
+		pushState = function(player)
+			local p = profiles[player]
+			if p then StateChanged:FireClient(player, stateFor(p)) end
+		end,
+	})
+	if not ok then
+		warn("[Stickers] Face-to-face trading didn't start: " .. tostring(err))
+		Trade.server = nil
+	end
+end
+
 Players.PlayerAdded:Connect(onJoin)
 for _, p in ipairs(Players:GetPlayers()) do
 	task.spawn(onJoin, p)
@@ -3291,6 +3325,7 @@ Players.PlayerRemoving:Connect(function(player)
 		pcall(fullTime, player, profile)
 	end
 	freePlot(player)
+	if profile and Trade.server then pcall(Trade.server.leaving, player, profile) end -- held cards go back before the save
 	if profile and Comp and profile.cl then
 		Comp.leaving(player, profile) -- this week's points and team, for the Champions League
 	end
