@@ -2510,7 +2510,6 @@ screens.TACTICS = function(pickSlot)
 	local RED = Color3.fromRGB(200, 40, 40) -- deeper than THEME.bad, so white writing on it is easy to read
 	local TIRED = Color3.fromRGB(240, 140, 30)
 	local NAVY = Color3.fromRGB(15, 25, 60)
-	local GOLD = Color3.fromRGB(255, 214, 0)
 	local pitch = box(content, PHONE and 8 or 24, top, PW, PH, THEME.pitch, "Pitch")
 	local areaY = PHONE and 44 or 70
 	box(pitch, 0, PH / 2 - 1, PW, 2, THEME.pitchLine)
@@ -2524,8 +2523,15 @@ screens.TACTICS = function(pickSlot)
 	layer.Size = UDim2.fromOffset(PW, PH)
 	layer.Parent = pitch
 	local most = math.max(shape.DEF, shape.MID, shape.FWD)
-	local cardW = math.min(PHONE and 74 or 92, math.floor(PW / most) - (PHONE and 6 or 12))
-	local cardH = math.min(PHONE and 84 or 106, math.floor((PH - 8) / 4) - (PHONE and 4 or 10))
+	-- the real sticker card (makeCard, 2 wide by 3 high) as big as fits: four rows down the pitch,
+	-- the widest row across it. A spot is the card plus a bit either side for the warning ribbon.
+	local spotW = math.floor(PW / most) - (PHONE and 4 or 8)
+	local cardH = math.floor((PH - 5 * (PHONE and 3 or 6)) / 4)
+	local cardW = math.floor(cardH * 2 / 3)
+	if cardW > spotW then
+		cardW = spotW
+		cardH = math.floor(cardW * 3 / 2)
+	end
 	local gap = (PH - 4 * cardH) / 5
 	local ROW = { FWD = 0, MID = 1, DEF = 2, GK = 3 }
 	local counts = { GK = 1, DEF = shape.DEF, MID = shape.MID, FWD = shape.FWD }
@@ -2544,32 +2550,7 @@ screens.TACTICS = function(pickSlot)
 		return t
 	end
 
-	-- a surname for a card: one line if it fits at the smallest size, otherwise two lines,
-	-- broken at the hyphen nearest the middle (the joke half of most names stays whole)
-	local function nameLines(s, room)
-		local most = math.max(3, math.floor(room / 7)) -- about 0.7 of 10px a capital
-		local function cut(line)
-			if utf8.len(line) and utf8.len(line) > most then
-				return string.sub(line, 1, most - 1) .. "."
-			end
-			return line
-		end
-		if #s <= most then
-			return s, 1
-		end
-		local best
-		for at in string.gmatch(s, "()%-") do
-			if not best or math.abs(at - #s / 2) < math.abs(best - #s / 2) then
-				best = at
-			end
-		end
-		if best then
-			return cut(string.sub(s, 1, best)) .. "\n" .. cut(string.sub(s, best + 1)), 2
-		end
-		return string.sub(s, 1, most - 1) .. "-\n" .. cut(string.sub(s, most)), 2
-	end
-
-	-- one position's card: overall, position, the lad himself, his surname, and what's wrong
+	-- one position: his real sticker card, what's wrong on top of it, and a clear button over the lot
 	local function slotCard(i, key)
 		local line = Data.lineFor(shape, i)
 		local role = Data.roleFor(shape, i)
@@ -2597,82 +2578,61 @@ screens.TACTICS = function(pickSlot)
 			tiredCount += 1
 		end
 		local cx = PW / counts[line] * (seenInLine[line] - 0.5)
-		local x = math.floor(cx - cardW / 2)
-		local y = math.floor(gap + ROW[line] * (cardH + gap))
-		local inner = cardW - 6
+		local spot = Instance.new("Frame")
+		spot.Name = "Spot" .. i
+		spot.BackgroundTransparency = 1
+		spot.Position = UDim2.fromOffset(math.floor(cx - spotW / 2), math.floor(gap + ROW[line] * (cardH + gap)))
+		spot.Size = UDim2.fromOffset(spotW, cardH)
+		spot.Parent = layer
+		local cardX = math.floor((spotW - cardW) / 2)
 
-		local card = Instance.new("TextButton")
-		card.Name = "Slot" .. i
-		card.Text = ""
-		card.AutoButtonColor = false
-		card.Position = UDim2.fromOffset(x, y)
-		card.Size = UDim2.fromOffset(cardW, cardH)
-		card.BackgroundColor3 = Color3.fromRGB(0, 170, 180)
-		card.BorderSizePixel = 0
-		card.Parent = layer
-		corner(card, 8)
+		-- the card itself, the same one the Sticker Book shows (your own one for you, shiny if he is)
+		local holder = Instance.new("Frame")
+		holder.Name = "CardFrame"
+		holder.BackgroundTransparency = 1
+		holder.Position = UDim2.fromOffset(cardX, 0)
+		holder.Size = UDim2.fromOffset(cardW, cardH)
+		holder.ZIndex = 1
+		holder.Parent = spot
+		corner(holder, 8)
+		local rec = collection[key]
+		makeCard(e, not e.me and rec ~= nil and rec.shiny > 0, UDim2.fromOffset(cardW, cardH)).Parent = holder
 		local border = Instance.new("UIStroke")
 		border.Name = "Border"
 		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		border.Thickness = (wrong or pickSlot == i) and 4 or 2
-		border.Color = pickSlot == i and THEME.accent or wrong and RED or GOLD
-		border.Parent = card
-		card:SetAttribute("OutOfPosition", wrong)
+		border.Thickness = (wrong or pickSlot == i) and 4 or 0
+		border.Color = pickSlot == i and THEME.accent or RED
+		border.Parent = holder
 
-		-- surname on the yellow banner along the bottom, like the real stickers
-		local surname = string.upper(string.match(p.name, "(%S+)$") or p.name)
-		local words, lines = nameLines(surname, inner - 4)
-		local nameH = (PHONE and 14 or 18) + (lines - 1) * (PHONE and 10 or 12)
-		local banner = box(card, 3, cardH - 3 - nameH, inner, nameH, GOLD, "NameBanner")
-		corner(banner, 4)
-		local nameT = cardText(banner, words, 2, 0, inner - 4, nameH, PHONE and 12 or 14, NAVY, nil, nil, "Surname")
-		nameT.TextWrapped = lines > 1
-
-		-- the picture: sky to grass with the lad in it
-		local picH = cardH - 6 - nameH
-		local pic = box(card, 3, 3, inner, picH, Color3.new(1, 1, 1), "Picture")
-		pic.ClipsDescendants = true
-		corner(pic, 6)
-		local sky = Instance.new("UIGradient")
-		sky.Rotation = 90
-		sky.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 150, 240)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(150, 205, 255)),
-			ColorSequenceKeypoint.new(0.56, Color3.fromRGB(60, 170, 60)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(35, 120, 40)),
-		})
-		sky.Parent = pic
-		local view = Instance.new("ViewportFrame")
-		view.Name = "Face"
-		view.BackgroundTransparency = 1
-		view.Position = UDim2.fromOffset(0, 0)
-		view.Size = UDim2.fromOffset(inner, picH)
-		view.Parent = pic
-		buildAvatar(view, e)
+		-- the warnings sit on their own layer over the card
+		local over = Instance.new("Frame")
+		over.Name = "Warnings"
+		over.BackgroundTransparency = 1
+		over.Size = UDim2.fromOffset(spotW, cardH)
+		over.ZIndex = 2
+		over.Parent = spot
 		if hurt then
-			local shade = box(pic, 0, 0, inner, picH, Color3.new(0, 0, 0), "HurtShade")
+			local shade = box(over, cardX, 0, cardW, cardH, Color3.new(0, 0, 0), "HurtShade")
 			shade.BackgroundTransparency = 0.45
+			corner(shade, 8)
 		end
-
-		-- top row over the picture, like a real card: overall, then the position this spot wants
-		-- (red if he isn't one), and his shirt number in the far corner if there's room
+		-- the position this spot wants (red if he isn't one), and his shirt number if there's room
 		local rowH = PHONE and 15 or 18
-		local rateW = PHONE and 19 or 24
-		local rate = box(pic, 0, 0, rateW, rowH, NAVY, "RatingBox")
-		corner(rate, 4)
-		cardText(rate, tostring(p.ovr), 0, 0, rateW, rowH, PHONE and 12 or 15, GOLD, nil, nil, "Rating")
-		local pillW = PHONE and 21 or 26
-		local pill = box(pic, rateW + 1, 0, pillW, rowH, wrong and RED or THEME.accent, "RolePill")
+		local pillW = PHONE and 22 or 28
+		local pill = box(over, cardX, 0, pillW, rowH, wrong and RED or THEME.accent, "RolePill")
 		corner(pill, 4)
 		cardText(pill, role, 0, 0, pillW, rowH, PHONE and 11 or 13, wrong and THEME.text or NAVY, nil, nil, "Role")
 		local numW = PHONE and 16 or 20
-		if inner - (rateW + 1 + pillW) >= numW + 2 then
-			local num = cardText(pic, tostring((manager.shirtNumbers or {})[i] or i), inner - numW, 0, numW, rowH, PHONE and 11 or 13, THEME.text, nil, nil, "ShirtNumber")
-			outline(num)
+		if cardW - pillW >= numW + 4 then
+			local numBack = box(over, cardX + cardW - numW, 0, numW, rowH, NAVY, "NumberBox")
+			corner(numBack, 4)
+			cardText(numBack, tostring((manager.shirtNumbers or {})[i] or i), 0, 0, numW, rowH, PHONE and 11 or 13, THEME.text, nil, nil, "ShirtNumber")
 		end
 
-		-- what's wrong, across the bottom of the picture: injured, then out of position, then tired
+		-- what's wrong, as a ribbon across the bottom of the card (a bit wider than it, so the words
+		-- stay big enough): suspended, injured, then out of position, then tired
 		local stripH = PHONE and 14 or 16
+		local stripW = math.min(spotW, cardW + (PHONE and 22 or 20))
 		local stripC, say, ink
 		if banned then
 			stripC, say, ink = Color3.fromRGB(20, 20, 24), PHONE and "BANNED" or "SUSPENDED", THEME.text
@@ -2684,9 +2644,11 @@ screens.TACTICS = function(pickSlot)
 		elseif tired then
 			stripC, say, ink = TIRED, "TIRED " .. fit .. "%", NAVY
 		end
-		local bottom = picH
+		local bottom = cardH
 		if stripC then
-			local s = box(pic, 0, picH - stripH, inner, stripH, stripC, "Warning")
+			local sx = math.floor((spotW - stripW) / 2)
+			local s = box(over, sx, cardH - stripH - 3, stripW, stripH, stripC, "Warning")
+			corner(s, 3)
 			local left = 1
 			if banned then
 				-- a wee red card, so a ban looks different from an injury at a glance
@@ -2694,21 +2656,32 @@ screens.TACTICS = function(pickSlot)
 				corner(rc, 1)
 				left = 11
 			end
-			cardText(s, say, left, 0, inner - 1 - left, stripH, PHONE and 11 or 12, ink, nil, nil, "WarningText")
-			bottom = picH - stripH
+			cardText(s, say, left, 0, stripW - 1 - left, stripH, PHONE and 11 or 12, ink, nil, nil, "WarningText")
+			bottom = cardH - stripH - 3
 		end
 		-- legs left: a wee bar (orange when he's tired), and the number too on a computer
 		if fit < 100 and not hurt then
-			local track = box(pic, 0, bottom - 4, inner, 4, NAVY, "FitBar")
-			box(track, 0, 0, math.max(2, math.floor(inner * fit / 100)), 4, tired and TIRED or fitColour(fit), "FitFill")
-			if not PHONE and bottom - 4 - 16 >= rowH + 2 then
-				local chip = box(pic, inner - 36, bottom - 4 - 16, 36, 15, tired and TIRED or fitColour(fit), "FitChip")
+			local track = box(over, cardX + 3, bottom - 5, cardW - 6, 4, NAVY, "FitBar")
+			box(track, 0, 0, math.max(2, math.floor((cardW - 6) * fit / 100)), 4, tired and TIRED or fitColour(fit), "FitFill")
+			if not PHONE and not stripC then
+				local chip = box(over, cardX + cardW - 36, bottom - 5 - 16, 36, 15, tired and TIRED or fitColour(fit), "FitChip")
 				corner(chip, 4)
 				cardText(chip, fit .. "%", 0, 0, 36, 15, 12, NAVY, nil, nil, "Fit")
 			end
 		end
 
-		card.MouseButton1Click:Connect(function()
+		-- the tap target: a clear button over the whole spot (tutorial and tests use the name)
+		local tap = Instance.new("TextButton")
+		tap.Name = "Slot" .. i
+		tap.Text = ""
+		tap.AutoButtonColor = false
+		tap.BackgroundTransparency = 1
+		tap.Position = UDim2.fromOffset(0, 0)
+		tap.Size = UDim2.fromOffset(spotW, cardH)
+		tap.ZIndex = 3
+		tap.Parent = spot
+		tap:SetAttribute("OutOfPosition", wrong)
+		tap.MouseButton1Click:Connect(function()
 			show("TACTICS", i)
 		end)
 	end
