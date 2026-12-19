@@ -254,8 +254,9 @@ function LooksShop.screen(ui, tab, message)
 	local function redraw(msg, newTab) ui.show("LOOKS", newTab or tab, msg) end
 	local function busy() return ui.locked() end
 
-	-- BACK (top right, as on the other screens)
-	local back = ui.btn(content, PHONE and "BACK" or "BACK TO GROUND", ui.CW - pad - (PHONE and 70 or 180), PHONE and 3 or 8, PHONE and 70 or 180, PHONE and 30 or 38, T.panel2, PHONE and 13 or 16)
+	-- BACK: the back rule, same size and place as every other screen (StickerBook screens.backButton)
+	local backW = PHONE and 96 or 140
+	local back = ui.btn(content, "BACK", ui.CW - backW - (PHONE and 8 or 16), PHONE and 3 or 8, backW, PHONE and 30 or 40, T.panel2, PHONE and 15 or 18)
 	back.Name = "LooksBack"
 	back.Activated:Connect(function() if not busy() then ui.show("GROUND") end end)
 
@@ -337,7 +338,7 @@ function LooksShop.screen(ui, tab, message)
 			about = string.format("%d looks. Worth R$ %d, save R$ %d.", #item.items, sum, sum - item.price)
 		end
 		if not PHONE then
-			local a = ui.text(tile, about, 6, nameY + 22, tileW - 12, 40, 12, T.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			local a = ui.text(tile, about, 6, nameY + 22, tileW - 12, 40, 14, T.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 			a.TextYAlignment = Enum.TextYAlignment.Top
 		end
 		local by = tileH - (PHONE and 34 or 46)
@@ -345,7 +346,7 @@ function LooksShop.screen(ui, tab, message)
 		local have = owned(item, st, ui)
 		local inUse = item.slot and (st.pick[item.slot] == item.key or st.trying == item.key)
 		local function button(caption, name, x, w, colour, go)
-			local b = ui.btn(tile, caption, x, by, w, bh, colour, PHONE and 11 or 14, colour == T.accent and T.header or T.text)
+			local b = ui.btn(tile, caption, x, by, w, bh, colour, PHONE and 12 or 15, colour == T.accent and T.header or T.text)
 			b.Name = name .. "_" .. item.key
 			b.Activated:Connect(function() if not busy() then go() end end)
 			return b

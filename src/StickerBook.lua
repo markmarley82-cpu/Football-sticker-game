@@ -779,6 +779,35 @@ app.BackgroundTransparency = 1
 app.Parent = gui
 local fit = Instance.new("UIScale")
 fit.Parent = app
+-- Words that shrink to fit (TextScaled + UITextSizeConstraint) are capped in SCREEN pixels, but the
+-- board is blown up by `fit` on a big screen, so those words came out about two thirds of the size
+-- meant (e.g. the Club facts at 10 px on a 1920 screen). Every cap on the board is scaled by
+-- fit.Scale, and again whenever the scale changes (tidy-screens). No new top-level locals.
+pcall(function() -- pcall: the offline test mocks have no DescendantAdded
+	local function apply(c)
+		if c:GetAttribute("BaseMax") == nil then
+			c:SetAttribute("BaseMax", c.MaxTextSize)
+			c:SetAttribute("BaseMin", c.MinTextSize)
+		end
+		local s = fit.Scale > 0 and fit.Scale or 1
+		local most = math.clamp(math.floor(c:GetAttribute("BaseMax") * s + 0.5), 1, 100)
+		c.MaxTextSize = most
+		c.MinTextSize = math.clamp(math.floor(c:GetAttribute("BaseMin") * s + 0.5), 1, most)
+	end
+	app.DescendantAdded:Connect(function(d)
+		if d:IsA("UITextSizeConstraint") then
+			-- a moment later, so the screen has set its sizes first
+			task.defer(function()
+				if d.Parent then apply(d) end
+			end)
+		end
+	end)
+	fit:GetPropertyChangedSignal("Scale"):Connect(function()
+		for _, d in ipairs(app:GetDescendants()) do
+			if d:IsA("UITextSizeConstraint") and d:GetAttribute("BaseMax") ~= nil then apply(d) end
+		end
+	end)
+end)
 
 local function box(parent, x, y, w, h, color, name)
 	local f = Instance.new("Frame")
@@ -1324,6 +1353,18 @@ end
 
 local menuButtons = {}
 local screens = {}
+-- THE BACK RULE (tidy-screens): every screen you reach from another screen has the same way back,
+-- a navy BACK button in the top right corner of the content area, the same size everywhere.
+-- name = the button's old Name, so the tutorial and tests still find it.
+screens.backButton = function(parent, name, go)
+	local w, h = PHONE and 96 or 140, PHONE and 30 or 40
+	local b = btn(parent, "BACK", CW - w - (PHONE and 8 or 16), PHONE and 3 or 8, w, h, THEME.panel2, PHONE and 15 or 18)
+	b.Name = name or "Back"
+	b.Activated:Connect(function()
+		if not locked then go() end
+	end)
+	return b
+end
 local action
 local startTutorial -- HOW TO PLAY: the first-time guided tour (set up further down)
 local kitOrbit
@@ -1548,14 +1589,9 @@ screens.ACHIEVEMENTS = function()
 	end
 	local pad = PHONE and 8 or 20
 	local rowY = PHONE and 34 or 50
-	local backW = PHONE and 110 or 160
-	local summary = text(content, string.format("%d / %d earned   ·   %d coins won", got, #mod.LIST, coinsWon), pad, rowY, CW - pad * 3 - backW, PHONE and 24 or 30, PHONE and 14 or 18, THEME.text, Enum.Font.GothamBold)
+	local summary = text(content, string.format("%d / %d earned   ·   %d coins won", got, #mod.LIST, coinsWon), pad, rowY, CW - pad * 2, PHONE and 24 or 30, PHONE and 14 or 18, THEME.text, Enum.Font.GothamBold)
 	summary.Name = "AchSummary"
-	local back = btn(content, "BACK TO CLUB", CW - pad - backW, rowY, backW, PHONE and 24 or 30, THEME.panel2, PHONE and 12 or 15)
-	back.Name = "AchBack"
-	back.MouseButton1Click:Connect(function()
-		if not locked then show("CLUB") end
-	end)
+	screens.backButton(content, "AchBack", function() show("CLUB") end)
 	local top = rowY + (PHONE and 28 or 38)
 	local sw, sh = CW - pad * 2, CH - top - (PHONE and 4 or 12)
 	local list = Instance.new("ScrollingFrame")
@@ -1856,16 +1892,11 @@ screens.MISSIONS = function()
 	end
 	local pad = PHONE and 8 or 20
 	local rowY = PHONE and 34 or 50
-	local backW = PHONE and 110 or 160
 	local lineH = PHONE and 24 or 30
 	local summary = fit(content, string.format("%d / %d done today   ·   New missions tomorrow", done, #st.list), pad, rowY,
-		CW - pad * 3 - backW, lineH, PHONE and 14 or 18, THEME.text, Enum.Font.GothamBold)
+		CW - pad * 2, lineH, PHONE and 14 or 18, THEME.text, Enum.Font.GothamBold)
 	summary.Name = "MissionSummary"
-	local back = btn(content, "BACK TO CLUB", CW - pad - backW, rowY, backW, lineH, THEME.panel2, PHONE and 12 or 15)
-	back.Name = "MissionBack"
-	back.MouseButton1Click:Connect(function()
-		if not locked then show("CLUB") end
-	end)
+	screens.backButton(content, "MissionBack", function() show("CLUB") end)
 	local top = rowY + lineH + (PHONE and 4 or 10)
 	local sw, sh = CW - pad * 2, CH - top - (PHONE and 4 or 12)
 	local list = Instance.new("ScrollingFrame")
@@ -1954,7 +1985,7 @@ screens.CLUB = function()
 		t.TextScaled = true
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = max
-		limit.MinTextSize = 11
+		limit.MinTextSize = 12
 		limit.Parent = t
 		return t
 	end
@@ -1982,9 +2013,11 @@ screens.CLUB = function()
 		return facts
 	end
 	title(content, "CLUB OVERVIEW")
-	-- the guided tour, for anyone who wants to see it again: top right, beside the title
-	local howW, howH = PHONE and 118 or 160, PHONE and 28 or 36
-	local how = btn(content, "HOW TO PLAY", CW - howW - (PHONE and 8 or 16), PHONE and 3 or 6, howW, howH, THEME.accent, PHONE and 13 or 16, THEME.header)
+	-- the guided tour, for anyone who wants to see it again: top right, beside the title.
+	-- HOW TO PLAY, ACHIEVEMENTS and MISSIONS are navy (tidy-screens): the one yellow thing to press
+	-- on this screen is PLAY NEXT FIXTURE.
+	local howW, howH = PHONE and 118 or 160, PHONE and 28 or 38
+	local how = btn(content, "HOW TO PLAY", CW - howW - (PHONE and 8 or 16), PHONE and 3 or 6, howW, howH, THEME.panel2, PHONE and 13 or 16, THEME.text)
 	how.Name = "HowToPlay"
 	how.Activated:Connect(function()
 		if not locked and startTutorial then
@@ -1998,7 +2031,7 @@ screens.CLUB = function()
 		for _ in pairs(manager.achievements.earned or {}) do n += 1 end
 		local achW = PHONE and 132 or 210
 		local ach = btn(content, string.format(PHONE and "ACHIEVE %d/%d" or "ACHIEVEMENTS  %d/%d", n, manager.achievements.total),
-			CW - howW - achW - (PHONE and 14 or 26), PHONE and 3 or 6, achW, howH, THEME.accent, PHONE and 13 or 15, THEME.header)
+			CW - howW - achW - (PHONE and 14 or 26), PHONE and 3 or 6, achW, howH, THEME.panel2, PHONE and 13 or 16, THEME.text)
 		ach.Name = "AchievementsButton"
 		ach.Activated:Connect(function()
 			if not locked then show("ACHIEVEMENTS") end
@@ -2013,7 +2046,7 @@ screens.CLUB = function()
 		end
 		local misW = PHONE and 92 or 150
 		local mis = btn(content, PHONE and "MISSIONS" or string.format("MISSIONS  %d/%d", n, #manager.missions.list),
-			leftOfButtons - misW - (PHONE and 6 or 10), PHONE and 3 or 6, misW, howH, THEME.good, PHONE and 13 or 15, THEME.header)
+			leftOfButtons - misW - (PHONE and 6 or 10), PHONE and 3 or 6, misW, howH, THEME.panel2, PHONE and 13 or 16, THEME.text)
 		mis.Name = "MissionsButton"
 		mis.Activated:Connect(function()
 			if not locked then show("MISSIONS") end
@@ -2041,9 +2074,9 @@ screens.CLUB = function()
 		for i, f in ipairs(facts) do
 			local row = box(info, 6, top + (i - 1) * rowH, w - 12, rowH - 2, i % 2 == 1 and THEME.rowA or THEME.rowB, f[3] or "Fact")
 			corner(row, 4)
-			local l = fitText(row, f[1], 8, 0, split - 12, rowH - 2, PHONE and 13 or 15, THEME.dim, Enum.Font.GothamBold)
+			local l = fitText(row, f[1], 8, 0, split - 12, rowH - 2, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold)
 			l.Name = "FactLabel" -- may go onto two lines (a long derby rival's name)
-			local v = fitText(row, f[2], split, 0, w - 12 - split - 8, rowH - 2, PHONE and 15 or 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+			local v = fitText(row, f[2], split, 0, w - 12 - split - 8, rowH - 2, PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 			v.Name, v.TextWrapped = "FactValue", false
 			if f[3] == "FactTrophies" then
 				-- GPT's trophies: grey with a padlock until you've won one, then in colour with how many
@@ -2066,8 +2099,8 @@ screens.CLUB = function()
 				l.Size = UDim2.fromOffset(w - 12 - 2 * cw - 20, rowH - 2)
 			end
 		end
-		local more = fitText(info, string.format(PHONE and "Squad %d  ·  Stickers %d/%d  ·  Packs %d" or "MORE:  Squad %d  ·  Stickers %d / %d  ·  Packs to open %d", #ownedEntries(), collectedCount(), #ALL, packs),
-			10, h - moreH - 2, w - 20, moreH, PHONE and 12 or 14, THEME.dim, Enum.Font.Gotham)
+		local more = fitText(info, string.format("Squad %d  ·  Stickers %d/%d  ·  Packs %d", #ownedEntries(), collectedCount(), #ALL, packs),
+			10, h - moreH - 2, w - 20, moreH, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
 		more.Name = "ClubMore"
 		return info
 	end
@@ -2142,7 +2175,7 @@ screens.CLUB = function()
 		outlineS.Thickness = 2
 		outlineS.Transparency = 0.2
 		outlineS.Parent = bigT
-		local smallT = fitText(b, small, math.floor(h * 0.12), math.floor(h * 0.5), math.floor(w * 0.55), math.floor(h * 0.38), PHONE and 13 or 16, Color3.fromRGB(235, 240, 255), Enum.Font.GothamBold)
+		local smallT = fitText(b, small, math.floor(h * 0.12), math.floor(h * 0.5), math.floor(w * 0.55), math.floor(h * 0.38), PHONE and 14 or 19, Color3.fromRGB(235, 240, 255), Enum.Font.GothamBold)
 		smallT.TextYAlignment = Enum.TextYAlignment.Top
 		local grow = Instance.new("UIScale")
 		grow.Parent = b
@@ -2158,17 +2191,17 @@ screens.CLUB = function()
 	-- returns the height used
 	local function tiles(parent, x, y, w)
 		local matchH = math.floor(w * 420 / 1280)
-		tile(parent, TILE_ART.MATCH, "TilePlay", x, y, w, matchH, "PLAY MATCH", PHONE and "Pick an opponent." or "Pick an opponent and take the pitch.", function()
+		tile(parent, TILE_ART.MATCH, "TilePlay", x, y, w, matchH, "PLAY MATCH", "Pick an opponent.", function()
 			show("PLAY")
 		end)
 		local halfW = math.floor((w - 8) / 2)
 		local halfH = math.floor(halfW * 480 / 800)
 		local row2 = y + matchH + 8
-		tile(parent, TILE_ART.PACKS, "TilePacks", x, row2, halfW, halfH, "PACKS", packs > 0 and string.format("%d to open!", packs) or "See who you pull next.", function()
+		tile(parent, TILE_ART.PACKS, "TilePacks", x, row2, halfW, halfH, "PACKS", packs > 0 and string.format("%d to open!", packs) or "Open one!", function()
 			show("PACKS")
 		end)
 		tile(parent, TILE_ART.GROUND, "TileGround", x + w - halfW, row2, halfW, halfH, PHONE and "GROUND" or "YOUR GROUND",
-			PHONE and "Make it yours" or "Upgrade it and make it yours", function()
+			"Make it yours", function()
 			show("GROUND")
 		end)
 		return matchH + 8 + halfH
@@ -2218,8 +2251,9 @@ screens.CLUB = function()
 		local rx = 580
 		local rw = CW - 16 - rx
 		local used = tiles(content, rx, top, rw)
-		screens.playNextFixture(content, rx, top + used + 8, rw, 52, 18) -- SEASON FIXTURES
-		used += 60
+		-- SEASON FIXTURES: the one big yellow button, what to do next
+		screens.playNextFixture(content, rx, top + used + 8, rw, 66, 22)
+		used += 74
 		resultsPanel(content, rx, top + used + 8, rw, bottom - (top + used + 8))
 		return
 	end
@@ -2244,8 +2278,8 @@ screens.CLUB = function()
 	page.BackgroundTransparency = 1
 	local info = infoPanel(page, 0, 0, iw, viewH - 4)
 	local used = tiles(page, rx, 0, rw)
-	screens.playNextFixture(page, rx, used + 6, rw, 44, 15) -- SEASON FIXTURES
-	used += 50
+	screens.playNextFixture(page, rx, used + 6, rw, 50, 17) -- SEASON FIXTURES: the one big yellow button
+	used += 56
 	local y2 = math.max(viewH, used + 8, info.Size.Y.Offset + 8)
 	local below = 0
 	if meEntry then
@@ -2277,6 +2311,10 @@ screens.YOURPLAYER = function(message)
 		return
 	end
 	local me = manager.me
+	if me.picked then
+		-- the back rule (a brand new player must pick a position first, so no BACK until then)
+		screens.backButton(content, "YourPlayerBack", function() show("CLUB") end)
+	end
 	local top = PHONE and 36 or 56
 	local ch = CH - top - (PHONE and 6 or 20)
 	local cardW = math.min(math.floor(ch * 0.69), PHONE and math.floor(CW * 0.34) or 300)
@@ -2543,7 +2581,7 @@ screens.SQUAD = function()
 			columns[i] = { title = c.title, key = c.key, w = i == 1 and math.floor(spare * 0.56) or i == 2 and math.floor(spare * 0.44) or c.w }
 		end
 	else
-		text(content, string.format("%d players. Tap a column to sort, tap a player to see his kit or sticker.  ✚ = injured", #owned), 24, 44, 800, 24, 14, THEME.dim)
+		text(content, string.format("%d players. Tap a player to see him.", #owned), 24, 44, 800, 24, 16, THEME.dim, Enum.Font.GothamBold)
 	end
 
 	local tableW = 0
@@ -2565,7 +2603,7 @@ screens.SQUAD = function()
 	local preview
 	if not PHONE then
 		preview = box(content, 24 + tableW + 24, 72, CW - tableW - 72, 470, THEME.panel)
-		text(preview, "Tap a player", 0, 200, CW - tableW - 72, 30, 16, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		-- never an empty box: the first player (you) is shown until another is tapped (tidy-screens)
 	end
 
 	local list = scroller(content, left, headY + headH, tableW + 10, CH - headY - headH - (PHONE and 4 or 18))
@@ -2593,7 +2631,7 @@ screens.SQUAD = function()
 			cx += c.w
 		end
   r.Name="SquadPlayer_"..e.key
-  r.MouseButton1Click:Connect(function()
+  local function open()
    if PHONE then
     phoneDetails(e)
     return
@@ -2658,7 +2696,9 @@ screens.SQUAD = function()
     end)
    end
    clubKit()
-  end)
+  end
+  r.MouseButton1Click:Connect(open)
+  if i == 1 and not PHONE then open() end
 	end
 end
 
@@ -2716,7 +2756,7 @@ screens.TACTICS = function(pickSlot)
 	local prev = btn(content, "◀", px, py, PHONE and 44 or 40, ph)
 	text(content, team.formation, px + (PHONE and 46 or 42), py, PHONE and 80 or 100, ph, 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	local nextB = btn(content, "▶", px + (PHONE and 128 or 144), py, PHONE and 44 or 40, ph)
-	local auto = btn(content, PHONE and "AUTO" or "AUTO PICK", px + (PHONE and 176 or 196), py, PHONE and 72 or 130, ph, THEME.accent, 16, THEME.header)
+	local auto = btn(content, PHONE and "AUTO" or "AUTO PICK", px + (PHONE and 176 or 196), py, PHONE and 72 or 170, ph, THEME.accent, PHONE and 16 or 18, THEME.header)
 	auto.Name = "AutoPick"
 	local function shift(step)
 		local idx = 1
@@ -2740,13 +2780,15 @@ screens.TACTICS = function(pickSlot)
 		show("TACTICS")
 	end)
 
-	-- playing style: Attack beats Neutral, Neutral beats Defend, Defend beats Attack
+	-- playing style: Attack beats Neutral, Neutral beats Defend, Defend beats Attack.
+	-- Computer: on its own row under the title (tidy-screens: the top row was crowded).
+	local sy, sh = PHONE and py or 44, PHONE and ph or 32
 	if not PHONE then
-		text(content, "STYLE", 688, py, 52, ph, 15, THEME.dim, Enum.Font.GothamBold)
+		text(content, "STYLE", 24, sy, 60, sh, 16, THEME.accent, Enum.Font.GothamBlack)
 	end
 	for n, name in ipairs(Data.STYLES) do
 		local on = name == style
-		local b = btn(content, name, PHONE and 262 + (n - 1) * 122 or 744 + (n - 1) * 112, py, PHONE and 116 or 106, ph, on and STYLE_COLOURS[name] or THEME.panel2, PHONE and 15 or 16, on and THEME.header or THEME.text)
+		local b = btn(content, name, PHONE and 262 + (n - 1) * 122 or 86 + (n - 1) * 116, sy, PHONE and 116 or 110, sh, on and STYLE_COLOURS[name] or THEME.panel2, PHONE and 15 or 16, on and THEME.header or THEME.text)
 		b.Name = "Style" .. name
 		b.MouseButton1Click:Connect(function()
 			setTeam(team.formation, team.slots, name)
@@ -2754,7 +2796,11 @@ screens.TACTICS = function(pickSlot)
 		end)
 	end
 	if not PHONE then
-		text(content, Data.STYLE_ABOUT[style], 24, 50, CW - 48, 22, 15, STYLE_COLOURS[style], Enum.Font.GothamBold)
+		local about = text(content, Data.STYLE_ABOUT[style], 444, sy, CW - 24 - 444, sh, 15, STYLE_COLOURS[style], Enum.Font.GothamBold)
+		about.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize, cap.MinTextSize = 15, 12
+		cap.Parent = about
 	end
 
 	-- the pitch, attacking upwards, with a wee sticker card in every position
@@ -2901,10 +2947,18 @@ screens.TACTICS = function(pickSlot)
 		elseif tired then
 			stripC, say, ink = TIRED, "TIRED " .. fit .. "%", NAVY
 		end
-		local bottom = cardH
+		-- his name, big enough to read, across the bottom of the card (the card's own name is tiny
+		-- at this size and gets cut). A warning ribbon goes just above it. (tidy-screens)
+		local nameH = PHONE and 14 or 17
+		local nameW = math.min(spotW, cardW + (PHONE and 22 or 20))
+		local surname = e.me and p.name or (p.name:match("(%S+)$") or p.name)
+		local plate = box(over, math.floor((spotW - nameW) / 2), cardH - nameH, nameW, nameH, NAVY, "NamePlate")
+		corner(plate, 3)
+		cardText(plate, string.upper(surname), 2, 0, nameW - 4, nameH, PHONE and 12 or 14, THEME.text, nil, nil, "PlayerName")
+		local bottom = cardH - nameH - 1
 		if stripC then
 			local sx = math.floor((spotW - stripW) / 2)
-			local s = box(over, sx, cardH - stripH - 3, stripW, stripH, stripC, "Warning")
+			local s = box(over, sx, bottom - stripH - 1, stripW, stripH, stripC, "Warning")
 			corner(s, 3)
 			local left = 1
 			if banned then
@@ -2914,7 +2968,7 @@ screens.TACTICS = function(pickSlot)
 				left = 11
 			end
 			cardText(s, say, left, 0, stripW - 1 - left, stripH, PHONE and 11 or 12, ink, nil, nil, "WarningText")
-			bottom = cardH - stripH - 3
+			bottom = bottom - stripH - 1
 		end
 		-- legs left: a wee bar (orange when he's tired), and the number too on a computer
 		if fit < 100 and not hurt then
@@ -3207,12 +3261,18 @@ screens.TOUR = function(stop)
 
 	local ground = builder.visit(view, club, preview:GetAttribute("Rating" .. index) or clubRating(club))
 	local fans = string.format("FANS  %d / %d", ground:GetAttribute("Attendance"), ground:GetAttribute("Capacity"))
+	-- BACK top right (the back rule); on a phone the club and fans sit left of it and shrink to fit
+	screens.backButton(content, "Fixtures", function() show("PLAY") end)
 	if PHONE then
-		text(content, club.name .. "     " .. fans, CW - 412, 4, 400, 30, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		local who = text(content, club.name .. "     " .. fans, CW - 112 - 300, 4, 300, 30, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		who.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize, cap.MinTextSize = 15, 11
+		cap.Parent = who
 	else
-		clubBadge(content, club, 24, 48, 24)
-		text(content, club.name, 58, 46, 500, 28, 18, THEME.text, Enum.Font.GothamBold)
-		text(content, fans, CW - 324, 46, 300, 28, 18, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		clubBadge(content, club, 24, 50, 24)
+		text(content, club.name, 58, 48, 500, 28, 18, THEME.text, Enum.Font.GothamBold)
+		text(content, fans, CW - 324, 48, 300, 28, 18, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 	end
 
 	local angle = 0.44
@@ -3232,7 +3292,6 @@ screens.TOUR = function(stop)
 		end
 	end
 	local buttons = {
-		{ "Fixtures", PHONE and "BACK" or "FIXTURES", function() show("PLAY") end },
 		{ "Previous", PHONE and "PREV" or "PREVIOUS", go(index - 1) },
 		{ "Next", "NEXT", go(index + 1) },
 		{ "TurnLeft", PHONE and "TURN <" or "< TURN LEFT", turn(-0.52) },
@@ -3255,8 +3314,9 @@ end
 
 screens.PLAY = function()
 	title(content, "PICK AN OPPONENT")
-	local tour = btn(content, PHONE and "TOUR GROUNDS" or "TOUR ALL THE GROUNDS", PHONE and CW - 156 or 810, PHONE and 6 or 390,
-		PHONE and 146 or CW - 834, PHONE and 46 or 54, THEME.accent, PHONE and 15 or 17, THEME.header)
+	-- TOUR is navy, CUPS yellow: one bright button beside the list, not two the same (tidy-screens)
+	local tour = btn(content, PHONE and "TOUR GROUNDS" or "TOUR ALL THE GROUNDS", PHONE and CW - 156 or 810, PHONE and 6 or 454,
+		PHONE and 146 or CW - 834, PHONE and 46 or 54, THEME.panel2, PHONE and 15 or 17, THEME.text)
 	tour.Name = "TourGrounds"
 	tour.Activated:Connect(function()
 		if not locked then
@@ -3264,8 +3324,8 @@ screens.PLAY = function()
 		end
 	end)
 	local myStyle = Data.cleanStyle(team and team.style)
-	local hint = PHONE and "FRIENDLY - doesn't count for the league" or "FRIENDLY - doesn't count for the league (play your fixtures on SEASON). Wee clubs at the top."
-	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, 15,
+	local hint = PHONE and "Friendly: tap a club to play." or "Friendly: tap a club to play. League games are on SEASON."
+	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, PHONE and 14 or 16,
 		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
 	fixtureMessage = ""
 	if not PHONE then
@@ -3305,7 +3365,7 @@ screens.PLAY = function()
 	local list = PHONE and scroller(content, 8, 64, CW - 12, CH - 68) or scroller(content, 24, 104, 770, CH - 124)
 	-- CUPS: server cups and the Champions League (top of the list on a phone)
 	local cupsB = PHONE and btn(list, "CUPS & CHAMPIONS LEAGUE", 0, 0, rowW, rowH, THEME.accent, 16, THEME.header)
-		or btn(content, "CUPS & CHAMPIONS LEAGUE", 810, 454, CW - 834, 54, THEME.accent, 16, THEME.header)
+		or btn(content, "CUPS & CHAMPIONS LEAGUE", 810, 390, CW - 834, 54, THEME.accent, 17, THEME.header)
 	cupsB.Name = "Cups"
 	cupsB.LayoutOrder = 0
 	cupsB.Activated:Connect(function()
@@ -3372,10 +3432,12 @@ screens.PLAY = function()
 	if PHONE then
 		return -- the prize money is in the line at the top
 	end
+	-- your tactics and the rock-paper-scissors rule, short (the pay is in the A WIN PAYS column)
 	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
 	text(side, "YOUR TACTICS", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
-	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 38, CW - 866, 26, 18, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
-	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK\nPick your style on TACTICS.\n\nWin +30, draw +10, +5 a goal. Much weaker clubs pay less, stronger ones more: see A WIN PAYS. A pack is " .. packPrice .. " coins.", 16, 70, CW - 866, 224, 15, THEME.text, Enum.Font.GothamBold)
+	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 40, CW - 866, 30, 22, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
+	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK", 16, 86, CW - 866, 90, 17, THEME.text, Enum.Font.GothamBold)
+	text(side, "Change it on TACTICS.", 16, 236, CW - 866, 40, 16, THEME.dim, Enum.Font.GothamBold)
 end
 
 ------------------------------------------------------------
@@ -3457,7 +3519,8 @@ end
 
 screens.CUPS = function(message)
 	title(content, "CUPS")
-	local clB = btn(content, "CHAMPIONS LEAGUE", CW - 284, 8, 260, 40, THEME.accent, 16, THEME.header)
+	screens.backButton(content, "CupsBack", function() show("PLAY") end)
+	local clB = btn(content, "CHAMPIONS LEAGUE", CW - 16 - 140 - 12 - 260, 8, 260, 40, THEME.accent, 16, THEME.header)
 	clB.Name = "ChampionsLeague"
 	clB.Activated:Connect(function()
 		if not locked then
@@ -3585,12 +3648,7 @@ end
 ------------------------------------------------------------
 screens.CL = function(message)
 	title(content, "CHAMPIONS LEAGUE")
-	local backB = btn(content, "CUPS", CW - 184, 8, 160, 40, THEME.panel2, 16)
-	backB.Activated:Connect(function()
-		if not locked then
-			show("CUPS")
-		end
-	end)
+	screens.backButton(content, "CLBack", function() show("CUPS") end)
 	local wait = text(content, "Loading the Champions League...", 24, 60, 600, 30, 16, THEME.dim, Enum.Font.GothamBold)
 	local r = compAsk("cl")
 	if currentScreen ~= "CL" or not wait.Parent then
@@ -6314,7 +6372,7 @@ screens.PACKS = function()
 	oddsB.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS") end end)
 	local coinW = PHONE and 108 or 200
 	text(content, string.format("Coins: %d", coins), x0, infoY, coinW, infoH, PHONE and 14 or 22, THEME.text, Enum.Font.GothamBlack).Name = "PackCoins"
-	local msg = text(content, "A free Matchday Pack for every hour you play.", x0 + coinW + 4, infoY, shopX - x0 - coinW - 10, infoH, PHONE and 11 or 15, THEME.dim, Enum.Font.GothamBold)
+	local msg = text(content, "A free pack every hour you play.", x0 + coinW + 4, infoY, shopX - x0 - coinW - 10, infoH, PHONE and 12 or 16, THEME.dim, Enum.Font.GothamBold)
 	msg.Name = "PackNote"
 	local canSell = manager and manager.shop and manager.shop.randomOk
 	-- the columns
@@ -6353,12 +6411,12 @@ screens.PACKS = function()
 		if aboutH > 0 then
 			local low = 5
 			for _, k in ipairs(tier.kinds or {}) do if type(k[1]) == "number" then low = math.min(low, k[1]) end end
-			local about = tier.kinds and string.format("Players %d★ and up. At least one %d★+ a pack.", low, tier.promise)
-				or "5 cards. A free one every hour you play."
-			text(col, about, pad, aboutY, inner, aboutH, 13, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
+			local about = tier.kinds and string.format("%d★ and up. One %d★+ every pack.", low, tier.promise)
+				or "Free every hour you play."
+			text(col, about, pad, aboutY, inner, aboutH, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
 		end
 		text(col, price .. " coins", pad, priceY, inner, priceH, PHONE and 12 or 18, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackPrice"
-		text(col, string.format(PHONE and "You have %d" or "You have %d to open", owned), pad, ownY, inner, ownH, PHONE and 11 or 14, owned > 0 and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackOwned"
+		text(col, string.format(PHONE and "You have %d" or "You have %d to open", owned), pad, ownY, inner, ownH, PHONE and 12 or 15, owned > 0 and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackOwned"
 		local half = math.floor((inner - (PHONE and 4 or 8)) / 2)
 		local sold = id == "normal" or canSell
 		if sold then
@@ -6390,7 +6448,7 @@ screens.PACKS = function()
 				show("OPENING", id ~= "normal" and id or nil)
 			end
 		end)
-		local odds = btn(col, "ODDS", pad, oddsY, inner, oddsH, THEME.panel2, PHONE and 11 or 14, look.colour)
+		local odds = btn(col, "ODDS", pad, oddsY, inner, oddsH, THEME.panel2, PHONE and 12 or 15, look.colour)
 		odds.Name = names[4]
 		odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS", id) end end)
 	end
@@ -6484,8 +6542,7 @@ screens.SHOP = function(message)
 	local odds = btn(content, "PACK ODDS / DETAILS: see every card's chance", x0, below, w2, PHONE and 36 or 46, THEME.panel2, PHONE and 13 or 17)
 	odds.Name = "OddsButton"
 	odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "SHOP") end end)
-	local back = btn(content, "BACK TO PACKS", cols[3], y + rowH * 3 + (PHONE and 2 or 8), colW, PHONE and 36 or 46, THEME.panel2, PHONE and 13 or 17)
-	back.MouseButton1Click:Connect(function() if not locked then show("PACKS") end end)
+	screens.backButton(content, "ShopBack", function() show("PACKS") end)
 	local note = message or (shop.canSave == false and "Saving is off just now, so the shop is closed." or "Ask a grown-up before buying. Purchases are made in Roblox's own box.")
 	local m = text(content, note, x0, below + (PHONE and 40 or 54), CW - x0 * 2, PHONE and 30 or 40, PHONE and 13 or 16, message and THEME.accent or THEME.dim, Enum.Font.GothamBold)
 	m.TextWrapped = true
@@ -6563,15 +6620,13 @@ screens.ODDS = function(back, which)
 		x0, y, w, notesH, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold)
 	notes.TextWrapped = true
 	local by = CH - (PHONE and 6 or 12) - buttonH
-	local backW = PHONE and 112 or 220
-	local b = btn(content, back == "SHOP" and "BACK TO SHOP" or "BACK TO PACKS", x0, by, backW, buttonH, THEME.accent, PHONE and 12 or 18, THEME.header)
-	b.MouseButton1Click:Connect(function() if not locked then show(back == "SHOP" and "SHOP" or "PACKS") end end)
+	screens.backButton(content, "OddsBack", function() show(back == "SHOP" and "SHOP" or "PACKS") end)
 	-- every pack's odds, one tap away
 	local gap = PHONE and 6 or 10
-	local tabW = math.floor((w - backW - gap * #Data.PACK_TIERS) / #Data.PACK_TIERS)
+	local tabW = math.floor((w - gap * (#Data.PACK_TIERS - 1)) / #Data.PACK_TIERS)
 	for i, t in ipairs(Data.PACK_TIERS) do
 		local here = t.id == tier.id
-		local tab = btn(content, t.short, x0 + backW + gap + (i - 1) * (tabW + gap), by, tabW, buttonH, here and THEME.accent or THEME.panel2, PHONE and 12 or 17,
+		local tab = btn(content, t.short, x0 + (i - 1) * (tabW + gap), by, tabW, buttonH, here and THEME.accent or THEME.panel2, PHONE and 12 or 17,
 			here and THEME.header or (TIER_LOOK[t.id] or TIER_LOOK.normal).colour)
 		tab.Name = "OddsTab_" .. t.id
 		tab.MouseButton1Click:Connect(function() if not locked and not here then show("ODDS", back, t.id ~= "normal" and t.id or nil) end end)
@@ -7160,7 +7215,7 @@ screens.GROUND = function()
 	if PHONE then
 		msg = text(content, string.format("Fans: %s    Coins: %d", fans, coins), 150, 4, CW - 292, 30, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 	else
-		text(content, string.format("Coins: %d     Build with coins or Robux: it's all looks.", coins), 24, 44, 640, 24, 15, THEME.dim, Enum.Font.GothamBold)
+		text(content, string.format("Coins: %d", coins), 24, 44, 640, 24, 17, THEME.text, Enum.Font.GothamBold)
 		msg = text(content, closeHint, 24, CH - 40, 900, 28, 15, THEME.dim, Enum.Font.GothamBold)
 	end
 	-- LOOKS SHOP: paint, lights, signs, mascots... (screens.LOOKS, src/LooksShop.lua)
@@ -7192,7 +7247,7 @@ screens.GROUND = function()
 		if PHONE then
 			text(panel, details, x, 50, w - 170, 38, 14, THEME.text)
 		else
-			text(panel, u.perk, 20, 66, 560, 30, 14, THEME.dim)
+			text(panel, u.perk, 20, 66, 560, 30, 16, THEME.dim, Enum.Font.GothamBold)
 		end
 		local bx, by, bw, bh = w - 230, 28, 210, 50
 		if PHONE then
@@ -7431,7 +7486,7 @@ screens.ALBUM=function(index)
 	if not index then
 		title(content,"ALBUM")
 		text(content,"Fill a club's page to win its GOLD STAR player. You can't get him from packs!",PHONE and 150 or 344,8,PHONE and 700 or CW-344-210,36,15,THEME.dim,Enum.Font.GothamBold)
-		btn(content,"MY STICKERS",CW-190,8,166,36,THEME.panel2,15).Activated:Connect(function() show("BOOK") end)
+		screens.backButton(content,"AlbumBack",function() show("BOOK") end)
 		local scroll=Instance.new("ScrollingFrame")
 		scroll.Size=UDim2.fromOffset(CW-24,CH-60)
 		scroll.Position=UDim2.fromOffset(12,52)
@@ -7475,7 +7530,7 @@ screens.ALBUM=function(index)
 	btn(content,"◀",560,8,50,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",(index-2)%#Data.CLUBS+1) end)
 	text(content,string.format("%d / %d",have,total),612,8,110,36,18,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 	btn(content,"▶",724,8,50,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",index%#Data.CLUBS+1) end)
-	btn(content,"ALL PAGES",CW-170,8,146,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM") end)
+	screens.backButton(content,"AlbumPageBack",function() show("ALBUM") end)
 	-- the gold star prize on the left
 	local prize=box(content,12,52,200,CH-64,won and Color3.fromRGB(120,92,10) or THEME.panel,"GoldPrize")
 	corner(prize,8)
@@ -7548,7 +7603,10 @@ action=function(name,value)
 	return {message="Please retry in a moment.",board={}}
 end
 local function heading(x,y,w,s)
-	return text(content,s,x,y,w,28,17,THEME.accent,Enum.Font.GothamBold)
+	-- black outline so a heading stays readable over the room picture (tidy-screens)
+	local t=text(content,s,x,y,w,28,18,THEME.accent,Enum.Font.GothamBlack)
+	outline(t,Color3.fromRGB(10,16,40))
+	return t
 end
 local function option(caption,x,y,w,click)
 	local b=btn(content,caption,x,y,w,40,THEME.panel2,16)
@@ -7622,7 +7680,8 @@ end
 local function phoneSeason(s,message)
 	title(content,"SEASON "..s.number.." / DIV "..s.division)
 	local tw=math.floor(CW*.56)
-	local news=text(content,message or s.news,8,34,CW-16,22,13,THEME.accent,Enum.Font.GothamBold)
+	-- only real news ("League table updated." after every match isn't)
+	local news=text(content,message or (s.news~="League table updated." and s.news) or "",8,34,CW-16,22,14,THEME.accent,Enum.Font.GothamBold)
 	news.TextTruncate=Enum.TextTruncate.AtEnd
 	news.TextWrapped=false
 	local cols={tw-118,tw-78,tw-38}
@@ -7660,10 +7719,10 @@ local function phoneSeason(s,message)
 			local r=action("train") show("SEASON",r.message)
 		end)
 		b.TextSize=14
-	else text(content,"All three graduates trained",rx,152,rw,30,13,THEME.dim,Enum.Font.GothamBold) end
+	else text(content,"All three graduates trained",rx,152,rw,30,14,THEME.dim,Enum.Font.GothamBold) end
 	heading(rx,200,rw,"TROPHY MUSEUM")
 	local shelf=scroller(content,rx,230,rw,math.max(60,CH-236))
-	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,rw-10,30,13,THEME.dim) end
+	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,rw-10,30,14,THEME.text,Enum.Font.GothamBold) end
 	for i,t in ipairs(s.trophies) do text(shelf,"★ "..t,0,0,rw-10,28,14,THEME.accent).LayoutOrder=i end
 end
 
@@ -7672,13 +7731,15 @@ screens.SEASON=function(message)
 	if not s then title(content,"Loading season") return end
 	if PHONE then phoneSeason(s,message) return end
 	title(content,"SEASON "..s.number.."    /    DIVISION "..s.division)
-	heading(24,53,1020,message or s.news)
+	-- only real news ("League table updated." after every match isn't)
+	local news=message or (s.news~="League table updated." and s.news) or ""
+	if news~="" then heading(24,53,1020,news) end
 	heading(24,99,260,"LEAGUE")
 	-- column names sit right over their numbers
 	for j,name in ipairs({"P","GD","PTS"}) do
 		text(content,name,24+210+86*j,99,58,28,17,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 	end
-	text(content,"Top two go up, last goes down",100,99,200,28,13,THEME.dim)
+	text(content,"Top 2 up, last down",112,99,200,28,15,THEME.dim,Enum.Font.GothamBold)
 	for i,row in ipairs(manager.ranking) do
 		local panel=box(content,24,130+(i-1)*33,530,31,i%2==1 and THEME.rowA or THEME.rowB)
 		local c=row.name==manager.clubName and THEME.accent or THEME.text
@@ -7698,7 +7759,7 @@ screens.SEASON=function(message)
 	end
 	-- SEASON FIXTURES: every club twice, home and away, with the cup rounds in between
 	heading(24,330,300,"FIXTURES")
-	text(content,"H = home, A = away",330,330,224,28,13,THEME.dim,nil,Enum.TextXAlignment.Right)
+	text(content,"H = home   A = away",330,330,224,28,15,THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
 	screens.fixtureList(content,24,360,530,CH-360-62,27,15)
 	screens.playNextFixture(content,24,CH-56,530,50,18)
 	heading(580,99,450,"DAILY MISSIONS")
@@ -7712,8 +7773,8 @@ screens.SEASON=function(message)
 	else heading(580,230,420,"All three graduates fully trained") end
 	heading(580,296,440,"TROPHY MUSEUM")
 	local shelf=scroller(content,580,337,468,224)
-	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,440,35,16,THEME.dim) end
-	for i,t in ipairs(s.trophies) do text(shelf,"★   "..t,0,0,440,34,17,THEME.accent).LayoutOrder=i end
+	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,440,35,17,THEME.text,Enum.Font.GothamBold) end
+	for i,t in ipairs(s.trophies) do text(shelf,"★   "..t,0,0,440,34,18,THEME.accent,Enum.Font.GothamBold).LayoutOrder=i end
 end
 -- CLUB STUDIO, in four sections on a grid (all the buttons the same size):
 -- YOUR CLUB (name, rename, badge), KITS (design kits, wear kit), GROUND (stadium,
@@ -7761,13 +7822,18 @@ screens.DESIGN=function(t,msg)
 	end
 	local function row(i) return HEAD+(i-1)*STEP end
 	local function cycle(parent,k,labelText,x,y,w,choices)
-		local b=opt(parent,labelText.."   /   "..(choices and choices[t[k]] or t[k]),x,y,w,function()
+		local b=opt(parent,labelText.."   /   "..(choices and choices[t[k]] or "COLOUR"),x,y,w,function()
 			t[k]=t[k]%Data.options[k]+1
 			show("DESIGN",t)
 		end)
 		if not choices then
-			b.BackgroundColor3=rgb(Data.colours[t[k]])
-			outline(b)
+			-- a colour: a swatch on a navy button (a whole red button looked like an error; tidy-screens)
+			local chip=box(b,w-BH,6,BH-12,BH-12,rgb(Data.colours[t[k]]),"ColourChip")
+			corner(chip,4)
+			local ring=Instance.new("UIStroke")
+			ring.Color=THEME.text
+			ring.Thickness=1.5
+			ring.Parent=chip
 		end
 		return b
 	end
@@ -7809,7 +7875,7 @@ screens.DESIGN=function(t,msg)
 		return h
 	end
 	local function kits(parent,x,y,w)
-		local s,h=section(parent,"KitsSection","KITS",x,y,w,2,PHONE and "Home, away, keeper" or "Home, away and goalkeeper")
+		local s,h=section(parent,"KitsSection","KITS",x,y,w,2)
 		yellow(opt(s,"DESIGN TEAM KITS",12,row(1),w-24,function() show("KITS",t) end))
 		-- wear your home kit on your avatar while walking about (the server dresses you)
 		local wearing=manager.wearKit~=false
@@ -7848,12 +7914,12 @@ screens.DESIGN=function(t,msg)
 		local venue=fitText(p,Data.venue(t),12,HEAD+size+4,w-24,24,PHONE and 15 or 17,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		venue.Name="VenueName"
 		venue.TextWrapped=false
-		opt(p,"APPLY DESIGN",12,h-BH-12,w-24,function()
+		yellow(opt(p,"APPLY DESIGN",12,h-BH-12,w-24,function()
 			local r=action("style",t)
 			show("DESIGN",t,r.message)
-		end)
+		end)).Name="ApplyDesign"
 	end
-	local note=msg or "Design your kits, badge and ground here. APPLY DESIGN saves the ground and seats."
+	local note=msg or "Change the ground, then press APPLY DESIGN."
 
 	if not PHONE then
 		-- left: YOUR CLUB over KITS; middle: GROUND over EXTRAS; right: your badge
@@ -7941,11 +8007,9 @@ screens.CELEBS=function(message)
 	end
 	local infoT = text(content, message or info, x0, PHONE and 33 or 50, CW - x0 * 2, PHONE and 30 or 32, PHONE and 12 or 16, message and THEME.accent or THEME.text, Enum.Font.GothamBold)
 	infoT.TextWrapped = true
-	local backH = PHONE and 34 or 44
-	local back = btn(content, "BACK TO CLUB STUDIO", x0, CH - backH - (PHONE and 4 or 10), PHONE and 200 or 280, backH, THEME.panel2, PHONE and 13 or 17)
-	back.Name = "BackToStudio"
-	back.MouseButton1Click:Connect(function() if not locked then show("DESIGN") end end)
-	text(content, "Your scorer does the one IN USE after a goal in the 3D match view.", x0 + (PHONE and 208 or 296), CH - backH - (PHONE and 4 or 10), CW - x0 * 2 - (PHONE and 208 or 296), backH, PHONE and 11 or 15, THEME.dim, Enum.Font.GothamBold)
+	local backH = PHONE and 22 or 30 -- the note line along the bottom
+	screens.backButton(content, "BackToStudio", function() show("DESIGN") end)
+	text(content, "Your scorer does the one IN USE after a goal.", x0, CH - backH - (PHONE and 4 or 10), CW - x0 * 2, backH, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
 
 	-- the grid of cards
 	local top = PHONE and 66 or 88
@@ -9636,8 +9700,8 @@ screens.MARKET = function(tab, response)
 	r.board = r.board or {}
 	local x0 = PHONE and 8 or 24
 	local y0 = PHONE and 36 or 52
-	local note = text(content, message or "Swap a spare with another manager, or sell spares for coins. You always keep one of each.",
-		x0, y0, CW - x0 * 2, PHONE and 22 or 28, PHONE and 12 or 16, message and THEME.draw or THEME.accent, Enum.Font.GothamBold)
+	local note = text(content, message or "Swap or sell your spares. You always keep one.",
+		x0, y0, CW - x0 * 2, PHONE and 22 or 28, PHONE and 13 or 17, message and THEME.draw or THEME.accent, Enum.Font.GothamBold)
 	note.Name = "MarketNote"
 	local y1 = y0 + (PHONE and 24 or 36)
 	local bh = PHONE and 32 or 40
@@ -9695,7 +9759,7 @@ screens.MARKET = function(tab, response)
 		end
 	end
 	if n == 0 then text(left, "No spares yet. Open packs or buy players to get some!", 0, 0, leftW - 16, 44, PHONE and 13 or 16, THEME.dim) end
-	if #r.board == 0 then text(right, "No other offers yet. Refresh after a friend lists one.", 0, 0, rightW - 16, 44, PHONE and 13 or 16, THEME.dim) end
+	if #r.board == 0 then text(right, "No offers yet. Press REFRESH later.", 0, 0, rightW - 16, 44, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold) end
 	for i, o in ipairs(r.board) do
 		local caption = (o.incoming and "ACCEPT" or "REQUEST") .. "   " .. o.name .. "   /   " .. desc(o.key)
 		local b = btn(right, caption, 0, 0, rightW - 12, PHONE and 46 or 50, o.incoming and THEME.good or THEME.panel2, PHONE and 12 or 14)
@@ -10373,15 +10437,13 @@ task.spawn(function()
 	------------------------------------------------------------
 	local function historyPanel()
 		local r = ask("history")
-		local f = box(content, PHONE and 6 or 40, PHONE and 6 or 20, CW - (PHONE and 12 or 80), CH - (PHONE and 12 or 40), THEME.header, "TradeHistoryPanel")
+		local f = box(content, 0, 0, CW, CH, THEME.header, "TradeHistoryPanel") -- the whole content area, so BACK sits where it always does
 		f.ZIndex = 40
 		corner(f, 10)
 		local w = f.Size.X.Offset
 		text(f, "TRADE HISTORY", 14, 4, w - 200, PHONE and 30 or 40, PHONE and 18 or 24, THEME.accent, Enum.Font.GothamBlack).ZIndex = 41
-		local close = btn(f, "BACK", w - (PHONE and 96 or 140), 6, PHONE and 88 or 128, PHONE and 28 or 36, THEME.panel2, PHONE and 13 or 16)
-		close.Name = "HistoryBack"
+		local close = screens.backButton(f, "HistoryBack", function() f:Destroy() end)
 		close.ZIndex = 41
-		close.MouseButton1Click:Connect(function() f:Destroy() end)
 		local y = PHONE and 38 or 50
 		local toggle = btn(f, "TRADE REQUESTS: " .. (r.off and "OFF" or "ON"), 14, y, PHONE and 220 or 300, PHONE and 30 or 38,
 			r.off and THEME.panel2 or THEME.accent, PHONE and 13 or 16, r.off and THEME.text or THEME.header)
@@ -10424,10 +10486,10 @@ task.spawn(function()
 			local when = os.date("!%d %b %H:%M", e.t or 0)
 			local a = text(row, when .. "   with " .. tostring(e.with), 8, 2, w - 50, PHONE and 18 or 22, PHONE and 12 or 15, THEME.accent, Enum.Font.GothamBold)
 			a.ZIndex = 43
-			local b = text(row, "GAVE: " .. lot(e.gave), 8, PHONE and 20 or 24, w - 50, PHONE and 18 or 20, PHONE and 11 or 13, THEME.text, Enum.Font.Gotham)
+			local b = text(row, "GAVE: " .. lot(e.gave), 8, PHONE and 20 or 24, w - 50, PHONE and 18 or 20, PHONE and 12 or 14, THEME.text, Enum.Font.Gotham)
 			b.ZIndex = 43
 			b.TextTruncate = Enum.TextTruncate.AtEnd
-			local c = text(row, "GOT: " .. lot(e.got), 8, PHONE and 38 or 44, w - 50, PHONE and 18 or 20, PHONE and 11 or 13, THEME.text, Enum.Font.Gotham)
+			local c = text(row, "GOT: " .. lot(e.got), 8, PHONE and 38 or 44, w - 50, PHONE and 18 or 20, PHONE and 12 or 14, THEME.text, Enum.Font.Gotham)
 			c.ZIndex = 43
 			c.TextTruncate = Enum.TextTruncate.AtEnd
 		end

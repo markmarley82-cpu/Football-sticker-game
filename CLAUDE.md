@@ -2161,3 +2161,42 @@ people can come around and watch"). Looks only: no match, coin or save changes.
   computer and phone, the stand camera inside each stand level, coming back for a choice/shot/save), frame rate with
   2-3 matches at once (Test > Clients: 3) and on the iPhone simulator, two real clients. The Big Screen's own replay
   after full time (broadcast) is unchanged, so it replays the match on the board after the live one.
+
+## Tidy screens (branch tidy-screens)
+Job 4b, not checked in Studio yet. Layout and words only: no rules, prices, server code or remotes changed.
+No button Name the tutorial or tests use was renamed or removed. Before pictures: docs/screens/before-tidy.
+- Small words everywhere (the big one): words that shrink to fit (TextScaled + UITextSizeConstraint, e.g.
+  every fitText) were capped in SCREEN pixels while the board is scaled up by `fit` (UIScale), so on a
+  1920 screen they came out about 2/3 of the size meant (Club facts were ~10 px). One pcall'd block right
+  after `fit` is made scales every UITextSizeConstraint under the board by fit.Scale (BaseMax / BaseMin
+  attributes keep the sizes the screen asked for) and again when the scale changes. No new top-level locals.
+- THE BACK RULE: every screen reached from another screen goes back with screens.backButton(parent, name,
+  go): a navy "BACK" button in the top right of the content area, always the same size and place
+  (computer 140 x 40 at CW-156, 8, text 18; phone 96 x 30 at CW-104, 3, text 15). Old Names kept, new ones
+  where there were none: ACHIEVEMENTS AchBack, MISSIONS MissionBack, YOUR PLAYER YourPlayerBack (only once a
+  position is picked), SHOP ShopBack, ODDS OddsBack (pack tabs now use the whole bottom row), CELEBRATIONS
+  BackToStudio, TOUR Fixtures (out of the bottom bar), CUPS CupsBack (to PLAY; CHAMPIONS LEAGUE moved left of
+  it), CHAMPIONS LEAGUE CLBack, ALBUM AlbumBack / AlbumPageBack (were MY STICKERS / ALL PAGES), TRADE HISTORY
+  HistoryBack (the panel now fills the content area), LOOKS SHOP LooksBack (LooksShop.lua, same numbers).
+  Not changed: the Kit Designer and Badge Studio (their own BACK TO KIT / CANCEL / KEEP DRAFT editor
+  buttons), the CREATE YOUR CLUB wizard (BACK = previous step), the match screen.
+- CLUB: HOW TO PLAY, ACHIEVEMENTS and MISSIONS are navy, so PLAY NEXT FIXTURE (66 tall, 22 text; phone
+  50 / 17) is the one yellow thing; fact labels and values bigger; MORE line is "Squad · Stickers · Packs";
+  tile words shorter and bigger.
+- SQUAD: one short line; the right panel shows the first row (you) straight away, never an empty box.
+- TACTICS (computer): style buttons on their own row under the title with the style's one-line note beside
+  them (the top row is just the formation and a wider AUTO PICK). Every pitch card has a NamePlate with his
+  surname in capitals (14 px, phone 12) along the bottom; the warning ribbon sits just above it.
+- PLAY MATCH: one short line; side panel is just your tactics and the three "beats" lines; CUPS & CHAMPIONS
+  LEAGUE is the yellow button, TOUR ALL THE GROUNDS navy under it.
+- PACKS: shorter, bigger pack notes ("2★ and up. One 3★+ every pack."), bigger owned/odds words.
+- SEASON: no "League table updated." line (other news still shows); headings bolder with a dark outline so
+  FIXTURES reads over the room picture; small notes bigger.
+- CLUB STUDIO: SEATS is a navy button with a colour swatch (was a whole red button); no small KITS note;
+  APPLY DESIGN yellow; shorter message line.
+- GROUND, MARKET, LOOKS SHOP, TRADE HISTORY: shorter lines, small words up to 14+ (phone 12+).
+- Checked offline only: block/bracket balance of StickerBook and LooksShop (rough script), no new top-level
+  locals, tests' text and Name look-ups grepped (runtime presses DESIGN CLUB BADGE, DESIGN TEAM KITS, APPLY
+  DESIGN by text: unchanged; livepitch wants BACK TO MATCH: kept). No Luau compile on this PC.
+- Not checked: anything in Studio (computer or phone): how big the scaled fit-to-box words now look, that
+  nothing new overlaps (Gotham widths), the name plates on 46 x 70 phone cards, every BACK button.
