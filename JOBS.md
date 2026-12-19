@@ -399,8 +399,8 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 19 Dec 21:20 - WIRE THE ART, THEN PUBLISH (Mark 20:50), plus 4f, trading "told why", 4g match parts, jobs 1/5/6/7.
-  PUBLISH: place saved to Roblox (save version 107, real stores StickerBook_v2 / *_v2 checked back in); waiting on Mark to
-  press File > Publish to Roblox in Studio (the builder can't press Studio's publish). Live version number to follow.
+  PUBLISHED as place version 107 (Mark pressed Publish, 21:0x; Open Cloud shows v107 published:true). Real stores
+  StickerBook_v2 / *_v2 checked back in before saving.
   ART IN (ids: docs/art/import-19dec-ids.csv, 407 pictures re-uploaded through Studio because Asset Manager imports can't
   be listed): Matchday/Silver/Gold pack art with the FCG logo, tint off (job 5); 49 achievement medals, grey when locked
   (job 6); CREST_IMAGES.G for the 16 lower-league clubs in StickerBook and StickerServer (job 7); custom-crest sheets as

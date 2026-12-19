@@ -2343,3 +2343,9 @@ Looks only: every number, caption, button and button Name stays live. No new top
 - Listing icon / collect / volley: for the Roblox game page, not in the game (ids in roblox-asset-ids.md).
 - Not checked: anything in Studio (that StickerBook still compiles, how every picture looks and fits, phones), whether the
   suspended icon reads at that size, the MOTM frame lining up with the card, the season pictures at a real season end.
+
+## Live game (19 Dec 2026, 21:05)
+- Published as place version 107: new pack art (all 4 with logo, Silver/Gold no tint), achievement medals, crest sheet G,
+  Looks Shop previews, ground previews, header bars, league art, UK crowd clips + AUDIO CREDITS, 4f positions, 4g match
+  fixes, trading "told why". Checked in Studio: see JOBS.md DONE 19 Dec 21:20 and docs/qa/art/. Not checked: phones, a
+  match with the new art and sounds, a two-player trade.
