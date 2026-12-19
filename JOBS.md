@@ -164,6 +164,15 @@ Studio checks and uploads stay with the main session (one Studio).
        - Linfeeld: "CAN YOU FEEL IT? LINFEELD!" (local club: keep it neutral, no real Linfield songs)
        - Rangerz: "RANGERZ! RANGERZ! HOME ON THE RANGE!" (keep it neutral, no real Rangers or Celtic songs beyond the
          Athenry line above)
+       EVERY CHANT MUST SOUND LIKE ITS TUNE (Mark, 06:34: "it needs to sound like the tune"). No generic chant
+       under a club's pun line. For each song above (and the terrace songs list): use a real crowd recording if
+       ChatGPT finds one (Round 8, issues #30/#36); otherwise MAKE one: write the melody out as notes, then build a
+       muffled crowd singing it from crowd vowel sounds ("ohhh", "ahhh", "ay") pitch-shifted to each note, 30-60
+       voices layered with slight timing and pitch spread, stadium reverb, low-pass so the words are vague (Mark's
+       "if you think of the words, they turn into the words"), clapping/drum on the beat. Script it (python + numpy/
+       ffmpeg or sox) so every tune is one melody line in a table and can be regenerated. 15-25 s loops, upload like
+       the other sounds. Mark accepts the copyright risk on tunes. Play each one to Mark (send the files) before
+       uploading the lot.
        Pick the best pun for each one you find (Mark: "you pick the best pun"). Mark accepts the risk that Roblox's
        audio check flags a song still in copyright (YNWA is from 1945, so more likely than Bubbles): if an upload is
        refused or flagged, give that club a generic chant instead and list it in the DONE note.
