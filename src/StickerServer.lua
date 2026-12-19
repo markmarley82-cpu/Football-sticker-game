@@ -3570,6 +3570,35 @@ end)
 end)()
 
 ------------------------------------------------------------
+-- FEEDBACK (src/FeedbackServer.lua, ModuleScript in ServerScriptService; missing = no feedback).
+-- Ideas, wants and bug reports from players, saved in the DataStore Feedback_v1 (key "inbox").
+-- In its own function so it adds no locals to this chunk.
+------------------------------------------------------------
+;(function()
+	local module = script.Parent:FindFirstChild("FeedbackServer")
+	local ok, FeedbackServer = pcall(function() return module and require(module) end)
+	if not ok or type(FeedbackServer) ~= "table" or not FeedbackServer.start then
+		warn("[Stickers] No FeedbackServer module: the FEEDBACK button can't send. " .. tostring(FeedbackServer))
+		return
+	end
+	local started, err = pcall(FeedbackServer.start, {
+		Players = Players, remotes = remotes,
+		DataStoreService = DataStoreService,
+		TextService = game:GetService("TextService"),
+		HttpService = game:GetService("HttpService"),
+		isStudio = game:GetService("RunService"):IsStudio(),
+		creatorId = game.CreatorType == Enum.CreatorType.User and game.CreatorId or 0,
+		version = game.PlaceVersion,
+		info = function(player)
+			local p = profiles[player]
+			if not p then return nil end
+			return { club = p.clubName, level = p.me and Data.meLevelOf(p.me.xp) or 0 }
+		end,
+	})
+	if not started then warn("[Stickers] Feedback didn't start: " .. tostring(err)) end
+end)()
+
+------------------------------------------------------------
 -- FREE PACK FOR EVERY HOUR PLAYED, AND AUTOSAVE
 ------------------------------------------------------------
 task.spawn(function()

@@ -2349,3 +2349,36 @@ Looks only: every number, caption, button and button Name stays live. No new top
   Looks Shop previews, ground previews, header bars, league art, UK crowd clips + AUDIO CREDITS, 4f positions, 4g match
   fixes, trading "told why". Checked in Studio: see JOBS.md DONE 19 Dec 21:20 and docs/qa/art/. Not checked: phones, a
   match with the new art and sounds, a two-player trade.
+
+## Feedback button (branch feedback)
+Not checked in Studio yet. Mark (19 Dec): "add a feedback button for play testers suggestions and request".
+- New ModuleScript src/FeedbackServer.lua -> ServerScriptService, named exactly `FeedbackServer`. StickerServer starts it
+  in its own (function() ... end)() block after LOOKS SHOP (no new top-level locals). Missing = no feedback (the screen
+  says "Feedback isn't switched on yet."). Save the place after adding it.
+- Button FeedbackButton ("💬 FEEDBACK", teal, for everyone): computer = bottom of the side menu beside the FCG logo
+  (where the "FCG League" words were; they're gone); phone = an extra 11th slot at the bottom of the side menu
+  (relayout divides the phone menu by #menuOrder + 1 when screens.placeFeedback exists). Hidden where the side menu is
+  (match, create your club, phone pack opening / kit editor).
+- FEEDBACK screen (own phone layout, BACK top right = FeedbackBack, back to the screen you came from; side menu lights
+  nothing): "Tell us what you think!", FeedbackIdea / FeedbackWant / FeedbackBug (💡 IDEA, 🙏 I WANT..., 🐞 SOMETHING'S
+  BROKEN), FeedbackBox (multi-line, 300 max, FeedbackCount "n / 300"), "Don't put your real name, address or passwords in
+  here.", FeedbackSend, FeedbackStatus ("Thanks! Sent to the boss."). The draft survives redraws.
+- Server: RemoteFunction StickerRemotes.Feedback, { action = "send", kind, text, screen } / "inbox" { showDone } / "done"
+  { id, done }. kind idea/want/bug; text trimmed (control characters out), 3-300 letters (utf8); one send a minute and
+  20 a UTC day per player (in memory, and again inside UpdateAsync from the store, so hopping servers doesn't get round
+  it). A failed save says "try again later" (Studio: "Feedback can't be saved in Studio.") and doesn't use up the minute.
+  Nothing paid for sending (can't be farmed). Club, player-manager level, game.PlaceVersion and os.time are added by the
+  server; the client only sends which screen it was on.
+- Store: DataStore `Feedback_v1`, key `inbox` = { entries = [newest first, max 300] }, each { id (GUID), userId, name
+  (DisplayName), club, kind, text (RAW, as typed), screen, level, version, t (unix), done }. Plain JSON only.
+- Builder reading it: Open Cloud GET
+  `/cloud/v2/universes/10789213495/data-stores/Feedback_v1/entries/inbox` (value = the JSON above). To mark one done
+  from outside, edit `done` in the same JSON (or use the INBOX in game).
+- INBOX (FeedbackInbox, only for Mark 8083398768 and game.CreatorId of a user-owned game; the server checks too):
+  newest 60 not done (FeedbackShowDone = SHOW DONE / HIDE DONE), each row: kind tag, name · club · LV · date · screen ·
+  version, the text, DONE / UNDO (FeedbackDone). Every text is filtered on the server for the reader
+  (TextService:FilterStringAsync(text, writer) + GetNonChatStringForUserAsync(reader), cached per entry); a failed filter
+  shows "(couldn't show this one)".
+- Checked offline only: rough block/bracket balance of FeedbackServer, StickerBook, StickerServer and the test (no Luau
+  CLI on this PC, so tests/feedback.lua, added to check.sh, has NOT been run). Not checked: anything in Studio (how it
+  looks on computer and phone, the 11-slot phone menu, emoji in Gotham), the real filter on offline writers, real DataStores.
