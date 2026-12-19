@@ -1744,9 +1744,35 @@ end
 		if not GuiService.ReducedMotionEnabled then
 			TweenService:Create(fit, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = scale }):Play()
 		end
-		local b = box(f, 14, 14, 104, 104, info.bonus and THEME.accent or THEME.good, "MissionBadge")
-		corner(b, 104)
-		text(b, info.bonus and "★" or "✓", 0, 0, 104, 104, 64, info.bonus and THEME.header or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		-- league art: the mission's own picture (or the bonus one) with a small tick for done;
+		-- no Missions module / no picture = the old green tick badge
+		local pic
+		pcall(function()
+			local mm = ReplicatedStorage:FindFirstChild("Missions")
+			local mod = mm and require(mm)
+			if mod and type(mod.imageFor) == "function" then
+				pic = info.bonus and mod.imageFor("bonus") or mod.imageFor(info.id, info.name)
+			end
+		end)
+		if pic then
+			local img = Instance.new("ImageLabel")
+			img.Name = "MissionBadge"
+			img.BackgroundTransparency = 1
+			img.Image = pic
+			img.ScaleType = Enum.ScaleType.Fit
+			img.Position = UDim2.fromOffset(14, 14)
+			img.Size = UDim2.fromOffset(104, 104)
+			img.Parent = f
+			if not info.bonus then
+				local tick = box(f, 88, 88, 34, 34, THEME.good, "MissionTick")
+				corner(tick, 34)
+				text(tick, "✓", 0, 0, 34, 34, 22, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			end
+		else
+			local b = box(f, 14, 14, 104, 104, info.bonus and THEME.accent or THEME.good, "MissionBadge")
+			corner(b, 104)
+			text(b, info.bonus and "★" or "✓", 0, 0, 104, 104, 64, info.bonus and THEME.header or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		end
 		text(f, info.bonus and "ALL MISSIONS DONE!" or "MISSION COMPLETE!", 132, 10, W - 146, 20, 13, THEME.good, Enum.Font.GothamBlack).Name = "MissionHeading"
 		local nameT = text(f, info.name or "", 132, 30, W - 146, 32, 24, THEME.text, Enum.Font.GothamBlack)
 		nameT.Name = "MissionName"
@@ -1882,8 +1908,10 @@ end)()
 HEADER_ART.MISSIONS = HEADER_ART.MISSIONS or HEADER_ART.CLUB -- GPT's own bar (round 10)
 local colours = { easy = { 70, 180, 90 }, medium = { 60, 140, 230 }, fun = { 255, 110, 180 } }
 local names = { easy = "EASY", medium = "MEDIUM", fun = "FUN" }
+local missionMod -- the Missions module (for its pictures, Missions.imageFor)
 do
 	local ok, m = pcall(function() return require(ReplicatedStorage:WaitForChild("Missions", 10)) end)
+	if ok and type(m) == "table" then missionMod = m end
 	if ok and type(m) == "table" and m.TIERS then
 		for _, t in ipairs(m.TIERS) do
 			colours[t.id], names[t.id] = t.colour, t.name
@@ -1932,7 +1960,15 @@ screens.MISSIONS = function()
 	local w = sw - (PHONE and 10 or 14) -- room for the scroll bar
 	local rowH, gap = PHONE and 64 or 100, PHONE and 6 or 12
 	local tagW, tagH = PHONE and 62 or 96, PHONE and 20 or 28
-	local left = tagW + (PHONE and 14 or 24)
+	-- league art: each mission's picture down the left of its row (none = the old layout)
+	local picOf = function(id, name)
+		if missionMod and type(missionMod.imageFor) == "function" then return missionMod.imageFor(id, name) end
+		return nil
+	end
+	local iconS = PHONE and 52 or 84
+	local hasPics = picOf("bonus") ~= nil
+	local shift = hasPics and iconS + (PHONE and 8 or 14) or 0
+	local left = shift + tagW + (PHONE and 14 or 24)
 	local rightW = PHONE and 120 or 190
 	local midW = w - left - rightW - (PHONE and 8 or 16)
 	local y = 0
@@ -1945,7 +1981,18 @@ screens.MISSIONS = function()
 			edge.Thickness = 2
 			edge.Parent = row
 		end
-		local tag = box(row, PHONE and 6 or 12, PHONE and 6 or 12, tagW, tagH, rgb(colours[x.tier] or { 120, 120, 140 }), "Tier")
+		local pic = hasPics and picOf(x.id, x.name)
+		if pic then
+			local icon = Instance.new("ImageLabel")
+			icon.Name = "MissionPicture"
+			icon.BackgroundTransparency = 1
+			icon.Image = pic
+			icon.ScaleType = Enum.ScaleType.Fit
+			icon.Position = UDim2.fromOffset(PHONE and 6 or 10, math.floor((rowH - iconS) / 2))
+			icon.Size = UDim2.fromOffset(iconS, iconS)
+			icon.Parent = row
+		end
+		local tag = box(row, shift + (PHONE and 6 or 12), PHONE and 6 or 12, tagW, tagH, rgb(colours[x.tier] or { 120, 120, 140 }), "Tier")
 		corner(tag, 6)
 		fit(tag, names[x.tier] or "", 2, 0, tagW - 4, tagH, PHONE and 12 or 16, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "TierName"
 		local nameT = fit(row, x.name or "", left, PHONE and 4 or 8, midW, PHONE and 22 or 32, PHONE and 16 or 22, THEME.text, Enum.Font.GothamBlack)
@@ -1980,7 +2027,21 @@ screens.MISSIONS = function()
 	bedge.Thickness = st.bonus and 2 or 1
 	bedge.Transparency = st.bonus and 0 or 0.5
 	bedge.Parent = brow
-	fit(brow, st.bonus and "★ BONUS EARNED: all three done!" or "★ BONUS: finish all three", PHONE and 10 or 16, 0, midW + left - (PHONE and 10 or 16), bonusH,
+	local bonusPic = hasPics and picOf("bonus")
+	local bx = PHONE and 10 or 16
+	if bonusPic then
+		local bs = bonusH - (PHONE and 6 or 10)
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "BonusPicture"
+		icon.BackgroundTransparency = 1
+		icon.Image = bonusPic
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Position = UDim2.fromOffset(PHONE and 6 or 10, math.floor((bonusH - bs) / 2))
+		icon.Size = UDim2.fromOffset(bs, bs)
+		icon.Parent = brow
+		bx = (PHONE and 6 or 10) + bs + (PHONE and 8 or 12)
+	end
+	fit(brow, st.bonus and "★ BONUS EARNED: all three done!" or "★ BONUS: finish all three", bx, 0, midW + left - bx, bonusH,
 		PHONE and 15 or 20, THEME.accent, Enum.Font.GothamBlack).Name = "BonusName"
 	local rx = w - rightW - (PHONE and 6 or 12)
 	fit(brow, st.bonus and ("✓ " .. packWords) or packWords, rx, 0, rightW, bonusH, PHONE and 14 or 18,
@@ -2998,10 +3059,16 @@ screens.TACTICS = function(pickSlot)
 			corner(s, 3)
 			local left = 1
 			if banned then
-				-- a wee red card, so a ban looks different from an injury at a glance
-				local rc = box(s, 3, 2, 7, stripH - 4, RED, "RedCard")
-				corner(rc, 1)
-				left = 11
+				-- a wee picture (league art: suspended), so a ban looks different from an injury at a glance
+				local icon = Instance.new("ImageLabel")
+				icon.Name = "SuspendedIcon"
+				icon.BackgroundTransparency = 1
+				icon.Image = "rbxassetid://134719746398413"
+				icon.ScaleType = Enum.ScaleType.Fit
+				icon.Position = UDim2.fromOffset(1, 0)
+				icon.Size = UDim2.fromOffset(stripH, stripH)
+				icon.Parent = s
+				left = stripH + 2
 			end
 			cardText(s, say, left, 0, stripW - 1 - left, stripH, PHONE and 11 or 12, ink, nil, nil, "WarningText")
 			bottom = bottom - stripH - 1
@@ -5166,10 +5233,25 @@ screens.MATCH = function(result)
 		cardF.AnchorPoint = Vector2.new(0.5, 0.5)
 		cardF.Rotation = -8
 		corner(cardF, 5)
-		local edgeS = Instance.new("UIStroke")
-		edgeS.Color = Color3.new(1, 1, 1)
-		edgeS.Thickness = PHONE and 2 or 3
-		edgeS.Parent = cardF
+		-- league art: ChatGPT's yellow / red card picture (square) in place of the plain card
+		local cardArt = red and "rbxassetid://106061610708270" or "rbxassetid://140227431849068"
+		if cardArt ~= "" then
+			cardF.BackgroundTransparency = 1
+			cardF.Rotation = 0
+			cardF.Size = UDim2.fromOffset(chei, chei)
+			local img = Instance.new("ImageLabel")
+			img.Name = "CardPicture"
+			img.BackgroundTransparency = 1
+			img.Image = cardArt
+			img.ScaleType = Enum.ScaleType.Fit
+			img.Size = UDim2.fromScale(1, 1)
+			img.Parent = cardF
+		else
+			local edgeS = Instance.new("UIStroke")
+			edgeS.Color = Color3.new(1, 1, 1)
+			edgeS.Thickness = PHONE and 2 or 3
+			edgeS.Parent = cardF
+		end
 		local who = text(f, name and surnameOf(name) or "", 0, chei + 2, cwid + (PHONE and 30 or 60), PHONE and 22 or 34, PHONE and 13 or 20, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		who.TextWrapped = false
 		outline(who, Color3.new(0, 0, 0))
@@ -6247,16 +6329,50 @@ screens.MATCH = function(result)
 		local nameH = PHONE and 34 or 52
 		local top = PHONE and 22 or 38
 		local room = midH - 12 - top - nameH
-		local cardH = math.min(room, math.floor((pw - 16) / 0.692))
-		local cardW = math.floor(cardH * 0.692)
+		-- league art: the award frame (640 x 960) behind the real card; the card fits the frame's
+		-- central 500 x 730 area, centred at (320, 480) = the middle of the picture
+		local MOTM_FRAME, MOTM_AWARD = "rbxassetid://107290225725404", "rbxassetid://121666536856795"
+		local cardH, cardW
+		if MOTM_FRAME ~= "" then
+			local frameH = math.min(room, math.floor((pw - 8) * 1.5))
+			local frameW = math.floor(frameH / 1.5)
+			local frameImg = Instance.new("ImageLabel")
+			frameImg.Name = "MotmFrame"
+			frameImg.BackgroundTransparency = 1
+			frameImg.Image = MOTM_FRAME
+			frameImg.ScaleType = Enum.ScaleType.Stretch
+			frameImg.Position = UDim2.fromOffset(math.floor((pw - frameW) / 2), top + math.floor((room - frameH) / 2))
+			frameImg.Size = UDim2.fromOffset(frameW, frameH)
+			frameImg.ZIndex = 1
+			frameImg.Parent = motmPanel
+			local areaW, areaH = frameW * 500 / 640, frameH * 730 / 960
+			cardH = math.floor(math.min(areaH, areaW / 0.692))
+		else
+			cardH = math.min(room, math.floor((pw - 16) / 0.692))
+		end
+		cardW = math.floor(cardH * 0.692)
 		local holder = box(motmPanel, (pw - cardW) / 2, top + (room - cardH) / 2, cardW, cardH, nil, "Card")
 		holder.BackgroundTransparency = 1
+		holder.ZIndex = 2
 		local entry = findSticker(motm.name, motm.side)
 		if entry then
 			makeCard(entry, false).Parent = holder
 		end
-		local starT = text(motmPanel, "★", pw - (PHONE and 34 or 54), top - 4, PHONE and 30 or 48, PHONE and 30 or 48, PHONE and 28 or 44, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		outline(starT, Color3.fromRGB(110, 70, 10))
+		if MOTM_AWARD ~= "" then
+			local aw = PHONE and 40 or 64
+			local award = Instance.new("ImageLabel")
+			award.Name = "MotmAward"
+			award.BackgroundTransparency = 1
+			award.Image = MOTM_AWARD
+			award.ScaleType = Enum.ScaleType.Fit
+			award.Position = UDim2.fromOffset(pw - aw - 2, top - 6)
+			award.Size = UDim2.fromOffset(aw, aw)
+			award.ZIndex = 3
+			award.Parent = motmPanel
+		else
+			local starT = text(motmPanel, "★", pw - (PHONE and 34 or 54), top - 4, PHONE and 30 or 48, PHONE and 30 or 48, PHONE and 28 or 44, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			outline(starT, Color3.fromRGB(110, 70, 10))
+		end
 		local nm = text(motmPanel, motm.name .. (motm.side == "home" and "" or "  (" .. (result.away or "") .. ")"), 4, midH - 12 - nameH, pw - 8, nameH, PHONE and 13 or 20, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		nm.TextTruncate = Enum.TextTruncate.AtEnd
 		motmPanel.MouseButton1Click:Connect(function()
@@ -7802,6 +7918,34 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 	end)
 	return b
 end
+-- screens.CHANT_ART: league art big-screen pictures for club chants, by club name (keep captions live).
+-- TODO: no hook yet: show it on the big screen while that club's chant plays (with the other chant
+-- pictures: Woolves, Glentoe-Ran, Manchester Kitty, wired on another branch).
+screens.CHANT_ART={
+	["Liverpuddle"]="rbxassetid://124237693296868",
+	["Manchester Untied"]="rbxassetid://133009055276138",
+}
+-- screens.seasonEndArt: league art once the league season is over (s.nextDivision set):
+-- first place = the champions cup (even in Division 1), going up = promotion shirt, going
+-- down = relegation shirt, anything else = nothing. Draws it at x,y (size square); nil if none.
+screens.seasonEndArt=function(parent,s,x,y,size)
+	if not s or not s.nextDivision then return nil end
+	local place
+	for i,row in ipairs(manager.ranking or {}) do if row.name==manager.clubName then place=i break end end
+	local id=place==1 and "rbxassetid://103268027766702"
+		or s.nextDivision<s.division and "rbxassetid://133617293831167"
+		or s.nextDivision>s.division and "rbxassetid://103323924465596" or nil
+	if not id then return nil end
+	local pic=Instance.new("ImageLabel")
+	pic.Name="SeasonEndPicture"
+	pic.BackgroundTransparency=1
+	pic.Image=id
+	pic.ScaleType=Enum.ScaleType.Fit
+	pic.Position=UDim2.fromOffset(x,y)
+	pic.Size=UDim2.fromOffset(size,size)
+	pic.Parent=parent
+	return pic
+end
 -- Season on a phone: the same things, laid out for the small board with bigger writing
 local function phoneSeason(s,message)
 	title(content,"SEASON "..s.number.." / DIV "..s.division)
@@ -7847,7 +7991,8 @@ local function phoneSeason(s,message)
 		b.TextSize=14
 	else text(content,"All three graduates trained",rx,152,rw,30,14,THEME.dim,Enum.Font.GothamBold) end
 	heading(rx,200,rw,"TROPHY MUSEUM")
-	local shelf=scroller(content,rx,230,rw,math.max(60,CH-236))
+	local endPic=screens.seasonEndArt(content,s,rx+rw-56,230,56)
+	local shelf=scroller(content,rx,230,endPic and rw-62 or rw,math.max(60,CH-236))
 	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,rw-10,30,14,THEME.text,Enum.Font.GothamBold) end
 	for i,t in ipairs(s.trophies) do text(shelf,"★ "..t,0,0,rw-10,28,14,THEME.accent).LayoutOrder=i end
 end
@@ -7898,9 +8043,11 @@ screens.SEASON=function(message)
 		end)
 	else heading(580,230,420,"All three graduates fully trained") end
 	heading(580,296,440,"TROPHY MUSEUM")
-	local shelf=scroller(content,580,337,468,224)
-	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,440,35,17,THEME.text,Enum.Font.GothamBold) end
-	for i,t in ipairs(s.trophies) do text(shelf,"★   "..t,0,0,440,34,18,THEME.accent,Enum.Font.GothamBold).LayoutOrder=i end
+	local endPic=screens.seasonEndArt(content,s,580+468-120,337,120)
+	local shelfW=endPic and 468-128 or 468
+	local shelf=scroller(content,580,337,shelfW,224)
+	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,shelfW-28,35,17,THEME.text,Enum.Font.GothamBold) end
+	for i,t in ipairs(s.trophies) do text(shelf,"★   "..t,0,0,shelfW-28,34,18,THEME.accent,Enum.Font.GothamBold).LayoutOrder=i end
 end
 -- CLUB STUDIO, in four sections on a grid (all the buttons the same size):
 -- YOUR CLUB (name, rename, badge), KITS (design kits, wear kit), GROUND (stadium,
@@ -9440,7 +9587,25 @@ startTutorial = (function()
 		rim.Parent = card
 		local logoS = PHONE and 58 or 92
 		local left = 12
-		if LOGO_IMAGE ~= "" then
+		-- league art: this card's own picture (01-08, one per speech card) where the logo was;
+		-- the words, highlights and buttons stay live
+		local stepArt = ({
+			"rbxassetid://108607103869841", "rbxassetid://82165597032001", "rbxassetid://113955000951986",
+			"rbxassetid://107288977162473", "rbxassetid://71788029825293", "rbxassetid://137008138374435",
+			"rbxassetid://93437122508167", "rbxassetid://71556030620358",
+		})[stepIndex]
+		if stepArt then
+			logoS = PHONE and 62 or 110
+			local pic = Instance.new("ImageLabel")
+			pic.Name = "TutorialPicture"
+			pic.BackgroundTransparency = 1
+			pic.Image = stepArt
+			pic.ScaleType = Enum.ScaleType.Fit
+			pic.Position = UDim2.fromOffset(8, 8)
+			pic.Size = UDim2.fromOffset(logoS, logoS)
+			pic.Parent = card
+			left = logoS + 18
+		elseif LOGO_IMAGE ~= "" then
 			local logo = Instance.new("ImageLabel")
 			logo.Name = "TutorialLogo"
 			logo.BackgroundTransparency = 1
@@ -9848,6 +10013,25 @@ screens.MARKET = function(tab, response)
 	local offering = text(content, r.mine and ("Offering " .. desc(r.mine)) or "Press OFFER on a spare to swap it.", offerX, y1, CW - offerX - x0, bh,
 		PHONE and 12 or 15, THEME.text, Enum.Font.GothamBold)
 	offering.Name = "TradeOffering"
+	-- league art beside it: success only after the server says "Trade complete." (the swap is done),
+	-- review when someone's asked to swap with you, offer while you have a spare on the board
+	local incoming = false
+	for _, o in ipairs(r.board) do if o.incoming then incoming = true end end
+	local tradeArt = (message and message:sub(1, 15) == "Trade complete.") and "rbxassetid://97011945576575"
+		or (incoming and r.mine) and "rbxassetid://125850699843080"
+		or r.mine and "rbxassetid://110068659393975" or nil
+	if tradeArt then
+		local pic = Instance.new("ImageLabel")
+		pic.Name = "TradePicture"
+		pic.BackgroundTransparency = 1
+		pic.Image = tradeArt
+		pic.ScaleType = Enum.ScaleType.Fit
+		pic.Position = UDim2.fromOffset(offerX, y1)
+		pic.Size = UDim2.fromOffset(bh, bh)
+		pic.Parent = content
+		offering.Position = UDim2.fromOffset(offerX + bh + 6, y1)
+		offering.Size = UDim2.fromOffset(CW - offerX - x0 - bh - 6, bh)
+	end
 	local y2 = y1 + bh + (PHONE and 4 or 8)
 	local leftW = PHONE and math.floor((CW - x0 * 3) * 0.58) or (CW - x0 * 3 - 470)
 	local rightX = x0 * 2 + leftW
@@ -10129,7 +10313,16 @@ task.spawn(function()
 		ring.Thickness = 2
 		ring.Parent = f
 		requestCard = f
-		text(f, (from.name or "Someone") .. " wants to TRADE cards with you!", 12, 6, 356, 64, 17, THEME.text, Enum.Font.GothamBold)
+		-- league art: the trade offer picture beside the words
+		local offerPic = Instance.new("ImageLabel")
+		offerPic.Name = "TradeOfferPicture"
+		offerPic.BackgroundTransparency = 1
+		offerPic.Image = "rbxassetid://110068659393975"
+		offerPic.ScaleType = Enum.ScaleType.Fit
+		offerPic.Position = UDim2.fromOffset(10, 6)
+		offerPic.Size = UDim2.fromOffset(64, 64)
+		offerPic.Parent = f
+		text(f, (from.name or "Someone") .. " wants to TRADE cards with you!", 82, 6, 286, 64, 17, THEME.text, Enum.Font.GothamBold)
 		local function answer(yes, block)
 			if requestCard ~= f then return end
 			dropRequest()
@@ -10382,8 +10575,21 @@ task.spawn(function()
 		cancel.MouseButton1Click:Connect(function() ask("cancel") end)
 		-- what's missing (or that it's fair)
 		local msg = v.message or v.theirMessage
+		-- league art: while both sides are HELD, the review picture (check both offers) by the message
+		local reviewW = 0
+		if v.held then
+			reviewW = L.msg + 6
+			local rev = Instance.new("ImageLabel")
+			rev.Name = "TradeReviewPicture"
+			rev.BackgroundTransparency = 1
+			rev.Image = "rbxassetid://125850699843080"
+			rev.ScaleType = Enum.ScaleType.Fit
+			rev.Position = UDim2.fromOffset(10, L.head + 2)
+			rev.Size = UDim2.fromOffset(L.msg, L.msg)
+			rev.Parent = body
+		end
 		local m = text(body, msg or (v.held and "Both sides HELD. Check YOU GIVE / YOU GET, then CONFIRM." or "FAIR SWAP! Both press READY."),
-			10, L.head + 2, L.W - 20, L.msg, L.msgSize, msg and THEME.bad or THEME.good, Enum.Font.GothamBlack)
+			10 + reviewW, L.head + 2, L.W - 20 - reviewW, L.msg, L.msgSize, msg and THEME.bad or THEME.good, Enum.Font.GothamBlack)
 		m.Name = "TradeMessage"
 		local half = (L.W - 30) / 2
 		drawSide(body, v.mine, true, 10, half, v)
@@ -10487,8 +10693,20 @@ task.spawn(function()
 		stroke.Color = THEME.header
 		stroke.Thickness = 3
 		stroke.Parent = banner
+		-- league art: the handshake, only here (the server has confirmed the swap: "closed" with done)
+		local ps = L.phone and 90 or 140
+		local shake = Instance.new("ImageLabel")
+		shake.Name = "TradeSuccessPicture"
+		shake.BackgroundTransparency = 1
+		shake.Image = "rbxassetid://97011945576575"
+		shake.ScaleType = Enum.ScaleType.Fit
+		shake.Position = UDim2.fromOffset(math.floor((L.W - ps) / 2), math.max(0, L.H / 2 - 40 - ps))
+		shake.Size = UDim2.fromOffset(ps, ps)
+		shake.ZIndex = 30
+		shake.Parent = win
 		task.delay(2.2, function()
 			if banner.Parent then banner:Destroy() end
+			if shake.Parent then shake:Destroy() end
 			closeWindow()
 		end)
 	end
@@ -10707,7 +10925,29 @@ StreakEvent.OnClientEvent:Connect(function(info)
 	if (info.packs or 0) > 0 then
 		got = got .. string.format(" and %d free pack%s", info.packs, info.packs == 1 and "" or "s")
 	end
-	text(card, "TODAY: " .. got .. "!", 0, 226, W, 36, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	-- league art: today's day picture (day 1-7; decorative coins, the numbers stay live text)
+	local DAY_ART = {
+		"rbxassetid://126982041416982", "rbxassetid://126210060995547", "rbxassetid://125961074344221",
+		"rbxassetid://91037342693656", "rbxassetid://74484438361447", "rbxassetid://86889824623159",
+		"rbxassetid://75873273170403",
+	}
+	local dayPic = DAY_ART[info.slot or 0]
+	if dayPic then
+		local pic = Instance.new("ImageLabel")
+		pic.Name = "StreakDayPicture"
+		pic.BackgroundTransparency = 1
+		pic.Image = dayPic
+		pic.ScaleType = Enum.ScaleType.Fit
+		pic.Position = UDim2.fromOffset(20, 222)
+		pic.Size = UDim2.fromOffset(100, 100)
+		pic.Parent = card
+	end
+	local todayLine = text(card, "TODAY: " .. got .. "!", dayPic and 128 or 0, 226, dayPic and W - 256 or W, 36, 24, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	todayLine.Name = "StreakToday"
+	todayLine.TextScaled = true
+	local todayMax = Instance.new("UITextSizeConstraint")
+	todayMax.MaxTextSize = 24
+	todayMax.Parent = todayLine
 	local ok = btn(card, "AWESOME!", W / 2 - 100, H - 62, 200, 46, THEME.accent, 20, THEME.header)
 	ok.Name = "StreakOK"
 	-- the notice layer stacks by ZIndex across the whole screen, so lift the button's skin above the card

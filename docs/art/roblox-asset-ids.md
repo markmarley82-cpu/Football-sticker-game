@@ -89,3 +89,47 @@ Files in assets/ui/pack-reveal/legendary (see its README).
 Not wired (no screen for them yet): round7 shop_celebration-bundle, shop_stands/floodlights/big-screen/tea-hut-club-shop
 (the GROUND rows use the round 10 previews), the six mascot shop icons and mascots_cards_* (Looks Shop / mascot picker),
 shop_chant-cloth / chant-led, shop_wave-pose (a pose reference, not a picture to show).
+## League art (ChatGPT's art/league-art-bundle, uploaded 19 Dec 2026; wired on branch league-art)
+PNGs kept in assets/league-art (README there says how each must be used). Ids from docs/art/import-19dec-ids.csv
+(rows round10/league-art_...). Prefix rbxassetid://.
+
+| File | Asset id | Used in |
+|---|---|---|
+| missions/play-2.png | 98085420303796 | Missions.IMAGES["play-2"]: MISSIONS row picture + mission pop-up |
+| missions/goals-3.png | 99455088112091 | Missions.IMAGES["goals-3"] |
+| missions/open-pack.png | 74179300687055 | Missions.IMAGES["open-pack"] |
+| missions/win.png | 78575321197429 | Missions.IMAGES["win"] |
+| missions/clean-sheet.png | 77699568066944 | Missions.IMAGES["clean-sheet"] |
+| missions/motm.png | 137772945452592 | Missions.IMAGES["motm"] |
+| missions/good-call.png | 92903071807588 | Missions.IMAGES["good-call"] |
+| missions/your-shot.png | 136354331283761 | Missions.IMAGES["your-shot"] |
+| missions/your-save.png | 114457789930745 | Missions.IMAGES["your-save"] |
+| missions/me-score.png | 112450018061402 | Missions.IMAGES["me-score"] |
+| missions/celebrate.png | 105503834840923 | Missions.IMAGES["celebrate"] |
+| missions/new-formation.png | 98450176177435 | Missions.IMAGES["new-formation"] |
+| missions/market-buy.png | 81397846167389 | Missions.IMAGES["market-buy"] |
+| missions/bonus.png | 122557799207537 | Missions.IMAGES.bonus: MISSIONS bonus row + ALL MISSIONS DONE! pop-up |
+| login/day-1.png .. day-7.png | 126982041416982, 126210060995547, 125961074344221, 91037342693656, 74484438361447, 86889824623159, 75873273170403 | daily streak card (StreakEvent): today's day (info.slot) beside the TODAY line |
+| match/yellow.png | 140227431849068 | match card pop-up (cardPopup), a booking |
+| match/red.png | 106061610708270 | match card pop-up, sent off |
+| match/suspended.png | 134719746398413 | TACTICS card ribbon SUSPENDED / BANNED (small icon, was the wee red card) |
+| match/motm-frame.png | 107290225725404 | MAN OF THE MATCH panel: behind the real card (card in the central 500 x 730 of 640 x 960) |
+| match/motm-award.png | 121666536856795 | MAN OF THE MATCH panel, top right (was the gold ★) |
+| season/champions.png | 103268027766702 | SEASON (computer + phone) after the league ends: first place (any division) |
+| season/promotion.png | 133617293831167 | SEASON: nextDivision < division (not first) |
+| season/relegation.png | 103323924465596 | SEASON: nextDivision > division |
+| trade/offer.png | 110068659393975 | MARKET > TRADE & SELL beside "Offering ..." (your spare on the board); face-to-face request card |
+| trade/review.png | 125850699843080 | TRADE & SELL when someone asked to swap with your offer; trade window message line while HELD |
+| trade/success.png | 97011945576575 | only after the server confirms: TRADE & SELL message "Trade complete."; trade window TRADE DONE! (FaceTradeEvent closed + done) |
+| tutorial/01-welcome.png .. 08-finish.png | 108607103869841, 82165597032001, 113955000951986, 107288977162473, 71788029825293, 137008138374435, 93437122508167, 71556030620358 | HOW TO PLAY speech cards 1-8 (in place of the FCG logo) |
+| chants/liverpuddle.png | 124237693296868 | screens.CHANT_ART["Liverpuddle"]: NOT shown yet (TODO: no big-screen chant picture hook) |
+| chants/manchester-untied.png | 133009055276138 | screens.CHANT_ART["Manchester Untied"]: NOT shown yet (TODO) |
+
+### For the Roblox game page (Mark sets these)
+Not used in the game: set them on Creator Hub (experience icon and thumbnails). Promotional only: no reward or purchase offer.
+
+| File | Asset id | For |
+|---|---|---|
+| listing/icon.png (512 x 512) | 79643992838537 | experience icon |
+| listing/collect.png (1024 x 576) | 85289009325179 | thumbnail |
+| listing/volley.png (1024 x 576) | 108389027805543 | thumbnail |
