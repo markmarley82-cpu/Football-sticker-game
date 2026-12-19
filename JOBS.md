@@ -22,6 +22,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+IMPORT DONE (Mark, 19 Dec 19:27: "Upload should be complete"): Mark has done the Asset Manager import of
+assets/TO-IMPORT (jobs 5-7 art, round7, round9). Fetch the new ids, fill them in and carry on with jobs 5-7 and the
+rest of OPEN (4f, 4g, chants, trading "told why" test fail), no questions.
+
 SCREENSHOTS (Mark, 07:21: "Can I see them?"): save every Studio screenshot you use as proof to docs/qa/<job>/
 as PNG (small, max 1280 wide) and push them with the DONE note, so Mark can see them from his phone. Go back and
 save the ones for jobs 2, 4 and 4e now if you can retake them.
