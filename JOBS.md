@@ -351,7 +351,8 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Job 4b (tidy screens) next: jobs 3 and 4d are merged.
+- Job 4b (tidy screens): being built on branch tidy-screens. Before pictures of every computer screen are in
+  docs/screens/before-tidy/; after pictures come with the Studio check.
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
