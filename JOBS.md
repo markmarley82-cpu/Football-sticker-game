@@ -151,11 +151,12 @@ straight away: no questions, no "shall I?", no waiting for "go".
    SCAM-PROOF (Mark, 06:13 "make sure it's safe from scams"):
    - Any change to the table clears both READY/CONFIRM, and CONFIRM is locked for 3 seconds after any change, so
      nobody can swap a card out at the last second.
-   - FAIR TRADES ONLY (Mark, 06:13: no "level 1 card for your legendary card"). Every card gets a trade value
-     (stars, rarity, LEGEND, level). A trade is BLOCKED, not just warned, unless both sides are close in value
-     (each side between 75% and 133% of the other; tune in a table at the top of the trade code). LEGENDs only
-     swap for LEGENDs or for cards adding up to the same value. A fair-o-meter on the table shows red/amber/green,
-     and READY stays greyed out with "NOT A FAIR SWAP" until it's green. Nobody can even send a daft offer.
+   - LIKE FOR LIKE ONLY (Mark, 06:13: "if you want to trade a legendary, you have to trade another legendary. If
+     you want to trade a 5 star, you have to trade another 5 star"). Each card on the table must be matched by a
+     card of the SAME tier on the other side: LEGEND for LEGEND, 5-star for 5-star, 4-star for 4-star and so on.
+     Same number of each tier both sides, or READY stays greyed out with "MUST BE LIKE FOR LIKE" and shows which
+     tier is missing. No value maths, no making up a legend with a pile of lower cards. Applies to the MARKET
+     TRADE & SELL board too.
    - The confirm screen shows both sides big and clear: each card's name, stars, rarity and level, with a
      "YOU GIVE / YOU GET" summary.
    - Rare cards (4-star+, LEGENDs) get an extra "Are you sure?" before confirming.
