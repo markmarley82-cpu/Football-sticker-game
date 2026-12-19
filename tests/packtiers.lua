@@ -223,10 +223,13 @@ ok(api.buy(p,"legend")~=nil and pr.coins==0 and pr.legendPacks==1,"legendary 350
 pr.coins=150 n0=pr.packs
 ok(api.buy(p,"rubbish")~=nil and pr.coins==0 and pr.packs==n0+1,"rubbish kind = a MATCHDAY PACK at 150")
 ok(api.buy(p,{})==nil and api.buy(p,"silver")==nil,"0 coins: nothing")
--- testers pay like anyone
-pr.tester=true pr.coins=600
-ok(api.buy(p,"silver")~=nil and pr.coins==0 and pr.silverPacks==2,"tester pays 600")
-ok(api.buy(p,"gold")==nil and pr.goldPacks==1,"tester with 0 coins: refused")
+-- testers get every pack level free (Mark 19 Dec 21:20)
+pr.tester=true pr.coins=0
+ok(api.buy(p,"silver")~=nil and pr.coins==0 and pr.silverPacks==2,"tester: silver free")
+ok(api.buy(p,"gold")~=nil and pr.coins==0 and pr.goldPacks==2,"tester: gold free")
+ok(api.buy(p,"legend")~=nil and pr.coins==0,"tester: legendary free")
+ok(api.buy(p)~=nil and pr.coins==0,"tester: matchday free")
+pr.goldPacks=1 pr.legendPacks=1
 pr.tester=nil
 local st=api.state(pr)
 ok(st.tiers.silver.owned==2 and st.tiers.gold.owned==1 and st.tiers.legend.owned==1 and st.silverPacks==2 and st.goldPacks==1,"state counts")

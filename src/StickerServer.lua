@@ -269,7 +269,9 @@ ChallengeResultEvent.Name = "ChallengeResult"
 ChallengeResultEvent.Parent = remotes
 -- TESTERS: Mark's three boys. Put their Roblox user IDs in here (the number in the
 -- address of their Roblox profile page), e.g. [123456789] = true.
--- Testers get everything in the Robux shop free, and a quiet edge in matches:
+-- Testers get every pack level free (0 coins: Matchday, Silver, Gold, Legendary; Mark 19 Dec
+-- 21:20; market cards, upgrades and REFRESH still cost coins), everything in the Robux shop
+-- free, and a quiet edge in matches:
 -- their team plays a little better on the day. Nothing on screen says so.
 local TESTERS = {
 	[4898169271] = true, -- Markiepoo9009
@@ -1370,16 +1372,16 @@ local function stateFor(profile)
 		collection = profile.collection,
 		saving = profile.canSave,
 		coins = profile.coins,
-		packPrice = PACK_PRICE,
+		packPrice = profile.tester and 0 or PACK_PRICE, -- testers: packs free
 		legendPacks = profile.legendPacks,
-		legendPrice = LEGEND_PACK_PRICE,
+		legendPrice = profile.tester and 0 or LEGEND_PACK_PRICE,
 		silverPacks = profile.silverPacks,
 		goldPacks = profile.goldPacks,
 		-- every pack level: { id = { owned, price } } (prices from Data.PACK_TIERS)
 		tiers = (function()
 			local out = {}
 			for _, t in ipairs(Data.PACK_TIERS) do
-				out[t.id] = { owned = profile[t.save] or 0, price = t.price }
+				out[t.id] = { owned = profile[t.save] or 0, price = profile.tester and 0 or t.price }
 			end
 			return out
 		end)(),
@@ -2037,18 +2039,19 @@ BuyPackRemote.OnServerInvoke = function(player, kind)
 	local profile = profiles[player]
 	local tier = Data.PACK_TIER[kind]
 	if tier and tier.id ~= "normal" then
-		if not profile or not profile.randomOk or profile.coins < tier.price then
+		if not profile or not profile.randomOk or profile.coins < (profile.tester and 0 or tier.price) then
 			return nil
 		end
-		profile.coins -= tier.price
+		profile.coins -= profile.tester and 0 or tier.price -- testers: free
 		profile[tier.save] = (profile[tier.save] or 0) + 1
 		profile.dirty = true
 		return stateFor(profile)
 	end
-	if not profile or profile.coins < PACK_PRICE then
+	local price = (profile and profile.tester) and 0 or PACK_PRICE -- testers: free
+	if not profile or profile.coins < price then
 		return nil
 	end
-	profile.coins -= PACK_PRICE
+	profile.coins -= price
 	profile.packs += 1
 	profile.dirty = true
 	return stateFor(profile)

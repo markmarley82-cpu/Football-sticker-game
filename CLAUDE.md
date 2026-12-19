@@ -2407,3 +2407,9 @@ Not checked in Studio yet. Mark (19 Dec): "add a feedback button for play tester
 - Checked offline only: rough block/bracket balance of FeedbackServer, StickerBook, StickerServer and the test (no Luau
   CLI on this PC, so tests/feedback.lua, added to check.sh, has NOT been run). Not checked: anything in Studio (how it
   looks on computer and phone, the 11-slot phone menu, emoji in Gotham), the real filter on offline writers, real DataStores.
+
+## Testers get packs free (19 Dec 2026, Mark 21:20)
+- TESTERS (top of StickerServer) pay 0 coins for every pack level (BuyPack: Matchday, Silver, Gold, Legendary);
+  stateFor sends their pack prices as 0 and PACKS shows FREE (TESTER) / FREE. randomOk still applies. Market cards,
+  ground upgrades and REFRESH NOW still cost testers coins. Older notes saying "testers pay like anyone" are about
+  those, not packs. tests/packtiers.lua checks all four levels free for a tester.

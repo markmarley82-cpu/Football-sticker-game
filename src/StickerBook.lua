@@ -6685,13 +6685,13 @@ screens.PACKS = function()
 				or "Free every hour you play."
 			text(col, about, pad, aboutY, inner, aboutH, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
 		end
-		text(col, price .. " coins", pad, priceY, inner, priceH, PHONE and 12 or 18, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackPrice"
+		text(col, price == 0 and "FREE (TESTER)" or (price .. " coins"), pad, priceY, inner, priceH, PHONE and 12 or 18, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackPrice"
 		text(col, string.format(PHONE and "You have %d" or "You have %d to open", owned), pad, ownY, inner, ownH, PHONE and 12 or 15, owned > 0 and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackOwned"
 		local half = math.floor((inner - (PHONE and 4 or 8)) / 2)
 		local sold = id == "normal" or canSell
 		if sold then
 			local afford = coins >= price
-			local buy = btn(col, PHONE and "BUY" or ("BUY\n" .. price), pad, buyY, half, buyH, afford and look.colour or THEME.panel2, PHONE and 13 or 16, afford and THEME.header or THEME.dim)
+			local buy = btn(col, price == 0 and "FREE" or (PHONE and "BUY" or ("BUY\n" .. price)), pad, buyY, half, buyH, afford and look.colour or THEME.panel2, PHONE and 13 or 16, afford and THEME.header or THEME.dim)
 			buy.Name = names[2]
 			buy.MouseButton1Click:Connect(function()
 				if locked then return end
@@ -6895,7 +6895,7 @@ screens.ODDS = function(back, which)
 	local size = PHONE and 12 or 16
 	local week = math.floor(os.time() / 604800) -- the server's Team of the Week uses the same clock
 	local rows = Data.tierOdds(tier.id, week)
-	local price = tierPrices[tier.id] or tier.price
+	local price = tier.price -- the real price (a tester's 0 isn't shown here)
 	local introWords = PHONE and string.format("%s, %d coins (coins only): 5 cards, each drawn on its own; %s cards come out SHINY.%s",
 			tier.name, price, shinyWords(tier.shiny, true), rows.promise and string.format(" At least one %d-star+ (below).", rows.promise) or "")
 		or string.format("%s: %d coins (coins only%s). 5 cards, each drawn on its own with these chances, then %s cards come out SHINY.%s",
