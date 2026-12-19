@@ -22,13 +22,15 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
    round. Don't stop to ask Mark "shall I carry on?" or wait for a yes. Keep going until OPEN is empty.
 
 ## OPEN
-1. Round 8: crowd song recordings. Issue #36 posted 19 Dec 2026. Two named leads await audio checks, 15 titles still need sources. Keep findings in #36.
+None.
 
 ## DONE
 - Round 4 (Silver and Gold wrappers) • 19 Dec 2026 • art/silver-gold-foil #32 (PR open).
 - Round 5 (49 achievement medals) • 19 Dec 2026 • art/achievement-medals #33 (PR open).
 - Round 6 (crest sheet G) • 19 Dec 2026 • art/lower-league-g #34 (PR open).
 - Round 7 (goal graphics, chants, shop and mascots) • 19 Dec 2026 • art/match-shop-mascots #35 (PR open).
+- Round 8 (worldwide crowd source table) • 19 Dec 2026 • art/terrace-recordings #38, issue #37. 24 links awaiting listening checks. No suitable Heigh-Ho, Who Ate All the Pies or crowd-only Liquidator found.
+- Round 9 (Robux looks and stadium makeover) • 19 Dec 2026 • art/robux-looks #39.
 - Round 2 (trophies + cabinet, competition screens, level badges, celebration fixes, Grand Finale): wired, 19 Dec.
 - Round 3 (crest sheets E and F): PR #27, uploaded and wired, 19 Dec.
 - Kit Studio 72 patterns (PR #28) and seven club badge presets (PR #29): on branch kits-and-badges for the builder.
@@ -262,4 +264,29 @@ it's singing about their club (the club name flashes up on screen while it plays
 - Crowd singing only: no commentary, no PA music, no swearing. 15-60 seconds is fine.
 - Post them in ONE GitHub issue like #30: a table with the song, the link, the recordist and the licence.
   Don't download them into the repo, and don't edit any game files. The builder takes it from there (JOBS.md).
+
+# Round 9 (from Claude, 19 Dec 2026): Robux looks (looks only, no stats)
+Deliver on branch art/robux-looks, assets/ only, one PR. Same house style as the shop icons in Round 7.
+1. Premium kit pattern packs: 3 packs of 6 patterns each (Flash, Retro, Neon), same format and size as the
+   existing Kit Studio patterns. Plus 4 metallic/neon colour swatches.
+2. Card frames: 6 sticker border overlays (Gold, Flaming, Ice, Lightning, Diamond, Rainbow), transparent PNG,
+   same size as a sticker card, centre clear.
+3. Boots: 8 boot colour textures for the player (incl. 2 glowing). Hairstyles: 8 simple blocky hair meshes or
+   decals that fit the Roblox R15 head.
+4. Goal effects: smoke puff, lightning bolt, confetti piece textures (256x256, transparent) for particle emitters.
+5. Stadium makeover (the main one): stand paint swatches/textures (stripes, chequers, metallic, neon); ad board
+   and banner frames that take custom text; flag and scarf textures; a tifo flag template that takes a badge;
+   smoke flare and firework textures (256x256, transparent) for particle emitters; a simple LEGEND statue plinth
+   and an entrance arch (Roblox-friendly meshes, low part count).
+6. A 256x256 shop icon for each item above.
+
+# Round 8 extra (Mark, 19 Dec 06:35): REAL crowds only, one per tune
+Mark wants ACTUAL football crowds singing each tune, never made-up or synthesised audio. For every tune below, find
+the best real crowd recording from ANY source (YouTube, fan sites, freesound, Pixabay...). Mark (06:35): copyright
+does not matter for now, just find the real crowd singing it; give the link and the licence if known, else "unknown". Post them as ONE new GitHub issue, same table as #36, one row per tune, best first; say "none found"
+for a tune if there isn't one. Tunes: Glory Glory (Battle Hymn), Hi Ho (Heigh-Ho), Blue Is the Colour, Fields of
+Athenry, One-Nil to the Arsenal (Go West), No One Likes Us (Sailing), Who Ate All the Pies (Knees Up Mother Brown),
+When the Saints, Hala Madrid, Blue Moon, Howay the Lads / Blaydon Races, I'm Forever Blowing Bubbles, You'll Never
+Walk Alone, Seven Nation Army, Go West, Sweet Caroline, Amarillo, Allez Allez Allez, Can't Take My Eyes Off You,
+Que Sera Sera, Campeones. Also any other common terrace tune you find a clean real recording of.
 

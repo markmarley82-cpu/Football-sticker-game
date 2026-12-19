@@ -22,6 +22,14 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
+SWARM IT (Mark, 06:21: "split it up between different agents, so swarm it if you need to"). Run the open jobs
+in parallel with subagents, each in its own git worktree/branch, then merge them one at a time and re-run the
+touched tests after each merge. Split by file so they don't collide: e.g. one on trading (new TradeServer +
+MARKET), one on the looks shop and stadium makeover, one on match view/live pitch (MatchEngine, MatchSounds,
+StadiumBuilder), one on fair pay (StickerServer), one wiring ChatGPT's art. StickerBook is one huge file: only one
+agent edits it at a time, or each adds its own `(function() ... end)()` block and the merge is done by hand.
+Studio checks and uploads stay with the main session (one Studio).
+
 1. **Merge `origin/kits-and-badges` into main** (from the phone Claude, 19 Dec 05:00).
    It's main (4dfdcd7) plus:
    - ChatGPT's PR #28: Kit Studio 36 -> 72 patterns (home, away, keeper; no cost).
@@ -65,6 +73,36 @@ straight away: no questions, no "shall I?", no waiting for "go".
    - Mascots for Robux (Mark, now OK with them: "they're basically do nothing"): wire ChatGPT's
      art/club-mascots-collection (PR #20, six blocky matchday mascots in club colours) as looks-only Robux items;
      the mascot wanders round your ground waving. Create the developer products / passes with Open Cloud as before.
+   - MORE LOOKS TO BUY (Mark, 06:18), all looks only, everyone at the ground sees them:
+     - CUSTOM KITS: the Kit Studio stays free with its basic patterns; premium kit packs for Robux (flash
+       patterns, metallic and neon colours, sponsor-style chest logos of your own badge, retro collars).
+     - CARD FRAMES: gold, flaming, ice, lightning borders round your stickers in the album and on the trade table.
+     - Your own player: boots (colours, glow) and hairstyles.
+     - Goal effects: smoke, lightning, confetti when you score (alongside Goal Fireworks).
+     - STADIUM MAKEOVER KITS (Mark, 06:18, the main one: "spend Robux to upgrade your stadium, paint it different
+       colours, new signs, more lights, fireworks, smoke"). Looks only, all shown to everyone at your ground and
+       picked in the Club > Stadium screen:
+       - Paint: stand and roof colours (any two club colours, plus metallic and neon), striped/chequered stands.
+       - Seat mosaic: your badge or club name picked out in the seats of the main stand.
+       - Signs: custom ad boards round the pitch (your own words), a big name sign over the entrance, flags and
+         banners on the stands, a scarf wall.
+       - Lights: extra floodlight towers, coloured floodlights in club colours, a light show at kick-off and
+         after a goal, LED strip round the roof.
+       - Pre-match: fireworks over the roof as the teams come out, smoke flares in club colours in your end,
+         a tifo (giant flag over a whole stand) with your badge.
+       - Extras: a statue of your best LEGEND outside, a tunnel with a smoke cannon, a fancy entrance arch.
+       - Name a stand (e.g. "The Mark Lindsay Stand"), shown on the stand and in the match commentary.
+     KEEP EVERYTHING (Mark, 06:20: "a lot of customization options because I want to actually make a couple of
+     quid out of this if it takes off"). So build the shop to sell well, still looks only:
+       - A proper LOOKS SHOP with tabs (Stadium, Kits, Cards, Player, Goals), every item with a preview you can
+         try on before buying (see it on your ground / player / card first).
+       - Bundles at a discount (e.g. "Matchday Bundle": floodlights + fireworks + smoke).
+       - A weekly FEATURED item rotating on the front, so there's always something new.
+       - Show off: other players see "Made at <club>" when they visit, and the trade table shows card frames.
+       - Prices sensible for kids (most items 25-150 Robux, bundles 200-400). Put prices in one table so Mark can
+         change them.
+       - Nothing in the shop ever changes a stat, a pack or coins.
+     Art for these comes from ChatGPT Round 9; wire it as it lands.
    - Update the "Fair play rule" in CLAUDE.md to say Robux now buys looks only (no coins, no packs).
    - Check in Studio: Robux shop shows no coins, upgrade buttons show both prices, a mascot at a ground.
 4. **Match view notes** (Mark, by voice, 19 Dec 05:17, from playing it):
@@ -103,6 +141,40 @@ straight away: no questions, no "shall I?", no waiting for "go".
        nothing rude, nothing sectarian (CLAUDE.md: keep the local clubs neutral). Put the lines in FootballData.
      - Mark (05:25): for the famous clubs, use their REAL fan song where a free fan recording exists on Pixabay, and
        flash a pun instead of the real words. Liverpuddle: "You'll Never Walk Alone" -> "YOU'LL NEVER PADDLE ALONE!".
+       Manchester Untied (Mark, 06:28): "Glory Glory" -> "GLORY GLORY, MAN UNTIED!" then "TIE YOUR LACES, MAN UNTIED!".
+       Woolves (Mark, 06:29): "Hi Ho Wolverhampton" -> "HI HO, WOOLVERHAMPTON!" then "SHEEP IN WOLVES' CLOTHING!",
+       with a wee sheep in a wolf costume on the Big Screen (ask ChatGPT for the picture if needed).
+       Chelsea Buns (Mark, 06:29): "Blue Is the Colour" -> "BLUE IS THE COLOUR, BUNS ARE THE GAME!".
+       Celtick: "The Fields of Athenry" -> "THE FIELDS OF ATHEN-TICK!".
+       Arsenull (Mark, 06:29): "One-Nil to the Arsenal" -> "NIL-NIL TO THE ARSENULL!".
+       Cliftonvillains (Mark, 06:30, to the tune of Millwall's "No One Likes Us"): "WE ARE THE VILLAINS, WE ARE THE
+       VILLAINS, NO ONE LIKES US, WE DON'T CARE!".
+       Crustaders (Mark, 06:31, "Who Ate All the Pies?" to "Knees Up Mother Brown"): "CRUSTADERS ATE ALL THE PIES!".
+       Glentoe-Ran (Mark, 06:31, to "When the Saints"): "OH WHEN THE TOES GO MARCHING IN!", with a giant foot stomping
+       across the Big Screen.
+       Big clubs (Mark, 06:31: "do the bigger teams first"; Claude's picks, Mark can change any):
+       - Not So Real Madrid ("Hala Madrid"): "HALA MADRID... ISH!"
+       - Barcelonely: "ALL BY MYSELF... BARCELONELY!"
+       - Manchester Kitty ("Blue Moon"): "BLUE MOOOON... MEOW!" with a cat on the Big Screen.
+       - Spurz ("Oh When the Spurs Go Marching In"): "OH WHEN THE SPURZ GO JINGLING IN!"
+       - Newcastle Unitea ("Howay the Lads"): "HOWAY THE TEAS! PUT THE KETTLE ON!"
+       - Aston Vanilla: "ONE SCOOP, TWO SCOOPS, ASTON VANILLA!"
+       - Bayern Munchies: "SNACK OF THE SOUTH!"
+       - Juventusk: "JUVEN-TUSK! ELEPHANTS NEVER FORGET!"
+       - Linfeeld: "CAN YOU FEEL IT? LINFEELD!" (local club: keep it neutral, no real Linfield songs)
+       - Rangerz: "RANGERZ! RANGERZ! HOME ON THE RANGE!" (keep it neutral, no real Rangers or Celtic songs beyond the
+         Athenry line above)
+       EVERY CHANT MUST BE A REAL CROWD SINGING ITS TUNE (Mark, 06:34-06:35: "it needs to sound like the tune",
+       "I want actual crowd. I don't want built."). NO synthesised or built crowds, no generic chant under a pun.
+       Only real recordings of real crowds, from ANYWHERE (Mark, 06:35: "there's thousands of football chants, just
+       pick one... it doesn't matter about the copyright, just do it for now and we'll deal with the copyright
+       later"). Licence is NOT a blocker for now: pick the best real crowd recording of each tune from any source
+       (freesound, Pixabay, YouTube terrace videos, fan sites, ChatGPT's issues #30/#36). Keep a SOURCES list
+       (club, tune, source link, licence or "unknown") in docs/AUDIO-SOURCES.md so they can be swapped later. Many terrace chants share a tune (When the Saints, Go West, Seven Nation
+       Army, Knees Up, Glory Glory...), so one real recording of a tune can serve every club whose pun fits it.
+       If no real recording of a club's tune turns up, move that club's pun to a tune we DO have a real recording of
+       (rewrite the line to fit it) and list the swap in the DONE note for Mark. Play each to Mark (send the files)
+       before uploading the lot.
        Pick the best pun for each one you find (Mark: "you pick the best pun"). Mark accepts the risk that Roblox's
        audio check flags a song still in copyright (YNWA is from 1945, so more likely than Bubbles): if an upload is
        refused or flagged, give that club a generic chant instead and list it in the DONE note.
@@ -127,6 +199,72 @@ straight away: no questions, no "shall I?", no waiting for "go".
      Credit any CC BY ones in the audio credits list.
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 (ChatGPT now works from docs/art/GPT-ART-JOBS.md and delivers on art/* branches: wire each one in as it arrives.)
+   ChatGPT delivered (19 Dec 06:00-06:07), all inside assets/ and docs/ only, so merge each, upload and wire:
+   - PR #32 art/silver-gold-foil: Round 4 Silver and Gold pack art (job 5 below).
+   - PR #33 art/achievement-medals: Round 5, 49 achievement medals (job 6).
+   - PR #34 art/lower-league-g: Round 6, crest sheet G for the 16 lower-league clubs (job 7).
+   - PR #35 art/match-shop-mascots: Round 7, goal pop-ups, chant banners, 14 shop icons, mascot portraits (jobs 3 and 4).
+   - PR #31 art/uk-crowd-recordings-review: the seven UK crowd clips from issue #30.
+   - Issue #36: Round 8 terrace songs, five leads to audition (When the Saints from St Mary's is the best one).
+4b. **Easier to use: tidy the screens more** (Mark, 06:07: the tutorial and cleaner buttons are in, "if you could tidy
+   it up more, that would be brilliant"). Go through every screen on the computer board and the iPhone simulator and cut
+   the clutter: fewer words, bigger and clearer buttons, one obvious "what to do next" on each screen, consistent button
+   names and places (BACK always in the same spot), nothing small or crammed. Keep every button name the tutorial and
+   tests use. Screenshot before and after for Mark.
+4c. **Face-to-face trading as gameplay** (Mark, 06:12: "you walk up to a player and you go trade cards and you can
+   look through each other's cards"). Walk up to another player in the stadium or town: a TRADE prompt appears over
+   their head (ProximityPrompt). Pressing it sends a request; if they accept, both see a trade window showing each
+   other's album, so you can flick through their cards and they can see yours. Each side drags spares onto the table
+   (ME cards and stickers that can't be traded stay out, same rules as the market: tradeOk / swapBlocked). Both press
+   READY, then both press CONFIRM; any change to the table clears both CONFIRMs. Swap on the server in one go,
+   saved straight away, with checks so nothing is lost or copied if someone leaves mid-trade. Cards fly across with a
+   wee effect and a sound. Players can turn trade requests off in settings. Keep the MARKET TRADE & SELL board too,
+   for trading with mates who aren't online. Test with two players in Studio (Test > Clients: 2) and screenshot.
+   SCAM-PROOF (Mark, 06:13 "make sure it's safe from scams"):
+   - Any change to the table clears both READY/CONFIRM, and CONFIRM is locked for 3 seconds after any change, so
+     nobody can swap a card out at the last second.
+   - LIKE FOR LIKE ONLY (Mark, 06:13: "if you want to trade a legendary, you have to trade another legendary. If
+     you want to trade a 5 star, you have to trade another 5 star"). Each card on the table must be matched by a
+     card of the SAME tier on the other side: LEGEND for LEGEND, 5-star for 5-star, 4-star for 4-star and so on.
+     TRADING UP (Mark, 06:14): THREE cards of one tier can stand in for ONE card of the tier just above (three
+     4-stars for one 5-star, three 5-stars for one LEGEND, three 3-stars for one 4-star...). One step up only: no
+     nine 3-stars for a 5-star. The table must balance on that rule, or READY stays greyed out with "NOT A FAIR
+     SWAP" and shows what's missing (e.g. "ADD 1 MORE 4-STAR"). No other value maths. Applies to the MARKET
+     TRADE & SELL board too.
+     COINS TO MAKE UP THE DIFFERENCE (Mark, 06:15): if a side is short, coins can stand in for the missing
+     card(s) at a FIXED price per tier (use the market BUY price for that tier; table at the top of the trade code).
+     E.g. two 4-stars + the price of a 4-star for a 5-star. Coins can only top up: each side must put in at least
+     one card. The game works out the exact coins needed and fills the box itself ("ADD 400 COINS"), so nobody
+     can be talked into overpaying. Coins are only earned coins (Robux never buys coins, job 3).
+     ESCROW (Mark, 06:16): when both press READY, the server takes both sides' cards and coins off them and holds
+     them (saved, so a crash or leaving can't lose them). Only when both CONFIRM do they go across, all in one go.
+     Cancel, walk away, leave or time out (60 s) = everything goes straight back to its owner. Show "HELD" on the
+     table while it's in escrow. Give anything held back on join if a server died mid-trade.
+   - The confirm screen shows both sides big and clear: each card's name, stars, rarity and level, with a
+     "YOU GIVE / YOU GET" summary.
+   - Rare cards (4-star+, LEGENDs) get an extra "Are you sure?" before confirming.
+   - The server re-checks both players still own every card at the moment of the swap; if not, cancel the whole
+     trade and give nothing. Never trust the client.
+   - Cards, plus coins only as the fixed top-up above. No Robux, no promises of "I'll give you it after", no
+     gifts for nothing.
+   - A trade can't start during a match or pack opening; walking away or leaving cancels it cleanly.
+   - Keep a log of the last 20 trades per player (TRADE HISTORY in the market) so Mark can check if one of the
+     boys says he was diddled.
+   - Limit requests (one every 10 seconds per player) so nobody can spam them. A BLOCK button on the request stops
+     that player asking again.
+4d. **Live match on your real pitch** (Mark, 06:21: "simulate the match on the actual pitch in the overworld, so
+   people can come around and watch the match being played"; "Do your best"). Do AFTER job 4's smoothing fix.
+   - When you play a match, it's also played out on the real pitch at your stadium in the world, in step with
+     the match engine (same events as the match screen). Use the smoothed 3D players (CardPlayer look, tween/lerp).
+   - Anyone in the server can walk into your ground and watch from the stands. A "LIVE: <club> v <club> 1-0 34'"
+     sign over the entrance and on the Big Screen; your crowd chants and goal effects play for them too.
+   - The server sends only key positions a few times a second; each watcher's own device smooths the movement
+     (no 22 server-moved parts). Watchers only get it while near the ground.
+   - Phones: simple low-part players, fewer crowd figures, cap the update rate; check it stays smooth on the
+     iPhone simulator with 2-3 matches going at once in the server.
+   - The player playing the match keeps their normal match screen; they can also choose WATCH ON PITCH to see it
+     from the stands themselves.
+   - Test in Studio with 2 clients (one plays, one walks over and watches). Screenshots and how smooth it was.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
