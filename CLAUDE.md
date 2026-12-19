@@ -112,7 +112,10 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Every player has a role as well as a line: GK, LB/CB/RB, LM/CM/RM, LW/ST/RW. Roles
   are worked out per club from its formation and stats (giveRoles in FootballData);
   set one by hand in ROLE_OVERRIDES ["Club|Player"]. Each formation slot has a role
-  (Data.roleFor). Any other role = stats x0.75 (Mark's 25%); keeper swaps x0.30.
+  (Data.roleFor). The role next to his own in the same line (LM<->CM<->RM, LB<->CB<->RB,
+  LW<->ST<->RW) = stats x0.90 (10% worse, amber on Tactics; job 4f); any other role (another line,
+  or the far side: LM at RM) = x0.75 (Mark's 25%, red); keeper swaps x0.30. Data.roleFit
+  (FootballData) and MatchEngine positionPenalty must agree (tests/playermanager.lua checks all 100 pairs).
 - Playing style ATTACK / NEUTRAL / DEFEND, saved with the team (team.style). Attack
   beats Neutral, Neutral beats Defend, Defend beats Attack. Clubs: giants ATTACK,
   wee clubs DEFEND (club.style overrides). Wingers get a bonus against a side with no
@@ -2200,3 +2203,23 @@ No button Name the tutorial or tests use was renamed or removed. Before pictures
   DESIGN by text: unchanged; livepitch wants BACK TO MATCH: kept). No Luau compile on this PC.
 - Not checked: anything in Studio (computer or phone): how big the scaled fit-to-box words now look, that
   nothing new overlaps (Gotham widths), the name plates on 46 x 70 phone cards, every BACK button.
+
+## Out of position at left mid (branch fixes-4f, job 4f)
+Not checked in Studio. Mark (19 Dec 07:12): his LM player-manager showed "out of position".
+- Why: out of position is per exact role. Slot roles come from LINE_ROLES (FootballData Data.lineRoles /
+  MatchEngine): a 2- or 3-man midfield is all CM (4-3-3, 5-3-2, 3-3-4, 4-2-4 have no LM), so an LM anywhere in
+  it was "out of position" at -25%, the same as a striker at centre back. Also, in a formation that HAS a LM
+  slot, AUTO PICK could leave him at CM: pickXI gives the LM slot to a better LM (Wee Gerry 78) and can put him
+  in a CM gap, and putMeIn only ran when he wasn't in the team at all.
+- Now: next-door role x0.90 (see Positions above). AUTO PICK (autoTeam) moves the player-manager into a slot of
+  his own role when the formation has one (in for the weakest man there; his old slot goes to the best fit,
+  usually the man he moved out). putMeIn / placeMe prefer own role, then next door, then his line.
+- Tactics: amber (255,176,0) card border, ribbon "⚠ IS A LM -10%" (navy writing), amber role pill and team-sheet
+  row; red stays for -25% and keeper swaps. Every spot's yellow role pill is a bit wider with a navy outline.
+  Banner: "1 player a bit out of position: 10% worse" (amber strip if nobody is red), and if your
+  player-manager's position isn't in the formation: "Your formation has no LEFT MIDFIELD: try 4-4-2 or 4-5-1 or
+  3-5-2" (Data.formationsWith). Pick list groups: ✓ PLAYS LM, then ≈ PLAYS NEARBY: -10% (amber, rows PickNear,
+  NearMark edge, group GroupNear), then OTHER POSITIONS (red), then injured. Spot attribute NearPosition.
+- Trading (same branch): READY no longer pushes a second "table" message after tryHold (it wiped "A card isn't
+  on the table any more."); tests/trading.lua:381 "told why".
+- Checked: nothing run (no Luau CLI on this PC). tests/playermanager.lua has new checks (section 12).

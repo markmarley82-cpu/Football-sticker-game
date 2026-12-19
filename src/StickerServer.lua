@@ -519,9 +519,11 @@ local function putMeIn(profile, slots, formation)
 	local best, bestScore
 	for i, key in ipairs(slots) do
 		local slotRole = Data.roleFor(shape, i)
-		local tier = slotRole == role and 0 or Data.ROLE_LINE[slotRole] == Data.ROLE_LINE[role] and 1 or 2
+		-- his own position, then the one next to it (only 10% worse), then his line, then anywhere
+		local tier = slotRole == role and 0 or Data.roleFit(role, slotRole) >= Data.NEIGHBOUR_ROLE and 1
+			or Data.ROLE_LINE[slotRole] == Data.ROLE_LINE[role] and 2 or 3
 		local e = Data.BY_KEY[key]
-		if tier < 2 or (role ~= "GK" and slotRole ~= "GK") then
+		if tier < 3 or (role ~= "GK" and slotRole ~= "GK") then
 			local score = tier * 1000 + (e and levelled(profile, key, e.player).ovr or -1) -- an empty slot first
 			if not bestScore or score < bestScore then best, bestScore = i, score end
 		end
@@ -560,6 +562,48 @@ local function autoTeam(profile, formation, style)
 	if profile.me and profile.me.always and #slots == 11 then
 		putMeIn(profile, slots, formation) -- "always pick me" (YOUR PLAYER screen)
 	end
+	-- job 4f: he's in, but not in a slot of his own position although the formation has one
+	-- (pickXI gave that slot to a better man of the same position and put him in a gap): move him
+	-- into it in place of the weakest man there, and give his old slot to whoever fits it best
+	-- (the man he moved out, or someone not playing)
+	local meAt = profile.meKey and #slots == 11 and table.find(slots, profile.meKey)
+	local shape = Data.parseFormation(formation)
+	if meAt and shape and Data.BY_KEY[profile.meKey] then
+		local meRole = Data.roleOf(Data.BY_KEY[profile.meKey].player)
+		local oldRole = Data.roleFor(shape, meAt)
+		local target, low
+		if oldRole ~= meRole then
+			for i, key in ipairs(slots) do
+				local e = Data.BY_KEY[key]
+				if Data.roleFor(shape, i) == meRole and e then
+					local ovr = levelled(profile, key, e.player).ovr
+					if not low or ovr < low then target, low = i, ovr end
+				end
+			end
+		end
+		if target then
+			local was = slots[target]
+			slots[target] = profile.meKey
+			local playing = {}
+			for _, k in ipairs(slots) do
+				local e = Data.BY_KEY[k]
+				if e then playing[e.player.name] = true end
+			end
+			local best, bestScore
+			for _, proxy in ipairs(players) do
+				local key = byPlayer[proxy]
+				if key ~= profile.meKey and not playing[proxy.name] then
+					local score = proxy.ovr * Data.roleFit(Data.roleOf(proxy), oldRole)
+					if not bestScore or score > bestScore then best, bestScore = key, score end
+				end
+			end
+			if best then
+				slots[meAt] = best
+			else
+				slots[target] = was -- nobody to fill his old slot: leave the team as it was
+			end
+		end
+	end
 	return { formation = formation, slots = slots, style = Data.cleanStyle(style or (profile.team and profile.team.style)) }
 end
 
@@ -596,12 +640,13 @@ local function placeMe(profile)
 	local slots = table.clone(team.slots)
 	local function tier(i)
 		local r = Data.roleFor(shape, i)
-		return r == role and 0 or Data.ROLE_LINE[r] == Data.ROLE_LINE[role] and 1 or 2
+		return r == role and 0 or Data.roleFit(role, r) >= Data.NEIGHBOUR_ROLE and 1
+			or Data.ROLE_LINE[r] == Data.ROLE_LINE[role] and 2 or 3
 	end
 	local at = table.find(slots, me.key)
 	local line
 	if at then
-		local bestTier = 2
+		local bestTier = 3
 		for i = 1, 11 do
 			if i ~= at then bestTier = math.min(bestTier, tier(i)) end
 		end

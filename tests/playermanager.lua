@@ -265,4 +265,42 @@ local face,armband
 CP.geometry(look,function(name,_,_,c) if name=="Face" then face=c end if name=="Captain" then armband=true end end)
 ok(face and face[1]==97 and armband,"face in his skin colour, captain's armband")
 print("PASS skin colour, card picture")
+-- 12. job 4f: positions next to each other are only 10% worse; Auto Pick puts a LM player-manager at LM
+local fit=D.roleFit
+ok(fit("LM","CM")==0.90 and fit("CM","LM")==0.90 and fit("RM","CM")==0.90,"LM at CM 10% worse")
+ok(fit("LM","CB")==0.75 and fit("ST","CB")==0.75 and fit("CM","ST")==0.75,"another line 25% worse")
+ok(fit("CB","LB")==0.90 and fit("RB","CB")==0.90 and fit("ST","RW")==0.90 and fit("LW","ST")==0.90,"CB at LB, ST at RW 10% worse")
+ok(fit("LM","RM")==0.75 and fit("LB","RB")==0.75 and fit("LW","RW")==0.75,"the far side 25% worse")
+ok(fit("GK","CB")==0.30 and fit("ST","GK")==0.30 and fit("GK","GK")==1 and fit("LM","LM")==1,"keeper swaps unchanged")
+local ROLES={"GK","LB","CB","RB","LM","CM","RM","LW","ST","RW"}
+for _,x in ipairs(ROLES) do for _,y in ipairs(ROLES) do
+ ok(E.positionPenalty(x,y)==fit(x,y),"screens and matches agree "..x.." at "..y)
+end end
+local lmF=D.formationsWith("LM")
+ok(has(lmF,"4-4-2") and has(lmF,"4-5-1") and not has(lmF,"4-3-3") and not has(lmF,"4-2-4"),"formations with a LM: "..table.concat(lmF," "))
+local c={Name="Test9",DisplayName="Kid9",UserId=9}
+people[9]=c
+api.p[c]=api.load(c)
+local pc=api.p[c]
+pc.me.xp=D.ME_XP_LEVELS[15] -- 72 overall: better than the strikers at CM, not as good as Wee Gerry (78) at LM
+r=act(c,"meRole","LM")
+ok(r.applied and pc.me.role=="LM","picked LM: "..r.message)
+for _,form in ipairs({"4-4-2","4-5-1","3-5-2","5-4-1"}) do
+ for _,always in ipairs({true,false}) do
+  pc.me.always=always
+  local au=api.autoTeam(pc,form)
+  local at=table.find(au.slots,"ME|9")
+  ok(not always or at,"always pick me: in the team "..form)
+  if at then ok(D.roleFor(D.parseFormation(form),at)=="LM",form.." Auto Pick puts him at LM (always "..tostring(always)..")") end
+  local seen={}
+  for _,k in ipairs(au.slots) do ok(not seen[k],"no one twice "..form) seen[k]=true end
+  ok(#au.slots==11,"eleven "..form)
+ end
+end
+pc.me.always=true
+ok(api.team(c,"4-5-1",nil) and D.roleFor(D.parseFormation("4-5-1"),table.find(pc.team.slots,"ME|9"))=="LM","AUTO PICK button: LM in 4-5-1")
+local au=api.autoTeam(pc,"4-3-3")
+local at=table.find(au.slots,"ME|9")
+ok(at and D.roleFor(D.parseFormation("4-3-3"),at)=="CM","no LM in 4-3-3: he plays CM, next to his own position")
+print("PASS positions: 10% next door, 25% another line, Auto Pick puts the LM player-manager at LM")
 print("ALL PASS: "..checks.." checks")
