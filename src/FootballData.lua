@@ -2412,8 +2412,27 @@ local function special(name,pos,rating,edition,look,source,role)
 	table.insert(Data.ALL,e)
 	return e
 end
+-- The first four LEGENDs were made-up lads. Mark (19 Dec 2026): only the big parody stars are LEGENDs.
+-- The made-up four stay as cards (anyone who already has one keeps it) but never come out of packs.
 for _,r in ipairs({{"Leo Longrange","FWD",94},{"Mick Midfield","MID",93},{"Sandy Safehands","GK",92},{"Rocky Block","DEF",93}}) do
-	table.insert(Data.editions,special(r[1],r[2],r[3],"LEGEND","brown skin, curly black hair"))
+	special(r[1],r[2],r[3],"LEGEND","brown skin, curly black hair")
+end
+-- LEGEND cards: a boosted edition of a real star's sticker, in his own club's kit and badge.
+-- Key "LEGEND|<club>|<name>": never rename these (same rule as stickers). A name that isn't in
+-- the game any more is just left out.
+local LEGENDS={
+	{"Lionel Messy",96},{"Cristiano Ronaldough",95},{"Kylian Mbappay",96},{"Erling Haalandslide",96},
+	{"Kev De Brownie",94},{"Jude Bellringham",94},{"Virgil van Dyke",93},{"William Salibaba",93},
+	{"Tibo Cortwah",93},
+}
+for _,r in ipairs(LEGENDS) do
+	for i=1,baseCount do
+		local b=Data.ALL[i]
+		if b.player.name==r[1] then
+			table.insert(Data.editions,special(b.player.name,b.player.pos,r[2],"LEGEND",b.player.look,b.club,b.player.role))
+			break
+		end
+	end
 end
 Data.weekly={}
 -- Lower-league clubs (65-71) aren't in the rotation: their best lads would be 2-3 star Team of the
@@ -2883,7 +2902,7 @@ for _,c in ipairs({{255,123,34},{101,193,249},{113,31,51},{16,79,61}}) do table.
 -- Gold Kit Colours pass (shop): gold, silver, black, hot pink
 for _,c in ipairs({{212,175,55},{196,202,212},{20,20,24},{255,64,160}}) do table.insert(Data.kitPalette,c) end
 -- Saved pattern slots are stable; add new designs to the end.
-Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro","pinstripes","halves","chevron","double sash","shoulder yoke","side panels"}
+Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro","pinstripes","halves","chevron","double sash","shoulder yoke","side panels","rail stripe","quarters","diamond","pitch cross","lightning","lower block","staircase","bib","twin stripe","ladder","corner checks","diamond trio","sail","fine hoops","pixel hem","centre box","wing bars","zigzag hem","barcode","tapers","corner flags","goalposts","checker spine","pockets"}
 Data.kitCollars={"V-neck","Round","Contrast"}
 Data.kitSponsors={"None","Pie Time","Boot & Co.","Shin Drop","The Dugout"}
 local sponsorLogos={
@@ -2917,6 +2936,32 @@ local function cleanKit(raw,base)
  return kit
 end
 -- Normalized chest decals, shared by the rotating preview and moving match actors.
+local kitExtraPanels={
+ ["rail stripe"]={{0,0,0.228,0.94},{-0.17,0,0.036,0.94},{0.17,0,0.036,0.94}},
+ ["quarters"]={{-0.245,0.245,0.486,0.486},{0.245,-0.245,0.486,0.486}},
+ ["diamond"]={{0,0.035,0.43,0.43,45}},
+ ["pitch cross"]={{0,0,0.92,0.135},{0,0.257,0.142,0.38},{0,-0.257,0.142,0.38}},
+ ["lightning"]={{-0.165,0.21,0.425,0.08,-40},{-0.091,0.025,0.21,0.08,39},{0.027,-0.188,0.5,0.08,-40}},
+ ["lower block"]={{0,-0.245,0.97,0.31},{0,-0.445,0.97,0.045}},
+ ["staircase"]={{-0.365,-0.35,0.238,0.27},{-0.121,-0.3,0.25,0.37},{0.122,-0.24,0.25,0.49},{0.365,-0.18,0.238,0.61}},
+ ["bib"]={{0,0.215,0.63,0.335},{0,0.035,0.38,0.055}},
+ ["twin stripe"]={{-0.22,0,0.24,0.96},{0.22,0,0.24,0.96}},
+ ["ladder"]={{-0.3,0,0.085,0.92},{0.045,0.29,0.61,0.067},{0.045,0.1,0.61,0.067},{0.045,-0.09,0.61,0.067},{0.045,-0.28,0.61,0.067}},
+ ["corner checks"]={{0.215,0.35,0.125,0.125},{0.34,0.225,0.125,0.125},{-0.215,-0.225,0.125,0.125},{-0.34,-0.35,0.125,0.125}},
+ ["diamond trio"]={{-0.246,0.12,0.199,0.199,45},{0,0.12,0.2,0.2,45},{0.246,0.12,0.199,0.199,45}},
+ ["sail"]={{0.153,-0.103,0.545,0.275,-28}},
+ ["fine hoops"]={{0,-0.36,0.96,0.055},{0,-0.18,0.96,0.055},{0,0,0.96,0.055},{0,0.18,0.96,0.055},{0,0.36,0.96,0.055}},
+ ["pixel hem"]={{0,-0.398,0.96,0.18},{-0.348,-0.272,0.112,0.075},{-0.174,-0.242,0.112,0.135},{0,-0.213,0.112,0.19},{0.174,-0.242,0.112,0.135},{0.348,-0.272,0.112,0.075}},
+ ["centre box"]={{0,0.214,0.5,0.065},{0,-0.214,0.5,0.065},{-0.216,0,0.067,0.37},{0.216,0,0.067,0.37}},
+ ["wing bars"]={{-0.308,0.258,0.237,0.082,-30},{0.308,0.258,0.237,0.082,30},{-0.32,0.102,0.205,0.066,-30},{0.32,0.102,0.205,0.066,30}},
+ ["zigzag hem"]={{-0.253,-0.233,0.255,0.075,31},{-0.042,-0.233,0.255,0.075,-31},{0.169,-0.233,0.255,0.075,31}},
+ ["barcode"]={{-0.343,0.027,0.046,0.39},{-0.253,0.027,0.074,0.39},{-0.141,0.027,0.102,0.39},{0,0.027,0.12,0.39},{0.141,0.027,0.102,0.39},{0.253,0.027,0.074,0.39},{0.343,0.027,0.046,0.39}},
+ ["tapers"]={{0,0.267,0.84,0.086},{0,0.106,0.62,0.086},{0,-0.055,0.4,0.086},{0,-0.216,0.18,0.086}},
+ ["corner flags"]={{-0.35,0.375,0.25,0.073},{-0.438,0.253,0.075,0.171},{0.35,0.375,0.25,0.073},{0.438,0.253,0.075,0.171},{-0.35,-0.375,0.25,0.073},{-0.438,-0.253,0.075,0.171},{0.35,-0.375,0.25,0.073},{0.438,-0.253,0.075,0.171}},
+ ["goalposts"]={{-0.282,-0.024,0.09,0.82},{0.282,-0.024,0.09,0.82},{0,0.25,0.476,0.09}},
+ ["checker spine"]={{-0.103,0.3,0.204,0.191},{0.103,0.1,0.204,0.191},{-0.103,-0.1,0.204,0.191},{0.103,-0.3,0.204,0.191}},
+ ["pockets"]={{-0.315,-0.17,0.27,0.23},{0.315,-0.17,0.27,0.23}},
+}
 function Data.kitPanels(pattern)
  local panels={}
  local function add(x,y,w,h,r) table.insert(panels,{x,y,w,h,r or 0}) end
@@ -2938,7 +2983,10 @@ function Data.kitPanels(pattern)
  elseif pattern=="side panels" then
   add(-.414,0,.158,.94) add(.414,0,.158,.94)
  elseif pattern=="stripe" then add(0,0,.21,1)
- elseif pattern=="band" then add(0,0,1,.24) end
+ elseif pattern=="band" then add(0,0,1,.24)
+ else
+  for _,p in ipairs(kitExtraPanels[pattern] or {}) do add(p[1],p[2],p[3],p[4],p[5]) end
+ end
  return panels
 end
 function Data.style(raw)

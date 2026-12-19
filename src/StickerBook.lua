@@ -214,9 +214,11 @@ local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
 -- builds each player only when their card scrolls into view.
 local avatarQueue = nil
 -- Your own lads (the starters and academy) belong to your club, so they wear the kit and
--- badge you designed in Club Studio, not the old teal starter kit.
+-- badge you designed in Club Studio, not the old teal starter kit. So does anyone picked in your
+-- team, on the team's screens (a copy of his entry with teamKit = true; the Sticker Book, packs and
+-- market keep his own club's kit).
 local function isOurs(entry)
-	return entry and (entry.starter or entry.youth) and true or false
+	return entry and (entry.starter or entry.youth or entry.teamKit) and true or false
 end
 local function ourStrip(entry)
 	local style = Data.style(manager.style or {})
@@ -2385,7 +2387,9 @@ local function phoneDetails(e)
 		end)
 		if not showKit then
 			local rec = collection[e.key]
-			makeCard(e, rec ~= nil and rec.shiny > 0).Parent = left
+			local worn = e
+			if inTeam(e.key) then worn = table.clone(e); worn.teamKit = true end -- in your team: your kit
+			makeCard(worn, rec ~= nil and rec.shiny > 0).Parent = left
 			local isGK = p.pos == "GK"
 			text(right, string.format("%s   %s\n%s", Data.roleOf(p), e.club.name,
 				isGK and ("RATING " .. p.ovr) or string.format("ATT %d   DEF %d   PAS %d", p.att, p.def, p.pas)), 10, 40, rw - 20, 60, 15, THEME.dim, Enum.Font.GothamBold)
@@ -2545,7 +2549,9 @@ screens.SQUAD = function()
     local rec=collection[e.key]
     local holder=box(preview,18,8,width-36,selected and 371 or 411,THEME.panel)
     holder.BackgroundTransparency=1
-    makeCard(e,rec~=nil and rec.shiny>0).Parent=holder
+    local worn=e
+    if selected then worn=table.clone(e) worn.teamKit=true end -- in your team: your kit
+    makeCard(worn,rec~=nil and rec.shiny>0).Parent=holder
     text(preview,levelLine(e.key),12,selected and 381 or 431,width-24,24,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="LevelLine"
    end
    if not selected then sticker() return end
@@ -2784,7 +2790,9 @@ screens.TACTICS = function(pickSlot)
 		holder.Parent = spot
 		corner(holder, 8)
 		local rec = collection[key]
-		makeCard(e, not e.me and rec ~= nil and rec.shiny > 0, UDim2.fromOffset(cardW, cardH)).Parent = holder
+		local worn = table.clone(e)
+		worn.teamKit = true -- in your team: your kit and badge
+		makeCard(worn, not e.me and rec ~= nil and rec.shiny > 0, UDim2.fromOffset(cardW, cardH)).Parent = holder
 		local border = Instance.new("UIStroke")
 		border.Name = "Border"
 		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -3580,6 +3588,8 @@ local function findSticker(name, side)
 		for _, key in ipairs(team.slots) do
 			local e = Data.BY_KEY[key]
 			if e and e.player.name == name then
+				e = table.clone(e)
+				e.teamKit = true -- he plays for you: your kit and badge
 				return e
 			end
 		end
@@ -7758,6 +7768,32 @@ screens.KITS=function(original,slot,draft,message,screenState)
   return
  end
  title(content,"KIT DESIGNER")
+ if screenState and screenState.desktopPatternList then
+  local perPage=18
+  local pageCount=math.ceil(#Data.kitPatterns/perPage)
+  local page=math.clamp(screenState.page or 1,1,pageCount)
+  local function browse(nextPage)
+   show("KITS",original,slot,t,nil,{desktopPatternList=true,panel="pattern",page=nextPage})
+  end
+  heading(24,68,595,({home="HOME",away="AWAY",keeper="KEEPER"})[slot].."  /  PICK A PATTERN")
+  for i=(page-1)*perPage+1,math.min(page*perPage,#Data.kitPatterns) do
+   local id=i
+   local j=(i-1)%perPage
+   local b=option(string.upper(Data.kitPatterns[i]),24+(j%3)*198,109+math.floor(j/3)*51,187,function()
+    k.pattern=id
+    browse(page)
+   end)
+   b.Name="KitPatternChoice_"..i
+   if i==k.pattern then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
+  end
+  if page>1 then option("PREV",24,428,121,function() browse(page-1) end) end
+  text(content,("PAGE %d / %d"):format(page,pageCount),162,430,132,30,16,THEME.dim,Enum.Font.GothamBold)
+  if page<pageCount then option("NEXT",295,428,121,function() browse(page+1) end) end
+  option("BACK TO KIT",24,483,232,function() show("KITS",original,slot,t) end)
+  mountKitPreview(650,70,406,374)
+  text(content,string.upper(Data.kitPatterns[k.pattern]),656,447,394,35,15,THEME.dim)
+  return
+ end
  for i,key in ipairs(Data.kitSlots) do
   local b=option(({home="HOME",away="AWAY",keeper="GOALKEEPER"})[key],24+(i-1)*184,70,174,function() show("KITS",original,key,t) end)
   if slot==key then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
@@ -7788,7 +7824,11 @@ screens.KITS=function(original,slot,draft,message,screenState)
  picker("shorts","Shorts",Data.kitColours,24,298,true)
  picker("socks","Socks",Data.kitColours,24,382,true)
  picker("sleeves","Sleeves",Data.kitColours,329,130,true)
- picker("pattern","Pattern",Data.kitPatterns,329,214)
+ heading(329,214,275,"Pattern")
+ local patterns=option(string.upper(Data.kitPatterns[k.pattern]).."  >",329,242,286,function()
+  show("KITS",original,slot,t,nil,{desktopPatternList=true,panel="pattern",page=math.floor((k.pattern-1)/18)+1})
+ end)
+ patterns.Name="Kit_pattern"
  picker("collar","Collar",Data.kitCollars,329,298)
  picker("sponsor","Sponsor",Data.kitSponsors,329,382)
  local selected=mountKitPreview(650,70,406,374)
