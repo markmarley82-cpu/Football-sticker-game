@@ -2882,7 +2882,8 @@ Data.kitPalette={table.unpack(Data.colours)}
 for _,c in ipairs({{255,123,34},{101,193,249},{113,31,51},{16,79,61}}) do table.insert(Data.kitPalette,c) end
 -- Gold Kit Colours pass (shop): gold, silver, black, hot pink
 for _,c in ipairs({{212,175,55},{196,202,212},{20,20,24},{255,64,160}}) do table.insert(Data.kitPalette,c) end
-Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro"}
+-- Saved pattern slots are stable; add new designs to the end.
+Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro","pinstripes","halves","chevron","double sash","shoulder yoke","side panels"}
 Data.kitCollars={"V-neck","Round","Contrast"}
 Data.kitSponsors={"None","Pie Time","Boot & Co.","Shin Drop","The Dugout"}
 local sponsorLogos={
@@ -2925,6 +2926,17 @@ function Data.kitPanels(pattern)
  elseif pattern=="checks" then
   for y=0,3 do for x=0,3 do if (x+y)%2==0 then add((x-1.5)/4,(y-1.5)/4,.25,.25) end end end
  elseif pattern=="retro" then add(0,.12,1,.24) add(0,-.08,1,.07)
+ elseif pattern=="pinstripes" then
+  for i=-2,2 do add(i*.185,0,.035,.94) end
+ elseif pattern=="halves" then add(-.249,0,.49,.98)
+ elseif pattern=="chevron" then
+  add(-.207,.19,.49,.085,-27) add(.207,.19,.49,.085,27)
+ elseif pattern=="double sash" then
+  add(-.075,.115,.77,.083,30) add(.075,-.115,.77,.083,30)
+ elseif pattern=="shoulder yoke" then
+  add(-.329,.382,.322,.176) add(.329,.382,.322,.176) add(0,.308,.336,.06)
+ elseif pattern=="side panels" then
+  add(-.414,0,.158,.94) add(.414,0,.158,.94)
  elseif pattern=="stripe" then add(0,0,.21,1)
  elseif pattern=="band" then add(0,0,1,.24) end
  return panels

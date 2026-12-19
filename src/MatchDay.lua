@@ -123,8 +123,11 @@ function MatchDay.start(parent,result,soundIds,layout)
     table.insert(a.decals,{part(name,w,h,.018,col),CF(x,y,z or -.535)*CFrame.Angles(0,0,math.rad(angle or 0))})
    end
    local trim=rgb(kit.trim)
+   -- Match bodies show the -Z face; card previews show +Z. Keep the two new
+   -- asymmetrical prints visually aligned with the designer without changing legacy kits.
+   local hand = (kit.pattern=="halves" or kit.pattern=="double sash") and -1 or 1
    for _,p in ipairs(kit.panels or Data.kitPanels(kit.pattern)) do
-    decal("Kit Pattern",p[1]*1.76,p[2]*1.78,p[3]*1.76,p[4]*1.78,p[5],trim,-.534)
+    decal("Kit Pattern",hand*p[1]*1.76,p[2]*1.78,p[3]*1.76,p[4]*1.78,hand*p[5],trim,-.534)
    end
    if kit.collar==2 then decal("Kit Collar",0,.76,.45,.10,0,trim,-.55)
    elseif kit.collar==3 then decal("Kit Collar",0,.76,.56,.17,0,trim,-.55)
