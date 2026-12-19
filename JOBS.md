@@ -139,6 +139,15 @@ straight away: no questions, no "shall I?", no waiting for "go".
    the clutter: fewer words, bigger and clearer buttons, one obvious "what to do next" on each screen, consistent button
    names and places (BACK always in the same spot), nothing small or crammed. Keep every button name the tutorial and
    tests use. Screenshot before and after for Mark.
+4c. **Face-to-face trading as gameplay** (Mark, 06:12: "you walk up to a player and you go trade cards and you can
+   look through each other's cards"). Walk up to another player in the stadium or town: a TRADE prompt appears over
+   their head (ProximityPrompt). Pressing it sends a request; if they accept, both see a trade window showing each
+   other's album, so you can flick through their cards and they can see yours. Each side drags spares onto the table
+   (ME cards and stickers that can't be traded stay out, same rules as the market: tradeOk / swapBlocked). Both press
+   READY, then both press CONFIRM; any change to the table clears both CONFIRMs. Swap on the server in one go,
+   saved straight away, with checks so nothing is lost or copied if someone leaves mid-trade. Cards fly across with a
+   wee effect and a sound. Players can turn trade requests off in settings. Keep the MARKET TRADE & SELL board too,
+   for trading with mates who aren't online. Test with two players in Studio (Test > Clients: 2) and screenshot.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
 6. **Achievement badges**: when ChatGPT's Round 5 arrives, upload and wire the icons (AchUI.badge).
