@@ -28,6 +28,10 @@ during the game"). Do these FIRST. Publishing: not yet approved for this one; te
    the button then offers FLAT VIEW). Same for challenges, cups and the cup-final WATCH view. Remember the choice per
    player if he switches to FLAT (your call how), but a new player starts in 3D. Phones too; if the frame rate on the
    phone simulator is clearly bad, say so in the DONE note. Crowd sound follows (sounds.crowd "3D").
+   KEEP THE FLAT (2D) VIEW (Mark, ~22:25: "keep the 2d as a low power option for cheap phones"): it stays fully
+   working as the low-power choice. Label the button so the boys know what it's for (e.g. "FLAT VIEW (LOW POWER)" /
+   phone "2D LITE"), and once a player picks it, his matches start flat until he switches back. Don't switch anyone
+   automatically.
 2. SCORE ALWAYS VISIBLE: Mark can't see the score while the match is playing. Find what hides it (the 3D view's
    placement/ZIndex, the celebration pop-up, the choice card, the commentary caption, or the phone layout) and keep
    both teams, the score and the minute visible the whole match in BOTH views, computer and phone (e.g. a small
