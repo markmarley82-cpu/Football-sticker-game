@@ -326,8 +326,11 @@ Studio checks and uploads stay with the main session (one Studio).
 ## IN PROGRESS (builder, 19 Dec 07:15)
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
-- Job 3 (branch looks-shop) and job 4d (branch live-pitch) being built. Job 4b (tidy screens) waits until they're
-  merged (it touches every screen).
+- Job 3 looks shop: built and merged (branch looks-shop), loaded into Studio's Edit place and it compiles (5 new
+  modules: Looks, LooksShop, MascotArt in ReplicatedStorage; LooksServer, LooksWorld in ServerScriptService). Coin
+  bundles retired, gate money 0. NOT play-tested yet: Mark was play-testing in Studio, so the builder stopped. Don't
+  publish until it's checked. Still to do: create the ~60 developer products with Open Cloud and fill Data.LOOKS ids.
+- Job 4d (branch live-pitch) being built. Job 4b (tidy screens) waits until 4d is merged (it touches every screen).
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
 - Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
