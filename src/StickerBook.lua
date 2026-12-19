@@ -6281,7 +6281,7 @@ screens.MATCH = function(result)
 						pop.Size = UDim2.fromOffset(bw, h)
 						pop.AnchorPoint = Vector2.new(0.5, 0.5)
 						pop.Position = UDim2.fromOffset(math.floor(W / 2), math.max(math.floor(h / 2) + 4, math.floor(midY + midH / 2)))
-						pop.ZIndex = 30
+						pop.ZIndex = 49 -- over the pitch, dots and names (Sibling layering); under a quick-choice card (50)
 						pop.Parent = content
 						-- its own navy panel, so nothing behind shows through the words
 						local back = Instance.new("Frame")
