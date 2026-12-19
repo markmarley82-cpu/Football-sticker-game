@@ -90,6 +90,8 @@ straight away: no questions, no "shall I?", no waiting for "go".
      (it's their song, not yours). Mark knows Roblox's audio check might flag a known tune (the song is from 1919, so
      public domain in the US). If the upload is refused or flagged, drop it and say so in the DONE note. No other
      real club songs for now.
+     Mark: "flash up different words if you need to". While it plays, flash parody words round their end / the big
+     screen instead of the real lyrics, e.g. "I'M FOREVER BLOWING SANDWICHES!" / "WEST HAM SANDWICH!" (keep it daft).
    - Wire the remaining celebrations properly in matches (Mark: "you can do that"); check a few moves play.
 5. **Silver and Gold pack art**: when ChatGPT's Round 4 branch arrives (art/...), upload and wire
    it (SILVER_PACK_IMAGE / GOLD_PACK_IMAGE and PACK_ART in StickerBook; the tint then switches off).
