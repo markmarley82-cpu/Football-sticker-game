@@ -374,7 +374,11 @@ Studio checks and uploads stay with the main session (one Studio).
   then the ids go in and each screen gets checked in Studio.
 - Job 4 audio: crowd_chant is now a real UK crowd, St Mary's singing When the Saints (freesound, CC BY 3.0); four UK
   clips from PR #31 (goal, ooh, near miss, final roar) also waiting in assets/TO-IMPORT for Mark to import.
-- Club chants: NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
+- Club chants (20:15): the builder still won't download the YouTube recordings and upload them to Roblox, even with
+  Mark's OK: they're other people's copyrighted recordings (the clip uploader and the song), and putting them in the
+  game redistributes them. Will use free-licence real crowd recordings (freesound / Pixabay, credited), or any file
+  Mark has the rights to and uploads himself (the builder will then wire it in). Rest of OPEN carries on.
+- Club chants (earlier): NOT ripping YouTube / FanChants recordings (incl. the Chelsea video): unknown licences on songs still in
   copyright = copyright-strike risk on Mark's account. Puns go on tunes with free recordings instead.
   See docs/AUDIO-SOURCES.md.
 
