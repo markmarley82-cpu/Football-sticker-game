@@ -1,0 +1,141 @@
+{
+  "assets": [
+    {
+      "model": "server-cup.rbxmx",
+      "parts": 31,
+      "visibleParts": 30,
+      "boundsStuds": [
+        [
+          -1.62,
+          0.0,
+          -0.915
+        ],
+        [
+          1.62,
+          2.874,
+          0.915
+        ]
+      ],
+      "icons": [
+        "server-cup.png",
+        "server-cup-locked.png"
+      ]
+    },
+    {
+      "model": "champions-league.rbxmx",
+      "parts": 31,
+      "visibleParts": 30,
+      "boundsStuds": [
+        [
+          -1.245,
+          0.0,
+          -0.93
+        ],
+        [
+          1.245,
+          4.124,
+          0.93
+        ]
+      ],
+      "icons": [
+        "champions-league.png",
+        "champions-league-locked.png"
+      ]
+    },
+    {
+      "model": "trophy-cabinet.rbxmx",
+      "parts": 56,
+      "visibleParts": 46,
+      "boundsStuds": [
+        [
+          -5.78,
+          0.0,
+          -1.855
+        ],
+        [
+          5.78,
+          14.965,
+          1.6
+        ]
+      ],
+      "slots": [
+        {
+          "name": "Slot_01",
+          "positionStuds": [
+            -3.53,
+            0.705,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_02",
+          "positionStuds": [
+            0,
+            0.705,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_03",
+          "positionStuds": [
+            3.53,
+            0.705,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_04",
+          "positionStuds": [
+            -3.53,
+            5.405,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_05",
+          "positionStuds": [
+            0,
+            5.405,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_06",
+          "positionStuds": [
+            3.53,
+            5.405,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_07",
+          "positionStuds": [
+            -3.53,
+            10.105,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_08",
+          "positionStuds": [
+            0,
+            10.105,
+            -0.15
+          ]
+        },
+        {
+          "name": "Slot_09",
+          "positionStuds": [
+            3.53,
+            10.105,
+            -0.15
+          ]
+        }
+      ]
+    }
+  ],
+  "axes": "X horizontal, +Y up, -Z front. PrimaryPart MountOrigin at (0,0,0).",
+  "recolour": "Apply trophy palette to Gold_*; apply secondary palette to Trim_*; Accent_* remains art-directed by default.",
+  "integration": "Keep all assets anchored. Place trophies by model pivot at the slot CFrame. Icons differentiate locked by desaturation and lock glyph; backend decides earned state. No asset IDs, scripts, or UI bindings are included.",
+  "checks": "3/3 model XML files parsed; 4/4 transparent RGBA PNG files decoded at 512\u00d7512; both trophies fit all nine mount envelopes (18/18). Cabinet render shows nine alternating trophies. Not imported, placed, or tested in Roblox Studio."
+}
