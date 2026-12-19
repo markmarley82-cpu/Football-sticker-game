@@ -119,7 +119,7 @@ local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local block=src:match('(%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-\n%-%- COMPETITIONS:.-)Players%.PlayerAdded:Connect%(onJoin%)')
 assert(block,"competitions block not found")
 block=block:gsub("arch = archShow,","arch = archShow, noLoops = true,")
-local api=assert(load(server..'\nComp = dofile("Competitions.lua")\n'..block..'\nreturn {Comp=Comp,load=loadProfile,save=saveProfile,p=profiles,playAndPay=playAndPay,remotes=remotes,notice=NoticeEvent,state=StateChanged,teamFromSnapshot=teamFromSnapshot,snapshot=snapshot,challenge=challenge}'))()
+local api=assert(load(server..'\nComp = dofile("Competitions.lua")\n'..block..'\nreturn {Comp=Comp,load=loadProfile,save=saveProfile,p=profiles,playAndPay=playAndPay,match=PlayMatchRemote.OnServerInvoke,fullTime=fullTime,act=ClubAction.OnServerInvoke,remotes=remotes,notice=NoticeEvent,state=StateChanged,teamFromSnapshot=teamFromSnapshot,snapshot=snapshot,challenge=challenge}'))()
 local C=api.Comp
 assert(C and C.start,"module not loaded")
 
@@ -249,22 +249,32 @@ local again=api.load(p1)
 ok(again.trophies.serverCups==w1 and again.cl and again.cl.week==api.p[p1].cl.week,"trophies and points saved")
 print("PASS save/load")
 
--- CHAMPIONS LEAGUE POINTS: normal matches and challenges, 10 a day
+-- CHAMPIONS LEAGUE POINTS: season fixtures only (season-fixtures branch), 10 a day
 local club=D.CLUBS[1]
 local week0=C.weekOf(T)
 local lines=0
-for i=1,12 do
+for i=1,3 do -- friendlies (any club from PLAY MATCH): no points
  api.p[p1].lastMatch=-1e9
  local _,out=api.playAndPay(p1,api.p[p1],club,true)
+ ok(out.clNews and out.clNews:find("FRIENDLY"),"a friendly says so: "..tostring(out.clNews))
+end
+ok(api.p[p1].cl.today==0 and api.p[p1].cl.points==0,"friendlies earn no Champions League points")
+for i=1,12 do -- season fixtures: PLAY NEXT FIXTURE
+ api.p[p1].lastMatch=-1e9
+ clock+=1
+ local first=api.match(p1,"","next")
+ if first and first.noFixture then api.act(p1,"next") clock+=1 first=api.match(p1,"","next") end
+ ok(first and first.events,"fixture "..i.." kicked off")
+ local _,out=api.fullTime(p1,api.p[p1])
  if out.clNews then lines+=1 end
 end
 local c1=api.p[p1].cl
-ok(c1.week==week0 and c1.today==10,"12 matches, 10 counted today: "..c1.today)
+ok(c1.week==week0 and c1.today==10,"12 fixtures, 10 counted today: "..c1.today)
 local before2=api.p[p2].cl.today
 local before1=api.p[p1].cl.today
 api.p[p2].lastMatch=-1e9
 api.challenge(p2,p1)
-ok(api.p[p2].cl.today==before2+1 and api.p[p1].cl.today==before1,"a challenge counts for the challenger only")
+ok(api.p[p2].cl.today==before2 and api.p[p1].cl.today==before1,"a challenge isn't a fixture: no points either side")
 C.clTick()
 local ord=ordered["CLPoints_v2/w"..week0]
 ok(ord and ord.data["1"]==c1.points,"points in the OrderedDataStore for this week")

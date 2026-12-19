@@ -2217,6 +2217,8 @@ screens.CLUB = function()
 		local rx = 580
 		local rw = CW - 16 - rx
 		local used = tiles(content, rx, top, rw)
+		screens.playNextFixture(content, rx, top + used + 8, rw, 52, 18) -- SEASON FIXTURES
+		used += 60
 		resultsPanel(content, rx, top + used + 8, rw, bottom - (top + used + 8))
 		return
 	end
@@ -2241,6 +2243,8 @@ screens.CLUB = function()
 	page.BackgroundTransparency = 1
 	local info = infoPanel(page, 0, 0, iw, viewH - 4)
 	local used = tiles(page, rx, 0, rw)
+	screens.playNextFixture(page, rx, used + 6, rw, 44, 15) -- SEASON FIXTURES
+	used += 50
 	local y2 = math.max(viewH, used + 8, info.Size.Y.Offset + 8)
 	local below = 0
 	if meEntry then
@@ -3259,7 +3263,7 @@ screens.PLAY = function()
 		end
 	end)
 	local myStyle = Data.cleanStyle(team and team.style)
-	local hint = PHONE and string.format("You: %s %s.   ATTACK > NEUTRAL > DEFEND > ATTACK", team and team.formation or "4-4-2", myStyle) or "Wee local clubs at the top, the giants at the bottom."
+	local hint = PHONE and "FRIENDLY - doesn't count for the league" or "FRIENDLY - doesn't count for the league (play your fixtures on SEASON). Wee clubs at the top."
 	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, 15,
 		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
 	fixtureMessage = ""
@@ -5503,6 +5507,9 @@ screens.MATCH = function(result)
 	local styles = result.styles or {}
 	caption(result.derby and result.derby.title or string.format("%s v %s. Here we go!", result.home, result.away),
 		string.format("You play %s %s, they play %s %s. You attack to the right.", result.homeFormation or "", styles.home or "", result.awayFormation or "", styles.away or ""), nil, homeColor)
+	if result.matchLabel and not result.derby then -- SEASON FIXTURES: a fixture, or a FRIENDLY (the server says which)
+		say("", result.matchLabel, nil, result.friendly and THEME.dim or THEME.accent)
+	end
 	if result.derby then -- DERBY: two players on this server (every challenge)
 		clockT.Text = "DERBY DAY"
 		say("", string.format("It's derby day! %s v %s, bragging rights in the house and double coins for the winner!", result.home, result.away), nil, THEME.accent)
@@ -7337,7 +7344,63 @@ local function playRound(mode)
 	local ok,r=pcall(function() return PlayMatchRemote:InvokeServer("",mode) end)
 	locked=false
 	if ok and r and r.events then show("MATCH",r)
-	else show("SEASON",ok and r and r.tooSoon and ("Ready in "..r.tooSoon.." seconds.") or "Fixture unavailable.") end
+	else show("SEASON",ok and r and r.tooSoon and ("Ready in "..r.tooSoon.." seconds.") or ok and r and r.noFixture and "Season finished: START NEXT SEASON." or "Fixture unavailable.") end
+end
+-- SEASON FIXTURES (branch season-fixtures). Kept on the screens table (no new top-level locals).
+-- screens.fixtureList: the season's fixtures from the server (manager.fixtures), next one highlighted.
+screens.fixtureList=function(parent,x,y,w,h,rowH,size)
+	local list=scroller(parent,x,y,w,h)
+	list.Name="Fixtures"
+	local nextAt
+	for i,f in ipairs(manager.fixtures or {}) do
+		local row=box(list,0,0,w-12,rowH,f.next and THEME.accent or (i%2==1 and THEME.rowA or THEME.rowB),f.next and "NextFixture" or "FixtureRow")
+		row.LayoutOrder=i
+		if f.next then nextAt=i end
+		local c=f.next and THEME.header or (f.done or f.out) and THEME.dim or THEME.text
+		local tag=f.kind=="cup" and ("CUP "..(({"QF","SF","FINAL"})[f.round] or "")) or ("R"..f.round.."  "..(f.home and "H" or "A"))
+		text(row,tag,6,0,70,rowH,size,c,Enum.Font.GothamBold)
+		local name=text(row,(f.home and "v " or "at ")..tostring(f.name),78,0,w-12-78-96,rowH,size,c,Enum.Font.GothamBold)
+		name.TextWrapped=false
+		name.TextTruncate=Enum.TextTruncate.AtEnd
+		local res=""
+		if f.gf and f.ga then res=f.gf.."-"..f.ga.."  "..(f.gf>f.ga and "W" or f.gf==f.ga and "D" or "L") end
+		if f.next then res=f.gf and "REPLAY" or "NEXT" elseif f.out then res="OUT" end
+		text(row,res,w-12-92,0,86,rowH,size,c,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
+	end
+	if nextAt then
+		task.defer(function() if list.Parent then list.CanvasPosition=Vector2.new(0,math.max(0,(nextAt-2)*rowH)) end end)
+	end
+	return list
+end
+-- screens.playNextFixture: the big PLAY NEXT FIXTURE button (Club home and SEASON). The server picks
+-- the opponent ("next"); after the last fixture it says START NEXT SEASON.
+screens.playNextFixture=function(parent,x,y,w,h,size)
+	local nextF
+	for _,f in ipairs(manager.fixtures or {}) do if f.next then nextF=f break end end
+	local function esc(t) return (tostring(t):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;")) end
+	local small=math.max(11,size-4)
+	local over=manager.fixtures~=nil and not nextF -- every fixture played (nil = an older server: just ask it)
+	local caption=not nextF and not over and "PLAY NEXT FIXTURE" or nextF and string.format('PLAY NEXT FIXTURE\n<font size="%d">%s %s (%s)  ·  %s</font>',small,nextF.home and "v" or "at",esc(nextF.name),
+		nextF.home and "HOME" or "AWAY",esc(nextF.label or "")) or string.format('SEASON FINISHED\n<font size="%d">START NEXT SEASON</font>',small)
+	local b=btn(parent,caption,x,y,w,h,THEME.accent,size,THEME.header)
+	b.Name="PlayNextFixture"
+	b.RichText=true
+	b.TextWrapped=true
+	b.Activated:Connect(function()
+		if locked then return end
+		if over then
+			if manager.season and manager.season.cup and manager.season.cup>3 then action("next") end
+			show("SEASON")
+			return
+		end
+		locked=true
+		local ok,r=pcall(function() return PlayMatchRemote:InvokeServer("","next") end)
+		locked=false
+		if ok and r and r.events then show("MATCH",r)
+		elseif ok and r and r.tooSoon then b.Text=string.format('YOUR LADS NEED A BREATHER\n<font size="%d">Next match in %d seconds</font>',small,r.tooSoon)
+		else show("SEASON",ok and r and r.noFixture and "Season finished: START NEXT SEASON." or "Fixture unavailable.") end
+	end)
+	return b
 end
 -- Season on a phone: the same things, laid out for the small board with bigger writing
 local function phoneSeason(s,message)
@@ -7351,9 +7414,9 @@ local function phoneSeason(s,message)
 		text(content,name,8+cols[j],58,36,20,13,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 	end
 	for i,row in ipairs(manager.ranking) do
-		local panel=box(content,8,76+(i-1)*27,tw,26,i%2==1 and THEME.rowA or THEME.rowB)
+		local panel=box(content,8,76+(i-1)*25,tw,24,i%2==1 and THEME.rowA or THEME.rowB)
 		local c=row.name==manager.clubName and THEME.accent or THEME.text
-		text(panel,tostring(i),2,0,18,26,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		text(panel,tostring(i),2,0,18,24,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		if row.name==manager.clubName and manager.style then
 			Badge.mount(panel,Data.style(manager.style),22,3,21)
 		else
@@ -7361,16 +7424,16 @@ local function phoneSeason(s,message)
 			for _,k in ipairs(Data.CLUBS) do if k.name==row.name then club=k break end end
 			clubBadge(panel,club or {name=row.name,kit={shirt={90,110,140}}},22,3,21)
 		end
-		local name=text(panel,row.name,48,0,cols[1]-50,27,14,c,Enum.Font.GothamBold)
+		local name=text(panel,row.name,48,0,cols[1]-50,24,14,c,Enum.Font.GothamBold)
 		name.TextWrapped=false
 		name.TextTruncate=Enum.TextTruncate.AtEnd
-		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),cols[j],0,36,27,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center) end
+		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),cols[j],0,36,24,14,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center) end
 	end
-	local y=76+#manager.ranking*27+4
-	if manager.league then option("LEAGUE / "..manager.league,8,y,tw,function() playRound("league") end) y+=43 end
-	if manager.cup then
-		option(({"QUARTER-FINAL","SEMI-FINAL","FINAL"})[s.cup].." / "..manager.cup,8,y,tw,function() playRound("cup") end)
-	elseif not manager.league then option("START NEXT SEASON",8,y,tw,function() action("next") show("SEASON") end) end
+	-- SEASON FIXTURES: the big button, then the fixture list (scrolls; the next one is highlighted)
+	local y=76+#manager.ranking*25+4
+	screens.playNextFixture(content,8,y,tw,40,15)
+	y+=44
+	screens.fixtureList(content,8,y,tw,math.max(48,CH-y-4),23,13)
 	local rx,rw=tw+18,CW-tw-26
 	heading(rx,56,rw,"DAILY MISSIONS")
 	option("SEE TODAY'S MISSIONS",rx,81,rw,function() show("MISSIONS") end)
@@ -7399,27 +7462,29 @@ screens.SEASON=function(message)
 	for j,name in ipairs({"P","GD","PTS"}) do
 		text(content,name,24+210+86*j,99,58,28,17,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 	end
+	text(content,"Top two go up, last goes down",100,99,200,28,13,THEME.dim)
 	for i,row in ipairs(manager.ranking) do
-		local panel=box(content,24,130+(i-1)*39,530,37,i%2==1 and THEME.rowA or THEME.rowB)
+		local panel=box(content,24,130+(i-1)*33,530,31,i%2==1 and THEME.rowA or THEME.rowB)
 		local c=row.name==manager.clubName and THEME.accent or THEME.text
-		text(panel,tostring(i),8,0,22,37,16,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		text(panel,tostring(i),8,0,22,31,16,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		-- every club with its badge; yours is the one you designed
 		if row.name==manager.clubName and manager.style then
-			Badge.mount(panel,Data.style(manager.style),34,4,29)
+			Badge.mount(panel,Data.style(manager.style),34,3,25)
 		else
 			local club
 			for _,k in ipairs(Data.CLUBS) do if k.name==row.name then club=k break end end
-			clubBadge(panel,club or {name=row.name,kit={shirt={90,110,140}}},34,4,29)
+			clubBadge(panel,club or {name=row.name,kit={shirt={90,110,140}}},34,3,25)
 		end
-		local name=text(panel,row.name,70,0,220,37,16,c,Enum.Font.GothamBold)
+		local name=text(panel,row.name,70,0,220,31,16,c,Enum.Font.GothamBold)
 		name.TextWrapped=false
 		name.TextTruncate=Enum.TextTruncate.AtEnd
-		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),210+86*j,0,58,37,16,c,nil,Enum.TextXAlignment.Center) end
+		for j,n in ipairs({row.played,row.diff,row.points}) do text(panel,tostring(n),210+86*j,0,58,31,16,c,nil,Enum.TextXAlignment.Center) end
 	end
-	if manager.league then option("LEAGUE   /   "..manager.league,24,380,530,function() playRound("league") end) end
-	if manager.cup then
-		option(({"QUARTER-FINAL","SEMI-FINAL","FINAL"})[s.cup].."   /   "..manager.cup,24,430,530,function() playRound("cup") end)
-	elseif not manager.league then option("START NEXT SEASON",24,430,530,function() action("next") show("SEASON") end) end
+	-- SEASON FIXTURES: every club twice, home and away, with the cup rounds in between
+	heading(24,330,300,"FIXTURES")
+	text(content,"H = home, A = away",330,330,224,28,13,THEME.dim,nil,Enum.TextXAlignment.Right)
+	screens.fixtureList(content,24,360,530,CH-360-62,27,15)
+	screens.playNextFixture(content,24,CH-56,530,50,18)
 	heading(580,99,450,"DAILY MISSIONS")
 	option("SEE TODAY'S MISSIONS",580,131,470,function() show("MISSIONS") end)
 	heading(580,194,450,"ACADEMY")
@@ -7433,7 +7498,6 @@ screens.SEASON=function(message)
 	local shelf=scroller(content,580,337,468,224)
 	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,440,35,16,THEME.dim) end
 	for i,t in ipairs(s.trophies) do text(shelf,"★   "..t,0,0,440,34,17,THEME.accent).LayoutOrder=i end
-	text(content,"Top two go up. Last goes down. Finish both competitions to advance.",24,488,515,68,15,THEME.dim)
 end
 -- CLUB STUDIO, in four sections on a grid (all the buttons the same size):
 -- YOUR CLUB (name, rename, badge), KITS (design kits, wear kit), GROUND (stadium,

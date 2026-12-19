@@ -1,0 +1,301 @@
+-- SEASON FIXTURES (branch season-fixtures): only season fixtures (league + cup) count for the table and
+-- Champions League points; matches picked from PLAY MATCH are FRIENDLIES. Real Season.lua, real StickerServer and
+-- the real Competitions points code, with the in-memory mocks from tests/missions.lua.
+math.clamp=function(n,a,b)return math.min(b,math.max(a,n))end
+math.randomseed(4411)
+local t=0
+os.clock=function()return t end
+local T=1797206400
+os.time=function()return T end
+local mt={}
+local function v(x,y,z)return setmetatable({X=x or 0,Y=y or 0,Z=z or 0,R=x or 0,G=y or 0,B=z or 0},mt)end
+mt.__add=function(a,b)return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z)end
+mt.__sub=function(a,b)return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z)end
+mt.__index=function(a,k) if k=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z)end end
+local function cf(x,y,z)if type(x)=='table' then return x end;return v(x,y,z)end
+mt.__mul=function(a,b)return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z)end
+Vector3={new=v};Color3={fromRGB=v,new=v,fromHSV=function()return v(23,64,90) end}
+CFrame={new=cf,Angles=function()return v()end,lookAt=function(a)return a end}
+Vector2={new=v}
+local umt={}
+local function udim2(xs,xo,ys,yo) return setmetatable({X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}},umt) end
+UDim2={new=udim2,fromScale=function(x,y)return udim2(x,0,y,0)end,fromOffset=function(x,y)return udim2(0,x,0,y)end}
+Enum=setmetatable({},{__index=function()return {}end})
+local all={}
+local function new()
+ local o={SetAttribute=function(self,k,val)self[k]=val end,GetAttribute=function(self,k)return self[k]end,Destroy=function(o)o.dead=true end,WaitForChild=function(self,k)return k end,FireClient=function()end,Connect=function()end}
+ all[#all+1]=o
+ function o:GetChildren() local list={};for _,p in ipairs(all)do if p.Parent==self then list[#list+1]=p end end;return list end
+ return setmetatable(o,{__index=function(p,k)if k=="Position"then return p.CFrame end end})
+end
+Instance={new=new}
+local D=dofile('FootballData.lua')
+local E=dofile('MatchEngine.lua')
+local modules={BadgeDesigner=dofile("BadgeDesigner.lua"),FootballData=D,Season=dofile('Season.lua'),MatchEngine=E,ClubCrests=dofile('ClubCrests.lua'),Supporters=dofile('Supporters.lua'),GroundArt=dofile('GroundArt.lua')}
+local stadium=new();function stadium:Clone()return new()end
+function require(k)return assert(modules[k],tostring(k))end
+local people={}
+local headColour={}
+local players={PlayerRemoving=new(),GetPlayerByUserId=function(_,id)return people[id] end,
+ GetHumanoidDescriptionFromUserId=function(_,id)
+  if not headColour[id] then error("no avatar") end
+  local c=headColour[id]
+  return {HeadColor={R=c[1]/255,G=c[2]/255,B=c[3]/255}}
+ end}
+local store={}
+local function copy(x) if type(x)~="table" then return x end local o={} for k,y in pairs(x) do o[k]=copy(y) end return o end
+function store:GetAsync(k)return copy(self[k]) end
+function store:UpdateAsync(k,fn) local n=fn(copy(self[k])) if n==nil then return nil end self[k]=copy(n) return copy(n) end
+local nonce=0
+task={wait=function(n) return n or 0.03 end,delay=function() end,spawn=function(f,...) f(...) end}
+warn=function() end
+local storage=new()
+function storage:FindFirstChild(k) return modules[k] and k or nil end
+local services={HttpService={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end},Players=players,
+ DataStoreService={GetDataStore=function()return store end},ReplicatedStorage=storage}
+game={GetService=function(_,k)return services[k] end}
+local B=dofile('StadiumBuilder.lua')
+modules[stadium]=B
+modules.GroundPreview=B
+script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
+workspace={SetAttribute=function(self,k,x) self["@"..k]=x end,GetAttribute=function(self,k) return self["@"..k] end}
+local src=io.open('StickerServer.lua'):read('*a')
+local server=src:match('^(.-)%-%- JOINING AND LEAVING')
+-- (no Achievements module here, so every coin can be accounted for; tests/achievements.lua covers that module)
+local api=assert(load(server..[[
+Comp = dofile("Competitions.lua")
+return {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,
+ match=PlayMatchRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,
+ fullTime=fullTime,challenge=challenge,state=stateFor,Comp=Comp}
+]]))()
+local S=modules.Season
+local C=api.Comp
+local checks=0
+local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
+ok(C and C.matchPlayed,"Competitions loaded")
+local map={} for _,c in ipairs(D.CLUBS) do map[c.name]=c end
+local function lookup(n) return assert(map[n],n) end
+
+-- 1. the fixture list: each club twice, home and away; every club plays once a round
+local s=S.new()
+S.setup(s,D.CLUBS,"Home FC")
+ok(s.length==10 and S.ROUNDS==10 and s.v==S.VERSION,"a new season is 10 league rounds")
+local list=S.fixtures(s,D.CLUBS)
+ok(#list==13,"10 league fixtures + 3 cup rounds = 13 ("..#list..")")
+local kinds={}
+for i,f in ipairs(list) do kinds[i]=f.kind=="cup" and "C" or "L" end
+ok(table.concat(kinds)=="LLLCLLLCLLLCL","cup rounds after league rounds 3, 6 and 9: "..table.concat(kinds))
+local seenHome,seenAway,count={}, {}, {}
+for _,f in ipairs(list) do
+	if f.kind=="league" then
+		count[f.name]=(count[f.name] or 0)+1
+		if f.home then seenHome[f.name]=true else seenAway[f.name]=true end
+		ok(f.home==(f.round<=5),"rounds 1-5 at home, 6-10 away (round "..f.round..")")
+	end
+end
+local n=0
+for name,c in pairs(count) do
+	n+=1
+	ok(c==2 and seenHome[name] and seenAway[name],"twice, home and away: "..name)
+	ok(name~="Home FC","you never play yourself")
+end
+ok(n==5,"five opponents")
+local ordered={}
+for r=1,10 do
+	local p=S.pairings(s,r)
+	local rows={}
+	for _,pair in ipairs(p) do
+		for _,x in ipairs(pair) do ok(not rows[x],"row "..x.." once in round "..r) rows[x]=true end
+		local key=pair[1].."-"..pair[2]
+		ok(not ordered[key],"home v away "..key.." only once") ordered[key]=true
+	end
+	ok(p[1][1]==1 or p[1][2]==1,"your match first in round "..r)
+end
+local orderedN=0 for _ in pairs(ordered) do orderedN+=1 end
+ok(orderedN==30,"all 30 home-and-away pairings of 6 clubs")
+ok(list[1].next and not list[2].next,"the first fixture is next")
+local mode,name,home=S.nextFixture(s,D.CLUBS)
+ok(mode=="league" and name==S.fixture(s,"league",D.CLUBS) and home==true,"next fixture = league round 1 at home")
+print("PASS fixture list: each club twice home and away, 30 pairings, cup after rounds 3/6/9")
+
+-- 2. playing it through in order: league, cup draw = replay, cup win, cup loss = later rounds OUT
+local order={}
+local function playNext(gf,ga)
+	local m,opp=S.nextFixture(s,D.CLUBS)
+	ok(m,"a next fixture")
+	ok(opp==S.fixture(s,m,D.CLUBS),"next fixture's opponent = the season's "..m.." fixture")
+	table.insert(order,m)
+	S.finish(s,m,{homeGoals=gf,awayGoals=ga},lookup,E.simulateMatch)
+	return m
+end
+for _=1,3 do playNext(2,0) end
+ok(S.nextFixture(s,D.CLUBS)=="cup","after league round 3: the cup quarter-final")
+playNext(1,1)
+local m2,_,_,f2=S.nextFixture(s,D.CLUBS)
+ok(m2=="cup" and f2.gf==1 and f2.ga==1 and s.cup==1,"a cup draw: replay the tie (still next)")
+playNext(3,1) -- through
+ok(s.cup==2,"through to the semi")
+for _=1,3 do playNext(1,1) end
+ok(S.nextFixture(s,D.CLUBS)=="cup","after league round 6: the semi-final")
+playNext(0,2) -- knocked out
+ok(s.cup==4 and s.cupOut==2,"out in the semi")
+list=S.fixtures(s,D.CLUBS)
+local finalEntry
+for _,f in ipairs(list) do if f.kind=="cup" and f.round==3 then finalEntry=f end end
+ok(finalEntry.out and not finalEntry.done and not finalEntry.next,"the final shows OUT, never next")
+while S.nextFixture(s,D.CLUBS) do playNext(0,1) end
+ok(table.concat(order,","):gsub("league","L"):gsub("cup","C")=="L,L,L,C,C,L,L,L,C,L,L,L,L","played in fixture order: "..table.concat(order,","))
+for _,row in ipairs(s.tableRows) do ok(row.played==10,row.name.." played 10") end
+local mine=s.tableRows[1]
+ok(mine.points==3*3+3*1 and s.results[1].gf==2 and s.results[10].ga==1,"your results kept per round ("..mine.points.." pts)")
+ok(s.round==11 and s.nextDivision,"season over, next division set ("..tostring(s.nextDivision)..")")
+ok(S.fixture(s,"league",D.CLUBS)==nil and S.fixture(s,"cup",D.CLUBS)==nil,"no league or cup fixture left")
+ok(S.advance(s) and s.round==1 and s.cup==1 and #s.tableRows==0 and next(s.results)==nil and s.cupOut==nil and s.length==10,"START NEXT SEASON resets the fixtures")
+S.setup(s,D.CLUBS,"Home FC")
+ok(S.nextFixture(s,D.CLUBS)=="league","a new season starts with league round 1")
+-- promotion / relegation as before: win everything = up; lose everything = down
+local function wholeSeason(gf,ga) while S.nextFixture(s,D.CLUBS) do playNext(gf,ga) end ok(S.advance(s),"advance") S.setup(s,D.CLUBS,"Home FC") end
+local d0=s.division
+wholeSeason(5,0) ok(s.division==math.max(1,d0-1),"champions go up ("..d0.." -> "..s.division..")")
+d0=s.division
+wholeSeason(0,5) ok(s.division==math.min(3,d0+1),"bottom goes down ("..d0.." -> "..s.division..")")
+print("PASS playing order, cup replay/out, 10 played each, promotion and relegation")
+
+-- 3. old saves and bad saves (Season.clean)
+local old={division=3,number=2,round=3,cup=2,youth=1,trophies={"x"},news="hi",tableRows={}}
+for j=1,6 do old.tableRows[j]={name=j==1 and "Home FC" or s.tableRows[j].name,points=0,diff=0,played=2} end
+local oldSched={{2,3,6,4,5},{3,4,2,5,6},{4,5,3,6,2},{5,6,4,2,3},{6,2,5,3,4}} -- the 5-round season before Dec 2026
+local c=S.clean(old)
+ok(c.length==10 and c.v==S.VERSION and c.round==3,"an old season half way carries on: 10 rounds, still round 3")
+ok(S.fixture(c,"league",D.CLUBS)==c.tableRows[oldSched[3][1]].name,"round 3 is the same opponent as the old schedule")
+for r=1,5 do local p=S.pairings(c,r) ok(p[1][2]==oldSched[r][1] and p[2][1]==oldSched[r][2] and p[3][2]==oldSched[r][5],"first half = the old schedule, round "..r) end
+local oldDone={division=2,number=4,round=6,cup=4,youth=0,trophies={},nextDivision=1,tableRows={}}
+for j=1,6 do oldDone.tableRows[j]={name="C"..j,points=0,diff=0,played=5} end
+c=S.clean(oldDone)
+ok(c.length==5 and c.round==6 and S.nextFixture(c,D.CLUBS)==nil,"an old finished season stays finished (5 rounds)")
+ok(#S.fixtures(c,D.CLUBS)==8,"its list: 5 league + 3 cup")
+ok(S.advance(c) and c.division==1 and c.length==10 and c.number==5,"and START NEXT SEASON goes up into a 10-round season")
+c=S.clean(nil) ok(c.round==1 and c.length==10,"no season = a new one")
+c=S.clean({division="x",number=-4,round=99,cup=0/0,tableRows={{name="a"}},results={"bad",{gf=1,ga="2"}},cupOut=7,v=S.VERSION,length=3})
+ok(c.division==3 and c.number==1 and c.length==10 and c.round==1 and c.cup==1 and #c.tableRows==0,"rubbish cleaned")
+ok(c.results[1]==nil and c.results[2].gf==1 and c.results[2].ga==2 and c.cupOut==nil,"results cleaned")
+print("PASS old saves (half way and finished), bad saves")
+
+-- 4. the server: friendlies, fixtures, the daily cap
+local kid={Name="Kid",DisplayName="Kid",UserId=41,Parent=true}
+people[41]=kid
+api.p[kid]=api.load(kid)
+local pr=api.p[kid]
+ok(pr.cl and pr.cl.points==0,"a new player has Champions League points")
+local function finish(first)
+	ok(first and first.events,"kicked off")
+	local _,out=api.fullTime(kid,pr)
+	return first,out
+end
+local function friendly(club)
+	t+=20
+	return finish(api.match(kid,club))
+end
+local st=api.state(pr)
+ok(st.fixtures and #st.fixtures==13 and st.fixtures[1].next,"state carries the fixture list, next marked")
+local round0,coins0,played0=pr.season.round,pr.coins,pr.record.played
+local weak=pr.season.tableRows[2].name
+for i=1,4 do
+	local first,out=friendly(weak)
+	ok(first.friendly and first.matchLabel=="FRIENDLY - doesn't count for the league","the match screen says FRIENDLY")
+	ok(out.clNews=="FRIENDLY - doesn't count for the league: no Champions League points.","full time says so")
+	ok(out.competition==nil and out.coinsEarned>=10,"coins paid ("..out.coinsEarned..")")
+end
+ok(pr.cl.points==0 and pr.cl.today==0,"4 friendlies v a division club: 0 Champions League points")
+ok(pr.season.round==round0 and pr.season.tableRows[1].played==0,"and nothing on the table")
+ok(pr.coins>coins0 and pr.record.played==played0+4,"friendlies still pay and count as played")
+local xpAny=false for _ in pairs(pr.xp or {}) do xpAny=true end
+ok(xpAny or (pr.me and (pr.me.xp or 0)>0),"friendlies still give XP")
+-- a fixture can't be faked: the server picks the opponent
+t+=20
+local want=S.fixture(pr.season,"league",D.CLUBS)
+local first=api.match(kid,"Not So Real Madrid","league")
+ok(first and first.away==want and not first.friendly and first.matchLabel:find("LEAGUE FIXTURE 1 of 10"),"a league fixture is the season's opponent, whatever the client sends: "..tostring(first and first.matchLabel))
+local _,out=api.fullTime(kid,pr)
+ok(pr.season.round==round0+1 and out.competition and pr.cl.today==1,"the fixture counted: table + 1 of today's 10")
+t+=20
+ok(api.match(kid,"Not So Real Madrid","friendlyButCounts")==nil,"an unknown mode is refused")
+ok(api.match(kid,"Made Up FC")==nil,"an unknown club is refused")
+-- PLAY NEXT FIXTURE until the cap: 10 a day count, the rest don't
+local capLine=false
+for i=2,13 do
+	t+=20
+	local mode=S.nextFixture(pr.season,D.CLUBS)
+	if not mode then api.act(kid,"next") t+=1 mode=S.nextFixture(pr.season,D.CLUBS) end
+	local f,o=finish(api.match(kid,"","next"))
+	ok(not f.friendly and f.matchLabel and f.matchLabel~="","fixture "..i.." labelled: "..tostring(f.matchLabel))
+	if i<=10 then
+		ok(pr.cl.today==i,"fixture "..i.." counted ("..pr.cl.today..")")
+	else
+		ok(pr.cl.today==10 and o.clNews and o.clNews:find("10 fixtures a day count"),"fixture "..i.." over the cap: "..tostring(o.clNews))
+		capLine=true
+	end
+end
+ok(capLine,"the cap line was shown")
+local capPoints=pr.cl.points
+ok(capPoints<=30,"at most 30 points a day ("..capPoints..")")
+-- friendlies after the cap: still nothing
+friendly(D.CLUBS[1].name)
+ok(pr.cl.points==capPoints and pr.cl.today==10,"a friendly after the cap: nothing")
+-- next day: fixtures count again, friendlies still don't
+T+=86400
+friendly(D.CLUBS[1].name)
+ok(pr.cl.today==0 or pr.cl.day~=math.floor(T/86400),"a friendly on a new day doesn't start the count")
+t+=20
+local mode=S.nextFixture(pr.season,D.CLUBS)
+if not mode then api.act(kid,"next") t+=1 end
+finish(api.match(kid,"","next"))
+ok(pr.cl.today==1 and pr.cl.day==math.floor(T/86400),"a new day: fixtures count again")
+-- PLAY NEXT FIXTURE when the season's over: noFixture, then START NEXT SEASON
+while S.nextFixture(pr.season,D.CLUBS) do t+=20 finish(api.match(kid,"","next")) end
+t+=20
+local none=api.match(kid,"","next")
+ok(none and none.noFixture,"season over: PLAY NEXT FIXTURE says so")
+t+=1
+api.act(kid,"next")
+ok(pr.season.round==1 and S.nextFixture(pr.season,D.CLUBS)=="league","START NEXT SEASON gives new fixtures")
+-- a challenge isn't a fixture
+local other={Name="Bro",DisplayName="Bro",UserId=42,Parent=true}
+people[42]=other
+api.p[other]=api.load(other)
+local today0,ot0=pr.cl.today,api.p[other].cl.today
+t+=20
+pr.lastMatch=-1e9
+api.challenge(kid,other)
+ok(pr.cl.today==today0 and api.p[other].cl.today==ot0,"a challenge earns no Champions League points either side")
+print("PASS friendlies 0 points, fixtures picked by the server, 10 a day cap, a new day, season over, challenges")
+
+-- 5. save and load: the season, its results and the points
+t+=20
+finish(api.match(kid,"","next"))
+local before={round=pr.season.round,res=pr.season.results[1],points=pr.cl.points,today=pr.cl.today}
+api.save(kid,pr,true)
+local back=api.load(kid)
+ok(back.season.round==before.round and back.season.results[1].gf==before.res.gf and back.season.length==10,"season and results saved")
+ok(back.cl.points==before.points and back.cl.today==before.today,"points and today's count saved")
+local bf=api.state(back).fixtures
+ok(bf and bf[1].done and bf[2].next,"the fixture list after rejoining: round 1 done, round 2 next")
+-- an old save (5-round season, no version) through the real load
+local function findSaved(tbl,depth)
+	if depth>3 or type(tbl)~="table" then return nil end
+	if type(tbl.season)=="table" and tbl.collection then return tbl end
+	for _,x in pairs(tbl) do local f=findSaved(x,depth+1) if f then return f end end
+end
+local rec
+for k,x in pairs(store) do if type(k)=="string" and k:find("41") and type(x)=="table" then rec=rec or findSaved(x,1) end end
+ok(rec,"found the saved profile in the store")
+rec.season={division=3,number=1,round=4,cup=1,youth=0,trophies={},news="",tableRows={}}
+for j=1,6 do rec.season.tableRows[j]={name=j==1 and "Kid FC" or back.season.tableRows[j].name,points=3,diff=1,played=3} end
+local oldLoad=api.load(kid)
+ok(oldLoad.season.length==10 and oldLoad.season.round==4 and oldLoad.season.v==S.VERSION,"an old save loads into a 10-round season at round 4")
+local of=api.state(oldLoad).fixtures
+ok(#of==13 and of[1].done and of[3].done and of[4].kind=="cup" and of[4].next,"old save: rounds 1-3 done, the cup quarter-final next")
+rec.season="rubbish"
+ok(api.load(kid).season.round==1,"a rubbish season = a new one")
+print("PASS save/load, old 5-round saves, bad saves")
+print(string.format("ALL PASS fixtures (%d checks)",checks))

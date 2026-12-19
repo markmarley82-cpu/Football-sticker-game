@@ -10,9 +10,10 @@ local s=p.season
 local matches,goals,shots=0,0,0
 for i=1,6 do
  S.setup(s,D.CLUBS,'Home')
- local used={}
- for j=1,5 do
-  local n=S.fixture(s,'league',D.CLUBS);assert(not used[n]);used[n]=true
+ local used,where={},{}
+ for j=1,S.ROUNDS do
+  local n,home=S.fixture(s,'league',D.CLUBS);used[n]=(used[n] or 0)+1;where[n..tostring(home)]=true
+  assert(used[n]<=2) -- each club twice: home and away (season-fixtures)
   local res=E.simulateMatch(D.CLUBS[1],lookup(n))
   local g=0
   for _,ev in ipairs(res.events) do if ev.kind=='goal' or ev.kind=='miss' or ev.kind=='save' then
@@ -23,7 +24,8 @@ for i=1,6 do
   assert(g==res.homeGoals+res.awayGoals);goals=goals+g;matches=matches+1
   S.finish(s,'league',{homeGoals=i<=3 and 10 or 0,awayGoals=i<=3 and 0 or 10},lookup,E.simulateMatch)
  end
- for _,row in ipairs(s.tableRows) do assert(row.played==5) end
+ for n,c in pairs(used) do assert(c==2 and where[n..'true'] and where[n..'false']) end
+ for _,row in ipairs(s.tableRows) do assert(row.played==10) end
  assert(not S.advance(s))
  S.finish(s,'cup',{homeGoals=1,awayGoals=1});assert(s.cup==1)
  for j=1,3 do assert(lookup(S.fixture(s,'cup',D.CLUBS)));S.finish(s,'cup',{homeGoals=2,awayGoals=0})end
