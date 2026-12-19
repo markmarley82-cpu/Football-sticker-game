@@ -123,8 +123,11 @@ function MatchDay.start(parent,result,soundIds,layout)
     table.insert(a.decals,{part(name,w,h,.018,col),CF(x,y,z or -.535)*CFrame.Angles(0,0,math.rad(angle or 0))})
    end
    local trim=rgb(kit.trim)
+   -- Match bodies show the -Z face; card previews show +Z. Keep the new
+   -- asymmetrical prints visually aligned with the designer without changing legacy kits.
+   local hand = (kit.pattern=="halves" or kit.pattern=="double sash" or kit.pattern=="quarters" or kit.pattern=="lightning" or kit.pattern=="staircase" or kit.pattern=="ladder" or kit.pattern=="corner checks" or kit.pattern=="sail" or kit.pattern=="zigzag hem" or kit.pattern=="checker spine" or kit.pattern=="wide sash" or kit.pattern=="diagonal ladder" or kit.pattern=="chequer band" or kit.pattern=="split band" or kit.pattern=="high pocket" or kit.pattern=="offset third" or kit.pattern=="side fade" or kit.pattern=="stepped sash" or kit.pattern=="split chevron" or kit.pattern=="match sash" or kit.pattern=="offset cross" or kit.pattern=="bar stacks" or kit.pattern=="split bib" or kit.pattern=="racing blocks" or kit.pattern=="arrow ribbons" or kit.pattern=="denim vent" or kit.pattern=="corner sweep" or kit.pattern=="stepped hoop") and -1 or 1
    for _,p in ipairs(kit.panels or Data.kitPanels(kit.pattern)) do
-    decal("Kit Pattern",p[1]*1.76,p[2]*1.78,p[3]*1.76,p[4]*1.78,p[5],trim,-.534)
+    decal("Kit Pattern",hand*p[1]*1.76,p[2]*1.78,p[3]*1.76,p[4]*1.78,hand*p[5],trim,-.534)
    end
    if kit.collar==2 then decal("Kit Collar",0,.76,.45,.10,0,trim,-.55)
    elseif kit.collar==3 then decal("Kit Collar",0,.76,.56,.17,0,trim,-.55)

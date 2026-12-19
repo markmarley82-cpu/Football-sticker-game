@@ -7923,6 +7923,32 @@ screens.KITS=function(original,slot,draft,message,screenState)
   return
  end
  title(content,"KIT DESIGNER")
+ if screenState and screenState.desktopPatternList then
+  local perPage=18
+  local pageCount=math.ceil(#Data.kitPatterns/perPage)
+  local page=math.clamp(screenState.page or 1,1,pageCount)
+  local function browse(nextPage)
+   show("KITS",original,slot,t,nil,{desktopPatternList=true,panel="pattern",page=nextPage})
+  end
+  heading(24,68,595,({home="HOME",away="AWAY",keeper="KEEPER"})[slot].."  /  PICK A PATTERN")
+  for i=(page-1)*perPage+1,math.min(page*perPage,#Data.kitPatterns) do
+   local id=i
+   local j=(i-1)%perPage
+   local b=option(string.upper(Data.kitPatterns[i]),24+(j%3)*198,109+math.floor(j/3)*51,187,function()
+    k.pattern=id
+    browse(page)
+   end)
+   b.Name="KitPatternChoice_"..i
+   if i==k.pattern then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
+  end
+  if page>1 then option("PREV",24,428,121,function() browse(page-1) end) end
+  text(content,("PAGE %d / %d"):format(page,pageCount),162,430,132,30,16,THEME.dim,Enum.Font.GothamBold)
+  if page<pageCount then option("NEXT",295,428,121,function() browse(page+1) end) end
+  option("BACK TO KIT",24,483,232,function() show("KITS",original,slot,t) end)
+  mountKitPreview(650,70,406,374)
+  text(content,string.upper(Data.kitPatterns[k.pattern]),656,447,394,35,15,THEME.dim)
+  return
+ end
  for i,key in ipairs(Data.kitSlots) do
   local b=option(({home="HOME",away="AWAY",keeper="GOALKEEPER"})[key],24+(i-1)*184,70,174,function() show("KITS",original,key,t) end)
   if slot==key then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
@@ -7953,7 +7979,11 @@ screens.KITS=function(original,slot,draft,message,screenState)
  picker("shorts","Shorts",Data.kitColours,24,298,true)
  picker("socks","Socks",Data.kitColours,24,382,true)
  picker("sleeves","Sleeves",Data.kitColours,329,130,true)
- picker("pattern","Pattern",Data.kitPatterns,329,214)
+ heading(329,214,275,"Pattern")
+ local patterns=option(string.upper(Data.kitPatterns[k.pattern]).."  >",329,242,286,function()
+  show("KITS",original,slot,t,nil,{desktopPatternList=true,panel="pattern",page=math.floor((k.pattern-1)/18)+1})
+ end)
+ patterns.Name="Kit_pattern"
  picker("collar","Collar",Data.kitCollars,329,298)
  picker("sponsor","Sponsor",Data.kitSponsors,329,382)
  local selected=mountKitPreview(650,70,406,374)
