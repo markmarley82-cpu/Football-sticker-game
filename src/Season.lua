@@ -91,14 +91,7 @@ function Season.daily(profile,action,day)
 	local s=profile.season
 	if not s.daily or s.daily.day~=day then s.daily={day=day,played=0,goals=0,opened=0} end
 	local d=s.daily
-	if action then
-		if action=="pack" then d.opened=1 else d.played=math.min(2,d.played+1) d.goals=math.min(3,d.goals+action) end
-		if not d.claimed and d.played>=2 and d.goals>=3 and d.opened>0 then
-			d.claimed=true
-			profile.packs=profile.packs+1
-			profile.coins=profile.coins+25
-			s.news="Daily challenge complete! +1 pack and 25 coins."
-		end
-	end
+	-- The old Daily Challenge (2 matches, 3 goals, a pack: +25 coins + a pack) was retired in Dec 2026:
+	-- Daily Missions (Missions module) cover the same ground. Kept as a no-op so old calls are harmless.
 end
 return Season

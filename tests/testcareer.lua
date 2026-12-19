@@ -33,8 +33,7 @@ end
 assert(s.division==3)
 S.daily(p,'pack',123)
 for i=1,5 do S.daily(p,2,123) end
-assert(p.coins==25 and p.packs==1)
-S.daily(p,nil,124);assert(not s.daily.claimed)
+assert(not s.daily.claimed) -- the old Daily Challenge is retired (Daily Missions replace it): it never pays
 local n={}
 for _,e in ipairs(D.ALL) do assert(D.BY_KEY[e.key]==e and not n[e.key]);n[e.key]=true end
 for i=1,10000 do local e=D.packDraw(i%51);assert(n[e.key] and not e.youth) end
