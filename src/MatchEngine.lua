@@ -39,7 +39,9 @@ local GK_OUTFIELD = 0.30    -- a keeper playing outfield, or vice versa
 -- Stamina
 -- Match fitness (0 to 100) comes in from the team sheet: a tired man plays worse.
 -- At FIT_FULL or above there's no effect; at 0 he plays at TIRED_FLOOR.
-local FIT_FULL = 60
+-- Was 60 until 19 Dec 2026 (Mark: "team fitness doesn't seem to work"): a man at 76% after one match
+-- played at full strength and showed LEGS 100%. Now every bit counts: 76% fit = 96% of himself.
+local FIT_FULL = 100
 local TIRED_FLOOR = 0.82
 -- Everyone fades late on: after 60 minutes on the pitch, down to FADE less by 90 minutes.
 -- A sub coming on at half time never gets there, so fresh legs matter.
