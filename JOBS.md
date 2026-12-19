@@ -52,6 +52,12 @@ uses. Publishing: tell Mark when it's checked and ready.
   celebration camera). The player: yellow = hands on head / arms out in protest, then jogs back; RED = head down and
   walks off the pitch towards the tunnel, and he's REMOVED from the 3D pitch for the rest of the match (fixes "the 3D
   men aren't taken off after a red"). Second yellow: the yellow first, then the red.
+- IN THE CARD STYLE (Mark, ~22:40: "in the card style"): like the v113 celebration pop-up, the booking gets a big
+  pop-up in the middle of the match screen: the booked player's own sticker card (CardPlayer, today's kit, his face)
+  with the ref beside him as a card-style figure (same blocky CardPlayer look, black kit) raising the yellow/red card and
+  blowing the whistle; "BOOKED!" / "SENT OFF!" and the name over it, the yellow or red card graphic behind like the
+  GOAL! burst. Same in 3D and 2D (2D = this pop-up; 3D = this pop-up, with the pitch animation above playing behind
+  it, as the celebration does). This replaces the current small card pop-up.
 - Also the whistle to stop play where it fits: fouls before a free kick / penalty choice, half time and full time
   (ref's arm up + whistle with the existing whistle sounds).
 - 2D (flat / low-power) view: the existing card pop-up gets a matching animation: a small ref figure or the ref's
