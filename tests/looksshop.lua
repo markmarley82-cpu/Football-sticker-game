@@ -366,4 +366,34 @@ r=act(kid,"state")
 ok(r.looks and r.looks.owned.frameGold and r.looks.featured and L.BY_KEY[r.looks.featured],"state for the screen")
 print("PASS LooksAction refusals, picking, TRY, words and testers")
 
+-- PREVIEW PICTURES (branch looks-crests): every item and bundle has its own preview in LooksShop.PREVIEWS,
+-- every card frame its round 9 overlay in FRAME_ART, and the tile and FEATURED strip draw it (source checks:
+-- LooksShop.lua is a client module and isn't loaded here)
+do
+	local shop=io.open('LooksShop.lua'):read('*a')
+	local function tableIn(name)
+		local body=assert(shop:match(name.." = {(.-)\n}"),name.." table")
+		local t,n={},0
+		for k,id in body:gmatch('\n\t%[?"?([%w%-]+)"?%]? = "rbxassetid://(%d+)"') do t[k]=id n+=1 end
+		return t,n
+	end
+	local previews,np=tableIn("LooksShop.PREVIEWS")
+	local seen={}
+	for _,list in ipairs({L.items,L.bundles}) do
+		for _,x in ipairs(list) do
+			ok(previews[x.key],"a preview picture for "..x.key)
+			ok(not seen[previews[x.key]],"its own preview: "..x.key) seen[previews[x.key]]=true
+		end
+	end
+	ok(np==#L.items+#L.bundles,"one preview per item: "..np)
+	local frames=tableIn("LooksShop.FRAME_ART")
+	for _,x in ipairs(L.items) do
+		if x.frame then ok(frames[x.frame],"frame overlay for "..x.frame) end
+	end
+	ok(shop:find("local preview = LooksShop.previewOf(item)",1,true) and shop:find('i.Name = "Preview"',1,true),"tiles draw the preview first")
+	ok(shop:find("LooksShop.previewOf(featured)",1,true) and shop:find('"FeaturedPreview"',1,true),"the FEATURED strip shows it")
+	ok(shop:find('"LooksTry"',1,true) and shop:find('"LooksBuy"',1,true),"TRY and BUY still there")
+	print("PASS previews: "..np.." items and bundles, "..#L.tabs.." tabs, frame overlays")
+end
+
 print(string.format("looksshop: %d checks passed", checks))

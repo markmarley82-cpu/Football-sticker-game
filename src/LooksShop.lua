@@ -22,6 +22,150 @@ LooksShop.tab = "STADIUM"
 local prices = {} -- product id -> Robux price Roblox told us
 local L = Data.LOOKS
 
+-- PREVIEW PICTURES (Mark, 19 Dec: "Every looks item needs a preview picture"): ChatGPT's 480 x 320 product
+-- diagrams (art/looks-product-guide, round10/robux-dlc-previews_<key>; ids in docs/art/import-19dec-ids.csv),
+-- one per Data.LOOKS key, shown big on every tile and on the FEATURED strip. Not Studio captures: check
+-- them against the real look. item.preview in Data.LOOKS (if ever set) wins over this table.
+LooksShop.PREVIEWS = {
+	adBoards = "rbxassetid://84951492758036",
+	arch = "rbxassetid://79526052456356",
+	bootsCherry = "rbxassetid://77342981926828",
+	bootsCitrus = "rbxassetid://116568150678404",
+	bootsCobalt = "rbxassetid://90437618567931",
+	bootsGlowAqua = "rbxassetid://93720817094741",
+	bootsGlowLime = "rbxassetid://121032495494629",
+	bootsOnyx = "rbxassetid://88462319345125",
+	bootsOrchid = "rbxassetid://121239341218356",
+	bootsPearl = "rbxassetid://75112335576272",
+	bundleBoots = "rbxassetid://71992543449746",
+	bundleFrames = "rbxassetid://112692870826206",
+	bundleGoalParty = "rbxassetid://89395695601237",
+	bundleMakeover = "rbxassetid://135730346877891",
+	bundleMascots = "rbxassetid://140510006538914",
+	bundleMatchday = "rbxassetid://94277384094997",
+	colourLights = "rbxassetid://113291844412028",
+	extraLights = "rbxassetid://70873128129801",
+	finishMetallic = "rbxassetid://126184666395245",
+	finishNeon = "rbxassetid://132956182834150",
+	flags = "rbxassetid://113165684843895",
+	flares = "rbxassetid://100986619965036",
+	frameDiamond = "rbxassetid://80342656770587",
+	frameFlaming = "rbxassetid://137825016572218",
+	frameGold = "rbxassetid://126697919937944",
+	frameIce = "rbxassetid://74628358662254",
+	frameLightning = "rbxassetid://79640933729583",
+	frameRainbow = "rbxassetid://108089082200198",
+	goalCeleb = "rbxassetid://130043775600033",
+	goalConfetti = "rbxassetid://121984249029806",
+	goalFireworks = "rbxassetid://128553855179168",
+	goalLightning = "rbxassetid://70801805341829",
+	goalSmoke = "rbxassetid://116362144748632",
+	hairBuns = "rbxassetid://83552411275971",
+	hairCrew = "rbxassetid://86141756394152",
+	hairMohawk = "rbxassetid://86326970797706",
+	hairQuiff = "rbxassetid://112177883416532",
+	kitFlash = "rbxassetid://80777813975194",
+	kitGold = "rbxassetid://97803114686871",
+	kitNeon = "rbxassetid://120804944921562",
+	kitPitch = "rbxassetid://105414773224452",
+	kitRetro = "rbxassetid://96887595201598",
+	ledRoof = "rbxassetid://97650232406030",
+	lightShow = "rbxassetid://121001883267198",
+	mascotBadger = "rbxassetid://118294316979017",
+	mascotBear = "rbxassetid://111214857238300",
+	mascotBulldog = "rbxassetid://124266474456100",
+	mascotFox = "rbxassetid://130990029239611",
+	mascotSeagull = "rbxassetid://126127696524723",
+	mascotSheep = "rbxassetid://83346209524284",
+	mosaic = "rbxassetid://124812039683739",
+	nameSign = "rbxassetid://121325377132095",
+	paintChequers = "rbxassetid://81306063455201",
+	paintClub = "rbxassetid://73454853458821",
+	paintStripes = "rbxassetid://72872775545026",
+	preFireworks = "rbxassetid://127263446349458",
+	scarfWall = "rbxassetid://113693588132625",
+	standName = "rbxassetid://109662503499833",
+	statue = "rbxassetid://132824063714337",
+	tifo = "rbxassetid://94565305960442",
+	tunnel = "rbxassetid://116481086322006",
+}
+-- Round 9 shop icons (art/robux-looks icons/, 256 x 256): used for a tile only if it has no preview. Matched
+-- from each item's art= path in Data.LOOKS (assets/robux-looks/icons/<name>.png = round9/icons_<name>).
+LooksShop.ICONS = {
+	["ad-board"] = "rbxassetid://126641704068903",
+	["argyle"] = "rbxassetid://85604422559740",
+	["banner"] = "rbxassetid://82214784789823",
+	["bolt"] = "rbxassetid://136557143499200",
+	["cassette"] = "rbxassetid://100237362001850",
+	["cherry"] = "rbxassetid://132213492655364",
+	["circuit"] = "rbxassetid://137514078590702",
+	["citrus"] = "rbxassetid://91114729719143",
+	["cobalt"] = "rbxassetid://113911969676023",
+	["coils"] = "rbxassetid://102207582577541",
+	["comet"] = "rbxassetid://112678804407522",
+	["confetti"] = "rbxassetid://70471499120206",
+	["crew"] = "rbxassetid://113138014518107",
+	["diamond"] = "rbxassetid://98725590445499",
+	["double-buns"] = "rbxassetid://129733826579167",
+	["entrance-arch"] = "rbxassetid://112058357873726",
+	["equaliser"] = "rbxassetid://138932649591473",
+	["firework"] = "rbxassetid://133689318462229",
+	["flag"] = "rbxassetid://103935314246552",
+	["flaming"] = "rbxassetid://70460095081281",
+	["flash-pack"] = "rbxassetid://115532102577377",
+	["flat-top"] = "rbxassetid://77226009079345",
+	["fringe"] = "rbxassetid://127613916450376",
+	["glow-aqua"] = "rbxassetid://135443102916650",
+	["glow-lime"] = "rbxassetid://83999314830964",
+	["gold"] = "rbxassetid://110313466290996",
+	["ice"] = "rbxassetid://113896385412185",
+	["laser"] = "rbxassetid://133932765809438",
+	["legend-plinth"] = "rbxassetid://126428511762926",
+	["lightning"] = "rbxassetid://77290556607807",
+	["liquid-silver"] = "rbxassetid://131969363965749",
+	["long-bob"] = "rbxassetid://102191377943698",
+	["mohawk"] = "rbxassetid://96358245528855",
+	["neon-mint"] = "rbxassetid://123631256948996",
+	["neon-pack"] = "rbxassetid://86380128530357",
+	["neon-rose"] = "rbxassetid://126842424729082",
+	["onyx"] = "rbxassetid://109027623370263",
+	["orbit"] = "rbxassetid://98261444577240",
+	["orchid"] = "rbxassetid://122461728333139",
+	["pearl"] = "rbxassetid://119540147348545",
+	["pixels"] = "rbxassetid://132325688059423",
+	["prism"] = "rbxassetid://116750319248883",
+	["pulse"] = "rbxassetid://125644472893620",
+	["quiff"] = "rbxassetid://114924541674896",
+	["rainbow"] = "rbxassetid://119101017217052",
+	["rally"] = "rbxassetid://101516905429949",
+	["retro-pack"] = "rbxassetid://95234024482705",
+	["scarf"] = "rbxassetid://83044839949458",
+	["shockwave"] = "rbxassetid://127709884207591",
+	["smoke-flare"] = "rbxassetid://130733464264058",
+	["smoke-puff"] = "rbxassetid://78537556544633",
+	["solar-gold"] = "rbxassetid://132540433850943",
+	["speedway"] = "rbxassetid://87216641882196",
+	["sprint"] = "rbxassetid://113711390756318",
+	["stand-chequers"] = "rbxassetid://110355253692666",
+	["stand-metallic"] = "rbxassetid://71292817999279",
+	["stand-neon"] = "rbxassetid://113521850191620",
+	["stand-stripes"] = "rbxassetid://138154173191946",
+	["sundial"] = "rbxassetid://85865377124365",
+	["sunset"] = "rbxassetid://128729439065520",
+	["terraces"] = "rbxassetid://131560879704248",
+	["tifo"] = "rbxassetid://124259033578671",
+	["twin-fangs"] = "rbxassetid://74293536370800",
+}
+-- Round 9 card frames: 512 x 768 runtime overlays, stretched edge to edge over a 2:3 sticker (frameCard).
+LooksShop.FRAME_ART = {
+	diamond = "rbxassetid://127020834297347",
+	flaming = "rbxassetid://84524614090694",
+	gold = "rbxassetid://113844272838821",
+	ice = "rbxassetid://75145354971917",
+	lightning = "rbxassetid://123949920981792",
+	rainbow = "rbxassetid://125527603682610",
+}
+
 local function remote(name)
 	local r = ReplicatedStorage:FindFirstChild("StickerRemotes")
 	return r and r:FindFirstChild(name)
@@ -80,11 +224,12 @@ function LooksShop.frameCard(card, frame)
 	g.Rotation = 45
 	g.Parent = stroke
 	local item = frameItem(frame)
-	if item and item.image and item.image ~= "" then
+	local image = (item and item.image and item.image ~= "" and item.image) or LooksShop.FRAME_ART[frame]
+	if image then
 		local art = Instance.new("ImageLabel")
 		art.Name = "LooksFrameArt"
 		art.BackgroundTransparency = 1
-		art.Image = item.image
+		art.Image = image
 		art.ScaleType = Enum.ScaleType.Stretch
 		art.Size = UDim2.fromScale(1, 1)
 		art.ZIndex = 9
@@ -175,13 +320,38 @@ local function short(name)
 	return (name:gsub(" MASCOT", ""):gsub(" FRAME", ""):gsub(" BOOTS", ""))
 end
 
--- A tile's picture: the uploaded icon, a mascot in 3D, a framed sample card, or a coloured block.
+-- The preview picture for an item ("" / nil = none): item.preview, else ChatGPT's diagram for its key.
+function LooksShop.previewOf(item)
+	local p = item and (item.preview ~= "" and item.preview or LooksShop.PREVIEWS[item.key])
+	if type(p) == "string" and p ~= "" then return p end
+end
+-- The small round 9 icon for an item: item.icon, else matched from its art= file name.
+local function iconOf(item)
+	if item.icon and item.icon ~= "" then return item.icon end
+	local name = type(item.art) == "string" and item.art:match("^assets/robux%-looks/icons/(.+)%.png$")
+	return name and LooksShop.ICONS[name]
+end
+
+-- A tile's picture: the preview (big), the uploaded icon, a mascot in 3D, a framed sample card, or a coloured block.
 local function picture(ui, tile, item, x, y, w, h, kit)
-	if item.icon and item.icon ~= "" then
+	local preview = LooksShop.previewOf(item)
+	if preview then
+		local i = Instance.new("ImageLabel")
+		i.Name = "Preview"
+		i.BackgroundTransparency = 1
+		i.Image = preview
+		i.ScaleType = Enum.ScaleType.Fit
+		i.Position, i.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+		i.Parent = tile
+		ui.corner(i, 6)
+		return
+	end
+	local icon = iconOf(item)
+	if icon then
 		local i = Instance.new("ImageLabel")
 		i.Name = "Icon"
 		i.BackgroundTransparency = 1
-		i.Image = item.icon
+		i.Image = icon
 		i.ScaleType = Enum.ScaleType.Fit
 		i.Position, i.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
 		i.Parent = tile
@@ -273,16 +443,37 @@ function LooksShop.screen(ui, tab, message)
 	local featured = L.BY_KEY[st.featured or ""]
 	local y = tabsY + (PHONE and 36 or 46)
 	if featured then
-		local strip = ui.box(content, pad, y, ui.CW - pad * 2, PHONE and 30 or 40, T.panel, "Featured")
+		-- the strip is taller now: the featured item's preview picture on the left (3:2), words beside it
+		local stripH = PHONE and 44 or 84
+		local strip = ui.box(content, pad, y, ui.CW - pad * 2, stripH, T.panel, "Featured")
 		ui.corner(strip, 6)
-		local t = ui.text(strip, "★ FEATURED THIS WEEK: " .. featured.name .. "  " .. (PHONE and "" or "· " .. featured.about), 10, 0, ui.CW - pad * 2 - (PHONE and 100 or 150), PHONE and 30 or 40, PHONE and 12 or 16, T.accent, Enum.Font.GothamBlack)
+		local picW = 0
+		local preview = LooksShop.previewOf(featured)
+		if preview then
+			local ph = stripH - 6
+			picW = math.floor(ph * 3 / 2)
+			local p = Instance.new("ImageLabel")
+			p.Name = "FeaturedPreview"
+			p.BackgroundTransparency = 1
+			p.Image = preview
+			p.ScaleType = Enum.ScaleType.Fit
+			p.Position, p.Size = UDim2.fromOffset(3, 3), UDim2.fromOffset(picW, ph)
+			p.Parent = strip
+			ui.corner(p, 5)
+			picW += 6
+		end
+		local textW = ui.CW - pad * 2 - (PHONE and 100 or 150) - picW
+		local t = ui.text(strip, "★ FEATURED THIS WEEK: " .. featured.name, 8 + picW, PHONE and 2 or 6, textW, PHONE and 20 or 30, PHONE and 12 or 16, T.accent, Enum.Font.GothamBlack)
 		t.TextTruncate = Enum.TextTruncate.AtEnd
-		local see = ui.btn(strip, "SEE IT", ui.CW - pad * 2 - (PHONE and 86 or 130), 3, PHONE and 80 or 120, PHONE and 24 or 34, T.accent, PHONE and 12 or 15, T.header)
+		local a = ui.text(strip, featured.about, 8 + picW, PHONE and 22 or 38, textW, PHONE and 20 or 40, PHONE and 11 or 14, T.dim, Enum.Font.GothamBold)
+		a.TextYAlignment = Enum.TextYAlignment.Top
+		a.TextTruncate = Enum.TextTruncate.AtEnd
+		local see = ui.btn(strip, "SEE IT", ui.CW - pad * 2 - (PHONE and 86 or 130), math.floor((stripH - (PHONE and 28 or 38)) / 2), PHONE and 80 or 120, PHONE and 28 or 38, T.accent, PHONE and 12 or 15, T.header)
 		see.Name = "LooksFeatured"
 		see.Activated:Connect(function()
 			if not busy() then redraw(nil, featured.tab) end
 		end)
-		y += PHONE and 34 or 48
+		y += stripH + (PHONE and 4 or 8)
 	end
 
 	-- THE GRID
@@ -299,7 +490,10 @@ function LooksShop.screen(ui, tab, message)
 	grid.Parent = content
 	local cols = PHONE and 3 or 5
 	local tileW = math.floor((ui.CW - pad * 2 - 14 - (cols - 1) * 10) / cols)
-	local tileH = PHONE and 150 or 214
+	-- the preview picture fills the top of the tile at 3:2 (ChatGPT's 480 x 320), so tiles are taller than before
+	-- (were 150 / 214 with a 62 / 100 picture); the words and buttons under it keep their old room
+	local picH = math.min(math.floor((tileW - 8) * 2 / 3), PHONE and 76 or 136)
+	local tileH = picH + (PHONE and 88 or 114)
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(tileW, tileH)
 	layout.CellPadding = UDim2.fromOffset(10, 10)
@@ -317,7 +511,6 @@ function LooksShop.screen(ui, tab, message)
 	local function answer(r)
 		if r and r.message and r.message ~= "" then redraw(r.message) end
 	end
-	local picH = PHONE and 62 or 100
 	for i, item in ipairs(list) do
 		local tile = ui.box(grid, 0, 0, tileW, tileH, T.panel, "Look_" .. item.key)
 		tile.LayoutOrder = i

@@ -80,7 +80,7 @@ local cells={
 	["Fiorentiny"]={"F",256,512},
 	["Olympique Lie-On"]={"F",512,512},
 	["Woolves"]={"F",768,512},
-	-- Lower-league clubs (Dec 2026): sheet G isn't drawn yet either, so shirt-coloured badges for now.
+	-- Lower-league clubs (Dec 2026): GPT's sheet G (Round 6, uploaded 19 Dec 2026; cells as CRESTS_G.md).
 	["Burntley"]={"G",0,0},
 	["Mouthampton"]={"G",256,0},
 	["Middlesbroth"]={"G",512,0},

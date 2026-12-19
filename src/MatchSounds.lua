@@ -15,11 +15,17 @@ MatchSounds.SOUNDS = {
 	-- applause 9112766176, played as pieces) and before that our made-up ones (82483724878258, 118759277794954,
 	-- 122571530851680, 116525438853861, 132463684200751).
 	crowd_loop = "rbxassetid://114667084710089",     -- St. Pauli v Bochum terraces: singing, clapping, roars (45 s, loops)
-	crowd_cheer = "rbxassetid://83444842497419",     -- a big roar, then it settles (5 s): your goal; theirs, quietly
-	crowd_ooh = "rbxassetid://113585736144573",      -- a gasp (2.2 s): a save, a near miss, off the post
+	-- UK ground recordings (branch looks-crests, imported by Mark 19 Dec 2026; freesound.org, CC BY: credited in
+	-- MatchSounds.CREDITS, shown from the CREDITS button). The Pixabay ids they replaced are kept as fallbacks below.
+	crowd_cheer = "rbxassetid://117061136188916",    -- fcg_uk_goal: a UK ground's goal roar: your goal; theirs, quietly (was Pixabay 83444842497419)
+	crowd_ooh = "rbxassetid://107351855816718",      -- fcg_uk_ooh: a UK crowd's "ooh": a save, off the post (was Pixabay 113585736144573)
+	crowd_miss = "rbxassetid://127568510437194",     -- fcg_uk_miss: a UK crowd at a missed chance (wide / over the bar)
+	crowd_final_roar = "rbxassetid://119930519264607", -- fcg_uk_final_roar: the big full-time roar: League Arch finals, big wins
 	crowd_groan = "rbxassetid://117138520946837",    -- "awww" (3 s): they score
 	crowd_applause = "rbxassetid://91046532519712",  -- applause and cheering (5.5 s): full time / Man of the Match
-	crowd_chant = "rbxassetid://118734098046450",    -- fans singing (18 s): after your goal, and now and then
+	-- fcg_chant_saints: a real UK crowd at St Mary's singing When the Saints (freesound, CC BY 3.0). Mark: the old
+	-- Pixabay chant (118734098046450, St. Pauli fans) "sounds foreign".
+	crowd_chant = "rbxassetid://99139892594217",     -- fans singing: after your goal, and now and then
 	whistle_short = "rbxassetid://103277743860960",   -- whistle_short.ogg: a booking
 	whistle_kickoff = "rbxassetid://129076248919314", -- whistle_kickoff.ogg: kick off (both halves)
 	whistle_half = "rbxassetid://134902170960140",    -- whistle_half.ogg: half time (two blasts)
@@ -32,9 +38,28 @@ MatchSounds.SOUNDS = {
 	coin = "rbxassetid://105420899339980",            -- coin.ogg: the coin toss (flick ting, then it lands at COIN_LAND)
 }
 
+-- AUDIO CREDITS (CC BY needs credit): shown in the game from the CREDITS button on the Robux SHOP screen
+-- (StickerBook screens.CREDITS). Keep in step with docs/AUDIO-SOURCES.md. { sound, title, recordist, licence, link }
+MatchSounds.CREDITS = {
+	{ "Crowd chant", "Football Crowd - When The Saints - Southampton Vs Hull at Saint Mary's Stadium", "Quistard", "CC BY 3.0",
+		"https://freesound.org/people/Quistard/sounds/237677/" },
+	{ "Goal roar", "Football Crowd - Goal- Cheer - Southampton Vs Hull at Saint Mary's Stadium", "Quistard", "CC BY 3.0",
+		"https://freesound.org/people/Quistard/sounds/237678/" },
+	{ "Ooh", "Football Crowd - Near miss Ooh 3 - Southampton Vs Hull at Saint Mary's Stadium", "Quistard", "CC BY 3.0",
+		"https://freesound.org/people/Quistard/sounds/237682/" },
+	{ "Near miss", "Football-crowd-near-miss-from-freekick", "paulw2k", "CC BY 4.0",
+		"https://freesound.org/people/paulw2k/sounds/196464/" },
+	{ "Full-time roar", "Football-match_Cheering_Large-crowd_Ambience", "Dan_AudioFile", "CC BY 4.0",
+		"https://freesound.org/people/Dan_AudioFile/sounds/654085/" },
+}
+MatchSounds.CREDITS_NOTE = "Recordings cut and levelled for the game. Licences: creativecommons.org/licenses/by/3.0 and /by/4.0. "
+	.. "Other crowd sounds: Pixabay (Pixabay Content Licence). Whistles, kicks and pack sounds: made for the game."
+MatchSounds.BIG_WIN = 3 -- a win by this many or more gets the big full-time roar (finals always do)
+
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.
 MatchSounds.VOLUMES = {
 	crowd_loop = 0.5, crowd_cheer = 1, crowd_ooh = 0.7, crowd_groan = 0.7, crowd_applause = 0.7, crowd_chant = 0.6,
+	crowd_miss = 0.7, crowd_final_roar = 0.9,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
 	kick = 0.6, net = 0.6, post = 0.6, card = 0.55, choice = 0.45, coin = 0.5,
 }
@@ -85,7 +110,9 @@ function MatchSounds.cues(moment, info)
 			add("post")
 		end
 		if not fast then
-			add("crowd_ooh", 1, info.post and 0.15 or 0)
+			-- a save or off the post = the "ooh"; a plain miss (wide, over) = the near-miss groan
+			local key = (moment == "miss" and not info.post) and "crowd_miss" or "crowd_ooh"
+			add(key, 1, info.post and 0.15 or 0)
 		end
 	elseif moment == "booking" then
 		add("whistle_short")
@@ -100,7 +127,12 @@ function MatchSounds.cues(moment, info)
 	elseif moment == "motm" or moment == "applause" then
 		add("crowd_applause")
 	elseif moment == "win" then
-		add("crowd_cheer", 0.8)
+		-- info.big: a League Arch final (cup / CL watch view) or a win by BIG_WIN+ = the big roar
+		if info.big then
+			add("crowd_final_roar")
+		else
+			add("crowd_cheer", 0.8)
+		end
 	elseif moment == "kick" or moment == "net" or moment == "post" then
 		add(moment) -- from the 3D view
 	end
