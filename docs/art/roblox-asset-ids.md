@@ -133,3 +133,80 @@ Not used in the game: set them on Creator Hub (experience icon and thumbnails). 
 | listing/icon.png (512 x 512) | 79643992838537 | experience icon |
 | listing/collect.png (1024 x 576) | 85289009325179 | thumbnail |
 | listing/volley.png (1024 x 576) | 108389027805543 | thumbnail |
+
+## Matchday and supporters (branch supporters-art, 19 Dec 2026)
+
+ChatGPT's art/matchday-and-supporters (assets/matchday-supporters). Ids from docs/art/import-19dec-ids.csv. In code:
+stands = Supporters.SHEETS / CLUB_ART (src/Supporters.lua); chants = Data.CHANT_ART; the rest = Data.MATCHDAY_ART[folder][name] (FootballData).
+
+| Picture | Id |
+|---|---|
+| chants/arsenull.png | 133189442361925 |
+| chants/aston-vanilla.png | 98096179466906 |
+| chants/barcelonely.png | 105515176300401 |
+| chants/bayern-munchies.png | 90388857792918 |
+| chants/borussia-dortmunch.png | 122359261036286 |
+| chants/celtick.png | 107746537072837 |
+| chants/chelsea-buns.png | 106019216138487 |
+| chants/cliftonvillains.png | 112303773059036 |
+| chants/crustaders.png | 131085727773422 |
+| chants/juventusk.png | 75599167257960 |
+| chants/linfeeld.png | 108910753951068 |
+| chants/newcastle-unitea.png | 91725120243798 |
+| chants/not-so-real-madrid.png | 116616248084120 |
+| chants/rangerz.png | 131869768067923 |
+| chants/spurz.png | 109174871984067 |
+| chants/west-ham-sandwich.png | 140011363451233 |
+| controls/attack.png | 75561926927790 |
+| controls/defend.png | 83308376648246 |
+| controls/dive.png | 85939475238038 |
+| controls/fast.png | 116996725890684 |
+| controls/high-left.png | 133990929384332 |
+| controls/high-middle.png | 118897744946265 |
+| controls/high-right.png | 97858656366555 |
+| controls/low-left.png | 87538398364516 |
+| controls/low-middle.png | 109564555032083 |
+| controls/low-right.png | 107823677251907 |
+| controls/neutral.png | 140316233338153 |
+| controls/normal.png | 102120027179716 |
+| controls/shoot.png | 76546261712220 |
+| controls/skip.png | 112823456820092 |
+| controls/tactics.png | 86810299949058 |
+| controls/view-3d.png | 79924953017487 |
+| derby/clubs.png | 73493068528487 |
+| derby/day.png | 118792905679949 |
+| derby/versus.png | 103088565686117 |
+| health/bag.png | 133563457659118 |
+| health/exhausted.png | 99098223587590 |
+| health/fresh.png | 109734893705776 |
+| health/injury.png | 92442675040383 |
+| health/recovered.png | 84609759470962 |
+| health/tired.png | 78558210767503 |
+| market/refresh.png | 131129283529417 |
+| market/sell.png | 131926703075927 |
+| market/sign.png | 115183675213923 |
+| market/spares.png | 112532931058261 |
+| penalty/goal.png | 81708292569395 |
+| penalty/miss.png | 125806046258905 |
+| penalty/saved.png | 104767262931711 |
+| penalty/spot.png | 99569724692786 |
+| roles/CB.png | 103432124207760 |
+| roles/CM.png | 102028691089164 |
+| roles/GK.png | 74826611237537 |
+| roles/LB.png | 100747026142264 |
+| roles/LM.png | 105063352013927 |
+| roles/LW.png | 104502150938248 |
+| roles/RB.png | 132326528955475 |
+| roles/RM.png | 129861918666412 |
+| roles/RW.png | 138203922593899 |
+| roles/ST.png | 114879961407039 |
+| roles/wrong.png | 106567921121387 |
+| stands/stand-1.png | 110800853683701 |
+| stands/stand-2.png | 125328258417776 |
+| stands/stand-3.png | 104135847585528 |
+| stands/stand-4.png | 112125032113986 |
+| stands/stand-5.png | 127813010719754 |
+| stands/stand-6.png | 101511385029883 |
+| subs/board.png | 71998452956031 |
+| subs/off.png | 85022047696623 |
+| subs/on.png | 118147249487837 |

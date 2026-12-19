@@ -201,4 +201,141 @@ Supporters.FAR={
 		{"KitTrim",{1.29,0.26,1.06},{0,3.43,0},{102,80,68}},
 	}},
 }
+-- ChatGPT's matchday-and-supporters stands (assets/matchday-supporters/stands, uploaded 19 Dec 2026).
+-- Six 1024 x 1024 sheets; CLUB_ART[club] = { sheet, x, y } is the club's 256 x 256 cell. Add a PIECES offset
+-- for ImageRectOffset and use its size for ImageRectSize. Your own club has no sheet.
+Supporters.SHEETS={
+	"rbxassetid://110800853683701",
+	"rbxassetid://125328258417776",
+	"rbxassetid://104135847585528",
+	"rbxassetid://112125032113986",
+	"rbxassetid://127813010719754",
+	"rbxassetid://101511385029883",
+}
+Supporters.PIECES={flag={0,0,124,96},crowd={132,0,124,96},scarf={0,100,256,56},banner={0,160,256,96}}
+Supporters.CLUB_ART={
+	["Not So Real Madrid"]={1,0,0},
+	["Barcelonely"]={1,256,0},
+	["Manchester Untied"]={1,512,0},
+	["Liverpuddle"]={1,768,0},
+	["Arsenull"]={1,0,256},
+	["Chelsea Buns"]={1,256,256},
+	["Spurz"]={1,512,256},
+	["Bayern Munchies"]={1,768,256},
+	["Paris Saint-Germaine"]={1,0,512},
+	["Juventusk"]={1,256,512},
+	["Ajacks"]={1,512,512},
+	["Celtick"]={1,768,512},
+	["Rangerz"]={1,0,768},
+	["Manchester Kitty"]={1,256,768},
+	["Newcastle Unitea"]={1,512,768},
+	["Aston Vanilla"]={1,768,768},
+	["Athletic-ish Madrid"]={2,0,0},
+	["Inter Milamb"]={2,256,0},
+	["AC Milan-Ese"]={2,512,0},
+	["Nappoli"]={2,768,0},
+	["Borussia Dortmunch"]={2,0,256},
+	["Benficka"]={2,256,256},
+	["Linfeeld"]={2,512,256},
+	["Glentoe-Ran"]={2,768,256},
+	["Crustaders"]={2,0,512},
+	["Cliftonvillains"]={2,256,512},
+	["FC Portly"]={2,512,512},
+	["Sporting Lisbonk"]={2,768,512},
+	["Bayer Leverkookin"]={2,0,768},
+	["RB Leapzig"]={2,256,768},
+	["Olympique Marshmallow"]={2,512,768},
+	["AS Monocle"]={2,768,768},
+	["AS Romer"]={3,0,0},
+	["Atalantis"]={3,256,0},
+	["PSV Eindhoovering"]={3,512,0},
+	["Feyenoodle"]={3,768,0},
+	["Galatasorry"]={3,0,256},
+	["Fenerbatchy"]={3,256,256},
+	["Villa-Real-Ish"]={3,512,256},
+	["Real Bettis"]={3,768,256},
+	["Brighton & Hove Albino"]={3,0,512},
+	["Crystal Pal-Ace"]={3,256,512},
+	["Nottingham Forgot"]={3,512,512},
+	["Evertoffee"]={3,768,512},
+	["Bournemouse"]={3,0,768},
+	["Larne-ing Curve"]={3,256,768},
+	["Coleraine-Coat"]={3,512,768},
+	["Ballymeanies"]={3,768,768},
+	["Portadoon"]={4,0,0},
+	["Glenavoid"]={4,256,0},
+	["Dungannon Swiftlets"]={4,512,0},
+	["Inter Miaowmi"]={4,768,0},
+	["Al Gnasher"]={4,0,256},
+	["Al Hilarious"]={4,256,256},
+	["Al Itty-Bitty"]={4,512,256},
+	["Al Ahoy-li"]={4,768,256},
+	["Al Quesadilla"]={4,0,512},
+	["Trabzonsprout"]={4,256,512},
+	["Beshiktickles"]={4,512,512},
+	["Los Angelfish FC"]={4,768,512},
+	["Chicago Fire Engines"]={4,0,768},
+	["Orlando Silly SC"]={4,256,768},
+	["Vancouver Nightcaps"]={4,512,768},
+	["Flamingo"]={4,768,768},
+	["Santoast"]={5,0,0},
+	["West Ham Sandwich"]={5,256,0},
+	["Fullhamster"]={5,512,0},
+	["Breadford"]={5,768,0},
+	["Thunderland"]={5,0,256},
+	["Leeks United"]={5,256,256},
+	["Eintracht Frankfurters"]={5,512,256},
+	["VfB Stuttgrrr"]={5,768,256},
+	["Real Socks-iedad"]={5,0,512},
+	["Athletic Bilbow"]={5,256,512},
+	["Lazy-o"]={5,512,512},
+	["Como Komodo"]={5,768,512},
+	["Fiorentiny"]={5,0,768},
+	["Olympique Lie-On"]={5,256,768},
+	["Woolves"]={5,512,768},
+	["Burntley"]={5,768,768},
+	["Mouthampton"]={6,0,0},
+	["Middlesbroth"]={6,256,0},
+	["Birmingjam City"]={6,512,0},
+	["Wrecksham"]={6,768,0},
+	["Norwitch City"]={6,0,256},
+	["Whatford"]={6,256,256},
+	["Smoke City"]={6,512,256},
+	["Queens Park Strangers"]={6,768,256},
+	["Heart Of Midlotion"]={6,0,512},
+	["Derby Countdown"]={6,256,512},
+	["Bolt-On Wanderers"]={6,512,512},
+	["Hibernation"]={6,768,512},
+	["Aber-Dabber-Deen"]={6,0,768},
+	["Sheffield Wet Wednesday"]={6,256,768},
+	["Shamrock Roarers"]={6,512,768},
+}
+-- image, ImageRectOffset, ImageRectSize for a club's piece ("flag", "crowd", "scarf", "banner"); nil if none
+function Supporters.artFor(club,piece)
+	local a=Supporters.CLUB_ART[club]
+	local p=Supporters.PIECES[piece or "flag"]
+	if not a or not p then return nil end
+	return Supporters.SHEETS[a[1]],Vector2.new(a[2]+p[1],a[3]+p[2]),Vector2.new(p[3],p[4])
+end
+-- Put a club's piece on a part face with a SurfaceGui ImageLabel (world parts only: SurfaceGuis don't
+-- draw in a ViewportFrame). Returns the SurfaceGui, or nil if the club has no art.
+function Supporters.paint(part,face,club,piece)
+	local image,offset,size=Supporters.artFor(club,piece)
+	if not image then return nil end
+	local gui=Instance.new("SurfaceGui")
+	gui.Name="SupporterArt"
+	gui.Face=face or Enum.NormalId.Front
+	gui.CanvasSize=Vector2.new(size.X,size.Y)
+	gui.LightInfluence=0
+	gui.MaxDistance=250
+	local pic=Instance.new("ImageLabel")
+	pic.Size=UDim2.fromScale(1,1)
+	pic.BackgroundTransparency=1
+	pic.Image=image
+	pic.ImageRectOffset=offset
+	pic.ImageRectSize=size
+	pic.Parent=gui
+	gui.Parent=part
+	return gui
+end
 return Supporters

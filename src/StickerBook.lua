@@ -1358,6 +1358,69 @@ end
 
 local menuButtons = {}
 local screens = {}
+-- MATCHDAY-AND-SUPPORTERS ART (branch supporters-art): Data.MATCHDAY_ART[folder][name] = image id.
+-- screens.mdsArt(folder, name) gives the id ("" if missing). screens.btnIcon(b, folder, name) puts a small
+-- picture left of a button's words (only when there's room; the words stay live, the Name and size don't
+-- change). screens.mdsPic(parent, folder, name, x, y, w, h, nameOf) is a plain fitted picture.
+-- Fields on screens, not new top-level locals (Luau local limit).
+screens.mdsArt = function(folder, name)
+	local art = Data.MATCHDAY_ART
+	local group = art and art[folder]
+	return group and group[name] or ""
+end
+screens.mdsPic = function(parent, folder, name, x, y, w, h, nameOf)
+	local image = screens.mdsArt(folder, name)
+	if image == "" or not parent then
+		return nil
+	end
+	local i = Instance.new("ImageLabel")
+	i.Name = nameOf or "MatchdayArt"
+	i.BackgroundTransparency = 1
+	i.Position = UDim2.fromOffset(x, y)
+	i.Size = UDim2.fromOffset(w, h)
+	i.Image = image
+	i.ScaleType = Enum.ScaleType.Fit
+	i.Parent = parent
+	return i
+end
+screens.btnIcon = function(b, folder, name)
+	local image = screens.mdsArt(folder, name)
+	if image == "" or not b then
+		return nil
+	end
+	local old = b:FindFirstChild("BtnIcon")
+	if old then
+		old:Destroy()
+	end
+	local w, h = b.Size.X.Offset, b.Size.Y.Offset
+	local size = math.floor(math.min(h * 0.62, 28))
+	local words = #b.Text * b.TextSize * 0.62
+	if size < 12 or size + 4 + words > w - 8 then
+		return nil -- no room: words only
+	end
+	local label = b:FindFirstChild("Label")
+	local skinned = label and label.Visible
+	local x0 = math.floor((w - (size + 4 + words)) / 2)
+	if not skinned and x0 < 4 then
+		return nil -- plain button text stays centred, so the picture must fit in the margin
+	end
+	if not skinned then
+		x0 = math.max(4, math.floor((w - words) / 2) - size - 4)
+	end
+	local i = Instance.new("ImageLabel")
+	i.Name = "BtnIcon"
+	i.BackgroundTransparency = 1
+	i.Image = image
+	i.ScaleType = Enum.ScaleType.Fit
+	i.AnchorPoint = Vector2.new(0, 0.5)
+	i.Position = UDim2.new(0, x0, 0.5, 0)
+	i.Size = UDim2.fromOffset(size, size)
+	i.Parent = b
+	if skinned then -- the skin's words move right by half the picture, so the pair sits in the middle
+		label.Position = UDim2.fromOffset(math.floor((size + 4) / 2), 0)
+	end
+	return i
+end
 -- THE BACK RULE (tidy-screens): every screen you reach from another screen has the same way back,
 -- a navy BACK button in the top right corner of the content area, the same size everywhere.
 -- name = the button's old Name, so the tutorial and tests still find it.
@@ -2872,6 +2935,7 @@ screens.TACTICS = function(pickSlot)
 		local on = name == style
 		local b = btn(content, name, PHONE and 262 + (n - 1) * 122 or 86 + (n - 1) * 116, sy, PHONE and 116 or 110, sh, on and STYLE_COLOURS[name] or THEME.panel2, PHONE and 15 or 16, on and THEME.header or THEME.text)
 		b.Name = "Style" .. name
+		screens.btnIcon(b, "controls", string.lower(name))
 		b.MouseButton1Click:Connect(function()
 			setTeam(team.formation, team.slots, name)
 			show("TACTICS", pickSlot)
@@ -4534,13 +4598,18 @@ screens.MATCH = function(result)
 	local fastB = btn(controls, "FAST", normalW + 8, 0, skipW, btnH, nil, PHONE and 15 or 18)
 	local skipB = btn(controls, "SKIP", normalW + skipW + 16, 0, skipW, btnH, nil, PHONE and 15 or 18)
 	normalB.Name, fastB.Name, skipB.Name = "Normal", "Fast", "Skip"
+	screens.btnIcon(normalB, "controls", "normal")
+	screens.btnIcon(fastB, "controls", "fast")
+	screens.btnIcon(skipB, "controls", "skip")
 	local viewW = PHONE and 66 or 120
 	local viewB = btn(controls, PHONE and "3D" or "3D VIEW", normalW + skipW * 2 + 24, 0, viewW, btnH, nil, PHONE and 15 or 18)
 	viewB.Name = "View3D"
+	screens.btnIcon(viewB, "controls", "view-3d")
 	-- SUBS: make changes at any time (they happen within a few minutes)
 	local subsW = PHONE and 76 or 110
 	local subsB = btn(controls, "SUBS", normalW + skipW * 2 + viewW + 32, 0, subsW, btnH, nil, PHONE and 15 or 18)
 	subsB.Name = "Subs"
+	screens.btnIcon(subsB, "controls", "tactics")
 	local wantChanges = false
 	local queued -- changes made, waiting to go to the server
 	local warned = {} -- tired or hurt men we've already told you about
@@ -4701,6 +4770,9 @@ screens.MATCH = function(result)
 			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		title.BackgroundColor3 = THEME.bg
 		title.BackgroundTransparency = 0.25
+		if info.penalty then -- PENALTY!: the spot picture at the start of the title bar
+			screens.mdsPic(stage, "penalty", "spot", 4, 0, titleH, titleH, "PenaltySpot")
+		end
 		-- six spots over the real goal
 		local area = box(stage, 0, 0, viewW, oh, THEME.bg, "Goal")
 		area.BackgroundTransparency = 1
@@ -4725,6 +4797,12 @@ screens.MATCH = function(result)
 				ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 				ring.Parent = b
 				spots[col .. row] = b
+				-- the target picture under the live button (left/middle/right as shown, row 2 = high)
+				local target = screens.mdsPic(b, "controls", (row == 2 and "high-" or "low-") .. ({ "left", "middle", "right" })[col], 0, 0, spotW, spotH, "Target")
+				if target then
+					target.ZIndex = -6
+					target.ImageTransparency = 0.25
+				end
 				b.MouseButton1Click:Connect(function()
 					if not picked then
 						picked = { col = col, row = row }
@@ -4792,6 +4870,7 @@ screens.MATCH = function(result)
 		caption("Now press SHOOT when the bar is in the green!", picked.row == 2 and "Aiming high: the green is smaller. Too much power and it's over the bar."
 			or "Too much power and it's over the bar. Too little and he'll save it.", THEME.accent, homeColor)
 		shootB.Text = "SHOOT!"
+		screens.btnIcon(shootB, "controls", "shoot")
 		shootB.BackgroundColor3 = THEME.accent
 		shootB.TextColor3 = THEME.header
 		marker.Visible = true
@@ -4819,6 +4898,15 @@ screens.MATCH = function(result)
 			if out then
 				scene.kick(out)
 				local words = ({ goal = "GOAL!", save = "SAVED!", miss = "OVER THE BAR!", post = "OFF THE POST!" })[out.outcome]
+				-- PENALTY: goal / saved / miss picture (saved only when the server says save; miss and post = miss)
+				local penArt = info.penalty and ({ goal = "goal", save = "saved", miss = "miss", post = "miss" })[out.outcome]
+				if penArt then
+					local s = math.floor(oh * 0.28)
+					screens.mdsPic(stage, "penalty", penArt, math.floor((viewW - s) / 2), math.floor(oh * 0.04) + titleH, s, s, "PenaltyResult")
+					if out.outcome == "goal" then
+						task.wait(0.9)
+					end
+				end
 				if words and out.outcome ~= "goal" then
 					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					big.TextStrokeTransparency = 0.2
@@ -4906,6 +4994,16 @@ screens.MATCH = function(result)
 			local col, row = (n - 1) % 3 + 1, n <= 3 and 2 or 1
 			local b = btn(area, (row == 2 and "HIGH " or "LOW ") .. SIDE_WORDS[col], (col - 1) * thirdW + 3, titleH + 4 + (row == 2 and 0 or rowH), thirdW - 6, rowH - 4, THEME.accent, PHONE and 13 or 22, THEME.header)
 			b.Name = "Dive" .. col .. (row == 2 and "High" or "Low")
+			do -- target picture behind the words, the dive icon in the corner
+				local tw, th = thirdW - 6, rowH - 4
+				local ts = math.floor(math.min(tw, th) * 0.6)
+				local target = screens.mdsPic(b, "controls", (row == 2 and "high-" or "low-") .. string.lower(SIDE_WORDS[col]), math.floor((tw - ts) / 2), math.floor((th - ts) / 2) - 6, ts, ts, "Target")
+				if target then
+					target.ZIndex = -6
+					target.ImageTransparency = 0.35
+				end
+				screens.mdsPic(b, "controls", "dive", 4, 4, math.floor(ts * 0.4), math.floor(ts * 0.4), "DiveIcon")
+			end
 			b:SetAttribute("Col", col)
 			b:SetAttribute("Row", row)
 			b.BackgroundTransparency = 0.88
@@ -5660,12 +5758,14 @@ screens.MATCH = function(result)
 		local rowH, size = PHONE and 34 or 27, PHONE and 15 or 14
 		local function draw()
 			panel:ClearAllChildren()
-			text(panel, string.format(midMatch and "CHANGES   %d - %d" or "HALF TIME   %d - %d", score.home, score.away), 16, 4, 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
+			-- the subs board picture as the panel's header (the score stays live words beside it)
+			text(panel, string.format(midMatch and "CHANGES   %d - %d" or "HALF TIME   %d - %d", score.home, score.away), screens.mdsPic(panel, "subs", "board", 10, 3, PHONE and 30 or 34, PHONE and 30 or 34, "SubsBoard") and (PHONE and 46 or 52) or 16, 4, 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
 			local styleW = PHONE and 112 or 120
 			for n, name in ipairs(Data.STYLES) do
 				local on = name == changes.style
 				local b = btn(panel, name, PW - 3 * (styleW + 8) - 4 + (n - 1) * (styleW + 8), 4, styleW, PHONE and 34 or 34, on and STYLE_COLOURS[name] or THEME.panel2, 15, on and THEME.header or THEME.text)
 				b.Name = "HT" .. name
+				screens.btnIcon(b, "controls", string.lower(name))
 				b.MouseButton1Click:Connect(function()
 					touched = true
 					changes.style = name
@@ -7653,6 +7753,7 @@ screens.BOOK = function(page,featured)
 	if not featured then
 		local sellAll=btn(content,PHONE and "SELL SPARES" or "SELL ALL SPARES",at.sell[1],barY,at.sell[2],barH,THEME.panel2,PHONE and 14 or 15)
 		sellAll.Name="SellAll"
+		screens.btnIcon(sellAll,"market","spares")
 		sellAll.Activated:Connect(function() sell("sellall") end)
 	end
 	if pages>1 then
@@ -7921,10 +8022,7 @@ end
 -- screens.CHANT_ART: league art big-screen pictures for club chants, by club name (keep captions live).
 -- TODO: no hook yet: show it on the big screen while that club's chant plays (with the other chant
 -- pictures: Woolves, Glentoe-Ran, Manchester Kitty, wired on another branch).
-screens.CHANT_ART={
-	["Liverpuddle"]="rbxassetid://124237693296868",
-	["Manchester Untied"]="rbxassetid://133009055276138",
-}
+screens.CHANT_ART=Data.CHANT_ART or {} -- one table for all 21 chant pictures (FootballData)
 -- screens.seasonEndArt: league art once the league season is over (s.nextDivision set):
 -- first place = the champions cup (even in Division 1), going up = promotion shirt, going
 -- down = relegation shirt, anything else = nothing. Draws it at x,y (size square); nil if none.
@@ -9910,6 +10008,7 @@ screens.MARKET = function(tab, response)
 			CW - refreshW - (PHONE and 8 or 24), y0, refreshW, rowH, m.canRefresh and THEME.panel2 or THEME.rowB, PHONE and 13 or 15,
 			m.canRefresh and THEME.text or THEME.dim)
 		refresh.Name = "MarketRefresh"
+		screens.btnIcon(refresh, "market", "refresh")
 		refresh.Activated:Connect(function()
 			if not locked and m.canRefresh then show("MARKET", "BUY", action("marketRefresh")) end
 		end)
@@ -9975,6 +10074,9 @@ screens.MARKET = function(tab, response)
 					item.sold and THEME.dim or (afford and THEME.header or THEME.text))
 				buy.Name = "MarketBuy"
 				if not item.sold then
+					screens.btnIcon(buy, "market", "sign")
+				end
+				if not item.sold then
 					local slot, key = item.slot, item.key
 					buy.Activated:Connect(function()
 						if not locked then show("MARKET", "BUY", action("marketBuy", { slot = slot, key = key })) end
@@ -10004,7 +10106,7 @@ screens.MARKET = function(tab, response)
 	end
 	option2("REFRESH", x0, PHONE and 96 or 150, function() show("MARKET", "TRADE", action("list")) end, "TradeRefresh")
 	option2("WITHDRAW", x0 + (PHONE and 100 or 160), PHONE and 104 or 150, function() show("MARKET", "TRADE", action("cancel")) end, "TradeWithdraw")
-	option2(PHONE and "SELL ALL" or "SELL ALL SPARES", x0 + (PHONE and 208 or 320), PHONE and 110 or 200, function() show("MARKET", "TRADE", action("sellall")) end, "SellAll")
+	screens.btnIcon(option2(PHONE and "SELL ALL" or "SELL ALL SPARES", x0 + (PHONE and 208 or 320), PHONE and 110 or 200, function() show("MARKET", "TRADE", action("sellall")) end, "SellAll"), "market", "spares")
 	local function desc(k)
 		local e = Data.BY_KEY[k]
 		return e.player.name .. "  /  " .. (e.edition or e.club.name)
@@ -10065,6 +10167,7 @@ screens.MARKET = function(tab, response)
 			local worth = (sellPrices[e.stars] or 2) * ((rec.count <= rec.shiny) and 2 or 1)
 			local sb = btn(row, (PHONE and "SELL +" or "SELL 1  +") .. worth, rowW - sellW - 2, 3, sellW, rowH - 6, THEME.panel2, PHONE and 12 or 14)
 			sb.Name = "Sell"
+			screens.btnIcon(sb, "market", "sell")
 			sb.Activated:Connect(function() if not locked then show("MARKET", "TRADE", action("sell", k)) end end)
 		end
 	end

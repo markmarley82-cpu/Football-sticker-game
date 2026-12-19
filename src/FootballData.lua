@@ -3294,4 +3294,94 @@ function Data.shirtNumberRects(n)
 end
 function Data.venue(t) return Data.places[t.place].." "..Data.ends[t.suffix] end
 
+-- Club chant pictures for the big screen, by club name: 5 from earlier rounds (Woolves, Glentoe-Ran, Manchester
+-- Kitty, Liverpuddle, Manchester Untied) + 16 from matchday-and-supporters. One table for everything:
+-- StadiumBuilder.CHANT_SCREENS and StickerBook screens.CHANT_ART point here. Keep captions/sound separate.
+Data.CHANT_ART = {
+	["Woolves"] = "rbxassetid://114467540166058",
+	["Glentoe-Ran"] = "rbxassetid://80547273154720",
+	["Manchester Kitty"] = "rbxassetid://78022651008489",
+	["Liverpuddle"] = "rbxassetid://124237693296868",
+	["Manchester Untied"] = "rbxassetid://133009055276138",
+	["Arsenull"] = "rbxassetid://133189442361925",
+	["Aston Vanilla"] = "rbxassetid://98096179466906",
+	["Barcelonely"] = "rbxassetid://105515176300401",
+	["Bayern Munchies"] = "rbxassetid://90388857792918",
+	["Borussia Dortmunch"] = "rbxassetid://122359261036286",
+	["Celtick"] = "rbxassetid://107746537072837",
+	["Chelsea Buns"] = "rbxassetid://106019216138487",
+	["Cliftonvillains"] = "rbxassetid://112303773059036",
+	["Crustaders"] = "rbxassetid://131085727773422",
+	["Juventusk"] = "rbxassetid://75599167257960",
+	["Linfeeld"] = "rbxassetid://108910753951068",
+	["Newcastle Unitea"] = "rbxassetid://91725120243798",
+	["Not So Real Madrid"] = "rbxassetid://116616248084120",
+	["Rangerz"] = "rbxassetid://131869768067923",
+	["Spurz"] = "rbxassetid://109174871984067",
+	["West Ham Sandwich"] = "rbxassetid://140011363451233",
+}
+-- Matchday-and-supporters pictures (controls, roles, health, subs, penalty, derby, market), by folder then name.
+Data.MATCHDAY_ART = {
+	controls = {
+		["attack"] = "rbxassetid://75561926927790",
+		["defend"] = "rbxassetid://83308376648246",
+		["dive"] = "rbxassetid://85939475238038",
+		["fast"] = "rbxassetid://116996725890684",
+		["high-left"] = "rbxassetid://133990929384332",
+		["high-middle"] = "rbxassetid://118897744946265",
+		["high-right"] = "rbxassetid://97858656366555",
+		["low-left"] = "rbxassetid://87538398364516",
+		["low-middle"] = "rbxassetid://109564555032083",
+		["low-right"] = "rbxassetid://107823677251907",
+		["neutral"] = "rbxassetid://140316233338153",
+		["normal"] = "rbxassetid://102120027179716",
+		["shoot"] = "rbxassetid://76546261712220",
+		["skip"] = "rbxassetid://112823456820092",
+		["tactics"] = "rbxassetid://86810299949058",
+		["view-3d"] = "rbxassetid://79924953017487",
+	},
+	derby = {
+		["clubs"] = "rbxassetid://73493068528487",
+		["day"] = "rbxassetid://118792905679949",
+		["versus"] = "rbxassetid://103088565686117",
+	},
+	health = {
+		["bag"] = "rbxassetid://133563457659118",
+		["exhausted"] = "rbxassetid://99098223587590",
+		["fresh"] = "rbxassetid://109734893705776",
+		["injury"] = "rbxassetid://92442675040383",
+		["recovered"] = "rbxassetid://84609759470962",
+		["tired"] = "rbxassetid://78558210767503",
+	},
+	market = {
+		["refresh"] = "rbxassetid://131129283529417",
+		["sell"] = "rbxassetid://131926703075927",
+		["sign"] = "rbxassetid://115183675213923",
+		["spares"] = "rbxassetid://112532931058261",
+	},
+	penalty = {
+		["goal"] = "rbxassetid://81708292569395",
+		["miss"] = "rbxassetid://125806046258905",
+		["saved"] = "rbxassetid://104767262931711",
+		["spot"] = "rbxassetid://99569724692786",
+	},
+	roles = {
+		["CB"] = "rbxassetid://103432124207760",
+		["CM"] = "rbxassetid://102028691089164",
+		["GK"] = "rbxassetid://74826611237537",
+		["LB"] = "rbxassetid://100747026142264",
+		["LM"] = "rbxassetid://105063352013927",
+		["LW"] = "rbxassetid://104502150938248",
+		["RB"] = "rbxassetid://132326528955475",
+		["RM"] = "rbxassetid://129861918666412",
+		["RW"] = "rbxassetid://138203922593899",
+		["ST"] = "rbxassetid://114879961407039",
+		["wrong"] = "rbxassetid://106567921121387",
+	},
+	subs = {
+		["board"] = "rbxassetid://71998452956031",
+		["off"] = "rbxassetid://85022047696623",
+		["on"] = "rbxassetid://118147249487837",
+	},
+}
 return Data

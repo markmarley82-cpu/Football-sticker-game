@@ -2349,3 +2349,29 @@ Looks only: every number, caption, button and button Name stays live. No new top
   Looks Shop previews, ground previews, header bars, league art, UK crowd clips + AUDIO CREDITS, 4f positions, 4g match
   fixes, trading "told why". Checked in Studio: see JOBS.md DONE 19 Dec 21:20 and docs/qa/art/. Not checked: phones, a
   match with the new art and sounds, a two-player trade.
+
+## Matchday and supporters art (branch supporters-art)
+Not checked in Studio, and nothing compiled or run (no Luau CLI on this PC; checked by eye only). ChatGPT's
+art/matchday-and-supporters copied into assets/matchday-supporters; ids in docs/art/roblox-asset-ids.md "Matchday and
+supporters". Looks only: every number, name, price and button (and button Name/size) stays live. No new top-level locals.
+- Tables: Supporters.SHEETS (6 stand sheets), Supporters.PIECES (flag/crowd/scarf/banner offsets from the README),
+  Supporters.CLUB_ART[club] = { sheet, cellX, cellY } for all 95 clubs (from stands/map.csv), Supporters.artFor(club, piece)
+  -> image, ImageRectOffset, ImageRectSize, and Supporters.paint(part, face, club, piece) (SurfaceGui ImageLabel).
+  Data.CHANT_ART (FootballData) = all 21 chant pictures (the 5 older + 16 new); StadiumBuilder.CHANT_SCREENS and
+  StickerBook screens.CHANT_ART now point at it. Data.MATCHDAY_ART[folder][name] = controls, roles, health, subs,
+  penalty, derby, market pictures.
+- StickerBook helpers (fields on screens): mdsArt(folder, name), mdsPic(parent, folder, name, x, y, w, h, Name),
+  btnIcon(button, folder, name): a small picture left of the words, only if there's room (phone buttons are often too
+  narrow, so they stay words only); a skinned button's Label moves right by half the picture.
+- Wired: match NORMAL / FAST / SKIP / 3D VIEW / SUBS (tactics picture) icons; ATTACK / NEUTRAL / DEFEND icons on TACTICS
+  and the half-time / SUBS panel style buttons; YOUR SHOT: target picture under each of the six spot buttons (row 2 =
+  high), shoot icon on SHOOT!; YOUR SAVE: target picture behind each dive button's words and the dive icon in its
+  corner; PENALTY!: spot picture at the start of the title bar, then goal / saved / miss picture after the kick
+  (save = saved, miss and post = miss; a penalty goal now holds 0.9 s for it); SUBS panel: board picture before
+  the HALF TIME / CHANGES header; MARKET: sign on BUY, refresh on REFRESH NOW (price stays in the words), sell on SELL 1,
+  spares on SELL ALL SPARES (market and the album's button).
+- NOT wired yet (skipped to get it out quickly): stands on the away bay / TOUR GROUNDS (the 3D match view and TOUR are
+  ViewportFrames, where SurfaceGuis don't draw; would need a Texture crop or world parts), chant picture on the big
+  screen, roles (pill icon, wrong-position triangle), health (batteries, injury picture), subs on/off arrows,
+  derby banner / versus / clubs picture, team talk style icons. The tables are ready for them.
+- Not checked: anything in Studio (that StickerBook still compiles, how the icons sit, every id loads), phones.

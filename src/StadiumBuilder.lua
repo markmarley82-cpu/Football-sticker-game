@@ -72,15 +72,14 @@ Builder.UPGRADES = {
 		about = { "Tea hut and burger van", "A club shop" }, perk = "Somewhere for the fans to get a pie" },
 }
 
--- GPT's round 10 chant pictures for the big screen (512x512, uploaded 19 Dec 2026), by club name.
--- TODO: nothing shows them yet. There's no per-club chant moment (MatchSounds' crowd_chant is one song for
--- everyone, and the server's big screen doesn't know when it plays). When club chants arrive, put the
--- picture on the BigScreen face (an ImageLabel over ScreenText) while that club's chant plays.
-Builder.CHANT_SCREENS = {
-	["Woolves"] = "rbxassetid://114467540166058",
-	["Glentoe-Ran"] = "rbxassetid://80547273154720",
-	["Manchester Kitty"] = "rbxassetid://78022651008489",
-}
+-- Club chant pictures for the big screen: one table, Data.CHANT_ART in FootballData (21 clubs).
+-- TODO: nothing shows them yet (no per-club chant moment on the server's big screen).
+Builder.CHANT_SCREENS = (function()
+	local ok, D = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData", 3))
+	end)
+	return ok and type(D) == "table" and D.CHANT_ART or {}
+end)()
 
 Builder.PITCH_LENGTH = 100
 Builder.PITCH_WIDTH = 64
