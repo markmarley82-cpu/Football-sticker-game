@@ -144,12 +144,19 @@ Studio checks and uploads stay with the main session (one Studio).
        Manchester Untied (Mark, 06:28): "Glory Glory" -> "GLORY GLORY, MAN UNTIED!" then "TIE YOUR LACES, MAN UNTIED!".
        Woolves (Mark, 06:29): "Hi Ho Wolverhampton" -> "HI HO, WOOLVERHAMPTON!" then "SHEEP IN WOLVES' CLOTHING!",
        with a wee sheep in a wolf costume on the Big Screen (ask ChatGPT for the picture if needed).
+       Recording (Mark found it, 06:58): https://www.youtube.com/watch?v=ArXxAkFnDmY (starts about 4 s in), Wolves fans
+       singing it to "Hi Ho Silver Lining" (not Heigh-Ho). Trim as below.
        Chelsea Buns (Mark, 06:29): "Blue Is the Colour" -> "BLUE IS THE COLOUR, BUNS ARE THE GAME!".
+       Mark (07:00): the Blue Is the Colour recording in issue #37 (KWenPw7XZ30) "isn't great": don't use it; find a
+       better real crowd recording of it (or use one Mark pastes in).
+       Use this one (Mark found it, 07:00): https://www.youtube.com/watch?v=WeCSADzcsRc. Trim as below.
        Celtick: "The Fields of Athenry" -> "THE FIELDS OF ATHEN-TICK!".
        Arsenull (Mark, 06:29): "One-Nil to the Arsenal" -> "NIL-NIL TO THE ARSENULL!".
        Cliftonvillains (Mark, 06:30, to the tune of Millwall's "No One Likes Us"): "WE ARE THE VILLAINS, WE ARE THE
        VILLAINS, NO ONE LIKES US, WE DON'T CARE!".
        Crustaders (Mark, 06:31, "Who Ate All the Pies?" to "Knees Up Mother Brown"): "CRUSTADERS ATE ALL THE PIES!".
+       Recording for it (Mark found it, 06:56): https://www.youtube.com/watch?v=UP0ozXF2VMY (starts about 7 s in). Trim as
+       below.
        Glentoe-Ran (Mark, 06:31, to "When the Saints"): "OH WHEN THE TOES GO MARCHING IN!", with a giant foot stomping
        across the Big Screen.
        Big clubs (Mark, 06:31: "do the bigger teams first"; Claude's picks, Mark can change any):
@@ -208,6 +215,11 @@ Studio checks and uploads stay with the main session (one Studio).
    - Issue #36: Round 8 terrace songs, five leads to audition (When the Saints from St Mary's is the best one).
    - Issue #37 + PR #38 art/terrace-recordings: Round 8 again, one real crowd recording per tune with source notes
      (any source). Use these for the chants; fill docs/AUDIO-SOURCES.md from them.
+     Recordings Mark found himself for the three ChatGPT missed: Who Ate All the Pies and Hi Ho (see the club lines),
+     and the Liquidator: https://www.youtube.com/watch?v=0tI_nXgROw0 (Mark, 06:59).
+     Mark (06:54) likes them. TRIM each one: cut the quiet bits before and after, and any talking, commentary or
+     music over the top; keep the best 15-40 s of the crowd actually singing, fade in/out 0.3 s, level them all to
+     the same loudness so no chant is much louder than another. Send Mark the trimmed files to hear before upload.
    - PR #39 art/robux-looks: Round 9, Robux looks and stadium makeover art (134 files).
 4b. **Easier to use: tidy the screens more** (Mark, 06:07: the tutorial and cleaner buttons are in, "if you could tidy
    it up more, that would be brilliant"). Go through every screen on the computer board and the iPhone simulator and cut
