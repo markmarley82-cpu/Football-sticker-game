@@ -137,8 +137,8 @@ local CREST_IMAGES = {
 	B = "rbxassetid://99920539147708",
 	C = "rbxassetid://128702642559409",
 	D = "rbxassetid://94970912839835",
-	E = "", -- not drawn yet: plain kit-colour badges for the newer clubs
-	F = "",
+	E = "rbxassetid://91585372665200", -- GPT's sheets E and F (28 newer clubs), uploaded 19 Dec 2026
+	F = "rbxassetid://94966715178773",
 	G = "", -- lower-league clubs: not drawn yet
 }
 
