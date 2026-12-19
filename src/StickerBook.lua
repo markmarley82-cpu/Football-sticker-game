@@ -3267,8 +3267,27 @@ screens.PLAY = function()
 		local head = box(content, 24, 74, 760, 30, THEME.header)
 		text(head, "CLUB", 10, 0, 300, 30, 14, THEME.text, Enum.Font.GothamBold)
 		text(head, "TACTICS", 330, 0, 140, 30, 14, THEME.text, Enum.Font.GothamBold)
-		text(head, "STRENGTH", 470, 0, 140, 30, 14, THEME.text, Enum.Font.GothamBold)
-		text(head, "RATING", 640, 0, 100, 30, 14, THEME.text, Enum.Font.GothamBold)
+		text(head, "STRENGTH", 470, 0, 110, 30, 14, THEME.text, Enum.Font.GothamBold)
+		text(head, "RATING", 580, 0, 60, 30, 14, THEME.text, Enum.Font.GothamBold)
+		text(head, "A WIN PAYS", 640, 0, 112, 30, 14, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	end
+	-- FAIR PAY (the server's figures in manager.fairPay): what a 1-0 win pays v each club, GOOD MATCH near your level
+	local fairPay = type(manager.fairPay) == "table" and type(manager.fairPay.clubs) == "table" and manager.fairPay.clubs or {}
+	local function payLabel(row, club, x, y, w, h, size)
+		local f = fairPay[club.name]
+		if type(f) ~= "table" or not tonumber(f.win) then
+			return nil
+		end
+		local pct = tonumber(f.pct) or 100
+		local colour = pct >= 100 and THEME.good or pct >= 60 and THEME.text or THEME.dim
+		local words = string.format("WIN +%d", f.win) .. (f.good and (PHONE and "  GOOD MATCH" or "\nGOOD MATCH") or "")
+		local t = text(row, words, x, y, w, h, size, colour, Enum.Font.GothamBlack, PHONE and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
+		t.Name = f.good and "FairPayGood" or "FairPay"
+		t.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = size
+		cap.Parent = t
+		return t
 	end
 	local clubs = {}
 	for _, c in ipairs(Data.CLUBS) do
@@ -3302,7 +3321,17 @@ screens.PLAY = function()
 		local stars = starText(Data.starsFor(math.floor(c.rating + 0.5)))
 		if PHONE then
 			clubBadge(r, c.club, 8, 5, 36)
-			text(r, c.club.name, 54, 0, rowW - 290, rowH, 17, THEME.text, Enum.Font.GothamBold)
+			if payLabel(r, c.club, 54, 27, rowW - 290, 17, 12) then
+				-- name on top, "WIN +72  GOOD MATCH" under it
+				local nm = text(r, c.club.name, 54, 2, rowW - 290, 26, 17, THEME.text, Enum.Font.GothamBold)
+				nm.TextWrapped = false
+				nm.TextScaled = true
+				local cap = Instance.new("UITextSizeConstraint")
+				cap.MaxTextSize = 17
+				cap.Parent = nm
+			else
+				text(r, c.club.name, 54, 0, rowW - 290, rowH, 17, THEME.text, Enum.Font.GothamBold)
+			end
 			local clubStyle = c.club.style or "NEUTRAL"
 			text(r, c.club.formation .. "\n" .. clubStyle, rowW - 232, 0, 60, rowH, 13, STYLE_COLOURS[clubStyle], Enum.Font.GothamBold)
 			text(r, stars, rowW - 168, 0, 110, rowH, 18, THEME.accent)
@@ -3312,8 +3341,9 @@ screens.PLAY = function()
 			text(r, c.club.name, 48, 0, 272, 34, 16, THEME.text, Enum.Font.GothamBold)
 			local clubStyle = c.club.style or "NEUTRAL"
 			text(r, c.club.formation .. "  " .. clubStyle, 330, 0, 140, 34, 15, STYLE_COLOURS[clubStyle], Enum.Font.GothamBold)
-			text(r, stars, 470, 0, 140, 34, 15, THEME.accent)
-			text(r, string.format("%.0f", c.rating), 640, 0, 100, 34, 15, THEME.dim)
+			text(r, stars, 470, 0, 110, 34, 15, THEME.accent)
+			text(r, string.format("%.0f", c.rating), 580, 0, 56, 34, 15, THEME.dim)
+			payLabel(r, c.club, 640, 2, 112, 30, 14)
 		end
 		r.MouseButton1Click:Connect(function()
 			if starting or locked then
@@ -3340,7 +3370,7 @@ screens.PLAY = function()
 	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
 	text(side, "YOUR TACTICS", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
 	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 38, CW - 866, 26, 18, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
-	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK\n\nCheck their style and pick yours on the TACTICS screen.\n\nWin +30, draw +10, +5 a goal, +" .. gateMoney .. " gate money. A pack is " .. packPrice .. " coins.", 16, 70, CW - 866, 224, 15, THEME.text, Enum.Font.GothamBold)
+	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK\nPick your style on TACTICS.\n\nWin +30, draw +10, +5 a goal, +" .. gateMoney .. " gate money. Much weaker clubs pay less, stronger ones more: see A WIN PAYS. A pack is " .. packPrice .. " coins.", 16, 70, CW - 866, 224, 15, THEME.text, Enum.Font.GothamBold)
 end
 
 ------------------------------------------------------------
@@ -5920,6 +5950,9 @@ screens.MATCH = function(result)
 	if result.clNews then
 		table.insert(news, "◆ " .. result.clNews)
 	end
+	if result.fairPayNews then
+		table.insert(news, "● " .. result.fairPayNews) -- FAIR PAY: "Easy win: X are well below your team..."
+	end
 	if result.derbyNews then
 		table.insert(news, "★ " .. result.derbyNews)
 	end
@@ -6091,6 +6124,11 @@ screens.MATCH = function(result)
 		words(string.upper(result.home), 0.1845, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "HomeName")
 		words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
 		words(pay, 0.5, 0.868, 0.48, 0.06, 0.045, THEME.accent, "Coins")
+		if result.fairPayNews then
+			-- FAIR PAY: why the coins were cut (or the bonus for beating a stronger club), under the coins
+			local fp = words(result.fairPayNews, 0.5, 0.935, 0.74, 0.06, 0.03, THEME.draw, "FairPay")
+			fp.TextWrapped = true
+		end
 		local logo = Instance.new("ImageLabel")
 		logo.Name = "Logo"
 		logo.BackgroundTransparency = 1

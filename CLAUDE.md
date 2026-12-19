@@ -1790,3 +1790,37 @@ art/clearer-celebrations-player-levels, art/competition-screens, art/round2-trop
 ## Old Daily Challenge retired (19 Dec 2026)
 - Mark: "Do what's best". Season.daily no longer pays (no-op); the Season screen's DAILY panel is now
   "DAILY MISSIONS" with a SEE TODAY'S MISSIONS button (show("MISSIONS")). tests/testcareer updated.
+
+## Fair pay (branch fair-pay)
+Not checked in Studio yet, and the offline test was NOT run (no Luau CLI on Mark's PC). JOBS.md job 2, Mark (19 Dec):
+"the better your team is, the less coins you get for winning against lower teams... so it's more fair games".
+- One table at the top of StickerServer: FAIR_PAY = { fullWithin 5, cutPerPoint 0.06, floor 0.20, bonusPerPoint 0.03,
+  bonusCap 0.50, goodMatch 5 }. The helpers hang off the same table (FAIR_PAY.ratings, .multiplier, .coins, .state) so
+  StickerServer's main chunk gains only one local (it is about as close to Luau's register limit as StickerBook).
+- Ratings: strength() at kick-off for both sides (live.ratings, the GIANT KILLER numbers). Opponent from 5 below you
+  upwards = full pay; each point weaker beyond 5 takes 6% off; never under 20%. Opponent stronger: +3% a point above
+  you, up to +50%. Only the win bonus (30) and goal coins (5 a goal, in any result) are scaled, rounded to whole coins;
+  the 10 for playing, the draw's +10 and gate money never are. Starting lads (~75) v the weakest club: a 1-0 win pays
+  17 + gate (was 45 + gate); v a club 10 points above: 56 + gate.
+- Only normal PLAY MATCH matches against a league club (live.fair: no Season mode, not a player). Season fixtures
+  (league and cup modes: you can't pick the opponent), derbies/challenges (both sides), server cups, Champions League,
+  missions, achievements, streak, free packs and gate money are unchanged.
+- State: stateFor sends fairPay = { rating, full, clubs = { [club name] = { win, pct, good } } }: win = what a 1-0
+  win would pay now (scaled + gate), pct = the share, good = within 5 either side. Only for show; the pay is worked out
+  at full time on the server from the kick-off ratings (club ratings are the same eleven the engine picks, cached in
+  FAIR_PAY.ratings, also the GroundPreview Rating attributes).
+- Full time: result.fairPay = { pct, mine, theirs } and result.fairPayNews: "Easy win: <club> are well below your team,
+  so only N coins. Try a club nearer your level!" (N = all the coins, gate included); a draw/loss with goals cut:
+  "<club> are well below your team, so your goals paid less..."; a win v a stronger club: "Big win: <club> are stronger
+  than your team, so +N bonus coins!". No pop-ups, no countdowns.
+- StickerBook (no new top-level locals; all inside screens.PLAY and the full-time code): PLAY MATCH computer list has
+  a new column A WIN PAYS ("WIN +72", green at full pay or more, white 60-99%, grey under 60%) with GOOD MATCH under
+  it; STRENGTH/RATING columns a bit narrower. Phone rows: club name on top (shrinks to fit), "WIN +17  GOOD MATCH" under
+  it. The side panel's pay sentence mentions it. Full-time card: the fair-pay line under the coins (FairPay label) and
+  in the news/Key Moments ("● ..."). Button names unchanged.
+- Offline test tests/fairpay.lua (in check.sh), written but NOT run: table edges (exactly 5 below, just past, the
+  floor and cap exactly, bad numbers), whole-coin pay incl. draws/losses, the state figures for every club, real
+  matches through the remotes v the weakest, the nearest and the strongest club (every coin from the kick-off
+  ratings, the full-time lines), Season league fixtures and derby challenges paid as before.
+- Not checked: running any test, anything in Studio (the new column and phone rows, the card line's fit on GPT's
+  full-time art, which may sit on the frame's bottom edge), whether the numbers feel right to the boys.
