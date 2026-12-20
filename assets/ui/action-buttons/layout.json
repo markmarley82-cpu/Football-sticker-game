@@ -1,0 +1,437 @@
+[
+  {
+    "id": "missions",
+    "label": "MISSIONS  2/3",
+    "compact": "MISSIONS",
+    "desktop": [
+      150,
+      38
+    ],
+    "phone": [
+      92,
+      28
+    ],
+    "style": "teal",
+    "iconRect": [
+      0,
+      0,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "achievements",
+    "label": "ACHIEVEMENTS  18/49",
+    "compact": "ACHIEVE 18/49",
+    "desktop": [
+      210,
+      38
+    ],
+    "phone": [
+      132,
+      28
+    ],
+    "style": "teal",
+    "iconRect": [
+      192,
+      0,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "auto-pick",
+    "label": "AUTO PICK",
+    "compact": "AUTO",
+    "desktop": [
+      170,
+      36
+    ],
+    "phone": [
+      72,
+      36
+    ],
+    "style": "gold",
+    "iconRect": [
+      384,
+      0,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "formation-left",
+    "label": "",
+    "compact": "",
+    "desktop": [
+      40,
+      36
+    ],
+    "phone": [
+      44,
+      36
+    ],
+    "style": "teal",
+    "iconRect": [
+      576,
+      576,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "formation-right",
+    "label": "",
+    "compact": "",
+    "desktop": [
+      40,
+      36
+    ],
+    "phone": [
+      44,
+      36
+    ],
+    "style": "teal",
+    "iconRect": [
+      768,
+      576,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "cups",
+    "label": "CUPS & CHAMPIONS LEAGUE",
+    "compact": "CUPS & CHAMPIONS LEAGUE",
+    "desktop": [
+      246,
+      54
+    ],
+    "phone": [
+      258,
+      40
+    ],
+    "style": "gold",
+    "iconRect": [
+      576,
+      0,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "play-tie",
+    "label": "PLAY TIE",
+    "compact": "PLAY TIE",
+    "desktop": [
+      180,
+      40
+    ],
+    "phone": [
+      149,
+      38
+    ],
+    "style": "gold",
+    "iconRect": null
+  },
+  {
+    "id": "pack-buy",
+    "label": "BUY  150",
+    "compact": "BUY",
+    "desktop": [
+      112,
+      46
+    ],
+    "phone": [
+      77,
+      34
+    ],
+    "style": "gold",
+    "iconRect": [
+      768,
+      0,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "pack-open",
+    "label": "OPEN  (3)",
+    "compact": "OPEN 3",
+    "desktop": [
+      112,
+      46
+    ],
+    "phone": [
+      77,
+      34
+    ],
+    "style": "gold",
+    "iconRect": [
+      0,
+      192,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "open-another",
+    "label": "OPEN ANOTHER",
+    "compact": "OPEN ANOTHER",
+    "desktop": [
+      220,
+      50
+    ],
+    "phone": [
+      175,
+      42
+    ],
+    "style": "gold",
+    "iconRect": [
+      192,
+      192,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "pack-odds",
+    "label": "PACK ODDS / DETAILS",
+    "compact": "ALL ODDS",
+    "desktop": [
+      230,
+      40
+    ],
+    "phone": [
+      108,
+      28
+    ],
+    "style": "teal",
+    "iconRect": [
+      384,
+      192,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "looks-shop",
+    "label": "OPEN LOOKS SHOP",
+    "compact": "OPEN LOOKS SHOP",
+    "desktop": [
+      244,
+      48
+    ],
+    "phone": [
+      182,
+      36
+    ],
+    "style": "teal",
+    "iconRect": [
+      576,
+      192,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "transfer-buy",
+    "label": "BUY  350",
+    "compact": "BUY 350",
+    "desktop": [
+      144,
+      42
+    ],
+    "phone": [
+      99,
+      34
+    ],
+    "style": "gold",
+    "iconRect": [
+      768,
+      192,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "sell",
+    "label": "SELL 1  +25",
+    "compact": "SELL +25",
+    "desktop": [
+      150,
+      40
+    ],
+    "phone": [
+      74,
+      32
+    ],
+    "style": "teal",
+    "iconRect": [
+      0,
+      384,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "offer",
+    "label": "OFFER",
+    "compact": "OFFER",
+    "desktop": [
+      130,
+      40
+    ],
+    "phone": [
+      66,
+      32
+    ],
+    "style": "teal",
+    "iconRect": [
+      192,
+      384,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "send",
+    "label": "SEND",
+    "compact": "SEND",
+    "desktop": [
+      260,
+      60
+    ],
+    "phone": [
+      140,
+      40
+    ],
+    "style": "gold",
+    "iconRect": [
+      384,
+      384,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "accept",
+    "label": "ACCEPT",
+    "compact": "ACCEPT",
+    "desktop": [
+      120,
+      42
+    ],
+    "phone": [
+      112,
+      38
+    ],
+    "style": "gold",
+    "iconRect": [
+      576,
+      384,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "history",
+    "label": "TRADE HISTORY",
+    "compact": "HISTORY",
+    "desktop": [
+      188,
+      36
+    ],
+    "phone": [
+      110,
+      24
+    ],
+    "style": "teal",
+    "iconRect": [
+      768,
+      384,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "show-kit",
+    "label": "SHOW CLUB KIT",
+    "compact": "SHOW CLUB KIT",
+    "desktop": [
+      220,
+      40
+    ],
+    "phone": [
+      152,
+      36
+    ],
+    "style": "teal",
+    "iconRect": [
+      0,
+      576,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "show-sticker",
+    "label": "SHOW STICKER",
+    "compact": "SHOW STICKER",
+    "desktop": [
+      220,
+      40
+    ],
+    "phone": [
+      152,
+      36
+    ],
+    "style": "teal",
+    "iconRect": [
+      192,
+      576,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "next",
+    "label": "NEXT",
+    "compact": "NEXT",
+    "desktop": [
+      200,
+      44
+    ],
+    "phone": [
+      150,
+      38
+    ],
+    "style": "gold",
+    "iconRect": [
+      0,
+      768,
+      192,
+      192
+    ]
+  },
+  {
+    "id": "lets-play",
+    "label": "LET'S PLAY!",
+    "compact": "LET'S PLAY!",
+    "desktop": [
+      200,
+      44
+    ],
+    "phone": [
+      150,
+      38
+    ],
+    "style": "gold",
+    "iconRect": [
+      384,
+      576,
+      192,
+      192
+    ]
+  }
+]
