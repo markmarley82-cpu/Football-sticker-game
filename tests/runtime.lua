@@ -9,7 +9,7 @@ mt.__add=function(a,b)return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z)end
 mt.__sub=function(a,b)return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z)end
 mt.__index=function(a,k)
  if k=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z)end
- if k=='Lerp' then return function(o,b,f)return v(o.X*(1-f)+f*b.X,o.Y*(1-f)+f*b.Y,o.Z*(1-f)+f*b.Z)end end
+ if k=='Lerp' then return function(o,b,f)local r=v(o.X*(1-f)+f*b.X,o.Y*(1-f)+f*b.Y,o.Z*(1-f)+f*b.Z);r.target=b.target or o.target;return r end end -- a smoothed camera keeps looking at something
  if k=='Position' then return a end
 end
 local function cf(x,y,z)if type(x)=='table' then return x end;return v(x,y,z)end
@@ -31,6 +31,8 @@ Enum=setmetatable({},{__index=function()return {}end})
 local all,parts,cam={},{}
 local function new(kind)
  local o={SetAttribute=function(self,k,val)self[k]=val end,GetAttribute=function(self,k)return self[k]end,Destroy=function(o)o.dead=true end,WaitForChild=function(self,k)return k end,FireClient=function()end,Connect=function()end}
+ o.PivotTo=function(self,cf) self.CFrame=cf end
+ o.GetPivot=function(self) return self.CFrame or v() end
  all[#all+1]=o
  function o:GetChildren() local list={};for _,p in ipairs(all)do if p.Parent==self then list[#list+1]=p end end;return list end
  if kind=="Camera" then cam=o end
@@ -74,7 +76,7 @@ game={GetService=function(_,k)return services[k] end}
 local B=dofile('StadiumBuilder.lua')
 modules[stadium]=B
 modules.GroundPreview=B
-script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
+script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end,FindFirstChild=function() return nil end},GetAttribute=function() return nil end}
 workspace={SetAttribute=function(self,k,v) self["@"..k]=v end,GetAttribute=function(self,k) return self["@"..k] end} -- StickerServer sets the League Arch attributes
 local server=io.open('StickerServer.lua'):read('*a'):match('^(.-)%-%- JOINING AND LEAVING')
 local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
@@ -161,12 +163,17 @@ for i=1,60 do
 end
 assert(goal)
 local frame=0
+local stepped={} -- MatchDay's live-play loop (RenderStepped:Connect) runs on every frame too
 local function emit()
  t=t+1/20
  frame=frame+1
+ for _,f in ipairs(table.clone(stepped)) do f(1/20) end
  assert(cam.CFrame and cam.CFrame.target)
 end
-services.RunService={RenderStepped={Wait=emit}}
+services.RunService={RenderStepped={Wait=emit,Connect=function(_,f)
+ table.insert(stepped,f)
+ return {Disconnect=function() table.remove(stepped,table.find(stepped,f) or #stepped+1) end}
+end}}
 for _,weather in ipairs({'SUN','RAIN','SNOW','NIGHT'})do
  parts={};all={}
  result.state.ground={stands=3,shop=2,lights=2,screen=1}
@@ -206,6 +213,7 @@ Instance.new=function(kind)
  local o=new(kind)
  o.AbsoluteSize=v(1280,720);o.AbsolutePosition=v()
  o.GetPropertyChangedSignal=function()return {Connect=function()end} end
+ o.GetAttributeChangedSignal=function()return {Connect=function()end} end
  return o
 end
 local src=io.open('StickerBook.lua'):read('*a'):match('^(.-)screens%.OPENING = function')
@@ -220,16 +228,19 @@ for i=1,2 do
  local before=#all
  local batch={{key=D.editions[1].key},{key=D.ALL[1].key,isNew=true},{key=D.weekly[1].key},{key=D.ALL[3].key,shiny=true},{key=D.ALL[2].key}}
  reveal(batch)
- assert(batch[5].key==D.editions[1].key and batch[4].key==D.weekly[1].key and batch[3].shiny)
+ -- lowest level first, LEGEND last (Mark, 19 Dec): the shiny 4-star (level 4), then the 5-stars and Team of
+ -- the Week (level 5) in the server's order, then the LEGEND (level 6)
+ assert(batch[1].key==D.ALL[3].key and batch[1].shiny and batch[5].key==D.editions[1].key)
+ assert(batch[2].key==D.ALL[1].key and batch[3].key==D.weekly[1].key and batch[4].key==D.ALL[2].key)
  local normal,rare,crest=0,0,0
  for j=before+1,#all do
   local img=all[j].Image
   if img=="normal" then normal+=1 elseif img=="rare" then rare+=1 elseif img=="test" then crest+=1 end
  end
- assert(normal==(i==2 and 4 or 0) and rare==(i==2 and 1 or 0) and crest==(i==2 and 4 or 0),
+ assert(normal==(i==2 and 4 or 0) and rare==(i==2 and 1 or 0) and crest==(i==2 and 5 or 0), -- 5: LEGENDs are club stars with a crest now (team-kits)
   string.format("normal=%d rare=%d crest=%d",normal,rare,crest))
 end
-print("PASS both five-card reveals, four crest crops, Legend last")
+print("PASS both five-card reveals, five crest crops, lowest level first, Legend last")
 
 -- Render the stadium sign from the same packed style used by the server.
 local design=modules.BadgeDesigner.preset(D.style(),9)
@@ -268,10 +279,17 @@ Instance.new=function(kind)
  local o={kind=kind,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect(),AbsoluteSize=v(1280,720),AbsolutePosition=v()}
  if kind=="AudioPlayer" then o.Play=function()end;o.Stop=function()end end
  function o:GetPropertyChangedSignal() return connect() end
+ function o:GetAttributeChangedSignal() return connect() end
+ function o:FindFirstChild(name) for _,n in ipairs(nodes) do if n.Parent==self and n.Name==name and not n.dead then return n end end end
+ function o:FindFirstChildOfClass(class) for _,n in ipairs(nodes) do if n.Parent==self and n.kind==class and not n.dead then return n end end end
+ function o:GetChildren() local list={} for _,n in ipairs(nodes) do if n.Parent==self and not n.dead then list[#list+1]=n end end return list end
+ function o:SetAttribute(k,val) rawset(self,"@"..k,val) end
+ function o:GetAttribute(k) return rawget(self,"@"..k) end
  function o:IsA(class) return class==kind or (class=="GuiObject" and (kind=="Frame" or kind=="ImageLabel" or kind=="TextLabel" or kind=="TextButton")) end
  function o:GetDescendants() local list={} for _,node in ipairs(nodes) do local p=node.Parent;while p do if p==self then if not node.dead then list[#list+1]=node end;break end;p=p.Parent end end;return list end
  setmetatable(o,{__newindex=function(self,key,value) rawset(self,key,value);if key=="Name" and value=="HalfTime" then halfPanel=self end end,__index=function(self,key) if key~="UIStroke" then return nil end; for _,n in ipairs(nodes) do if n.Parent==self and (n.Name or n.kind)==key and not n.dead then return n end end end})
- function o:Destroy() self.dead=true end
+ o.Destroying=connect()
+ function o:Destroy() self.dead=true if self.Destroying.cb then self.Destroying.cb() end end
  function o:ClearAllChildren()
   for _,child in ipairs(nodes) do if child.Parent==self then child.dead=true end end
  end
@@ -334,6 +352,7 @@ print("PASS editor buttons, preset, hex colour, undo, apply, mock reload and can
 -- Confirm the classic selector, letter and date controls reach the saved style.
 t=t+10
 press("DESIGN CLUB BADGE")
+press("CLASSIC") -- the editor no longer opens on the CLASSIC tab
 press("HARBOUR")
 press("EMBLEMS")
 press("CASTLE")
@@ -462,7 +481,10 @@ do
  full=nil
  me.injuries={}
  t=t+100
- toHalf(a,D.CLUBS[3].name)
+ local h3=toHalf(a,D.CLUBS[3].name)
+ -- this match's own bench: since red cards (match-choices) a banned man can sit one out and be back in the eleven
+ okSubs={}
+ for n=2,5 do if h3.bench[n] then okSubs[#okSubs+1]={slot=11-n,key=h3.bench[n].key} end end
  local h3full=api.half(a,{subs=okSubs})
  assert(h3full.subsUsed==math.min(3,#okSubs),h3full.subsUsed)
  assert(api.half(a,{})==nil) -- already started the second half
@@ -512,6 +534,11 @@ do
   local o=base(kind)
   o.AbsoluteSize=v(1280,720);o.AbsolutePosition=v()
   o.GetPropertyChangedSignal=function() return {Connect=function() end} end
+  o.GetAttributeChangedSignal=function() return {Connect=function() end} end
+  o.ZIndex=1 -- Roblox's default
+  o.Rotation=0
+  o.PivotTo=function(self,cf) self.CFrame=cf end
+  o.GetPivot=function(self) return self.CFrame or v() end
   o.GetChildren=function(self) local list={} for _,c in ipairs(nodes) do if c.Parent==self then list[#list+1]=c end end return list end
   o.SetAttribute=function(self,k2,val) self[k2]=val end
   o.GetAttribute=function(self,k2) return self[k2] end
@@ -520,9 +547,58 @@ do
   o.FindFirstChildOfClass=function(self,class) for _,n in ipairs(nodes) do if n.Parent==self and n.kind==class and not n.dead then return n end end end
   return o
  end
- task.wait=function(n) n=n or 0.03;t=t+n;assert(t<100000,"mock match clock exceeded");return n end
+ -- the match clock runs on Heartbeat (mclock in screens.MATCH): every wait steps the beats on by that long
+ local beats={}
+ services.RunService.Heartbeat={Connect=function(_,f)
+  table.insert(beats,f)
+  return {Disconnect=function() local i=table.find(beats,f) if i then table.remove(beats,i) end end}
+ end}
+ -- task.spawn: a real little scheduler. Spawned loops (the card-style pop-ups' spinning bursts, etc.) pause at
+ -- each wait and carry on when the main thread's clock gets there, instead of running for ever on the spot.
+ local threads={} -- { co, wake }
+ local current={} -- co -> the time it waits for
+ local spawned={} -- the threads made by task.spawn (only they pause; the test's own thread steps the clock)
+ local function inSpawned() return spawned[coroutine.running()]==true end
+ local function pause(n)
+  local co=coroutine.running()
+  current[co]=t+(n or 0)
+  coroutine.yield()
+ end
+ task.spawn=function(f,...)
+  local args=table.pack(...)
+  local co=coroutine.create(function() f(table.unpack(args,1,args.n)) end)
+  spawned[co]=true
+  local ok,err=coroutine.resume(co)
+  if not ok then error(err,0) end
+  if coroutine.status(co)~="dead" then table.insert(threads,{co=co,wake=current[co] or t}) end
+  return co
+ end
+ local function step(n)
+  t=t+n;assert(t<100000,"mock match clock exceeded")
+  for _,f in ipairs(table.clone(beats)) do f(n) end
+  -- wake the paused threads whose time has come (they set current[co] again when they next wait)
+  local list=threads
+  threads={}
+  for _,th in ipairs(list) do
+   if th.wake<=t then
+    current[th.co]=nil
+    local ok,err=coroutine.resume(th.co)
+    if not ok then error(err,0) end
+    if coroutine.status(th.co)~="dead" then table.insert(threads,{co=th.co,wake=current[th.co] or t}) end
+   else
+    table.insert(threads,th)
+   end
+  end
+ end
+ task.wait=function(n) n=n or 0.03
+  if inSpawned() then pause(n) return n end
+  step(n)
+  return n end
  task.delay=function() end
- services.RunService.RenderStepped.Wait=function() t=t+1/20 end
+ services.RunService.RenderStepped.Wait=function()
+  if inSpawned() then pause(1/20) return 1/20 end
+  step(1/20)
+ end
  local show2,applyState2=assert(load(scriptSrc.."\n return show,applyState"))()
  local function named(name)
   for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end
@@ -560,7 +636,9 @@ do
  t=t+1;applyState2(api.act(a,'cancel').state)
  show2("BOOK")
  local before=me.coins
- t=t+1;find("SELL ALL SPARES").Activated.cb()
+ find("SELL ALL SPARES")
+ local sellAll=assert(named("SellAll")) -- button skins: the words are a Label inside the button, so press the button
+ t=t+1;sellAll.Activated.cb()
  assert(me.collection[k].count==1 and me.coins>before)
  assert(named("SellNote").Text:find("Sold"))
 
@@ -628,7 +706,9 @@ do
  local view=assert(findAlive("KitPreview"))
  assert(view.CurrentCamera and findAlive("Club Crest"))
  assert(findAlive("Kit_shirt")).Activated.cb() -- home: scarlet
- assert(findAlive("Kit_pattern")).Activated.cb() -- home: hoops
+ assert(findAlive("Kit_pattern")).Activated.cb() -- opens PICK A PATTERN (desktop pattern list)
+ assert(findAlive("KitPatternChoice_3")).Activated.cb() -- home: hoops
+ press("BACK TO KIT")
  press("AWAY")
  assert(findAlive("Kit_shirt")).Activated.cb() -- away: midnight
  press("GOALKEEPER")
@@ -668,13 +748,15 @@ do
  squadShow("SQUAD")
  assert(findAlive("SquadPlayer_"..recruit)).MouseButton1Click.cb()
  local function expectJersey(c,target)
-  local preview=assert(findAlive(target or "SquadKitPreview"))
+  local preview -- the newest one: earlier screens (the match screens) can leave their own cards about
+  for i=#nodes,1,-1 do local o=nodes[i] if o.Name==(target or "SquadKitPreview") and alive(o) then preview=o break end end
+  assert(preview)
   local function within(obj)
    while obj do if obj==preview then return true end obj=obj.Parent end
   end
   for _,model in ipairs(nodes) do if model.Name=="CardPlayer" and within(model) then
    for _,part in ipairs(nodes) do if part.Parent==model and part.Name=="Jersey" then
-    assert(part.Color.R==c[1] and part.Color.G==c[2] and part.Color.B==c[3])
+    assert(part.Color.R==c[1] and part.Color.G==c[2] and part.Color.B==c[3],string.format("jersey %s,%s,%s want %s,%s,%s",tostring(part.Color.R),tostring(part.Color.G),tostring(part.Color.B),c[1],c[2],c[3]))
     return
    end end
   end end
@@ -682,7 +764,7 @@ do
  end
  expectJersey(D.kitPalette[2])
  assert(findAlive("ShowOriginalSticker")).Activated.cb()
- expectJersey(D.BY_KEY[recruit].club.kit.shirt,"Card")
+ expectJersey(D.kitPalette[2],"Card") -- team-kits (Mark, 19 Dec): a man in your eleven wears your kit on his sticker here too
  assert(findAlive("ShowClubKit")).Activated.cb()
  expectJersey(D.kitPalette[2])
  assert(findAlive("ShirtNumberInput")).Text="27"
@@ -736,10 +818,8 @@ do
     assert(not bySide[side][part.ShirtNumber])
     bySide[side][part.ShirtNumber]=true
     found.starters=found.starters+1
-    if part.Name==D.BY_KEY[recruit].player.name and side==1 then
-     assert(part.ShirtNumber==27)
-     found.recruit=found.recruit+1
-    end
+    -- card men (MatchDay.CARD_MEN) call the shirt part "Jersey", so find the recruit by the number he was given
+    if side==1 and match==home and part.ShirtNumber==27 then found.recruit=found.recruit+1 end
    elseif part.KitRole=="BENCH" then
     local kit=part.KitSide==1 and match.homeKit or match.awayKit
     assert(same({part.Color.R,part.Color.G,part.Color.B},kit.shirt))
@@ -747,7 +827,7 @@ do
    end
    if part.Name=="Shirt Number" then found.number=found.number+1 assert(part.CFrame) end
   end
-  assert(found.starters==22 and found.recruit==1 and found.bench==6 and found.number>22)
+  assert(found.starters==22 and found.recruit==(match==home and 1 or 0) and found.bench==6 and found.number>22)
 
  end
  Instance.new=previous

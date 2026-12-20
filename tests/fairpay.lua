@@ -114,9 +114,9 @@ local kid={Name="Kid",DisplayName="Kid",UserId=41,Parent=true}
 people[41]=kid
 api.p[kid]=api.load(kid)
 local pr=api.p[kid]
-pr.ground.stands=2 -- some gate money, to show it isn't scaled
+pr.ground.stands=2 -- would have been gate money: none since looks-shop (fair play rule), so 0 is added below
 local gate=api.gate(pr)
-ok(gate==10,"gate money 10")
+ok(gate==0,"no gate money (looks-shop)")
 
 -- 2. the PLAY MATCH figures in the state
 local st=api.state(pr).fairPay

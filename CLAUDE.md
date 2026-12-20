@@ -2413,3 +2413,19 @@ Not checked in Studio yet. Mark (19 Dec): "add a feedback button for play tester
   stateFor sends their pack prices as 0 and PACKS shows FREE (TESTER) / FREE. randomOk still applies. Market cards,
   ground upgrades and REFRESH NOW still cost testers coins. Older notes saying "testers pay like anyone" are about
   those, not packs. tests/packtiers.lua checks all four levels free for a tester.
+
+## Old tests fixed (branch fix-tests, 20 Dec 2026)
+- Mark: "Fix. Them". All 23 suites in tests/check.sh pass again (feedback, competitions, packshow, matchsounds,
+  fairpay, looksshop and runtime had been failing on main).
+- One REAL game bug found (by runtime): in the 3D match view the card-style men (MatchDay cardMan) were built without
+  a keeperKit, so CardPlayer dressed every keeper on both sides in its default green. Fixed in MatchDay (keeperKit=kit).
+  Not checked in Studio yet (JOBS.md).
+- The rest were tests behind the game: sound ids now uploaded (tests blank them where they check "" stays silent),
+  the goal chant and away chant, gate money 0 (looks-shop), bundles from 199 R$, every looks product now has a real
+  id, LEGENDs now club stars with crests, packs revealed lowest level first, the badge editor opening on another tab,
+  the desktop pattern list, team kit on a squad sticker, card men naming the shirt part "Jersey", a red-card ban
+  changing the bench, the match clock on Heartbeat. Mock gaps filled: feedback's `noStore and nil or {...}` always
+  gave a store; competitions' script.Parent had no FindFirstChild; runtime's stand-ins got RenderStepped/Heartbeat
+  Connect, GetAttributeChangedSignal, FindFirstChild, PivotTo, ZIndex/Rotation defaults, Destroying, and a small
+  coroutine scheduler for task.spawn (the card-style pop-ups' spinning loops ran for ever when spawn ran on the spot).
+- runtime now plays a whole match on the real match screen to FULL TIME (about 182 s at NORMAL, nobody pressing).

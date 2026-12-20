@@ -34,7 +34,7 @@ local function start(opts)
 	local remotes = {}
 	local api = M.start({
 		Players = nil, remotes = remotes, TextService = TextService, HttpService = HttpService,
-		DataStoreService = opts.noStore and nil or { GetDataStore = function(_, name) assert(name == "Feedback_v1") return store end },
+		DataStoreService = (not opts.noStore) and { GetDataStore = function(_, name) assert(name == "Feedback_v1") return store end } or nil,
 		isStudio = opts.studio == true, creatorId = opts.creator or 0, version = 107,
 		info = function(p) return { club = p.club, level = 4 } end,
 		now = function() return T end,

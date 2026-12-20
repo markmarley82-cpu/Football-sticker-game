@@ -294,9 +294,9 @@ for _,tier in ipairs({"normal","silver","gold","legend"}) do
 end
 ok(trips==0,"8000 packs (all 4 levels): lowest to highest every time, best last ("..trips.." wrong)")
 ok(S.CUES[1]=="reveal_1" and S.CUES[5]=="reveal_5" and S.CUES[6]=="legend","CUES lowest to highest")
--- every cue has a key in SOUNDS and a volume; all "" until Mark uploads them
+-- every cue has an uploaded id in SOUNDS and a volume (Mark uploaded them 19 Dec)
 for _,name in ipairs({"pack_shake","pack_tear","reveal_1","reveal_2","reveal_3","reveal_4","reveal_5","legend","shiny_sparkle","drumroll"}) do
-	ok(S.SOUNDS[name]=="" and S.VOLUMES[name] and S.VOLUMES[name]>0,"sound "..name.." listed, \"\" for now")
+	ok(type(S.SOUNDS[name])=="string" and S.SOUNDS[name]:match("^rbxassetid://%d+$") and S.VOLUMES[name] and S.VOLUMES[name]>0,"sound "..name.." has an uploaded id")
 end
 -- the sounds in the show: none while the ids are "", then every one in the right order once they're filled
 local function sounds()
@@ -304,10 +304,11 @@ local function sounds()
 	for _,o in ipairs(made) do if o.ClassName=="Sound" then list[#list+1]=o end end
 	return list
 end
+local saved=table.clone(S.SOUNDS)
+for k in pairs(S.SOUNDS) do S.SOUNDS[k]="" end -- the ids are uploaded now: blank them to check "" stays silent
 run(pack,"legend",{own=true})
 ok(#sounds()==0,"\"\" ids: no Sound made at all")
 ok(S.playLocal("reveal_1")==nil,"\"\" id: playLocal is silent")
-local saved=table.clone(S.SOUNDS)
 for k in pairs(S.SOUNDS) do S.SOUNDS[k]="rbxassetid://"..k end
 do
 	local h=run(pack,"legend",{own=true})

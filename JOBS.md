@@ -21,6 +21,12 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests for Mark: "Fix. Them").
+>>> On main: src/MatchDay.lua, one line in cardMan (club={kit=kit,keeperKit=kit}). Builder: load MatchDay
+>>> (ModuleScript, ReplicatedStorage) into Studio and check a 3D match on the computer: both keepers should wear
+>>> their own team's keeper kit. Before the fix every keeper on both sides wore CardPlayer's default green (the
+>>> card-style men never got the keeper kit). Save, then tell Mark it's waiting for Publish. Offline: all 23 suites
+>>> in tests/check.sh pass (see CLAUDE.md "Old tests fixed").
 MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
 >>> READY FOR STUDIO (phone Claude, 20 Dec ~07:10): branch `streets` (4d4a7bd), written and tested offline only.
 >>> Builder, do this FIRST: merge main into `streets` if main has moved; load the changed scripts in Studio:
