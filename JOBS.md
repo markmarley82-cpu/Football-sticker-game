@@ -41,26 +41,6 @@ WHISTLE AT OTHER STOPS (left over from REF, WHISTLE AND CARD ANIMATIONS, done 20
 3D for fouls before a free kick / penalty choice, half time and full time. Bookings already have it. Small; do with
 the PENALTY pop-up.
 
-CARD-STYLE POP-UPS FOR THE OTHER BIG MOMENTS (Mark, 19 Dec ~22:45: "good, make the jobs"). After the card animations.
-The rule: big match moments show as the game's sticker cards, like the v113 goal celebration: the player's own card
-(CardPlayer, today's kit, his face) big in the middle of the screen, doing the moment, over a big background graphic,
-with a headline and his name. Same in 3D (pitch animation behind it) and 2D / low power. Looks only; NORMAL about
-2.5 s, FAST half, SKIP none, tap to close, Reduced Motion = no pop-in or zoom, no flashing. Reuse the celebration
-pop-up's code so they all look like one family.
-1. INJURY: "INJURED!" + name; his card limping / holding his leg, a physio-cross graphic behind (green/white). Then,
-   if a sub covers him, go straight into 2.
-2. SUBSTITUTION: "SUBSTITUTION" with both cards side by side: the man going OFF (arrow out, red, his card dimmed and
-   walking off) and the man coming ON (arrow in, green, jogging on), the fourth official's number board behind
-   (GPT's subs board art from a186a1b if it fits). Both your subs and the computer's (theirs smaller/shorter, e.g.
-   1.5 s). Half-time subs: one combined card showing all changes, not one pop-up each.
-3. PENALTY: "PENALTY!" with the taker's card placing the ball / stepping up and their keeper's card on the line
-   opposite, the ref (card style, as in the booking job) pointing to the spot with the whistle. Then the existing
-   YOUR SHOT / YOUR SAVE / engine penalty plays as now; a scored penalty then gets the normal goal celebration pop-up.
-- Art: use what's there (CardPlayer poses, GPT's match art). If a background graphic is missing (physio cross,
-  penalty spot burst), use a simple code-drawn one and add the picture to docs/art/GPT-ART-JOBS.md for ChatGPT.
-- Check in Studio: each of the three in 3D and 2D, computer and phone simulator (force them in a test copy if
-  needed), nothing covering the score bug; screenshots to docs/qa/card-moments/; frame rate. Tell Mark when ready.
-
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
 Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
@@ -422,6 +402,25 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 02:55 - CARD-STYLE POP-UPS (INJURY / SUBSTITUTION / PENALTY) + Mark's notes from tonight. Branch
+  moment-popups (main after this). SAVED in Studio, WAITING FOR MARK TO PRESS File > Publish.
+  Pop-ups: one family with the booking card (cardPopup by kind), GPT's Round 10 art. INJURY! = his card in the
+  middle, wobbling, injury burst behind. SUBSTITUTION = OFF card dims and slides down, ON card rises in; more
+  changes at the same minute go on the same card ("MoreSubs"), theirs shorter. PENALTY! = taker's card and their
+  keeper's card, whistle puff + whistle sound. Clock stops while they show. Tap to close, SKIP none.
+  Also: your own club name on your players' cards (was the old name after a rename); NO WEATHER (no rain/snow/
+  night, banners say LIVE; Mark: "i told you not to add weather", the rain was lagging); your team's star rating,
+  small, under the club name in the top bar; GOAL FIRST, THEN THE CELEBRATION (Mark: "the celebration shows up
+  before the goal is scored": the card came before the shot in 2D); PR #51 NEXT FIXTURE ART on the Club screen
+  and Season (both badges, team-colour tints, four layouts, words fitted, one tap target).
+  Checked in Studio (test stores; injuries/penalties/subs forced in a test copy of MatchEngine only): penalty
+  pop-up on the phone (2D) and computer (3D), injury on the phone (2D), a sub pop-up seen in a match (not
+  screenshotted), 3 goals: score up ~3 s before the celebration each time, the Next Fixture panel on computer
+  and phone (all words fit) and one tap starting the right match, stars under the name. Screenshots
+  docs/qa/card-moments/1-3, docs/qa/next-fixture/1-2. Real scripts and stores put back (0 "claudetest" left,
+  MatchEngine unpatched).
+  Not checked: the substitution card's look and the combined half-time card, injury in 3D, the Season screen's
+  small Next Fixture bar, an away fixture (badges swap), frame rate, Reduced Motion.
 - 20 Dec 02:40 - REF, WHISTLE AND CARD ANIMATIONS (Mark: "Do cards first"). Branch card-moments (main after this).
   SAVED as place version 123, WAITING FOR MARK TO PRESS File > Publish.
   Every booking now has a big card-style pop-up in both views, with GPT's Round 10 art and its FCG-Red timing: the
