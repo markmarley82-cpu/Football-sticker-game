@@ -528,7 +528,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			live.ballGoal=at(live.target,(math.random()-.5)*16,0,(math.random()-.5)*20)
 			live.ballGoal=pose(math.clamp(live.ballGoal.X,-44,44),math.clamp(live.ballGoal.Z,-26,26))
 		end
-		pos=pos:Lerp(live.ballGoal,1-math.exp((f and -6 or -2.2)*dt))
+		pos=pos:Lerp(live.ballGoal,1-math.exp((f and -7 or -3.6)*dt))
 		ball.CFrame=CF(at(pos,0,.7,0))*CFrame.Angles(t*5,0,t*3)
 		-- the chaser: whoever on the side with the ball is nearest to it (never the referee: he never touches it)
 		local chaser,best=f,f and 0 or nil
@@ -543,7 +543,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				local goal
 				if a==f then
 					-- on the ball: carry it towards their goal
-					goal=pose(math.clamp(a.p.X+a.side*7,-40,40),a.p.Z*.85)
+					goal=pose(math.clamp(a.p.X+a.side*9,-40,40),a.p.Z*.85)
 				elseif a==live.against and f then
 					-- the man named against him closes him down
 					goal=at(f.p,f.side*3,0,0)
@@ -558,7 +558,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 					-- hold the shape, shift with the ball, and never stand still
 					goal=at(a.base,pos.X*.43+math.sin(t*.8+i)*1.6,0,pos.Z*.23+math.cos(t*.7+i*1.7)*1.6)
 				end
-				local speed=a==f and 1.1 or a==live.against and 2.6 or a==chaser and 3.2 or 1.4
+				-- quicker men (Mark, 20 Dec: "it's the movement" that's slow): was 1.1 / 2.6 / 3.2 / 1.4
+				local speed=a==f and 1.7 or a==live.against and 4 or a==chaser and 5 or 2.6
 				move(a,a.p:Lerp(goal,1-math.exp(-speed*dt)),t)
 			end
 		end

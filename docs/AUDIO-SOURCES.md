@@ -27,3 +27,15 @@ Amarillo, Que Sera Sera, Can't Take My Eyes Off You, Fields of Athenry, Heigh-Ho
 recordings into the game: it would put someone else's recordings on Mark's Roblox account, which can bring a
 copyright strike. So the club puns go on the tunes we have free recordings for (When the Saints so far) and a
 club's line flashes up while that crowd sings. Swap in a licensed recording any time by adding a row above.
+
+## Chants (20 Dec 2026, Mark: download the YouTube clips; his call on rights)
+Cut with ffmpeg to about 20 s (loudness -18 LUFS, fades), files in assets/audio/chants/.
+| File | Source | From |
+|---|---|---|
+| chant_amarillo.ogg | https://www.youtube.com/watch?v=myBbOIdwUGo (Scotland fans, Euro 2024; maratoni fussball shop) | 1:27 |
+| chant_sweet_caroline.ogg | https://www.youtube.com/watch?v=jPkNBo4_rpM (Northern Ireland fans, Lyon, Euro 2016; Franz Elsass) | 0:44 |
+| chant_sailing.ogg | https://www.youtube.com/watch?v=lpCoH7IUAzY (No One Likes Us / Sailing, Millwall away at Reading) | 0:07 |
+| chant_blue_is_the_colour.ogg | https://www.youtube.com/watch?v=WeCSADzcsRc (Mark's link) | 0:16 |
+| chant_hi_ho_silver_lining.ogg | https://www.youtube.com/watch?v=ArXxAkFnDmY (Wolves fans, Mark's link) | 0:04 |
+| chant_who_ate_all_the_pies.ogg | https://www.youtube.com/watch?v=UP0ozXF2VMY (Mark's link) | 0:07 |
+Not got: Liquidator (https://www.youtube.com/watch?v=0tI_nXgROw0): YouTube refused the download (403, then no format).

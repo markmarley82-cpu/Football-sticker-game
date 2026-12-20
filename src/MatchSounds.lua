@@ -69,6 +69,29 @@ MatchSounds.CLIPS = {} -- the crowd files are already cut to length (nothing to 
 MatchSounds.VOLUME = 1 -- all match sounds (like PackShow.VOLUME; 0 = off; the game has no sound setting yet)
 MatchSounds.CROWD = { flat = 0.45, ["3D"] = 1 } -- the crowd bed: x its volume in the flat and 3D views
 MatchSounds.AWAY_CHEER = 0.35 -- their goal: the away end's cheer, this much of the full roar (under the groan)
+-- CHANTS (Mark, 20 Dec: "im only hearing the same two chants over and over"): every chant picks the next song from
+-- this list, never the same one twice running. "" = not uploaded yet (skipped). Sources: docs/AUDIO-SOURCES.md,
+-- files in assets/audio/chants/.
+MatchSounds.CHANTS = {
+	"rbxassetid://99139892594217", -- When the Saints (St Mary's)
+	"", -- chant_amarillo.ogg (Scotland fans, Euro 2024)
+	"", -- chant_sweet_caroline.ogg (Northern Ireland fans, Lyon, Euro 2016)
+	"", -- chant_sailing.ogg (No One Likes Us / Sailing)
+	"", -- chant_blue_is_the_colour.ogg
+	"", -- chant_hi_ho_silver_lining.ogg
+	"", -- chant_who_ate_all_the_pies.ogg
+}
+MatchSounds.chantTurn = 0
+function MatchSounds.nextChant()
+	local ready = {}
+	for _, v in ipairs(MatchSounds.CHANTS) do
+		if type(v) == "string" and v ~= "" then table.insert(ready, v) end
+	end
+	if #ready == 0 then return nil end
+	if #ready > 1 and MatchSounds.chantTurn == 0 then MatchSounds.chantTurn = math.random(0, #ready - 1) end
+	MatchSounds.chantTurn += 1
+	return ready[(MatchSounds.chantTurn - 1) % #ready + 1]
+end
 MatchSounds.CHANT_AFTER_GOAL = 4.5 -- your goal: the fans break into song this long after the roar
 MatchSounds.CHANT_MINUTES = { [20] = true, [38] = true, [62] = true, [80] = true } -- a song now and then (level or winning)
 MatchSounds.CROWD_FADE = 2.5  -- seconds the crowd fades at full time
@@ -158,6 +181,7 @@ function MatchSounds.new(parent, env)
 	end
 	local function id(key)
 		local v = MatchSounds.SOUNDS[key]
+		if key == "crowd_chant" then v = MatchSounds.nextChant() or v end
 		if type(v) ~= "string" or v == "" or (MatchSounds.VOLUME or 0) <= 0 then
 			return nil
 		end
