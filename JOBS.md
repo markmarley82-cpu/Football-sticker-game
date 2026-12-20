@@ -399,7 +399,7 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 20 Dec 06:10 - CHANTS + QUICKER PLAYERS (Mark: "only hearing the same two chants", "its the movement" that's slow;
-  "Yes, download them"). Branch chants-and-pace (now main). SAVED (version below), WAITING FOR MARK TO PRESS Publish.
+  "Yes, download them"). Branch chants-and-pace (now main). SAVED as place version 145, WAITING FOR MARK TO PRESS Publish.
   - 6 YouTube chant clips downloaded (yt-dlp) and cut to ~20 s (assets/audio/chants/, sources in
     docs/AUDIO-SOURCES.md): Amarillo, Sweet Caroline, Sailing, Blue Is the Colour, Hi Ho Silver Lining, Who Ate All the
     Pies. Liquidator: YouTube refused it. Nobody has listened yet: sent to Mark to check for swearing/commentary.
