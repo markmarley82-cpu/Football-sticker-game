@@ -1,0 +1,227 @@
+{
+  "Paddy": {
+    "file": "Supporters.rbxmx",
+    "parts": 35,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  "Nia": {
+    "file": "Supporters.rbxmx",
+    "parts": 30,
+    "origin": [
+      5,
+      0,
+      0
+    ]
+  },
+  "Finn": {
+    "file": "Supporters.rbxmx",
+    "parts": 30,
+    "origin": [
+      10,
+      0,
+      0
+    ]
+  },
+  "Jules": {
+    "file": "Supporters.rbxmx",
+    "parts": 37,
+    "origin": [
+      15,
+      0,
+      0
+    ]
+  },
+  "Rocket": {
+    "file": "Supporters.rbxmx",
+    "parts": 28,
+    "origin": [
+      20,
+      0,
+      0
+    ]
+  },
+  "Home": {
+    "file": "Supporters.rbxmx",
+    "parts": 28,
+    "origin": [
+      25,
+      0,
+      0
+    ]
+  },
+  "Away": {
+    "file": "Supporters.rbxmx",
+    "parts": 28,
+    "origin": [
+      0,
+      0,
+      6
+    ]
+  },
+  "Vendor": {
+    "file": "Supporters.rbxmx",
+    "parts": 32,
+    "origin": [
+      5,
+      0,
+      6
+    ]
+  },
+  "Selfie": {
+    "file": "Supporters.rbxmx",
+    "parts": 31,
+    "origin": [
+      10,
+      0,
+      6
+    ]
+  },
+  "Freestyler": {
+    "file": "Supporters.rbxmx",
+    "parts": 35,
+    "origin": [
+      15,
+      0,
+      6
+    ]
+  },
+  "Cheer": {
+    "file": "Supporters.rbxmx",
+    "parts": 28,
+    "origin": [
+      20,
+      0,
+      6
+    ]
+  },
+  "Disappointed": {
+    "file": "Supporters.rbxmx",
+    "parts": 28,
+    "origin": [
+      25,
+      0,
+      6
+    ]
+  },
+  "AwayCoach": {
+    "file": "Vehicles.rbxmx",
+    "parts": 83,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  "TeamCoach": {
+    "file": "Vehicles.rbxmx",
+    "parts": 83,
+    "origin": [
+      0,
+      0,
+      11
+    ]
+  },
+  "OpenTop": {
+    "file": "Vehicles.rbxmx",
+    "parts": 90,
+    "origin": [
+      0,
+      0,
+      22
+    ]
+  },
+  "BurgerCart": {
+    "file": "StreetProps.rbxmx",
+    "parts": 57,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HotDogCart": {
+    "file": "StreetProps.rbxmx",
+    "parts": 54,
+    "origin": [
+      11,
+      0,
+      0
+    ]
+  },
+  "ChipCart": {
+    "file": "StreetProps.rbxmx",
+    "parts": 60,
+    "origin": [
+      22,
+      0,
+      0
+    ]
+  },
+  "ClubShop": {
+    "file": "StreetProps.rbxmx",
+    "parts": 70,
+    "origin": [
+      33,
+      0,
+      0
+    ]
+  },
+  "Flag": {
+    "file": "StreetProps.rbxmx",
+    "parts": 5,
+    "origin": [
+      0,
+      0,
+      10
+    ]
+  },
+  "Banner": {
+    "file": "StreetProps.rbxmx",
+    "parts": 5,
+    "origin": [
+      6,
+      0,
+      10
+    ]
+  },
+  "HomeGate": {
+    "file": "StreetProps.rbxmx",
+    "parts": 16,
+    "origin": [
+      12,
+      0,
+      10
+    ]
+  },
+  "AwayGate": {
+    "file": "StreetProps.rbxmx",
+    "parts": 16,
+    "origin": [
+      18,
+      0,
+      10
+    ]
+  },
+  "SelfieStand": {
+    "file": "StreetProps.rbxmx",
+    "parts": 18,
+    "origin": [
+      25,
+      0,
+      10
+    ]
+  },
+  "Cup": {
+    "file": "StreetProps.rbxmx",
+    "parts": 12,
+    "origin": [
+      32,
+      0,
+      10
+    ]
+  }
+}
