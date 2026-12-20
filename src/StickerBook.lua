@@ -5309,30 +5309,43 @@ screens.MATCH = function(result)
 		return picked and { choice = picked } or nil
 	end
 
-	-- THE BOOKING POP-UP (JOBS: REF, WHISTLE AND CARD ANIMATIONS, "in the card style"; GPT's Round 10 match-moments
-	-- art and its FCG-Red timing): no backdrop panel, the live pitch stays visible. The yellow / red burst turns slowly
-	-- behind; BOOKED! / SENT OFF! over it; the booked man's own sticker card on the left (36%), the ref's hand raising
-	-- the card on the right (64%) with a PHWEET! puff. A second yellow shows the yellow first, then the red. A red: his
-	-- card dims and drops at the end. Tap to close. Looks only. secs = how long it stays (MATCH_PACE.card).
+	-- THE CARD-STYLE MOMENT POP-UP (JOBS: REF, WHISTLE AND CARD ANIMATIONS and CARD-STYLE POP-UPS; GPT's Round 10
+	-- match-moments art, its FCG-Red timing and placement notes). No backdrop panel: the live pitch stays visible.
+	-- A slowly turning burst, a headline, the men's own sticker cards (paired at 36% / 64% of the burst, one centred
+	-- card at 35% wide for an injury) and their names. Tap to close. Looks only. secs = how long it stays.
+	-- ev.kind:
+	--   "card"    BOOKED! / SENT OFF!: his card left, the ref's hand raising the card right, PHWEET!. A second yellow
+	--             swaps to red; a red dims his card and drops it.
+	--   "injury"  INJURED!: his card in the middle over the physio crosses, wobbling (limping).
+	--   "sub"     SUBSTITUTION: OFF (red, dimmed, sliding down) left, ON (green, rising in) right; ev.more = the other
+	--             changes made at the same time (half time), listed underneath.
+	--   "penalty" PENALTY!: the taker's card left, their keeper's right, PHWEET!.
 	local function cardPopup(ev, secs)
 		local calm = GuiService.ReducedMotionEnabled
+		local kind = ev.kind or "card"
 		local red, second = ev.card == "red", ev.second == true
 		local ART = {
 			yellow = { burst = "rbxassetid://111684831955843", head = "rbxassetid://75587782282554", hand = "rbxassetid://131357492106300" },
 			red = { burst = "rbxassetid://106486199269621", head = "rbxassetid://72537194764231", hand = "rbxassetid://93165447676464" },
+			injury = { burst = "rbxassetid://108810922717480", head = "rbxassetid://129180119425612" },
+			sub = { burst = "rbxassetid://89089229791452", head = "rbxassetid://126624725631250", wide = true, headH = 160 },
+			penalty = { burst = "rbxassetid://102133315383606", head = "rbxassetid://125134329251530" },
 		}
-		local look = (red and not second) and ART.red or ART.yellow
+		local look = kind == "card" and ((red and not second) and ART.red or ART.yellow) or ART[kind] or ART.yellow
 		local bw = math.floor(math.min(midH * (PHONE and 1.08 or 1.3), W * 0.62))
+		if look.wide then bw = math.floor(math.min(bw * 1.35, W * 0.8)) end
 		local pop = Instance.new("TextButton")
-		pop.Name = "CardPopup"
+		pop.Name = kind == "card" and "CardPopup" or "MomentPopup"
+		pop:SetAttribute("Kind", kind)
 		pop.Text = ""
 		pop.AutoButtonColor = false
 		pop.BackgroundTransparency = 1
 		pop.AnchorPoint = Vector2.new(0.5, 0.5)
-		pop.Size = UDim2.fromOffset(bw, bw)
-		pop.Position = UDim2.fromOffset(math.floor(W / 2), math.floor(midY + midH / 2) + math.floor(bw * 0.06)) -- headline clear of the minute
+		pop.Size = UDim2.fromOffset(bw, look.wide and math.floor(bw * 0.62) or bw)
+		pop.Position = UDim2.fromOffset(math.floor(W / 2), math.floor(midY + midH / 2) + math.floor(bw * (look.wide and 0.02 or 0.06))) -- headline clear of the minute
 		pop.ZIndex = 49 -- over the pitch (Sibling layering), under a quick-choice card (50)
 		pop.Parent = content
+		local ph = pop.Size.Y.Offset
 		local function img(name, image, cx, cy, w, h, z)
 			local i = Instance.new("ImageLabel")
 			i.Name = name
@@ -5346,55 +5359,90 @@ screens.MATCH = function(result)
 			i.Parent = pop
 			return i
 		end
-		local burst = img("Burst", look.burst, 0.5, 0.5, bw, bw, 30)
-		local head = img("Headline", look.head, 0.5, 0.12, math.floor(bw * 0.86), math.floor(bw * 0.86 * 224 / 1024), 34)
-		local cw = math.floor(bw * 0.3)
-		local ch = math.floor(cw / 0.692)
-		local holder = Instance.new("Frame")
-		holder.Name = "Card"
-		holder.BackgroundTransparency = 1
-		holder.AnchorPoint = Vector2.new(0.5, 0.5)
-		holder.Position = UDim2.fromScale(0.36, 0.56)
-		holder.Size = UDim2.fromOffset(cw, ch)
-		holder.ZIndex = 32
-		holder.Parent = pop
-		local entry = ev.who and findSticker(ev.who, ev.side)
-		local okCard, card = false, nil
-		if entry then okCard, card = pcall(makeCard, entry, false, UDim2.fromOffset(cw, ch)) end
-		if okCard and card then card.Parent = holder end
-		local shade = Instance.new("Frame") -- a red card: his card goes dark at the end
-		shade.Name = "Shade"
-		shade.Size = UDim2.fromScale(1, 1)
-		shade.BackgroundColor3 = Color3.new(0, 0, 0)
-		shade.BackgroundTransparency = 1
-		shade.BorderSizePixel = 0
-		shade.ZIndex = 40
-		shade.Parent = holder
-		local who = text(pop, string.upper(ev.who or ""), 0, 0, math.floor(bw * 0.9), PHONE and 22 or 30, PHONE and 15 or 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		who.Name = "Who"
-		who.AnchorPoint = Vector2.new(0.5, 0)
-		who.Position = UDim2.new(0.5, 0, 0.56, math.floor(ch / 2) + 4)
-		who.TextWrapped = false
-		who.ZIndex = 35
-		outline(who, Color3.new(0, 0, 0))
-		local hs = math.floor(bw * 0.4)
-		local hand = img("Hand", look.hand, 0.66, 0.54, hs, hs, 33)
-		local puff = img("Whistle", "rbxassetid://129841313220438", 0.84, 0.3, math.floor(bw * 0.22), math.floor(bw * 0.22), 36)
-		puff.ImageTransparency = 1
+		local burst = img("Burst", look.burst, 0.5, 0.5, bw, look.wide and math.floor(bw / 2) or bw, 30)
+		local headW = math.floor(bw * (look.wide and 0.7 or 0.86))
+		local head = img("Headline", look.head, 0.5, look.wide and 0.1 or 0.12, headW, math.floor(headW * (look.headH or 224) / 1024), 34)
+		-- a sticker card in a holder, with a shade (dimming) and a name tag under it
+		local function cardAt(name, side, cx, cy, cw, tag, tagColour)
+			local ch = math.floor(cw / 0.692)
+			local holder = Instance.new("Frame")
+			holder.Name = "Card"
+			holder.BackgroundTransparency = 1
+			holder.AnchorPoint = Vector2.new(0.5, 0.5)
+			holder.Position = UDim2.fromScale(cx, cy)
+			holder.Size = UDim2.fromOffset(cw, ch)
+			holder.ZIndex = 32
+			holder.Parent = pop
+			local entry = name and name ~= "" and findSticker(name, side)
+			local okCard, card = false, nil
+			if entry then okCard, card = pcall(makeCard, entry, false, UDim2.fromOffset(cw, ch)) end
+			if okCard and card then card.Parent = holder end
+			local shade = Instance.new("Frame")
+			shade.Name = "Shade"
+			shade.Size = UDim2.fromScale(1, 1)
+			shade.BackgroundColor3 = Color3.new(0, 0, 0)
+			shade.BackgroundTransparency = 1
+			shade.BorderSizePixel = 0
+			shade.ZIndex = 40
+			shade.Parent = holder
+			local who = text(holder, (tag and tag .. " " or "") .. string.upper(name or ""), 0, 0, math.floor(math.max(cw * 1.5, bw * (cx == 0.5 and 0.9 or 0.46))), PHONE and 20 or 28, PHONE and 14 or 20, tagColour or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			who.Name = "Who"
+			who.AnchorPoint = Vector2.new(0.5, 0)
+			who.Position = UDim2.new(0.5, 0, 1, 4)
+			who.TextWrapped = false
+			who.TextScaled = true
+			who.ZIndex = 35
+			outline(who, Color3.new(0, 0, 0))
+			return holder, shade
+		end
+		local holder, shade, hand, puff, onCard
+		local other = ev.side == "home" and "away" or "home"
+		if kind == "injury" then
+			holder, shade = cardAt(ev.player or ev.who, ev.side, 0.5, 0.55, math.floor(bw * 0.35))
+		elseif kind == "sub" then
+			local cw = math.floor(bw * 0.17)
+			holder, shade = cardAt(ev.off, ev.side, 0.36, 0.5, cw, "OFF", THEME.bad)
+			onCard = cardAt(ev.on, ev.side, 0.64, 0.5, cw, "ON", THEME.good)
+			if ev.more and #ev.more > 0 then
+				local lines = {}
+				for _, s in ipairs(ev.more) do table.insert(lines, string.format("OFF %s  ▶  ON %s", s.off or "?", s.on or "?")) end
+				local list = text(pop, table.concat(lines, "\n"), 0, 0, math.floor(bw * 0.9), (PHONE and 16 or 22) * #lines, PHONE and 13 or 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+				list.Name = "MoreSubs"
+				list.AnchorPoint = Vector2.new(0.5, 0)
+				list.Position = UDim2.new(0.5, 0, 0.5, math.floor(cw / 0.692 / 2) + (PHONE and 26 or 36))
+				list.ZIndex = 35
+				outline(list, Color3.new(0, 0, 0))
+			end
+		elseif kind == "penalty" then
+			local cw = math.floor(bw * 0.25)
+			holder, shade = cardAt(ev.who, ev.side, 0.36, 0.56, cw)
+			onCard = cardAt(ev.keeper, other, 0.64, 0.56, cw)
+		else
+			holder, shade = cardAt(ev.who, ev.side, 0.36, 0.56, math.floor(bw * 0.3))
+			local hs = math.floor(bw * 0.4)
+			hand = img("Hand", look.hand, 0.66, 0.54, hs, hs, 33)
+		end
+		if kind == "card" or kind == "penalty" then
+			puff = img("Whistle", "rbxassetid://129841313220438", kind == "card" and 0.84 or 0.5, kind == "card" and 0.3 or 0.3, math.floor(bw * 0.22), math.floor(bw * 0.22), 36)
+			puff.ImageTransparency = 1
+		end
 		local scale = Instance.new("UIScale")
 		scale.Scale = calm and 1 or 0.55
 		scale.Parent = pop
 		local closed = false
 		pop.Activated:Connect(function() closed = true end)
-		local k = math.clamp((secs or 2.5) / 3.5, 0.4, 1.2) -- GPT's times are for a 3.5 s red
+		local k = math.clamp((secs or 2.5) / 3.5, 0.3, 1.2) -- GPT's times are for a 3.5 s red
 		local function tween(o, t, props, style)
 			if calm then for key, v in pairs(props) do o[key] = v end return end
 			TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
 		end
 		if not calm then
 			burst.ImageTransparency, head.ImageTransparency = 1, 1
-			hand.Position = UDim2.fromScale(0.66, 1.0)
-			hand.ImageTransparency = 1
+			if hand then
+				hand.Position = UDim2.fromScale(0.66, 1.0)
+				hand.ImageTransparency = 1
+			end
+			if kind == "sub" and onCard then onCard.Position = UDim2.fromScale(0.64, 0.62) end
 		end
 		task.spawn(function()
 			local t0 = os.clock()
@@ -5405,8 +5453,10 @@ screens.MATCH = function(result)
 			end
 			tween(scale, 0.41 * k, { Scale = 1 }, Enum.EasingStyle.Back)
 			task.spawn(function()
+				local spin = not look.wide -- the substitution board stays still
 				while pop.Parent and not calm do
-					burst.Rotation = (burst.Rotation + 0.25) % 360
+					if spin then burst.Rotation = (burst.Rotation + 0.25) % 360 end
+					if kind == "injury" then holder.Rotation = math.sin(os.clock() * 3) * 4 end -- a slow limp, no flashing
 					RunService.RenderStepped:Wait()
 				end
 			end)
@@ -5414,12 +5464,24 @@ screens.MATCH = function(result)
 			tween(burst, 0.3 * k, { ImageTransparency = 0.05 })
 			if not at(0.18) then return end
 			tween(head, 0.25 * k, { ImageTransparency = 0 })
-			if not at(0.39) then return end
-			tween(hand, 0.5 * k, { Position = UDim2.fromScale(0.66, 0.54), ImageTransparency = 0 }, Enum.EasingStyle.Back)
-			if not at(0.74) then return end
-			puff.ImageTransparency = 0
-			if not at(1.3) then return end
-			tween(puff, 0.2, { ImageTransparency = 1 })
+			if kind == "sub" then
+				if not at(0.6) then return end
+				tween(shade, 0.5 * k, { BackgroundTransparency = 0.45 })
+				tween(holder, 0.8 * k, { Position = UDim2.fromScale(0.36, 0.6) })
+				if onCard then tween(onCard, 0.6 * k, { Position = UDim2.fromScale(0.64, 0.5) }, Enum.EasingStyle.Back) end
+				return
+			end
+			if hand then
+				if not at(0.39) then return end
+				tween(hand, 0.5 * k, { Position = UDim2.fromScale(0.66, 0.54), ImageTransparency = 0 }, Enum.EasingStyle.Back)
+			end
+			if puff then
+				if not at(0.74) then return end
+				puff.ImageTransparency = 0
+				if not at(1.3) then return end
+				tween(puff, 0.2, { ImageTransparency = 1 })
+			end
+			if kind ~= "card" then return end
 			if second then -- the second yellow becomes a red
 				if not at(1.6) then return end
 				burst.Image, head.Image, hand.Image = ART.red.burst, ART.red.head, ART.red.hand
@@ -6223,6 +6285,20 @@ screens.MATCH = function(result)
 				elseif ev.step == "setup" and CHOICE_HEADS[ev.call] then
 					say(minute .. "'", CHOICE_HEADS[ev.call], ev.who or clubNames[ev.side], THEME.accent, ev.side)
 				end
+				if not skipping and ev.step == "setup" and ev.call == "penalty" then
+					-- CARD-STYLE POP-UPS (JOBS): PENALTY! with the taker's card and their keeper's, the whistle
+					local stop = result.pendingShot
+					local secs = speed.card or 2.5
+					mclock.stop()
+					local pop, wasClosed = cardPopup({ kind = "penalty", side = ev.side, who = ev.who or (stop and stop.who), keeper = stop and stop.keeper }, secs)
+					sounds.on("whistle")
+					local t0 = os.clock()
+					while os.clock() - t0 < secs and not wasClosed() and not skipping and content.Parent do
+						task.wait(0.05)
+					end
+					pop:Destroy()
+					mclock.go()
+				end
 				if not skipping then
 					if ev.who then
 						spotlight(ev.step == "setup" and (CHOICE_HEADS[ev.call] or "YOUR CALL") or ev.step == "call" and "YOUR CALL" or "ON THE BALL", ev.who, ev.side)
@@ -6280,13 +6356,42 @@ screens.MATCH = function(result)
 				local whose = ev.side == "home" and THEME.text or THEME.dim
 				say(minute .. "'", hurt and "HURT" or ev.kind == "sub" and "SUB" or "TACTICS", ev.player or ev.on or clubNames[ev.side], hurt and THEME.bad or THEME.accent, ev.side)
 				if not skipping then
-					if hurt or ev.kind == "sub" then
-						spotlight(hurt and "INJURED!" or "ON HE COMES", ev.player or ev.on, ev.side, hurt and THEME.bad or THEME.good)
-					end
 					local why = hurt and "He'll play on, but not at his best." or nil
 					caption(ev.text, why, hurt and THEME.bad or whose, stripes[ev.side])
 					lineSecs = readTime(ev.text, why)
-					hold("line")
+					if (hurt or ev.kind == "sub") and not ev.popped then
+						-- CARD-STYLE POP-UPS (JOBS): INJURED! / SUBSTITUTION as sticker cards. Subs made together
+						-- (half time) share one card: the rest are listed under the first pair. Theirs are shorter.
+						local show = { kind = ev.kind, side = ev.side, player = ev.player, on = ev.on, off = ev.off }
+						if ev.kind == "sub" then
+							show.more = {}
+							local list = byMinute[minute] or {}
+							for j = i + 1, #list do
+								local e2 = list[j]
+								if e2.kind == "sub" and e2.side == ev.side then
+									e2.popped = true
+									table.insert(show.more, { off = e2.off, on = e2.on })
+								elseif e2.kind ~= "tactic" then
+									break
+								end
+							end
+						end
+						local mine = ev.side == "home"
+						local secs = (speed.card or 2.5) * ((ev.kind == "sub" and not mine) and 0.6 or 1)
+						mclock.stop()
+						local pop, wasClosed = cardPopup(show, secs)
+						local t0 = os.clock()
+						while os.clock() - t0 < math.max(secs, lineSecs) and not wasClosed() and not skipping and content.Parent do
+							task.wait(0.05)
+						end
+						pop:Destroy()
+						mclock.go()
+					elseif hurt or ev.kind == "sub" then
+						spotlight(hurt and "INJURED!" or "ON HE COMES", ev.player or ev.on, ev.side, hurt and THEME.bad or THEME.good)
+						hold("line", 0.5)
+					else
+						hold("line")
+					end
 				end
 			elseif ev.kind == "buildup" then
 				-- Only the last few lines of a move are shown (MATCH_PACE): goalSteps before a goal,

@@ -114,6 +114,8 @@ function MatchSounds.cues(moment, info)
 			local key = (moment == "miss" and not info.post) and "crowd_miss" or "crowd_ooh"
 			add(key, 1, info.post and 0.15 or 0)
 		end
+	elseif moment == "whistle" then -- the ref stops play (a penalty)
+		add("whistle_short")
 	elseif moment == "booking" then
 		add("whistle_short")
 		add("card", 1, MatchSounds.CARD_AFTER)
