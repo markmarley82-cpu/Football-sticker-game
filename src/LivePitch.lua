@@ -430,6 +430,7 @@ function LivePitch.start(opts)
 	controls.Name = "LivePitchControls"
 	controls.ResetOnSpawn = false
 	controls.DisplayOrder = 5
+	controls.IgnoreGuiInset = true -- the buttons sit up in the top bar, clear of the match screen's scoreboard
 	controls.Parent = playerGui
 	local function button(name, words, colour3)
 		local b = Instance.new("TextButton")
