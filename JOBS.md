@@ -78,8 +78,11 @@ CounterThem "THEY'RE DEFENDING! TAP TO PLAY ⚖ PASSING". Tap = your style is qu
 few minutes (as the SUBS button's changes do); the button turns to "✓ YOU'LL BEAT THEIR DEFENDING!". The talk now shows
 even with no notes. Check: an AI match where they DEFEND, tap it, and the commentary/notes say your passing picks the
 lock; computer + phone board (the strip fits under the notes; the icons ⚔ ⚖ 🛡 show in GothamBlack, else swap to
-words). GPT'S ROUND 13 HAS LANDED (PR #65, merged 20 Dec): assets/ui/team-talk/ (27 PNGs, README, manifest.json,
-formation-dots.json). Upload them all in the same queue as the other art, then make the talk picture-led:
+words). GPT'S ROUND 13 HAS LANDED (PR #65, merged 20 Dec) + CORRECTIONS (PR #66, merged 20 Dec, 22:05): assets/ui/team-talk/
+(now 35 files: use the REVISED manifest.json and README; clearer counter wheel; every tip has a YOU and a THEM version,
+e.g. tip-packed-midfield.png / tip-packed-midfield-theirs.png, and open flank has left and right). Pick the tip by the
+team named FIRST in the note (yours = plain file, theirs = -theirs file; manifest tip_by_note_subject), at kick-off and
+half time. Left/right = the attacking wing. Upload them all in the same queue as the other art, then make the talk picture-led:
 - CounterStrip: THEM = style icon inside style-ring-theirs, formation board (formation-<their shape>.png); VS badge in
   the middle; YOU = your style icon inside style-ring-yours + your formation board. Keep short live words under each.
 - CounterThem button: the counter style's icon on it, words kept ("TAP TO PLAY PASSING"). On tap: counter-burst.png
