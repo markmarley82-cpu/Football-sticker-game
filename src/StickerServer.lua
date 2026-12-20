@@ -3014,6 +3014,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			else
 				p.clubName=shown
 				p.nameText=text
+				refreshMe(p) -- your player-manager card plays for the new name too
 				s.tableRows[1].name=shown
 				p.dirty=true
 				applied=true

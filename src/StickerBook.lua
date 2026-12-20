@@ -1264,6 +1264,10 @@ local function applyState(state)
 		return
 	end
 	manager=state
+	if type(state.clubName) == "string" then
+		-- your starting lads' cards carry your club's CURRENT name everywhere (some screens read club.name directly)
+		for _, e in ipairs(Data.STARTERS or {}) do e.club.name = state.clubName end
+	end
 	if state.me then
 		meEntry = Data.registerMe(state.me) -- first, so team slots with you in them can find you
 	end
