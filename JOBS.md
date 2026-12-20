@@ -638,6 +638,19 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 
+- 20 Dec: GPT ART BATCH D (74 pictures imported by Mark; ids in docs/art/import-20dec-d-ids.csv). Wired in:
+  quick-choice buttons show GPT's diagram on the left (all 14 keys); coin toss turns into GPT's FCG (heads) / ball
+  (tails) coin once called; YOUR SHOT over the bar / off the post and YOUR SAVE missed / off the post show GPT's
+  result bursts instead of the big words; Man of the Match uses the new award surround over the card (star and title
+  built in); team talk strip has style icons in red (theirs) / green (yours) rings, the VS badge, a still counter
+  burst on tapping COUNTER, a tip picture (or the coach) beside the notes on a computer when there's room, and the
+  counter button's words now wrap to fit; sticker gull on an all-duplicates pack summary and an empty offers board.
+  Saved v165. Checked in Studio: choice card icons (corner, 3 icons, docs/qa/art-20dec-d/1), MOTM frame at full time
+  (2), team talk strip icons and VS (3), no errors in Output. Not seen: the coin faces (it landed too fast to catch),
+  the shot/save result bursts, the counter burst, the tip picture/coach, the wrapped counter button, the gull, phones.
+  Not wired: boot room (needs FCG_Boot.obj imported as a mesh first; previews wait until the boot shows in TRY),
+  stadium models (.rbxmx), the subs atlas (the six existing sub pictures already do that job).
+
 - 20 Dec: BOOKING STARBURST (Mark: "the booked graphic is wrong... the game version is better... im talking about
   the starburst"). In the 3D view a booking no longer puts GPT's yellow/red starburst pop-up over the pitch: the 3D ref
   shows the card himself. The flat (2D LITE) view keeps the pop-up, but the big drawn hand is now a little referee in
