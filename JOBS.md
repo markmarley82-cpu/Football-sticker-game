@@ -45,6 +45,12 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
    inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
 Save; publishing waits for Mark.
 
+GPT STADIUM MODELS (PR #64, merged 20 Dec): assets/stadium-models/ (9 Roblox XML models: legend statue, entrance arch,
+floodlight tower, roof flag, stand banner, club name board, stand name board, pitchside board, roof LEDs; parts only,
+no scripts, 207 parts). Optional and after the jobs above: read its README; where a model looks better than the
+ground's current code-built version of that upgrade, swap it in (club colours bound, names live, light kept). Keep the
+part count down on phones. Skip any that don't beat what's there; say which in DONE.
+
 FREE KICKS (Mark, 20 Dec: "do we have free kicks set up yet?"). What exists: a foul 25 yards out gives a FREE KICK!
 quick choice (SHOOT / CROSS / PASS SHORT, MatchEngine "freekick", decided on stats), and in 3D scene.setPiece sets it up
 (4-man wall, runners at the box edge, camera behind the taker). The 3D free kick was fixed after a crash on 20 Dec and
@@ -65,8 +71,19 @@ CounterThem "THEY'RE DEFENDING! TAP TO PLAY ⚖ PASSING". Tap = your style is qu
 few minutes (as the SUBS button's changes do); the button turns to "✓ YOU'LL BEAT THEIR DEFENDING!". The talk now shows
 even with no notes. Check: an AI match where they DEFEND, tap it, and the commentary/notes say your passing picks the
 lock; computer + phone board (the strip fits under the notes; the icons ⚔ ⚖ 🛡 show in GothamBlack, else swap to
-words). GPT has Round 13 (team talk pictures: style icons, rock-paper-scissors wheel, formation boards, coach, COUNTER!
-burst); when it lands, put the pictures into this strip and the talk.
+words). GPT'S ROUND 13 HAS LANDED (PR #65, merged 20 Dec): assets/ui/team-talk/ (27 PNGs, README, manifest.json,
+formation-dots.json). Upload them all in the same queue as the other art, then make the talk picture-led:
+- CounterStrip: THEM = style icon inside style-ring-theirs, formation board (formation-<their shape>.png); VS badge in
+  the middle; YOU = your style icon inside style-ring-yours + your formation board. Keep short live words under each.
+- CounterThem button: the counter style's icon on it, words kept ("TAP TO PLAY PASSING"). On tap: counter-burst.png
+  pops once (no flashing; Reduced Motion = just shows), coach-fist-pump appears.
+- The talk's notes: each note gets its tip-*.png picture beside it when one matches (overrun -> tip-overrun-back-line,
+  "lone striker" -> tip-lone-striker-crowded, "packing the midfield" -> tip-packed-midfield, "back five" ->
+  tip-back-five-soaks-it-up, "wing-backs" -> tip-pin-wing-backs, "acres of space" -> tip-open-flank); other notes keep
+  coach-pointing. Phones: one note with its picture at a time if it doesn't fit.
+- counter-wheel.png: a small "?" HOW IT WORKS button on the talk opens it big (never blocks KICK OFF).
+- Half-time talk: the same THEM v YOU icons and the counter button where the style buttons are.
+Screenshots on computer + phone to docs/qa/team-talk/.
 
 DAILY STREAK UPPED (Mark, 20 Dec: "the daily streak needs upped"). Only STREAK_REWARDS in src/StickerServer.lua changed:
 50, 75+1 pack, 100, 125+1 pack, 150, 200+1 pack, day 7 300+3 packs (1,000 coins + 6 packs a week; was 375 + 3).

@@ -420,6 +420,7 @@ queued for the builder. Mascot renders: if you do another pass, softer rounder h
 
 
 # Round 13 (from Claude, 20 Dec 2026): TEAM TALK pictures (Mark: "it's too boring at the minute, just text")
+DONE: delivered as PR #65, merged 20 Dec, queued for the builder. Lovely work. Stadium models (#64) merged too.
 Mark wants the pre-match TEAM TALK (and the half-time talk) to be picture-led, so kids aged about 7-12 see at a glance
 what the other team is doing and how to beat them, without reading. The game now shows THEM v YOU (formation and
 style) and a big "TAP TO PLAY <style>" counter button; it needs the pictures. Same delivery rules as before
