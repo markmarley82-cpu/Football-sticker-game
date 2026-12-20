@@ -45,6 +45,16 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
    inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
 Save; publishing waits for Mark.
 
+TEAM TALK: COUNTER THEM (Mark, 20 Dec: "make it as easy to play for the kids as possible... if they're defensive, you
+get the option to counteract it"). Done offline in src/StickerBook.lua (load with the batch above). The pre-match TEAM
+TALK now has a strip at the bottom (CounterStrip): THEM formation + style, YOU formation + style, and a big green button
+CounterThem "THEY'RE DEFENDING! TAP TO PLAY ⚖ PASSING". Tap = your style is queued and goes to the server with the next
+few minutes (as the SUBS button's changes do); the button turns to "✓ YOU'LL BEAT THEIR DEFENDING!". The talk now shows
+even with no notes. Check: an AI match where they DEFEND, tap it, and the commentary/notes say your passing picks the
+lock; computer + phone board (the strip fits under the notes; the icons ⚔ ⚖ 🛡 show in GothamBlack, else swap to
+words). GPT has Round 13 (team talk pictures: style icons, rock-paper-scissors wheel, formation boards, coach, COUNTER!
+burst); when it lands, put the pictures into this strip and the talk.
+
 DAILY STREAK UPPED (Mark, 20 Dec: "the daily streak needs upped"). Only STREAK_REWARDS in src/StickerServer.lua changed:
 50, 75+1 pack, 100, 125+1 pack, 150, 200+1 pack, day 7 300+3 packs (1,000 coins + 6 packs a week; was 375 + 3).
 (Mark tried tripled, then "put it back to one times": these are the final numbers.)

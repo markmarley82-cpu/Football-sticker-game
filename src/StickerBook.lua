@@ -6130,7 +6130,7 @@ screens.MATCH = function(result)
 	end
 	-- TEAM TALK: the tactics battle, before kick off
 	local notes = result.notes or {}
-	if #notes > 0 and not skipping then
+	if (#notes > 0 or (result.styles and result.styles.away and not result.watch)) and not skipping then
 		-- GPT's tunnel round the team talk: the talk sits in the tunnel's dark middle
 		local areaW, areaH = W - pad * 2, capY - gap - midY
 		local tunnel = scenePlate(content, "kickoff", 8, pad, midY, areaW, areaH)
@@ -6154,6 +6154,68 @@ screens.MATCH = function(result)
 			fit.MaxTextSize = 15
 			fit.Parent = body
 		end
+		-- COUNTER THEM (Mark, 20 Dec: "make it as easy to play for the kids as possible... if they're defensive,
+		-- you get the option to counteract it"): a strip along the bottom of the talk, THEM v YOU (formation and
+		-- style), and one big button that sets the style that beats theirs (rock, paper, scissors: ATTACK beats
+		-- NEUTRAL, NEUTRAL beats DEFEND, DEFEND beats ATTACK). It goes to the server with the next few minutes
+		-- (queued, as the SUBS button does); the server applies it like any style change.
+		;(function()
+			local styles = result.styles or {}
+			local theirs, mine = styles.away, (queued and queued.style) or styles.home or "NEUTRAL"
+			if result.watch or (theirs ~= "ATTACK" and theirs ~= "NEUTRAL" and theirs ~= "DEFEND") then return end
+			local BEATEN_BY = { DEFEND = "NEUTRAL", NEUTRAL = "ATTACK", ATTACK = "DEFEND" }
+			local ICON = { ATTACK = "⚔", NEUTRAL = "⚖", DEFEND = "🛡" }
+			local SAY = { ATTACK = "ATTACKING", NEUTRAL = "PASSING", DEFEND = "DEFENDING" }
+			local WHY = {
+				NEUTRAL = "Patient passing picks a defence apart!",
+				ATTACK = "Attack them and pin them back!",
+				DEFEND = "Sit deep and hit them on the counter!",
+			}
+			local counter = BEATEN_BY[theirs]
+			local th = talk.Size.Y.Offset
+			local stripH = PHONE and 64 or 92
+			local strip = box(talk, 10, th - stripH - 8, tw - 20, stripH, THEME.panel2, "CounterStrip")
+			strip.ZIndex = 10
+			corner(strip, 10)
+			local half = math.floor((tw - 20) * 0.5)
+			local function side(x, label, formation, style)
+				local t = text(strip, string.format("%s  %s\n%s %s", label, formation or "", ICON[style] or "", SAY[style] or style),
+					x, 4, math.floor(half * 0.5) - 6, stripH - 8, PHONE and 12 or 17, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				t.ZIndex = 11
+				t.TextScaled = PHONE
+				return t
+			end
+			side(4, "THEM", result.awayFormation, theirs)
+			local mineT = side(math.floor(half * 0.5), "YOU", result.homeFormation, mine)
+			local bx = half + 6
+			local go = btn(strip, "", bx, 6, tw - 20 - bx - 6, stripH - 12, THEME.good, PHONE and 14 or 19, THEME.header)
+			go.Name = "CounterThem"
+			go.ZIndex = 11
+			go.TextScaled = PHONE
+			local function refresh()
+				mineT.Text = string.format("YOU  %s\n%s %s", result.homeFormation or "", ICON[mine] or "", SAY[mine] or mine)
+				if mine == counter then
+					go.Text = "✓ YOU'LL BEAT THEIR " .. SAY[theirs] .. "!\n" .. WHY[counter]
+					go.BackgroundColor3 = THEME.panel
+					go.TextColor3 = THEME.good
+				else
+					go.Text = string.format("THEY'RE %s! TAP TO PLAY %s %s", SAY[theirs], ICON[counter], SAY[counter])
+					go.BackgroundColor3 = THEME.good
+					go.TextColor3 = THEME.header
+				end
+			end
+			refresh()
+			go.Activated:Connect(function()
+				if mine == counter then return end
+				mine = counter
+				queued = queued or { subs = {} }
+				queued.style = counter
+				queued.subs = queued.subs or {}
+				refresh()
+			end)
+			-- the notes make room for the strip
+			body.Size = UDim2.fromOffset(body.Size.X.Offset, math.max(20, body.Size.Y.Offset - stripH - 10))
+		end)()
 		waitForGo("KICK OFF", MATCH_PACE.teamTalk)
 		talk:Destroy()
 		if tunnel then

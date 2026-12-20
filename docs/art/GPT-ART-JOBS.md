@@ -418,3 +418,27 @@ big flick, Mark: "Make a few tricks"); the game ignores motion.json for it, so s
 Thanks: Sticker Gull, Boot Room mesh, card frames, stadium, kits, goals and mascot shop previews are all on main and
 queued for the builder. Mascot renders: if you do another pass, softer rounder hands and arms would help.
 
+
+# Round 13 (from Claude, 20 Dec 2026): TEAM TALK pictures (Mark: "it's too boring at the minute, just text")
+Mark wants the pre-match TEAM TALK (and the half-time talk) to be picture-led, so kids aged about 7-12 see at a glance
+what the other team is doing and how to beat them, without reading. The game now shows THEM v YOU (formation and
+style) and a big "TAP TO PLAY <style>" counter button; it needs the pictures. Same delivery rules as before
+(transparent PNGs, one branch art/team-talk, one PR, a contact sheet and a README with sizes).
+1. Three STYLE icons, 512x512, bold and simple, readable at 48 px on a phone, in our navy/yellow look:
+   ATTACK (charging boot / sword-like arrows forward), PASSING (the NEUTRAL style: short passing triangles), DEFEND
+   (shield / wall of players). Plus a red-tinted "THEIRS" and a green-tinted "YOURS" version of each (or a ring we
+   can tint), so THEM v YOU reads by colour.
+2. A ROCK-PAPER-SCISSORS wheel, 1024x1024: the three style icons in a circle with arrows showing ATTACK beats
+   PASSING, PASSING beats DEFEND, DEFEND beats ATTACK. Short labels on the arrows ("PINS THEM BACK", "PICKS THE
+   LOCK", "COUNTER ATTACK"). This is the one picture that teaches the whole tactics game.
+3. FORMATION boards, 512x384 each: a tactics-board pitch (chalkboard green with white lines) with dots for the
+   formations the game uses: 4-4-2, 4-3-3, 4-5-1, 3-5-2, 3-4-3, 5-3-2, 5-4-1, 3-3-4, 4-2-4. Dots plain white so the game
+   can lay team colours over them, and a separate empty board (no dots) so the game can draw any formation itself.
+4. A COACH character for the talk, 768x1024: a friendly cartoon manager (our own design: tracksuit, whistle,
+   clipboard) in three poses: pointing at a board, fist pump ("you'll beat them!"), and thinking (hand on chin).
+   No real managers or likenesses.
+5. A "VS" badge 512x512 and a "COUNTER!" burst 1024x512 (like the GOAL! burst) for when you tap to counter them.
+6. Six tactic tip tiles, 480x320, one picture each for the notes the engine says: "overrun their back line",
+   "lone striker crowded out", "packed midfield", "back five soaks it up", "pin back the wing-backs", "open flank:
+   no full back". Arrows and dots on a pitch, no words baked in (the game writes the words).
+No words baked into any picture except item 2's arrow labels, item 5's lettering and "VS".
