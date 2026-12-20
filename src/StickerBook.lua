@@ -8077,6 +8077,51 @@ screens.OPENING = function(kind)
 	again.MouseButton1Click:Connect(function()
 		if left > 0 then show("OPENING", kind) else show("PACKS") end
 	end)
+	-- DUPLICATES (Mark, 20 Dec: "duplicate cards should be tradeable or sellable"): right here after the pack, SELL
+	-- the plain duplicates this pack gave you (one "sell" each, the server's usual rules: it always keeps one, shiny
+	-- and gold cards stay) or TRADE them (the Market's TRADE & SELL tab). Nothing new on the server.
+	;(function()
+		local dupes, worth = {}, 0
+		for _, pull in ipairs(result.cards or {}) do
+			local e = Data.BY_KEY[pull.key]
+			if e and not pull.isNew and not pull.shiny then
+				table.insert(dupes, pull.key)
+				worth += sellPrices[e.stars or 1] or 2
+			end
+		end
+		if #dupes == 0 then return end
+		local bw = PHONE and 190 or 220
+		local by = CH - (PHONE and 54 or 90)
+		local sellB = btn(content, string.format("SELL %d DUPLICATE%s  +%d", #dupes, #dupes == 1 and "" or "S", worth),
+			CW / 2 - 110 - 12 - bw, by, bw, 50, THEME.panel2, PHONE and 14 or 16)
+		sellB.Name = "SellDuplicates"
+		sellB.TextWrapped = true
+		screens.btnIcon(sellB, "market", "sell")
+		local tradeB = btn(content, "TRADE THEM", CW / 2 + 110 + 12, by, bw, 50, THEME.panel2, PHONE and 14 or 16)
+		tradeB.Name = "TradeDuplicates"
+		screens.btnIcon(tradeB, "market", "spares")
+		tradeB.Activated:Connect(function()
+			if not locked then show("MARKET", "TRADE") end
+		end)
+		local busy = false
+		sellB.Activated:Connect(function()
+			if locked or busy then return end
+			busy = true
+			sellB.Text = "SELLING..."
+			local sold, got = 0, 0
+			for i, key in ipairs(dupes) do
+				if i > 1 then task.wait(0.3) end -- the server takes one request a quarter of a second
+				local before = coins
+				local r = action("sell", key)
+				if r and r.applied ~= false and coins > before then
+					sold += 1
+					got += coins - before
+				end
+			end
+			sellB.Text = sold > 0 and string.format("SOLD %d  +%d COINS", sold, got) or "KEPT (NOTHING TO SELL)"
+			sellB.AutoButtonColor = false
+		end)
+	end)()
 end
 
 ------------------------------------------------------------

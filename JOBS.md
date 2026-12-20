@@ -21,6 +21,13 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+DUPLICATES AFTER A PACK (Mark, 20 Dec: "duplicate cards should be tradeable or sellable"). Selling/trading already
+existed but only in the Market and Sticker Book. Now the pack's end screen (screens.OPENING, beside OPEN ANOTHER) shows
+SellDuplicates "SELL 3 DUPLICATES +12" (sells this pack's plain duplicates one by one with the usual server "sell":
+always keeps one, shiny/gold/listed spare stay) and TradeDuplicates "TRADE THEM" (Market, TRADE & SELL tab). Only when
+the pack had plain duplicates. Check: open packs until one has duplicates, both buttons fit beside OPEN ANOTHER on
+computer + phone, SELL pays the coins and turns to "SOLD n +x COINS", TRADE opens the tab. (Not in the offline mock.)
+
 COUNTER BUTTON ICON (Mark, 20 Dec, after v166: "one of the buttons is just text in team talk"). Phone Claude put the
 counter style's icon (STYLE_ART) on the CounterThem button's left, words beside it (UIPadding on its Label), and dropped
 the emoji. Pull main, load StickerBook, check the button on computer + phone, save.
