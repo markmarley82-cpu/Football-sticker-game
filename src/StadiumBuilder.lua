@@ -617,7 +617,7 @@ function Builder.build(parent, origin, levels, info)
 			else id=not info.crestRects and info.clubName and gear.BANNERS[info.clubName] end
 			if id then
 				local w=math.min(len/bays-1.6,6.4)
-				local b=slab("StandBanner",u,3.7,-.2,w,w*96/256,.1,navy)
+				local b=slab("StandBanner",u,3.85+w*48/256,-.2,w,w*96/256,.1,navy) -- bottom just above the pitchside boards
 				decal(b,id,side<0 and Enum.NormalId.Back or Enum.NormalId.Front)
 			end
 		end
