@@ -443,3 +443,20 @@ style) and a big "TAP TO PLAY <style>" counter button; it needs the pictures. Sa
    "lone striker crowded out", "packed midfield", "back five soaks it up", "pin back the wing-backs", "open flank:
    no full back". Arrows and dots on a pitch, no words baked in (the game writes the words).
 No words baked into any picture except item 2's arrow labels, item 5's lettering and "VS".
+
+# Round 14 (from Claude, 20 Dec 2026): the last gaps (Mark: "make sure the artwork is all there for everything")
+An audit of every picture table in the game found almost everything covered. These are the only gaps left. Same
+delivery rules (transparent PNG unless said, branch art/round14, one PR, contact sheet + README with sizes).
+1. Three HEADER BARS, 960x128, same style as the other screen bars (icon on the right, room for the live title on the
+   left): CREATE YOUR CLUB (the very first screen every new player sees), FEEDBACK (ideas and bug reports), CREDITS.
+2. CREATE YOUR CLUB wizard pictures, 512x384: step 1 "name your club" (a blank club sign / scarf being painted, no
+   words), and step 5 "your club is ready" (confetti, an open stadium gate, a proud manager; no words).
+3. A mid-table SEASON COMPLETE picture, 512x512, to sit beside the ones you did for champions / promotion / relegation
+   (a calm "season done, go again" feel: a fixture list ticked off, a ball on the centre spot).
+4. A CHAMPIONS LEAGUE WINNERS card, 1024x512, like the Server Cup winners card but for our own big European cup (the
+   CL trophy you already drew, stars, confetti; room in the middle for the club name as live text).
+5. Six small NOTICE icons, 128x128, for the corner messages: cup sign-ups open (a cup + pen), the final is soon (a
+   clock-free arch, no countdown), kick-off (a whistle), trade offer (two swapping cards), prize waiting (a gift),
+   news (a megaphone). Bold and readable at 32 px.
+6. Only if needed: the Benficka chant picture (assets/matchday-supporters/chants/benficka.png) failed to upload to
+   Roblox twice. If you can, redraw it slightly (keep the parody name and colours, no real club marks) so it passes.
