@@ -1,0 +1,62 @@
+key,tab,name,currentPreviewId,comingSoon,visualReview
+paintClub,STADIUM,CLUB COLOUR PAINT,73454853458821,false,Flat diagram. Prefer a matching stand or ground view.
+paintStripes,STADIUM,STRIPED STANDS,72872775545026,false,Flat diagram. Prefer a matching stand or ground view.
+paintChequers,STADIUM,CHEQUERED STANDS,81306063455201,false,Flat diagram. Prefer a matching stand or ground view.
+finishMetallic,STADIUM,METALLIC FINISH,126184666395245,false,Flat diagram. Prefer a matching stand or ground view.
+finishNeon,STADIUM,NEON FINISH,132956182834150,false,Flat diagram. Prefer a matching stand or ground view.
+mosaic,STADIUM,SEAT MOSAIC,124812039683739,false,Flat diagram. Prefer a matching stand or ground view.
+adBoards,STADIUM,YOUR OWN AD BOARDS,84951492758036,false,Example text. Preserve custom wording in game.
+nameSign,STADIUM,BIG NAME SIGN,121325377132095,false,Example text. Preserve custom wording in game.
+flags,STADIUM,FLAGS & BANNERS,113165684843895,false,Flat diagram. Prefer a matching stand or ground view.
+extraLights,STADIUM,EXTRA FLOODLIGHTS,70873128129801,false,Diagram. Compare with night lighting.
+colourLights,STADIUM,COLOURED FLOODLIGHTS,113291844412028,false,Diagram. Compare with night lighting.
+lightShow,STADIUM,KICK-OFF LIGHT SHOW,121001883267198,false,Diagram. Compare with night lighting.
+ledRoof,STADIUM,LED ROOF STRIP,97650232406030,false,Diagram. Compare with night lighting.
+preFireworks,STADIUM,PRE-MATCH FIREWORKS,127263446349458,false,Diagram. Compare with night lighting.
+flares,STADIUM,SMOKE FLARES,100986619965036,false,Diagram. Compare with night lighting.
+tifo,STADIUM,TIFO,94565305960442,false,Flat diagram. Prefer a matching stand or ground view.
+statue,STADIUM,LEGEND STATUE,132824063714337,false,Flat diagram. Prefer a matching stand or ground view.
+arch,STADIUM,ENTRANCE ARCH,79526052456356,false,Flat diagram. Prefer a matching stand or ground view.
+standName,STADIUM,NAME A STAND,109662503499833,false,Example text. Preserve custom wording in game.
+scarfWall,STADIUM,SCARF WALL,113693588132625,true,Locked placeholder. Leave disabled.
+tunnel,STADIUM,SMOKE-CANNON TUNNEL,116481086322006,true,Locked placeholder. Leave disabled.
+mascotBear,STADIUM,BEAR MASCOT,111214857238300,false,Distinct character. Retain.
+mascotSeagull,STADIUM,SEAGULL MASCOT,126127696524723,false,Distinct character. Retain.
+mascotBulldog,STADIUM,BULLDOG MASCOT,124266474456100,false,Distinct character. Retain.
+mascotSheep,STADIUM,SHEEP MASCOT,83346209524284,false,Distinct character. Retain.
+mascotBadger,STADIUM,BADGER MASCOT,118294316979017,false,Distinct character. Retain.
+mascotFox,STADIUM,FOX MASCOT,130990029239611,false,Distinct character. Retain.
+kitGold,KITS,GOLD KIT COLOURS,97803114686871,false,Swatches only. Show on a sample kit.
+kitPitch,KITS,PITCH PATTERNS,105414773224452,false,Swatches only. Show on a sample kit.
+kitFlash,KITS,FLASH KIT PACK,80777813975194,true,Locked placeholder. Leave disabled.
+kitNeon,KITS,NEON KIT PACK,120804944921562,true,Locked placeholder. Leave disabled.
+kitRetro,KITS,RETRO KIT PACK,96887595201598,true,Locked placeholder. Leave disabled.
+frameGold,CARDS,GOLD FRAME,126697919937944,false,Thin edge. Add enlarged corner sample for comparison.
+frameFlaming,CARDS,FLAMING FRAME,137825016572218,false,Thin edge. Add enlarged corner sample for comparison.
+frameIce,CARDS,ICE FRAME,74628358662254,false,Thin edge. Add enlarged corner sample for comparison.
+frameLightning,CARDS,LIGHTNING FRAME,79640933729583,false,Thin edge. Add enlarged corner sample for comparison.
+frameDiamond,CARDS,DIAMOND FRAME,80342656770587,false,Thin edge. Add enlarged corner sample for comparison.
+frameRainbow,CARDS,RAINBOW FRAME,108089082200198,false,Thin edge. Add enlarged corner sample for comparison.
+bootsCherry,PLAYER,CHERRY BOOTS,77342981926828,false,Block diagram. Replacement supplied alongside mesh.
+bootsCitrus,PLAYER,CITRUS BOOTS,116568150678404,false,Block diagram. Replacement supplied alongside mesh.
+bootsCobalt,PLAYER,COBALT BOOTS,90437618567931,false,Block diagram. Replacement supplied alongside mesh.
+bootsOnyx,PLAYER,ONYX BOOTS,88462319345125,false,Block diagram. Replacement supplied alongside mesh.
+bootsOrchid,PLAYER,ORCHID BOOTS,121239341218356,false,Block diagram. Replacement supplied alongside mesh.
+bootsPearl,PLAYER,PEARL BOOTS,75112335576272,false,Block diagram. Replacement supplied alongside mesh.
+bootsGlowAqua,PLAYER,GLOW AQUA BOOTS,93720817094741,false,Block diagram. Replacement supplied alongside mesh.
+bootsGlowLime,PLAYER,GLOW LIME BOOTS,121032495494629,false,Block diagram. Replacement supplied alongside mesh.
+hairCrew,PLAYER,CREW CUT,86141756394152,true,Locked placeholder. Leave disabled.
+hairQuiff,PLAYER,QUIFF,112177883416532,true,Locked placeholder. Leave disabled.
+hairMohawk,PLAYER,MOHAWK,86326970797706,true,Locked placeholder. Leave disabled.
+hairBuns,PLAYER,DOUBLE BUNS,83552411275971,true,Locked placeholder. Leave disabled.
+goalSmoke,GOALS,GOAL SMOKE,116362144748632,false,Symbolic effect. Compare with match playback.
+goalLightning,GOALS,GOAL LIGHTNING,70801805341829,false,Symbolic effect. Compare with match playback.
+goalConfetti,GOALS,GOAL CONFETTI,121984249029806,false,Symbolic effect. Compare with match playback.
+goalFireworks,GOALS,GOAL FIREWORKS,128553855179168,false,Symbolic effect. Compare with match playback.
+goalCeleb,GOALS,UNLOCK A CELEBRATION,130043775600033,false,Symbolic effect. Compare with match playback.
+bundleMatchday,BUNDLES,MATCHDAY BUNDLE,94277384094997,false,Multiple small samples. Check at phone size.
+bundleMakeover,BUNDLES,STADIUM MAKEOVER,135730346877891,false,Multiple small samples. Check at phone size.
+bundleGoalParty,BUNDLES,GOAL PARTY,89395695601237,false,Multiple small samples. Check at phone size.
+bundleFrames,BUNDLES,FRAME COLLECTION,112692870826206,false,Multiple small samples. Check at phone size.
+bundleBoots,BUNDLES,BOOT ROOM,71992543449746,false,Block diagram. Replacement supplied alongside mesh.
+bundleMascots,BUNDLES,MASCOT SQUAD,140510006538914,false,Multiple small samples. Check at phone size.
