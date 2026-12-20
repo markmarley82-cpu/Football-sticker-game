@@ -4940,7 +4940,7 @@ screens.MATCH = function(result)
 				scene.kick(out)
 				local words = ({ goal = "GOAL!", save = "SAVED!", miss = "OVER THE BAR!", post = "OFF THE POST!" })[out.outcome]
 				-- PENALTY: goal / saved / miss picture (saved only when the server says save; miss and post = miss)
-				local penArt = info.penalty and ({ goal = "goal", save = "saved", miss = "miss", post = "miss" })[out.outcome]
+				local penArt = info.penalty and ({ goal = "goal", save = "saved", miss = "miss" })[out.outcome] -- a post gets the post burst only
 				if penArt then
 					local s = math.floor(oh * 0.28)
 					screens.mdsPic(stage, "penalty", penArt, math.floor((viewW - s) / 2), math.floor(oh * 0.04) + titleH, s, s, "PenaltyResult")
@@ -4948,7 +4948,22 @@ screens.MATCH = function(result)
 						task.wait(0.9)
 					end
 				end
-				if words and out.outcome ~= "goal" then
+				-- GPT's result bursts (art/match-decisions outcomes/, 768 x 256) in place of the big words
+				local burstId = ({ miss = "80400115550500", post = "81779972206986" })[out.outcome]
+				if burstId and not penArt then
+					local bwide = math.floor(math.min(viewW * 0.7, PHONE and 420 or 640))
+					local pic = Instance.new("ImageLabel")
+					pic.Name = "ResultBurst"
+					pic.BackgroundTransparency = 1
+					pic.Image = "rbxassetid://" .. burstId
+					pic.ScaleType = Enum.ScaleType.Fit
+					pic.AnchorPoint = Vector2.new(0.5, 0.5)
+					pic.Position = UDim2.fromOffset(math.floor(viewW / 2), math.floor(oh * 0.5))
+					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
+					pic.ZIndex = 20
+					pic.Parent = stage
+					task.wait(0.9)
+				elseif words and out.outcome ~= "goal" then
 					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					big.TextStrokeTransparency = 0.2
 					task.wait(0.9)
@@ -5119,7 +5134,21 @@ screens.MATCH = function(result)
 			if out then
 				scene.save(out)
 				local words = ({ save = "SAVED!", miss = "MISSED!", post = "OFF THE POST!" })[out.outcome]
-				if words then
+				local burstId = ({ miss = "118187655615588", post = "81779972206986" })[out.outcome] -- GPT's result bursts
+				if burstId then
+					local bwide = math.floor(math.min(viewW * 0.7, PHONE and 420 or 640))
+					local pic = Instance.new("ImageLabel")
+					pic.Name = "ResultBurst"
+					pic.BackgroundTransparency = 1
+					pic.Image = "rbxassetid://" .. burstId
+					pic.ScaleType = Enum.ScaleType.Fit
+					pic.AnchorPoint = Vector2.new(0.5, 0.5)
+					pic.Position = UDim2.fromOffset(math.floor(viewW / 2), math.floor(oh * 0.5))
+					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
+					pic.ZIndex = 20
+					pic.Parent = stage
+					task.wait(0.9)
+				elseif words then
 					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, out.outcome == "save" and THEME.good or THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					big.TextStrokeTransparency = 0.2
 					task.wait(0.9)
@@ -5216,6 +5245,24 @@ screens.MATCH = function(result)
 		rim.Parent = coin
 		local face = text(coin, "?", 0, 0, coinS, coinS, math.floor(coinS * 0.42), Color3.fromRGB(110, 70, 10), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		face.Size = UDim2.fromScale(1, 1)
+		-- GPT's coin (art/match-decisions coin/): FCG = heads, ball = tails. The plain "?" coin until the call.
+		local COIN_ART = { H = "rbxassetid://88120775484898", T = "rbxassetid://98155482478412" }
+		local faceArt = Instance.new("ImageLabel")
+		faceArt.Name = "FaceArt"
+		faceArt.BackgroundTransparency = 1
+		faceArt.ScaleType = Enum.ScaleType.Stretch
+		faceArt.Size = UDim2.fromScale(1, 1)
+		faceArt.Visible = false
+		faceArt.ZIndex = face.ZIndex + 1
+		faceArt.Parent = coin
+		local function showFace(letter)
+			face.Text = letter
+			faceArt.Image = COIN_ART[letter]
+			faceArt.Visible = true
+			face.Visible = false
+			coin.BackgroundTransparency = 1
+			rim.Enabled = false
+		end
 		local askY = coinY + coinS + (PHONE and 4 or 10)
 		local ask = text(f, "Call it! Heads or tails?", 0, askY, areaW, PHONE and 24 or 34, PHONE and 16 or 24, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		ask.Name = "Ask"
@@ -5251,13 +5298,13 @@ screens.MATCH = function(result)
 			local angle = (1 - (1 - t) ^ 2) * turns * math.pi
 			local c = math.cos(angle)
 			coin.Size = UDim2.fromOffset(coinS, math.max(2, math.abs(c) * coinS))
-			face.Text = c >= 0 and "H" or "T"
+			showFace(c >= 0 and "H" or "T")
 			coin.Position = UDim2.fromOffset(coinS / 2, coinS / 2 - math.sin(t * math.pi) * coinS * 0.35)
 			RunService.RenderStepped:Wait()
 		end
 		coin.Size = UDim2.fromOffset(coinS, coinS)
 		coin.Position = UDim2.fromOffset(coinS / 2, coinS / 2)
-		face.Text = landed == "HEADS" and "H" or "T"
+		showFace(landed == "HEADS" and "H" or "T")
 		local won = call == landed
 		ask.Text = string.format("It's %s! %s", landed, won and "You won the toss: you kick off!" or "They won the toss: they kick off.")
 		ask.TextColor3 = won and THEME.good or THEME.text
@@ -5312,16 +5359,35 @@ screens.MATCH = function(result)
 		local bw = math.floor((inner - (n - 1) * gap) / n)
 		local picked
 		local buttons = {}
+		-- GPT's quick-choice diagrams (art/match-decisions, choices/<key>.png): a square on the left of each button
+		local CHOICE_ART = { SHOOT = 90268296980714, CROSS = 73832723922540, SHORT = 80723430506354, NEAR = 129171127720954,
+			FAR = 72447166455689, RUN = 71456670392295, WIDE = 107510520573926, WAIT = 98703344582817, PLAYOUT = 76537631861954,
+			HOOF = 85473770537529, ALLOUT = 118285098397936, CALM = 102566707522578, ATTACK = 75668639136149, TIGHT = 87925819517390 }
 		for i, o in ipairs(options) do
 			local b = btn(card, "", (cw - inner) / 2 + (i - 1) * (bw + gap), y, bw, bh, THEME.panel2, 16)
 			b.Name = "Choice" .. o.key
-			local big = text(b, o.label, 6, PHONE and 4 or 8, bw - 12, PHONE and 26 or 40, PHONE and 17 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			local art = CHOICE_ART[o.key]
+			local iconS = art and (PHONE and 40 or 60) or 0
+			if art then
+				local icon = Instance.new("ImageLabel")
+				icon.Name = "Icon"
+				icon.BackgroundTransparency = 1
+				icon.Image = "rbxassetid://" .. art
+				icon.ScaleType = Enum.ScaleType.Fit
+				icon.AnchorPoint = Vector2.new(0, 0.5)
+				icon.Position = UDim2.new(0, PHONE and 6 or 10, 0.5, 0)
+				icon.Size = UDim2.fromOffset(iconS, iconS)
+				icon.ZIndex = b.ZIndex + 2
+				icon.Parent = b
+			end
+			local tx = art and iconS + (PHONE and 10 or 16) or 6
+			local big = text(b, o.label, tx, PHONE and 4 or 8, bw - tx - 6, PHONE and 26 or 40, PHONE and 17 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			big.Name = "Label"
 			big.TextScaled = true
 			local fitT = Instance.new("UITextSizeConstraint")
 			fitT.MaxTextSize = PHONE and 17 or 26
 			fitT.Parent = big
-			local hint = text(b, o.hint or "", 6, PHONE and 30 or 50, bw - 12, bh - (PHONE and 32 or 54), PHONE and 11 or 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			local hint = text(b, o.hint or "", tx, PHONE and 30 or 50, bw - tx - 6, bh - (PHONE and 32 or 54), PHONE and 11 or 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 			hint.Name = "Hint"
 			hint.TextYAlignment = Enum.TextYAlignment.Top
 			b.MouseButton1Click:Connect(function()
@@ -6207,18 +6273,38 @@ screens.MATCH = function(result)
 			strip.ZIndex = 10
 			corner(strip, 10)
 			local half = math.floor((tw - 20) * 0.5)
-			local function side(x, label, formation, style)
-				local t = text(strip, string.format("%s  %s\n%s %s", label, formation or "", ICON[style] or "", SAY[style] or style),
-					x, 4, math.floor(half * 0.5) - 6, stripH - 8, PHONE and 12 or 17, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-				t.ZIndex = 11
-				t.TextScaled = true -- shrink rather than spill (long formation + style words)
-				local cap = Instance.new("UITextSizeConstraint")
-				cap.MaxTextSize = PHONE and 12 or 17
-				cap.Parent = t
-				return t
+			-- GPT's Round 13 team talk art: style icons in a red (theirs) / green (yours) ring, and the VS badge
+			local STYLE_ART = { ATTACK = 126483527836433, NEUTRAL = 86095808423157, DEFEND = 80357269412692 }
+			local function pic(parent, id, x, y, w, h, z, name)
+				local i = Instance.new("ImageLabel")
+				i.Name = name
+				i.BackgroundTransparency = 1
+				i.Image = "rbxassetid://" .. id
+				i.ScaleType = Enum.ScaleType.Fit
+				i.Position = UDim2.fromOffset(x, y)
+				i.Size = UDim2.fromOffset(w, h)
+				i.ZIndex = z
+				i.Parent = parent
+				return i
 			end
-			side(4, "THEM", result.awayFormation, theirs)
-			local mineT = side(math.floor(half * 0.5), "YOU", result.homeFormation, mine)
+			local iconS = stripH - 12
+			local vsS = PHONE and 30 or 44
+			local sideW = math.floor((half - vsS) / 2)
+			local function side(x, label, formation, style, ring)
+				local icon = pic(strip, STYLE_ART[style] or STYLE_ART.NEUTRAL, x + 2, 6, iconS, iconS, 11, label .. "Style")
+				pic(icon, ring, 0, 0, iconS, iconS, 12, "Ring").Size = UDim2.fromScale(1, 1)
+				local t = text(strip, string.format("%s  %s\n%s", label, formation or "", SAY[style] or style),
+					x + iconS + 6, 4, sideW - iconS - 8, stripH - 8, PHONE and 12 or 17, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				t.ZIndex = 11
+				t.TextScaled = true
+				local fitS = Instance.new("UITextSizeConstraint")
+				fitS.MaxTextSize = PHONE and 13 or 18
+				fitS.Parent = t
+				return t, icon
+			end
+			side(4, "THEM", result.awayFormation, theirs, 88408012985444)
+			pic(strip, 98085352204425, 4 + sideW, math.floor((stripH - vsS) / 2), vsS, vsS, 11, "VsBadge")
+			local mineT, mineIcon = side(4 + sideW + vsS, "YOU", result.homeFormation, mine, 81143166656499)
 			local bx = half + 6
 			local go = btn(strip, "", bx, 6, tw - 20 - bx - 6, stripH - 12, THEME.good, PHONE and 14 or 19, THEME.header)
 			go.Name = "CounterThem"
@@ -6229,7 +6315,8 @@ screens.MATCH = function(result)
 			goCap.MaxTextSize = PHONE and 14 or 19
 			goCap.Parent = go
 			local function refresh()
-				mineT.Text = string.format("YOU  %s\n%s %s", result.homeFormation or "", ICON[mine] or "", SAY[mine] or mine)
+				mineT.Text = string.format("YOU  %s\n%s", result.homeFormation or "", SAY[mine] or mine)
+				mineIcon.Image = "rbxassetid://" .. (STYLE_ART[mine] or STYLE_ART.NEUTRAL)
 				if mine == counter then
 					go.Text = "✓ YOU'LL BEAT THEIR " .. SAY[theirs] .. "!\n" .. WHY[counter]
 					go.BackgroundColor3 = THEME.panel
@@ -6248,7 +6335,44 @@ screens.MATCH = function(result)
 				queued.style = counter
 				queued.subs = queued.subs or {}
 				refresh()
+				-- GPT's counter burst: still, no flashing; fades after a moment
+				local bw3 = math.floor(math.min(tw * 0.6, PHONE and 300 or 460))
+				local cb = pic(talk, 110542829016979, math.floor((tw - bw3) / 2), math.max(0, th - stripH - 8 - math.floor(bw3 / 2)), bw3, math.floor(bw3 / 2), 13, "CounterBurst")
+				task.delay(1.2, function()
+					if cb.Parent then TweenService:Create(cb, TweenInfo.new(0.4), { ImageTransparency = 1 }):Play() end
+					task.wait(0.45)
+					cb:Destroy()
+				end)
 			end)
+			-- a picture of the first tip (manifest tip_by_note_subject: "you" = your club's note, "them" = theirs;
+			-- the coach pointing if it's neither), to the right of the notes on a computer
+			if not PHONE then
+				local TIPS = {
+					{ "overrun them", 100153187092443, 96608072761425 },
+					{ "lone striker", 96493903945239, 125064301137268 },
+					{ "packing the midfield", 79754224729754, 77421153098807 },
+					{ "back five should soak", 75331294350227, 86202259977285 },
+					{ "front two can pin back", 102587577984392, 98760601991871 },
+					{ "left wing has acres of space", 122490509824648, 86978319811114 },
+					{ "right wing has acres of space", 81497795977458, 89930679024173 },
+				}
+				local tipId
+				for _, n in ipairs(notes) do
+					for _, t in ipairs(TIPS) do
+						if not tipId and string.find(n, t[1], 1, true) then
+							if string.sub(n, 1, #(result.home or "~")) == result.home then tipId = t[2]
+							elseif string.sub(n, 1, #(result.away or "~")) == result.away then tipId = t[3] end
+						end
+					end
+				end
+				local roomH = th - stripH - 18 - 52
+				local pw2 = math.floor(math.min(tw * 0.32, roomH * 1.5))
+				if pw2 > 120 then
+					local ph2 = tipId and math.floor(pw2 / 1.5) or math.min(roomH, math.floor(pw2 * 4 / 3))
+					local tip = pic(talk, tipId or 81175865963891, tw - pw2 - 16, 52 + math.floor((roomH - ph2) / 2), pw2, ph2, 10, tipId and "TipPicture" or "Coach")
+					body.Size = UDim2.fromOffset(tw - 48 - pw2 - 12, body.Size.Y.Offset)
+				end
+			end
 			-- the notes make room for the strip
 			body.Size = UDim2.fromOffset(body.Size.X.Offset, math.max(20, body.Size.Y.Offset - stripH - 10))
 		end)()
@@ -7004,8 +7128,12 @@ screens.MATCH = function(result)
 		local room = midH - 12 - top - nameH
 		-- league art: the award frame (640 x 960) behind the real card; the card fits the frame's
 		-- central 500 x 730 area, centred at (320, 480) = the middle of the picture
-		local MOTM_FRAME, MOTM_AWARD = "rbxassetid://107290225725404", "rbxassetid://121666536856795"
-		local cardH, cardW
+		-- 20 Dec: GPT's art/match-decisions award (star, laurels and MAN OF THE MATCH ribbon built in) sits OVER the
+		-- card; the card fills its opening at x 124, y 194, 392 x 566 of 640 x 960. No separate star or title.
+		local MOTM_FRAME, MOTM_AWARD = "rbxassetid://85766680874984", ""
+		headT.Visible = false
+		top, room = 4, midH - 12 - 4 - nameH
+		local cardH, cardW, motmCardDY
 		if MOTM_FRAME ~= "" then
 			local frameH = math.min(room, math.floor((pw - 8) * 1.5))
 			local frameW = math.floor(frameH / 1.5)
@@ -7016,15 +7144,17 @@ screens.MATCH = function(result)
 			frameImg.ScaleType = Enum.ScaleType.Stretch
 			frameImg.Position = UDim2.fromOffset(math.floor((pw - frameW) / 2), top + math.floor((room - frameH) / 2))
 			frameImg.Size = UDim2.fromOffset(frameW, frameH)
-			frameImg.ZIndex = 1
+			frameImg.ZIndex = 3
 			frameImg.Parent = motmPanel
-			local areaW, areaH = frameW * 500 / 640, frameH * 730 / 960
+			local areaW, areaH = frameW * 392 / 640, frameH * 566 / 960
 			cardH = math.floor(math.min(areaH, areaW / 0.692))
+			-- centre of the opening: (320, 477) of 960, a touch above the picture's middle
+			motmCardDY = math.floor(frameH * (477 - 480) / 960)
 		else
 			cardH = math.min(room, math.floor((pw - 16) / 0.692))
 		end
 		cardW = math.floor(cardH * 0.692)
-		local holder = box(motmPanel, (pw - cardW) / 2, top + (room - cardH) / 2, cardW, cardH, nil, "Card")
+		local holder = box(motmPanel, (pw - cardW) / 2, top + (room - cardH) / 2 + (motmCardDY or 0), cardW, cardH, nil, "Card")
 		holder.BackgroundTransparency = 1
 		holder.ZIndex = 2
 		local entry = findSticker(motm.name, motm.side)
@@ -7042,7 +7172,7 @@ screens.MATCH = function(result)
 			award.Size = UDim2.fromOffset(aw, aw)
 			award.ZIndex = 3
 			award.Parent = motmPanel
-		else
+		elseif MOTM_FRAME == "" then
 			local starT = text(motmPanel, "★", pw - (PHONE and 34 or 54), top - 4, PHONE and 30 or 48, PHONE and 30 or 48, PHONE and 28 or 44, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			outline(starT, Color3.fromRGB(110, 70, 10))
 		end
@@ -8068,6 +8198,13 @@ function W.summary(cards, tierId)
 		ring.Thickness = 2
 		ring.Parent = pill
 		text(pill, Show.tag(pull), 0, 0, tagW, 28, 15, pull.shiny and THEME.accent or pull.isNew and THEME.good or THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	end
+	-- GPT's sticker gull (assets/ui/sticker-gull, "Hoard"): a pack with nothing new
+	if #ordered > 0 and fresh == 0 then
+		local gi = Instance.new("ImageLabel") gi.Name = "StickerGull" gi.BackgroundTransparency = 1
+		gi.Image = "rbxassetid://86684260999886" gi.ImageRectSize = Vector2.new(512, 512) gi.ImageRectOffset = Vector2.new(512, 512)
+		gi.ScaleType = Enum.ScaleType.Fit
+		gi.Position = UDim2.fromOffset(SW - 150, 452) gi.Size = UDim2.fromOffset(140, 140) gi.ZIndex = 4 gi.Parent = stage
 	end
 end
 screens.worldPack = W
@@ -10899,7 +11036,17 @@ screens.MARKET = function(tab, response)
 		end
 	end
 	if n == 0 then text(left, "No spares yet. Open packs or buy players to get some!", 0, 0, leftW - 16, 44, PHONE and 13 or 16, THEME.dim) end
-	if #r.board == 0 then text(right, "No offers yet. Press REFRESH later.", 0, 0, rightW - 16, 44, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold) end
+	if #r.board == 0 then
+		text(right, "No offers yet. Press REFRESH later.", 0, 0, rightW - 16, 44, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold)
+		-- GPT's sticker gull ("Quiet stall") under the hint, if there's room
+		local gs = math.floor(math.min(PHONE and 96 or 140, rightW - 16))
+		if gs >= 80 then
+			local gi = Instance.new("ImageLabel") gi.Name = "StickerGull" gi.BackgroundTransparency = 1
+			gi.Image = "rbxassetid://86684260999886" gi.ImageRectSize = Vector2.new(512, 512) gi.ImageRectOffset = Vector2.new(512, 0)
+			gi.ScaleType = Enum.ScaleType.Fit
+			gi.Position = UDim2.fromOffset(math.floor((rightW - 16 - gs) / 2), 50) gi.Size = UDim2.fromOffset(gs, gs) gi.Parent = right
+		end
+	end
 	for i, o in ipairs(r.board) do
 		local caption = (o.incoming and "ACCEPT" or "REQUEST") .. "   " .. o.name .. "   /   " .. desc(o.key)
 		local b = btn(right, caption, 0, 0, rightW - 12, PHONE and 46 or 50, o.incoming and THEME.good or THEME.panel2, PHONE and 12 or 14)
