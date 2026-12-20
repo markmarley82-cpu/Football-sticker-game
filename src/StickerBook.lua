@@ -6479,6 +6479,12 @@ screens.MATCH = function(result)
 				-- does your picked celebration in today's kit (CardPlayer.celebrate). Both views; tap to close.
 				-- NORMAL about 3.2 s, FAST 1.6 s, SKIP never. In 3D the stadium celebration plays behind it (its wee
 				-- side window is off). Looks only.
+				-- the goal first (shot, net, GOAL!, score), THEN the celebration (Mark, 20 Dec: "the celebration shows up
+				-- before the goal is scored")
+				if ev.side == "home" and not skipping and not result.watch and Celebs and CardPlayer.celebrate and ev.who and findSticker(ev.who, ev.side) then
+					ev.celebPopped = true -- the celebration card comes next, so no flat GOAL card as well
+				end
+				showGoal(ev, minute)
 				local popDone = true
 				if ev.side == "home" and not skipping and not result.watch and Celebs and CardPlayer.celebrate then
 					(function()
@@ -6623,7 +6629,6 @@ screens.MATCH = function(result)
 					end
 				end
 				while not popDone and content.Parent do task.wait() end
-				showGoal(ev, minute)
 				say(minute .. "'", "GOAL", ev.who or clubNames[ev.side], ev.side == "home" and THEME.good or THEME.bad, ev.side, true)
 				mclock.go()
 			else
