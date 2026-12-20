@@ -141,9 +141,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 	banner.Font=Enum.Font.GothamBold
 	banner.TextSize=14
 	banner.Parent=not world and view or nil
-	banner.Text=result.weather.."   /   TEAM WALKOUT"
+	banner.Text="TEAM WALKOUT"
 	local sky={}
-	if not world and (result.weather=="RAIN" or result.weather=="SNOW") then
+	if false then -- Mark: no weather (no rain or snow drawn)
 		local rain=result.weather=="RAIN"
 		for i=1,90 do
 			local p=part("Weather",.12,rain and 1.65 or .2,.15,C(235,249,255))
@@ -573,7 +573,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			atmosphere(t)
 		end)
 		sound("whistle")
-		banner.Text=result.weather.."   /   LIVE"
+		banner.Text="LIVE"
 	end
 	-- a minute of the match: point the live play at where this attack is going, and let it run
 	function scene.minute(minute,side,duration)
@@ -693,7 +693,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				atmosphere(t,d)
 			end)
 		end
-		banner.Text=result.weather.."   /   LIVE"
+		banner.Text="LIVE"
 	end
 	-- YOUR SHOT: the shooter lines up in front of the goal you attack (home attacks +X)
 	-- and the keeper waits on his line. Returns where the six spots in the goal are on
@@ -1039,7 +1039,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		cam.FieldOfView=TV_FOV
 		banner.Visible=true
 		camera(pos)
-		banner.Text=result.weather.."   /   LIVE"
+		banner.Text="LIVE"
 	end
 	-- GOAL CELEBRATIONS: after a goal the scorer, as his sticker-card self (his own kit,
 	-- badge, face), does one of GPT's moves from Celebrations.MOVES. Each move has four key
@@ -1443,7 +1443,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,p in ipairs(fx) do p:Destroy() end
 		if pipBox then pipBox:Destroy() end
 		undress(scorer)
-		banner.Text=result.weather.."   /   LIVE"
+		banner.Text="LIVE"
 	end
 	-- A substitution: the man coming off becomes the man coming on (his name, and for card men his look),
 	-- so shots and celebrations find him. side = "home"/"away"; look = his look words (optional).

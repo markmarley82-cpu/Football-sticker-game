@@ -1722,7 +1722,7 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	local ratings = { home = strength(m.sides[1].xi), away = strength(m.sides[2].xi) } -- for GIANT KILLER, at kick-off
 	Engine.playTo(m, MATCH_STEP)
 	local live = { m = m, ratings = ratings, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName, interactive = interactive,
-		weather = ({"SUN","RAIN","SNOW","NIGHT"})[1 + profile.record.played % 4] }
+		weather = "SUN" } -- Mark: no weather (no rain, snow or night in matches)
 	live.interactive = interactive == true
 	-- FAIR PAY: only a normal match (no Season fixture) against a league club
 	live.fair = not mode and not opponent.isPlayer and FAIR_PAY.ratings[opponent.name] ~= nil and findClub(opponent.name) == opponent
