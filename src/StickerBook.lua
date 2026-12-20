@@ -8364,10 +8364,121 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 	local over=manager.fixtures~=nil and not nextF -- every fixture played (nil = an older server: just ask it)
 	local caption=not nextF and not over and "PLAY NEXT FIXTURE" or nextF and string.format('PLAY NEXT FIXTURE\n<font size="%d">%s %s (%s)  ·  %s</font>',small,nextF.home and "v" or "at",esc(nextF.name),
 		nextF.home and "HOME" or "AWAY",esc(nextF.label or "")) or string.format('SEASON FINISHED\n<font size="%d">START NEXT SEASON</font>',small)
-	local b=btn(parent,caption,x,y,w,h,THEME.accent,size,THEME.header)
+	-- GPT's NEXT FIXTURE art (PR 51, art/next-fixture-team-colours): a neutral frame with the gold PLAY plate, two grey
+	-- layers tinted in each side's kit colour, both badges (yours: your current design; theirs: the club crest),
+	-- names, the round and PLAY. Four layouts in GPT's reference sizes (layout.json), scaled to the button.
+	-- No fixture yet / season over: the plain yellow button as before. One click target (the button itself).
+	local art
+	if nextF then
+		local NF={
+			club_desktop={ref={484,170},img="86275049603553",home="134023603739658",away="91624261213277",hb={62,25,102,102},ab={320,25,102,102},act={172,104,140,32}},
+			club_phone={ref={335,96},img="120933632515235",home="105542641991336",away="134927511303977",hb={19,24,41,41},ab={275,24,41,41},act={97,40,141,28}},
+			season_desktop={ref={530,50},img="106192417372117",home="91369956149781",away="138163171697196",hb={7,7,36,36},ab={48,7,36,36},act={372,6,151,38}},
+			season_phone={ref={353,40},img="103628360486312",home="91213413848145",away="89525978985868",hb={5,6,28,28},ab={37,6,28,28},act={237,4,112,32}},
+		}
+		local kind=h>=140 and "club_desktop" or h>=80 and "club_phone" or h>=46 and "season_desktop" or "season_phone"
+		art={kind=kind,L=NF[kind]}
+	end
+	local b=btn(parent,art and "" or caption,x,y,w,h,THEME.accent,size,THEME.header)
 	b.Name="PlayNextFixture"
 	b.RichText=true
 	b.TextWrapped=true
+	local actionLabel
+	if art then
+		local L=art.L
+		local sx,sy=w/L.ref[1],h/L.ref[2]
+		local sq=math.min(sx,sy)
+		b.BackgroundTransparency=1
+		for _,c in ipairs(b:GetChildren()) do if c:IsA("GuiObject") then c.Visible=false end end -- no button skin under the art
+		local function img(name,id,colour)
+			local i=Instance.new("ImageLabel")
+			i.Name=name
+			i.BackgroundTransparency=1
+			i.Image="rbxassetid://"..id
+			i.ScaleType=Enum.ScaleType.Stretch
+			i.Size=UDim2.fromScale(1,1)
+			if colour then i.ImageColor3=colour end
+			i.Parent=b
+			return i
+		end
+		local function lift(c) -- a kit so dark its trim would vanish: lift it a little towards white
+			local v=(c.R*0.3+c.G*0.59+c.B*0.11)
+			return v<0.16 and c:Lerp(Color3.new(1,1,1),0.28) or c
+		end
+		local opp
+		for _,k in ipairs(Data.CLUBS) do if k.name==nextF.name then opp=k break end end
+		local mineCol=Color3.fromRGB(0,150,140)
+		if manager.style then
+			local ok,st=pcall(Data.strip,manager.style,"home")
+			if ok and st and st.shirt then mineCol=rgb(st.shirt) end
+		end
+		local oppCol=opp and opp.kit and opp.kit.shirt and rgb(opp.kit.shirt) or Color3.fromRGB(90,110,140)
+		local homeIsMe=nextF.home~=false
+		local homeCol,awayCol=homeIsMe and mineCol or oppCol,homeIsMe and oppCol or mineCol
+		img("NFFrame",L.img)
+		img("NFHomeTint",L.home,lift(homeCol))
+		img("NFAwayTint",L.away,lift(awayCol))
+		local function badgeAt(box,mine)
+			local s2=math.floor(box[3]*sq)
+			local bx=math.floor(box[1]*sx+(box[3]*sx-s2)/2)
+			local by=math.floor(box[2]*sy+(box[4]*sy-s2)/2)
+			local ok=pcall(function()
+				if mine and manager.style then
+					Badge.mount(b,Data.style(manager.style),bx,by,s2)
+				else
+					clubBadge(b,opp or {name=tostring(nextF.name),kit={shirt={90,110,140}}},bx,by,s2)
+				end
+			end)
+			return ok
+		end
+		badgeAt(L.hb,homeIsMe)
+		badgeAt(L.ab,not homeIsMe)
+		local myName=manager.clubName or "You"
+		local homeName,awayName=homeIsMe and myName or tostring(nextF.name),homeIsMe and tostring(nextF.name) or myName
+		local function words(str,rx,ry,rw,rh,colour,font,max,align)
+			local t=text(b,str,math.floor(rx*sx),math.floor(ry*sy),math.floor(rw*sx),math.floor(rh*sy),max,colour,font or Enum.Font.GothamBlack,align or Enum.TextXAlignment.Center)
+			t.TextScaled=true
+			t.TextWrapped=false
+			local lim=Instance.new("UITextSizeConstraint")
+			lim.MaxTextSize=max
+			lim.Parent=t
+			t.ZIndex=b.ZIndex+3
+			return t
+		end
+		local A=L.act
+		local round=tostring(nextF.label or "")
+		if art.kind=="club_desktop" then
+			words(round,A[1],6,A[3],18,THEME.accent2 or Color3.fromRGB(120,230,220),Enum.Font.GothamBold,18)
+			words("NEXT FIXTURE",A[1],26,A[3],34,Color3.new(1,1,1),nil,30)
+			words("VS",A[1],62,A[3],26,THEME.accent,nil,24)
+			words(homeName,30,128,166,22,Color3.new(1,1,1),nil,20)
+			words("HOME",30,150,166,12,THEME.dim,Enum.Font.GothamBold,11)
+			words(awayName,288,128,166,22,Color3.new(1,1,1),nil,20)
+			words("AWAY",288,150,166,12,THEME.dim,Enum.Font.GothamBold,11)
+			actionLabel=words("PLAY MATCH  ›",A[1]+6,A[2]+3,A[3]-12,A[4]-8,THEME.header,nil,24)
+		elseif art.kind=="club_phone" then
+			words(round,A[1],6,A[3],13,Color3.fromRGB(120,230,220),Enum.Font.GothamBold,12)
+			words("VS",A[1],20,A[3],16,THEME.accent,nil,14)
+			words(homeName,2,67,76,14,Color3.new(1,1,1),nil,12)
+			words("HOME",2,81,76,10,THEME.dim,Enum.Font.GothamBold,9)
+			words(awayName,257,67,76,14,Color3.new(1,1,1),nil,12)
+			words("AWAY",257,81,76,10,THEME.dim,Enum.Font.GothamBold,9)
+			actionLabel=words("PLAY NEXT FIXTURE  ›",A[1]+6,A[2]+3,A[3]-12,A[4]-8,THEME.header,nil,16)
+		else
+			local x0=L.ab[1]+L.ab[3]+8
+			local tw=A[1]-x0-8
+			local ref=L.ref[2]
+			words(homeName.."  v  "..awayName,x0,ref*0.12,tw,ref*0.44,Color3.new(1,1,1),nil,art.kind=="season_desktop" and 17 or 13)
+			words((homeIsMe and "HOME" or "AWAY").."  ·  "..round,x0,ref*0.56,tw,ref*0.3,THEME.dim,Enum.Font.GothamBold,art.kind=="season_desktop" and 12 or 10)
+			actionLabel=words("PLAY NEXT FIXTURE  ›",A[1]+6,A[2]+4,A[3]-12,A[4]-10,THEME.header,nil,art.kind=="season_desktop" and 17 or 13)
+		end
+		for _,d in ipairs(b:GetDescendants()) do
+			if d:IsA("GuiObject") and d.Visible then
+				d.Active=false
+				if d.ZIndex<=b.ZIndex then d.ZIndex=b.ZIndex+1 end
+			end
+		end
+	end
 	b.Activated:Connect(function()
 		if locked then return end
 		if over then
@@ -8379,7 +8490,9 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 		local ok,r=pcall(function() return PlayMatchRemote:InvokeServer("","next") end)
 		locked=false
 		if ok and r and r.events then show("MATCH",r)
-		elseif ok and r and r.tooSoon then b.Text=string.format('YOUR LADS NEED A BREATHER\n<font size="%d">Next match in %d seconds</font>',small,r.tooSoon)
+		elseif ok and r and r.tooSoon then
+			if actionLabel then actionLabel.Text=string.format("BREATHER: %ds",r.tooSoon)
+			else b.Text=string.format('YOUR LADS NEED A BREATHER\n<font size="%d">Next match in %d seconds</font>',small,r.tooSoon) end
 		else show("SEASON",ok and r and r.noFixture and "Season finished: START NEXT SEASON." or "Fixture unavailable.") end
 	end)
 	return b
