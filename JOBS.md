@@ -446,6 +446,23 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 01:45 - CLUB FLAGS, BANNERS AND PARODY BOARDS (Mark: "what happened to this artwork?" (GPT's 95-club
+  flags/scarves sheet), "Flags first"; parody boards: "ignore this copyright shit if i say its parody its ok").
+  Branch club-flags. SAVED as place version 120, WAITING FOR MARK TO PRESS File > Publish.
+  The 19 Dec supporters sheets were uploaded but never used. Each club's flag and stand banner is now cut out and
+  uploaded on its own (190 pictures, ids in Supporters.FLAGS / BANNERS) because the 3D match view (a ViewportFrame)
+  can't crop a sheet; they go on as Decals, which draw there too. Away flag wavers carry the opponent's flag, the away
+  bay has the opponent's banner hung over the front, and a league club's own ground (tour) has its flags and banner.
+  GPT's 8 parody boards (Copa-Cola, McGoals, adidash, Red Ball, PlayStadium, VARbucks, Scoreo, Burger Wing) uploaded
+  (Supporters.BOARDS) and mixed with the 4 old sponsors: each ground shows a different four of the twelve.
+  Also uploaded: all 61 round11 pictures (#47/#48/#49), ids in docs/art/import-20dec-ids.csv.
+  CHECKED IN STUDIO: 3D match v Glenavoid (test stores): 6 away flags, 4 boards, the GLENAVOID banner and Copa-Cola /
+  McGoals boards seen in the match view; a test ground (Linfeeld v Celtick) in Edit: Celtick alarm-clock flags on the
+  green away fans, adidash / Copa-Cola / Burger Wing boards, LINFEELD home banners. Real stores back, no errors.
+  Screenshots: docs/qa/club-flags/.
+  NOT CHECKED: the tour screen, phones, how small the flags look from the normal match camera (they're about 1.3
+  studs wide: may want them bigger), scarves (cut but not uploaded), whether Roblox moderation leaves the parody
+  boards up.
 - 20 Dec 00:55 - MATCH VIEW NOTES (Mark ~22:10-22:30: "3d match view should be standard also the score is hidden";
   keep 2D as the low-power option; celebration the same in 2D). Branch match-view-default. SAVED as place version 118,
   WAITING FOR MARK TO PRESS File > Publish (this one needed his OK anyway).
