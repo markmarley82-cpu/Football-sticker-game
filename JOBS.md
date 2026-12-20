@@ -398,6 +398,25 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 07:40 - CLUB CHANTS (Mark: "Yes, start them"). Every one of the 95 clubs now has its own song and words
+  (FootballData CLUB_CHANTS for 26 named clubs: Bubbles/West Ham Sandwich "I'M FOREVER BLOWING SANDWICHES!",
+  YNWA/Liverpuddle, Glory Glory/Man Untied, Hi Ho/Woolves, Athenry/Celtick, One-Nil/Arsenull, Pies/Crustaders,
+  When the Saints/Glentoe-Ran, Hala/Not So Real Madrid, Blue Moon/Man Kitty...; the rest get a tune in turn and
+  the tune's line with their name: "WE LOVE YOU GLENAVOID, WE DO!"). Their fans sing after their goals, at 12/33/55/74
+  and when you're losing at 20/38/62/80; your fans sing your club's name in the tune ("SWEET HARBOUR TEST FC!").
+  Words show in a strip along the bottom of the pitch (red for them, navy for you; their CHANT_ART picture if any).
+  Not in challenges (no club song). Swaps from the plan (no recording of the tune): Barcelonely on Campeones
+  ("CAMPEONES... ALL BY MYSELF!"), Bayern Munchies on Seven Nation Army, Juventusk on Que Sera, Linfeeld on Go West,
+  Rangerz on Amarillo, Spurz on When the Saints.
+  Checked in Studio (test stores, restored, 0 claudetest left): all 26 named clubs exist, 95/95 clubs get a tune and
+  words; a real match v Dungannon Swiftlets: your chants at 10' and 20' with your name, their "WHO ARE YA? WE'RE
+  DUNGANNON SWIFTLETS!" 4 s after their goal (screenshots). Not checked: the banner in its new lower spot (moved
+  after the screenshot showed it over the minute), phones, 2D LITE view, CHANT_ART pictures, a challenge.
+- 20 Dec 07:40 - "PLAYER TEARING" (Mark). Recorded the 3D match: no clear tear seen in the frames. Men could run into
+  each other after the speed-up (two bodies drawn through one another), so live play now keeps men 2.4 studs apart
+  (MatchDay.SPACE). Measured 15 s each way: no overlaps either way in that sample, so NOT proven to be Mark's
+  problem. Asked Mark where he sees it.
+  SAVED in Studio (version below), waiting for Mark to press Publish.
 - 20 Dec 06:55 - 19 MORE CHANTS (Mark: "im sure we decided on more songs before"; issue #37's FanChants tunes).
   FanChants blocks downloads (anti-bot), so each tune is a YouTube crowd recording (sources in
   docs/AUDIO-SOURCES.md); Mark listened and imported. 26 chants in MatchSounds.CHANTS (main 1935d37).
