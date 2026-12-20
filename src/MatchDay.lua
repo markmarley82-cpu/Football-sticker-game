@@ -338,7 +338,7 @@ function MatchDay.start(parent,result,soundIds,layout)
  end
  team(result.homeXI,1,result.homeKit,result.homeKeeperKit,result.homeCrest)
  team(result.awayXI,-1,result.awayKit,result.awayKeeperKit,result.awayCrest)
-	local ref=actor("Referee",C(255,247,30),C(15,17,30),"",pose(0,31),pose(-3,-9),0,"REF")
+	local ref=actor("Referee",C(38,40,46),C(16,17,22),"",pose(0,31),pose(-3,-9),0,"REF") -- charcoal (GPT's ref look), so a yellow card shows
 	for _,d in ipairs(simple and {} or {-1,1}) do
 		for i=0,3 do
 			local spot=pose(d*(16+i*3),i==0 and 32 or 33.6)

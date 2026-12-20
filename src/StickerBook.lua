@@ -5330,7 +5330,7 @@ screens.MATCH = function(result)
 		pop.BackgroundTransparency = 1
 		pop.AnchorPoint = Vector2.new(0.5, 0.5)
 		pop.Size = UDim2.fromOffset(bw, bw)
-		pop.Position = UDim2.fromOffset(math.floor(W / 2), math.floor(midY + midH / 2))
+		pop.Position = UDim2.fromOffset(math.floor(W / 2), math.floor(midY + midH / 2) + math.floor(bw * 0.06)) -- headline clear of the minute
 		pop.ZIndex = 49 -- over the pitch (Sibling layering), under a quick-choice card (50)
 		pop.Parent = content
 		local function img(name, image, cx, cy, w, h, z)
