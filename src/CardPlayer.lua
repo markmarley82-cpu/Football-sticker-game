@@ -326,7 +326,8 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 		r.rel=from:Inverse()*r[3]
 	end
 	local ground=lowest(rest,L)
-	-- a patch of turf to stand on, and a camera wide enough for flips and slides
+	-- a patch of turf to stand on (opts.noTurf: none, e.g. the see-through goal pop-up over the match),
+	-- and a camera wide enough for flips and slides
 	local turf=Instance.new("Part")
 	turf.Name="Turf"
 	turf.Anchored=true
@@ -334,6 +335,7 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	turf.CFrame=CFrame.new(0,ground-.1,0)
 	turf.Color=Color3.fromRGB(58,138,64)
 	turf.Material=Enum.Material.SmoothPlastic
+	turf.Transparency=opts.noTurf and 1 or 0
 	turf.Parent=model
 	local cam=Instance.new("Camera")
 	cam.FieldOfView=40
