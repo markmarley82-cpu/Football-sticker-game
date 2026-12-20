@@ -460,3 +460,12 @@ delivery rules (transparent PNG unless said, branch art/round14, one PR, contact
    news (a megaphone). Bold and readable at 32 px.
 6. Only if needed: the Benficka chant picture (assets/matchday-supporters/chants/benficka.png) failed to upload to
    Roblox twice. If you can, redraw it slightly (keep the parody name and colours, no real club marks) so it passes.
+
+# Round 15 (from Claude, 20 Dec 2026): PLAY HUB cards (Mark: "the game tab is a bit confusing" -> a new PLAY hub)
+The PLAY menu now opens a hub: one big PLAY NEXT MATCH (your next-fixture art is used for it) and three cards under it.
+The cards use stand-in pictures for now. Please draw three card pictures, 512x512, transparent, bold, readable at
+96 px on a phone, no words (the game writes them), our navy/yellow look:
+1. FRIENDLY: a ball on the centre spot with two different club scarves either side ("play anyone").
+2. CUPS & CHAMPIONS LEAGUE: the Server Cup and our CL trophy side by side, a little confetti.
+3. TOUR THE GROUNDS: a road sign / map pin in front of a row of three different small stadiums.
+Plus a HUB header bar 960x128 ("PLAY" screen, same style as the other bars). Branch art/play-hub, one PR.

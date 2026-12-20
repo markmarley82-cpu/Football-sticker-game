@@ -3537,15 +3537,8 @@ end
 
 screens.PLAY = function()
 	title(content, "PICK AN OPPONENT")
-	-- TOUR is navy, CUPS yellow: one bright button beside the list, not two the same (tidy-screens)
-	local tour = btn(content, PHONE and "TOUR GROUNDS" or "TOUR ALL THE GROUNDS", PHONE and CW - 156 or 810, PHONE and 6 or 454,
-		PHONE and 146 or CW - 834, PHONE and 46 or 54, THEME.panel2, PHONE and 15 or 17, THEME.text)
-	tour.Name = "TourGrounds"
-	tour.Activated:Connect(function()
-		if not locked then
-			show("TOUR")
-		end
-	end)
+	-- TOUR and CUPS live on the PLAY hub now (Mark, 20 Dec: "the game tab is a bit confusing"), so this screen
+	-- is just the friendly list
 	local myStyle = Data.cleanStyle(team and team.style)
 	local hint = PHONE and "Friendly: tap a club to play." or "Friendly: tap a club to play. League games are on the LEAGUE tab."
 	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, PHONE and 14 or 16,
@@ -3586,16 +3579,6 @@ screens.PLAY = function()
 	end)
 	local rowW, rowH = PHONE and CW - 20 or 760, PHONE and 46 or 34
 	local list = PHONE and scroller(content, 8, 64, CW - 12, CH - 68) or scroller(content, 24, 104, 770, CH - 124)
-	-- CUPS: server cups and the Champions League (top of the list on a phone)
-	local cupsB = PHONE and btn(list, "CUPS & CHAMPIONS LEAGUE", 0, 0, rowW, rowH, THEME.accent, 16, THEME.header)
-		or btn(content, "CUPS & CHAMPIONS LEAGUE", 810, 390, CW - 834, 54, THEME.accent, 17, THEME.header)
-	cupsB.Name = "Cups"
-	cupsB.LayoutOrder = 0
-	cupsB.Activated:Connect(function()
-		if not locked then
-			show("CUPS")
-		end
-	end)
 	local starting = false
 	for n, c in ipairs(clubs) do
 		local r = Instance.new("TextButton")
@@ -10481,7 +10464,7 @@ startTutorial = (function()
 			needed = true,
 		},
 		{
-			screen = "PLAY",
+			screen = "HUB",
 			art = ART[7],
 			title = "CUPS",
 			body = "Start a SERVER CUP with your mates. The final is played at League Arch!",
@@ -11124,6 +11107,74 @@ screens.TRADES=function(response)
 end
 
 ------------------------------------------------------------
+-- PLAY HUB (Mark, 20 Dec: "it's cluttered, the game tab is a bit confusing" -> "go ahead with the play hub"):
+-- what PLAY opens. One big PLAY NEXT MATCH (your next league fixture, GPT's next-fixture art via
+-- screens.playNextFixture), and three picture cards under it: FRIENDLY, CUPS & CHAMPIONS LEAGUE, TOUR THE GROUNDS.
+-- The PLAY menu's tabs are LEAGUE / FRIENDLY / CUPS; TOUR is only here. One function: no new top-level locals.
+------------------------------------------------------------
+;(function()
+	screens.HUB = function()
+		title(content, "PLAY")
+		local pad = PHONE and 10 or 24
+		local gap = PHONE and 8 or 16
+		-- the big one: your next league match
+		-- GPT's next-fixture art shapes: club_phone 335x96 (phone), club_desktop 484x170 (computer)
+		local bigW = PHONE and math.min(CW - pad * 2, 336) or math.min(CW - pad * 2, 600)
+		local bigH = PHONE and 96 or math.floor(bigW * 170 / 484)
+		local topY = PHONE and 40 or 60
+		text(content, PHONE and "YOUR NEXT MATCH" or "YOUR NEXT LEAGUE MATCH", math.floor((CW - bigW) / 2), topY - (PHONE and 0 or 6), bigW, 22,
+			PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
+		local big = screens.playNextFixture and screens.playNextFixture(content, math.floor((CW - bigW) / 2), topY + 20, bigW, bigH, PHONE and 18 or 24)
+		if big then big.Name = "PlayNextFixture" end
+		-- three cards under it
+		local cardsY = topY + 20 + bigH + gap
+		local cardH = math.max(PHONE and 70 or 110, CH - cardsY - (PHONE and 8 or 24))
+		cardH = math.min(cardH, PHONE and 120 or 200)
+		local cardW = math.floor((CW - pad * 2 - gap * 2) / 3)
+		local CARDS = {
+			{ name = "Friendly", label = "FRIENDLY", sub = "Any club you like", go = "PLAY",
+				pic = screens.mdsArt("controls", "shoot") },
+			{ name = "Cups", label = PHONE and "CUPS" or "CUPS & CHAMPIONS LEAGUE", sub = "Play your mates", go = "CUPS",
+				pic = HEADER_ART._comp and HEADER_ART._comp.cup or "" },
+			{ name = "TourGrounds", label = PHONE and "TOUR" or "TOUR THE GROUNDS", sub = "Visit every club's ground", go = "TOUR",
+				pic = "rbxassetid://81523020644628" },
+		}
+		for i, c in ipairs(CARDS) do
+			local x = pad + (i - 1) * (cardW + gap)
+			local b = btn(content, "", x, cardsY, cardW, cardH, i == 2 and THEME.accent or THEME.panel2, 16)
+			b.Name = c.name
+			local ink = i == 2 and THEME.header or THEME.text
+			local picS = math.floor(math.min(cardH - (PHONE and 34 or 58), cardW - 16))
+			if c.pic and c.pic ~= "" and picS >= 24 then
+				local p = Instance.new("ImageLabel")
+				p.Name = "CardPicture"
+				p.BackgroundTransparency = 1
+				p.Image = c.pic
+				p.ScaleType = Enum.ScaleType.Fit
+				p.AnchorPoint = Vector2.new(0.5, 0)
+				p.Position = UDim2.new(0.5, 0, 0, 6)
+				p.Size = UDim2.fromOffset(picS, picS)
+				p.ZIndex = b.ZIndex + 2
+				p.Parent = b
+			end
+			local words = text(b, c.label, 4, cardH - (PHONE and 30 or 52), cardW - 8, PHONE and 26 or 28, PHONE and 13 or 18, ink, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			words.ZIndex = b.ZIndex + 2
+			words.TextScaled = true
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = PHONE and 14 or 19
+			cap.Parent = words
+			if not PHONE then
+				local sub = text(b, c.sub, 4, cardH - 24, cardW - 8, 18, 13, i == 2 and THEME.header or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+				sub.ZIndex = b.ZIndex + 2
+			end
+			b.Activated:Connect(function()
+				if not locked then show(c.go) end
+			end)
+		end
+	end
+end)()
+
+------------------------------------------------------------
 -- THE SIDE MENU (branch five-menu, Mark 19 Dec: "too busy too many options"): five big buttons,
 -- HOME / PLAY / TEAM / CARDS / MY CLUB. The group you're in opens up to show its tabs (smaller
 -- buttons under it); the others stay closed. Every screen is still there, just grouped.
@@ -11133,9 +11184,9 @@ end
 	local GROUPS = {
 		{ key = "HOME", label = "🏠 HOME", name = "MenuCLUB", go = "CLUB", tabs = {},
 			also = { CLUB = 1, ACHIEVEMENTS = 1, MISSIONS = 1, YOURPLAYER = 1 } },
-		{ key = "PLAY", label = "⚽ PLAY", name = "MenuPLAY", go = "SEASON",
-			tabs = { { "LEAGUE", "SEASON" }, { "FRIENDLY", "PLAY" }, { "CUPS", "CUPS" }, { "TOUR", "TOUR" } },
-			also = { CL = "CUPS" } },
+		{ key = "PLAY", label = "⚽ PLAY", name = "MenuPLAY", go = "HUB",
+			tabs = { { "LEAGUE", "SEASON" }, { "FRIENDLY", "PLAY" }, { "CUPS", "CUPS" } },
+			also = { CL = "CUPS", HUB = 1, TOUR = 1 } },
 		{ key = "TEAM", label = "👕 TEAM", name = "MenuTEAM", go = "TACTICS",
 			tabs = { { "TACTICS", "TACTICS" }, { "SQUAD", "SQUAD" } }, also = {} },
 		{ key = "CARDS", label = "🃏 CARDS", name = "MenuCARDS", go = "PACKS",

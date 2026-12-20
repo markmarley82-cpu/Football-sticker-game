@@ -21,6 +21,15 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+PLAY HUB (Mark, 20 Dec: "it's cluttered, the game tab is a bit confusing" -> "go ahead with the play hub"). Done offline
+in src/StickerBook.lua. The PLAY menu button now opens screens.HUB: a big PLAY NEXT MATCH (screens.playNextFixture,
+your next league fixture, GPT's next-fixture art; phone 336x96, computer 600x210) and three cards under it: Friendly
+(-> the friendly list), Cups ("CUPS & CHAMPIONS LEAGUE", -> CUPS), TourGrounds (-> TOUR), each with a stand-in picture
+until GPT's Round 15 lands. PLAY's tabs are now LEAGUE / FRIENDLY / CUPS (TOUR only on the hub). The friendly list lost
+its TOUR and CUPS buttons (they're on the hub). The tutorial's CUPS step points at the hub's Cups card. Check on the
+computer and a phone board: nothing overlaps, the next match card kicks off, each card opens its screen, the tutorial's
+CUPS arrow lands. (Not rendered offline: the mock only loads the screens before TRADES.)
+
 DUPLICATES AFTER A PACK (Mark, 20 Dec: "duplicate cards should be tradeable or sellable"). Selling/trading already
 existed but only in the Market and Sticker Book. Now the pack's end screen (screens.OPENING, beside OPEN ANOTHER) shows
 SellDuplicates "SELL 3 DUPLICATES +12" (sells this pack's plain duplicates one by one with the usual server "sell":
