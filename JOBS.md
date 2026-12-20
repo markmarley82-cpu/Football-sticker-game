@@ -398,6 +398,12 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 06:55 - 19 MORE CHANTS (Mark: "im sure we decided on more songs before"; issue #37's FanChants tunes).
+  FanChants blocks downloads (anti-bot), so each tune is a YouTube crowd recording (sources in
+  docs/AUDIO-SOURCES.md); Mark listened and imported. 26 chants in MatchSounds.CHANTS (main 1935d37).
+  Checked in Studio: 26 turns = 26 different songs, no back-to-back repeat; all 26 loaded and played (over 5 s
+  long). SAVED as place version 147, waiting for Mark to press Publish. Not heard in a full match by Claude.
+  Still missing: Liquidator (YouTube refuses it). Still to do: a chant per parody club (JOBS above).
 - 20 Dec 06:40 - CHANT IDS IN. Mark imported the 6 chants; ids found with Open Cloud inventory + GetProductInfo names,
   put in MatchSounds.CHANTS (main 74b9859). Checked in Studio: 8 turns of nextChant = all 7 songs, no repeats; each
   of the 7 played through a real match-sound player: loaded, playing, 19-24 s. Not heard by Claude (no ears);
