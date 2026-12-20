@@ -7,6 +7,17 @@ local function at(p,dx,dy,dz) return p+V(dx,dy,dz) end
 local function field(x,line,n,i)
 	return pose(x*({GK=-46,DEF=-28,MID=-9,FWD=11})[line],(i-(n+1)/2)*48/(n+1))
 end
+-- KICK OFF spots (Mark, 20 Dec: "your two forward players start in the opposite team's half at kick-offs"):
+-- the same shape as field, but the forwards wait just inside their own half, either side of the centre
+-- circle. field above stays their shape in open play (up near the other half).
+local function kickSpot(x,line,n,i)
+	local z=(i-(n+1)/2)*48/(n+1)
+	if line=="FWD" then
+		if n==1 then z=0 end
+		return pose(x*-1.6,z)
+	end
+	return field(x,line,n,i)
+end
 -- 3D MATCH MEN: numbers to tune (branch match-view)
 -- CARD_MEN: the match men are their sticker-card selves (CardPlayer.geometry: kit, badge, skin, hair, face)
 -- instead of plain blocks. true = always, false = never (plain men, cheapest), "auto" = plain on phones
@@ -257,7 +268,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	local actors={}
 	local function actor(name,shirt,shorts,look,start,base,side,line,kit,crest,shirtNumber)
-		local a={name=name,p=start,base=base,side=side,line=line,limbs={},look=look,kit=kit,crest=crest,shirtNumber=shirtNumber}
+		local a={name=name,p=start,base=base,kick=base,side=side,line=line,limbs={},look=look,kit=kit,crest=crest,shirtNumber=shirtNumber}
 		if cardMen and kit and line~="BENCH" then a.card=cardMan(a,kit,crest,shirtNumber) end
 		if a.card then
 			a.body=a.card.jersey
@@ -337,6 +348,7 @@ function MatchDay.start(parent,result,soundIds,layout)
    local selected=p.line=="GK" and (keeperKit or defaultKeeper) or kit
    actor(p.name,rgb(selected.shirt),rgb(selected.shorts),p.look or "",pose(-dir*2,34+(i-1)*2.5),
     field(dir,p.line,totals[p.line],counts[p.line]),dir,p.line,selected,crest,p.shirtNumber)
+   actors[#actors].kick=kickSpot(dir,p.line,totals[p.line],counts[p.line])
   end
  end
  team(result.homeXI,1,result.homeKit,result.homeKeeperKit,result.homeCrest)
@@ -598,7 +610,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local starts={}
 		for i,a in ipairs(actors) do starts[i]=a.p end
 		frame(2.3,function(f,t)
-			for i,a in ipairs(actors) do move(a,starts[i]:Lerp(a.base,f),t) end
+			for i,a in ipairs(actors) do move(a,starts[i]:Lerp(a.kick or a.base,f),t) end
 			camera(pose(0,22*(1-f)))
 			ball.CFrame=CF(0,2.2,0)
 			atmosphere(t)

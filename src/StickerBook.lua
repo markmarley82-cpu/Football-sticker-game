@@ -6563,99 +6563,78 @@ screens.MATCH = function(result)
 						local secs = fast and 1.6 or 3.2
 						if mv.finale then secs = fast and 2.4 or 4.4 end
 						local calm = GuiService.ReducedMotionEnabled
-						-- big: most of the board's height, in the middle of the whole board
-						local h = math.floor(midH * (PHONE and 1.0 or 1.4))
-						local ch = math.floor(h * 0.76)
-						local cw = math.floor(ch * 0.692)
-						local bw = math.floor(cw * 1.75)
+						-- Mark, 20 Dec: "make the celebration more prominent, remove the card frame, just keep the
+						-- player and celebration as big as will allow and use the goal graphic". No panel and no
+						-- sticker card: GPT's GOAL! burst across the top, the scorer celebrating as big as the room
+						-- between the scoreboard and the buttons allows, his name and the move under him.
+						local top = 4
+						local popH = math.max(120, controlsY - top - 4)
+						local bw = math.max(120, W - 8)
+						local burstH = math.floor(math.min(popH * 0.3, bw / 2))
+						local tagH = math.max(18, math.floor(popH * (PHONE and 0.11 or 0.09)))
+						local viewY = math.floor(burstH * 0.7) -- tucked up under the burst (only sky up there)
+						local viewH = popH - viewY - tagH - 6
+						local viewW = math.min(bw, math.floor(viewH * 1.25))
 						local pop = Instance.new("TextButton")
 						pop.Name = "CelebrationPopup"
 						pop.Text = ""
 						pop.AutoButtonColor = false
 						pop.BackgroundTransparency = 1
-						pop.Size = UDim2.fromOffset(bw, h)
-						pop.AnchorPoint = Vector2.new(0.5, 0.5)
-						pop.Position = UDim2.fromOffset(math.floor(W / 2), math.max(math.floor(h / 2) + 4, math.floor(midY + midH / 2)))
+						pop.Size = UDim2.fromOffset(bw, popH)
+						pop.AnchorPoint = Vector2.new(0.5, 0)
+						pop.Position = UDim2.fromOffset(math.floor(W / 2), top)
 						pop.ZIndex = 49 -- over the pitch, dots and names (Sibling layering); under a quick-choice card (50)
 						pop.Parent = content
-						-- its own navy panel, so nothing behind shows through the words
-						local back = Instance.new("Frame")
-						back.Name = "Back"
-						back.Size = UDim2.fromScale(1, 1)
-						back.BackgroundColor3 = THEME.panel
-						back.BackgroundTransparency = 0.04
-						back.BorderSizePixel = 0
-						back.ZIndex = 30
-						back.Parent = pop
-						corner(back, 14)
-						local rim = Instance.new("UIStroke")
-						rim.Color = THEME.accent
-						rim.Thickness = 3
-						rim.Parent = back
 						local scale = Instance.new("UIScale")
 						scale.Scale = calm and 1 or 0.6
 						scale.Parent = pop
-						-- GPT's GOAL! burst behind the card, turning slowly
+						-- the player: his own see-through 3D window (no card round him)
+						local view = Instance.new("ViewportFrame")
+						view.Name = "Celebrating"
+						view.BackgroundTransparency = 1
+						view.AnchorPoint = Vector2.new(0.5, 0)
+						view.Position = UDim2.new(0.5, 0, 0, viewY)
+						view.Size = UDim2.fromOffset(viewW, viewH)
+						view.ZIndex = 31
+						view.Parent = pop
+						-- GPT's GOAL! burst (round 7, the goal card's), over the top of his window, gently pulsing
 						local burst = Instance.new("ImageLabel")
 						burst.Name = "Burst"
 						burst.BackgroundTransparency = 1
 						burst.Image = "rbxassetid://90953534502430"
 						burst.ScaleType = Enum.ScaleType.Fit
-						burst.AnchorPoint = Vector2.new(0.5, 0.5)
-						burst.Position = UDim2.fromScale(0.5, 0.52)
-						burst.Size = UDim2.fromOffset(bw, math.floor(bw * 0.5))
-						burst.ImageTransparency = 0.15
-						burst.ZIndex = 30
-						burst.Parent = back
-						local holder = Instance.new("Frame")
-						holder.Name = "Card"
-						holder.BackgroundTransparency = 1
-						holder.AnchorPoint = Vector2.new(0.5, 0)
-						holder.Position = UDim2.new(0.5, 0, 0, math.floor((h - ch) * 0.55))
-						holder.Size = UDim2.fromOffset(cw, ch)
-						holder.ZIndex = 31
-						holder.Parent = pop
-						local okCard, card = pcall(makeCard, entry, false, UDim2.fromOffset(cw, ch))
-						if not (okCard and card) then pop:Destroy() return end
-						card.Parent = holder
-						local view
-						for _, d in ipairs(card:GetDescendants()) do
-							if d:IsA("ViewportFrame") then view = d break end
-						end
-						if not view then pop:Destroy() return end
-						view:ClearAllChildren() -- his card picture: replaced by him celebrating in today's strip
+						burst.AnchorPoint = Vector2.new(0.5, 0)
+						burst.Position = UDim2.fromScale(0.5, 0)
+						burst.Size = UDim2.fromOffset(burstH * 2, burstH)
+						burst.ZIndex = 33
+						burst.Parent = pop
+						local beat = Instance.new("UIScale")
+						beat.Parent = burst
 						local keeper = entry.player.pos == "GK"
 						local strip = keeper and result.homeKeeperKit or result.homeKit
 						local crest = type(result.homeCrest) == "table" and not result.homeCrest.name
 							and Badge.rects(Data.style(result.homeCrest), 12) or nil
-						local tag = Instance.new("TextLabel")
-						tag.Name = "MoveName"
-						tag.BackgroundColor3 = THEME.header
-						tag.BackgroundTransparency = 0.1
-						tag.BorderSizePixel = 0
-						tag.AnchorPoint = Vector2.new(0.5, 0)
-						tag.Position = UDim2.new(0.5, 0, 0, math.floor((h - ch) * 0.55) + ch + 3)
-						tag.Size = UDim2.fromOffset(math.floor(cw * 1.3), math.max(16, math.floor((h - ch) * 0.4) - 6))
-						tag.Font = Enum.Font.GothamBlack
-						tag.TextScaled = true
-						tag.TextColor3 = THEME.accent
-						tag.Text = "★ " .. tostring(mv.name or "") .. " ★"
-						tag.ZIndex = 32
-						tag.Parent = pop
-						corner(tag, 6)
+						-- under him: the scorer's name and the move, on a dark strip so they read over the pitch
 						local words = Instance.new("TextLabel")
 						words.Name = "GoalWords"
-						words.BackgroundTransparency = 1
-						words.AnchorPoint = Vector2.new(0.5, 1)
-						words.Position = UDim2.new(0.5, 0, 0, math.floor((h - ch) * 0.55) - 2)
-						words.Size = UDim2.fromOffset(bw - 20, math.max(16, math.floor((h - ch) * 0.5) - 4))
+						words.BackgroundColor3 = THEME.header
+						words.BackgroundTransparency = 0.15
+						words.BorderSizePixel = 0
+						words.AnchorPoint = Vector2.new(0.5, 0)
+						words.Position = UDim2.new(0.5, 0, 0, viewY + viewH + 2)
+						words.Size = UDim2.fromOffset(math.min(bw - 10, math.max(viewW, 300)), tagH)
 						words.Font = Enum.Font.GothamBlack
 						words.TextScaled = true
 						words.TextColor3 = THEME.accent
 						words.TextStrokeTransparency = 0.3
-						words.Text = "GOAL!  " .. string.upper(ev.who or "")
+						words.Text = string.upper(ev.who or "") .. "  ★ " .. string.upper(tostring(mv.name or "")) .. " ★"
 						words.ZIndex = 32
 						words.Parent = pop
+						corner(words, 8)
+						local pad2 = Instance.new("UIPadding")
+						pad2.PaddingTop, pad2.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+						pad2.PaddingLeft, pad2.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+						pad2.Parent = words
 						local closed = false
 						pop.Activated:Connect(function() closed = true end)
 						if scene then scene.noPip = true end
@@ -6665,8 +6644,9 @@ screens.MATCH = function(result)
 						end
 						task.spawn(function()
 							task.spawn(function()
+								local t0 = os.clock()
 								while pop.Parent and not calm do
-									burst.Rotation = (burst.Rotation + 0.4) % 360
+									beat.Scale = 1 + 0.05 * math.sin((os.clock() - t0) * 7)
 									RunService.RenderStepped:Wait()
 								end
 							end)
@@ -9739,11 +9719,12 @@ end
 	-- save the design (badge, kit or ground) if it changed; false (with a message) if refused
 	local function saveDesign(kind)
 		if same(Data.style(wiz.draft), Data.style(manager.style)) then return true end
-		local wait = lastStyleSave + 5.2 - os.clock()
+		-- the server's gap is 5 s, but only 1.5 s while the club is being made (StickerServer)
+		local wait = lastStyleSave + (manager.clubCreated and 5.2 or 1.7) - os.clock()
 		if wait > 0 then task.wait(wait) end
 		local r = ask(kind, Data.style(wiz.draft))
 		if not r.applied and type(r.message) == "string" and r.message:find("Wait a moment") then
-			task.wait(5.2)
+			task.wait(manager.clubCreated and 5.2 or 1.7)
 			r = ask(kind, Data.style(wiz.draft))
 		end
 		if r.applied then
@@ -10135,37 +10116,33 @@ startTutorial = (function()
 		return nil
 	end
 
+	-- Fast to the fun (Mark, 20 Dec: "as appealing to play as possible"): the club is already made
+	-- in CREATE YOUR CLUB, so the tour goes straight to a pack and a match, and the rest comes after.
+	-- art = the league picture for that card (01-08 drawn for the old order, so each keeps its own).
+	local ART = {
+		"rbxassetid://108607103869841", "rbxassetid://82165597032001", "rbxassetid://113955000951986",
+		"rbxassetid://107288977162473", "rbxassetid://71788029825293", "rbxassetid://137008138374435",
+		"rbxassetid://93437122508167", "rbxassetid://71556030620358",
+	}
 	local STEPS = {
 		{
-			screen = "CLUB",
-			title = "WELCOME, BOSS!",
-			body = "You're the manager of a wee football club. Collect stickers, build a team and climb the league!",
-		},
-		{
 			screen = "PACKS",
-			title = "OPEN A PACK",
+			art = ART[2],
+			title = "WELCOME, BOSS!",
 			body = function()
-				return packs > 0 and "Packs are full of player stickers. Tap OPEN A PACK to open your free one!"
-					or "Packs are full of player stickers. You get a free pack for every hour you play."
+				return packs > 0 and "First, some players! Packs are full of player stickers. Tap OPEN A PACK to open your free one!"
+					or "First, some players! Packs are full of player stickers. You get a free pack for every hour you play."
 			end,
 			targets = function()
 				return { packs > 0 and named(content, "OpenPack") or menuButtons.CARDS }
 			end,
 			press = "OPENING",
 			doneTitle = "BRILLIANT!",
-			doneBody = "Your new stickers are in CARDS > STICKER BOOK. Shiny ones are rare!",
-		},
-		{
-			screen = "TACTICS",
-			title = "YOUR TEAM",
-			body = "AUTO PICK puts your best players in. ◀ ▶ changes the formation. Styles are like rock, paper, scissors: ATTACK beats NEUTRAL, NEUTRAL beats DEFEND, DEFEND beats ATTACK!",
-			targets = function()
-				return { named(content, "AutoPick"), named(content, "StyleATTACK"), named(content, "StyleNEUTRAL"), named(content, "StyleDEFEND") }
-			end,
-			needed = true,
+			doneBody = "Your new stickers are in CARDS > STICKER BOOK. Shiny ones are rare! Now let's play your first match.",
 		},
 		{
 			screen = "PLAY",
+			art = ART[4],
 			title = "PLAY A MATCH",
 			body = "Start with a wee local club at the top. YOUR SHOT: tap a spot, then SHOOT in the green. YOUR SAVE: dive when it says NOW!",
 			targets = function()
@@ -10176,6 +10153,7 @@ startTutorial = (function()
 		},
 		{
 			screen = "CLUB",
+			art = ART[5],
 			title = "COINS AND LEVELS",
 			body = "Every match earns coins, and a win earns more. Your players level up as they play. Score goals to unlock new celebrations!",
 			targets = function()
@@ -10183,9 +10161,20 @@ startTutorial = (function()
 			end,
 		},
 		{
+			screen = "TACTICS",
+			art = ART[3],
+			title = "YOUR TEAM",
+			body = "AUTO PICK puts your best players in. ◀ ▶ changes the formation. Styles are like rock, paper, scissors: ATTACK beats NEUTRAL, NEUTRAL beats DEFEND, DEFEND beats ATTACK!",
+			targets = function()
+				return { named(content, "AutoPick"), named(content, "StyleATTACK"), named(content, "StyleNEUTRAL"), named(content, "StyleDEFEND") }
+			end,
+			needed = true,
+		},
+		{
 			screen = "CLUB",
+			art = ART[6],
 			title = "MY CLUB",
-			body = "Design your own kit and badge in MY CLUB. You wear your kit when you walk about!",
+			body = "Change your kit, badge and ground any time in MY CLUB. You wear your kit when you walk about!",
 			targets = function()
 				return { menuButtons.MYCLUB }
 			end,
@@ -10193,6 +10182,7 @@ startTutorial = (function()
 		},
 		{
 			screen = "PLAY",
+			art = ART[7],
 			title = "CUPS",
 			body = "Start a SERVER CUP with your mates. The final is played at League Arch!",
 			targets = function()
@@ -10202,6 +10192,7 @@ startTutorial = (function()
 		},
 		{
 			screen = "CLUB",
+			art = ART[8],
 			title = "HAVE FUN!",
 			body = "That's it, boss! Press ❓ HELP at the bottom of the menu to see this again.",
 			targets = function()
@@ -10321,11 +10312,7 @@ startTutorial = (function()
 		local left = 12
 		-- league art: this card's own picture (01-08, one per speech card) where the logo was;
 		-- the words, highlights and buttons stay live
-		local stepArt = ({
-			"rbxassetid://108607103869841", "rbxassetid://82165597032001", "rbxassetid://113955000951986",
-			"rbxassetid://107288977162473", "rbxassetid://71788029825293", "rbxassetid://137008138374435",
-			"rbxassetid://93437122508167", "rbxassetid://71556030620358",
-		})[stepIndex]
+		local stepArt = STEPS[stepIndex] and STEPS[stepIndex].art
 		if stepArt then
 			logoS = PHONE and 62 or 110
 			local pic = Instance.new("ImageLabel")

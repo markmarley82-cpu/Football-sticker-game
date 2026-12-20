@@ -2482,3 +2482,15 @@ Written offline by the phone Claude (Mark: "You do it"); NOT checked in Studio y
   Connect, GetAttributeChangedSignal, FindFirstChild, PivotTo, ZIndex/Rotation defaults, Destroying, and a small
   coroutine scheduler for task.spawn (the card-style pop-ups' spinning loops ran for ever when spawn ran on the spot).
 - runtime now plays a whole match on the real match screen to FULL TIME (about 182 s at NORMAL, nobody pressing).
+
+## Mark's 20 Dec batch (phone Claude, main; not checked in Studio yet)
+- Tutorial reordered (fast to the fun): 7 cards, pack -> match -> coins/levels -> tactics -> MY CLUB -> cups -> help.
+  The welcome card is merged into the pack card. Each step carries its own picture (step.art from ART, the old 01-08).
+  CREATE YOUR CLUB still comes first (Mark's 18 Dec rule). Design saves: server gap 1.5 s while not clubCreated (5 s after).
+- Goal celebration pop-up: no panel, no sticker card. GOAL! burst on top (pulses, no spin), the celebrating man in his own
+  transparent ViewportFrame "Celebrating" as big as fits between the top of the match screen and the buttons (controlsY),
+  "NAME ★ MOVE ★" strip (GoalWords) under him. MoveName/Back/Card children are gone.
+- 3D kick-off: MatchDay kickSpot / a.kick; forwards wait just inside their own half (x = -1.6 * dir), enter() walks to
+  a.kick; open play keeps field()/a.base.
+- TESTERS: Mark's own id 8083398768 added; isTester also true for the game's creator (user-owned game).
+

@@ -285,10 +285,14 @@ local TESTERS = {
 	[4898169271] = true, -- Markiepoo9009
 	[8220737144] = true, -- JohnathonClothingFan
 	[4898204210] = true, -- Matthewpoo9009
+	[8083398768] = true, -- Mark (20 Dec: "I forgot to include myself in the free upgrades and free packs")
 }
 local TESTER_EDGE = 1.08 -- how much better a tester's team plays (1 = no edge)
 local function isTester(player)
-	return player and TESTERS[player.UserId] == true
+	if not player then return false end
+	-- the game's own creator always tests for free too (a user-owned game)
+	return TESTERS[player.UserId] == true
+		or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
 end
 
 -- Daily login streak: come back each day for a bigger reward. Miss a day and it
@@ -2957,7 +2961,9 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		else
 			p.style=t
 			applied=true
-			p.styleTime=os.clock()+5
+			-- 5 s between design changes; 1.5 s while CREATE YOUR CLUB is still going, so a new
+			-- player tapping NEXT quickly through badge, kit and stadium isn't kept waiting
+			p.styleTime=os.clock()+(p.clubCreated and 5 or 1.5)
 			p.dirty=true
 			updateGround(player,true)
 			dressKit(player) -- new kit or badge: put it on

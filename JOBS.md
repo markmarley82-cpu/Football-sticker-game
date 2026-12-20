@@ -21,6 +21,30 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+MARK'S 20 DEC BATCH (done offline by phone Claude on main; files: src/StickerBook.lua, src/StickerServer.lua,
+src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are big: UpdateSourceAsync), then check:
+1. MARK FREE TESTING: "I forgot to include myself in the free upgrades and free packs". TESTERS now has Mark's own id
+   (8083398768), and isTester also counts the game's creator (user-owned game). Check: as Mark, Robux shop items say
+   free, passes unlocked, looks free. (Tester match edge x1.08 applies to him too.)
+2. KICK-OFF: "your two forward players start in the opposite team's half at kick-offs". 3D view: MatchDay now walks
+   everyone out to a.kick (new kickSpot: forwards 1.6 studs inside their OWN half, either side of the centre
+   circle; one striker on the spot). Open play still uses the old shape (a.base), so they push up once play starts.
+   Check a 3D kick-off with 4-4-2 and 4-3-3: every man in his own half. Flat view was already right (FWD x 0.47).
+3. GOAL CELEBRATION BIGGER: "remove the card frame, just keep the player and celebration as big as will allow and use
+   the goal graphic". The CelebrationPopup has no navy panel and no sticker card now: GPT's GOAL! burst
+   (rbxassetid://90953534502430) across the top, gently pulsing; the scorer celebrating in a see-through
+   ViewportFrame ("Celebrating") filling the room down to the buttons; "NAME  ★ MOVE ★" on a dark strip under him.
+   Tap still closes it. Check our goal in 3D and flat, computer board and a phone board, a finale move, Reduced
+   Motion. Tune sizes in the block (burstH 30% of the height, viewY, viewW = 1.25 x height) if he's cut off.
+4. NEW PLAYER FAST START (Mark: "make it as appealing to play as possible"; Mark's club-first rule kept). HOW TO PLAY
+   is now 7 cards, pack then match first: 1 WELCOME, BOSS! open your free pack (BRILLIANT! after), 2 PLAY A MATCH,
+   then after the match 3 coins and levels, 4 YOUR TEAM (tactics), 5 MY CLUB, 6 CUPS, 7 HAVE FUN. Each card keeps its
+   own league picture (step.art). CREATE YOUR CLUB: badge/kit/stadium saves only wait 1.5 s (was 5 s) until the
+   club is made (server styleTime, client waits 1.7 s), so quick NEXT taps aren't held up.
+   Check with a brand-new save (DataStore key removed, or a second account): wizard -> YOUR PLAYER -> pack -> match
+   inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
+Save; publishing waits for Mark.
+
 FREESTYLER TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just stands still", then "Make a few tricks").
 >>> Done offline by phone Claude on main: only src/MatchdayStreets.lua changed. Builder: load MatchdayStreets
 >>> (ModuleScript, ReplicatedStorage) into Studio, stand by the lad doing keep-ups outside a ground (left of the gate)
