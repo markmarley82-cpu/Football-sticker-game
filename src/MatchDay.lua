@@ -1447,6 +1447,85 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- A substitution: the man coming off becomes the man coming on (his name, and for card men his look),
 	-- so shots and celebrations find him. side = "home"/"away"; look = his look words (optional).
+	-- A BOOKING (JOBS: REF, WHISTLE AND CARD ANIMATIONS): play stops; the referee jogs to the man, turns to him and
+	-- raises his arm with the YELLOW or RED card high over his head; a close TV camera from a clear side (the
+	-- celebration camera). A second yellow: the yellow, then the red. A RED: the man walks off towards the tunnel side
+	-- and is gone from the 3D pitch for the rest of the match. seconds = how long (StickerBook's MATCH_PACE.card).
+	-- Looks only.
+	function scene.booking(e,fast,seconds)
+		if not view.Parent or type(e)~="table" or not ref then return end
+		local d=(e.side=="home" or e.side==1) and 1 or -1
+		local man
+		for _,a in ipairs(actors) do
+			if a.side==d and a.name==e.who and a.line~="BENCH" and a.line~="REF" then man=a end
+		end
+		man=man or standIn(d)
+		if not man then return end
+		local red,second=e.card=="red",e.second==true
+		local total=tonumber(seconds) or (red and 3.5 or 2.5)*(fast and .5 or 1)
+		local wasHeld=live.held
+		live.held=true
+		local spot=pose(man.p.X,man.p.Z)
+		local from=ref.shown or ref.p
+		local gap=V(from.X-spot.X,0,from.Z-spot.Z)
+		local stand=spot+(gap.Magnitude>.5 and gap.Unit or V(1,0,0))*3.4
+		local mid=(spot+stand)/2
+		local camPos=celebCam(mid,d,man)
+		local look=mid+V(0,3.4,0)
+		local faceMan=math.atan2(-(stand.X-spot.X),-(stand.Z-spot.Z))
+		local faceRef=math.atan2(-(spot.X-stand.X),-(spot.Z-stand.Z))
+		local card=Instance.new("Part")
+		card.Name="RefCard"
+		card.Anchored=true
+		card.CanCollide=false
+		card.CastShadow=false
+		card.Material=Enum.Material.SmoothPlastic
+		card.Size=V(.8,1.1,.08)
+		card.Color=(red and not second) and C(226,38,38) or C(255,214,40)
+		card.Transparency=1
+		card.Parent=view
+		local base=world or CF()
+		local function arm(up)
+			-- his right arm swings up over his head; the card sits in his hand
+			local l=ref.limbs and ref.limbs[1]
+			if not l or not ref.cf then return end
+			local shoulder=base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*up)
+			l[1].CFrame=shoulder*CF(0,-.68,0)
+			card.CFrame=shoulder*CF(0,-1.9,0)*CFrame.Angles(0,0,-2.95*up)
+			card.Transparency=up>.35 and 0 or 1
+		end
+		local jog=math.min(total*.3,.9)
+		frame(jog,function(f)
+			move(ref,from:Lerp(stand,smooth(f)),0,false,nil,nil,f>.7 and faceRef or nil)
+			move(man,spot,0,false,nil,nil,faceMan)
+			cam.CFrame=CFrame.lookAt(camPos,look)
+		end)
+		local up=fast and .2 or .35
+		local swapAt=second and (total-jog)*.5 or nil
+		frame(total-jog,function(f)
+			local s=f*(total-jog)
+			move(ref,stand,0,false,nil,nil,faceRef)
+			arm(math.min(1,s/up))
+			if swapAt and s>=swapAt then card.Color=C(226,38,38) end
+			-- a booked man protests (arms out); a red: head down, still
+			move(man,spot,0,not red and s>up and s<up+.8,nil,nil,faceMan)
+			cam.CFrame=CFrame.lookAt(camPos,look)
+		end)
+		card:Destroy()
+		if red then
+			-- off he goes towards the tunnel, then he's gone for the rest of the match
+			local off=pose(spot.X,36)
+			frame(fast and .5 or 1,function(f)
+				move(man,spot:Lerp(off,f),0)
+				cam.CFrame=CFrame.lookAt(camPos,look)
+			end)
+			showActor(man,false)
+			man.line="BENCH"
+			man.sentOff=true
+		end
+		move(ref,stand,0)
+		live.held=wasHeld
+	end
 	function scene.sub(side,off,on,look)
 		local d=(side=="home" or side==1) and 1 or -1
 		for _,a in ipairs(actors) do

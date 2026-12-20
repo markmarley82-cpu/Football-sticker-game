@@ -39,7 +39,7 @@ local MATCH_PACE = {
 		                    -- (Mark 19 Dec: the match clock and the play stand still while the card is up)
 		callHold = 0.75,    -- the line saying what you called stays this part of a normal line...
 		endHold = 0.6,      -- ...and the line saying how it ended (a goal or a save has its own moment)
-		card = 1.6,         -- a yellow or red card pop-up stays this long (with its line)
+		card = 2.5,         -- a yellow card pop-up stays this long (a red x1.4 = 3.5 s; GPT's FCG-Red timing)
 	},
 	FAST = {
 		half = 22.5,        -- FAST: half as long
@@ -52,7 +52,7 @@ local MATCH_PACE = {
 		halfTime = 6,
 		choice = 4,         -- quick choices pick the safe default after 4 s (the match stands still meanwhile)
 		callHold = 0.75, endHold = 0.6,
-		card = 0.8,
+		card = 1.25,
 	},
 	teamTalk = 12,  -- the team talk before kick off carries on by itself after this
 	changes = 20,   -- the SUBS panel mid-match goes back to the match after this, if untouched
@@ -5309,46 +5309,130 @@ screens.MATCH = function(result)
 		return picked and { choice = picked } or nil
 	end
 
-	-- A yellow or red card pops up (softly: no flashing) with the man's name under it
-	local function cardPopup(red, name)
+	-- THE BOOKING POP-UP (JOBS: REF, WHISTLE AND CARD ANIMATIONS, "in the card style"; GPT's Round 10 match-moments
+	-- art and its FCG-Red timing): no backdrop panel, the live pitch stays visible. The yellow / red burst turns slowly
+	-- behind; BOOKED! / SENT OFF! over it; the booked man's own sticker card on the left (36%), the ref's hand raising
+	-- the card on the right (64%) with a PHWEET! puff. A second yellow shows the yellow first, then the red. A red: his
+	-- card dims and drops at the end. Tap to close. Looks only. secs = how long it stays (MATCH_PACE.card).
+	local function cardPopup(ev, secs)
 		local calm = GuiService.ReducedMotionEnabled
-		local cwid, chei = PHONE and 40 or 66, PHONE and 56 or 92
-		local f = box(content, W - pad - cwid - (PHONE and 30 or 60), midY + (PHONE and 8 or 16), cwid + (PHONE and 30 or 60), chei + (PHONE and 26 or 38), THEME.bg, "CardPopup")
-		f.BackgroundTransparency = 1
-		f.ZIndex = 45
-		local cardF = box(f, (PHONE and 15 or 30) + cwid / 2, chei / 2, cwid, chei, red and Color3.fromRGB(225, 50, 45) or Color3.fromRGB(255, 210, 60), "Card")
-		cardF.AnchorPoint = Vector2.new(0.5, 0.5)
-		cardF.Rotation = -8
-		corner(cardF, 5)
-		-- league art: ChatGPT's yellow / red card picture (square) in place of the plain card
-		local cardArt = red and "rbxassetid://106061610708270" or "rbxassetid://140227431849068"
-		if cardArt ~= "" then
-			cardF.BackgroundTransparency = 1
-			cardF.Rotation = 0
-			cardF.Size = UDim2.fromOffset(chei, chei)
-			local img = Instance.new("ImageLabel")
-			img.Name = "CardPicture"
-			img.BackgroundTransparency = 1
-			img.Image = cardArt
-			img.ScaleType = Enum.ScaleType.Fit
-			img.Size = UDim2.fromScale(1, 1)
-			img.Parent = cardF
-		else
-			local edgeS = Instance.new("UIStroke")
-			edgeS.Color = Color3.new(1, 1, 1)
-			edgeS.Thickness = PHONE and 2 or 3
-			edgeS.Parent = cardF
+		local red, second = ev.card == "red", ev.second == true
+		local ART = {
+			yellow = { burst = "rbxassetid://111684831955843", head = "rbxassetid://75587782282554", hand = "rbxassetid://131357492106300" },
+			red = { burst = "rbxassetid://106486199269621", head = "rbxassetid://72537194764231", hand = "rbxassetid://93165447676464" },
+		}
+		local look = (red and not second) and ART.red or ART.yellow
+		local bw = math.floor(math.min(midH * (PHONE and 1.08 or 1.3), W * 0.62))
+		local pop = Instance.new("TextButton")
+		pop.Name = "CardPopup"
+		pop.Text = ""
+		pop.AutoButtonColor = false
+		pop.BackgroundTransparency = 1
+		pop.AnchorPoint = Vector2.new(0.5, 0.5)
+		pop.Size = UDim2.fromOffset(bw, bw)
+		pop.Position = UDim2.fromOffset(math.floor(W / 2), math.floor(midY + midH / 2))
+		pop.ZIndex = 49 -- over the pitch (Sibling layering), under a quick-choice card (50)
+		pop.Parent = content
+		local function img(name, image, cx, cy, w, h, z)
+			local i = Instance.new("ImageLabel")
+			i.Name = name
+			i.BackgroundTransparency = 1
+			i.Image = image
+			i.ScaleType = Enum.ScaleType.Fit
+			i.AnchorPoint = Vector2.new(0.5, 0.5)
+			i.Position = UDim2.fromScale(cx, cy)
+			i.Size = UDim2.fromOffset(w, h)
+			i.ZIndex = z
+			i.Parent = pop
+			return i
 		end
-		local who = text(f, name and surnameOf(name) or "", 0, chei + 2, cwid + (PHONE and 30 or 60), PHONE and 22 or 34, PHONE and 13 or 20, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local burst = img("Burst", look.burst, 0.5, 0.5, bw, bw, 30)
+		local head = img("Headline", look.head, 0.5, 0.12, math.floor(bw * 0.86), math.floor(bw * 0.86 * 224 / 1024), 34)
+		local cw = math.floor(bw * 0.3)
+		local ch = math.floor(cw / 0.692)
+		local holder = Instance.new("Frame")
+		holder.Name = "Card"
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.36, 0.56)
+		holder.Size = UDim2.fromOffset(cw, ch)
+		holder.ZIndex = 32
+		holder.Parent = pop
+		local entry = ev.who and findSticker(ev.who, ev.side)
+		local okCard, card = false, nil
+		if entry then okCard, card = pcall(makeCard, entry, false, UDim2.fromOffset(cw, ch)) end
+		if okCard and card then card.Parent = holder end
+		local shade = Instance.new("Frame") -- a red card: his card goes dark at the end
+		shade.Name = "Shade"
+		shade.Size = UDim2.fromScale(1, 1)
+		shade.BackgroundColor3 = Color3.new(0, 0, 0)
+		shade.BackgroundTransparency = 1
+		shade.BorderSizePixel = 0
+		shade.ZIndex = 40
+		shade.Parent = holder
+		local who = text(pop, string.upper(ev.who or ""), 0, 0, math.floor(bw * 0.9), PHONE and 22 or 30, PHONE and 15 or 22, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		who.Name = "Who"
+		who.AnchorPoint = Vector2.new(0.5, 0)
+		who.Position = UDim2.new(0.5, 0, 0.56, math.floor(ch / 2) + 4)
 		who.TextWrapped = false
+		who.ZIndex = 35
 		outline(who, Color3.new(0, 0, 0))
-		local pop = Instance.new("UIScale")
-		pop.Scale = calm and 1 or 0.3
-		pop.Parent = cardF
-		if not calm then
-			TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		local hs = math.floor(bw * 0.4)
+		local hand = img("Hand", look.hand, 0.66, 0.54, hs, hs, 33)
+		local puff = img("Whistle", "rbxassetid://129841313220438", 0.84, 0.3, math.floor(bw * 0.22), math.floor(bw * 0.22), 36)
+		puff.ImageTransparency = 1
+		local scale = Instance.new("UIScale")
+		scale.Scale = calm and 1 or 0.55
+		scale.Parent = pop
+		local closed = false
+		pop.Activated:Connect(function() closed = true end)
+		local k = math.clamp((secs or 2.5) / 3.5, 0.4, 1.2) -- GPT's times are for a 3.5 s red
+		local function tween(o, t, props, style)
+			if calm then for key, v in pairs(props) do o[key] = v end return end
+			TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
 		end
-		return f
+		if not calm then
+			burst.ImageTransparency, head.ImageTransparency = 1, 1
+			hand.Position = UDim2.fromScale(0.66, 1.0)
+			hand.ImageTransparency = 1
+		end
+		task.spawn(function()
+			local t0 = os.clock()
+			local function at(t) -- wait until t (GPT's seconds, scaled) after the start
+				local wait = t * k - (os.clock() - t0)
+				if wait > 0 then task.wait(wait) end
+				return pop.Parent ~= nil and not closed
+			end
+			tween(scale, 0.41 * k, { Scale = 1 }, Enum.EasingStyle.Back)
+			task.spawn(function()
+				while pop.Parent and not calm do
+					burst.Rotation = (burst.Rotation + 0.25) % 360
+					RunService.RenderStepped:Wait()
+				end
+			end)
+			if not at(0.09) then return end
+			tween(burst, 0.3 * k, { ImageTransparency = 0.05 })
+			if not at(0.18) then return end
+			tween(head, 0.25 * k, { ImageTransparency = 0 })
+			if not at(0.39) then return end
+			tween(hand, 0.5 * k, { Position = UDim2.fromScale(0.66, 0.54), ImageTransparency = 0 }, Enum.EasingStyle.Back)
+			if not at(0.74) then return end
+			puff.ImageTransparency = 0
+			if not at(1.3) then return end
+			tween(puff, 0.2, { ImageTransparency = 1 })
+			if second then -- the second yellow becomes a red
+				if not at(1.6) then return end
+				burst.Image, head.Image, hand.Image = ART.red.burst, ART.red.head, ART.red.hand
+				hand.Position = UDim2.fromScale(0.66, 0.6)
+				tween(hand, 0.3 * k, { Position = UDim2.fromScale(0.66, 0.54) }, Enum.EasingStyle.Back)
+			end
+			if red then
+				if not at(2.3) then return end
+				tween(shade, 0.6 * k, { BackgroundTransparency = 0.45 })
+				tween(holder, 0.8 * k, { Position = UDim2.fromScale(0.36, 0.62), Rotation = -4 })
+			end
+		end)
+		return pop, function() return closed end
 	end
 
 	-- How long a commentary line needs on screen: longer lines stay up longer (MATCH_PACE).
@@ -6166,11 +6250,27 @@ screens.MATCH = function(result)
 				if not skipping then
 					spotlight(red and "SENT OFF!" or "BOOKED!", ev.who, ev.side, cardColour)
 					caption(ev.text, ev.why, cardColour, stripes[ev.side])
-					local pop = cardPopup(red, ev.who)
+					-- the pop-up (both views) and, in 3D, the ref on the pitch behind it: play and the clock stop
+					local secs = (speed.card or 2.5) * (red and 1.4 or 1)
+					mclock.stop()
+					local pop, wasClosed = cardPopup(ev, secs)
 					sounds.on("booking")
-					lineSecs = math.max(readTime(ev.text, ev.why), speed.card or 1)
-					hold("line")
+					local acted = true
+					if in3D() and scene and scene.booking then
+						acted = false
+						task.spawn(function()
+							local okB, err = pcall(scene.booking, ev, speed == MATCH_PACE.FAST, secs)
+							if not okB then warn("[Booking3D] " .. tostring(err)) end
+							acted = true
+						end)
+					end
+					local t0 = os.clock()
+					while os.clock() - t0 < math.max(secs, readTime(ev.text, ev.why)) and not wasClosed() and not skipping and content.Parent do
+						task.wait(0.05)
+					end
 					pop:Destroy()
+					while not acted and not skipping and os.clock() - t0 < secs + 2 do task.wait(0.05) end
+					mclock.go()
 				end
 			elseif ev.kind == "injury" or ev.kind == "sub" or ev.kind == "tactic" then
 				local hurt = ev.kind == "injury"
