@@ -39,3 +39,26 @@ Cut with ffmpeg to about 20 s (loudness -18 LUFS, fades), files in assets/audio/
 | chant_hi_ho_silver_lining.ogg | https://www.youtube.com/watch?v=ArXxAkFnDmY (Wolves fans, Mark's link) | 0:04 |
 | chant_who_ate_all_the_pies.ogg | https://www.youtube.com/watch?v=UP0ozXF2VMY (Mark's link) | 0:07 |
 Not got: Liquidator (https://www.youtube.com/watch?v=0tI_nXgROw0): YouTube refused the download (403, then no format).
+
+## More chants (20 Dec 2026, issue #37's FanChants tunes; FanChants blocks downloads, so a YouTube crowd recording of each)
+| File | Source | From (s) |
+|---|---|---|
+| chant_allez_allez_allez.ogg | https://www.youtube.com/watch?v=ZM7aiHU_UZY | 16 |
+| chant_blaydon_races.ogg | https://www.youtube.com/watch?v=Pq4uRetW05A | 15 |
+| chant_blue_moon.ogg | https://www.youtube.com/watch?v=x00uRZoTiC0 | 27 |
+| chant_bubbles.ogg | https://www.youtube.com/watch?v=NUR8QgYBVX8 | 4 |
+| chant_campeones.ogg | https://www.youtube.com/watch?v=d-9K3c1yrAQ | 19 |
+| chant_cant_take_my_eyes.ogg | https://www.youtube.com/watch?v=szy2oac-6II | 1 |
+| chant_fields_of_athenry.ogg | https://www.youtube.com/watch?v=fZmYv6kDutw | 272 |
+| chant_glory_glory.ogg | https://www.youtube.com/watch?v=a1nDYrCxeig | 7 |
+| chant_go_west.ogg | https://www.youtube.com/watch?v=zHBXFgZOD48 | 1 |
+| chant_hala_madrid.ogg | https://www.youtube.com/watch?v=8LGpMYcVWfw | 95 |
+| chant_is_this_a_library.ogg | https://www.youtube.com/watch?v=jpaZUB4RoWs | 0 |
+| chant_not_singing_anymore.ogg | https://www.youtube.com/watch?v=Y02ob6EHhFM | 1 |
+| chant_one_nil.ogg | https://www.youtube.com/watch?v=Ixr2TiF2Ahg | 3 |
+| chant_que_sera_sera.ogg | https://www.youtube.com/watch?v=XBEJ6I_sqHI | 10 |
+| chant_seven_nation_army.ogg | https://www.youtube.com/watch?v=p4Sp0MDKSZo | 22 |
+| chant_stand_up.ogg | https://www.youtube.com/watch?v=20gMFAbzUJc | 6 |
+| chant_we_love_you.ogg | https://www.youtube.com/watch?v=YM4bMZ74PPk | 83 |
+| chant_who_are_ya.ogg | https://www.youtube.com/watch?v=A_xRuRt_kn4 | 11 |
+| chant_ynwa.ogg | https://www.youtube.com/watch?v=Il2TKGhb0Ag | 186 |

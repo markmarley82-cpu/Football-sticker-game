@@ -80,6 +80,25 @@ MatchSounds.CHANTS = {
 	"rbxassetid://110537409393680", -- chant_blue_is_the_colour.ogg
 	"rbxassetid://118997525087631", -- chant_hi_ho_silver_lining.ogg
 	"rbxassetid://119871710763029", -- chant_who_ate_all_the_pies.ogg
+	"", -- chant_allez_allez_allez.ogg
+	"", -- chant_blaydon_races.ogg
+	"", -- chant_blue_moon.ogg
+	"", -- chant_bubbles.ogg
+	"", -- chant_campeones.ogg
+	"", -- chant_cant_take_my_eyes.ogg
+	"", -- chant_fields_of_athenry.ogg
+	"", -- chant_glory_glory.ogg
+	"", -- chant_go_west.ogg
+	"", -- chant_hala_madrid.ogg
+	"", -- chant_is_this_a_library.ogg
+	"", -- chant_not_singing_anymore.ogg
+	"", -- chant_one_nil.ogg
+	"", -- chant_que_sera_sera.ogg
+	"", -- chant_seven_nation_army.ogg
+	"", -- chant_stand_up.ogg
+	"", -- chant_we_love_you.ogg
+	"", -- chant_who_are_ya.ogg
+	"", -- chant_ynwa.ogg
 }
 MatchSounds.chantTurn = 0
 function MatchSounds.nextChant()
