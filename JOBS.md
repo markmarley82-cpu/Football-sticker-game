@@ -398,6 +398,10 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 06:40 - CHANT IDS IN. Mark imported the 6 chants; ids found with Open Cloud inventory + GetProductInfo names,
+  put in MatchSounds.CHANTS (main 74b9859). Checked in Studio: 8 turns of nextChant = all 7 songs, no repeats; each
+  of the 7 played through a real match-sound player: loaded, playing, 19-24 s. Not heard by Claude (no ears);
+  not heard in a full match yet. SAVED as place version 146, WAITING FOR MARK TO PRESS Publish.
 - 20 Dec 06:10 - CHANTS + QUICKER PLAYERS (Mark: "only hearing the same two chants", "its the movement" that's slow;
   "Yes, download them"). Branch chants-and-pace (now main). SAVED as place version 145, WAITING FOR MARK TO PRESS Publish.
   - 6 YouTube chant clips downloaded (yt-dlp) and cut to ~20 s (assets/audio/chants/, sources in
