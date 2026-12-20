@@ -43,8 +43,8 @@ Wire after the keeper-kit and streets Studio checks above. Save as you go; publi
   2. atmosphere/: camera flashes, floodlight beams, confetti sheets (soft, no strobing: Mark's no-flashing rule).
   3. walkout/teams.json: two-team walkout through the League Arch tunnel for finals (check shoulder room and nets).
   4. awards/ + SeasonPodium.rbxmx + lift.json: season awards and a trophy lift at season end.
-  5. transfer/: ASK MARK FIRST. The deadline-day art has a COUNTDOWN ribbon, and the fair play rule says no
-     countdowns or pressure. Breaking-news / unveiling for a real market buy is fine; no countdown without Mark's OK.
+  5. transfer/: Mark, 20 Dec: "Yes leave the countdown out". Do NOT use the deadline-day countdown art at all
+     (fair play rule: no countdowns or pressure). Breaking-news / unveiling art for a real market buy is fine.
 - PR #53 NEXT FIXTURE alternates: reference only. Keep #51's team-colour version; do NOT import these.
 KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests for Mark: "Fix. Them").
 >>> DONE (builder, 20 Dec, saved v155): Mark "update the game from git". Studio compared with main e79f0fd by checksum:
