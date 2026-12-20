@@ -1318,6 +1318,24 @@ local function applyState(state)
 	if state.clubName then
 		clubLabel.Text = string.upper(state.clubName)
 	end
+	-- YOUR TEAM'S STARS beside the club name (Mark, 20 Dec): from the rating the server already works out for
+	-- your picked eleven (manager.fairPay.rating: levels and out-of-position men in, same as match pay / GIANT KILLER)
+	do
+		local tag = header:FindFirstChild("TeamStars")
+		if not tag then
+			tag = text(header, "", 0, 0, PHONE and 40 or 130, 10, PHONE and 14 or 22, THEME.accent, Enum.Font.GothamBlack)
+			tag.Name = "TeamStars"
+			clubLabel:GetPropertyChangedSignal("TextBounds"):Connect(function()
+				tag.Position = UDim2.fromOffset(clubLabel.Position.X.Offset + clubLabel.TextBounds.X + (PHONE and 4 or 12), 0)
+				tag.Size = UDim2.fromOffset(tag.Size.X.Offset, clubLabel.Size.Y.Offset)
+			end)
+		end
+		local rating = type(manager.fairPay) == "table" and tonumber(manager.fairPay.rating)
+		local n = rating and Data.starsFor(math.floor(rating + 0.5))
+		tag.Text = n and (PHONE and (n .. "★") or starText(n)) or ""
+		tag.Position = UDim2.fromOffset(clubLabel.Position.X.Offset + clubLabel.TextBounds.X + (PHONE and 4 or 12), 0)
+		tag.Size = UDim2.fromOffset(tag.Size.X.Offset, clubLabel.Size.Y.Offset)
+	end
 	refreshHeader()
 end
 
@@ -1521,7 +1539,7 @@ local function relayout()
 	closeB.Position = UDim2.fromOffset(headR - (phone and 50 or 52), (headH - closeB.Size.Y.Offset) / 2)
 	local markW = headH - 4 -- room for the club badge
 	clubLabel.Position = UDim2.fromOffset(headL + markW, 0)
-	clubLabel.Size = UDim2.fromOffset((phone and 250 or 420) - markW, headH)
+	clubLabel.Size = UDim2.fromOffset((phone and 250 or 420) - markW - (phone and 40 or 0), headH) -- phone: room for "3★" after it
 	if clubMark then
 		clubMark:Destroy()
 		clubMark, clubKey = nil, nil
