@@ -615,6 +615,14 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+
+- 20 Dec: BOOKING STARBURST (Mark: "the booked graphic is wrong... the game version is better... im talking about
+  the starburst"). In the 3D view a booking no longer puts GPT's yellow/red starburst pop-up over the pitch: the 3D ref
+  shows the card himself. The flat (2D LITE) view keeps the pop-up, but the big drawn hand is now a little referee in
+  the game's own blocky style (black kit, white trim) raising his arm, with a small card by his hand. Saved v163.
+  Checked in Studio: a 3D booking with no starburst, the ref holding up the yellow card (docs/qa/booking/1); in
+  2D LITE a booking pop-up built its referee (45 parts); no errors in Output. Not seen: a picture of the flat pop-up
+  (it closed first), a red card, a phone.
 - 20 Dec 07:40 - CLUB CHANTS (Mark: "Yes, start them"). Every one of the 95 clubs now has its own song and words
   (FootballData CLUB_CHANTS for 26 named clubs: Bubbles/West Ham Sandwich "I'M FOREVER BLOWING SANDWICHES!",
   YNWA/Liverpuddle, Glory Glory/Man Untied, Hi Ho/Woolves, Athenry/Celtick, One-Nil/Arsenull, Pies/Crustaders,
