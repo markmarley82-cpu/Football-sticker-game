@@ -398,7 +398,7 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
-- 20 Dec 04:20 - PR #48 FINISHING TOUCHES, first batch. Branch finishing-touches (now main). SAVED (version below),
+- 20 Dec 04:20 - PR #48 FINISHING TOUCHES, first batch. Branch finishing-touches (now main). SAVED as place version 136,
   WAITING FOR MARK TO PRESS File > Publish. Same card pop-up family, GPT's art:
   HAT-TRICK! (gold) on your scorer's 3rd goal, after his celebration; WHAT A SAVE! (blue) when YOU make the save in
   YOUR SAVE; LATE WINNER! (purple) at full time when you won and the last goal was yours at 85'+ and put you ahead;
