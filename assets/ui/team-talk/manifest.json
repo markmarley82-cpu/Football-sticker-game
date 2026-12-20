@@ -107,6 +107,38 @@
     "coach-thinking.png": [
       768,
       1024
+    ],
+    "tip-overrun-back-line-theirs.png": [
+      480,
+      320
+    ],
+    "tip-lone-striker-crowded-theirs.png": [
+      480,
+      320
+    ],
+    "tip-packed-midfield-theirs.png": [
+      480,
+      320
+    ],
+    "tip-back-five-soaks-it-up-theirs.png": [
+      480,
+      320
+    ],
+    "tip-pin-wing-backs-theirs.png": [
+      480,
+      320
+    ],
+    "tip-open-flank-left-theirs.png": [
+      480,
+      320
+    ],
+    "tip-open-flank-left.png": [
+      480,
+      320
+    ],
+    "tip-open-flank-theirs.png": [
+      480,
+      320
     ]
   },
   "runtime_mapping": {
@@ -118,5 +150,35 @@
     "ATTACK": "NEUTRAL",
     "NEUTRAL": "DEFEND",
     "DEFEND": "ATTACK"
+  },
+  "tip_by_note_subject": {
+    "overrun them": {
+      "you": "tip-overrun-back-line.png",
+      "them": "tip-overrun-back-line-theirs.png"
+    },
+    "lone striker": {
+      "you": "tip-lone-striker-crowded.png",
+      "them": "tip-lone-striker-crowded-theirs.png"
+    },
+    "packing the midfield": {
+      "you": "tip-packed-midfield.png",
+      "them": "tip-packed-midfield-theirs.png"
+    },
+    "back five should soak": {
+      "you": "tip-back-five-soaks-it-up.png",
+      "them": "tip-back-five-soaks-it-up-theirs.png"
+    },
+    "front two can pin back": {
+      "you": "tip-pin-wing-backs.png",
+      "them": "tip-pin-wing-backs-theirs.png"
+    },
+    "left wing has acres of space": {
+      "you": "tip-open-flank-left.png",
+      "them": "tip-open-flank-left-theirs.png"
+    },
+    "right wing has acres of space": {
+      "you": "tip-open-flank.png",
+      "them": "tip-open-flank-theirs.png"
+    }
   }
 }
