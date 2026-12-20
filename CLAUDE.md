@@ -386,8 +386,8 @@ Game Settings > Security > Enable Studio Access to API Services.
 - Studio's mouse tool sometimes stops sending clicks mid play test; restart Play.
 
 ## Streak, testers, card backs, six-spot saves (branches login-streak, dad-jobs)
-- Daily login streak (STREAK_REWARDS in StickerServer): upped 20 Dec (Mark: triple) to 150, 225+1 pack, 300,
-  375+1 pack, 450, 600+1 pack, day 7 900 + 3 packs (3,000 coins + 6 packs a week; was 375 + 3), then the week repeats. Miss a day: back to 1. Claimed on join and
+- Daily login streak (STREAK_REWARDS in StickerServer): upped 20 Dec to 50, 75+1 pack, 100, 125+1 pack, 150,
+  200+1 pack, day 7 300 + 3 packs (1,000 coins + 6 packs a week; was 375 + 3). Tripled briefly, then Mark: back to this., then the week repeats. Miss a day: back to 1. Claimed on join and
   at midnight GMT if still on. Big card (StreakEvent) with the FCG logo faded behind.
 - TESTERS (user IDs, top of StickerServer): Markiepoo9009, JohnathonClothingFan, Matthewpoo9009. Robux shop items free (packs, coins,
   passes), all passes unlocked, and TESTER_EDGE (x1.08 form) in their matches.

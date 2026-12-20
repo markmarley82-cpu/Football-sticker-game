@@ -46,8 +46,8 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
 Save; publishing waits for Mark.
 
 DAILY STREAK UPPED (Mark, 20 Dec: "the daily streak needs upped"). Only STREAK_REWARDS in src/StickerServer.lua changed:
-150, 225+1 pack, 300, 375+1 pack, 450, 600+1 pack, day 7 900+3 packs (3,000 coins + 6 packs a week; was 375 + 3)
-(Mark: "day one should give you 150, triple every coin amount, keep the packs the same").
+50, 75+1 pack, 100, 125+1 pack, 150, 200+1 pack, day 7 300+3 packs (1,000 coins + 6 packs a week; was 375 + 3).
+(Mark tried tripled, then "put it back to one times": these are the final numbers.)
 Load StickerServer with the batch above. Check the streak card on join: the seven day boxes read right (3-digit
 coins, "+1 pack" lines fit) on the computer and a phone board.
 
