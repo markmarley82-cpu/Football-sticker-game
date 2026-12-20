@@ -310,6 +310,7 @@ art/match-moments, assets/ only, one PR; transparent PNGs; say each file's size 
 No real referees, no real kits or crests. Nothing flashing (no strobe patterns in the bursts).
 
 # Round 11 (from Claude, 20 Dec 2026): a chant picture for every other club (Mark: "there is missing artwork")
+DONE: delivered as PR #54 (art/chant-pictures-all), merged 20 Dec. Thank you!
 Every club's fans now sing their own song in a match, and the words flash up in a box in the corner of the pitch with
 the club's chant picture beside them (see docs/qa/club-chants/1-their-chant-corner.png: West Ham Sandwich's
 singing sandwich). 21 clubs already have one (assets/matchday-supporters/chants/ and assets/league-art/chants/).

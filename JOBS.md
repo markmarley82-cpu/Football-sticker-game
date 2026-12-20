@@ -21,6 +21,24 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+GPT ART ARRIVED, 4 PRs merged into main (phone Claude, 20 Dec; art only, all under assets/, no game code).
+Wire after the keeper-kit and streets Studio checks above. Save as you go; publishing waits for Mark as always.
+- PR #54 CHANT PICTURES (Round 11 done): assets/matchday-supporters/chants, 74 transparent 256x256 PNGs, one per
+  club that had none (club/file list in that folder). Upload, add every id to Data.CHANT_ART, check the 80 px chant
+  box in a match (flat and 3D) for a few clubs, incl. a long name.
+- PR #55 ACTION BUTTONS: assets/ui/action-buttons (README + layout.json first). 21 icons on one sheet
+  (ImageRectOffset/Size from layout.json), gold and teal backplates x 4 states (Slice, SliceCenter 24,24,296,72,
+  SliceScale max 0.5), club-accent tint bars. Keep every live caption, price, callback and button name (the
+  tutorial and tests find buttons by name). Play Tie: real crests both sides. SHOW CLUB KIT must use the real saved
+  kit + badge (like SquadKitPreview), never the drawn shirt. Check desktop and the phone simulator.
+- PR #50 MATCHDAY SHOW: assets/matchday-show (README + manifest.csv first). In order:
+  1. boards/: the 8 new sponsor boards REPLACE the held-back #48 boards on the pitch perimeter (don't queue both).
+  2. atmosphere/: camera flashes, floodlight beams, confetti sheets (soft, no strobing: Mark's no-flashing rule).
+  3. walkout/teams.json: two-team walkout through the League Arch tunnel for finals (check shoulder room and nets).
+  4. awards/ + SeasonPodium.rbxmx + lift.json: season awards and a trophy lift at season end.
+  5. transfer/: ASK MARK FIRST. The deadline-day art has a COUNTDOWN ribbon, and the fair play rule says no
+     countdowns or pressure. Breaking-news / unveiling for a real market buy is fine; no countdown without Mark's OK.
+- PR #53 NEXT FIXTURE alternates: reference only. Keep #51's team-colour version; do NOT import these.
 KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests for Mark: "Fix. Them").
 >>> On main: src/MatchDay.lua, one line in cardMan (club={kit=kit,keeperKit=kit}). Builder: load MatchDay
 >>> (ModuleScript, ReplicatedStorage) into Studio and check a 3D match on the computer: both keepers should wear
@@ -62,7 +80,7 @@ placement.json, 4 stall icons already uploaded as st_*; read its README first). 
 
 - MISSING ARTWORK (Mark, 20 Dec: "there is missing artwork make jobs for gpt"). Checked every picture the game asks for:
   - NOT DRAWN YET -> GPT job: docs/art/GPT-ART-JOBS.md Round 11, a chant picture for the 74 clubs that have none
-    (only 21 have one). Builder: when GPT's branch art/chant-pictures-all lands, upload and add to Data.CHANT_ART.
+    (only 21 have one). DELIVERED: PR #54 merged 20 Dec (see GPT ART ARRIVED at the top of OPEN).
   - CORRECTION (20 Dec): the Robux shop is NOT missing pictures. icon="" in FootballData is just the fallback:
     LooksShop.PREVIEWS has a picture for all 55 items (checked in Studio: 55/55 have one, all 124 shop picture ids
     load, 0 failed; Stadium tab screenshot docs/qa/missing-art/looks-shop-stadium.png). Nothing to add.
