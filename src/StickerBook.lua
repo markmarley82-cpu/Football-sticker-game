@@ -1318,28 +1318,30 @@ local function applyState(state)
 	if state.clubName then
 		clubLabel.Text = string.upper(state.clubName)
 	end
-	-- YOUR TEAM'S STARS beside the club name (Mark, 20 Dec): from the rating the server already works out for
-	-- your picked eleven (manager.fairPay.rating: levels and out-of-position men in, same as match pay / GIANT KILLER)
+	-- YOUR TEAM'S STARS, small, under the club name (Mark, 20 Dec): from the rating the server already works out
+	-- for your picked eleven (manager.fairPay.rating: levels and out-of-position men in, as match pay / GIANT KILLER)
 	do
 		local tag = header:FindFirstChild("TeamStars")
 		if not tag then
-			tag = text(header, "", 0, 0, PHONE and 40 or 130, 10, PHONE and 14 or 22, THEME.accent, Enum.Font.GothamBlack)
+			tag = text(header, "", 0, 0, 200, 16, PHONE and 11 or 14, THEME.accent, Enum.Font.GothamBlack)
 			tag.Name = "TeamStars"
-			-- sits just after the name: measured from the text itself (the name shrinks to fit, so follow size too)
+			local pad = Instance.new("UIPadding") -- lifts the name a little to make room under it
+			pad.Name = "StarRoom"
+			pad.PaddingBottom = UDim.new(0, PHONE and 12 or 16)
+			pad.Parent = clubLabel
 			local function place()
-				local w = TextService:GetTextSize(clubLabel.Text, clubLabel.TextSize, clubLabel.Font, Vector2.new(4000, 200)).X
-				w = math.min(w, clubLabel.Size.X.Offset)
-				tag.Position = UDim2.fromOffset(clubLabel.Position.X.Offset + w + (PHONE and 4 or 12), 0)
-				tag.Size = UDim2.fromOffset(tag.Size.X.Offset, clubLabel.Size.Y.Offset)
+				local h = clubLabel.Size.Y.Offset
+				tag.Position = UDim2.fromOffset(clubLabel.Position.X.Offset, math.floor(h / 2 + (PHONE and 3 or 6)))
+				tag.Size = UDim2.fromOffset(clubLabel.Size.X.Offset, PHONE and 13 or 16)
 			end
-			for _, prop in ipairs({ "Text", "TextSize", "Position", "Size" }) do
+			for _, prop in ipairs({ "Position", "Size" }) do
 				clubLabel:GetPropertyChangedSignal(prop):Connect(place)
 			end
 			place()
 		end
 		local rating = type(manager.fairPay) == "table" and tonumber(manager.fairPay.rating)
 		local n = rating and Data.starsFor(math.floor(rating + 0.5))
-		tag.Text = n and (PHONE and (n .. "★") or starText(n)) or ""
+		tag.Text = n and starText(n) or ""
 	end
 	refreshHeader()
 end
@@ -1544,7 +1546,7 @@ local function relayout()
 	closeB.Position = UDim2.fromOffset(headR - (phone and 50 or 52), (headH - closeB.Size.Y.Offset) / 2)
 	local markW = headH - 4 -- room for the club badge
 	clubLabel.Position = UDim2.fromOffset(headL + markW, 0)
-	clubLabel.Size = UDim2.fromOffset((phone and 250 or 420) - markW - (phone and 40 or 0), headH) -- phone: room for "3★" after it
+	clubLabel.Size = UDim2.fromOffset((phone and 250 or 420) - markW, headH)
 	if clubMark then
 		clubMark:Destroy()
 		clubMark, clubKey = nil, nil
