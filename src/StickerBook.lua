@@ -5740,6 +5740,14 @@ screens.MATCH = function(result)
 	end
 
 	-- What the shot looks like
+	-- COMMENTARY MATCHES THE PLAY (Mark, 20 Dec: "the game play doesn't match the commentary"): while the shot is
+	-- being played out only "X shoots..." shows; the result ("...saved by Y!") comes after the ball gets there.
+	MATCH_PACE.leadLine = function(ev)
+		local t = tostring(ev.text or "")
+		local cut = string.find(t, "...", 1, true)
+		if cut and cut > 3 then return string.sub(t, 1, cut + 2) end
+		return (ev.who and (ev.who .. " shoots...")) or "A shot..."
+	end
 	local function actShot(ev)
 		local side = ev.side
 		local keeper = keeperFor(otherSide(side))
@@ -5780,10 +5788,14 @@ screens.MATCH = function(result)
 	local function showGoal(ev, minute)
 		local mine = ev.side == "home"
 		if not skipping then
-			spotlight("GOAL!", ev.who, ev.side, mine and THEME.good or THEME.bad)
-			caption(ev.text, ev.why, mine and THEME.good or THEME.bad, stripes[ev.side])
+			if not in3D() and not ev.yours then
+				spotlight("SHOT!", ev.who, ev.side)
+				caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
+			end
 			actShot(ev)
 			task.wait(0.55) -- see it hit the net first
+			spotlight("GOAL!", ev.who, ev.side, mine and THEME.good or THEME.bad)
+			caption(ev.text, ev.why, mine and THEME.good or THEME.bad, stripes[ev.side])
 			-- off to the corner flag, with the lads chasing him
 			local hero = dots[ev.side][ev.who or ""]
 			local flag = math.random() < 0.5 and 0.08 or 0.92
@@ -6506,7 +6518,7 @@ screens.MATCH = function(result)
 				mclock.stop() -- the goal and the celebration don't eat the half
 				lastGoal = ev
 				if in3D() and not ev.yours then
-					caption(ev.text, ev.why, ev.side == "home" and THEME.good or THEME.bad, stripes[ev.side])
+					caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
 					scene.shot(ev, speed == MATCH_PACE.FAST, false)
 					-- no replay any more (Mark, 19 Dec: "they just look like you scored 2 goals")
 				end
@@ -6690,9 +6702,9 @@ screens.MATCH = function(result)
 				if not skipping then
 					-- a save is the keeper's moment, a miss is the shooter's
 					local other = ev.side == "home" and "away" or "home"
-					spotlight(saved and "SAVED!" or "MISSED!", saved and ev.against or ev.who, saved and other or ev.side, THEME.draw)
-					caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
-					local shownAt = os.clock()
+					-- first the shot ("X shoots..."), then the result once it's been played out
+					spotlight("SHOT!", ev.who, ev.side)
+					caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
 					lineSecs = readTime(ev.text, ev.why)
 					-- sounds: ooh (not on FAST) and a clang off the post; in 3D after the shot (MatchDay does
 					-- the kick and the post), flat as the dot's shot arrives. Your shot/save's 3D did its own post.
@@ -6704,8 +6716,13 @@ screens.MATCH = function(result)
 					if show3D then
 						scene.shot(ev, speed == MATCH_PACE.FAST, false)
 						sounds.on(saved and "save" or "miss")
+					else
+						task.wait(speed == MATCH_PACE.FAST and 0.3 or 0.45) -- the dot's shot gets there
 					end
-					holdSince(shownAt) -- the 3D shot counts towards reading time
+					spotlight(saved and "SAVED!" or "MISSED!", saved and ev.against or ev.who, saved and other or ev.side, THEME.draw)
+					caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
+					local shownAt = os.clock()
+					holdSince(shownAt) -- the result gets its own reading time
 					-- WHAT A SAVE! (PR #48): only when YOU made the save (YOUR SAVE), the keeper's card
 					if saved and ev.yours and ev.side == "away" and ev.against and not result.watch then
 						local secs = (speed.card or 2.5) * 0.8
