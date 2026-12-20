@@ -6317,6 +6317,15 @@ screens.MATCH = function(result)
 				fitG.MaxTextSize = PHONE and 14 or 19
 				fitG.Parent = t
 			end
+			-- the button's own picture (Mark, 20 Dec: "one of the buttons is just text"): the counter style's
+			-- icon on its left, the words beside it
+			local goIconS = stripH - 24
+			local goLabel = go:FindFirstChild("Label")
+			local goPad = Instance.new("UIPadding")
+			goPad.PaddingLeft = UDim.new(0, goIconS + 12)
+			goPad.PaddingRight = UDim.new(0, 6)
+			goPad.Parent = goLabel or go
+			local goIcon = pic(go, STYLE_ART[counter] or STYLE_ART.NEUTRAL, goLabel and 6 or -(goIconS + 6), 6, goIconS, goIconS, 12, "CounterIcon")
 			local function refresh()
 				mineT.Text = string.format("YOU  %s\n%s", result.homeFormation or "", SAY[mine] or mine)
 				mineIcon.Image = "rbxassetid://" .. (STYLE_ART[mine] or STYLE_ART.NEUTRAL)
@@ -6325,7 +6334,7 @@ screens.MATCH = function(result)
 					go.BackgroundColor3 = THEME.panel
 					go.TextColor3 = THEME.good
 				else
-					go.Text = string.format("THEY'RE %s! TAP TO PLAY %s %s", SAY[theirs], ICON[counter], SAY[counter])
+					go.Text = string.format("THEY'RE %s! TAP TO PLAY %s", SAY[theirs], SAY[counter])
 					go.BackgroundColor3 = THEME.good
 					go.TextColor3 = THEME.header
 				end
