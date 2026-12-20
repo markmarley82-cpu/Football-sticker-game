@@ -22,26 +22,6 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## OPEN
 
-MATCH VIEW NOTES (Mark, 19 Dec ~22:10, playing v113: "3d match view should be standard also the score is hidden
-during the game"). Do these FIRST. Publishing: not yet approved for this one; tell Mark when it's checked and ready.
-1. 3D VIEW BY DEFAULT: every match starts in the 3D view (StickerBook screens.MATCH: want3D starts false, ~line 4553;
-   the button then offers FLAT VIEW). Same for challenges, cups and the cup-final WATCH view. Remember the choice per
-   player if he switches to FLAT (your call how), but a new player starts in 3D. Phones too; if the frame rate on the
-   phone simulator is clearly bad, say so in the DONE note. Crowd sound follows (sounds.crowd "3D").
-   KEEP THE FLAT (2D) VIEW (Mark, ~22:25: "keep the 2d as a low power option for cheap phones"): it stays fully
-   working as the low-power choice. Label the button so the boys know what it's for (e.g. "FLAT VIEW (LOW POWER)" /
-   phone "2D LITE"), and once a player picks it, his matches start flat until he switches back. Don't switch anyone
-   automatically.
-   CELEBRATION THE SAME IN 2D (Mark, ~22:30): in the flat view the goal celebration must look the same as in 3D: the
-   big scorer's card pop-up (v113: GOAL! <NAME>, the card player in today's kit doing your picked move, same size,
-   same time on screen). Check one of your goals in each view side by side (screenshots of both), computer and the
-   phone simulator, and that nothing (score bug, commentary, side goal card) covers it.
-2. SCORE ALWAYS VISIBLE: Mark can't see the score while the match is playing. Find what hides it (the 3D view's
-   placement/ZIndex, the celebration pop-up, the choice card, the commentary caption, or the phone layout) and keep
-   both teams, the score and the minute visible the whole match in BOTH views, computer and phone (e.g. a small
-   score bug in the top corner of the 3D view if the scoreboard can't stay). Check during play, after a goal, under a
-   choice card, at half time, and on the phone simulator (iPhone 13 sideways). Screenshots to docs/qa/match-view/.
-
 GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no separate job:
 - PR #47 (branch art/match-moments, Round 10): 14 PNGs for the card-style moments: yellow/red bursts, BOOKED! /
   SENT OFF! / INJURED! / SUBSTITUTION / PENALTY! headlines, yellow/red card in hand, PHWEET! whistle puff, injury,
@@ -56,10 +36,6 @@ GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no
   stalls, cup parade), 20 motion tracks, 4 transparent signs, placement data and a builder README. Needs Studio
   import, kit/crest binding, crowd size by attendance, coach routing, clearances round ground upgrades, and a
   phone frame-rate check. Wire after #48.
-START NOW (Mark, 23:58: "start wiring all that on"): before the match-view job, merge #47, #48 and #49 into main and
-put ALL their pictures (and #49's models) in assets/TO-IMPORT in one go, then tell Mark the Asset Manager import is
-waiting so he can do it while you carry on. Then the jobs in order (match view, card jobs with #47's art, #48, #49),
-each id filled in as soon as the import is done.
 
 REF, WHISTLE AND CARD ANIMATIONS (Mark, 19 Dec ~22:35: "animations for red cards and yellow, maybe a ref blowing a
 whistle to stop play"). After MATCH VIEW NOTES. Looks only: never changes a booking, a result or the timing the server
@@ -470,6 +446,27 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 00:55 - MATCH VIEW NOTES (Mark ~22:10-22:30: "3d match view should be standard also the score is hidden";
+  keep 2D as the low-power option; celebration the same in 2D). Branch match-view-default. SAVED as place version 118,
+  WAITING FOR MARK TO PRESS File > Publish (this one needed his OK anyway).
+  CHANGED: 1. Every match (friendlies, league, cups, challenges, WATCH) starts in 3D. The view button says 2D LITE in 3D
+  (the low-power flat pitch) and 3D VIEW in flat. Picking one is saved (profile.matchView "3d"/"flat", ClubAction
+  "matchView"; new and old saves = 3D), so a 2D LITE player's matches start flat until he switches back. Nobody is
+  switched automatically.
+  2. WHAT HID THE SCORE: LivePitch's yellow WATCH ON PITCH button sat top-middle, right on the match screen's score
+  (on a phone it covered the whole 0 - 0). It's now top-right up in the top bar (IgnoreGuiInset), clear of the
+  scoreboard. And while you WATCH ON PITCH (match screen hidden) a score bug shows "HOME 1 - 0 AWAY 13'" top middle
+  (a row lower on phones, under BACK TO MATCH).
+  3. The goal celebration pop-up (v113) already plays in both views; checked in 2D LITE.
+  CHECKED IN STUDIO (test stores): computer: match starts in 3D with 2D LITE on the button and the score showing;
+  switched to 2D LITE, our goal showed the same card pop-up (Marleypoo9009, KNEE SLIDE) with 0 - 0 still readable;
+  next match started flat; still flat after leaving and rejoining. iPhone 13 sideways: the old button covering the
+  score (screenshot 0), then after the fix: score and both names clear at kick off, during YOUR SHOT and under a
+  COUNTER ATTACK choice card; WATCH ON PITCH score bug 1 - 0 at 8' and 13'. No errors in Output. Real stores back.
+  Screenshots: docs/qa/match-view/.
+  NOT CHECKED: half time and full time on the phone, 2D LITE on the phone (Studio's mouse tool misclicks in the
+  phone drawer; same code as the computer), frame rate (didn't measure; 3D on the simulator looked smooth), a
+  challenge or cup final WATCH in 3D, a real phone.
 - 20 Dec 00:15 - GPT PRs #47, #48, #49 MERGED into main (art/match-moments, art/league-finishing-touches,
   art/matchday-streets: pictures, models, READMEs only, no game code yet). Queued for Mark's Asset Manager import in
   assets/TO-IMPORT/round11 (on Mark's PC, not in git): 61 PNGs (mm_ = #47 match moments, lx_ = #48 league extras,
