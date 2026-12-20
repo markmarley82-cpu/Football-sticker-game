@@ -67,8 +67,12 @@ local function geometry(a,part)
 	local w=({broad=1.86,slim=1.4,small=1.48})[a.build] or 1.62
 	local L=({tall=1.19,small=.89})[a.build] or 1.04
 	box("Jersey",body,w,1.6,.88,shirt)
+	-- no two pieces in the same plane (that flickers, Mark 20 Dec): each print a hair further out than the last,
+	-- and a hair smaller than the shirt so its edges never sit on the shirt's own edges
+	local prints=0
 	local function printKit(x,y,width,height,angle)
-		box("Pattern",body*at(x,y,.446,0,0,angle),width,height,.016,trim)
+		prints+=1
+		box("Pattern",body*at(x,y,.446+prints*.004,0,0,angle),width*.99,height*.99,.016,trim)
 	end
 	if k.panels then
 		for _,p in ipairs(k.panels) do printKit(p[1]*w,p[2]*1.6,p[3]*w,p[4]*1.6,p[5]) end
@@ -84,9 +88,9 @@ local function geometry(a,part)
  end end
  if a.crest then
   local n=a.crestSamples
-  for _,p in ipairs(a.crest) do
+  for ci,p in ipairs(a.crest) do
    local rgb=p[5]
-   box("Club Crest",body*at(.39+((p[1]+p[3])/2/n-.5)*.38,.35+(.5-(p[2]+p[4])/2/n)*.38,.49),
+   box("Club Crest",body*at(.39+((p[1]+p[3])/2/n-.5)*.38,.35+(.5-(p[2]+p[4])/2/n)*.38,.49+(ci%10)*.003),
     (p[3]-p[1])/n*.38,(p[4]-p[2])/n*.38,.02,{math.floor(rgb/65536),math.floor(rgb/256)%256,rgb%256})
   end
  else
