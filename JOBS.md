@@ -398,6 +398,19 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 04:20 - PR #48 FINISHING TOUCHES, first batch. Branch finishing-touches (now main). SAVED (version below),
+  WAITING FOR MARK TO PRESS File > Publish. Same card pop-up family, GPT's art:
+  HAT-TRICK! (gold) on your scorer's 3rd goal, after his celebration; WHAT A SAVE! (blue) when YOU make the save in
+  YOUR SAVE; LATE WINNER! (purple) at full time when you won and the last goal was yours at 85'+ and put you ahead;
+  CLUB COMPLETE stamp on a finished Sticker Book page; gold autographs on the 9 LEGEND cards in signatures/map.csv.
+  21 pictures uploaded (ids in docs/art/import-20dec-ids.csv).
+  Checked in Studio with a TEST COPY that fires them more often (any goal / any keeper save / any win, every LEGEND
+  gets an autograph, every page the stamp): all five show; screenshots docs/qa/finishing-touches/1-4. The three
+  headline pictures were still being checked by Roblox during the test (didn't show); they load now
+  (ContentProvider: Success). Real scripts back, 0 test leftovers.
+  Not checked: the real triggers (a real hat-trick, a real late winner, a real YOUR SAVE), the headlines in place,
+  phones. Not done from PR #48 (left for later): derby, crowd mosaic, goal/victory/MOTM extras, camera glints,
+  penalty off the post, podium, legendary tunnel, holo tilt, 100 milestones. Sunset/night/rain SKIPPED (no weather).
 - 20 Dec 03:30 - WHISTLE AT OTHER STOPS + GPT's STICKER BOOK EMPTY SLOTS (art/sticker-book-missing-slots). Branch
   whistle-and-slots (now main). SAVED as place version 134, WAITING FOR MARK TO PRESS File > Publish.
   Whistle: in 3D the ref stops, turns to the camera and puts his arm straight up (MatchDay scene.whistle) at a foul
