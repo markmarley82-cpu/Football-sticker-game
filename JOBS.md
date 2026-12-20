@@ -21,7 +21,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
-MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"). Do this FIRST. GPT PR #49, merged
+MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
+>>> PHONE CLAUDE IS WRITING THE CODE on branch `streets` (offline, with tests). Builder: DON'T start this one; skip
+>>> to the next OPEN job. When the phone Claude marks it READY FOR STUDIO here, load branch `streets` in Studio, do the
+>>> checks below, fix what's off, merge, save, and tell Mark it's waiting for Publish. GPT PR #49, merged
 00:15 (assets/world/matchday-streets: StreetProps / Supporters / Vehicles .rbxmx, models.json, motion.json,
 placement.json, 4 stall icons already uploaded as st_*; read its README first). Looks only, never touches a match.
 - Turn the three .rbxmx into part lists (as GroundArt / TownArt / WorldArt were: converter out of the repo), new
