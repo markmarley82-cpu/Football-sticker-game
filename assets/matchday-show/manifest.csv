@@ -1,0 +1,23 @@
+path,width,height,frames,use
+atmosphere/camera-flash.png,1024,1024,16,atmosphere - camera flash
+atmosphere/confetti-cannon.png,1024,1024,16,atmosphere - confetti cannon
+atmosphere/floodlight-sweep.png,1024,1024,16,atmosphere - floodlight sweep
+awards/boot.png,384,384,1,awards - boot
+awards/cup.png,384,384,1,awards - cup
+awards/golden-boot.png,1024,576,1,awards - golden boot
+awards/league-champions.png,1024,576,1,awards - league champions
+awards/player-of-the-season.png,1024,576,1,awards - player of the season
+awards/star.png,384,384,1,awards - star
+boards/clean-sheet.png,1024,256,1,boards - clean sheet
+boards/crossbar-cola.png,1024,256,1,boards - crossbar cola
+boards/extra-thyme.png,1024,256,1,boards - extra thyme
+boards/knee-slide.png,1024,256,1,boards - knee slide
+boards/nutmeg-sports.png,1024,256,1,boards - nutmeg sports
+boards/offside-airlines.png,1024,256,1,boards - offside airlines
+boards/top-bins.png,1024,256,1,boards - top bins
+boards/var-burgers.png,1024,256,1,boards - var burgers
+transfer/breaking-news.png,1024,192,1,transfer - breaking news
+transfer/clock.png,384,384,1,transfer - clock
+transfer/contract.png,384,384,1,transfer - contract
+transfer/deadline-day.png,1024,576,1,transfer - deadline day
+transfer/unveiling.png,1024,576,1,transfer - unveiling
