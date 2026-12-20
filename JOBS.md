@@ -37,10 +37,6 @@ GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no
   import, kit/crest binding, crowd size by attendance, coach routing, clearances round ground upgrades, and a
   phone frame-rate check. Wire after #48.
 
-WHISTLE AT OTHER STOPS (left over from REF, WHISTLE AND CARD ANIMATIONS, done 20 Dec): the ref's arm up + whistle in
-3D for fouls before a free kick / penalty choice, half time and full time. Bookings already have it. Small; do with
-the PENALTY pop-up.
-
 CHANTS: USE THE YOUTUBE CLIPS (Mark, 19 Dec 20:09, after being told the builder had stopped using them because of
 copyright-strike risk on his account: "Ignore chant permissions"). Mark's call, his account, he's heard the risk.
 Use the real crowd recordings he and ChatGPT picked (issue #37 list + his four: Who Ate All the Pies UP0ozXF2VMY,
@@ -402,6 +398,17 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 03:30 - WHISTLE AT OTHER STOPS + GPT's STICKER BOOK EMPTY SLOTS (art/sticker-book-missing-slots). Branch
+  whistle-and-slots (now main). SAVED in Studio (version below), WAITING FOR MARK TO PRESS File > Publish.
+  Whistle: in 3D the ref stops, turns to the camera and puts his arm straight up (MatchDay scene.whistle) at a foul
+  before a free kick or penalty, at half time and at full time (whistle sound too). Bookings keep their own.
+  Empty Sticker Book slots: GPT's dark card base with a position silhouette (keeper with gloves, defender,
+  midfielder, forward), slot number top left, name and position + stars in GPT's boxes. Owned cards and the Gold
+  Star prize unchanged. 5 pictures uploaded (ids in docs/art/import-20dec-ids.csv).
+  Checked in Studio (test stores): Barcelonely album page (20 empty slots, right silhouettes, names fit); a 3D match
+  watched by tracking the ref's arm: up with no card at half time (45') and at a foul (51'), up with a card for 6
+  bookings. Screenshot docs/qa/whistle-slots/1. Real scripts and stores put back (0 "claudetest").
+  Not checked: the full-time whistle (my watch timed out before full time), the album on a phone, long names.
 - 20 Dec 02:55 - CARD-STYLE POP-UPS (INJURY / SUBSTITUTION / PENALTY) + Mark's notes from tonight. Branch
   moment-popups (now main). SAVED as place version 132, WAITING FOR MARK TO PRESS File > Publish.
   Pop-ups: one family with the booking card (cardPopup by kind), GPT's Round 10 art. INJURY! = his card in the
