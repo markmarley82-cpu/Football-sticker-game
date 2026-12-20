@@ -648,7 +648,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local function faceTo(from,to) local dv=to-from return math.atan2(-dv.X,-dv.Z) end
 	function scene.setPiece(kind,side,who)
 		local d=side=="home" and 1 or -1
-		local gx=math.abs(goalX() or 50)
+		local gx=50
+		for _,p in ipairs(stadium:GetDescendants()) do
+			if p:IsA("BasePart") and p.Name=="Crossbar" and p.Position.X>0 then gx=p.Position.X break end
+		end
 		local taker
 		for _,a in ipairs(actors) do if a.side==d and a.name==who and a.line~="BENCH" and a.line~="REF" then taker=a end end
 		taker=taker or standIn(d)
