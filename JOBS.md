@@ -134,6 +134,13 @@ clearer than the current one (keep the current ones otherwise). Looks only, no p
    first swap, a pile of duplicates). Optional: crop the four and show each as a small friendly picture on those empty
    or first-time screens, next to the live words.
 Queue all uploads in one go, then tell Mark the import box is waiting. Save; publishing waits for Mark.
+>>> 1-5 DONE (builder, 20 Dec, saved v161): Mark imported upload-shop-art; 43 ids read from his creations list
+>>> (docs/art/import-20dec-c-ids.csv). Old v new compared side by side in Studio, all 86 pictures loaded
+>>> (docs/qa/shop-art/1-2): every new one is clearer, mascots too (brighter, same blocky arms as the old), so all 43
+>>> LooksShop.PREVIEWS entries point at the new ids (LooksShop.lua). Shop STADIUM tab seen with them (3-...png), no errors.
+>>> Not looked at in the shop: the other tabs (the ids load), phones. chant_benficka and button_gold-disabled failed to
+>>> upload AGAIN (not in his list after 2 imports): maybe Roblox moderation; Benficka still words only.
+>>> 6 (boot room) and 7 (sticker gull) NOT started.
 
 FREESTYLER TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just stands still", then "Make a few tricks").
 >>> Done offline by phone Claude on main: only src/MatchdayStreets.lua changed. Builder: load MatchdayStreets
