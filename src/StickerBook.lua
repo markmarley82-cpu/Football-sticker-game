@@ -4527,7 +4527,9 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- The 3D view (GPT's MatchDay): built the first time you ask for it
 	--------------------------------------------------------
-	local want3D, scene, view3D = false, nil, nil
+	-- 3D is the standard view (Mark 19 Dec); the flat pitch is the 2D LITE low-power choice, remembered
+	-- per player (manager.matchView, saved on the server) once he picks it
+	local want3D, scene, view3D = manager.matchView ~= "flat", nil, nil
 	local skipping = false
 	local function sync3D(intro)
 		-- called between moments of the match, so the 3D players never get two orders at once
@@ -4580,7 +4582,11 @@ screens.MATCH = function(result)
 	screens.btnIcon(fastB, "controls", "fast")
 	screens.btnIcon(skipB, "controls", "skip")
 	local viewW = PHONE and 66 or 120
-	local viewB = btn(controls, PHONE and "3D" or "3D VIEW", normalW + skipW * 2 + 24, 0, viewW, btnH, nil, PHONE and 15 or 18)
+	local function viewWords()
+		-- in 3D the button offers the low-power flat view; in flat it offers 3D back
+		return want3D and "2D LITE" or (PHONE and "3D" or "3D VIEW")
+	end
+	local viewB = btn(controls, viewWords(), normalW + skipW * 2 + 24, 0, viewW, btnH, nil, PHONE and 15 or 18)
 	viewB.Name = "View3D"
 	screens.btnIcon(viewB, "controls", "view-3d")
 	-- SUBS: make changes at any time (they happen within a few minutes)
@@ -4670,7 +4676,12 @@ screens.MATCH = function(result)
 			return -- it's the replay button now
 		end
 		want3D = not want3D
-		viewB.Text = want3D and (PHONE and "FLAT" or "FLAT VIEW") or (PHONE and "3D" or "3D VIEW")
+		viewB.Text = viewWords()
+		-- remember it for next time (saved on the server; not through action(), which a match mustn't wait on)
+		manager.matchView = want3D and "3d" or "flat"
+		task.spawn(function()
+			pcall(function() remotes.ClubAction:InvokeServer("matchView", manager.matchView) end)
+		end)
 		if sounds.crowdMode and not skipping then
 			sounds.crowd(want3D and "3D" or "flat")
 		end

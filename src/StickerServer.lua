@@ -1040,6 +1040,7 @@ local function loadProfile(player)
 		randomOk = false,
 		tradeOk = false,
 		wearKit = true, -- wear your home kit on your avatar (Club Studio's WEAR KIT button)
+		matchView = "3d", -- the match screen's view: "3d" (standard) or "flat" (2D LITE, low power)
 		tutorialDone = false, -- seen (or skipped) the HOW TO PLAY tour; anyone who has played a match counts as done
 		clubCreated = false, -- CREATE YOUR CLUB wizard finished (or skipped); old saves with matches or a rename count as done
 		clubStep = 1, -- the wizard step reached (1-5), so leaving half way starts there next time
@@ -1093,6 +1094,7 @@ local function loadProfile(player)
 				end
 				profile.paid=saved.paid==true
 				profile.wearKit=saved.wearKit~=false
+				profile.matchView=saved.matchView=="flat" and "flat" or "3d"
 				profile.tutorialDone=saved.tutorialDone==true
 				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
@@ -1256,7 +1258,7 @@ local function writeProfile(player,p,pending)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
-				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,celebs=p.celebs,tutorialDone=p.tutorialDone,
+				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				clubCreated=p.clubCreated,clubStep=p.clubStep,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
@@ -1360,6 +1362,7 @@ local function stateFor(profile)
 		fixtures=Season.fixtures(s,Data.CLUBS), -- the season's fixture list, next one marked (SEASON screen, PLAY NEXT FIXTURE)
 		clubName = profile.clubName,
 		wearKit = profile.wearKit,
+		matchView = profile.matchView,
 		tutorialDone = profile.tutorialDone or profile.record.played > 0, -- old saves with matches played count as done
 		clubCreated = profile.clubCreated or profile.record.played > 0, -- CREATE YOUR CLUB wizard done (see loadProfile)
 		clubStep = profile.clubStep,
@@ -2940,6 +2943,17 @@ ClubAction.OnServerInvoke=function(player,action,value)
    else
     message=p.canSave and "Design applied." or "Design applied for this session only. Saving is off."
    end
+		end
+	elseif action=="matchView" then
+		-- the match screen's view (3D standard, flat = 2D LITE): looks only, saved with the rest
+		if value~="flat" and value~="3d" then message="Choose 3d or flat."
+		else
+			applied=true
+			if p.matchView~=value then
+				p.matchView=value
+				p.dirty=true
+			end
+			message=""
 		end
 	elseif action=="wearKit" then
 		if type(value)~="boolean" then message="Choose on or off."
