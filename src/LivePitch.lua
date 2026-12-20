@@ -434,8 +434,10 @@ function LivePitch.start(opts)
 	local function button(name, words, colour3)
 		local b = Instance.new("TextButton")
 		b.Name = name
-		b.AnchorPoint = Vector2.new(0.5, 0)
-		b.Position = UDim2.new(0.5, 0, 0, 6)
+		-- top RIGHT (match-view job, Mark 19 Dec: "the score is hidden"): in the middle it sat right on the
+		-- match screen's score, worst on a phone
+		b.AnchorPoint = Vector2.new(1, 0)
+		b.Position = UDim2.new(1, -10, 0, 6)
 		b.BackgroundColor3 = colour3
 		b.TextColor3 = Color3.fromRGB(11, 25, 48)
 		b.Font = Enum.Font.GothamBlack
@@ -449,6 +451,31 @@ function LivePitch.start(opts)
 	end
 	local watchB = button("WatchOnPitch", "WATCH ON PITCH", Color3.fromRGB(255, 230, 121))
 	local backB = button("BackToMatch", "BACK TO MATCH", Color3.fromRGB(255, 230, 121))
+	-- the score while you watch from the stand (the match screen is hidden then): top middle
+	local bug = Instance.new("TextLabel")
+	bug.Name = "ScoreBug"
+	bug.AnchorPoint = Vector2.new(0.5, 0)
+	bug.Position = UDim2.new(0.5, 0, 0, 6)
+	bug.AutomaticSize = Enum.AutomaticSize.X
+	bug.BackgroundColor3 = Color3.fromRGB(11, 25, 48)
+	bug.BackgroundTransparency = 0.1
+	bug.TextColor3 = Color3.new(1, 1, 1)
+	bug.Font = Enum.Font.GothamBlack
+	bug.Visible = false
+	bug.Parent = controls
+	do
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = bug
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+		pad.Parent = bug
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromRGB(255, 230, 121)
+		st.Thickness = 2
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		st.Parent = bug
+	end
 	local camConn
 	function handle.watch(on)
 		local g = games[me.UserId]
@@ -556,6 +583,17 @@ function LivePitch.start(opts)
 				local stopped = g ~= nil and g.stopAt ~= nil and latest ~= nil and latest >= g.stopAt
 				watchB.Visible = g ~= nil and not g.ended and not stopped and not watching and opts.matchShowing() == true
 				backB.Visible = watching ~= nil
+				-- score bug: what the stand shows (the pitch's own minute), else the server's
+				bug.Visible = watching ~= nil and g ~= nil
+				if bug.Visible then
+					local m = g.build and g.build.shown or g.minute
+					local h, a = LivePitch.score(g.events, m)
+					if g.ended and m >= 90 and g.final then h, a = g.final[1] or h, g.final[2] or a end
+					bug.Text = string.format("%s  %d - %d  %s   %s", string.upper(tostring(g.info.home or "HOME")), h, a,
+						string.upper(tostring(g.info.away or "AWAY")), m >= 90 and g.ended and "FT" or (math.max(m, 0) .. "'"))
+					bug.Size = small and UDim2.fromOffset(0, 30) or UDim2.fromOffset(0, 38)
+					bug.TextSize = small and 15 or 20
+				end
 				if watching and (not g or (g.ended and g.minute >= 90)) then handle.watch(false) end
 			end)
 			if not ok then warn("[LivePitch] " .. tostring(err)) end
