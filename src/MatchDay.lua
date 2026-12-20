@@ -924,7 +924,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					n+=1
 					if a.side==-1 and a.line=="DEF" and chasers<2 then
 						chasers+=1
-						move(a,at(spot,-4.5-chasers*3,0,(chasers==1 and 2.4 or -3.2)-zOff*.2),0,false,nil,nil,-math.pi/2)
+						move(a,at(spot,chasers==1 and -2.2 or -5,0,(zOff>0 and -1 or 1)*(chasers==1 and 3.6 or -4.8)),0,false,nil,nil,-math.pi/2)
 					elseif a.side==1 and a.line~="GK" and mates<2 then
 						mates+=1
 						move(a,at(spot,-10-mates*4,0,mates==1 and -8 or 9),0,false,nil,nil,-math.pi/2)
