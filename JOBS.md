@@ -23,6 +23,13 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 GPT ART ARRIVED, 4 PRs merged into main (phone Claude, 20 Dec; art only, all under assets/, no game code).
 Wire after the keeper-kit and streets Studio checks above. Save as you go; publishing waits for Mark as always.
+- DONE (builder, 20 Dec, saved v156): Mark imported upload-new-art (122 files; ids read from his Roblox creations list,
+  docs/art/import-20dec-b-ids.csv: 120 found; chant_benficka and button_gold-disabled NOT uploaded, Mark to import again).
+  73 Round 11 pictures added to Data.CHANT_ART: 94/95 clubs have one (all but Benficka), all 94 load (ContentProvider,
+  0 failed). Real friendly v Feyenoodle (test stores): at 13' "FEYENOODLE MOOOON!" with the noodle-bowl picture
+  (docs/qa/club-chants/4-feyenoodle-new-picture.png; Studio window was short so the phone-style layout showed).
+  Headers and ground previews were already wired 19 Dec (920ef9b): the new duplicate uploads are not used.
+  Action buttons and matchday show ids are in the csv, not wired yet (the jobs below).
 - PR #54 CHANT PICTURES (Round 11 done): assets/matchday-supporters/chants, 74 transparent 256x256 PNGs, one per
   club that had none (club/file list in that folder). Upload, add every id to Data.CHANT_ART, check the 80 px chant
   box in a match (flat and 3D) for a few clubs, incl. a long name.
