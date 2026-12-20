@@ -1479,8 +1479,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		card.Anchored=true
 		card.CanCollide=false
 		card.CastShadow=false
-		card.Material=Enum.Material.SmoothPlastic
-		card.Size=V(.8,1.1,.08)
+		card.Material=Enum.Material.Neon -- bright and steady (no flashing), readable from the TV camera
+		card.Size=V(1.3,1.8,.1)
 		card.Color=(red and not second) and C(226,38,38) or C(255,214,40)
 		card.Transparency=1
 		card.Parent=view
@@ -1491,7 +1491,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if not l or not ref.cf then return end
 			local shoulder=base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*up)
 			l[1].CFrame=shoulder*CF(0,-.68,0)
-			card.CFrame=shoulder*CF(0,-1.9,0)*CFrame.Angles(0,0,-2.95*up)
+			card.CFrame=shoulder*CF(0,-2.5,0)*CFrame.Angles(0,0,-2.95*up)
 			card.Transparency=up>.35 and 0 or 1
 		end
 		local jog=math.min(total*.3,.9)
