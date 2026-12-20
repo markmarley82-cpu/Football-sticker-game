@@ -398,6 +398,15 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 04:45 - COMMENTARY MATCHES THE PLAY (Mark: "the game play doesn't match the commentary still"). Branch
+  commentary-timing (now main). SAVED (version below), WAITING FOR MARK TO PRESS File > Publish.
+  The result line ("...saved by X!", "GOAL!") used to go up BEFORE the shot was played out, so the words gave away
+  what hadn't happened yet. Now a shot shows SHOT! + "X shoots..." while it's played (3D shot scene or the 2D dots),
+  then SAVED! / MISSED! / GOAL! and the full line once the ball gets there. Your shot / your save unchanged.
+  Checked in Studio (3D, test stores): the order of lines in a match (SHOT! + "shoots..." then the result ~1.5 s
+  later, 3 shots) and a screenshot of a save line with the keeper holding the ball (docs/qa/commentary/1).
+  Not checked: 2D LITE, a goal's order on screen (same code path), phones. If Mark meant something else
+  (e.g. the wrong player moving), ask him for an example.
 - 20 Dec 04:20 - PR #48 FINISHING TOUCHES, first batch. Branch finishing-touches (now main). SAVED as place version 136,
   WAITING FOR MARK TO PRESS File > Publish. Same card pop-up family, GPT's art:
   HAT-TRICK! (gold) on your scorer's 3rd goal, after his celebration; WHAT A SAVE! (blue) when YOU make the save in
