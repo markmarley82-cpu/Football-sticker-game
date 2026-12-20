@@ -248,7 +248,8 @@ local function ourStrip(entry)
 end
 -- Your starting lads play for your club, under its name
 local function clubNameOf(entry)
-	if entry.starter and manager.clubName then return manager.clubName end
+	-- (teamKit = a sticker playing for you in a match: your kit, your badge and your club's name)
+	if (entry.starter or entry.teamKit) and manager.clubName then return manager.clubName end
 	return entry.club.name
 end
 local function buildAvatar(viewport, entry, options)
