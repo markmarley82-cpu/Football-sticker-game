@@ -1,0 +1,166 @@
+{
+  "club-desktop": {
+    "reference_px": [
+      484,
+      170
+    ],
+    "image_px": [
+      968,
+      340
+    ],
+    "home_badge_box": [
+      62,
+      25,
+      102,
+      102
+    ],
+    "away_badge_box": [
+      320,
+      25,
+      102,
+      102
+    ],
+    "action_box": [
+      172,
+      104,
+      140,
+      32
+    ],
+    "tint_layers": {
+      "home": "club-desktop-home-tint.png",
+      "away": "club-desktop-away-tint.png",
+      "size_px": [
+        968,
+        340
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "source": "corresponding live club primary colour, same side as crest"
+    }
+  },
+  "club-phone": {
+    "reference_px": [
+      335,
+      96
+    ],
+    "image_px": [
+      670,
+      192
+    ],
+    "home_badge_box": [
+      19,
+      24,
+      41,
+      41
+    ],
+    "away_badge_box": [
+      275,
+      24,
+      41,
+      41
+    ],
+    "action_box": [
+      97,
+      40,
+      141,
+      28
+    ],
+    "tint_layers": {
+      "home": "club-phone-home-tint.png",
+      "away": "club-phone-away-tint.png",
+      "size_px": [
+        670,
+        192
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "source": "corresponding live club primary colour, same side as crest"
+    }
+  },
+  "season-desktop": {
+    "reference_px": [
+      530,
+      50
+    ],
+    "image_px": [
+      1024,
+      97
+    ],
+    "home_badge_box": [
+      7,
+      7,
+      36,
+      36
+    ],
+    "away_badge_box": [
+      48,
+      7,
+      36,
+      36
+    ],
+    "action_box": [
+      372,
+      6,
+      151,
+      38
+    ],
+    "tint_layers": {
+      "home": "season-desktop-home-tint.png",
+      "away": "season-desktop-away-tint.png",
+      "size_px": [
+        1024,
+        97
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "source": "corresponding live club primary colour, same side as crest"
+    }
+  },
+  "season-phone": {
+    "reference_px": [
+      353,
+      40
+    ],
+    "image_px": [
+      706,
+      80
+    ],
+    "home_badge_box": [
+      5,
+      6,
+      28,
+      28
+    ],
+    "away_badge_box": [
+      37,
+      6,
+      28,
+      28
+    ],
+    "action_box": [
+      237,
+      4,
+      112,
+      32
+    ],
+    "tint_layers": {
+      "home": "season-phone-home-tint.png",
+      "away": "season-phone-away-tint.png",
+      "size_px": [
+        706,
+        80
+      ],
+      "anchor_px": [
+        0,
+        0
+      ],
+      "source": "corresponding live club primary colour, same side as crest"
+    }
+  }
+}
