@@ -74,12 +74,12 @@ MatchSounds.AWAY_CHEER = 0.35 -- their goal: the away end's cheer, this much of 
 -- files in assets/audio/chants/.
 MatchSounds.CHANTS = {
 	"rbxassetid://99139892594217", -- When the Saints (St Mary's)
-	"", -- chant_amarillo.ogg (Scotland fans, Euro 2024)
-	"", -- chant_sweet_caroline.ogg (Northern Ireland fans, Lyon, Euro 2016)
-	"", -- chant_sailing.ogg (No One Likes Us / Sailing)
-	"", -- chant_blue_is_the_colour.ogg
-	"", -- chant_hi_ho_silver_lining.ogg
-	"", -- chant_who_ate_all_the_pies.ogg
+	"rbxassetid://114481144867186", -- chant_amarillo.ogg (Scotland fans, Euro 2024)
+	"rbxassetid://90098982221708", -- chant_sweet_caroline.ogg (Northern Ireland fans, Lyon, Euro 2016)
+	"rbxassetid://96790317075031", -- chant_sailing.ogg (No One Likes Us / Sailing)
+	"rbxassetid://110537409393680", -- chant_blue_is_the_colour.ogg
+	"rbxassetid://118997525087631", -- chant_hi_ho_silver_lining.ogg
+	"rbxassetid://119871710763029", -- chant_who_ate_all_the_pies.ogg
 }
 MatchSounds.chantTurn = 0
 function MatchSounds.nextChant()
