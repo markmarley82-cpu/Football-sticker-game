@@ -21,6 +21,28 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"). Do this FIRST. GPT PR #49, merged
+00:15 (assets/world/matchday-streets: StreetProps / Supporters / Vehicles .rbxmx, models.json, motion.json,
+placement.json, 4 stall icons already uploaded as st_*; read its README first). Looks only, never touches a match.
+- Turn the three .rbxmx into part lists (as GroundArt / TownArt / WorldArt were: converter out of the repo), new
+  ModuleScript(s) in ReplicatedStorage; missing module = no streets, everything else runs. Subtract models.json's
+  origin. Colours: _Home/_Trim = your home kit, _Away/_AwayTrim = the visitors; ClubBadge parts get your real badge
+  (as the crest surfaces do). Everything anchored, no collide/touch/query (as GPT built it).
+- On each player's ground forecourt (placement.json, central lane kept clear; south row turned like the grounds):
+  food carts, merchandise stall, flags, photo spot, gates, and the 12 supporters (Paddy, Nia and Finn, Jules,
+  Rocket the fox...) with their motion.json loops. Crowd size goes with attendance (the same fill as the seats).
+  Respect upgrades: with Tea Hut built, drop/move the right-hand shop and photo stand; with Club Shop built, drop/move
+  the left food row (README). Stall signs use the st_ icons.
+- On match day (a home match or challenge at your ground): fans face the gate and walk in before kick-off, back out
+  after; the away coach (replaces the old arrival coach) pulls up for the visitors; team coach only for cups / CL /
+  derbies. Cup win (server cup or CL): the open-top bus parade with the trophy and cheer tracks along the lane,
+  coaches kept clear, confetti separately (no flashing).
+- Frame rate: animate on each player's own screen only for grounds within ~150 studs, freeze/hide further away;
+  phones get fewer supporters if needed. Measure before/after on computer and the phone simulator.
+- Check in Studio: a forecourt at stands 0 and 4, with Tea Hut and Club Shop built, a south-row ground, a home match
+  arrival and leaving, a cup-win parade (force it in a test copy), your kit and badge on the stalls and fans; no red
+  errors; screenshots to docs/qa/streets/. Then save and tell Mark it's waiting for Publish.
+
 - MISSING ARTWORK (Mark, 20 Dec: "there is missing artwork make jobs for gpt"). Checked every picture the game asks for:
   - NOT DRAWN YET -> GPT job: docs/art/GPT-ART-JOBS.md Round 11, a chant picture for the 74 clubs that have none
     (only 21 have one). Builder: when GPT's branch art/chant-pictures-all lands, upload and add to Data.CHANT_ART.
