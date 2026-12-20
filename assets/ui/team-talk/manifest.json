@@ -1,0 +1,122 @@
+{
+  "assets": {
+    "style-attack.png": [
+      512,
+      512
+    ],
+    "style-passing.png": [
+      512,
+      512
+    ],
+    "style-defend.png": [
+      512,
+      512
+    ],
+    "style-ring-theirs.png": [
+      512,
+      512
+    ],
+    "style-ring-yours.png": [
+      512,
+      512
+    ],
+    "counter-wheel.png": [
+      1024,
+      1024
+    ],
+    "counter-burst.png": [
+      1024,
+      512
+    ],
+    "vs-badge.png": [
+      512,
+      512
+    ],
+    "formation-4-4-2.png": [
+      512,
+      384
+    ],
+    "formation-4-3-3.png": [
+      512,
+      384
+    ],
+    "formation-4-5-1.png": [
+      512,
+      384
+    ],
+    "formation-3-5-2.png": [
+      512,
+      384
+    ],
+    "formation-3-4-3.png": [
+      512,
+      384
+    ],
+    "formation-5-3-2.png": [
+      512,
+      384
+    ],
+    "formation-5-4-1.png": [
+      512,
+      384
+    ],
+    "formation-3-3-4.png": [
+      512,
+      384
+    ],
+    "formation-4-2-4.png": [
+      512,
+      384
+    ],
+    "formation-empty.png": [
+      512,
+      384
+    ],
+    "tip-overrun-back-line.png": [
+      480,
+      320
+    ],
+    "tip-lone-striker-crowded.png": [
+      480,
+      320
+    ],
+    "tip-packed-midfield.png": [
+      480,
+      320
+    ],
+    "tip-back-five-soaks-it-up.png": [
+      480,
+      320
+    ],
+    "tip-pin-wing-backs.png": [
+      480,
+      320
+    ],
+    "tip-open-flank.png": [
+      480,
+      320
+    ],
+    "coach-pointing.png": [
+      768,
+      1024
+    ],
+    "coach-fist-pump.png": [
+      768,
+      1024
+    ],
+    "coach-thinking.png": [
+      768,
+      1024
+    ]
+  },
+  "runtime_mapping": {
+    "ATTACK": "style-attack.png",
+    "NEUTRAL": "style-passing.png",
+    "DEFEND": "style-defend.png"
+  },
+  "beats": {
+    "ATTACK": "NEUTRAL",
+    "NEUTRAL": "DEFEND",
+    "DEFEND": "ATTACK"
+  }
+}
