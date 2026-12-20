@@ -8443,11 +8443,13 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 		local homeName,awayName=homeIsMe and myName or tostring(nextF.name),homeIsMe and tostring(nextF.name) or myName
 		local function words(str,rx,ry,rw,rh,colour,font,max,align)
 			local t=text(holder,str,math.floor(rx*sx),math.floor(ry*sy),math.floor(rw*sx),math.floor(rh*sy),max,colour,font or Enum.Font.GothamBlack,align or Enum.TextXAlignment.Center)
-			t.TextScaled=true
 			t.TextWrapped=false
-			local lim=Instance.new("UITextSizeConstraint")
-			lim.MaxTextSize=max
-			lim.Parent=t
+			local bw2,bh2=math.floor(rw*sx),math.floor(rh*sy)
+			local fs=math.max(6,math.min(max,bh2))
+			while fs>6 and TextService:GetTextSize(str,fs,t.Font,Vector2.new(9999,9999)).X>bw2 do fs-=1 end
+			t.TextScaled=false
+			t.TextSize=fs
+			t:SetAttribute("NFSize",fs) -- fitted to its box once (the board's own text fitter leaves it alone)
 			t.ZIndex=b.ZIndex+3
 			return t
 		end
