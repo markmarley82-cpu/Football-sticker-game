@@ -6228,7 +6228,9 @@ screens.MATCH = function(result)
 					caption(said, nil, THEME.dim, stripes[side])
 					spotlight("ON THE BALL", man.name, side)
 					lineSecs = readTime(said)
+					if in3D() and scene and scene.onBall then pcall(scene.onBall, man.name, side, rival.name, lineSecs * 0.6) end
 					hold("line", 0.6)
+					if in3D() and scene and scene.onBall then pcall(scene.onBall, rival.name, otherSide(side), nil, lineSecs * 0.5) end
 					give(rival) -- and he loses it, just like the caption says
 					letGo()
 					scripted = false
@@ -6512,6 +6514,8 @@ screens.MATCH = function(result)
 					spotlight(STEP_HEAD[ev.step] or "ON THE BALL", ev.who, ev.side)
 					caption(ev.text, ev.why, nil, stripes[ev.side])
 					lineSecs = readTime(ev.text, ev.why)
+					-- 3D: the man named in the line has the ball (Mark, 20 Dec: "no connection to the actual game")
+					if in3D() and scene and scene.onBall then pcall(scene.onBall, ev.who, ev.side, ev.against, lineSecs) end
 					actOut(ev, shooter)
 				end
 			elseif ev.kind == "goal" then

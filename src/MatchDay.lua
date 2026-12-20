@@ -277,7 +277,8 @@ function MatchDay.start(parent,result,soundIds,layout)
    a.decals={}
    tagKit(a)
    local function decal(name,x,y,w,h,angle,col,z)
-    table.insert(a.decals,{part(name,w,h,.018,col),CF(x,y,z or -.535)*CFrame.Angles(0,0,math.rad(angle or 0))})
+    -- each piece a hair further out than the last, so two overlapping pieces never sit in the same plane (that flickers)
+    table.insert(a.decals,{part(name,w,h,.018,col),CF(x,y,(z or -.535)-#a.decals*.004)*CFrame.Angles(0,0,math.rad(angle or 0))})
    end
    local trim=rgb(kit.trim)
    -- Match bodies show the -Z face; card previews show +Z. Keep the new
@@ -513,26 +514,39 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		dt=math.min(dt,.1)
 		local t=os.clock()
+		-- the man the commentary is talking about (scene.onBall) has the ball and carries it forward
+		local f=live.focus
+		if f and (t>live.focusUntil or f.line=="BENCH") then live.focus,live.against,f=nil,nil,nil end
+		if f then
+			live.ballGoal=at(f.p,f.side*1.4,0,-.6)
+			live.next=t+.5
+		end
 		-- the ball: a new short pass or dribble every second or so, around the attack
 		if t>=live.next then
 			live.next=t+.7+math.random()*.9
 			live.ballGoal=at(live.target,(math.random()-.5)*16,0,(math.random()-.5)*20)
 			live.ballGoal=pose(math.clamp(live.ballGoal.X,-44,44),math.clamp(live.ballGoal.Z,-26,26))
 		end
-		pos=pos:Lerp(live.ballGoal,1-math.exp(-2.2*dt))
+		pos=pos:Lerp(live.ballGoal,1-math.exp((f and -6 or -2.2)*dt))
 		ball.CFrame=CF(at(pos,0,.7,0))*CFrame.Angles(t*5,0,t*3)
 		-- the chaser: whoever on the side with the ball is nearest to it (never the referee: he never touches it)
-		local chaser,best
-		for _,a in ipairs(actors) do
+		local chaser,best=f,f and 0 or nil
+		if not f then for _,a in ipairs(actors) do
 			if a.line~="BENCH" and a.line~="GK" and a.line~="REF" and (not live.side or a.side==live.side) then
 				local d=(a.p-pos).Magnitude
 				if not best or d<best then chaser,best=a,d end
 			end
-		end
+		end end
 		for i,a in ipairs(actors) do
 			if a.line~="BENCH" then
 				local goal
-				if a==chaser then
+				if a==f then
+					-- on the ball: carry it towards their goal
+					goal=pose(math.clamp(a.p.X+a.side*7,-40,40),a.p.Z*.85)
+				elseif a==live.against and f then
+					-- the man named against him closes him down
+					goal=at(f.p,f.side*3,0,0)
+				elseif a==chaser then
 					goal=at(pos,-a.side*1.4,0,.6)
 				elseif a.line=="GK" then
 					goal=pose(a.base.X,pos.Z*.18)
@@ -543,7 +557,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					-- hold the shape, shift with the ball, and never stand still
 					goal=at(a.base,pos.X*.43+math.sin(t*.8+i)*1.6,0,pos.Z*.23+math.cos(t*.7+i*1.7)*1.6)
 				end
-				local speed=a==chaser and 3.2 or 1.4
+				local speed=a==f and 1.1 or a==live.against and 2.6 or a==chaser and 3.2 or 1.4
 				move(a,a.p:Lerp(goal,1-math.exp(-speed*dt)),t)
 			end
 		end
@@ -604,6 +618,24 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 		end
 		return best
+	end
+	-- the commentary says who has the ball (e.g. "X knocks it about, but Y wins it back"): the 3D play follows it.
+	-- side "home"/"away"; against = the man taking him on; seconds = how long he keeps it
+	function scene.onBall(name,side,against,seconds)
+		local d=side=="home" and 1 or -1
+		local man,opp
+		for _,a in ipairs(actors) do
+			if a.line~="BENCH" and a.line~="REF" then
+				if a.side==d and a.name==name then man=a end
+				if a.side==-d and against and a.name==against then opp=a end
+			end
+		end
+		man=man or standIn(d)
+		if not man then return end
+		live.focus,live.against,live.side=man,opp,d
+		live.focusUntil=os.clock()+math.clamp(seconds or 2.5,.8,5)
+		live.target=pose(math.clamp(man.p.X+d*8,-40,40),man.p.Z)
+		live.on=true
 	end
 	function scene.shot(e,fast,replay)
 		local pass,boot,finish,d=MatchDay.shot(e)
