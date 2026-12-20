@@ -21,6 +21,15 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+- MISSING ARTWORK (Mark, 20 Dec: "there is missing artwork make jobs for gpt"). Checked every picture the game asks for:
+  - NOT DRAWN YET -> GPT job: docs/art/GPT-ART-JOBS.md Round 11, a chant picture for the 74 clubs that have none
+    (only 21 have one). Builder: when GPT's branch art/chant-pictures-all lands, upload and add to Data.CHANT_ART.
+  - DRAWN BY GPT BUT NOT IN THE GAME (builder's job, not GPT's): all 47 Robux-shop pictures are blank in the game
+    (icon=""): 42 are on origin/art/robux-looks (assets/robux-looks/icons/), 12 on origin/art/match-shop-mascots
+    (assets/ui/match-shop/). Upload them and fill in each item's icon in Data (FootballData LOOKS list). Also not
+    merged yet: art/matchday-show (20 Dec; NO weather pictures, Mark), art/menu-header-gaps,
+    art/ground-upgrade-previews, art/looks-product-guide, art/goal-celebration-collection: check each for pictures
+    the game still lacks.
 
 GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no separate job:
 - PR #47 (branch art/match-moments, Round 10): 14 PNGs for the card-style moments: yellow/red bursts, BOOKED! /

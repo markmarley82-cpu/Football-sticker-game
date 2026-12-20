@@ -308,3 +308,96 @@ art/match-moments, assets/ only, one PR; transparent PNGs; say each file's size 
 7. Referee card look: a reference sheet for a blocky referee in the CardPlayer card style (black kit, whistle on a
    cord, front / side / arm-up pointing / card-raised poses), so the builder can match the ref's colours and look.
 No real referees, no real kits or crests. Nothing flashing (no strobe patterns in the bursts).
+
+# Round 11 (from Claude, 20 Dec 2026): a chant picture for every other club (Mark: "there is missing artwork")
+Every club's fans now sing their own song in a match, and the words flash up in a box in the corner of the pitch with
+the club's chant picture beside them (see docs/qa/club-chants/1-their-chant-corner.png: West Ham Sandwich's
+singing sandwich). 21 clubs already have one (assets/matchday-supporters/chants/ and assets/league-art/chants/).
+The 74 clubs below have none, so their box is words only. Please draw one for each.
+- Same style and size as the existing ones (e.g. assets/matchday-supporters/chants/west-ham-sandwich.png):
+  256x256 transparent PNG, one daft character or object from the club's pun singing or cheering (Feyenoodle = a
+  noodle, Bournemouse = a mouse, Smoke City = a puff of smoke in a scarf), in the club's kit colours. It sits at
+  about 80x80 on the screen, so a bold, simple shape that reads small. No words in the picture (the game writes the
+  chant), no real crests, kits, players or real club songs' lyrics.
+- Local clubs (Larne-ing Curve, Coleraine-Coat, Ballymeanies, Portadoon, Glenavoid, Dungannon Swiftlets) and the
+  Scottish clubs: keep them neutral, nothing that hints at any sectarian side.
+- Deliver on branch art/chant-pictures-all, assets/matchday-supporters/chants/<file>, one PR, files named exactly as
+  below. The builder uploads them and adds each to Data.CHANT_ART.
+- It's fine to send them in batches (say 4 PRs of about 18); do the big clubs first (top of the list).
+
+| Club | File | Tune they sing | Words on screen (for the mood of the picture) |
+|---|---|---|---|
+| Paris Saint-Germaine | paris-saint-germaine.png | Blaydon Races | GANNIN' ALONG TO SEE PARIS SAINT-GERMAINE! |
+| Ajacks | ajacks.png | Bubbles | FOREVER BLOWING BUBBLES FOR AJACKS! |
+| Athletic-ish Madrid | athletic-ish-madrid.png | Hala Madrid | HALA ATHLETIC-ISH MADRID! |
+| Inter Milamb | inter-milamb.png | Is This a Library? | IS THIS A LIBRARY? INTER MILAMB ARE LOUDER! |
+| AC Milan-Ese | ac-milan-ese.png | You're Not Singing Anymore | AC MILAN-ESE ARE SINGING LOUDER! |
+| Nappoli | nappoli.png | One-Nil | ONE-NIL TO THE NAPPOLI! |
+| Benficka | benficka.png | Seven Nation Army | OH-OH-OH-OH-OH, BENFICKA! |
+| FC Portly | fc-portly.png | When the Saints | OH WHEN THE FC PORTLY GO MARCHING IN! |
+| Sporting Lisbonk | sporting-lisbonk.png | Amarillo | IS THIS THE WAY TO SPORTING LISBONK? |
+| Bayer Leverkookin | bayer-leverkookin.png | Sweet Caroline | SWEET BAYER LEVERKOOKIN! BA BA BAAA! |
+| RB Leapzig | rb-leapzig.png | Sailing | WE ARE SAILING... RB LEAPZIG! |
+| Olympique Marshmallow | olympique-marshmallow.png | Blue Is the Colour | OLYMPIQUE MARSHMALLOW IS THE COLOUR! |
+| AS Monocle | as-monocle.png | Hi Ho Silver Lining | HI HO, AS MONOCLE! |
+| AS Romer | as-romer.png | Who Ate All the Pies | WHO ATE ALL THE PIES? AS ROMER DID! |
+| Atalantis | atalantis.png | Allez Allez Allez | ALLEZ, ALLEZ, ATALANTIS! |
+| PSV Eindhoovering | psv-eindhoovering.png | Blaydon Races | GANNIN' ALONG TO SEE PSV EINDHOOVERING! |
+| Feyenoodle | feyenoodle.png | Blue Moon | FEYENOODLE MOOOON! |
+| Galatasorry | galatasorry.png | Bubbles | FOREVER BLOWING BUBBLES FOR GALATASORRY! |
+| Fenerbatchy | fenerbatchy.png | Campeones | CAMPEONES, FENERBATCHY! OLE OLE OLE! |
+| Villa-Real-Ish | villa-real-ish.png | Can't Take My Eyes Off You | CAN'T TAKE OUR EYES OFF VILLA-REAL-ISH! |
+| Real Bettis | real-bettis.png | Fields of Athenry | LOW LIE THE FIELDS OF REAL BETTIS! |
+| Brighton & Hove Albino | brighton-hove-albino.png | Glory Glory | GLORY GLORY, BRIGHTON & HOVE ALBINO! |
+| Crystal Pal-Ace | crystal-pal-ace.png | Go West | GO WEST... GO CRYSTAL PAL-ACE! |
+| Nottingham Forgot | nottingham-forgot.png | Hala Madrid | HALA NOTTINGHAM FORGOT! |
+| Evertoffee | evertoffee.png | Is This a Library? | IS THIS A LIBRARY? EVERTOFFEE ARE LOUDER! |
+| Bournemouse | bournemouse.png | You're Not Singing Anymore | BOURNEMOUSE ARE SINGING LOUDER! |
+| Larne-ing Curve | larne-ing-curve.png | One-Nil | ONE-NIL TO THE LARNE-ING CURVE! |
+| Coleraine-Coat | coleraine-coat.png | Que Sera Sera | WE'RE GOING TO WEMBLEY, COLERAINE-COAT! |
+| Ballymeanies | ballymeanies.png | Seven Nation Army | OH-OH-OH-OH-OH, BALLYMEANIES! |
+| Portadoon | portadoon.png | Stand Up If You Love | STAND UP IF YOU LOVE PORTADOON! |
+| Glenavoid | glenavoid.png | We Love You | WE LOVE YOU GLENAVOID, WE DO! |
+| Dungannon Swiftlets | dungannon-swiftlets.png | Who Are Ya? | WHO ARE YA? WE'RE DUNGANNON SWIFTLETS! |
+| Inter Miaowmi | inter-miaowmi.png | Sweet Caroline | SWEET MIAOW-LINE! MEOW MEOW MEOW! |
+| Al Gnasher | al-gnasher.png | When the Saints | OH WHEN THE AL GNASHER GO MARCHING IN! |
+| Al Hilarious | al-hilarious.png | Amarillo | IS THIS THE WAY TO AL HILARIOUS? |
+| Al Itty-Bitty | al-itty-bitty.png | Sweet Caroline | SWEET AL ITTY-BITTY! BA BA BAAA! |
+| Al Ahoy-li | al-ahoy-li.png | Sailing | WE ARE SAILING... AL AHOY-LI! |
+| Al Quesadilla | al-quesadilla.png | Blue Is the Colour | AL QUESADILLA IS THE COLOUR! |
+| Trabzonsprout | trabzonsprout.png | Hi Ho Silver Lining | HI HO, TRABZONSPROUT! |
+| Beshiktickles | beshiktickles.png | Who Ate All the Pies | WHO ATE ALL THE PIES? BESHIKTICKLES DID! |
+| Los Angelfish FC | los-angelfish-fc.png | Allez Allez Allez | ALLEZ, ALLEZ, LOS ANGELFISH FC! |
+| Chicago Fire Engines | chicago-fire-engines.png | Blaydon Races | GANNIN' ALONG TO SEE CHICAGO FIRE ENGINES! |
+| Orlando Silly SC | orlando-silly-sc.png | Blue Moon | ORLANDO SILLY SC MOOOON! |
+| Vancouver Nightcaps | vancouver-nightcaps.png | Bubbles | FOREVER BLOWING BUBBLES FOR VANCOUVER NIGHTCAPS! |
+| Flamingo | flamingo.png | Campeones | CAMPEONES, FLAMINGO! OLE OLE OLE! |
+| Santoast | santoast.png | Can't Take My Eyes Off You | CAN'T TAKE OUR EYES OFF SANTOAST! |
+| Fullhamster | fullhamster.png | Glory Glory | GLORY GLORY, FULLHAMSTER! |
+| Breadford | breadford.png | Go West | GO WEST... GO BREADFORD! |
+| Thunderland | thunderland.png | Hala Madrid | HALA THUNDERLAND! |
+| Leeks United | leeks-united.png | Stand Up If You Love | STAND UP IF YOU LOVE LEEKS! |
+| Eintracht Frankfurters | eintracht-frankfurters.png | You're Not Singing Anymore | EINTRACHT FRANKFURTERS ARE SINGING LOUDER! |
+| VfB Stuttgrrr | vfb-stuttgrrr.png | One-Nil | ONE-NIL TO THE VFB STUTTGRRR! |
+| Real Socks-iedad | real-socks-iedad.png | Que Sera Sera | WE'RE GOING TO WEMBLEY, REAL SOCKS-IEDAD! |
+| Athletic Bilbow | athletic-bilbow.png | Seven Nation Army | OH-OH-OH-OH-OH, ATHLETIC BILBOW! |
+| Lazy-o | lazy-o.png | Stand Up If You Love | STAND UP IF YOU LOVE LAZY-O! |
+| Como Komodo | como-komodo.png | We Love You | WE LOVE YOU COMO KOMODO, WE DO! |
+| Fiorentiny | fiorentiny.png | Who Are Ya? | WHO ARE YA? WE'RE FIORENTINY! |
+| Olympique Lie-On | olympique-lie-on.png | You'll Never Walk Alone | OLYMPIQUE LIE-ON WILL NEVER WALK ALONE! |
+| Burntley | burntley.png | Amarillo | IS THIS THE WAY TO BURNTLEY? |
+| Mouthampton | mouthampton.png | When the Saints | OH WHEN THE MOUTHS GO MARCHING IN! |
+| Middlesbroth | middlesbroth.png | Sailing | WE ARE SAILING... MIDDLESBROTH! |
+| Birmingjam City | birmingjam-city.png | Blue Is the Colour | BIRMINGJAM CITY IS THE COLOUR! |
+| Wrecksham | wrecksham.png | We Love You | WE LOVE YOU WRECKSHAM, WE DO! / EVEN WHEN WE'RE WRECKED! |
+| Norwitch City | norwitch-city.png | Who Ate All the Pies | WHO ATE ALL THE PIES? NORWITCH CITY DID! |
+| Whatford | whatford.png | Allez Allez Allez | ALLEZ, ALLEZ, WHATFORD! |
+| Smoke City | smoke-city.png | Blaydon Races | GANNIN' ALONG TO SEE SMOKE CITY! |
+| Queens Park Strangers | queens-park-strangers.png | Blue Moon | QUEENS PARK STRANGERS MOOOON! |
+| Heart Of Midlotion | heart-of-midlotion.png | Bubbles | FOREVER BLOWING BUBBLES FOR HEART OF MIDLOTION! |
+| Derby Countdown | derby-countdown.png | Campeones | CAMPEONES, DERBY COUNTDOWN! OLE OLE OLE! |
+| Bolt-On Wanderers | bolt-on-wanderers.png | Can't Take My Eyes Off You | CAN'T TAKE OUR EYES OFF BOLT-ON WANDERERS! |
+| Hibernation | hibernation.png | Fields of Athenry | LOW LIE THE FIELDS OF HIBERNATION! |
+| Aber-Dabber-Deen | aber-dabber-deen.png | Glory Glory | GLORY GLORY, ABER-DABBER-DEEN! |
+| Sheffield Wet Wednesday | sheffield-wet-wednesday.png | Can't Take My Eyes Off You | CAN'T TAKE MY EYES OFF THE RAIN! |
+| Shamrock Roarers | shamrock-roarers.png | Hala Madrid | HALA SHAMROCK ROARERS! |
