@@ -19,6 +19,7 @@ MatchDay.CARD_MEN="auto"
 -- (radians a second); snap = a jump bigger than this (studs) is a cut, not a run (new scene, replay);
 -- stale = not drawn for this long (seconds) = put straight there; camera = how fast the TV camera eases.
 MatchDay.SMOOTH={follow=14,turn=9,gait=7,walk=5,stride=2.4,maxStep=15,snap=7,stale=.3,camera=5}
+MatchDay.SPACE=2.4 -- live play: men keep this far apart (studs, centre to centre), so bodies never overlap
 -- CELEB_CAM: the goal celebration close-up. height = camera height, fov = zoom, closest = nearest it comes
 -- in when every side is blocked, recheck = seconds between checks that nothing has walked in the way,
 -- glide = how fast it moves to a new clear spot.
@@ -560,7 +561,20 @@ function MatchDay.start(parent,result,soundIds,layout)
 				end
 				-- quicker men (Mark, 20 Dec: "it's the movement" that's slow): was 1.1 / 2.6 / 3.2 / 1.4
 				local speed=a==f and 1.7 or a==live.against and 4 or a==chaser and 5 or 2.6
-				move(a,a.p:Lerp(goal,1-math.exp(-speed*dt)),t)
+				local nextP=a.p:Lerp(goal,1-math.exp(-speed*dt))
+				-- KEEP APART (Mark, 20 Dec: "player tearing"): quicker men ran into each other and two bodies drew
+				-- through one another. Nobody steps inside another man's space (SPACE studs, centre to centre).
+				for _,b in ipairs(actors) do
+					if b~=a and b.line~="BENCH" and b.p then
+						local d=V(nextP.X-b.p.X,0,nextP.Z-b.p.Z)
+						local m=d.Magnitude
+						if m<MatchDay.SPACE then
+							local away=m>.05 and d/m or V(a.side or 1,0,(i%2==0) and 1 or -1).Unit
+							nextP=V(b.p.X,nextP.Y,b.p.Z)+away*MatchDay.SPACE
+						end
+					end
+				end
+				move(a,nextP,t)
 			end
 		end
 		-- the TV camera: up on the touchline, gliding after the ball
