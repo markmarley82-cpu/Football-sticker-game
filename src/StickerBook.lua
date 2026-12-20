@@ -8304,15 +8304,29 @@ screens.ALBUM=function(index)
 			local card=makeCard(entry,rec.shiny>0)
 			card.Parent=holder
 		else
-			local empty=box(holder,0,0,144,208,THEME.rowB,"EmptySlot")
-			corner(empty,8)
-			local stroke=Instance.new("UIStroke")
-			stroke.Color=THEME.panel2
-			stroke.Thickness=2
-			stroke.Parent=empty
-			text(empty,tostring(n),0,30,144,70,54,THEME.panel2,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-			text(empty,entry.player.name,6,120,132,44,14,THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
-			text(empty,Data.roleOf(entry.player).."  "..string.rep("★",entry.stars),6,164,132,24,13,THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+			-- GPT's missing-slot art (art/sticker-book-missing-slots): a base and a silhouette for his position group,
+			-- then the live slot number, name, position and stars in GPT's boxes (144x208 reference)
+			local empty=box(holder,0,0,144,208,nil,"EmptySlot")
+			empty.BackgroundTransparency=1
+			local role=Data.roleOf(entry.player)
+			local group=role=="GK" and "72683332958837" or (role=="LB" or role=="CB" or role=="RB") and "129503616753204"
+				or (role=="LM" or role=="CM" or role=="RM") and "121129370487614" or "80584440104335"
+			for i,id in ipairs({"127722079399616",group}) do
+				local im=Instance.new("ImageLabel")
+				im.Name=i==1 and "SlotBase" or "Silhouette"
+				im.BackgroundTransparency=1
+				im.Image="rbxassetid://"..id
+				im.Size=UDim2.fromScale(1,1)
+				im.Parent=empty
+			end
+			local num=text(empty,tostring(n),12,17,26,14,13,THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+			num.ZIndex=empty.ZIndex+2
+			local nm=text(empty,entry.player.name,11,135,122,42,15,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+			nm.ZIndex=empty.ZIndex+2
+			nm.TextWrapped=true
+			nm.TextTruncate=Enum.TextTruncate.AtEnd
+			local rs=text(empty,role.."  "..string.rep("★",entry.stars),14,183,116,15,12,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+			rs.ZIndex=empty.ZIndex+2
 		end
 	end
 end
