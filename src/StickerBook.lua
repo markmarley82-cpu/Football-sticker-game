@@ -8386,10 +8386,16 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 	local actionLabel
 	if art then
 		local L=art.L
-		local sx,sy=w/L.ref[1],h/L.ref[2]
-		local sq=math.min(sx,sy)
+		local k=math.min(w/L.ref[1],h/L.ref[2]) -- keep the art's own shape (no stretching), centred in the button
+		local sx,sy,sq=k,k,k
 		b.BackgroundTransparency=1
 		for _,c in ipairs(b:GetChildren()) do if c:IsA("GuiObject") then c.Visible=false end end -- no button skin under the art
+		local holder=Instance.new("Frame")
+		holder.Name="NFArt"
+		holder.BackgroundTransparency=1
+		holder.Size=UDim2.fromOffset(math.floor(L.ref[1]*k),math.floor(L.ref[2]*k))
+		holder.Position=UDim2.fromOffset(math.floor((w-L.ref[1]*k)/2),math.floor((h-L.ref[2]*k)/2))
+		holder.Parent=b
 		local function img(name,id,colour)
 			local i=Instance.new("ImageLabel")
 			i.Name=name
@@ -8398,7 +8404,7 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 			i.ScaleType=Enum.ScaleType.Stretch
 			i.Size=UDim2.fromScale(1,1)
 			if colour then i.ImageColor3=colour end
-			i.Parent=b
+			i.Parent=holder
 			return i
 		end
 		local function lift(c) -- a kit so dark its trim would vanish: lift it a little towards white
@@ -8424,9 +8430,9 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 			local by=math.floor(box[2]*sy+(box[4]*sy-s2)/2)
 			local ok=pcall(function()
 				if mine and manager.style then
-					Badge.mount(b,Data.style(manager.style),bx,by,s2)
+					Badge.mount(holder,Data.style(manager.style),bx,by,s2)
 				else
-					clubBadge(b,opp or {name=tostring(nextF.name),kit={shirt={90,110,140}}},bx,by,s2)
+					clubBadge(holder,opp or {name=tostring(nextF.name),kit={shirt={90,110,140}}},bx,by,s2)
 				end
 			end)
 			return ok
@@ -8436,7 +8442,7 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 		local myName=manager.clubName or "You"
 		local homeName,awayName=homeIsMe and myName or tostring(nextF.name),homeIsMe and tostring(nextF.name) or myName
 		local function words(str,rx,ry,rw,rh,colour,font,max,align)
-			local t=text(b,str,math.floor(rx*sx),math.floor(ry*sy),math.floor(rw*sx),math.floor(rh*sy),max,colour,font or Enum.Font.GothamBlack,align or Enum.TextXAlignment.Center)
+			local t=text(holder,str,math.floor(rx*sx),math.floor(ry*sy),math.floor(rw*sx),math.floor(rh*sy),max,colour,font or Enum.Font.GothamBlack,align or Enum.TextXAlignment.Center)
 			t.TextScaled=true
 			t.TextWrapped=false
 			local lim=Instance.new("UITextSizeConstraint")
@@ -8449,13 +8455,13 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 		local round=tostring(nextF.label or "")
 		if art.kind=="club_desktop" then
 			words(round,A[1],6,A[3],18,THEME.accent2 or Color3.fromRGB(120,230,220),Enum.Font.GothamBold,18)
-			words("NEXT FIXTURE",A[1],26,A[3],34,Color3.new(1,1,1),nil,30)
+			words("NEXT FIXTURE",A[1]+8,28,A[3]-16,30,Color3.new(1,1,1),nil,30)
 			words("VS",A[1],62,A[3],26,THEME.accent,nil,24)
 			words(homeName,30,128,166,22,Color3.new(1,1,1),nil,20)
 			words("HOME",30,150,166,12,THEME.dim,Enum.Font.GothamBold,11)
 			words(awayName,288,128,166,22,Color3.new(1,1,1),nil,20)
 			words("AWAY",288,150,166,12,THEME.dim,Enum.Font.GothamBold,11)
-			actionLabel=words("PLAY MATCH  ›",A[1]+6,A[2]+3,A[3]-12,A[4]-8,THEME.header,nil,24)
+			actionLabel=words("PLAY MATCH  ›",A[1]+14,A[2]+6,A[3]-28,A[4]-12,THEME.header,nil,24)
 		elseif art.kind=="club_phone" then
 			words(round,A[1],6,A[3],13,Color3.fromRGB(120,230,220),Enum.Font.GothamBold,12)
 			words("VS",A[1],20,A[3],16,THEME.accent,nil,14)
