@@ -45,6 +45,19 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
    inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
 Save; publishing waits for Mark.
 
+FREE KICKS (Mark, 20 Dec: "do we have free kicks set up yet?"). What exists: a foul 25 yards out gives a FREE KICK!
+quick choice (SHOOT / CROSS / PASS SHORT, MatchEngine "freekick", decided on stats), and in 3D scene.setPiece sets it up
+(4-man wall, runners at the box edge, camera behind the taker). The 3D free kick was fixed after a crash on 20 Dec and
+has NEVER been seen working. Do:
+1. Play AI matches (FAST) until a free kick comes up; screenshot the 3D set-up (wall, taker, camera) on computer + phone.
+   Fix whatever's off (wall 10 yards from the ball and between ball and goal, keeper on his line).
+2. Make SHOOT playable, like YOUR SHOT: picking SHOOT goes into the existing your-shot screen (tap a spot in the goal,
+   stop the power bar in the green) with the wall still standing in 3D; the server still decides the outcome from the
+   taker's ATT v their keeper (same odds as now: the tap and the bar only steer it, as with YOUR SHOT, so no new
+   advantage). The ball curls over or round the wall in the 3D kick. CROSS and PASS SHORT stay one-tap.
+3. Their free kicks: stay as now (your keeper's save comes from the existing YOUR SAVE if it's on target).
+Say in DONE what was seen, with screenshots in docs/qa/free-kicks/.
+
 TEAM TALK: COUNTER THEM (Mark, 20 Dec: "make it as easy to play for the kids as possible... if they're defensive, you
 get the option to counteract it"). Done offline in src/StickerBook.lua (load with the batch above). The pre-match TEAM
 TALK now has a strip at the bottom (CounterStrip): THEM formation + style, YOU formation + style, and a big green button
