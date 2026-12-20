@@ -28,8 +28,8 @@ KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests
 >>> card-style men never got the keeper kit). Save, then tell Mark it's waiting for Publish. Offline: all 23 suites
 >>> in tests/check.sh pass (see CLAUDE.md "Old tests fixed").
 MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
->>> READY FOR STUDIO (phone Claude, 20 Dec ~07:10): branch `streets` (4d4a7bd), written and tested offline only.
->>> Builder, do this FIRST: merge main into `streets` if main has moved; load the changed scripts in Studio:
+>>> IN MAIN NOW (Mark, 20 Dec: "Merge the streets into main now"): merged before any Studio check; all 24
+>>> offline suites pass. Builder, do this FIRST from main (no branch to merge): load the changed scripts in Studio:
 >>> NEW ModuleScripts in ReplicatedStorage named exactly MatchdayStreets (src/MatchdayStreets.lua) and StreetArt
 >>> (src/StreetArt.lua, generated, ~145 KB: UpdateSourceAsync); CHANGED StadiumBuilder (the server's GroundPreview
 >>> copy follows it), StickerServer, StickerBook. What it does and the numbers: CLAUDE.md "Matchday streets".
@@ -37,7 +37,7 @@ MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then
 >>> moved turnstiles (in front of the wall, X +-11.5) and queues look right; the code-made movement (GPT's
 >>> motion.json has 16 identical poses, art Round 12 asks for a fix) looks OK and not silly; a home match's
 >>> arrival (watch the forecourt for ~20 s after kick-off) and walk-out; force a parade in a test copy
->>> (Streets.parade(groundModel[player], {kit=..., badge=...})). Fix what's off, merge into main, save, and tell
+>>> (Streets.parade(groundModel[player], {kit=..., badge=...})). Fix what's off (straight on main), save, and tell
 >>> Mark it's waiting for Publish. Offline: tests/streets.lua passes (35k checks); other suites same as main. GPT PR #49, merged
 00:15 (assets/world/matchday-streets: StreetProps / Supporters / Vehicles .rbxmx, models.json, motion.json,
 placement.json, 4 stall icons already uploaded as st_*; read its README first). Looks only, never touches a match.
