@@ -398,6 +398,16 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 06:10 - CHANTS + QUICKER PLAYERS (Mark: "only hearing the same two chants", "its the movement" that's slow;
+  "Yes, download them"). Branch chants-and-pace (now main). SAVED (version below), WAITING FOR MARK TO PRESS Publish.
+  - 6 YouTube chant clips downloaded (yt-dlp) and cut to ~20 s (assets/audio/chants/, sources in
+    docs/AUDIO-SOURCES.md): Amarillo, Sweet Caroline, Sailing, Blue Is the Colour, Hi Ho Silver Lining, Who Ate All the
+    Pies. Liquidator: YouTube refused it. Nobody has listened yet: sent to Mark to check for swearing/commentary.
+    NOT UPLOADED: MatchSounds.CHANTS has "" for each until Mark imports them (Asset Manager) and the ids go in.
+  - MatchSounds.nextChant: every chant takes the next song in the list (never the same twice running), starting
+    at a random one. Only When the Saints has an id so far, so it sounds the same until the uploads.
+  - 3D live play: men move quicker (speeds 1.4/3.2 -> 2.6/5, ball 2.2 -> 3.6). Checked in Studio over 10 s of
+    play: average 2.18 -> 5.31 studs/s a man, fastest 4.1 -> 9.3 (different opponents in the two runs).
 - 20 Dec 05:40 - 3D MATCH FOLLOWS THE GAME (Mark: "no connection to the actual game", "the forward right player has a
   flickering texture", "corners dont show up", "through on goal always looks like a penalty"). Branch
   match-follows-play (now main). SAVED as place version 143, WAITING FOR MARK TO PRESS File > Publish.
