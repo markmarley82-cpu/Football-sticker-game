@@ -6309,11 +6309,14 @@ screens.MATCH = function(result)
 			local go = btn(strip, "", bx, 6, tw - 20 - bx - 6, stripH - 12, THEME.good, PHONE and 14 or 19, THEME.header)
 			go.Name = "CounterThem"
 			go.ZIndex = 11
-			go.TextScaled = true
+			-- wrap and shrink to fit (the long "TAP TO PLAY" line ran off the button on a computer)
 			go.TextWrapped = true
-			local goCap = Instance.new("UITextSizeConstraint")
-			goCap.MaxTextSize = PHONE and 14 or 19
-			goCap.Parent = go
+			go.TextScaled = true
+			for _, t in ipairs({ go, go:FindFirstChild("Label") }) do
+				local fitG = Instance.new("UITextSizeConstraint")
+				fitG.MaxTextSize = PHONE and 14 or 19
+				fitG.Parent = t
+			end
 			local function refresh()
 				mineT.Text = string.format("YOU  %s\n%s", result.homeFormation or "", SAY[mine] or mine)
 				mineIcon.Image = "rbxassetid://" .. (STYLE_ART[mine] or STYLE_ART.NEUTRAL)
