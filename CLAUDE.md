@@ -2451,3 +2451,19 @@ Written offline by the phone Claude (Mark: "You do it"); NOT checked in Studio y
   looksshop, runtime already fail on main).
 - Not checked: anything in Studio (how it looks, real badge drawing, frame rate with 6 grounds, phones, the GPT
   colours on the carts, whether the code-made movement looks right).
+
+## Old tests fixed (branch fix-tests, 20 Dec 2026)
+- Mark: "Fix. Them". All 23 suites in tests/check.sh pass again (feedback, competitions, packshow, matchsounds,
+  fairpay, looksshop and runtime had been failing on main).
+- One REAL game bug found (by runtime): in the 3D match view the card-style men (MatchDay cardMan) were built without
+  a keeperKit, so CardPlayer dressed every keeper on both sides in its default green. Fixed in MatchDay (keeperKit=kit).
+  Not checked in Studio yet (JOBS.md).
+- The rest were tests behind the game: sound ids now uploaded (tests blank them where they check "" stays silent),
+  the goal chant and away chant, gate money 0 (looks-shop), bundles from 199 R$, every looks product now has a real
+  id, LEGENDs now club stars with crests, packs revealed lowest level first, the badge editor opening on another tab,
+  the desktop pattern list, team kit on a squad sticker, card men naming the shirt part "Jersey", a red-card ban
+  changing the bench, the match clock on Heartbeat. Mock gaps filled: feedback's `noStore and nil or {...}` always
+  gave a store; competitions' script.Parent had no FindFirstChild; runtime's stand-ins got RenderStepped/Heartbeat
+  Connect, GetAttributeChangedSignal, FindFirstChild, PivotTo, ZIndex/Rotation defaults, Destroying, and a small
+  coroutine scheduler for task.spawn (the card-style pop-ups' spinning loops ran for ever when spawn ran on the spot).
+- runtime now plays a whole match on the real match screen to FULL TIME (about 182 s at NORMAL, nobody pressing).

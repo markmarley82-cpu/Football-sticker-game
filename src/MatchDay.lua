@@ -176,7 +176,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- The tiniest bits (eye glints, studs, teeth...) are left off: they can't be seen from the TV camera.
 	local TINY={Glint=true,Stud=true,Teeth=true,Tongue=true,Dimple=true,Sole=true}
 	local function cardMan(a,kit,crest,shirtNumber)
-		local entry={key=a.name,player={name=a.name,look=a.look or "",pos="MID"},club={kit=kit}}
+		-- keeperKit too: for a keeper, kit IS his keeper kit (without it CardPlayer put every keeper in its green)
+		local entry={key=a.name,player={name=a.name,look=a.look or "",pos="MID"},club={kit=kit,keeperKit=kit}}
 		local ok,look=pcall(CardPlayer.resolve,entry,{pose="stand",ball=false,keeper=a.line=="GK",
 			side=1,crest=crest,crestSamples=crest and 6 or nil})
 		if not ok or type(look)~="table" then return nil end

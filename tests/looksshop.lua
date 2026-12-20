@@ -105,7 +105,7 @@ for _,x in ipairs(L.items) do
 end
 for _,b in ipairs(L.bundles) do
 	ok(not keys[b.key],"unique key "..b.key) keys[b.key]=true
-	ok(b.price>=200 and b.price<=400,"bundles 200-400 R$: "..b.key)
+	ok(b.price>=199 and b.price<=400,"bundles 199-400 R$: "..b.key)
 	local sum=0
 	for _,k in ipairs(b.items) do ok(L.BY_KEY[k] and not L.BY_KEY[k].soon and not L.BY_KEY[k].pass,"bundle item sold on its own: "..k) sum+=L.BY_KEY[k].price end
 	ok(sum>b.price,"a bundle is cheaper than its parts: "..b.key.." "..b.price.." < "..sum)
@@ -209,11 +209,18 @@ ok(api.isTester(tester) and not api.isTester(kid),"the mock tester is one of Mar
 local products=LS._products()
 ok(products[9001] and products[9001].kind=="item" and products[9002].kind=="bundle" and products[9101].kind=="upgrade" and products[9101].level==1,"products from the table")
 ok(not products[0] and not products[3747419457],"id 0 isn't a product; coins aren't looks")
+-- Mark has made the real products now, so count every id in the table (item, bundle, upgrade level) and check
+-- each one is a product and nothing else is
+local want=0
+for _,x in ipairs(L.items) do if (tonumber(x.id) or 0)~=0 and not x.pass and not x.celebration then want+=1 ok(products[x.id],"product: "..x.key) end end
+for _,x in ipairs(L.bundles) do if (tonumber(x.id) or 0)~=0 then want+=1 ok(products[x.id],"product: "..x.key) end end
+for id,levels in pairs(L.upgrades) do for level,x in ipairs(levels) do if (tonumber(x.id) or 0)~=0 then want+=1 ok(products[x.id],"product: "..id.." "..level) end end end
 local n=0 for _ in pairs(products) do n+=1 end
-ok(n==6,"only the products with ids: "..n)
+ok(n==want and n>=6,"only the products with ids: "..n.." of "..want)
 -- what must never change
 pr.ground={stands=0,lights=0,screen=0,shop=0}
 pr.coins,pr.packs,pr.legendPacks=777,4,1
+pr.achievements["ground-upgrade"]=nil -- earned in part 3 on the fully built ground: part 5 checks Robux levels never earn it
 local function snapshot(p)
 	return copy({coins=p.coins,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,
 		collection=p.collection,xp=p.xp,stats=p.stats,team=p.team,record=p.record,achievements=p.achievements,fitness=p.fitness,me=p.me})
@@ -284,7 +291,10 @@ local function act(who,kind,value) t+=1 return LS.action(who,kind,value) end
 prompts={}
 local r=act(kid,"buy","frameIce")
 ok(r.message:find("already have"),"bundle gave it: already have: "..r.message)
+local smokeId=L.BY_KEY.goalSmoke.id
+L.BY_KEY.goalSmoke.id=0 -- every item has a real product now: blank one to check id 0 is refused
 r=act(kid,"buy","goalSmoke")
+L.BY_KEY.goalSmoke.id=smokeId
 ok(r.message:find("isn't in the shop yet") and #prompts==0,"id 0: no purchase box: "..r.message)
 r=act(kid,"buy","scarfWall")
 ok(r.message:find("coming soon") and #prompts==0,"COMING SOON is never sold")
@@ -306,7 +316,10 @@ ok(#prompts==1 and r.message:find("Saving is off"),"saving off: shop closed")
 pr.canSave=true
 -- upgrades for Robux
 pr.ground.lights=0
+local lightsId=L.upgrades.lights[1].id
+L.upgrades.lights[1].id=0 -- the real levels are made now: blank one to check an unmade level says build with coins
 r=act(kid,"upgrade","lights")
+L.upgrades.lights[1].id=lightsId
 ok(r.message:find("Build it with coins") and #prompts==1,"Robux level not made yet: build with coins")
 r=act(kid,"upgrade","stands")
 ok(r.message:find("fully built"),"maxed: nothing to buy")

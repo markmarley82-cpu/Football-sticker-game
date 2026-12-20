@@ -108,7 +108,7 @@ game={GetService=function(_,k)return services[k] end}
 local B=dofile('StadiumBuilder.lua')
 modules[stadium]=B
 modules.GroundPreview=B
-script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
+script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end,FindFirstChild=function() return nil end}}
 local archLog={}
 -- StickerServer's own setArch writes these workspace attributes (status last): log each call
 workspace={SetAttribute=function(self,k,v) self["@"..k]=v

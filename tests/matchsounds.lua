@@ -31,6 +31,11 @@ local function newInst(class)
 		self.playing = false
 	end
 	o.Ended = { Connect = function(_, f) o.onEnded = f end }
+	function o:FindFirstChild(name)
+		for _, c in ipairs(made) do
+			if c.Parent == self and c.Name == name and not c.dead then return c end
+		end
+	end
 	made[#made + 1] = o
 	return o
 end
@@ -74,7 +79,8 @@ ok(keys(MS.cues("halftime")) == "whistle_half", "half time whistle")
 ok(keys(MS.cues("fulltime")) == "whistle_full", "full time whistle")
 -- your goal: the big roar only
 local yours = MS.cues("goal", { mine = true })
-ok(keys(yours) == "crowd_cheer" and yours[1][2] == 1, "your goal = full cheer, got " .. keys(yours))
+ok(keys(yours) == "crowd_cheer,crowd_chant" and yours[1][2] == 1, "your goal = full cheer, then a chant, got " .. keys(yours))
+ok(find(yours, "crowd_chant")[3] == MS.CHANT_AFTER_GOAL and MS.CHANT_AFTER_GOAL > 0, "the chant starts after the roar")
 -- their goal: the groan and the away end's smaller cheer (both played, yours bigger)
 local theirs = MS.cues("goal", { mine = false })
 ok(find(theirs, "crowd_groan") and find(theirs, "crowd_cheer"), "their goal = groan + away cheer, got " .. keys(theirs))
@@ -131,7 +137,8 @@ everyKey.crowd_loop = true
 local n = 0
 for k in pairs(everyKey) do
 	n += 1
-	ok(MS.SOUNDS[k] ~= nil and MS.VOLUMES[k], "SOUNDS/VOLUMES have " .. k)
+	-- away_chant has no fixed id: it plays the away club's own tune (picked when the match starts)
+	ok((MS.SOUNDS[k] ~= nil or k == "away_chant") and MS.VOLUMES[k], "SOUNDS/VOLUMES have " .. k)
 end
 local inTable = 0
 for k, id in pairs(MS.SOUNDS) do
@@ -139,7 +146,7 @@ for k, id in pairs(MS.SOUNDS) do
 	ok(everyKey[k], "sound " .. k .. " is used by some moment")
 	ok(id == "" or string.find(id, "^rbxassetid://%d+$"), k .. " id is \"\" or an rbxassetid")
 end
-ok(n == 18 and inTable == 18, "18 sounds, all used: " .. n .. "/" .. inTable)
+ok(n == 19 and inTable == 18, "18 sounds + the away chant, all used: " .. n .. "/" .. inTable)
 -- the UK recordings (branch looks-crests)
 ok(MS.SOUNDS.crowd_chant == "rbxassetid://99139892594217", "chant = St Mary's When the Saints")
 ok(MS.SOUNDS.crowd_cheer == "rbxassetid://117061136188916" and MS.SOUNDS.crowd_ooh == "rbxassetid://107351855816718"
@@ -150,6 +157,10 @@ print(string.format("PASS cue table: goal yours/theirs, save/miss/post, booking,
 -- PART 2: the player
 ------------------------------------------------------------
 -- "" ids: everything asked for, nothing made, nothing errors
+-- the ids are uploaded now: blank them (and the chant tunes) to check "" stays silent
+local savedIds, savedChants = table.clone(MS.SOUNDS), table.clone(MS.CHANTS)
+for k in pairs(MS.SOUNDS) do MS.SOUNDS[k] = "" end
+for i in ipairs(MS.CHANTS) do MS.CHANTS[i] = "" end
 local screen = newInst("Frame")
 local before = #made
 local p = MS.new(screen, { tween = Tween, delay = delay })
@@ -181,13 +192,18 @@ ok(math.abs(s[1].Volume - MS.VOLUMES.crowd_cheer) < 1e-9, "cheer at its volume")
 ok(s[1].Parent and s[1].Parent.Name == "MatchSounds" and s[1].Parent.Parent == screen, "in a MatchSounds folder on the screen")
 s[1].onEnded()
 ok(s[1].dead, "a finished one-shot is tidied away")
+local d = runDelayed()
+s = soundsMade(before)
+ok(#d == 1 and d[1].secs == MS.CHANT_AFTER_GOAL and #s == 2 and s[2].SoundId == "rbxassetid://crowd_chant", "then the fans sing")
+s[2]:Stop()
 before = #made
 p.cue("goal", { mine = false })
 s = soundsMade(before)
 ok(#s == 1 and s[1].SoundId == "rbxassetid://crowd_groan", "their goal: the groan at once")
-local d = runDelayed()
+d = runDelayed()
 s = soundsMade(before)
-ok(#d == 1 and #s == 2 and s[2].SoundId == "rbxassetid://crowd_cheer", "then the away cheer")
+-- the away chant is also queued, but plays only when the away club has a tune (none here)
+ok(#d == 2 and #s == 2 and s[2].SoundId == "rbxassetid://crowd_cheer", "then the away cheer")
 ok(math.abs(s[2].Volume - MS.VOLUMES.crowd_cheer * MS.AWAY_CHEER) < 1e-9, "away cheer quieter than yours")
 before = #made
 p.cue("booking")
@@ -286,13 +302,13 @@ local function after(anchor, call, within)
 end
 after('local function showGoal(ev, minute)', 'sounds.on("goal", { mine = mine })', 1800)
 after('say("", "Kick off!", nil, THEME.accent)', 'sounds.on("kickoff")', 200)
-after('if ev.kind == "halftime" then', 'sounds.on("halftime")', 200)
+after('if ev.kind == "halftime" then', 'sounds.on("halftime")', 400)
 after('if ev.kind == "halftime" then', 'sounds.on("kickoff")', 2000)
-after('local pop = cardPopup(red, ev.who)', 'sounds.on("booking")', 80)
+after('local pop, wasClosed = cardPopup(ev, secs)', 'sounds.on("booking")', 80)
 after('local spin = MATCH_PACE.coinSpin * quick', 'sounds.on("coin", { spin = calm and 0 or spin })', 80)
 after('local function yourChoice(info)', 'sounds.on("choice")', 4000)
 after('clockT.Text = "FULL TIME"', 'sounds.on("fulltime")', 200)
-after('clockT.Text = "FULL TIME"', '"motm" or "applause"', 400)
+after('clockT.Text = "FULL TIME"', '"motm" or "applause"', 1500)
 after('local saved = ev.kind == "save"', 'sounds.on(saved and "save" or "miss"', 1200)
 after('skipping = true', 'sounds.crowd(nil, 0.5)', 80)
 ok(not string.find(book, "playSound", 1, true), "the old silent playSound is gone")
@@ -335,13 +351,13 @@ local _, phones = string.gsub(match, "{ pad, midY, sceneW, midH, phone = PHONE }
 ok(phones == 3, "all three MatchDay.start calls say if it's a phone (" .. phones .. ")")
 after("local function swapDot(side, off, on)", "pcall(scene.sub, side, off, on, look)", 900)
 after("local function regroup(r)", "r.subs3D = dots.subs3D", 80)
-after('sounds.on("goal", { mine = mine })', "if not in3D() then", 600)
+after('sounds.on("goal", { mine = mine })', "if not in3D() and not ev.celebPopped then", 600)
 after('sounds.on("goal", { mine = mine })', 'panel.Name = "FlatGoalCard"', 1800)
 after('panel.Name = "FlatGoalCard"', "local entry = ev.who and findSticker(ev.who, ev.side)", 1600)
 after('panel.Name = "FlatGoalCard"', "pcall(makeCard, entry, false, UDim2.fromOffset(cardW, cardH))", 2000)
 after('panel.Name = "FlatGoalCard"', '{ "GOAL!", 0.46,', 2600)
 after('panel.Name = "FlatGoalCard"', 'string.format("%d - %d", score.home, score.away)', 3000)
-after("if not in3D() then", "local calm = GuiService.ReducedMotionEnabled", 100)
+after("if not in3D() and not ev.celebPopped then", "local calm = GuiService.ReducedMotionEnabled", 100)
 after('panel.Name = "FlatGoalCard"', "panel.Activated:Connect", 4000)
 after("panel.Activated:Connect", "local secs = speed == MATCH_PACE.FAST and 1.2 or 2.5", 600)
 after("local secs = speed == MATCH_PACE.FAST and 1.2 or 2.5", "while not done and not skipping and content.Parent and os.clock() - shownAt < secs do", 200)
@@ -371,7 +387,7 @@ has(md, "if pipBox then pipBox:Destroy() end", "the window goes after the celebr
 local celeb = md:match("function scene%.celebrate(.-)\n\tfunction scene%.sub")
 ok(celeb and not string.find(celeb, "TweenService", 1, true) and not string.find(celeb, "Flash", 1, true), "celebration window: no tweens, no flashing")
 -- 3. no goal replays in the 3D view
-ok(not string.find(book, "REPLAY GOAL", 1, true), "no REPLAY GOAL button")
+ok(not string.find(book, "\"REPLAY GOAL", 1, true), "no REPLAY GOAL button (only a comment saying so)")
 ok(not string.find(book, "speed.replay", 1, true) and not string.find(book, "replay = true", 1, true), "no replay after a goal")
 ok(not string.find(match, "scene.shot(ev, false, true)", 1, true) and not string.find(match, "scene.shot(lastGoal", 1, true), "scene.shot never asked for a replay")
 -- 4. the referee never chases, carries or touches the ball

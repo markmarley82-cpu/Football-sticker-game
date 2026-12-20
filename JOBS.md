@@ -21,10 +21,24 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests for Mark: "Fix. Them").
+>>> On main: src/MatchDay.lua, one line in cardMan (club={kit=kit,keeperKit=kit}). Builder: load MatchDay
+>>> (ModuleScript, ReplicatedStorage) into Studio and check a 3D match on the computer: both keepers should wear
+>>> their own team's keeper kit. Before the fix every keeper on both sides wore CardPlayer's default green (the
+>>> card-style men never got the keeper kit). Save, then tell Mark it's waiting for Publish. Offline: all 23 suites
+>>> in tests/check.sh pass (see CLAUDE.md "Old tests fixed").
 MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
->>> PHONE CLAUDE IS WRITING THE CODE on branch `streets` (offline, with tests). Builder: DON'T start this one; skip
->>> to the next OPEN job. When the phone Claude marks it READY FOR STUDIO here, load branch `streets` in Studio, do the
->>> checks below, fix what's off, merge, save, and tell Mark it's waiting for Publish. GPT PR #49, merged
+>>> READY FOR STUDIO (phone Claude, 20 Dec ~07:10): branch `streets` (4d4a7bd), written and tested offline only.
+>>> Builder, do this FIRST: merge main into `streets` if main has moved; load the changed scripts in Studio:
+>>> NEW ModuleScripts in ReplicatedStorage named exactly MatchdayStreets (src/MatchdayStreets.lua) and StreetArt
+>>> (src/StreetArt.lua, generated, ~145 KB: UpdateSourceAsync); CHANGED StadiumBuilder (the server's GroundPreview
+>>> copy follows it), StickerServer, StickerBook. What it does and the numbers: CLAUDE.md "Matchday streets".
+>>> Then the checks below, plus: Output has no "[Streets]" / "[StadiumBuilder] Matchday streets" warnings; the
+>>> moved turnstiles (in front of the wall, X +-11.5) and queues look right; the code-made movement (GPT's
+>>> motion.json has 16 identical poses, art Round 12 asks for a fix) looks OK and not silly; a home match's
+>>> arrival (watch the forecourt for ~20 s after kick-off) and walk-out; force a parade in a test copy
+>>> (Streets.parade(groundModel[player], {kit=..., badge=...})). Fix what's off, merge into main, save, and tell
+>>> Mark it's waiting for Publish. Offline: tests/streets.lua passes (35k checks); other suites same as main. GPT PR #49, merged
 00:15 (assets/world/matchday-streets: StreetProps / Supporters / Vehicles .rbxmx, models.json, motion.json,
 placement.json, 4 stall icons already uploaded as st_*; read its README first). Looks only, never touches a match.
 - Turn the three .rbxmx into part lists (as GroundArt / TownArt / WorldArt were: converter out of the repo), new
