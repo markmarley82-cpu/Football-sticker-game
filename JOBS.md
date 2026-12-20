@@ -422,6 +422,10 @@ Studio checks and uploads stay with the main session (one Studio).
   Not fixed or proven either way; asked Mark whether it's in the published game too.
   Chant words moved to the bottom-left corner of the pitch (the middle covered the yellow-card picture): seen in
   Studio with West Ham Sandwich's picture (docs/qa/club-chants/1). SAVED as place version 152, waiting for Publish.
+  Mark: "west ham didnt play blowing bubbles" (the earlier West Ham picture was a forced banner test in a Sporting
+  Lisbonk match, not a West Ham match). Real friendly v West Ham Sandwich: at 36' their fans' song played (Sound id
+  120711781692770 = chant_bubbles, IsPlaying true) with "I'M FOREVER BLOWING SANDWICHES!" and the sandwich picture
+  (docs/qa/club-chants/1, replaced with the real match). Test stores restored, 0 claudetest.
   Note: one Play was started for a few seconds on the real save store before the test stores were switched on;
   stopped before any match, nothing changed.
 - 20 Dec 06:55 - 19 MORE CHANTS (Mark: "im sure we decided on more songs before"; issue #37's FanChants tunes).
