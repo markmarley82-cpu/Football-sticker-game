@@ -416,7 +416,14 @@ Studio checks and uploads stay with the main session (one Studio).
   each other after the speed-up (two bodies drawn through one another), so live play now keeps men 2.4 studs apart
   (MatchDay.SPACE). Measured 15 s each way: no overlaps either way in that sample, so NOT proven to be Mark's
   problem. Asked Mark where he sees it.
-  SAVED in Studio as place version 150, waiting for Mark to press Publish.
+  Mark (20 Dec): it's "in the 3D match". Measured 20 s of live play frame by frame: no man turns more than 40 degrees or
+  jumps more than 1.5 studs in one frame except at scene cuts (all men at once). So the men's movement itself is
+  smooth; what Mark sees may be real screen tearing (frame rate above the monitor's), which shows most on fast men.
+  Not fixed or proven either way; asked Mark whether it's in the published game too.
+  Chant words moved to the bottom-left corner of the pitch (the middle covered the yellow-card picture): seen in
+  Studio with West Ham Sandwich's picture (docs/qa/club-chants/1). SAVED as place version 152, waiting for Publish.
+  Note: one Play was started for a few seconds on the real save store before the test stores were switched on;
+  stopped before any match, nothing changed.
 - 20 Dec 06:55 - 19 MORE CHANTS (Mark: "im sure we decided on more songs before"; issue #37's FanChants tunes).
   FanChants blocks downloads (anti-bot), so each tune is a YouTube crowd recording (sources in
   docs/AUDIO-SOURCES.md); Mark listened and imported. 26 chants in MatchSounds.CHANTS (main 1935d37).
