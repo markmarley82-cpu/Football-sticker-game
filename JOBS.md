@@ -40,12 +40,21 @@ Wire after the keeper-kit and streets Studio checks above. Save as you go; publi
      countdowns or pressure. Breaking-news / unveiling for a real market buy is fine; no countdown without Mark's OK.
 - PR #53 NEXT FIXTURE alternates: reference only. Keep #51's team-colour version; do NOT import these.
 KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests for Mark: "Fix. Them").
+>>> DONE (builder, 20 Dec, saved v155): Mark "update the game from git". Studio compared with main e79f0fd by checksum:
+>>> only MatchDay, StadiumBuilder, StickerServer, StickerBook differed and MatchdayStreets/StreetArt were missing;
+>>> all 6 loaded (sizes match git). 3D match v Glenavoid (test stores): left keeper orange, right keeper light blue,
+>>> no default green (docs/qa/streets/1-keepers-in-keeper-kit.png). SKIP to FULL TIME 3-0, no script errors
+>>> (only "rbxassetid://81504106 not found" x3, not from our code). Test stores restored, 0 claudetest. Not checked: phone.
 >>> On main: src/MatchDay.lua, one line in cardMan (club={kit=kit,keeperKit=kit}). Builder: load MatchDay
 >>> (ModuleScript, ReplicatedStorage) into Studio and check a 3D match on the computer: both keepers should wear
 >>> their own team's keeper kit. Before the fix every keeper on both sides wore CardPlayer's default green (the
 >>> card-style men never got the keeper kit). Save, then tell Mark it's waiting for Publish. Offline: all 23 suites
 >>> in tests/check.sh pass (see CLAUDE.md "Old tests fixed").
 MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
+>>> PART CHECKED (builder, 20 Dec, v155): scripts loaded (see keeper fix above). Mark's ground (stands as saved) has
+>>> MatchdayStreets with 810 parts: burger stall, half-time tea stand, AWAY turnstile, fans in our kit, away coach
+>>> (docs/qa/streets/2-forecourt.png); no [Streets] warnings in Output. STILL TO CHECK: stands 0 and 4, Tea Hut /
+>>> Club Shop built, a south-row ground, the arrival/leaving walk during a home match, a forced parade, movement looks.
 >>> IN MAIN NOW (Mark, 20 Dec: "Merge the streets into main now"): merged before any Studio check; all 24
 >>> offline suites pass. Builder, do this FIRST from main (no branch to merge): load the changed scripts in Studio:
 >>> NEW ModuleScripts in ReplicatedStorage named exactly MatchdayStreets (src/MatchdayStreets.lua) and StreetArt
