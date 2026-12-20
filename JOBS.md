@@ -45,6 +45,25 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
    inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
 Save; publishing waits for Mark.
 
+GPT ART ARRIVED, 7 PRs (#57-#63, merged into main 20 Dec, art only, unasked GPT extras; Mark is happy for GPT to improvise).
+Do AFTER Mark's 20 Dec batch. Each folder has a README with GPT's import notes. Shop pictures are 480x320, keyed by the
+FootballData LOOKS item key: import them and point LooksShop.PREVIEWS at the new ids only where the new picture is
+clearer than the current one (keep the current ones otherwise). Looks only, no prices or catalogue changes.
+1. assets/shop-stadium/ (#60): 19 ground-upgrade previews + 3 bundles. GPT says the current stadium previews show
+   placement poorly: these are the big win. Import all 22.
+2. assets/shop-goals/ (#62): goalSmoke/Confetti/Fireworks/Lightning + goalCeleb. Import.
+3. assets/shop-frames/ (#59): six frames on a sample card + bundleFrames. Import (the FRAME_ART overlays stay as they are).
+4. assets/shop-kits/ (#61): kitGold, kitPitch. Import.
+5. assets/shop-mascots/ (#63): six mascot renders + bundle. Look first: the hands/arms are a bit blocky. Use only if
+   they look better than the current portraits in the shop.
+6. assets/boot-room/ (#58): a 3D boot mesh (FCG_Boot.obj, 8 colour textures) to replace the walking avatar's block boots,
+   plus 9 previews. Bigger job: follow its README (fit on R6 and R15, both feet, glow boots keep their light; switch the
+   boot previews only once the mesh shows in TRY and EQUIP). Skip it if it fights the rig; say so in DONE.
+7. assets/ui/sticker-gull/ (#57): a seagull mascot, four scenes in one 1024 PNG (empty sticker book, quiet offers board,
+   first swap, a pile of duplicates). Optional: crop the four and show each as a small friendly picture on those empty
+   or first-time screens, next to the live words.
+Queue all uploads in one go, then tell Mark the import box is waiting. Save; publishing waits for Mark.
+
 FREESTYLER TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just stands still", then "Make a few tricks").
 >>> Done offline by phone Claude on main: only src/MatchdayStreets.lua changed. Builder: load MatchdayStreets
 >>> (ModuleScript, ReplicatedStorage) into Studio, stand by the lad doing keep-ups outside a ground (left of the gate)

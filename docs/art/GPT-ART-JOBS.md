@@ -414,3 +414,7 @@ art/matchday-streets-motion, only that one file changed, one PR.
 Note (20 Dec): the Freestyler's "juggle" loop is now done in code (a routine of foot, knee and head keep-ups and a
 big flick, Mark: "Make a few tricks"); the game ignores motion.json for it, so skip juggle if it saves time.
 
+# Received 20 Dec 2026 (evening): #57-#63 merged
+Thanks: Sticker Gull, Boot Room mesh, card frames, stadium, kits, goals and mascot shop previews are all on main and
+queued for the builder. Mascot renders: if you do another pass, softer rounder hands and arms would help.
+
