@@ -399,7 +399,7 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 20 Dec 04:45 - COMMENTARY MATCHES THE PLAY (Mark: "the game play doesn't match the commentary still"). Branch
-  commentary-timing (now main). SAVED (version below), WAITING FOR MARK TO PRESS File > Publish.
+  commentary-timing (now main). SAVED as place version 138, WAITING FOR MARK TO PRESS File > Publish.
   The result line ("...saved by X!", "GOAL!") used to go up BEFORE the shot was played out, so the words gave away
   what hadn't happened yet. Now a shot shows SHOT! + "X shoots..." while it's played (3D shot scene or the 2D dots),
   then SAVED! / MISSED! / GOAL! and the full line once the ball gets there. Your shot / your save unchanged.
