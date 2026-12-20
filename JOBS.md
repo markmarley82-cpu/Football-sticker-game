@@ -650,6 +650,9 @@ Studio checks and uploads stay with the main session (one Studio).
   the shot/save result bursts, the counter burst, the tip picture/coach, the wrapped counter button, the gull, phones.
   Not wired: boot room (needs FCG_Boot.obj imported as a mesh first; previews wait until the boot shows in TRY),
   stadium models (.rbxmx), the subs atlas (the six existing sub pictures already do that job).
+  Then saved v166 = main e4aef3d in Studio (also has the other session's exploit fixes: StickerServer, Competitions,
+  FeedbackServer, LooksServer loaded; Studio's FeedbackServer had wrongly said Feedback_v2, now Feedback_v1 as in
+  git). A quick Play started with no errors in Output; the exploit fixes themselves weren't played through.
 
 - 20 Dec: BOOKING STARBURST (Mark: "the booked graphic is wrong... the game version is better... im talking about
   the starburst"). In the 3D view a booking no longer puts GPT's yellow/red starburst pop-up over the pitch: the 3D ref
