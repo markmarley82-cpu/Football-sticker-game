@@ -399,7 +399,7 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 20 Dec 03:30 - WHISTLE AT OTHER STOPS + GPT's STICKER BOOK EMPTY SLOTS (art/sticker-book-missing-slots). Branch
-  whistle-and-slots (now main). SAVED in Studio (version below), WAITING FOR MARK TO PRESS File > Publish.
+  whistle-and-slots (now main). SAVED as place version 134, WAITING FOR MARK TO PRESS File > Publish.
   Whistle: in 3D the ref stops, turns to the camera and puts his arm straight up (MatchDay scene.whistle) at a foul
   before a free kick or penalty, at half time and at full time (whistle sound too). Bookings keep their own.
   Empty Sticker Book slots: GPT's dark card base with a position silhouette (keeper with gloves, defender,
