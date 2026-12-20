@@ -5452,7 +5452,8 @@ screens.MATCH = function(result)
 			outline(who, Color3.new(0, 0, 0))
 			return holder, shade
 		end
-		local holder, shade, hand, puff, onCard
+		local holder, shade, hand, puff, onCard, refView
+		local handAt = UDim2.fromScale(0.75, 0.3) -- the card in the referee's raised hand
 		local other = ev.side == "home" and "away" or "home"
 		if kind == "injury" then
 			holder, shade = cardAt(ev.player or ev.who, ev.side, 0.5, 0.55, math.floor(bw * 0.35))
@@ -5477,9 +5478,20 @@ screens.MATCH = function(result)
 			holder, shade = cardAt(ev.who, ev.side, 0.36, 0.56, cw)
 			onCard = cardAt(ev.keeper, other, 0.64, 0.56, cw)
 		else
-			holder, shade = cardAt(ev.who, ev.side, 0.36, 0.56, math.floor(bw * 0.3))
-			local hs = math.floor(bw * 0.4)
-			hand = img("Hand", look.hand, 0.66, 0.54, hs, hs, 33)
+			holder, shade = cardAt(ev.who, ev.side, 0.35, 0.56, math.floor(bw * 0.3))
+			-- the referee (GPT's Round 10 preview: black kit, white trim, dark brown hair, tan skin) on the right,
+			-- raising the card; the card itself is GPT's small hand picture by his raised hand (Mark: "the booked
+			-- graphic is wrong", it was one big hand and no referee)
+			refView = Instance.new("ViewportFrame")
+			refView.Name = "Referee"
+			refView.BackgroundTransparency = 1
+			refView.AnchorPoint = Vector2.new(0.5, 0.5)
+			refView.Position = UDim2.fromScale(0.66, 0.58)
+			refView.Size = UDim2.fromOffset(math.floor(bw * 0.34), math.floor(bw * 0.5))
+			refView.ZIndex = 33
+			refView.Parent = pop
+			local hs = math.floor(bw * 0.17)
+			hand = img("Hand", look.hand, handAt.X.Scale, handAt.Y.Scale, hs, hs, 34)
 		end
 		if kind == "card" or kind == "penalty" then
 			puff = img("Whistle", "rbxassetid://129841313220438", kind == "card" and 0.84 or 0.5, kind == "card" and 0.3 or 0.3, math.floor(bw * 0.22), math.floor(bw * 0.22), 36)
@@ -5498,9 +5510,10 @@ screens.MATCH = function(result)
 		if not calm then
 			burst.ImageTransparency, head.ImageTransparency = 1, 1
 			if hand then
-				hand.Position = UDim2.fromScale(0.66, 1.0)
+				hand.Position = handAt + UDim2.fromScale(0, 0.25)
 				hand.ImageTransparency = 1
 			end
+			if refView then refView.Position = UDim2.fromScale(0.66, 0.9) end
 			if kind == "sub" and onCard then onCard.Position = UDim2.fromScale(0.64, 0.62) end
 		end
 		task.spawn(function()
@@ -5530,9 +5543,25 @@ screens.MATCH = function(result)
 				if onCard then tween(onCard, 0.6 * k, { Position = UDim2.fromScale(0.64, 0.5) }, Enum.EasingStyle.Back) end
 				return
 			end
+			if refView then
+				-- he steps in, then raises his arm from 0.39 to 0.89 (GPT's timing) and keeps it up
+				tween(refView, 0.35 * k, { Position = UDim2.fromScale(0.66, 0.58) }, Enum.EasingStyle.Back)
+				local rv = refView
+				task.spawn(function()
+					local ref = { key = "REF|ref", player = { name = "REF", pos = "MID", look = "dark brown hair, tan skin, short" },
+						club = { kit = { shirt = { 38, 40, 46 }, trim = { 240, 240, 240 }, shorts = { 16, 17, 22 } } } }
+					local raise = { poses = {
+						{ root = { 0, 0, 0 }, arms = { { 25, 0, -7 }, { -19, 0, 7 } }, legs = { { 0, 0, -3 }, { 0, 0, 3 } }, elbows = { -18, -18 }, knees = { 0, 0 }, lift = 0, t = 0.25 * k },
+						{ root = { 0, 0, 0 }, arms = { { 25, 0, -7 }, { -170, 0, 12 } }, legs = { { 0, 0, -3 }, { 0, 0, 3 } }, elbows = { -18, -8 }, knees = { 0, 0 }, lift = 0, t = 0.56 * k },
+					} }
+					local okR, err = pcall(CardPlayer.celebrate, rv, ref, nil, raise,
+						{ fast = calm, seconds = calm and 0.01 or 0.3 + 0.9 * k * 1.6, noTurf = true })
+					if not okR then warn("[CardPopup referee] " .. tostring(err)) end
+				end)
+			end
 			if hand then
 				if not at(0.39) then return end
-				tween(hand, 0.5 * k, { Position = UDim2.fromScale(0.66, 0.54), ImageTransparency = 0 }, Enum.EasingStyle.Back)
+				tween(hand, 0.5 * k, { Position = handAt, ImageTransparency = 0 }, Enum.EasingStyle.Back)
 			end
 			if puff then
 				if not at(0.74) then return end
@@ -5544,8 +5573,8 @@ screens.MATCH = function(result)
 			if second then -- the second yellow becomes a red
 				if not at(1.6) then return end
 				burst.Image, head.Image, hand.Image = ART.red.burst, ART.red.head, ART.red.hand
-				hand.Position = UDim2.fromScale(0.66, 0.6)
-				tween(hand, 0.3 * k, { Position = UDim2.fromScale(0.66, 0.54) }, Enum.EasingStyle.Back)
+				hand.Position = handAt + UDim2.fromScale(0, 0.06)
+				tween(hand, 0.3 * k, { Position = handAt }, Enum.EasingStyle.Back)
 			end
 			if red then
 				if not at(2.3) then return end
@@ -6485,7 +6514,15 @@ screens.MATCH = function(result)
 					-- the pop-up (both views) and, in 3D, the ref on the pitch behind it: play and the clock stop
 					local secs = (speed.card or 2.5) * (red and 1.4 or 1)
 					mclock.stop()
-					local pop, wasClosed = cardPopup(ev, secs)
+					-- in 3D the ref on the pitch shows the card: no starburst over him (Mark 20 Dec: "the game
+					-- version is better"); the flat view keeps the pop-up
+					local live3D = in3D() and scene and scene.booking
+					local pop, wasClosed
+					if live3D then
+						pop, wasClosed = nil, function() return false end
+					else
+						pop, wasClosed = cardPopup(ev, secs)
+					end
 					sounds.on("booking")
 					local acted = true
 					if in3D() and scene and scene.booking then
@@ -6500,7 +6537,7 @@ screens.MATCH = function(result)
 					while os.clock() - t0 < math.max(secs, readTime(ev.text, ev.why)) and not wasClosed() and not skipping and content.Parent do
 						task.wait(0.05)
 					end
-					pop:Destroy()
+					if pop then pop:Destroy() end
 					while not acted and not skipping and os.clock() - t0 < secs + 2 do task.wait(0.05) end
 					mclock.go()
 				end
