@@ -507,6 +507,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not view.Parent then liveConn:Disconnect() return end
 		-- live.held: the match screen is waiting for you (a quick choice, your shot or save): everyone stands still
 		if busy>0 or not live.on or live.held or (not world and not view.Visible) then return end
+		if live.setUntil and os.clock()<live.setUntil then return end -- a corner / free kick is set up: hold it
 		if hz then -- LIVE PITCH on a phone: fewer updates a second
 			live.acc=(live.acc or 0)+dt
 			if live.acc<1/hz then return end
@@ -621,7 +622,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- the commentary says who has the ball (e.g. "X knocks it about, but Y wins it back"): the 3D play follows it.
 	-- side "home"/"away"; against = the man taking him on; seconds = how long he keeps it
-	function scene.onBall(name,side,against,seconds)
+	function scene.onBall(name,side,against,seconds,force)
+		if live.setUntil and os.clock()<live.setUntil then
+			if not force then return end
+			live.setUntil=nil
+		end
 		local d=side=="home" and 1 or -1
 		local man,opp
 		for _,a in ipairs(actors) do
@@ -637,7 +642,92 @@ function MatchDay.start(parent,result,soundIds,layout)
 		live.target=pose(math.clamp(man.p.X+d*8,-40,40),man.p.Z)
 		live.on=true
 	end
+	-- CORNERS AND FREE KICKS (Mark, 20 Dec: "corners don't show up"): the ball on the corner spot / free kick spot,
+	-- the taker over it, attackers and markers in the box (a wall for a free kick), keeper on his line, a camera on it.
+	-- Stays set (live play holds) until the shot, the next named man (force) or about 9 s.
+	local function faceTo(from,to) local dv=to-from return math.atan2(-dv.X,-dv.Z) end
+	function scene.setPiece(kind,side,who)
+		local d=side=="home" and 1 or -1
+		local gx=math.abs(goalX() or 50)
+		local taker
+		for _,a in ipairs(actors) do if a.side==d and a.name==who and a.line~="BENCH" and a.line~="REF" then taker=a end end
+		taker=taker or standIn(d)
+		if not taker then return end
+		live.focus,live.against=nil,nil
+		local goalC=V(d*gx,1.5,0)
+		local ballP,camFrom,camAt,fov
+		local att,def={},{}
+		for _,a in ipairs(actors) do
+			if a~=taker and a.line~="BENCH" and a.line~="REF" and a.line~="GK" then
+				table.insert(a.side==d and att or def,a)
+			end
+		end
+		local n=0
+		local function rest(a)
+			n+=1
+			local p=pose(d*(6+(n%4)*5),-16+(n%6)*6.5)
+			move(a,p,0,false,nil,nil,faceTo(p,goalC))
+		end
+		if kind=="corner" then
+			local cz=(math.random()<.5 and -1 or 1)*31.2
+			ballP=V(d*(gx-.8),1.5,cz)
+			local box={}
+			for k=1,math.min(5,#att) do
+				local p=pose(d*(gx-5-(k%3)*3.2),-8+(k-1)*4+(math.random()-.5)*1.5)
+				box[k]=p
+				move(att[k],p,0,false,nil,nil,faceTo(p,ballP))
+			end
+			for k=1,#att do if k>5 then rest(att[k]) end end
+			for k=1,#def do
+				local p
+				if box[k] then p=box[k]+V(d*1.1,0,(box[k].Z>0 and -1 or 1)*.9)
+				elseif k<=#box+2 then p=pose(d*(gx-1.6),(k%2==0 and 1 or -1)*4.6)
+				end
+				if p then move(def[k],p,0,false,nil,nil,faceTo(p,ballP)) else rest(def[k]) end
+			end
+			move(taker,at(ballP,d*.6,0,cz>0 and 1.6 or -1.6),0,false,nil,nil,faceTo(ballP,goalC))
+			camFrom=V(d*(gx-30),19,-cz*.85) camAt=V(d*(gx-7),1,cz*.3) fov=42
+		else
+			ballP=V(d*(gx-22),1.5,(math.random()-.5)*16)
+			local toGoal=(goalC-ballP).Unit
+			local side=Vector3.new(-toGoal.Z,0,toGoal.X)
+			for k=1,#def do
+				if k<=4 then
+					local p=ballP+toGoal*7+side*((k-2.5)*1.7)
+					move(def[k],p,0,false,nil,nil,faceTo(p,ballP))
+				elseif k<=7 then
+					local p=pose(d*(gx-9),-6+(k-5)*6)
+					move(def[k],p,0,false,nil,nil,faceTo(p,ballP))
+				else rest(def[k]) end
+			end
+			for k=1,#att do
+				if k<=4 then
+					local p=pose(d*(gx-10-(k%2)*3),-9+(k-1)*6)
+					move(att[k],p,0,false,nil,nil,faceTo(p,goalC))
+				else rest(att[k]) end
+			end
+			move(taker,ballP-toGoal*1.8,0,false,nil,nil,faceTo(ballP,goalC))
+			camFrom=ballP-toGoal*17+V(0,8,0) camAt=goalC+V(0,2,0) fov=36
+		end
+		for _,a in ipairs(actors) do
+			if a.line=="GK" and a.side==-d then
+				local p=pose(d*(gx-1.4),ballP.Z>0 and 1.2 or -1.2)
+				move(a,p,0,false,nil,nil,faceTo(p,ballP))
+			elseif a.line=="GK" and a.side==d then
+				local p=pose(-d*(gx-6),0) move(a,p,0,false,nil,nil,faceTo(p,goalC))
+			elseif a.line=="REF" then
+				local p=pose(d*(gx-20),-ballP.Z*.4) move(a,p,0,false,nil,nil,faceTo(p,ballP))
+			end
+		end
+		pos=ballP
+		ball.CFrame=CF(ballP+V(0,.7,0))
+		cam.FieldOfView=fov
+		cam.CFrame=CFrame.lookAt(camFrom,camAt)
+		live.setUntil=os.clock()+9
+		live.on=true
+	end
 	function scene.shot(e,fast,replay)
+		live.setUntil=nil
 		local pass,boot,finish,d=MatchDay.shot(e)
 		local scorer,passer,keeper
 		for _,a in ipairs(actors) do
@@ -800,8 +890,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not a.star then table.insert(dressed,a) end
 		dress(a,poseName,side)
 	end
-	function scene.lineUp(shooterName)
+	function scene.lineUp(shooterName,penalty)
 		live.on=false -- your shot has the camera now
+		live.setUntil=nil
 		local gx=goalX()
 		local shooter,keeper
 		for _,a in ipairs(actors) do
@@ -812,19 +903,41 @@ function MatchDay.start(parent,result,soundIds,layout)
 			for _,a in ipairs(actors) do if a.side==1 and a.line=="FWD" then shooter=a break end end
 		end
 		if not shooter or not keeper then return nil end
-		local spot=V(gx-15,1.5,0)
-		-- everyone else out of the way, round the edge of the box
+		-- a penalty is on the spot; THROUGH ON GOAL (Mark, 20 Dec: "always looks like a penalty") is a run in from
+		-- an angle with defenders chasing a stride or two behind and the keeper off his line
+		local zOff=penalty and 0 or (math.random()<.5 and -1 or 1)*(2.5+math.random()*3.5)
+		local spot=V(gx-(penalty and 15 or 13.5+math.random()*2.5),1.5,zOff)
 		local n=0
-		for _,a in ipairs(actors) do
-			if a~=shooter and a~=keeper and a.line~="BENCH" then
-				n+=1
-				local zSide=n%2==0 and 1 or -1
-				move(a,pose(gx-30+(n%5)*4,zSide*(15+(n%4)*2.5)),0,false,nil,nil,-a.side*math.pi/2)
+		if penalty then
+			-- everyone else out of the way, round the edge of the box
+			for _,a in ipairs(actors) do
+				if a~=shooter and a~=keeper and a.line~="BENCH" then
+					n+=1
+					local zSide=n%2==0 and 1 or -1
+					move(a,pose(gx-30+(n%5)*4,zSide*(15+(n%4)*2.5)),0,false,nil,nil,-a.side*math.pi/2)
+				end
+			end
+		else
+			local chasers,mates=0,0
+			for _,a in ipairs(actors) do
+				if a~=shooter and a~=keeper and a.line~="BENCH" then
+					n+=1
+					if a.side==-1 and a.line=="DEF" and chasers<2 then
+						chasers+=1
+						move(a,at(spot,-4.5-chasers*3,0,(chasers==1 and 2.4 or -3.2)-zOff*.2),0,false,nil,nil,-math.pi/2)
+					elseif a.side==1 and a.line~="GK" and mates<2 then
+						mates+=1
+						move(a,at(spot,-10-mates*4,0,mates==1 and -8 or 9),0,false,nil,nil,-math.pi/2)
+					else
+						local zSide=n%2==0 and 1 or -1
+						move(a,pose(gx-36-(n%5)*4,zSide*(4+(n%4)*5)),0,false,nil,nil,-math.pi/2)
+					end
+				end
 			end
 		end
 		-- the shooter stands off to the left so he doesn't hide the goal
 		move(shooter,at(spot,-2.6,0,-2.2),0,false,nil,nil,-math.pi/2)
-		move(keeper,pose(gx-1,0),0,false,nil,nil,math.pi/2)
+		move(keeper,pose(gx-(penalty and 1 or 3.2),zOff*.25),0,false,nil,nil,math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
 		-- low behind the ball and zoomed in, so the goal fills the view
 		cam.FieldOfView=21
@@ -838,7 +951,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local t0=os.clock()
 			while shotSet and shotSet.swaying and view.Parent do
 				local t=os.clock()-t0
-				move(keeper,pose(gx-1,math.sin(t*2.6)*1.1),t,false,nil,nil,math.pi/2)
+				move(keeper,pose(gx-(penalty and 1 or 3.2),zOff*.25+math.sin(t*2.6)*1.1),t,false,nil,nil,math.pi/2)
 				atmosphere(os.clock())
 				game:GetService("RunService").RenderStepped:Wait()
 			end

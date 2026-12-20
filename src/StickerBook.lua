@@ -4793,7 +4793,7 @@ screens.MATCH = function(result)
    if PHONE then phoneHud.setBlocked(false) end
 		end
 		task.wait() -- let the view take its new size before working out where the goal is
-		local goalOnScreen = scene.lineUp(info.who)
+		local goalOnScreen = scene.lineUp(info.who, info.penalty)
 		if not goalOnScreen then
 			restoreView()
 			return nil, nil
@@ -6380,6 +6380,15 @@ screens.MATCH = function(result)
 					pop:Destroy()
 					mclock.go()
 				end
+				-- 3D: corners and free kicks are set up on the pitch; other lines give the named man the ball
+				if not skipping and in3D() and scene then
+					if ev.step == "setup" and (ev.call == "corner" or ev.call == "freekick") and scene.setPiece then
+						local ok, err = pcall(scene.setPiece, ev.call, ev.side, ev.who)
+						if not ok then warn("[SetPiece] " .. tostring(err)) end
+					elseif ev.who and scene.onBall then
+						pcall(scene.onBall, ev.who, ev.side, nil, 3, ev.step == "end")
+					end
+				end
 				if not skipping then
 					if ev.who then
 						spotlight(ev.step == "setup" and (CHOICE_HEADS[ev.call] or "YOUR CALL") or ev.step == "call" and "YOUR CALL" or "ON THE BALL", ev.who, ev.side)
@@ -6726,6 +6735,8 @@ screens.MATCH = function(result)
 					spotlight(saved and "SAVED!" or "MISSED!", saved and ev.against or ev.who, saved and other or ev.side, THEME.draw)
 					caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
 					local shownAt = os.clock()
+					-- 3D: after a save the keeper has it
+					if saved and in3D() and scene and scene.onBall and ev.against then pcall(scene.onBall, ev.against, other, nil, 2.5) end
 					holdSince(shownAt) -- the result gets its own reading time
 					-- WHAT A SAVE! (PR #48): only when YOU made the save (YOUR SAVE), the keeper's card
 					if saved and ev.yours and ev.side == "away" and ev.against and not result.watch then
