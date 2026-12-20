@@ -60,6 +60,28 @@ Save; publishing waits for Mark.
 >>>   kid may keep opening packs with no nudge. Step 2's arrow sits on the 3rd row (Portadoon) under the glowing
 >>>   1st row. Not checked: steps 3-7, phone board, the tour coming back after rejoining mid-tour.
 
+EXPLOIT FIXES (Mark, 20 Dec: "look for bugs and exploits"). Done offline by phone Claude; load with the batch above.
+Files: src/StickerServer.lua, src/LooksServer.lua, src/Competitions.lua, src/FeedbackServer.lua (and the team talk
+strip text fit in src/StickerBook.lua). Each was traced end to end in the code first.
+1. Match farming: abandoning a match and starting another paid a full match every 10 s. MATCH_COOLDOWN 10 -> 45 s
+   between kick-offs (a real match is longer than that; the "lads need a breather" message shows the wait).
+2. Made-up formations: SetTeam accepted any string whose numbers add to 10 ("4 rude words 4 - 2"), saved it and showed
+   it UNFILTERED to other players (team talk, cup final, Champions League). Now only Data.FORMATIONS (SetTeam and loads;
+   an old save with an odd shape gets an auto-picked 4-4-2).
+3. Save spam: shirt number / kit buttons saved to the DataStore on every tap (one player could eat the server's save
+   budget and others' saves would fail). Button saves now at most every 10 s per player; the autosave does the rest.
+4. Ground rebuild spam: each design change rebuilt the whole ground for everyone. Now at most one rebuild every 8 s
+   (a later change waits and uses the newest design).
+5. Fan spam: each SetTeam call refilled the stands (hundreds of parts). Now at most every 3 s.
+6. Looks TRY chaining: trying the same paid look again before the trial ended kept it on forever for free. Now one
+   try at a time, and the same look only once every 10 minutes.
+7. Server Cup farming with two accounts (~10,000 coins + 23 packs an hour): a new cup only 10 minutes after the last
+   one finished (Comp.CUP_GAP).
+8. Feedback inbox: one player could push everyone else's notes out; now at most 10 kept per player.
+Check in Studio: a normal match then PLAY again (the breather wait shows, then it plays); formation arrows still work;
+the kit designer saves; changing design twice quickly rebuilds the ground once, a few seconds later; TRY a look twice
+(second refused with the message); a cup then another straight away (refused, "Next Server Cup in 10 min").
+
 TOP DEFENDERS UPPED (Mark, 20 Dec: "I don't want all the good cards to be strikers"). Only src/FootballData.lua
 (ModuleScript, ReplicatedStorage, big: UpdateSourceAsync) changed: 96 defenders rated 80+ go up (84+ by 3, 80-83 by 2).
 Best defender 88 -> 91 (best striker 92); 85+ cards now DEF 31 / MID 29 / FWD 24 / GK 10 (was DEF 12); top 30 cards

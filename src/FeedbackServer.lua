@@ -12,6 +12,7 @@ local M = {}
 M.STORE = "Feedback_v1"
 M.KEY = "inbox"
 M.KEEP = 300 -- newest entries kept in the store
+M.PER_USER_KEEP = 10 -- newest notes kept per player, so one player (or a few) can't push everyone else's out
 M.MIN, M.MAX = 3, 300 -- letters in a note, after trimming
 M.GAP = 60 -- seconds between two sends by one player
 M.PER_DAY = 20 -- sends a UTC day by one player
@@ -134,6 +135,17 @@ function M.start(ctx)
 				if today >= M.PER_DAY then refused = "day" end
 				if refused then return nil end -- nil = leave the store as it is
 				table.insert(list, 1, entry)
+				-- no one player can fill the inbox: keep only their newest few (exploit fix, 20 Dec)
+				local mineKept = 0
+				for i = #list, 1, -1 do
+					local e = list[i]
+					if type(e) == "table" and e.userId == uid then mineKept += 1 end
+				end
+				for i = #list, 1, -1 do
+					if mineKept <= M.PER_USER_KEEP then break end
+					local e = list[i]
+					if type(e) == "table" and e.userId == uid then table.remove(list, i); mineKept -= 1 end
+				end
 				while #list > M.KEEP do table.remove(list) end
 				return { entries = list }
 			end)

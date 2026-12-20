@@ -23,6 +23,8 @@ Comp.FIRST_ROUND_WAIT = 8    -- after sign-ups close, the first round
 Comp.FINAL_WARNING = 30      -- the final is announced this long before kick-off
 Comp.FINAL_SHOW_SECONDS = 100 -- League Arch's display runs the final over this long, then FULL TIME
 Comp.CUP_KEEP = 300          -- a finished cup stays on the CUPS screen this long
+Comp.CUP_GAP = 600           -- a new Server Cup only this long after the last one finished (two accounts could
+                             -- otherwise farm a cup's coins and pack every ~2.5 minutes; exploit fix, 20 Dec)
 Comp.MIN_HUMANS, Comp.MAX_HUMANS = 2, 8
 Comp.CUP_ENTRY_COINS = 30    -- everyone who entered
 Comp.CUP_RUNNER_UP_COINS = 100 -- on top of the entry coins
@@ -504,6 +506,7 @@ local function playFinal(c)
 		c.phase = "done"
 		c.champion = winner.name
 		c.clearAt = now() + Comp.CUP_KEEP
+		Comp.lastCupEnded = now()
 		local loser = res.win == "a" and eb or ea
 		for _, e in ipairs(c.order) do
 			local what = { coins = Comp.CUP_ENTRY_COINS }
@@ -577,6 +580,10 @@ end
 
 local function startCup(player)
 	if cup and cup.phase ~= "done" then return "There's already a Server Cup on. Only one at a time." end
+	local rest = Comp.lastCupEnded and math.ceil(Comp.lastCupEnded + Comp.CUP_GAP - now())
+	if rest and rest > 0 then
+		return string.format("The cup's being polished! Next Server Cup in %d min.", math.ceil(rest / 60))
+	end
 	local profile = ctx.profiles[player]
 	if not profile then return "Your club is still loading." end
 	if cup then lastCup = cup end

@@ -193,7 +193,7 @@ local function finish(first)
 	return first,out
 end
 local function friendly(club)
-	t+=20
+	t+=46 -- MATCH_COOLDOWN is 45 s
 	return finish(api.match(kid,club))
 end
 local st=api.state(pr)
@@ -212,19 +212,19 @@ ok(pr.coins>coins0 and pr.record.played==played0+4,"friendlies still pay and cou
 local xpAny=false for _ in pairs(pr.xp or {}) do xpAny=true end
 ok(xpAny or (pr.me and (pr.me.xp or 0)>0),"friendlies still give XP")
 -- a fixture can't be faked: the server picks the opponent
-t+=20
+t+=46 -- MATCH_COOLDOWN is 45 s
 local want=S.fixture(pr.season,"league",D.CLUBS)
 local first=api.match(kid,"Not So Real Madrid","league")
 ok(first and first.away==want and not first.friendly and first.matchLabel:find("LEAGUE FIXTURE 1 of 10"),"a league fixture is the season's opponent, whatever the client sends: "..tostring(first and first.matchLabel))
 local _,out=api.fullTime(kid,pr)
 ok(pr.season.round==round0+1 and out.competition and pr.cl.today==1,"the fixture counted: table + 1 of today's 10")
-t+=20
+t+=46 -- MATCH_COOLDOWN is 45 s
 ok(api.match(kid,"Not So Real Madrid","friendlyButCounts")==nil,"an unknown mode is refused")
 ok(api.match(kid,"Made Up FC")==nil,"an unknown club is refused")
 -- PLAY NEXT FIXTURE until the cap: 10 a day count, the rest don't
 local capLine=false
 for i=2,13 do
-	t+=20
+	t+=46 -- MATCH_COOLDOWN is 45 s
 	local mode=S.nextFixture(pr.season,D.CLUBS)
 	if not mode then api.act(kid,"next") t+=1 mode=S.nextFixture(pr.season,D.CLUBS) end
 	local f,o=finish(api.match(kid,"","next"))
@@ -246,14 +246,14 @@ ok(pr.cl.points==capPoints and pr.cl.today==10,"a friendly after the cap: nothin
 T+=86400
 friendly(D.CLUBS[1].name)
 ok(pr.cl.today==0 or pr.cl.day~=math.floor(T/86400),"a friendly on a new day doesn't start the count")
-t+=20
+t+=46 -- MATCH_COOLDOWN is 45 s
 local mode=S.nextFixture(pr.season,D.CLUBS)
 if not mode then api.act(kid,"next") t+=1 end
 finish(api.match(kid,"","next"))
 ok(pr.cl.today==1 and pr.cl.day==math.floor(T/86400),"a new day: fixtures count again")
 -- PLAY NEXT FIXTURE when the season's over: noFixture, then START NEXT SEASON
-while S.nextFixture(pr.season,D.CLUBS) do t+=20 finish(api.match(kid,"","next")) end
-t+=20
+while S.nextFixture(pr.season,D.CLUBS) do t+=46 finish(api.match(kid,"","next")) end
+t+=46 -- MATCH_COOLDOWN is 45 s
 local none=api.match(kid,"","next")
 ok(none and none.noFixture,"season over: PLAY NEXT FIXTURE says so")
 t+=1
@@ -264,14 +264,14 @@ local other={Name="Bro",DisplayName="Bro",UserId=42,Parent=true}
 people[42]=other
 api.p[other]=api.load(other)
 local today0,ot0=pr.cl.today,api.p[other].cl.today
-t+=20
+t+=46 -- MATCH_COOLDOWN is 45 s
 pr.lastMatch=-1e9
 api.challenge(kid,other)
 ok(pr.cl.today==today0 and api.p[other].cl.today==ot0,"a challenge earns no Champions League points either side")
 print("PASS friendlies 0 points, fixtures picked by the server, 10 a day cap, a new day, season over, challenges")
 
 -- 5. save and load: the season, its results and the points
-t+=20
+t+=46 -- MATCH_COOLDOWN is 45 s
 finish(api.match(kid,"","next"))
 local before={round=pr.season.round,res=pr.season.results[1],points=pr.cl.points,today=pr.cl.today}
 api.save(kid,pr,true)

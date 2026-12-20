@@ -226,7 +226,10 @@ ok(waiting and waiting.coins>=30,"left mid-cup: prize waits in the DataStore")
 p3=join(3)
 ok(api.p[p3].coins>=30 and not next(stores["Competitions_v2"].data["prize_3"]),"prize claimed on rejoin")
 if api.p[p3].clubName==champ then ok(api.p[p3].trophies.serverCups==1,"trophy given on rejoin") end
--- a new one can start once the last is done; then 1 player only -> called off
+-- straight after a cup: refused (CUP_GAP, so two accounts can't farm cup prizes); after the gap it opens
+r=ask(p1,"start") ok(r.message:find("Next Server Cup in"),"no new cup straight after one")
+clock+=C.CUP_GAP+1
+-- a new one can start once the last is done and the gap is over; then 1 player only -> called off
 r=ask(p1,"start") ok(r.message:find("open"),"new cup after one's done")
 clock+=91 C.cupTick()
 ok(notices[1][#notices[1]]:find("Not enough"),"cup with 1 player called off")

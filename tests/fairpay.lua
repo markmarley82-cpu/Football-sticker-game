@@ -147,7 +147,7 @@ print(string.format("PASS state: your team %.1f; %d GOOD MATCH, %d cut, %d bonus
 -- 3. real matches through the remotes: every coin from the kick-off ratings
 local before -- your rating just before kick-off (it creeps up as the lads level up)
 local function play(club,mode)
-	t+=20
+	t+=46 -- MATCH_COOLDOWN is 45 s
 	local coins0=pr.coins
 	before=api.strength(api.myTeam(pr).lineup)
 	local result=api.match(kid,club,mode)
@@ -242,7 +242,7 @@ local sent
 api.result.FireClient=function(_,who,res) sent=res end
 api.notice.FireClient=function() end
 for _=1,10 do
-	t+=20
+	t+=46 -- MATCH_COOLDOWN is 45 s
 	sent=nil
 	local ca=pr.coins
 	api.challenge(kid,bro)

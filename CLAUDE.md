@@ -2493,4 +2493,10 @@ Written offline by the phone Claude (Mark: "You do it"); NOT checked in Studio y
 - 3D kick-off: MatchDay kickSpot / a.kick; forwards wait just inside their own half (x = -1.6 * dir), enter() walks to
   a.kick; open play keeps field()/a.base.
 - TESTERS: Mark's own id 8083398768 added; isTester also true for the game's creator (user-owned game).
+- Exploit fixes (20 Dec, phone Claude): MATCH_COOLDOWN 45 s; formations must be in Data.FORMATIONS (SetTeam, validTeam);
+  saveProfile non-"always" saves at most every 10 s per player (p.savedAt; returns true, stays dirty); updateGround
+  rebuild at most every 8 s (profile.rebuiltAt / rebuildPending); fans (fillSeats) from SetTeam at most every 3 s
+  (profile.seatsAt / seatsPending); LooksServer TRY: one at a time + same key once per TRY_AGAIN (600 s);
+  Competitions CUP_GAP 600 s after a cup's final (Comp.lastCupEnded); FeedbackServer PER_USER_KEEP 10.
+  Known and left: Your shot / Your save timing is the client's (inherent; a bot gets ~60% goals, never certain).
 

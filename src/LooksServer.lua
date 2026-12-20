@@ -29,6 +29,7 @@ local shown = {} -- player -> { ads, stand } words that passed Roblox's filter
 local changed -- RemoteEvent LooksChanged: the screen redraws when something arrives
 
 local TRY_GAP, PICK_GAP, WORDS_GAP = 8, 0.4, 60
+local TRY_AGAIN = 600 -- seconds before the same look can be tried again (exploit fix, 20 Dec)
 
 local function copy(t)
 	if type(t) ~= "table" then return t end
@@ -325,8 +326,13 @@ function LooksServer.action(player, kind, value)
 		local item = Data.LOOKS.BY_KEY[value]
 		if not item or not item.slot or item.soon then message = "You can't try that one."
 		elseif item.frame then message = "Look at the card above: that's " .. item.name .. "."
+		elseif trials[player] then message = "One try at a time: wait for this one to finish."
+		elseif last[player] and last[player]["try:" .. value] and os.clock() - last[player]["try:" .. value] < TRY_AGAIN then
+			-- the same look again only after a while, so TRY can't be chained into owning it for free
+			message = "You've tried " .. item.name .. " already. Try it again in a few minutes."
 		elseif tooSoon(player, "try", TRY_GAP) then message = "One try at a time: wait a few seconds."
 		else
+			last[player]["try:" .. value] = os.clock()
 			try(player, p, item)
 			message = string.format("Trying %s for %d seconds. Close the window and look!", item.name, Data.LOOKS.TRY_SECONDS)
 		end

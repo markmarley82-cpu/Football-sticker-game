@@ -179,7 +179,7 @@ local function advance(result)
  error("match never finished")
 end
 for i=1,3 do
-	t+=30
+	t+=46 -- MATCH_COOLDOWN is 45 s
 	local before=pr.coins
 	local out=advance(api.match(kid,D.CLUBS[5+i].name))
 	ok((out.gateMoney or 0)==0,"no gate money at full time")

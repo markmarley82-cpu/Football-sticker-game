@@ -6211,7 +6211,10 @@ screens.MATCH = function(result)
 				local t = text(strip, string.format("%s  %s\n%s %s", label, formation or "", ICON[style] or "", SAY[style] or style),
 					x, 4, math.floor(half * 0.5) - 6, stripH - 8, PHONE and 12 or 17, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 				t.ZIndex = 11
-				t.TextScaled = PHONE
+				t.TextScaled = true -- shrink rather than spill (long formation + style words)
+				local cap = Instance.new("UITextSizeConstraint")
+				cap.MaxTextSize = PHONE and 12 or 17
+				cap.Parent = t
 				return t
 			end
 			side(4, "THEM", result.awayFormation, theirs)
@@ -6220,7 +6223,11 @@ screens.MATCH = function(result)
 			local go = btn(strip, "", bx, 6, tw - 20 - bx - 6, stripH - 12, THEME.good, PHONE and 14 or 19, THEME.header)
 			go.Name = "CounterThem"
 			go.ZIndex = 11
-			go.TextScaled = PHONE
+			go.TextScaled = true
+			go.TextWrapped = true
+			local goCap = Instance.new("UITextSizeConstraint")
+			goCap.MaxTextSize = PHONE and 14 or 19
+			goCap.Parent = go
 			local function refresh()
 				mineT.Text = string.format("YOU  %s\n%s %s", result.homeFormation or "", ICON[mine] or "", SAY[mine] or mine)
 				if mine == counter then

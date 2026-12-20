@@ -151,7 +151,7 @@ local function toasts(id) local n=0 for _,f in ipairs(fired) do if f.info.missio
 local matchesPlayed=0
 local function play(club,choose)
 	matchesPlayed+=1
-	t+=20
+	t+=46 -- MATCH_COOLDOWN is 45 s
 	local coins0=pr.coins
 	local fired0=#fired
 	local result=api.match(kid,club or D.CLUBS[1].name)

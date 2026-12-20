@@ -39,7 +39,7 @@ local FAIR_PAY = {
 	goodMatch = 5,        -- PLAY MATCH says GOOD MATCH for clubs within this many points either side of you
 }
 local ARCH_X = 740 -- League Arch's forecourt starts about here (DRESSED TO IMPRESS achievement)
-local MATCH_COOLDOWN = 10         -- seconds between matches, so coins can't be farmed
+local MATCH_COOLDOWN = 45         -- seconds between kick-offs, so coins can't be farmed (was 10: abandoning and restarting paid a full match every 10 s)
 local GATE_MONEY_PER_LEVEL = 0    -- was 5 a level a home match; 0 since looks-shop: upgrades can be bought with
                                   -- Robux, so the ground is pride and looks only (Mark, 19 Dec 2026)
 local COINS_FOR_DEFENDING = 15    -- when someone challenges your ground and you don't lose
@@ -628,7 +628,7 @@ local function validTeam(profile, team)
 	if type(team) ~= "table" or type(team.slots) ~= "table" then
 		return false
 	end
-	if not Data.parseFormation(team.formation) or #team.slots ~= 11 then
+	if type(team.formation) ~= "string" or not table.find(Data.FORMATIONS, team.formation) or #team.slots ~= 11 then
 		return false
 	end
 	local seen = {}
@@ -1294,6 +1294,10 @@ end
 local function saveProfile(player,p,always)
 	while p.writing do task.wait(.1) end
 	if not p.canSave or not (p.dirty or always) then return end
+	-- a button that saves straight away (shirt number, kit...): at most one such save every 10 s per player,
+	-- or one player could use up the server's DataStore budget; the change stays dirty for the autosave
+	if not always and p.savedAt and os.clock()-p.savedAt<10 then return true end
+	p.savedAt=os.clock()
 	p.writing=true
 	p.dirty=false
 	local saved=writeProfile(player,p)
@@ -1577,7 +1581,8 @@ end
 -- to have the best team picked for that formation.
 SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 	local profile = profiles[player]
-	if not profile or not Data.parseFormation(formation) then
+	-- only the game's own formations (a made-up string was saved and shown to other players unfiltered)
+	if not profile or type(formation) ~= "string" or not table.find(Data.FORMATIONS, formation) then
 		return nil
 	end
 	style = Data.cleanStyle(style or profile.team.style)
@@ -1596,7 +1601,18 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 		team.slots = copy
 	end
 	profile.team = team
-	if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(profile).lineup)) end
+	-- the crowd follows the team, but at most every 3 s (each change makes or removes hundreds of fans)
+	if fillSeats[player] and not profile.seatsPending then
+		local wait = math.max(0, (profile.seatsAt or -math.huge) + 3 - os.clock())
+		profile.seatsPending = true
+		task.delay(wait, function()
+			profile.seatsPending = nil
+			profile.seatsAt = os.clock()
+			if profiles[player] == profile and fillSeats[player] then
+				fillSeats[player](strength(myTeamForMatch(profile).lineup))
+			end
+		end)
+	end
 	profile.dirty = true
 	return stateFor(profile)
 end
@@ -2173,7 +2189,22 @@ updateGround = function(player, rebuild)
 		return
 	end
 	if rebuild then
-		buildGround(player)
+		-- at most one rebuild every 8 s (it remakes the whole ground for everyone); a later change waits
+		-- and the rebuild then uses the newest design
+		local wait = (profile.rebuiltAt or -math.huge) + 8 - os.clock()
+		if wait <= 0 then
+			profile.rebuiltAt = os.clock()
+			buildGround(player)
+		elseif not profile.rebuildPending then
+			profile.rebuildPending = true
+			task.delay(wait, function()
+				profile.rebuildPending = nil
+				if profiles[player] == profile then
+					profile.rebuiltAt = os.clock()
+					buildGround(player)
+				end
+			end)
+		end
 		return
 	end
 	local r = profile.record

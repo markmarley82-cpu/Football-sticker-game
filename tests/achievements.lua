@@ -278,7 +278,7 @@ end
 local played0,goals0=pr.record.played,pr.stats.goals
 local scoredTotal=0
 for i=1,15 do
-	t+=20
+	t+=46 -- MATCH_COOLDOWN is 45 s
 	local out=advance(api.match(kid,D.CLUBS[1 + i%#D.CLUBS].name))
 	scoredTotal+=out.homeGoals
 	ok(out.state.achievements and out.state.achievements.total==#A.LIST and out.state.achievements.have["goals-100"]==math.min(100,pr.stats.goals),"state carries progress")
