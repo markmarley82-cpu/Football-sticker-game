@@ -26,6 +26,9 @@ FREESTYLER TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just sta
 >>> (ModuleScript, ReplicatedStorage) into Studio, stand by the lad doing keep-ups outside a ground (left of the gate)
 >>> for ~12 s and check: foot keep-ups, knee, headers, then a big flick caught on his foot; the ball touches him each
 >>> time, nothing goes through the ground. Tune Streets.TRICKS if anything looks off. Save; publishing waits for Mark.
+>>> ALSO (20 Dec): GPT's Round 12 (PR #56) is merged: the street fans now walk and cheer with GPT's own poses. Load
+>>> the rebuilt StreetArt too (ModuleScript, ReplicatedStorage, ~160 KB: UpdateSourceAsync) and look at a home match's
+>>> queue walking in and a cheering fan.
 GPT ART ARRIVED, 4 PRs merged into main (phone Claude, 20 Dec; art only, all under assets/, no game code).
 Wire after the keeper-kit and streets Studio checks above. Save as you go; publishing waits for Mark as always.
 - DONE (builder, 20 Dec, saved v156): Mark imported upload-new-art (122 files; ids read from his Roblox creations list,

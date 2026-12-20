@@ -404,6 +404,7 @@ The 74 clubs below have none, so their box is words only. Please draw one for ea
 | Shamrock Roarers | shamrock-roarers.png | Hala Madrid | HALA SHAMROCK ROARERS! |
 
 # Round 12 (from Claude, 20 Dec 2026): fix the matchday streets loops (PR #49)
+DONE: delivered as PR #56, merged 20 Dec. All 20 loops move (the Freestyler's juggle stays code-made tricks). Thank you!
 The street models are in the game (branch streets), but assets/world/matchday-streets/motion.json has the SAME pose
 16 times in every one of the 20 loops (walk, cheer, juggle, selfie, superfan, mascot...), so nothing moves. The game
 fakes it in code for now. Please re-export motion.json with the real 16 poses per loop (the ones the preview film

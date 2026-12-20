@@ -2462,6 +2462,11 @@ Written offline by the phone Claude (Mark: "You do it"); NOT checked in Studio y
   ball on foot / thigh / head at every touch, flick > 4 studs, no part jumps > 0.75 a frame, boot never in the
   ground, standing foot still. Side-view drawing of all 52 frames: docs/qa/streets/3-freestyler-tricks-offline.png.
   Not seen in Studio yet.
+- GPT ROUND 12 (PR #56, 20 Dec): motion.json now has 16 real poses in every loop; src/StreetArt.lua rebuilt with
+  tools/make_street_art.py (fit 0.0001 studs, no loop marked still). So the code-made walking/cheering in
+  Streets.motion is now only a fallback for a still loop; the Freestyler's "juggle" stays code-only (tricks).
+  Measured at 60 fps: walks move up to 1.3 studs, cheers 0.84, selfie 0.31; worst step 0.08 a frame, no jump where a
+  loop wraps. Drawn: docs/qa/streets/4-gpt-round12-loops-offline.png (walk, cheer, superfan). Not seen in Studio yet.
 ## Old tests fixed (branch fix-tests, 20 Dec 2026)
 - Mark: "Fix. Them". All 23 suites in tests/check.sh pass again (feedback, competitions, packshow, matchsounds,
   fairpay, looksshop and runtime had been failing on main).
