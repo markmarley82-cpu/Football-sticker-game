@@ -403,7 +403,7 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 20 Dec 02:55 - CARD-STYLE POP-UPS (INJURY / SUBSTITUTION / PENALTY) + Mark's notes from tonight. Branch
-  moment-popups (main after this). SAVED in Studio, WAITING FOR MARK TO PRESS File > Publish.
+  moment-popups (now main). SAVED as place version 132, WAITING FOR MARK TO PRESS File > Publish.
   Pop-ups: one family with the booking card (cardPopup by kind), GPT's Round 10 art. INJURY! = his card in the
   middle, wobbling, injury burst behind. SUBSTITUTION = OFF card dims and slides down, ON card rises in; more
   changes at the same minute go on the same card ("MoreSubs"), theirs shorter. PENALTY! = taker's card and their
