@@ -3320,6 +3320,50 @@ Data.CHANT_ART = {
 	["Spurz"] = "rbxassetid://109174871984067",
 	["West Ham Sandwich"] = "rbxassetid://140011363451233",
 }
+-- CLUB CHANTS (Mark, 19-20 Dec): when you play a club, its fans sing its own song (MatchSounds.TUNES key) and the
+-- words flash up on the match screen: a pun, never the real words. Clubs not listed get a tune by turn
+-- (Data.clubChant) and the tune's own line with their name in it. Kid-friendly, local clubs kept neutral.
+Data.CLUB_CHANTS = {
+	["West Ham Sandwich"] = { tune = "bubbles", lines = { "I'M FOREVER BLOWING SANDWICHES!", "WEST HAM SANDWICH!" } },
+	["Liverpuddle"] = { tune = "ynwa", lines = { "YOU'LL NEVER PADDLE ALONE!" } },
+	["Manchester Untied"] = { tune = "glory", lines = { "GLORY GLORY, MAN UNTIED!", "TIE YOUR LACES, MAN UNTIED!" } },
+	["Woolves"] = { tune = "hi_ho", lines = { "HI HO, WOOLVERHAMPTON!", "SHEEP IN WOLVES' CLOTHING!" } },
+	["Chelsea Buns"] = { tune = "blue_is_the_colour", lines = { "BLUE IS THE COLOUR, BUNS ARE THE GAME!" } },
+	["Celtick"] = { tune = "athenry", lines = { "THE FIELDS OF ATHEN-TICK!" } },
+	["Arsenull"] = { tune = "one_nil", lines = { "NIL-NIL TO THE ARSENULL!" } },
+	["Cliftonvillains"] = { tune = "sailing", lines = { "WE ARE THE VILLAINS, WE ARE THE VILLAINS!", "NO ONE LIKES US, WE DON'T CARE!" } },
+	["Crustaders"] = { tune = "pies", lines = { "CRUSTADERS ATE ALL THE PIES!" } },
+	["Glentoe-Ran"] = { tune = "saints", lines = { "OH WHEN THE TOES GO MARCHING IN!" } },
+	["Not So Real Madrid"] = { tune = "hala", lines = { "HALA MADRID... ISH!" } },
+	["Barcelonely"] = { tune = "campeones", lines = { "CAMPEONES... ALL BY MYSELF!", "BARCELONELY!" } },
+	["Manchester Kitty"] = { tune = "blue_moon", lines = { "BLUE MOOOON... MEOW!" } },
+	["Spurz"] = { tune = "saints", lines = { "OH WHEN THE SPURZ GO JINGLING IN!" } },
+	["Newcastle Unitea"] = { tune = "blaydon", lines = { "HOWAY THE TEAS!", "PUT THE KETTLE ON!" } },
+	["Aston Vanilla"] = { tune = "allez", lines = { "ONE SCOOP, TWO SCOOPS, ASTON VANILLA!" } },
+	["Bayern Munchies"] = { tune = "seven_nation", lines = { "OH-OH-OH... SNACK OF THE SOUTH!" } },
+	["Juventusk"] = { tune = "que_sera", lines = { "JUVEN-TUSK!", "ELEPHANTS NEVER FORGET!" } },
+	["Linfeeld"] = { tune = "go_west", lines = { "CAN YOU FEEL IT? LINFEELD!" } },
+	["Rangerz"] = { tune = "amarillo", lines = { "RANGERZ! RANGERZ!", "HOME ON THE RANGE!" } },
+	["Mouthampton"] = { tune = "saints", lines = { "OH WHEN THE MOUTHS GO MARCHING IN!" } },
+	["Sheffield Wet Wednesday"] = { tune = "cant_take", lines = { "CAN'T TAKE MY EYES OFF THE RAIN!" } },
+	["Inter Miaowmi"] = { tune = "sweet_caroline", lines = { "SWEET MIAOW-LINE! MEOW MEOW MEOW!" } },
+	["Wrecksham"] = { tune = "we_love_you", lines = { "WE LOVE YOU WRECKSHAM, WE DO!", "EVEN WHEN WE'RE WRECKED!" } },
+	["Borussia Dortmunch"] = { tune = "who_are_ya", lines = { "WHO ATE YA? DORTMUNCH!" } },
+	["Leeks United"] = { tune = "stand_up", lines = { "STAND UP IF YOU LOVE LEEKS!" } },
+}
+-- The tune and words for any club: its own entry, or the next tune in turn (clubs in list order, so neighbours
+-- in a division mostly differ) with the tune's line (MatchSounds.TUNES) filled in by the caller.
+function Data.clubChant(name, tuneKeys)
+	local own = Data.CLUB_CHANTS[name]
+	if own then return own.tune, own.lines end
+	if not tuneKeys or #tuneKeys == 0 then return nil end
+	for i, c in ipairs(Data.CLUBS or {}) do
+		if c.name == name then return tuneKeys[(i - 1) % #tuneKeys + 1], nil end
+	end
+	local h = 0
+	for i = 1, #(name or "") do h = (h * 31 + string.byte(name, i)) % 100003 end
+	return tuneKeys[h % #tuneKeys + 1], nil
+end
 -- Matchday-and-supporters pictures (controls, roles, health, subs, penalty, derby, market), by folder then name.
 Data.MATCHDAY_ART = {
 	controls = {

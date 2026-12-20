@@ -58,7 +58,7 @@ MatchSounds.BIG_WIN = 3 -- a win by this many or more gets the big full-time roa
 
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.
 MatchSounds.VOLUMES = {
-	crowd_loop = 0.5, crowd_cheer = 1, crowd_ooh = 0.7, crowd_groan = 0.7, crowd_applause = 0.7, crowd_chant = 0.6,
+	crowd_loop = 0.5, crowd_cheer = 1, crowd_ooh = 0.7, crowd_groan = 0.7, crowd_applause = 0.7, crowd_chant = 0.6, away_chant = 0.6,
 	crowd_miss = 0.7, crowd_final_roar = 0.9,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
 	kick = 0.6, net = 0.6, post = 0.6, card = 0.55, choice = 0.45, coin = 0.5,
@@ -72,34 +72,60 @@ MatchSounds.AWAY_CHEER = 0.35 -- their goal: the away end's cheer, this much of 
 -- CHANTS (Mark, 20 Dec: "im only hearing the same two chants over and over"): every chant picks the next song from
 -- this list, never the same one twice running. "" = not uploaded yet (skipped). Sources: docs/AUDIO-SOURCES.md,
 -- files in assets/audio/chants/.
-MatchSounds.CHANTS = {
-	"rbxassetid://99139892594217", -- When the Saints (St Mary's)
-	"rbxassetid://114481144867186", -- chant_amarillo.ogg (Scotland fans, Euro 2024)
-	"rbxassetid://90098982221708", -- chant_sweet_caroline.ogg (Northern Ireland fans, Lyon, Euro 2016)
-	"rbxassetid://96790317075031", -- chant_sailing.ogg (No One Likes Us / Sailing)
-	"rbxassetid://110537409393680", -- chant_blue_is_the_colour.ogg
-	"rbxassetid://118997525087631", -- chant_hi_ho_silver_lining.ogg
-	"rbxassetid://119871710763029", -- chant_who_ate_all_the_pies.ogg
-	"rbxassetid://140169624699800", -- chant_allez_allez_allez.ogg
-	"rbxassetid://134250398871760", -- chant_blaydon_races.ogg
-	"rbxassetid://99376619433378", -- chant_blue_moon.ogg
-	"rbxassetid://120711781692770", -- chant_bubbles.ogg
-	"rbxassetid://104495861804011", -- chant_campeones.ogg
-	"rbxassetid://119430702521317", -- chant_cant_take_my_eyes.ogg
-	"rbxassetid://137785789121609", -- chant_fields_of_athenry.ogg
-	"rbxassetid://137991869084302", -- chant_glory_glory.ogg
-	"rbxassetid://125817087317623", -- chant_go_west.ogg
-	"rbxassetid://86637730370584", -- chant_hala_madrid.ogg
-	"rbxassetid://114412973811483", -- chant_is_this_a_library.ogg
-	"rbxassetid://131427790056432", -- chant_not_singing_anymore.ogg
-	"rbxassetid://70649093456014", -- chant_one_nil.ogg
-	"rbxassetid://110037188525081", -- chant_que_sera_sera.ogg
-	"rbxassetid://77017128035461", -- chant_seven_nation_army.ogg
-	"rbxassetid://85097287561010", -- chant_stand_up.ogg
-	"rbxassetid://96571570686933", -- chant_we_love_you.ogg
-	"rbxassetid://92724227993171", -- chant_who_are_ya.ogg
-	"rbxassetid://116496111966004", -- chant_ynwa.ogg
+MatchSounds.TUNES = {
+	{ key = "saints", id = "rbxassetid://99139892594217", line = "OH WHEN THE %s GO MARCHING IN!" },
+	{ key = "amarillo", id = "rbxassetid://114481144867186", line = "IS THIS THE WAY TO %s?" },
+	{ key = "sweet_caroline", id = "rbxassetid://90098982221708", line = "SWEET %s! BA BA BAAA!" },
+	{ key = "sailing", id = "rbxassetid://96790317075031", line = "WE ARE SAILING... %s!" },
+	{ key = "blue_is_the_colour", id = "rbxassetid://110537409393680", line = "%s IS THE COLOUR!" },
+	{ key = "hi_ho", id = "rbxassetid://118997525087631", line = "HI HO, %s!" },
+	{ key = "pies", id = "rbxassetid://119871710763029", line = "WHO ATE ALL THE PIES? %s DID!" },
+	{ key = "allez", id = "rbxassetid://140169624699800", line = "ALLEZ, ALLEZ, %s!" },
+	{ key = "blaydon", id = "rbxassetid://134250398871760", line = "GANNIN' ALONG TO SEE %s!" },
+	{ key = "blue_moon", id = "rbxassetid://99376619433378", line = "%s MOOOON!" },
+	{ key = "bubbles", id = "rbxassetid://120711781692770", line = "FOREVER BLOWING BUBBLES FOR %s!" },
+	{ key = "campeones", id = "rbxassetid://104495861804011", line = "CAMPEONES, %s! OLE OLE OLE!" },
+	{ key = "cant_take", id = "rbxassetid://119430702521317", line = "CAN'T TAKE OUR EYES OFF %s!" },
+	{ key = "athenry", id = "rbxassetid://137785789121609", line = "LOW LIE THE FIELDS OF %s!" },
+	{ key = "glory", id = "rbxassetid://137991869084302", line = "GLORY GLORY, %s!" },
+	{ key = "go_west", id = "rbxassetid://125817087317623", line = "GO WEST... GO %s!" },
+	{ key = "hala", id = "rbxassetid://86637730370584", line = "HALA %s!" },
+	{ key = "library", id = "rbxassetid://114412973811483", line = "IS THIS A LIBRARY? %s ARE LOUDER!" },
+	{ key = "not_singing", id = "rbxassetid://131427790056432", line = "%s ARE SINGING LOUDER!" },
+	{ key = "one_nil", id = "rbxassetid://70649093456014", line = "ONE-NIL TO THE %s!" },
+	{ key = "que_sera", id = "rbxassetid://110037188525081", line = "WE'RE GOING TO WEMBLEY, %s!" },
+	{ key = "seven_nation", id = "rbxassetid://77017128035461", line = "OH-OH-OH-OH-OH, %s!" },
+	{ key = "stand_up", id = "rbxassetid://85097287561010", line = "STAND UP IF YOU LOVE %s!" },
+	{ key = "we_love_you", id = "rbxassetid://96571570686933", line = "WE LOVE YOU %s, WE DO!" },
+	{ key = "who_are_ya", id = "rbxassetid://92724227993171", line = "WHO ARE YA? WE'RE %s!" },
+	{ key = "ynwa", id = "rbxassetid://116496111966004", line = "%s WILL NEVER WALK ALONE!" },
 }
+MatchSounds.CHANTS = {} -- the ids in TUNES order (nextChant's rotation)
+for _, t in ipairs(MatchSounds.TUNES) do table.insert(MatchSounds.CHANTS, t.id) end
+function MatchSounds.tuneById(id)
+	for _, t in ipairs(MatchSounds.TUNES) do if t.id == id then return t end end
+end
+function MatchSounds.tuneByKey(key)
+	for _, t in ipairs(MatchSounds.TUNES) do if t.key == key then return t end end
+end
+-- CLUB CHANTS: a club's tune and words (FootballData CLUB_CHANTS / Data.clubChant), nil if unknown.
+-- Returns tune entry, lines (the club's own, or the tune's line with its name in capitals).
+function MatchSounds.clubChant(name, Data)
+	if not name or name == "" then return nil end
+	if not Data then
+		local ok, D = pcall(function() return require(game:GetService("ReplicatedStorage"):FindFirstChild("FootballData")) end)
+		Data = ok and type(D) == "table" and D or nil
+	end
+	local keys = {}
+	for _, t in ipairs(MatchSounds.TUNES) do table.insert(keys, t.key) end
+	local key, lines
+	if Data and Data.clubChant then key, lines = Data.clubChant(name, keys) end
+	local t = MatchSounds.tuneByKey(key) or MatchSounds.TUNES[1]
+	return t, lines or { string.format(t.line, string.upper(name)) }
+end
+MatchSounds.AWAY_CHANT_VOLUME = 0.75 -- their end is further off
+MatchSounds.AWAY_CHANT_MINUTES = { [12] = true, [33] = true, [55] = true, [74] = true } -- their song now and then
+MatchSounds.BANNER_TIME = 6 -- seconds the chant words stay up
 MatchSounds.chantTurn = 0
 function MatchSounds.nextChant()
 	local ready = {}
@@ -146,6 +172,9 @@ function MatchSounds.cues(moment, info)
 		else
 			add("crowd_groan")
 			add("crowd_cheer", MatchSounds.AWAY_CHEER, 0.1)
+			if not fast then
+				add("away_chant", MatchSounds.AWAY_CHANT_VOLUME, MatchSounds.CHANT_AFTER_GOAL)
+			end
 		end
 	elseif moment == "save" or moment == "miss" then
 		if info.post then
@@ -168,6 +197,8 @@ function MatchSounds.cues(moment, info)
 		add("choice")
 	elseif moment == "chant" then
 		add("crowd_chant")
+	elseif moment == "awaychant" then
+		add("away_chant", MatchSounds.AWAY_CHANT_VOLUME)
 	elseif moment == "motm" or moment == "applause" then
 		add("crowd_applause")
 	elseif moment == "win" then
@@ -181,6 +212,86 @@ function MatchSounds.cues(moment, info)
 		add(moment) -- from the 3D view
 	end
 	return list
+end
+
+-- The chant words on the match screen: a navy strip near the top with who's singing, the words (a second line
+-- swaps in half way) and their club's chant picture if there is one. Grows in and fades, no flashing.
+function MatchSounds.banner(parent, lines, art, who, away, phone)
+	local TS = game:GetService("TweenService")
+	local old = parent:FindFirstChild("ChantBanner")
+	if old then old:Destroy() end
+	local h = phone and 62 or 86
+	local f = Instance.new("Frame")
+	f.Name = "ChantBanner"
+	f.AnchorPoint = Vector2.new(0.5, 0)
+	f.Position = UDim2.new(0.5, 0, phone and 0.2 or 0.17, 0)
+	f.Size = UDim2.new(phone and 0.7 or 0.56, 0, 0, h)
+	f.BackgroundColor3 = away and Color3.fromRGB(70, 20, 30) or Color3.fromRGB(14, 28, 64)
+	f.BackgroundTransparency = 1
+	f.ZIndex = 60
+	f.Active = false
+	Instance.new("UICorner", f).CornerRadius = UDim.new(0, 12)
+	local stroke = Instance.new("UIStroke", f)
+	stroke.Thickness = 3
+	stroke.Color = away and Color3.fromRGB(255, 120, 120) or Color3.fromRGB(255, 215, 60)
+	stroke.Transparency = 1
+	local left = 10
+	if art then
+		local img = Instance.new("ImageLabel")
+		img.Name = "Art"
+		img.BackgroundTransparency = 1
+		img.Image = art
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Size = UDim2.fromOffset(h - 10, h - 10)
+		img.Position = UDim2.fromOffset(6, 5)
+		img.ImageTransparency = 1
+		img.ZIndex = 61
+		img.Parent = f
+		left = h + 2
+	end
+	local function label(name, y, hh, size, colour, text)
+		local t = Instance.new("TextLabel")
+		t.Name = name
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.new(0, left, 0, y)
+		t.Size = UDim2.new(1, -left - 10, 0, hh)
+		t.Font = Enum.Font.GothamBlack
+		t.TextScaled = true
+		t.TextColor3 = colour
+		t.TextTransparency = 1
+		t.Text = text
+		t.ZIndex = 61
+		local c = Instance.new("UITextSizeConstraint", t)
+		c.MaxTextSize = size
+		t.Parent = f
+		return t
+	end
+	local whoL = label("Who", 4, phone and 14 or 18, phone and 13 or 17, Color3.fromRGB(200, 210, 235), "♪ " .. string.upper(who or "") .. " ♪")
+	local words = label("Words", phone and 18 or 24, h - (phone and 22 or 30), phone and 22 or 34, Color3.fromRGB(255, 225, 70), lines[1] or "")
+	f.Parent = parent
+	local function fade(to, t)
+		local info = TweenInfo.new(t or 0.4)
+		TS:Create(f, info, { BackgroundTransparency = to == 0 and 0.12 or 1 }):Play()
+		TS:Create(stroke, info, { Transparency = to }):Play()
+		TS:Create(whoL, info, { TextTransparency = to }):Play()
+		TS:Create(words, info, { TextTransparency = to }):Play()
+		local img = f:FindFirstChild("Art")
+		if img then TS:Create(img, info, { ImageTransparency = to }):Play() end
+	end
+	fade(0)
+	local total = MatchSounds.BANNER_TIME or 6
+	if lines[2] then
+		task.delay(total / 2, function()
+			if f.Parent then words.Text = lines[2] end
+		end)
+	end
+	task.delay(total, function()
+		if f.Parent then
+			fade(1, 0.6)
+			task.delay(0.7, function() if f.Parent then f:Destroy() end end)
+		end
+	end)
+	return f
 end
 
 -- A player for one match screen: its sounds live in a Folder under parent (the match screen), so
@@ -200,7 +311,12 @@ function MatchSounds.new(parent, env)
 	end
 	local function id(key)
 		local v = MatchSounds.SOUNDS[key]
-		if key == "crowd_chant" then v = MatchSounds.nextChant() or v end
+		if key == "crowd_chant" then
+			v = MatchSounds.nextChant() or v
+			if v == self.awayTune then v = MatchSounds.nextChant() or v end -- not their song from our end
+		elseif key == "away_chant" then
+			v = self.awayTune
+		end
 		if type(v) ~= "string" or v == "" or (MatchSounds.VOLUME or 0) <= 0 then
 			return nil
 		end
@@ -212,11 +328,13 @@ function MatchSounds.new(parent, env)
 		if not sid then
 			return nil
 		end
-		if key == "crowd_chant" and folder and folder.Parent then
-			-- one song at a time
-			local now = folder:FindFirstChild("crowd_chant")
-			if now and now.IsPlaying then
-				return nil
+		if (key == "crowd_chant" or key == "away_chant") and folder and folder.Parent then
+			-- one song at a time, either end
+			for _, n in ipairs({ "crowd_chant", "away_chant" }) do
+				local now = folder:FindFirstChild(n)
+				if now and now.IsPlaying then
+					return nil
+				end
 			end
 		end
 		local s = Instance.new("Sound")
@@ -244,12 +362,39 @@ function MatchSounds.new(parent, env)
 		end
 		s:Play()
 		table.insert(self.played, key)
+		if key == "crowd_chant" or key == "away_chant" then
+			-- the words flash up while they sing (self.board = the match screen)
+			local away = key == "away_chant"
+			local tune = MatchSounds.tuneById(sid)
+			local lines = away and self.awayLines
+				or (tune and self.home and { string.format(tune.line, string.upper(self.home)) })
+			if lines and self.board then
+				pcall(MatchSounds.banner, self.board, lines, away and self.awayArt or nil,
+					away and ((self.away or "THEIR") .. " FANS") or "YOUR FANS", away, self.phone)
+			end
+		end
 		if s.Ended then
 			s.Ended:Connect(function()
 				s:Destroy()
 			end)
 		end
 		return s
+	end
+	-- who's playing: home = your club's name (its name goes in your fans' songs), away = their club (its own chant),
+	-- board = where the chant words show. Call once the match screen knows them.
+	function self.setClubs(home, away, board, phone, Data)
+		self.home, self.away, self.board, self.phone = home, away, board, phone
+		self.awayTune, self.awayLines, self.awayArt = nil, nil, nil
+		if away then
+			local t, lines = MatchSounds.clubChant(away, Data)
+			if t then self.awayTune, self.awayLines = t.id, lines end
+			local art = Data and Data.CHANT_ART and Data.CHANT_ART[away]
+			if not art then
+				local ok, D = pcall(function() return require(game:GetService("ReplicatedStorage"):FindFirstChild("FootballData")) end)
+				art = ok and type(D) == "table" and D.CHANT_ART and D.CHANT_ART[away] or nil
+			end
+			self.awayArt = art
+		end
 	end
 	-- play a moment's cues (see MatchSounds.cues)
 	function self.cue(moment, info)

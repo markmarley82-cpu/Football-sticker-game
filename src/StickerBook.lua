@@ -4609,6 +4609,10 @@ screens.MATCH = function(result)
 	-- speed (FAST = fewer) and SKIP (none); sounds.crowd("flat" / "3D" / nil) is the crowd bed. Its Folder
 	-- sits in content, so leaving the screen stops everything. MatchDay's 3D shot calls soundIds.play.
 	local sounds = MatchSnd.player(content)
+	-- CLUB CHANTS: your fans sing your club's name, theirs sing their club's own song (not in challenges: no club song)
+	if sounds.setClubs then
+		pcall(sounds.setClubs, result.home, (not result.challenge) and result.away or nil, content, PHONE, Data)
+	end
 	function sounds.on(moment, info)
 		info = info or {}
 		info.skipping = skipping
@@ -6765,8 +6769,14 @@ screens.MATCH = function(result)
 			sounds.crowd(in3D() and "3D" or "flat")
 			-- the home end breaks into song now and then, while they're level or winning
 			local chantAt = MatchSnd.mod and MatchSnd.mod.CHANT_MINUTES
-			if chantAt and chantAt[minute] and speed ~= MATCH_PACE.FAST and score.home >= score.away and not result.watch then
-				sounds.on("chant")
+			-- (level or winning: yours; losing, or their minutes: their end sings their club's song)
+			local awayAt = MatchSnd.mod and MatchSnd.mod.AWAY_CHANT_MINUTES or {}
+			if chantAt and speed ~= MATCH_PACE.FAST and not result.watch then
+				if chantAt[minute] and score.home >= score.away then
+					sounds.on("chant")
+				elseif chantAt[minute] or awayAt[minute] then
+					sounds.on("awaychant")
+				end
 			end
 		end
 		-- wait for the match clock to reach the next minute (none if a long line has already used the time)
