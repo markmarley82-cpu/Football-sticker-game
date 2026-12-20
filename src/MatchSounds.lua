@@ -80,25 +80,25 @@ MatchSounds.CHANTS = {
 	"rbxassetid://110537409393680", -- chant_blue_is_the_colour.ogg
 	"rbxassetid://118997525087631", -- chant_hi_ho_silver_lining.ogg
 	"rbxassetid://119871710763029", -- chant_who_ate_all_the_pies.ogg
-	"", -- chant_allez_allez_allez.ogg
-	"", -- chant_blaydon_races.ogg
-	"", -- chant_blue_moon.ogg
-	"", -- chant_bubbles.ogg
-	"", -- chant_campeones.ogg
-	"", -- chant_cant_take_my_eyes.ogg
-	"", -- chant_fields_of_athenry.ogg
-	"", -- chant_glory_glory.ogg
-	"", -- chant_go_west.ogg
-	"", -- chant_hala_madrid.ogg
-	"", -- chant_is_this_a_library.ogg
-	"", -- chant_not_singing_anymore.ogg
-	"", -- chant_one_nil.ogg
-	"", -- chant_que_sera_sera.ogg
-	"", -- chant_seven_nation_army.ogg
-	"", -- chant_stand_up.ogg
-	"", -- chant_we_love_you.ogg
-	"", -- chant_who_are_ya.ogg
-	"", -- chant_ynwa.ogg
+	"rbxassetid://140169624699800", -- chant_allez_allez_allez.ogg
+	"rbxassetid://134250398871760", -- chant_blaydon_races.ogg
+	"rbxassetid://99376619433378", -- chant_blue_moon.ogg
+	"rbxassetid://120711781692770", -- chant_bubbles.ogg
+	"rbxassetid://104495861804011", -- chant_campeones.ogg
+	"rbxassetid://119430702521317", -- chant_cant_take_my_eyes.ogg
+	"rbxassetid://137785789121609", -- chant_fields_of_athenry.ogg
+	"rbxassetid://137991869084302", -- chant_glory_glory.ogg
+	"rbxassetid://125817087317623", -- chant_go_west.ogg
+	"rbxassetid://86637730370584", -- chant_hala_madrid.ogg
+	"rbxassetid://114412973811483", -- chant_is_this_a_library.ogg
+	"rbxassetid://131427790056432", -- chant_not_singing_anymore.ogg
+	"rbxassetid://70649093456014", -- chant_one_nil.ogg
+	"rbxassetid://110037188525081", -- chant_que_sera_sera.ogg
+	"rbxassetid://77017128035461", -- chant_seven_nation_army.ogg
+	"rbxassetid://85097287561010", -- chant_stand_up.ogg
+	"rbxassetid://96571570686933", -- chant_we_love_you.ogg
+	"rbxassetid://92724227993171", -- chant_who_are_ya.ogg
+	"rbxassetid://116496111966004", -- chant_ynwa.ogg
 }
 MatchSounds.chantTurn = 0
 function MatchSounds.nextChant()
