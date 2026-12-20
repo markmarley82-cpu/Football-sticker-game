@@ -586,6 +586,24 @@ local function makeCard(entry,shiny,size)
 		tag.BackgroundColor3=Color3.fromRGB(44,27,90)
 		tag.ZIndex=6
 		corner(tag,5)
+		-- LEGEND autograph (PR #48, signatures/map.csv): made-up gold lettering, only for these nine
+		local sig=entry.edition=="LEGEND" and entry.player and ({
+			["Lionel Messy"]="75401724869327",["Cristiano Ronaldough"]="84594625154799",["Kylian Mbappay"]="98144398075286",
+			["Erling Haalandslide"]="132582096962191",["Kev De Brownie"]="139369911528596",["Jude Bellringham"]="98954186759804",
+			["Virgil van Dyke"]="128904273505132",["William Salibaba"]="96934803342139",["Tibo Cortwah"]="136273682570388",
+		})[entry.player.name]
+		if sig then
+			local a=Instance.new("ImageLabel")
+			a.Name="Autograph"
+			a.BackgroundTransparency=1
+			a.Image="rbxassetid://"..sig
+			a.ScaleType=Enum.ScaleType.Fit
+			a.Position=UDim2.fromScale(.1,.44)
+			a.Size=UDim2.fromScale(.8,.15)
+			a.Rotation=-6
+			a.ZIndex=6
+			a.Parent=card
+		end
 	end
 	-- your own player-manager card: a gold-to-red frame and a PLAYER-MANAGER ribbon
 	if entry.me then
@@ -5360,6 +5378,10 @@ screens.MATCH = function(result)
 			injury = { burst = "rbxassetid://108810922717480", head = "rbxassetid://129180119425612" },
 			sub = { burst = "rbxassetid://89089229791452", head = "rbxassetid://126624725631250", wide = true, headH = 160 },
 			penalty = { burst = "rbxassetid://102133315383606", head = "rbxassetid://125134329251530" },
+			-- GPT's finishing touches (PR #48, assets/league-extras/moments)
+			hattrick = { burst = "rbxassetid://86245872089053", head = "rbxassetid://121515823893940", headH = 186 },
+			late = { burst = "rbxassetid://94634080456109", head = "rbxassetid://73435840152186", headH = 186 },
+			save = { burst = "rbxassetid://84234103942486", head = "rbxassetid://81829396297075", headH = 186 },
 		}
 		local look = kind == "card" and ((red and not second) and ART.red or ART.yellow) or ART[kind] or ART.yellow
 		local bw = math.floor(math.min(midH * (PHONE and 1.08 or 1.3), W * 0.62))
@@ -5444,6 +5466,8 @@ screens.MATCH = function(result)
 				list.ZIndex = 35
 				outline(list, Color3.new(0, 0, 0))
 			end
+		elseif kind == "hattrick" or kind == "late" or kind == "save" then
+			holder, shade = cardAt(ev.who, ev.side, 0.5, 0.56, math.floor(bw * 0.33))
 		elseif kind == "penalty" then
 			local cw = math.floor(bw * 0.25)
 			holder, shade = cardAt(ev.who, ev.side, 0.36, 0.56, cw)
@@ -6641,6 +6665,18 @@ screens.MATCH = function(result)
 					end
 				end
 				while not popDone and content.Parent do task.wait() end
+				-- HAT-TRICK! (PR #48): your scorer's third goal of the match
+				if ev.side == "home" and ev.who and not skipping and not result.watch then
+					local goals = 0
+					for _, sc in ipairs(scorers.home) do if sc.name == ev.who then goals += 1 end end
+					if goals == 3 then
+						local secs = speed.card or 2.5
+						local pop, wasClosed = cardPopup({ kind = "hattrick", side = "home", who = ev.who }, secs)
+						local t0 = os.clock()
+						while os.clock() - t0 < secs and not wasClosed() and not skipping and content.Parent do task.wait(0.05) end
+						pop:Destroy()
+					end
+				end
 				say(minute .. "'", "GOAL", ev.who or clubNames[ev.side], ev.side == "home" and THEME.good or THEME.bad, ev.side, true)
 				mclock.go()
 			else
@@ -6670,6 +6706,16 @@ screens.MATCH = function(result)
 						sounds.on(saved and "save" or "miss")
 					end
 					holdSince(shownAt) -- the 3D shot counts towards reading time
+					-- WHAT A SAVE! (PR #48): only when YOU made the save (YOUR SAVE), the keeper's card
+					if saved and ev.yours and ev.side == "away" and ev.against and not result.watch then
+						local secs = (speed.card or 2.5) * 0.8
+						mclock.stop()
+						local pop, wasClosed = cardPopup({ kind = "save", side = "home", who = ev.against }, secs)
+						local t0 = os.clock()
+						while os.clock() - t0 < secs and not wasClosed() and not skipping and content.Parent do task.wait(0.05) end
+						pop:Destroy()
+						mclock.go()
+					end
 					-- the keeper starts again
 					local keeper = keeperFor(other)
 					letGo()
@@ -6726,6 +6772,19 @@ screens.MATCH = function(result)
 	if not skipping and in3D() and scene and scene.whistle then
 		local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
 		if not ok then warn("[Whistle] " .. tostring(err)) end
+	end
+	-- LATE WINNER! (PR #48): you won, and the match's last goal was yours at 85'+ and put you ahead
+	if not skipping and not result.watch and (result.homeGoals or 0) > (result.awayGoals or 0) then
+		local last, before = nil, { home = 0, away = 0 }
+		for _, e in ipairs(result.events or {}) do if e.kind == "goal" then last = e end end
+		for _, e in ipairs(result.events or {}) do if e.kind == "goal" and e ~= last then before[e.side] = (before[e.side] or 0) + 1 end end
+		if last and last.side == "home" and (last.minute or 0) >= 85 and before.home == before.away then
+			local secs = speed.card or 2.5
+			local pop, wasClosed = cardPopup({ kind = "late", side = "home", who = last.who }, secs)
+			local t0 = os.clock()
+			while os.clock() - t0 < secs and not wasClosed() and content.Parent do task.wait(0.05) end
+			pop:Destroy()
+		end
 	end
 	-- applause for the Man of the Match (or just for the match) as the whistle ends
 	sounds.on(result.motm and result.motm.name and "motm" or "applause", { at = 1.2 })
@@ -8277,6 +8336,18 @@ screens.ALBUM=function(index)
 		end
 		text(prize,string.format("%s\n%s  %d",gold.player.name,Data.roleOf(gold.player),gold.player.ovr),8,256,184,50,15,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		text(prize,won and "He's in your squad. Pick him on TACTICS!" or string.format("Collect all %d stickers on this page to win him. %d to go!",total,total-have),10,310,180,120,14,THEME.dim,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	end
+	if total>0 and have>=total then -- CLUB COMPLETE stamp (PR #48, collection/complete)
+		local stamp=Instance.new("ImageLabel")
+		stamp.Name="ClubComplete"
+		stamp.BackgroundTransparency=1
+		stamp.Image="rbxassetid://121846812674699"
+		stamp.ScaleType=Enum.ScaleType.Fit
+		stamp.Size=UDim2.fromOffset(184,69)
+		stamp.Position=UDim2.new(0,8,1,-80)
+		stamp.Rotation=-4
+		stamp.ZIndex=prize.ZIndex+3
+		stamp.Parent=prize
 	end
 	-- the page: stickers you have, and empty spaces for the ones you don't
 	local scroll=Instance.new("ScrollingFrame")
