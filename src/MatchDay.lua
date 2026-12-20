@@ -1526,6 +1526,34 @@ function MatchDay.start(parent,result,soundIds,layout)
 		move(ref,stand,0)
 		live.held=wasHeld
 	end
+	-- WHISTLE AT OTHER STOPS (JOBS, 20 Dec): play stops, the ref turns to the TV camera with his arm straight up
+	-- (the whistle), then back to live play. Fouls before a free kick / penalty, half time, full time.
+	-- Bookings have their own (scene.booking). Looks only; the screen plays the whistle sound.
+	function scene.whistle(fast,seconds)
+		if not view.Parent or not ref then return end
+		local total=tonumber(seconds) or (fast and .7 or 1.4)
+		local wasHeld=live.held
+		live.held=true
+		local at=ref.shown or ref.p
+		local camPos=celebCam(at,(at.X>=0) and 1 or -1,ref)
+		local look=at+V(0,3.6,0)
+		local face=math.atan2(-(camPos.X-at.X),-(camPos.Z-at.Z))
+		local base=world or CF()
+		local up=fast and .15 or .25
+		frame(total,function(f)
+			local s2=f*total
+			move(ref,at,0,false,nil,nil,face)
+			local l=ref.limbs and ref.limbs[1]
+			if l and ref.cf then
+				local u=math.min(1,s2/up)
+				if s2>total-up then u=math.max(0,(total-s2)/up) end
+				l[1].CFrame=base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*u)*CF(0,-.68,0)
+			end
+			cam.CFrame=CFrame.lookAt(camPos,look)
+		end)
+		move(ref,at,0)
+		live.held=wasHeld
+	end
 	function scene.sub(side,off,on,look)
 		local d=(side=="home" or side==1) and 1 or -1
 		for _,a in ipairs(actors) do

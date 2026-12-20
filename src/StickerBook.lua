@@ -6269,6 +6269,10 @@ screens.MATCH = function(result)
 				mclock.at = math.max(mclock.at, 45)
 				say("", string.format("HALF TIME  %d - %d", score.home, score.away), nil, THEME.accent)
 				sounds.on("halftime")
+				if not skipping and in3D() and scene and scene.whistle then
+					local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
+					if not ok then warn("[Whistle] " .. tostring(err)) end
+				end
 				if not skipping then
 					clockT.Text = "HALF TIME"
 					caption(string.format("Half time: %s %d - %d %s", result.home, score.home, score.away, result.away),
@@ -6315,6 +6319,14 @@ screens.MATCH = function(result)
 					say(minute .. "'", "CALL", CALL_LABELS[ev.call] or ev.call or "", THEME.accent, ev.side)
 				elseif ev.step == "setup" and CHOICE_HEADS[ev.call] then
 					say(minute .. "'", CHOICE_HEADS[ev.call], ev.who or clubNames[ev.side], THEME.accent, ev.side)
+				end
+				if not skipping and ev.step == "setup" and (ev.call == "freekick" or ev.call == "penalty") then
+					-- WHISTLE AT OTHER STOPS: the foul. The ref blows up in 3D (penalty: its pop-up has the whistle sound)
+					if ev.call == "freekick" then sounds.on("whistle") end
+					if in3D() and scene and scene.whistle then
+						local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
+						if not ok then warn("[Whistle] " .. tostring(err)) end
+					end
 				end
 				if not skipping and ev.step == "setup" and ev.call == "penalty" then
 					-- CARD-STYLE POP-UPS (JOBS): PENALTY! with the taker's card and their keeper's, the whistle
@@ -6711,6 +6723,10 @@ screens.MATCH = function(result)
 	clockT.Text = "FULL TIME"
 	sounds.crowd(nil) -- the crowd fades (MatchSounds.CROWD_FADE)
 	sounds.on("fulltime")
+	if not skipping and in3D() and scene and scene.whistle then
+		local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
+		if not ok then warn("[Whistle] " .. tostring(err)) end
+	end
 	-- applause for the Man of the Match (or just for the match) as the whistle ends
 	sounds.on(result.motm and result.motm.name and "motm" or "applause", { at = 1.2 })
 	local verdict, vcol = "A DRAW", THEME.draw
