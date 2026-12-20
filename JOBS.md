@@ -32,6 +32,27 @@ COUNTER BUTTON ICON (Mark, 20 Dec, after v166: "one of the buttons is just text 
 counter style's icon (STYLE_ART) on the CounterThem button's left, words beside it (UIPadding on its Label), and dropped
 the emoji. Pull main, load StickerBook, check the button on computer + phone, save.
 
+ARTWORK GAPS (Mark, 20 Dec: "make sure the artwork is all there for everything"). An audit of every picture table
+found all crests, flags, banners, chants (94/95), medals, celebrations, missions, shop previews, packs, tutorial,
+streak, match moments and team talk tips complete. Builder work left that ISN'T queued elsewhere:
+1. Re-upload: Benficka's chant picture (assets/matchday-supporters/chants/benficka.png; failed twice: if it fails
+   again, say so, GPT Round 14 item 6 redraws it), the Ballymeanies flag and banner (Supporters.lua ~361, ~458), and
+   button_gold-disabled.
+2. Matchday streets stall signs are words only (MatchdayStreets.lua ~150): use the uploaded stall icons st_burger,
+   st_chips, st_hot-dog, st_club-shop.
+3. Cup brackets are a plain panel: upload ui/competition-screens/bracket-desktop.png and bracket-phone.png and put them
+   behind the Server Cup and Champions League brackets.
+4. The Champions League screen: show the CL trophy (HEADER_ART._comp.cl) on it, and use the CUP WINNERS card style when
+   you win it (GPT Round 14 brings a proper CL winners card; use the server cup one until then).
+5. Team talk: the 10 formation boards, coach-fist-pump / coach-thinking and the counter wheel are uploaded but unused:
+   THEM / YOU formation boards in the strip (computer; phone if it fits), fist pump on COUNTER, the wheel behind a "?".
+6. Robux SHOP pass icons only show on the computer (StickerBook ~7484 "not PHONE and"): show them on phones too if
+   they fit.
+7. League extras (PR #48: collection 3, moments 13, stadium 10) and matchday show (PR #50) are uploaded and still
+   unused: wire them as their earlier jobs say (never the deadline-day countdown picture).
+GPT has Round 14 for the art that doesn't exist yet (3 header bars, wizard pictures, mid-table season end, CL winners
+card, notice icons); wire it when it lands.
+
 MARK'S 20 DEC BATCH (done offline by phone Claude on main; files: src/StickerBook.lua, src/StickerServer.lua,
 src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are big: UpdateSourceAsync), then check:
 1. MARK FREE TESTING: "I forgot to include myself in the free upgrades and free packs". TESTERS now has Mark's own id
