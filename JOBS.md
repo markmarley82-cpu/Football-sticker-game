@@ -45,6 +45,13 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
    inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
 Save; publishing waits for Mark.
 
+TOP DEFENDERS UPPED (Mark, 20 Dec: "I don't want all the good cards to be strikers"). Only src/FootballData.lua
+(ModuleScript, ReplicatedStorage, big: UpdateSourceAsync) changed: 96 defenders rated 80+ go up (84+ by 3, 80-83 by 2).
+Best defender 88 -> 91 (best striker 92); 85+ cards now DEF 31 / MID 29 / FWD 24 / GK 10 (was DEF 12); top 30 cards
+DEF 11, FWD 9, MID 6, GK 4 (was FWD 12, DEF 3). Strikers, midfielders and keepers unchanged. Ratings come from the
+data, so owned cards update themselves. Check: a top defender's sticker shows the new OVR, a pack still opens and
+AUTO PICK still works.
+
 GPT STADIUM MODELS (PR #64, merged 20 Dec): assets/stadium-models/ (9 Roblox XML models: legend statue, entrance arch,
 floodlight tower, roof flag, stand banner, club name board, stand name board, pitchside board, roof LEDs; parts only,
 no scripts, 207 parts). Optional and after the jobs above: read its README; where a model looks better than the
