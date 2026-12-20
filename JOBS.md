@@ -21,6 +21,11 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+FREESTYLER TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just stands still", then "Make a few tricks").
+>>> Done offline by phone Claude on main: only src/MatchdayStreets.lua changed. Builder: load MatchdayStreets
+>>> (ModuleScript, ReplicatedStorage) into Studio, stand by the lad doing keep-ups outside a ground (left of the gate)
+>>> for ~12 s and check: foot keep-ups, knee, headers, then a big flick caught on his foot; the ball touches him each
+>>> time, nothing goes through the ground. Tune Streets.TRICKS if anything looks off. Save; publishing waits for Mark.
 GPT ART ARRIVED, 4 PRs merged into main (phone Claude, 20 Dec; art only, all under assets/, no game code).
 Wire after the keeper-kit and streets Studio checks above. Save as you go; publishing waits for Mark as always.
 - DONE (builder, 20 Dec, saved v156): Mark imported upload-new-art (122 files; ids read from his Roblox creations list,

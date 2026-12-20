@@ -2452,6 +2452,16 @@ Written offline by the phone Claude (Mark: "You do it"); NOT checked in Studio y
 - Not checked: anything in Studio (how it looks, real badge drawing, frame rate with 6 grounds, phones, the GPT
   colours on the carts, whether the code-made movement looks right).
 
+- FREESTYLER TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just stands still", "Make a few tricks"):
+  the first code kicked his RIGHT (standing) leg while GPT's pose has the LEFT foot up under a fixed ball, so he
+  looked frozen. Now "juggle" is code-only (Streets.CODE_TRACKS; GPT's frames ignored): Streets.ROUTINE plays
+  4 foot keep-ups, 3 off the knee, 3 headers (arms out), then a big flick (ball ~4.5 studs up, he looks up with
+  arms raised) caught back on the foot; about 11 s, on the server clock (Streets.trickAt), so everyone near sees the
+  same trick. Numbers per trick in Streets.TRICKS (time, height, contact point, leg/head/arm angles); motion()'s
+  limb function can now also return an offset and its own pivot. tests/streets.lua samples a whole routine at 30 fps:
+  ball on foot / thigh / head at every touch, flick > 4 studs, no part jumps > 0.75 a frame, boot never in the
+  ground, standing foot still. Side-view drawing of all 52 frames: docs/qa/streets/3-freestyler-tricks-offline.png.
+  Not seen in Studio yet.
 ## Old tests fixed (branch fix-tests, 20 Dec 2026)
 - Mark: "Fix. Them". All 23 suites in tests/check.sh pass again (feedback, competitions, packshow, matchsounds,
   fairpay, looksshop and runtime had been failing on main).

@@ -410,4 +410,6 @@ fakes it in code for now. Please re-export motion.json with the real 16 poses pe
 uses), same format: position, then three basis columns for CFrame.fromMatrix, one entry per part in "parts" order.
 Check: in each loop, at least the legs (walks) or arms (cheers) differ between pose 1 and pose 9. Deliver on branch
 art/matchday-streets-motion, only that one file changed, one PR.
+Note (20 Dec): the Freestyler's "juggle" loop is now done in code (a routine of foot, knee and head keep-ups and a
+big flick, Mark: "Make a few tricks"); the game ignores motion.json for it, so skip juggle if it saves time.
 

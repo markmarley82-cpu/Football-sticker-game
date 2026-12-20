@@ -438,6 +438,37 @@ end
 -- waving, the freestyler kicks, the rest sway gently. All slow and smooth (no flashing or shaking).
 -- Returns the whole body's extra CFrame and a function giving each limb group's extra turn.
 local TAU = math.pi * 2
+-- THE FREESTYLER'S TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just stands still", then "Make a
+-- few tricks"). A routine of touches on the server's clock, so everyone near the ground sees the same trick. Each
+-- touch: the ball leaves that trick's contact point, goes up `height` studs and lands on the NEXT touch's contact
+-- point `time` seconds later. Angles in radians on top of GPT's pose (left foot up under the ball):
+-- legTouch / legAway = his left leg as the ball is struck / while it's up (+ = down, - = higher),
+-- head = his head tipped back (-), arms = arms out for balance, up = arms raised watching a big flick.
+-- ball = the contact point, from where GPT's pose has the ball (on the left foot).
+Streets.TRICKS = {
+	feet = { time = 0.78, height = 1.6, ball = Vector3.new(0, 0, 0), legTouch = 0, legAway = 0.35, head = 0, arms = 0.15 },
+	knee = { time = 0.7, height = 1.2, ball = Vector3.new(0, 0.85, -0.5), legTouch = -0.6, legAway = -0.15, head = 0.1, arms = 0.3 },
+	head = { time = 0.72, height = 1.0, ball = Vector3.new(-0.39, 3.68, -0.97), legTouch = 0.5, legAway = 0.5, head = -0.3, arms = 0.65 },
+	flick = { time = 1.5, height = 4.5, ball = Vector3.new(0, 0, 0), legTouch = 0, legAway = 0.45, head = -0.4, arms = 0.4, up = true },
+}
+Streets.ROUTINE = { "feet", "feet", "feet", "feet", "knee", "knee", "knee", "feet", "head", "head", "head", "feet", "flick" }
+Streets.JUGGLE_HIP = Vector3.new(0.37, 1.48, 0) -- the Freestyler's left hip (his model's own coordinates)
+Streets.JUGGLE_NECK = Vector3.new(0, 3.12, 0) -- where his head turns
+Streets.JUGGLE_BALL = Vector3.new(0.39, 1.22, 1.07) -- the ball's middle in GPT's pose: it spins about itself
+-- Where the routine is at time t: this touch's trick, the next touch's trick, and how far through (0-1)
+function Streets.trickAt(t)
+	local R, T = Streets.ROUTINE, Streets.TRICKS
+	local total = 0
+	for _, k in ipairs(R) do total += T[k].time end
+	local x = t % total
+	for i, k in ipairs(R) do
+		local d = T[k].time
+		if x < d then return k, R[i % #R + 1], x / d end
+		x -= d
+	end
+	return R[1], R[2], 0
+end
+Streets.CODE_TRACKS = { juggle = true } -- moved by code only (GPT's frames, still or not, aren't used)
 function Streets.motion(trackName, t, duration)
 	local phase = (t / duration) % 1 * TAU
 	local swing = math.sin(phase)
@@ -454,9 +485,24 @@ function Streets.motion(trackName, t, duration)
 			return nil
 		end
 	elseif name == "juggle" then
-		local kick = math.max(0, math.sin(phase * 2))
-		return CFrame.new(0, 0.06 * kick, 0), function(g)
-			if g == "RightLeg" then return -0.7 * kick elseif g == "LeftArm" then return nil, 0.15 * swing elseif g == "RightArm" then return nil, -0.15 * swing end
+		local T = Streets.TRICKS
+		local nowK, nextK, u = Streets.trickAt(t)
+		local cur, nxt = T[nowK], T[nextK]
+		local foot = math.max(0, math.cos(u * TAU)) ^ 3 -- 1 as the ball is struck (start and end of a touch)
+		local w = u * u * (3 - 2 * u) -- smooth hand-over to the next trick's posture
+		local function mix(key) return cur[key] + (nxt[key] - cur[key]) * w end
+		local touchLeg = u < 0.5 and cur.legTouch or nxt.legTouch
+		local leg = cur.legAway + (touchLeg - cur.legAway) * foot
+		-- the ball: from this contact point to the next, up `height` on the way
+		local ball = cur.ball + (nxt.ball - cur.ball) * u + Vector3.new(0, cur.height * 4 * u * (1 - u), 0)
+		local up = (cur.up and (1 - w) or 0) + (nxt.up and w or 0) -- arms raised watching the big flick
+		local arms = mix("arms") + 1.2 * up
+		return CFrame.new(0, 0.05 * foot, 0), function(g)
+			if g == "LeftLeg" then return leg, nil, nil, Streets.JUGGLE_HIP
+			elseif g == "Ball" then return -u * TAU, nil, ball, Streets.JUGGLE_BALL
+			elseif g == "Head" then return mix("head"), nil, nil, Streets.JUGGLE_NECK
+			elseif g == "LeftArm" then return nil, arms + 0.1 * swing
+			elseif g == "RightArm" then return nil, -arms - 0.1 * swing end
 			return nil
 		end
 	elseif name == "mascot" then
@@ -485,7 +531,8 @@ function Streets.pose(kind, base, trackName, t, scale)
 	end
 	scale = scale or 1
 	local body, limb, piv
-	if tr and tr.still then
+	if tr and Streets.CODE_TRACKS[trackName] then a, b, f = tr.frames[1], tr.frames[1], 0 end -- code only
+	if tr and (tr.still or Streets.CODE_TRACKS[trackName]) then
 		body, limb = Streets.motion(trackName, t, tr.duration)
 		piv = pivots(kind)
 		base = base * body
@@ -502,11 +549,13 @@ function Streets.pose(kind, base, trackName, t, scale)
 				local g = r.group
 				local turn = turns[g]
 				if turn == nil then
-					local pitch, roll = limb(g)
+					-- pitch / roll turn the group about its hip or shoulder (or the pivot given), lift raises it
+					local pitch, roll, lift, at = limb(g)
 					turn = false
-					if (pitch or roll) and piv[g] and a[g] then
-						local pv = a[g] * piv[g] -- the hip / shoulder where the static pose puts it
+					if (pitch or roll or lift) and (at or piv[g]) and a[g] then
+						local pv = a[g] * (at or piv[g]) -- where the static pose puts that joint
 						turn = CFrame.new(pv) * CFrame.Angles(pitch or 0, 0, roll or 0) * CFrame.new(-pv)
+						if lift then turn = CFrame.new(type(lift) == "number" and Vector3.new(0, lift, 0) or lift) * turn end
 					end
 					turns[g] = turn
 				end

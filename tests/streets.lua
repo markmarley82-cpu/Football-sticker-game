@@ -351,6 +351,55 @@ local most = 0
 for p, q in pairs(b) do most = math.max(most, (q - a[p]).Magnitude) end
 ok(most > 0.05, "Jules moves (" .. most .. ")")
 for p, q in pairs(b) do ok((q - jules.PrimaryPart.CFrame.Position).Magnitude < 6, "Jules stays on his spot") end
+-- the freestyler's tricks (Mark: "the little man outside doing keep ups just stands still", "Make a few tricks"):
+-- one whole routine sampled 30 times a second
+do
+	local rests = S.rest("Freestyler")
+	local idx = {}
+	for i, r in ipairs(rests) do idx[r.path] = i end
+	local ball, boot, stand, head = idx["Ball/Ball_0_Fixed"], idx["LeftLeg/Boot_1_Fixed"], idx["RightLeg/Boot_1_Fixed"], idx["Head/Head_0_Fixed"]
+	ok(ball and boot and stand and head, "freestyler's ball, boots and head found")
+	local total, seen = 0, {}
+	for _, k in ipairs(S.ROUTINE) do total += S.TRICKS[k].time; seen[k] = true end
+	for k in pairs(S.TRICKS) do ok(seen[k], "trick " .. k .. " is in the routine") end
+	ok(total > 6 and total < 20, "a routine of " .. string.format("%.1f", total) .. " s")
+	local start = 1000 * total -- any whole number of routines: the routine starts again here
+	local first = S.pose("Freestyler", CFrame.new(), "juggle", start)
+	local last, worstJump, lowBoot, standMoved, highBall = nil, 0, math.huge, 0, -math.huge
+	for k = 0, math.ceil(total * 30) do
+		local cfs = S.pose("Freestyler", CFrame.new(), "juggle", start + k / 30)
+		if last then
+			for i in ipairs(cfs) do worstJump = math.max(worstJump, (cfs[i].Position - last[i].Position).Magnitude) end
+		end
+		last = cfs
+		lowBoot = math.min(lowBoot, cfs[boot].Position.Y)
+		highBall = math.max(highBall, cfs[ball].Position.Y)
+		standMoved = math.max(standMoved, (cfs[stand].Position - first[stand].Position).Magnitude)
+	end
+	ok(worstJump < 0.75, "tricks: nothing jumps between frames (" .. string.format("%.2f", worstJump) .. " studs)")
+	ok(lowBoot - 0.18 > 0, "tricks: the kicking boot never goes into the ground (" .. string.format("%.2f", lowBoot) .. ")")
+	ok(standMoved < 0.1, "tricks: the standing foot stays put (" .. string.format("%.2f", standMoved) .. ")")
+	ok(highBall > first[ball].Position.Y + 4, "tricks: the big flick goes high (" .. string.format("%.1f", highBall) .. ")")
+	-- at every touch the ball is where that trick plays it: on the foot, on the thigh, on top of the head
+	local at = start
+	for n, k in ipairs(S.ROUTINE) do
+		local cfs = S.pose("Freestyler", CFrame.new(), "juggle", at + 1e-4)
+		local b = cfs[ball].Position
+		if k == "feet" or k == "flick" then
+			local g = b - cfs[boot].Position
+			ok(math.abs(g.Y - 0.6) < 0.3 and math.abs(g.X) < 0.2 and math.abs(g.Z) < 0.4, "touch " .. n .. " (" .. k .. "): ball on his foot")
+		elseif k == "head" then
+			local g = b - cfs[head].Position
+			ok(g.Y > 0.9 and g.Y < 1.3 and math.abs(g.X) < 0.3 and math.abs(g.Z) < 0.4, "touch " .. n .. ": ball on his head (" .. string.format("%.2f %.2f %.2f", g.X, g.Y, g.Z) .. ")")
+		elseif k == "knee" then
+			ok(b.Y > 1.8 and b.Y < 2.5 and b.Z > 0.2 and b.Z < 1.1, "touch " .. n .. ": ball on his knee (" .. string.format("%.2f %.2f", b.Y, b.Z) .. ")")
+		end
+		at += S.TRICKS[k].time
+	end
+	-- the same on every screen: the routine runs on the server's clock (Streets.plan gives loops `now`)
+	local a1, a2 = S.trickAt(start + 3.3), S.trickAt(start + 3.3)
+	ok(a1 == a2, "same trick for the same time")
+end
 -- smooth: no body part jumps far in one step
 local lastPos = {}
 local worst = 0
