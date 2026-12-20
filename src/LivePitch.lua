@@ -593,6 +593,7 @@ function LivePitch.start(opts)
 					bug.Text = string.format("%s  %d - %d  %s   %s", string.upper(tostring(g.info.home or "HOME")), h, a,
 						string.upper(tostring(g.info.away or "AWAY")), m >= 90 and g.ended and "FT" or (math.max(m, 0) .. "'"))
 					bug.Size = small and UDim2.fromOffset(0, 30) or UDim2.fromOffset(0, 38)
+					bug.Position = UDim2.new(0.5, 0, 0, small and 42 or 6) -- phone: a row under BACK TO MATCH
 					bug.TextSize = small and 15 or 20
 				end
 				if watching and (not g or (g.ended and g.minute >= 90)) then handle.watch(false) end
