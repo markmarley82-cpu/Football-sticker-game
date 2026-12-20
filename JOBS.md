@@ -423,7 +423,7 @@ Studio checks and uploads stay with the main session (one Studio).
 
 ## DONE
 - 20 Dec 02:40 - REF, WHISTLE AND CARD ANIMATIONS (Mark: "Do cards first"). Branch card-moments (main after this).
-  NOT SAVED/PUBLISHED YET: loaded in Studio; ready for Mark to save and publish.
+  SAVED as place version 123, WAITING FOR MARK TO PRESS File > Publish.
   Every booking now has a big card-style pop-up in both views, with GPT's Round 10 art and its FCG-Red timing: the
   yellow or red burst turning slowly behind, BOOKED! / SENT OFF! over it, the booked man's own sticker card on the
   left, the ref's hand raising the card on the right with a PHWEET! puff, his name under it. No backdrop: the pitch
