@@ -416,7 +416,7 @@ Studio checks and uploads stay with the main session (one Studio).
   each other after the speed-up (two bodies drawn through one another), so live play now keeps men 2.4 studs apart
   (MatchDay.SPACE). Measured 15 s each way: no overlaps either way in that sample, so NOT proven to be Mark's
   problem. Asked Mark where he sees it.
-  SAVED in Studio (version below), waiting for Mark to press Publish.
+  SAVED in Studio as place version 150, waiting for Mark to press Publish.
 - 20 Dec 06:55 - 19 MORE CHANTS (Mark: "im sure we decided on more songs before"; issue #37's FanChants tunes).
   FanChants blocks downloads (anti-bot), so each tune is a YouTube crowd recording (sources in
   docs/AUDIO-SOURCES.md); Mark listened and imported. 26 chants in MatchSounds.CHANTS (main 1935d37).
