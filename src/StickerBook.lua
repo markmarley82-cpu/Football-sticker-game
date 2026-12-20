@@ -5385,7 +5385,8 @@ screens.MATCH = function(result)
 			shade.BorderSizePixel = 0
 			shade.ZIndex = 40
 			shade.Parent = holder
-			local who = text(holder, (tag and tag .. " " or "") .. string.upper(name or ""), 0, 0, math.floor(cx == 0.5 and bw * 0.9 or bw * 0.27) -- paired cards: each name in its own half, shrinks to fit, PHONE and 20 or 28, PHONE and 14 or 20, tagColour or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			-- paired cards: each name stays in its own half and shrinks to fit
+			local who = text(holder, (tag and tag .. " " or "") .. string.upper(name or ""), 0, 0, math.floor(cx == 0.5 and bw * 0.9 or bw * 0.27), PHONE and 20 or 28, PHONE and 14 or 20, tagColour or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			who.Name = "Who"
 			who.AnchorPoint = Vector2.new(0.5, 0)
 			who.Position = UDim2.new(0.5, 0, 1, 4)
