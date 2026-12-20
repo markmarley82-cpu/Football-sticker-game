@@ -299,8 +299,10 @@ end
 -- starts again at day 1. Day 7 is the big one, then the week starts over (the
 -- streak count keeps going up for bragging rights). Days change at midnight GMT.
 local STREAK_REWARDS = {
-	{ coins = 20 }, { coins = 30 }, { coins = 40 }, { coins = 50 },
-	{ coins = 60, packs = 1 }, { coins = 75 }, { coins = 100, packs = 2 },
+	-- upped (Mark, 20 Dec: "the daily streak needs upped"): was 20/30/40/50/60+1/75/100+2 (375 coins, 3 packs a
+	-- week, when a pack costs 150); now 1,000 coins and 6 packs a week
+	{ coins = 50 }, { coins = 75, packs = 1 }, { coins = 100 }, { coins = 125, packs = 1 },
+	{ coins = 150 }, { coins = 200, packs = 1 }, { coins = 300, packs = 3 },
 }
 local StreakEvent = Instance.new("RemoteEvent")
 StreakEvent.Name = "Streak"

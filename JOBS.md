@@ -45,6 +45,11 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
    inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
 Save; publishing waits for Mark.
 
+DAILY STREAK UPPED (Mark, 20 Dec: "the daily streak needs upped"). Only STREAK_REWARDS in src/StickerServer.lua changed:
+50, 75+1 pack, 100, 125+1 pack, 150, 200+1 pack, day 7 300+3 packs (1,000 coins + 6 packs a week; was 375 + 3).
+Load StickerServer with the batch above. Check the streak card on join: the seven day boxes read right (3-digit
+coins, "+1 pack" lines fit) on the computer and a phone board.
+
 GPT ART ARRIVED, 7 PRs (#57-#63, merged into main 20 Dec, art only, unasked GPT extras; Mark is happy for GPT to improvise).
 Do AFTER Mark's 20 Dec batch. Each folder has a README with GPT's import notes. Shop pictures are 480x320, keyed by the
 FootballData LOOKS item key: import them and point LooksShop.PREVIEWS at the new ids only where the new picture is
