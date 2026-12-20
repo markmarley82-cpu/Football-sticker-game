@@ -21,6 +21,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+COUNTER BUTTON ICON (Mark, 20 Dec, after v166: "one of the buttons is just text in team talk"). Phone Claude put the
+counter style's icon (STYLE_ART) on the CounterThem button's left, words beside it (UIPadding on its Label), and dropped
+the emoji. Pull main, load StickerBook, check the button on computer + phone, save.
+
 MARK'S 20 DEC BATCH (done offline by phone Claude on main; files: src/StickerBook.lua, src/StickerServer.lua,
 src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are big: UpdateSourceAsync), then check:
 1. MARK FREE TESTING: "I forgot to include myself in the free upgrades and free packs". TESTERS now has Mark's own id
