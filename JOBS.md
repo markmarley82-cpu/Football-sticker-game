@@ -37,33 +37,9 @@ GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no
   import, kit/crest binding, crowd size by attendance, coach routing, clearances round ground upgrades, and a
   phone frame-rate check. Wire after #48.
 
-REF, WHISTLE AND CARD ANIMATIONS (Mark, 19 Dec ~22:35: "animations for red cards and yellow, maybe a ref blowing a
-whistle to stop play"). After MATCH VIEW NOTES. Looks only: never changes a booking, a result or the timing the server
-uses. Publishing: tell Mark when it's checked and ready.
-- 3D view, on every booking (event kind "card"): play pauses; the ref (MatchDay's Referee actor) jogs to the player,
-  raises his arm and blows the whistle (whistle_short with his arm up; a small whistle-puff or "PHWEET!" bubble is
-  fine), then holds the YELLOW or RED card up high over his head facing the player (a card part in his hand, bright,
-  readable from the TV camera). Camera cuts in close enough to see ref, card and player (same clear-view check as the
-  celebration camera). The player: yellow = hands on head / arms out in protest, then jogs back; RED = head down and
-  walks off the pitch towards the tunnel, and he's REMOVED from the 3D pitch for the rest of the match (fixes "the 3D
-  men aren't taken off after a red"). Second yellow: the yellow first, then the red.
-- IN THE CARD STYLE (Mark, ~22:40: "in the card style"): like the v113 celebration pop-up, the booking gets a big
-  pop-up in the middle of the match screen: the booked player's own sticker card (CardPlayer, today's kit, his face)
-  with the ref beside him as a card-style figure (same blocky CardPlayer look, black kit) raising the yellow/red card and
-  blowing the whistle; "BOOKED!" / "SENT OFF!" and the name over it, the yellow or red card graphic behind like the
-  GOAL! burst. Same in 3D and 2D (2D = this pop-up; 3D = this pop-up, with the pitch animation above playing behind
-  it, as the celebration does). This replaces the current small card pop-up.
-- Also the whistle to stop play where it fits: fouls before a free kick / penalty choice, half time and full time
-  (ref's arm up + whistle with the existing whistle sounds).
-- 2D (flat / low-power) view: the existing card pop-up gets a matching animation: a small ref figure or the ref's
-  hand raising the card into view with the whistle, then "BOOKED! <name>" / "SENT OFF! <name>"; the red-carded dot
-  leaves the pitch as now. Keep it light (low-power view).
-- Timing: about 2.5 s for a yellow, 3.5 s for a red on NORMAL; FAST about half; SKIP none. Reduced Motion: no camera
-  shake or quick zoom. No flashing.
-- Art: do it with parts and poses in code (like the celebrations). If a picture would help (whistle-puff, card in hand),
-  add it to docs/art/GPT-ART-JOBS.md as a ChatGPT art job instead of waiting.
-- Check in Studio: a yellow, a second yellow and a straight red in 3D and 2D (force them in a test copy if needed),
-  computer and phone simulator; screenshots to docs/qa/cards/; frame rate during the animation.
+WHISTLE AT OTHER STOPS (left over from REF, WHISTLE AND CARD ANIMATIONS, done 20 Dec): the ref's arm up + whistle in
+3D for fouls before a free kick / penalty choice, half time and full time. Bookings already have it. Small; do with
+the PENALTY pop-up.
 
 CARD-STYLE POP-UPS FOR THE OTHER BIG MOMENTS (Mark, 19 Dec ~22:45: "good, make the jobs"). After the card animations.
 The rule: big match moments show as the game's sticker cards, like the v113 goal celebration: the player's own card
@@ -446,6 +422,25 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 02:40 - REF, WHISTLE AND CARD ANIMATIONS (Mark: "Do cards first"). Branch card-moments (main after this).
+  NOT SAVED/PUBLISHED YET: loaded in Studio; ready for Mark to save and publish.
+  Every booking now has a big card-style pop-up in both views, with GPT's Round 10 art and its FCG-Red timing: the
+  yellow or red burst turning slowly behind, BOOKED! / SENT OFF! over it, the booked man's own sticker card on the
+  left, the ref's hand raising the card on the right with a PHWEET! puff, his name under it. No backdrop: the pitch
+  stays visible. A second yellow shows the yellow, then swaps to red. A red: his card goes dark and drops. Tap to
+  close. Yellow 2.5 s, red 3.5 s on NORMAL (MATCH_PACE.card), FAST about half, SKIP none, Reduced Motion = no
+  zoom, spin or slide. The match clock waits while it's up. Replaces the small card picture.
+  In 3D (MatchDay scene.booking) the pitch plays it out behind the pop-up: play stops, the ref jogs over, turns to
+  the man and holds the card up high over his head (a bright card part), close TV camera (the celebration camera).
+  A booked man protests; a red walks off towards the tunnel and is gone from the 3D pitch for the rest of the
+  match. The ref now wears GPT's charcoal kit (was yellow, so a yellow card didn't show).
+  Checked in Studio (test stores, booking rate pushed up in a test copy only): yellows, a second yellow and a
+  straight red in 3D on the computer board; the ref holding the yellow card (screenshot with the pop-up hidden);
+  a yellow in 2D LITE; a yellow on the phone simulator (iPhone 13 sideways, 2D). No errors in Output from this code.
+  Screenshots docs/qa/cards/1-6. Real scripts and stores put back (0 "claudetest" left).
+  Not checked: a red on the phone or 3D on the phone, frame rate measured (looked smooth), the ref's arm angle
+  from every camera side, Reduced Motion. Not done: the whistle at other stops (left in OPEN). Seen in passing:
+  the Ballymeanies flag and banner pictures (Supporters.lua) fail to load: re-upload them.
 - 20 Dec 01:45 - CLUB FLAGS, BANNERS AND PARODY BOARDS (Mark: "what happened to this artwork?" (GPT's 95-club
   flags/scarves sheet), "Flags first"; parody boards: "ignore this copyright shit if i say its parody its ok").
   Branch club-flags. SAVED as place version 120, WAITING FOR MARK TO PRESS File > Publish.
