@@ -401,3 +401,12 @@ The 74 clubs below have none, so their box is words only. Please draw one for ea
 | Aber-Dabber-Deen | aber-dabber-deen.png | Glory Glory | GLORY GLORY, ABER-DABBER-DEEN! |
 | Sheffield Wet Wednesday | sheffield-wet-wednesday.png | Can't Take My Eyes Off You | CAN'T TAKE MY EYES OFF THE RAIN! |
 | Shamrock Roarers | shamrock-roarers.png | Hala Madrid | HALA SHAMROCK ROARERS! |
+
+# Round 12 (from Claude, 20 Dec 2026): fix the matchday streets loops (PR #49)
+The street models are in the game (branch streets), but assets/world/matchday-streets/motion.json has the SAME pose
+16 times in every one of the 20 loops (walk, cheer, juggle, selfie, superfan, mascot...), so nothing moves. The game
+fakes it in code for now. Please re-export motion.json with the real 16 poses per loop (the ones the preview film
+uses), same format: position, then three basis columns for CFrame.fromMatrix, one entry per part in "parts" order.
+Check: in each loop, at least the legs (walks) or arms (cheers) differ between pose 1 and pose 9. Deliver on branch
+art/matchday-streets-motion, only that one file changed, one PR.
+

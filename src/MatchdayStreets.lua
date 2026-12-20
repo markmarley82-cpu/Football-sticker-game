@@ -1,0 +1,697 @@
+-- MATCHDAY STREETS (GPT's art/matchday-streets, PR #49; Mark 20 Dec: "Get the matchday streets wired in").
+-- ModuleScript named exactly MatchdayStreets in ReplicatedStorage, next to StreetArt (the part lists and
+-- loops, made by tools/make_street_art.py). Missing either = no streets, everything else runs.
+-- Looks only: nothing here reads or changes a match, coins or a save.
+--
+-- SERVER
+--   Streets.build(ground, origin, levels, info, attendance)  from StadiumBuilder.build (before the south-row
+--     turn, so it turns with the ground): food carts, club shop stall, selfie stand, flags, banners, home and
+--     away turnstile gates, a home queue (more fans as attendance goes up) and four "characters" (Jules the
+--     superfan, Rocket the fox mascot, the freestyler, a selfie fan), all in your kit, with your badge on the
+--     flags, banners, selfie stand and coaches. Tea Hut / Club Shop upgrades and the Honours room (stands 3+)
+--     keep their ground: the stalls in their way aren't built (GPT's README).
+--   Streets.matchDay(ground, opts)  when a match plays at the ground (StickerServer broadcast): the visitors'
+--     queue and coach in their colours, the team coach for big matches; fans walk in, the forecourt is quiet
+--     while the match is on, then they walk out (cheering after a win).
+--   Streets.parade(ground)  a new Server Cup / Champions League trophy: the open-top bus drives along the
+--     street with the cup and cheering fans on the deck, and confetti (soft, no flashing).
+-- CLIENT
+--   Streets.startClient()  from StickerBook: plays GPT's 16-pose loops on each player's own screen, only for
+--     grounds within RANGE of the camera (PHONE_RANGE on phones). The server never moves a street part after
+--     building it, so this costs the server nothing.
+
+local Streets = {}
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+-- Numbers to tune
+Streets.RANGE = 160 -- studs from the camera: grounds further away are left still
+Streets.PHONE_RANGE = 110
+Streets.FPS = 30 -- how often the loops are stepped
+Streets.QUEUE_MIN, Streets.QUEUE_MAX = 2, 6 -- fans in each queue (by attendance)
+Streets.WALK_SPEED = 4.6 -- studs a second
+Streets.ARRIVE = 20 -- seconds of fans walking in when a match starts at the ground
+Streets.LEAVE = 16 -- seconds of fans walking out after it
+Streets.COACH_DRIVE = 5 -- seconds for a coach to pull in or away
+Streets.PARADE_HOLD = 8 -- seconds the bus waits at the end of the parade before it goes
+-- GPT had the turnstiles at X +-13, Z 59: inside the ground's front wall (GateWing, X 8-22 at Z 62), so they
+-- go in front of it instead, and the queues one row further out (GPT's rows were 63.45 / 65.6 / 67.75).
+Streets.GATE_X = 11.5 -- clear of the gate piers (X +-8), and also clear of the burger van (Tea Hut) and the Honours room (stands 3+)
+Streets.GATE_AT_Z = 63.4 -- the turnstiles, against the wall's street side
+Streets.QUEUE_Z = { 65.6, 67.75, 69.9 }
+Streets.GATE_Z = 64.4 -- where walkers go in / come out
+Streets.STREET_Z = 74 -- where walkers start / finish (pavement 66-70, road 70-82)
+
+local Art -- StreetArt, loaded on first use
+local function art()
+	if Art == nil then
+		local m = ReplicatedStorage:FindFirstChild("StreetArt")
+		local ok, a = false, nil
+		if m then ok, a = pcall(require, m) end
+		Art = ok and type(a) == "table" and a or false
+	end
+	return Art or nil
+end
+Streets.art = art
+
+local V = Vector3.new
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+local function enumByValue(enum, v, default)
+	for _, item in ipairs(enum:GetEnumItems()) do
+		if item.Value == v then return item end
+	end
+	return default
+end
+
+-- The rest CFrame of a part, from its model's ground anchor
+local restCache = {}
+local function rest(kind)
+	if restCache[kind] then return restCache[kind] end
+	local m = art().MODELS[kind]
+	local out = {}
+	for i, p in ipairs(m.parts) do
+		local c = p[3]
+		local cf = #c >= 12 and CFrame.new(c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]) or CFrame.new(c[1], c[2], c[3])
+		out[i] = { path = (p.g and p.g ~= "" and (p.g .. "/") or "") .. p[1], group = (p.g or ""):match("^[^/]*") or "", cf = cf,
+			size = V(p[2][1], p[2][2], p[2][3]) }
+	end
+	restCache[kind] = out
+	return out
+end
+Streets.rest = rest
+
+local SURFACE = { Metal = Enum.Material.Metal, Glass = Enum.Material.Glass }
+
+-- Build one of GPT's models at cf (the ground anchor: feet on the ground, facing +Z).
+-- colours = { Home, Trim, Away, AwayTrim } Color3s (missing = GPT's own colours).
+-- opts: badgeKey (your badge on the big ClubBadge parts), scale, fan = true (no shadows), attrs = {...}
+function Streets.place(kind, parent, cf, colours, opts)
+	local A = art()
+	local m = A and A.MODELS[kind]
+	if not m then return nil end
+	opts = opts or {}
+	local scale = opts.scale or 1
+	local model = Instance.new("Model")
+	model.Name = "Street_" .. kind -- never "Cheer...": StickerBook's crowd code looks at names starting Cheer
+	model:SetAttribute("Kind", kind)
+	model:SetAttribute("Scale", scale)
+	for k, v in pairs(opts.attrs or {}) do model:SetAttribute(k, v) end
+	local anchor = Instance.new("Part")
+	anchor.Name = "Anchor"
+	anchor.Size = V(0.2, 0.2, 0.2)
+	anchor.Transparency = 1
+	anchor.Anchored, anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = true, false, false, false
+	anchor.CFrame = cf
+	anchor.Parent = model
+	model.PrimaryPart = anchor
+	local rests = rest(kind)
+	local parts = {}
+	for i, p in ipairs(m.parts) do
+		local part = Instance.new("Part")
+		part.Name = rests[i].path
+		local size = p[2]
+		part.Size = V(size[1] * scale, size[2] * scale, size[3] * scale)
+		local r = rests[i].cf
+		part.CFrame = cf * (scale == 1 and r or (r - r.Position + r.Position * scale))
+		local suffix = p[1]:match("_([%a]+)$") or "Fixed"
+		part.Color = colours and colours[suffix] or rgb(p[4])
+		part.Material = SURFACE[suffix] or Enum.Material.SmoothPlastic
+		if suffix == "Glass" then part.Transparency = 0.35 end
+		if p.shape == "Ball" then part.Shape = Enum.PartType.Ball
+		elseif p.shape == "Cylinder" then part.Shape = Enum.PartType.Cylinder end
+		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
+		if opts.fan then part.CastShadow = false end
+		part.Parent = model
+		parts[i] = part
+		-- your badge (drawn on each player's screen by StickerBook from the key, like the ground's crests)
+		if opts.badgeKey and p[1]:sub(1, 9) == "ClubBadge" and size[1] >= 0.9 and size[2] >= 0.9 then
+			local z = r.Position.Z
+			-- one face only (each badge is a few hundred little frames): the street side (+Z, Back) for flags and
+			-- banners, the outward side for the coaches' badges
+			local faces = { z < -0.3 and Enum.NormalId.Front or Enum.NormalId.Back }
+			for _, face in ipairs(faces) do
+				local gui = Instance.new("SurfaceGui")
+				gui.Name = "BadgeGui"
+				gui.Face = face
+				gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+				gui.CanvasSize = Vector2.new(160, 160)
+				gui.LightInfluence = 0
+				gui.MaxDistance = 300
+				gui:SetAttribute("BadgeKey", opts.badgeKey)
+				gui:SetAttribute("BadgeSize", 160)
+				gui.Parent = part
+			end
+		end
+	end
+	for _, s in ipairs(m.signs) do
+		local part = parts[s.part]
+		if part then
+			local gui = Instance.new("SurfaceGui")
+			gui.Name = "Lettering"
+			gui.Face = enumByValue(Enum.NormalId, s.face, Enum.NormalId.Back)
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+			gui.CanvasSize = Vector2.new(s.canvas[1], s.canvas[2])
+			gui.MaxDistance = 130
+			local t = Instance.new("TextLabel")
+			t.Name = "Caption"
+			t.BackgroundTransparency = 1
+			t.Position = UDim2.fromScale(0.04, 0.05)
+			t.Size = UDim2.fromScale(0.92, 0.9)
+			t.TextScaled = true
+			t.Font = enumByValue(Enum.Font, s.font, Enum.Font.GothamBlack)
+			t.TextColor3 = rgb(s.ink)
+			t.Text = s.text
+			t.Parent = gui
+			gui.Parent = part
+		end
+	end
+	model.Parent = parent
+	return model
+end
+
+local function kitColours(kit, away)
+	if not kit or not kit.shirt then return nil end
+	local shirt, trim = rgb(kit.shirt), rgb(kit.trim or kit.shirt)
+	if away then return { Away = shirt, AwayTrim = trim, Home = shirt, Trim = trim } end
+	return { Home = shirt, Trim = trim }
+end
+Streets.kitColours = kitColours
+
+-- ground coordinates (StadiumBuilder's: gate at Z 62, street at Z 76) -> world, for things built after the
+-- ground (match day, parade) on a turned (south row) ground
+local function frame(folder)
+	local origin = folder:GetAttribute("Origin") or V()
+	local turned = folder:GetAttribute("Turned") == true
+	local turn = turned and CFrame.new(origin) * CFrame.Angles(0, math.pi, 0) * CFrame.new(-origin) or CFrame.new()
+	return function(x, y, z, yaw)
+		return turn * CFrame.new(origin + V(x, y, z)) * CFrame.Angles(0, math.rad(yaw or 0), 0)
+	end
+end
+
+local QUEUE_LOOKS = { "Paddy", "Home", "Nia", "Finn", "Home", "Paddy" }
+local QUEUE_WALK = { Paddy = "paddy-walk", Nia = "nia-walk", Finn = "finn-walk", Home = "walk", Away = "away-walk", Jules = "jules-walk", Rocket = "rocket-walk" }
+local QUEUE_CHEER = { Paddy = "paddy-cheer", Nia = "nia-cheer", Finn = "finn-cheer", Home = "home-cheer", Away = "away-cheer", Jules = "jules-cheer", Rocket = "rocket-cheer" }
+Streets.QUEUE_WALK, Streets.QUEUE_CHEER = QUEUE_WALK, QUEUE_CHEER
+
+-- queue spots: two abreast, three rows behind the turnstiles
+local function queueSpot(i, side)
+	local row = math.floor((i - 1) / 2) + 1
+	local col = (i - 1) % 2 == 0 and -0.9 or 0.9
+	return (side == "away" and Streets.GATE_X or -Streets.GATE_X) + col, Streets.QUEUE_Z[math.min(row, #Streets.QUEUE_Z)]
+end
+
+local function queue(folder, at, side, n, colours, looks)
+	for i = 1, n do
+		local look = looks[(i - 1) % #looks + 1]
+		local x, z = queueSpot(i, side)
+		Streets.place(look, folder, at(x, 1.08, z, 180), colours, { fan = true,
+			attrs = { Role = "queue", Side = side, Slot = i, Walk = QUEUE_WALK[look], Cheer = QUEUE_CHEER[look] } })
+	end
+end
+
+function Streets.queueSize(attendance)
+	local a = math.clamp(tonumber(attendance) or 0.3, 0, 1)
+	return math.clamp(math.floor(Streets.QUEUE_MIN + (Streets.QUEUE_MAX - Streets.QUEUE_MIN) * a + 0.5), Streets.QUEUE_MIN, Streets.QUEUE_MAX)
+end
+
+-- What to leave out so the stalls don't sit inside a built upgrade (GPT's README "Staging")
+function Streets.skip(kind, x, levels)
+	local shop, stands = levels.shop or 0, levels.stands or 0
+	if shop >= 1 and x > 0 and (kind == "ClubShop" or kind == "SelfieStand" or kind == "Banner") then return true end -- tea hut + burger van
+	if shop >= 2 and x < -20 and (kind == "BurgerCart" or kind == "HotDogCart" or kind == "ChipCart" or kind == "Vendor") then return true end -- club shop
+	if stands >= 3 and x < 0 and ((kind == "ChipCart" or kind == "Vendor") and x > -30 or kind == "Banner") then return true end -- Honours room
+	return false
+end
+
+------------------------------------------------------------
+-- SERVER: build the forecourt (called from StadiumBuilder.build, before the turn)
+------------------------------------------------------------
+function Streets.build(ground, origin, levels, info, attendance)
+	local A = art()
+	if not A then return nil end
+	local folder = Instance.new("Model")
+	folder.Name = "MatchdayStreets"
+	folder:SetAttribute("Origin", origin)
+	folder:SetAttribute("Turned", info.turn == true)
+	folder:SetAttribute("Mode", "idle")
+	folder:SetAttribute("Attendance", attendance or 0.3)
+	folder.Parent = ground
+	local at = function(x, y, z, yaw) return CFrame.new(origin + V(x, y, z)) * CFrame.Angles(0, math.rad(yaw or 0), 0) end
+	local colours = kitColours(info.kit)
+	local badgeKey = info.crest
+	for _, f in ipairs(A.PLACEMENT.forecourt) do
+		local kind, x, y, z = f[1], f[2], f[3], f[4]
+		if kind == "HomeGate" then x, z = -Streets.GATE_X, Streets.GATE_AT_Z elseif kind == "AwayGate" then x, z = Streets.GATE_X, Streets.GATE_AT_Z end
+		if not Streets.skip(kind, x, levels) then
+			local isFan = kind == "Vendor"
+			Streets.place(kind, folder, at(x, y, z), colours, { badgeKey = badgeKey, fan = isFan,
+				attrs = isFan and { Role = "still" } or nil })
+		end
+	end
+	-- the characters: each plays its own loop all the time (only on screens near enough)
+	local shop = levels.shop or 0
+	local selfieAt = shop >= 1 and { 28, 65.5, 0 } or { 44, 59.8, 0 } -- in front of the selfie stand while it's there
+	for _, c in ipairs({
+		{ "Jules", "superfan", 19, 65.5, 0 },
+		{ "Rocket", "mascot", -19, 65.8, 0 },
+		{ "Freestyler", "juggle", -31, 65.2, 0 },
+		{ "Selfie", "selfie", selfieAt[1], selfieAt[2], selfieAt[3] },
+	}) do
+		Streets.place(c[1], folder, at(c[3], 1.08, c[4], c[5]), colours, { fan = true, attrs = { Role = "loop", Track = c[2] } })
+	end
+	-- the home queue at the turnstiles: more of them with a bigger crowd
+	queue(folder, at, "home", Streets.queueSize(attendance), colours, QUEUE_LOOKS)
+	return folder
+end
+
+------------------------------------------------------------
+-- SERVER: match day and the cup parade
+------------------------------------------------------------
+local function streetsOf(ground)
+	return ground and ground:FindFirstChild("MatchdayStreets")
+end
+
+-- opts = { awayKit = {shirt, trim}, seconds = how long the big screen plays it, big = cup/derby (team coach) }
+-- then Streets.fullTime(ground, result) with "win" / "draw" / "loss" for the home side.
+function Streets.matchDay(ground, opts)
+	local folder = streetsOf(ground)
+	if not folder or not art() then return end
+	local old = folder:FindFirstChild("Today")
+	if old then old:Destroy() end
+	local today = Instance.new("Folder")
+	today.Name = "Today"
+	today.Parent = folder
+	local at = frame(folder)
+	local away = kitColours(opts.awayKit, true)
+	queue(today, at, "away", Streets.queueSize(folder:GetAttribute("Attendance")), away, { "Away" })
+	local P = art().PLACEMENT
+	for _, c in ipairs(P.coachStops) do
+		if c[1] == "AwayCoach" or (c[1] == "TeamCoach" and opts.big) then
+			Streets.place(c[1], today, at(c[2], c[3], c[4]), c[1] == "AwayCoach" and away or kitColours(opts.homeKit),
+				{ badgeKey = c[1] == "TeamCoach" and opts.homeBadge or nil, attrs = { Role = "coach" } })
+		end
+	end
+	local token = (folder:GetAttribute("Day") or 0) + 1
+	folder:SetAttribute("Day", token)
+	folder:SetAttribute("Result", nil)
+	folder:SetAttribute("Mode", "arrive")
+	folder:SetAttribute("Since", workspace:GetServerTimeNow())
+	task.delay(Streets.ARRIVE, function()
+		if folder.Parent and folder:GetAttribute("Day") == token and folder:GetAttribute("Mode") == "arrive" then
+			folder:SetAttribute("Mode", "match")
+			folder:SetAttribute("Since", workspace:GetServerTimeNow())
+		end
+	end)
+	-- the big screen's own timing (feedSeconds): full time then
+	task.delay(math.max(Streets.ARRIVE + 2, opts.seconds or 60), function()
+		if folder.Parent and folder:GetAttribute("Day") == token then
+			Streets.fullTime(folder, opts.result)
+		end
+	end)
+end
+
+function Streets.fullTime(folder, result)
+	if not folder or not folder.Parent then return end
+	local token = folder:GetAttribute("Day")
+	folder:SetAttribute("Result", result or "draw")
+	folder:SetAttribute("Mode", "leave")
+	folder:SetAttribute("Since", workspace:GetServerTimeNow())
+	task.delay(Streets.LEAVE, function()
+		if folder.Parent and folder:GetAttribute("Day") == token and folder:GetAttribute("Mode") == "leave" then
+			folder:SetAttribute("Mode", "idle")
+			folder:SetAttribute("Since", workspace:GetServerTimeNow())
+			local today = folder:FindFirstChild("Today")
+			if today then today:Destroy() end
+		end
+	end)
+end
+
+function Streets.parade(ground, opts)
+	local folder = streetsOf(ground)
+	local A = art()
+	if not folder or not A then return end
+	local old = folder:FindFirstChild("Parade")
+	if old then old:Destroy() end
+	local parade = Instance.new("Folder")
+	parade.Name = "Parade"
+	parade.Parent = folder
+	opts = opts or {}
+	local at = frame(folder)
+	local P = A.PLACEMENT.cupWin
+	local colours = kitColours(opts.kit) or nil
+	local s = P.OpenTopStart
+	local bus = Streets.place("OpenTop", parade, at(s[1], s[2], s[3]), colours, { badgeKey = opts.badge, attrs = { Role = "bus" } })
+	if not bus then return end
+	-- the deck: fans and the cup ride on the bus (the client moves them with it)
+	for i, d in ipairs(P.deckLocal) do
+		local kind = d[1]
+		local deckCF = bus.PrimaryPart.CFrame * CFrame.new(d[2], d[3], d[4])
+		local scale = kind == "Cup" and P.cupScale or 1
+		Streets.place(kind, parade, deckCF, colours, { fan = kind ~= "Cup", scale = scale, attrs = { Role = "deck",
+			Deck = Vector3.new(d[2], d[3], d[4]), Track = QUEUE_CHEER[kind] or (kind == "Cheer" and "cheer") or nil } })
+	end
+	-- confetti over the bus in your colours: drifting pieces, no flashing
+	local puff = Instance.new("Part")
+	puff.Name = "Confetti"
+	puff.Size = V(18, 0.2, 6)
+	puff.Transparency = 1
+	puff.Anchored, puff.CanCollide, puff.CanTouch, puff.CanQuery = true, false, false, false
+	puff.CFrame = bus.PrimaryPart.CFrame * CFrame.new(0, 16, 0)
+	puff.Parent = parade
+	local e = Instance.new("ParticleEmitter")
+	local c1 = colours and colours.Home or Color3.fromRGB(255, 214, 60)
+	local c2 = colours and colours.Trim or Color3.fromRGB(255, 255, 255)
+	e.Color = ColorSequence.new(c1, c2)
+	e.Size = NumberSequence.new(0.35)
+	e.Lifetime = NumberRange.new(3, 4.5)
+	e.Rate = 45
+	e.Speed = NumberRange.new(1, 3)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.Acceleration = V(0, -3, 0)
+	e.Drag = 1.5
+	e.RotSpeed = NumberRange.new(-120, 120)
+	e.Rotation = NumberRange.new(0, 360)
+	e.EmissionDirection = Enum.NormalId.Bottom
+	e.Parent = puff
+	local token = (folder:GetAttribute("ParadeDay") or 0) + 1
+	folder:SetAttribute("ParadeDay", token)
+	folder:SetAttribute("ParadeSince", workspace:GetServerTimeNow())
+	task.delay((P.seconds or 5) + Streets.PARADE_HOLD + Streets.COACH_DRIVE, function()
+		if parade.Parent and folder:GetAttribute("ParadeDay") == token then parade:Destroy() end
+	end)
+	task.delay((P.seconds or 5) + Streets.PARADE_HOLD, function() e.Enabled = false end)
+end
+
+------------------------------------------------------------
+-- CLIENT: the loops
+------------------------------------------------------------
+local trackCache = {}
+local function track(name)
+	if trackCache[name] ~= nil then return trackCache[name] end
+	local t = art().TRACKS[name]
+	if not t then
+		trackCache[name] = false
+		return false
+	end
+	local own = {}
+	for _, p in ipairs(t.own or {}) do own[p] = true end
+	local frames = {}
+	for i, f in ipairs(t.frames) do
+		local cfs = {}
+		for key, v in pairs(f) do cfs[key] = CFrame.new(v[1], v[2], v[3], v[4], v[5], v[6], v[7]) end
+		frames[i] = cfs
+	end
+	local out = { duration = t.duration, frames = frames, own = own, still = t.still == true }
+	trackCache[name] = out
+	return out
+end
+Streets.track = track
+
+-- Hips and shoulders: the middle of the top of each limb group, at rest (for the movement added in code)
+local pivotCache = {}
+local function pivots(kind)
+	if pivotCache[kind] then return pivotCache[kind] end
+	local box = {}
+	for _, r in ipairs(rest(kind)) do
+		local p, h = r.cf.Position, r.size * 0.5
+		local b = box[r.group]
+		if not b then
+			b = { x1 = math.huge, x2 = -math.huge, z1 = math.huge, z2 = -math.huge, top = -math.huge }
+			box[r.group] = b
+		end
+		b.x1, b.x2 = math.min(b.x1, p.X - h.X), math.max(b.x2, p.X + h.X)
+		b.z1, b.z2 = math.min(b.z1, p.Z - h.Z), math.max(b.z2, p.Z + h.Z)
+		b.top = math.max(b.top, p.Y + h.Y)
+	end
+	local out = {}
+	for g, b in pairs(box) do out[g] = V((b.x1 + b.x2) / 2, b.top - 0.15, (b.z1 + b.z2) / 2) end
+	pivotCache[kind] = out
+	return out
+end
+
+-- GPT's first motion.json has the same pose 16 times in every loop (StreetArt still = true), so the
+-- movement is added here: walkers swing legs and arms and bob, cheering fans bounce with their arms
+-- waving, the freestyler kicks, the rest sway gently. All slow and smooth (no flashing or shaking).
+-- Returns the whole body's extra CFrame and a function giving each limb group's extra turn.
+local TAU = math.pi * 2
+function Streets.motion(trackName, t, duration)
+	local phase = (t / duration) % 1 * TAU
+	local swing = math.sin(phase)
+	local name = trackName or ""
+	if name:find("walk") then
+		return CFrame.new(0, 0.12 * math.abs(math.cos(phase)), 0), function(g)
+			if g == "LeftLeg" then return 0.5 * swing elseif g == "RightLeg" then return -0.5 * swing
+			elseif g == "LeftArm" then return -0.4 * swing elseif g == "RightArm" then return 0.4 * swing end
+			return nil
+		end
+	elseif name:find("cheer") or name == "superfan" then
+		return CFrame.new(0, 0.3 * math.abs(math.sin(phase)), 0), function(g)
+			if g == "LeftArm" then return nil, 0.25 * swing elseif g == "RightArm" then return nil, -0.25 * swing end
+			return nil
+		end
+	elseif name == "juggle" then
+		local kick = math.max(0, math.sin(phase * 2))
+		return CFrame.new(0, 0.06 * kick, 0), function(g)
+			if g == "RightLeg" then return -0.7 * kick elseif g == "LeftArm" then return nil, 0.15 * swing elseif g == "RightArm" then return nil, -0.15 * swing end
+			return nil
+		end
+	elseif name == "mascot" then
+		return CFrame.new(0, 0.1 * math.abs(swing), 0) * CFrame.Angles(0, 0.12 * math.sin(phase * 0.5), 0), function(g)
+			if g == "RightArm" then return nil, -0.45 * math.abs(swing) end -- waving
+			return nil
+		end
+	end
+	-- selfie, defeat and anything else: a gentle sway
+	return CFrame.new(0, 0.04 * math.abs(swing), 0) * CFrame.Angles(0, 0.06 * math.sin(phase * 0.5), 0), function() return nil end
+end
+
+-- One model's parts and target CFrames at time t (seconds into the loop), from base (its anchor in the
+-- world, plus any walk offset). No track = its rest pose.
+function Streets.pose(kind, base, trackName, t, scale)
+	local rests = rest(kind)
+	local tr = trackName and track(trackName) or nil
+	local out = {}
+	local a, b, f
+	if tr then
+		local n = #tr.frames
+		local x = (t / tr.duration) % 1 * n
+		local i = math.floor(x)
+		f = x - i
+		a, b = tr.frames[i + 1], tr.frames[(i + 1) % n + 1]
+	end
+	scale = scale or 1
+	local body, limb, piv
+	if tr and tr.still then
+		body, limb = Streets.motion(trackName, t, tr.duration)
+		piv = pivots(kind)
+		base = base * body
+	end
+	local turns = {}
+	for i, r in ipairs(rests) do
+		local cf = r.cf
+		if scale ~= 1 then cf = cf - cf.Position + cf.Position * scale end
+		if a then
+			local key = tr.own[r.path] and r.path or r.group
+			local ta, tb = a[key], b[key]
+			if ta and tb then cf = ta:Lerp(tb, f) * cf end
+			if limb then
+				local g = r.group
+				local turn = turns[g]
+				if turn == nil then
+					local pitch, roll = limb(g)
+					turn = false
+					if (pitch or roll) and piv[g] and a[g] then
+						local pv = a[g] * piv[g] -- the hip / shoulder where the static pose puts it
+						turn = CFrame.new(pv) * CFrame.Angles(pitch or 0, 0, roll or 0) * CFrame.new(-pv)
+					end
+					turns[g] = turn
+				end
+				if turn then cf = turn * cf end
+			end
+		end
+		out[i] = base * cf
+	end
+	return out
+end
+
+local HIDE = CFrame.new(0, -500, 0)
+local function ease(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- Where a model should be now, and what it plays. Returns base CFrame (nil = leave it), track, time.
+function Streets.plan(model, folder, now)
+	local anchor = model.PrimaryPart
+	if not anchor then return nil end
+	local home = anchor:GetAttribute("Home")
+	if not home then
+		home = anchor.CFrame
+		anchor:SetAttribute("Home", home)
+	end
+	local role = model:GetAttribute("Role")
+	local mode = folder:GetAttribute("Mode") or "idle"
+	local since = now - (folder:GetAttribute("Since") or now)
+	if role == "loop" then
+		return home, model:GetAttribute("Track"), now
+	elseif role == "queue" then
+		local slot = model:GetAttribute("Slot") or 1
+		-- distances along the fan's own forward (+Z local: he faces the gate)
+		local _, zq = queueSpot(slot, model:GetAttribute("Side"))
+		local back, ahead = Streets.STREET_Z - zq, zq - Streets.GATE_Z
+		local length = back + ahead
+		if mode == "arrive" then
+			-- a steady stream: each fan walks street -> gate, then comes round again, staggered by slot
+			local period = length / Streets.WALK_SPEED + 1.5
+			local t = since + slot * 1.37
+			local p = (t % period) / (length / Streets.WALK_SPEED)
+			if p > 1 or since > Streets.ARRIVE - 1 and p > 0.95 then return HIDE, nil, 0 end
+			return home * CFrame.new(0, 0, -back + p * length), model:GetAttribute("Walk"), t
+		elseif mode == "match" then
+			return HIDE, nil, 0
+		elseif mode == "leave" then
+			local won = folder:GetAttribute("Result") == "win" and model:GetAttribute("Side") == "home"
+			local start = 1 + slot * 0.6
+			local tleave = since - start
+			if tleave < 0 then return HIDE, nil, 0 end
+			if won and tleave < 4 then
+				return home * CFrame.Angles(0, math.pi, 0), model:GetAttribute("Cheer"), tleave
+			end
+			if won then tleave -= 4 end
+			local d = tleave * Streets.WALK_SPEED * (folder:GetAttribute("Result") == "loss" and 0.75 or 1)
+			if d > length + 2 then return HIDE, nil, 0 end
+			-- out of the gate and away up the street, facing it
+			return home * CFrame.new(0, 0, ahead - d) * CFrame.Angles(0, math.pi, 0), model:GetAttribute("Walk"), tleave
+		end
+		if model:GetAttribute("Side") == "away" then return HIDE, nil, 0 end
+		return home, nil, 0
+	elseif role == "coach" then
+		-- vehicles drive along their own -X: in from +X, away to -X
+		local drive = Streets.COACH_DRIVE
+		if mode == "arrive" then
+			return home * CFrame.new(90 * (1 - ease(since / drive)), 0, 0), nil, 0
+		elseif mode == "leave" then
+			local t = since - 6
+			if t <= 0 then return home, nil, 0 end
+			if t > drive then return HIDE, nil, 0 end
+			return home * CFrame.new(-90 * ease(t / drive) ^ 1.6, 0, 0), nil, 0
+		end
+		return home, nil, 0
+	elseif role == "bus" or role == "deck" then
+		local P = art().PLACEMENT.cupWin
+		local ps = now - (folder:GetAttribute("ParadeSince") or now)
+		local s0, s1 = P.OpenTopStart, P.OpenTopEnd
+		local dx = s1[1] - s0[1]
+		local x
+		if ps < P.seconds then
+			x = dx * ease(ps / P.seconds)
+		elseif ps < P.seconds + Streets.PARADE_HOLD then
+			x = dx
+		else
+			x = dx - 90 * ease((ps - P.seconds - Streets.PARADE_HOLD) / Streets.COACH_DRIVE)
+		end
+		-- the bus's home is its start; the deck's home is its spot on the bus at the start, turned the same
+		-- way, so both move the same distance along their own X
+		return home * CFrame.new(x, 0, 0), model:GetAttribute("Track"), ps
+	end
+	return nil
+end
+
+function Streets.startClient()
+	if Streets.started or not art() then return end
+	Streets.started = true
+	local UserInputService = game:GetService("UserInputService")
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local range = phone and Streets.PHONE_RANGE or Streets.RANGE
+	local grounds = workspace:WaitForChild("Grounds", 30)
+	if not grounds then return end
+	-- folder -> list of { model, parts (in rest order) }, rebuilt when its models change
+	local streets = {}
+	local function refresh(folder)
+		local list = {}
+		for _, model in ipairs(folder:GetDescendants()) do
+			local role = model:IsA("Model") and model:GetAttribute("Role")
+			if role and role ~= "still" and model.PrimaryPart then
+				local byName = {}
+				for _, c in ipairs(model:GetChildren()) do
+					if c:IsA("BasePart") then byName[c.Name] = c end
+				end
+				local parts = {}
+				for i, r in ipairs(rest(model:GetAttribute("Kind"))) do parts[i] = byName[r.path] or false end
+				list[#list + 1] = { model = model, parts = parts }
+			end
+		end
+		streets[folder] = list
+	end
+	local dirty = {}
+	local function add(d)
+		if d.Name == "MatchdayStreets" and d:IsA("Model") then
+			dirty[d] = true
+			d.DescendantAdded:Connect(function(x) if x:IsA("Model") then dirty[d] = true end end)
+			d.DescendantRemoving:Connect(function(x) if x:IsA("Model") then dirty[d] = true end end)
+		end
+	end
+	grounds.DescendantAdded:Connect(add)
+	for _, d in ipairs(grounds:GetDescendants()) do add(d) end
+	local acc, settle = 0, 0
+	local parts, cfs = {}, {}
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		settle += dt
+		if acc < 1 / Streets.FPS then return end
+		acc = 0
+		if settle > 0.5 then -- new or changed street models: pick them up (after their parts have arrived)
+			settle = 0
+			for folder in pairs(dirty) do
+				dirty[folder] = nil
+				if folder.Parent then refresh(folder) else streets[folder] = nil end
+			end
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local eye = cam.CFrame.Position
+		local now = workspace:GetServerTimeNow()
+		table.clear(parts)
+		table.clear(cfs)
+		for folder, list in pairs(streets) do
+			if not folder.Parent then
+				streets[folder] = nil
+			else
+				local origin = folder:GetAttribute("Origin")
+				local near = origin ~= nil and (origin - eye).Magnitude < range
+				-- far away and nothing happening: leave it as the server built it
+				if near or folder:GetAttribute("Mode") ~= "idle" or folder:FindFirstChild("Parade") then
+					for _, e in ipairs(list) do
+						local model = e.model
+						if model.Parent then
+							local ok, base, trackName, t = pcall(Streets.plan, model, folder, now)
+							if ok and base then
+								if not near then trackName = nil end -- far away: put it in place, don't animate
+								local ok2, cframes = pcall(Streets.pose, model:GetAttribute("Kind"), base, trackName, t or 0, model:GetAttribute("Scale"))
+								if ok2 then
+									for i, part in ipairs(e.parts) do
+										if part and part.Parent then
+											parts[#parts + 1] = part
+											cfs[#cfs + 1] = cframes[i]
+										end
+									end
+									parts[#parts + 1] = model.PrimaryPart
+									cfs[#cfs + 1] = base
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		if #parts > 0 then
+			workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end)
+end
+
+return Streets

@@ -26,6 +26,8 @@ matches with commentary and 3D highlights.
 | `src/TradeServer.lua` | ModuleScript | ServerScriptService | `TradeServer` (face-to-face trading) |
 | `src/LivePitchServer.lua` | ModuleScript | ServerScriptService | `LivePitchServer` (live match on your real pitch: server) |
 | `src/LivePitch.lua` | ModuleScript | ReplicatedStorage | `LivePitch` (live match on your real pitch: watchers' devices) |
+| `src/MatchdayStreets.lua` | ModuleScript | ReplicatedStorage | `MatchdayStreets` (exactly: matchday streets) |
+| `src/StreetArt.lua` | ModuleScript | ReplicatedStorage | `StreetArt` (exactly: GPT's street models, generated) |
 | `src/StickerServer.lua` | Script | ServerScriptService | any |
 | `src/StickerBook.lua` | LocalScript | StarterPlayer > StarterPlayerScripts | any |
 

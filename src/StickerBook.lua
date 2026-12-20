@@ -12201,6 +12201,17 @@ local grounds=workspace:WaitForChild("Grounds")
 grounds.DescendantAdded:Connect(track)
 grounds.DescendantRemoving:Connect(function(p) crowd[p]=nil groundOf[p]=nil end)
 for _,p in ipairs(grounds:GetDescendants()) do track(p) end
+-- GPT's matchday streets: the fans' loops, walking in and out, coaches and the cup parade, on this
+-- screen only (MatchdayStreets.startClient; missing module = the forecourt just stands still)
+task.spawn(function()
+	local m=ReplicatedStorage:FindFirstChild("MatchdayStreets") or ReplicatedStorage:WaitForChild("MatchdayStreets",10)
+	if not m then return end
+	local ok,S=pcall(require,m)
+	if ok and type(S)=="table" and S.startClient then
+		local ok2,err=pcall(S.startClient)
+		if not ok2 then warn("[Streets] "..tostring(err)) end
+	end
+end)
 local elapsed=0
 RunService.RenderStepped:Connect(function()
  local o=kitOrbit

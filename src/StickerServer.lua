@@ -168,6 +168,14 @@ do
 	local ok, m = pcall(function() return require(script.Parent:FindFirstChild("Competitions")) end)
 	if ok and type(m) == "table" and m.start then Comp = m else warn("[Stickers] No Competitions module: cups are off.") end
 end
+-- GPT's matchday streets (ModuleScript "MatchdayStreets" in ReplicatedStorage; StadiumBuilder builds the
+-- forecourt): fans walk in when a match plays at a ground, the open-top bus for a new trophy. Missing = none.
+local Streets = (function()
+	local m = ReplicatedStorage:FindFirstChild("MatchdayStreets")
+	local ok, s = false, nil
+	if m then ok, s = pcall(require, m) end
+	return ok and type(s) == "table" and s or nil
+end)()
 -- FACE-TO-FACE TRADING (ModuleScript "TradeServer" next to this script; it needs "TradeRules" in
 -- ReplicatedStorage, which the MARKET board's like-for-like check uses too). Missing = no trading face to face.
 -- One table (Trade.server, Trade.rules) so the main chunk only gains one local.
@@ -2133,6 +2141,7 @@ local function buildGround(player)
 		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=pitchFor(profile),venue=Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
 		rating = strength(myTeamForMatch(profile).lineup),
 		turn = plot >= 4 and ReplicatedStorage:FindFirstChild("TownArt") ~= nil, -- south row faces the road
+		streets = true, -- GPT's matchday streets on the forecourt (MatchdayStreets module)
 	})
 	fillSeats[player]=fill
 	model.Name = "Ground_" .. player.UserId
@@ -2307,6 +2316,21 @@ broadcast = function(player, result, us, away)
 	end
 	local showing = (model:GetAttribute("Feed") or 0) + 1
 	model:SetAttribute("Feed", showing)
+	if Streets then -- the visitors' coach and fans arrive, then everyone walks out at full time (looks only)
+		pcall(function()
+			local p = profiles[player]
+			local ours = us == "away" and result.awayGoals or result.homeGoals
+			local theirs = us == "away" and result.homeGoals or result.awayGoals
+			Streets.matchDay(model, {
+				awayKit = away and (away.style and Data.strip(away.style, "home") or away.club and away.club.kit) or nil,
+				homeKit = p and Data.strip(p.style, "home") or nil,
+				homeBadge = p and Badge.key(p.style) or nil,
+				seconds = feedSeconds(result, away and away.derby),
+				big = away ~= nil and away.derby ~= nil, -- the team coach comes out for a derby
+				result = (ours or 0) > (theirs or 0) and "win" or (ours or 0) < (theirs or 0) and "loss" or "draw",
+			})
+		end)
+	end
 	local function stopped() -- the ground was rebuilt, or a newer match has started
 		return not screen.Parent or model:GetAttribute("Feed") ~= showing
 	end
@@ -3453,7 +3477,11 @@ if Comp then
 				local t, g = p.trophies or {}, groundModel[player]
 				local nowWon = (t.serverCups or 0) + (t.championsLeagues or 0)
 				if g and g:GetAttribute("Trophies") ~= nil and g:GetAttribute("Trophies") ~= nowWon then
+					local more = nowWon > (g:GetAttribute("Trophies") or 0)
 					buildGround(player)
+					if Streets and more then -- GPT's open-top bus parade with the new trophy (looks only)
+						pcall(Streets.parade, groundModel[player], { kit = Data.strip(p.style, "home"), badge = Badge.key(p.style) })
+					end
 				end
 			end
 		end,

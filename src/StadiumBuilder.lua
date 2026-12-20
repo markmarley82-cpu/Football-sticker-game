@@ -45,6 +45,19 @@ do
 	end
 end
 
+-- GPT's matchday streets (ModuleScript "MatchdayStreets" + its data "StreetArt" in ReplicatedStorage):
+-- stalls, gates, flags and fans on the forecourt. Only for players' own grounds (info.streets), never
+-- the 3D match view or the tour. Missing = no streets.
+local Streets
+do
+	local storage = game:GetService("ReplicatedStorage")
+	local module = storage:FindFirstChild("MatchdayStreets")
+	if module then
+		local ok, m = pcall(require, module)
+		if ok and type(m) == "table" then Streets = m end
+	end
+end
+
 -- ChatGPT's world art (a ModuleScript "WorldArt" in ReplicatedStorage): its four parody
 -- sponsors go on the pitchside ad boards. Without it the boards keep their old words.
 local WorldArt
@@ -900,6 +913,11 @@ function Builder.build(parent, origin, levels, info)
 	-- GPT's town: the south row of grounds is turned round to face the road (info.turn).
 	-- Everything is built facing +Z first, then turned about the plot centre; fans who
 	-- arrive later are turned as they sit down, and their Seat spot turns with them.
+	-- GPT's matchday streets on the forecourt (built before the turn, so they turn with the ground)
+	if Streets and info.streets then
+		local ok, err = pcall(Streets.build, model, origin, levels, info, Builder.attendance(info.rating or 75))
+		if not ok then warn("[StadiumBuilder] Matchday streets: " .. tostring(err)) end
+	end
 	local turn=info.turn and CFrame.new(origin)*CFrame.Angles(0,math.pi,0)*CFrame.new(-origin) or nil
 	if turn then
 		for _,p in ipairs(model:GetDescendants()) do

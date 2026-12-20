@@ -1,0 +1,474 @@
+-- GPT's matchday streets (MatchdayStreets + StreetArt): builds every forecourt, checks nothing sits in a
+-- built upgrade or the gate lane, runs a match day, a parade and the client loops on Roblox stand-ins with
+-- real CFrame maths. Run with tests/check.sh (needs the Luau CLI).
+local checks = 0
+local function ok(c, msg) checks += 1; if not c then error("FAIL: " .. tostring(msg), 2) end end
+
+------------------------------------------------------------ Vector3 / CFrame with real maths
+local V3 = {}
+V3.__index = function(v, k)
+	if k == "Magnitude" then return math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z) end
+	if k == "Position" then return v end
+	return rawget(V3, k)
+end
+local function vec(x, y, z) return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0 }, V3) end
+V3.__add = function(a, b) return vec(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
+V3.__sub = function(a, b) return vec(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
+V3.__unm = function(a) return vec(-a.X, -a.Y, -a.Z) end
+V3.__mul = function(a, b)
+	if type(a) == "number" then return vec(b.X * a, b.Y * a, b.Z * a) end
+	return vec(a.X * b, a.Y * b, a.Z * b)
+end
+V3.__eq = function(a, b) return a.X == b.X and a.Y == b.Y and a.Z == b.Z end
+Vector3 = { new = vec }
+
+local CF = {}
+local function cf(p, r) return setmetatable({ p = p, r = r }, CF) end
+local I = { 1, 0, 0, 0, 1, 0, 0, 0, 1 }
+local function mm(a, b)
+	local o = {}
+	for i = 0, 2 do for j = 0, 2 do
+		o[i * 3 + j + 1] = a[i * 3 + 1] * b[j + 1] + a[i * 3 + 2] * b[3 + j + 1] + a[i * 3 + 3] * b[6 + j + 1]
+	end end
+	return o
+end
+local function mv(r, v) return vec(r[1] * v.X + r[2] * v.Y + r[3] * v.Z, r[4] * v.X + r[5] * v.Y + r[6] * v.Z, r[7] * v.X + r[8] * v.Y + r[9] * v.Z) end
+local function quatToR(x, y, z, w)
+	local n = math.sqrt(x * x + y * y + z * z + w * w); x, y, z, w = x / n, y / n, z / n, w / n
+	return { 1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+		2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+		2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y) }
+end
+local function rToQuat(r)
+	local t = r[1] + r[5] + r[9]
+	local x, y, z, w
+	if t > 0 then local s = math.sqrt(t + 1) * 2; w = s / 4; x = (r[8] - r[6]) / s; y = (r[3] - r[7]) / s; z = (r[4] - r[2]) / s
+	elseif r[1] > r[5] and r[1] > r[9] then local s = math.sqrt(1 + r[1] - r[5] - r[9]) * 2; w = (r[8] - r[6]) / s; x = s / 4; y = (r[2] + r[4]) / s; z = (r[3] + r[7]) / s
+	elseif r[5] > r[9] then local s = math.sqrt(1 + r[5] - r[1] - r[9]) * 2; w = (r[3] - r[7]) / s; x = (r[2] + r[4]) / s; y = s / 4; z = (r[6] + r[8]) / s
+	else local s = math.sqrt(1 + r[9] - r[1] - r[5]) * 2; w = (r[4] - r[2]) / s; x = (r[3] + r[7]) / s; y = (r[6] + r[8]) / s; z = s / 4 end
+	return x, y, z, w
+end
+CF.__index = function(c, k)
+	if k == "Position" then return c.p end
+	if k == "X" then return c.p.X elseif k == "Y" then return c.p.Y elseif k == "Z" then return c.p.Z end
+	return rawget(CF, k)
+end
+CF.__mul = function(a, b)
+	if getmetatable(b) == V3 then return a.p + mv(a.r, b) end
+	return cf(a.p + mv(a.r, b.p), mm(a.r, b.r))
+end
+CF.__add = function(a, v) return cf(a.p + v, a.r) end
+CF.__sub = function(a, v) return cf(a.p - v, a.r) end
+CF.__eq = function(a, b) return a.p == b.p end
+function CF.Lerp(a, b, t)
+	local ax, ay, az, aw = rToQuat(a.r)
+	local bx, by, bz, bw = rToQuat(b.r)
+	if ax * bx + ay * by + az * bz + aw * bw < 0 then bx, by, bz, bw = -bx, -by, -bz, -bw end
+	return cf(a.p + (b.p - a.p) * t, quatToR(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, aw + (bw - aw) * t))
+end
+function CF.Inverse(a)
+	local r = a.r
+	local rt = { r[1], r[4], r[7], r[2], r[5], r[8], r[3], r[6], r[9] }
+	return cf(-mv(rt, a.p), rt)
+end
+CFrame = {
+	new = function(x, y, z, ...)
+		if x == nil then return cf(vec(), I) end
+		if type(x) == "table" then return cf(x, I) end
+		local n = select("#", ...)
+		if n == 9 then return cf(vec(x, y, z), { ... }) end
+		if n == 4 then return cf(vec(x, y, z), quatToR(...)) end
+		return cf(vec(x, y, z), I)
+	end,
+	Angles = function(rx, ry, rz) -- Roblox order: X, then Y, then Z (R = Rx * Ry * Rz)
+		local cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+		local X = { 1, 0, 0, 0, cx, -sx, 0, sx, cx }
+		local Y = { cy, 0, sy, 0, 1, 0, -sy, 0, cy }
+		local Z = { cz, -sz, 0, sz, cz, 0, 0, 0, 1 }
+		return cf(vec(), mm(mm(X, Y), Z))
+	end,
+}
+
+------------------------------------------------------------ Instances
+local Inst = {}
+local function children(o) return rawget(o, "_kids") end
+local function signal() local s = { fns = {} }; function s:Connect(f) table.insert(self.fns, f) end; function s:Fire(...) for _, f in ipairs(self.fns) do f(...) end end; return s end
+Inst.__index = function(o, k)
+	local m = rawget(Inst, k)
+	if m then return m end
+	if k == "DescendantAdded" or k == "DescendantRemoving" then
+		local key = "_" .. k
+		if not rawget(o, key) then rawset(o, key, signal()) end
+		return rawget(o, key)
+	end
+	return rawget(o, "_props")[k]
+end
+Inst.__newindex = function(o, k, v)
+	local props = rawget(o, "_props")
+	if k == "Parent" then
+		local old = props.Parent
+		if old then
+			local a = old
+			while a do
+				local sig = rawget(a, "_DescendantRemoving")
+				if sig then sig:Fire(o) end
+				a = a.Parent
+			end
+			local kids = children(old)
+			for i, c in ipairs(kids) do if c == o then table.remove(kids, i) break end end
+		end
+		if v then table.insert(children(v), o) end
+		props.Parent = v
+		if v then
+			local a = v
+			while a do
+				local sig = rawget(a, "_DescendantAdded")
+				if sig then
+					sig:Fire(o)
+					for _, d in ipairs(Inst.GetDescendants(o)) do sig:Fire(d) end
+				end
+				a = a.Parent
+			end
+		end
+		return
+	end
+	props[k] = v
+end
+function Inst.GetChildren(o) return table.clone(children(o)) end
+function Inst.GetDescendants(o)
+	local out = {}
+	local function walk(x) for _, c in ipairs(children(x)) do out[#out + 1] = c; walk(c) end end
+	walk(o)
+	return out
+end
+function Inst.FindFirstChild(o, name) for _, c in ipairs(children(o)) do if c.Name == name then return c end end return nil end
+function Inst.WaitForChild(o, name) return o:FindFirstChild(name) end
+function Inst.IsA(o, cls) return o.ClassName == cls or (cls == "BasePart" and o.ClassName == "Part") end
+function Inst.SetAttribute(o, k, v) rawget(o, "_attrs")[k] = v end
+function Inst.GetAttribute(o, k) return rawget(o, "_attrs")[k] end
+function Inst.Destroy(o) o.Parent = nil end
+local allParts = {}
+local function new(cls)
+	local o = setmetatable({ _props = { ClassName = cls, Name = cls }, _kids = {}, _attrs = {} }, Inst)
+	if cls == "Part" then table.insert(allParts, o) end
+	return o
+end
+Instance = { new = new }
+
+------------------------------------------------------------ the rest of Roblox
+local function enumItems(names) local t = {}; for i, n in ipairs(names) do t[i] = { Name = n, Value = i - 1 } end; return t end
+local normal = enumItems({ "Right", "Top", "Back", "Left", "Bottom", "Front" })
+local fonts = enumItems({ "Legacy", "Arial", "ArialBold", "SourceSans", "SourceSansBold" })
+Enum = setmetatable({
+	NormalId = setmetatable({ GetEnumItems = function() return normal end }, { __index = function(_, k) for _, i in ipairs(normal) do if i.Name == k then return i end end end }),
+	Font = setmetatable({ GetEnumItems = function() return fonts end }, { __index = function(_, k) return { Name = k } end }),
+}, { __index = function(_, k) return setmetatable({}, { __index = function(_, n) return k .. "." .. n end }) end })
+Color3 = { fromRGB = function(r, g, b) return { R = r, G = g, B = b } end }
+Vector2 = { new = function(x, y) return { X = x, Y = y } end }
+UDim2 = { fromScale = function(x, y) return { x, y } end }
+ColorSequence = { new = function(...) return { ... } end }
+NumberSequence = { new = function(...) return { ... } end }
+NumberRange = { new = function(...) return { ... } end }
+
+local clock = 1000
+local timers = {}
+task = {
+	delay = function(t, f) table.insert(timers, { at = clock + t, f = f }) end,
+	spawn = function(f) f() end,
+}
+local function advance(to)
+	while true do
+		table.sort(timers, function(a, b) return a.at < b.at end)
+		local t = timers[1]
+		if not t or t.at > to then break end
+		table.remove(timers, 1)
+		clock = t.at
+		t.f()
+	end
+	clock = to
+end
+
+local storage = new("Folder")
+local streetArtModule = new("ModuleScript"); streetArtModule.Name = "StreetArt"; streetArtModule.Parent = storage
+local heartbeat = signal()
+local grounds = new("Folder"); grounds.Name = "Grounds"
+local camera = { CFrame = CFrame.new(0, 20, 120) }
+local moves = 0
+workspace = {
+	GetServerTimeNow = function() return clock end,
+	CurrentCamera = camera,
+	WaitForChild = function(_, n) return n == "Grounds" and grounds or nil end,
+	BulkMoveTo = function(_, parts, cfs)
+		ok(#parts == #cfs, "BulkMoveTo lists match")
+		for i, p in ipairs(parts) do p.CFrame = cfs[i] end
+		moves += #parts
+	end,
+}
+local services = {
+	ReplicatedStorage = storage,
+	RunService = { Heartbeat = heartbeat },
+	UserInputService = { TouchEnabled = false, KeyboardEnabled = true },
+}
+game = { GetService = function(_, n) return assert(services[n], n) end }
+local loaded = {}
+function require(m)
+	local name = m.Name
+	if not loaded[name] then loaded[name] = dofile(name .. ".lua") end
+	return loaded[name]
+end
+
+local Art = dofile("StreetArt.lua")
+local S = dofile("MatchdayStreets.lua")
+ok(S.art() == loaded.StreetArt, "StreetArt loads through ReplicatedStorage")
+
+------------------------------------------------------------ data
+local kinds = 0
+for name, m in pairs(Art.MODELS) do
+	kinds += 1
+	ok(#m.parts > 0, name)
+	for _, p in ipairs(m.parts) do ok(p[2][1] > 0 and p[2][2] > 0 and p[2][3] > 0, name .. " part size") end
+end
+ok(kinds == 25, "25 models (got " .. kinds .. ")")
+local tracks = 0
+for name, t in pairs(Art.TRACKS) do
+	tracks += 1
+	ok(Art.MODELS[t.model], name .. " model")
+	ok(#t.frames == 16, name .. " has 16 poses")
+	local rests = S.rest(t.model)
+	for _, r in ipairs(rests) do
+		local key = table.find(t.own, r.path) and r.path or r.group
+		ok(t.frames[1][key], name .. ": " .. r.path .. " has a transform")
+	end
+end
+ok(tracks == 20, "20 loops")
+
+------------------------------------------------------------ build every forecourt
+local KIT = { shirt = { 200, 30, 40 }, trim = { 250, 250, 250 } }
+-- the ground's own things the stalls must keep out of (StadiumBuilder coordinates, x1, x2, z1, z2)
+local function blockers(levels)
+	local b = {
+		{ "gate lane", -7.2, 7.2, 52, 76 },
+		{ "left gate pier", -8.8, -7.2, 61, 63 }, { "right gate pier", 7.2, 8.8, 61, 63 },
+		{ "left gate wing", -22, -8, 61.5, 62.5 }, { "right gate wing", 8, 22, 61.5, 62.5 },
+		{ "tree", -57, -51, 60, 66 }, { "tree", 51, 57, 60, 66 },
+	}
+	if (levels.shop or 0) >= 1 then
+		table.insert(b, { "tea hut", 35, 45, 54, 62 })
+		table.insert(b, { "burger van", 13.5, 27.5, 55, 61.3 })
+		table.insert(b, { "tea counter", 35.5, 44.5, 62, 63.4 })
+	end
+	if (levels.shop or 0) >= 2 then
+		table.insert(b, { "club shop", -44, -28, 53, 63.7 })
+	end
+	if (levels.stands or 0) >= 3 then
+		table.insert(b, { "honours room", -25, -15, 56, 62.4 })
+	end
+	return b
+end
+local function footprint(model)
+	-- world box of a model's parts (all axis-aligned at build: yaw 0 or 180)
+	local x1, x2, z1, z2 = math.huge, -math.huge, math.huge, -math.huge
+	for _, p in ipairs(model:GetChildren()) do
+		if p.ClassName == "Part" and p.Name ~= "Anchor" then
+			local c = p.CFrame.Position
+			local hx, hz = p.Size.X / 2, p.Size.Z / 2
+			x1, x2, z1, z2 = math.min(x1, c.X - hx), math.max(x2, c.X + hx), math.min(z1, c.Z - hz), math.max(z2, c.Z + hz)
+		end
+	end
+	return x1, x2, z1, z2
+end
+local built = 0
+local origin = vec(0, 0, 0)
+for stands = 0, 4 do for shop = 0, 2 do for att = 0, 1, 0.5 do
+	local levels = { stands = stands, shop = shop, lights = 0, screen = 0 }
+	local ground = new("Model")
+	local folder = S.build(ground, origin, levels, { kit = KIT, crest = "BADGEKEY" }, att)
+	ok(folder and folder.Parent == ground, "built")
+	local fans, queue, badges = 0, 0, 0
+	for _, m in ipairs(folder:GetChildren()) do
+		ok(m.Name:sub(1, 5) ~= "Cheer", "no model named Cheer...")
+		local kind = m:GetAttribute("Kind")
+		local x1, x2, z1, z2 = footprint(m)
+		for _, b in ipairs(blockers(levels)) do
+			local inLane = b[1] == "gate lane"
+			local overlap = x1 < b[3] - 0.05 and x2 > b[2] + 0.05 and z1 < b[5] - 0.05 and z2 > b[4] + 0.05
+			ok(not overlap, string.format("%s (%.1f..%.1f, %.1f..%.1f) is in the %s at stands %d shop %d", kind, x1, x2, z1, z2, b[1], stands, shop))
+		end
+		ok(x1 >= -90 and x2 <= 90 and z2 <= 76, kind .. " stays on the plot, off the road")
+		local role = m:GetAttribute("Role")
+		if role == "queue" then queue += 1 end
+		if role == "loop" or role == "queue" then fans += 1 end
+		for _, p in ipairs(m:GetDescendants()) do
+			if p.Name == "BadgeGui" then badges += 1; ok(p:GetAttribute("BadgeKey") == "BADGEKEY", "badge key") end
+			if p.ClassName == "Part" and p.Name ~= "Anchor" then
+				ok(p.CanCollide == false and p.CanTouch == false and p.CanQuery == false and p.Anchored == true, "street parts don't get in the way")
+				if p.Name:match("_Home$") then ok(p.Color.R == 200, "home colour on " .. p.Name) end
+			end
+		end
+	end
+	ok(queue == S.queueSize(att), "queue size by attendance")
+	ok(queue >= S.QUEUE_MIN and queue <= S.QUEUE_MAX, "queue size in range")
+	ok(fans >= 4 + S.QUEUE_MIN, "the characters are there")
+	ok(badges > 0, "your badge on the flags / banners")
+	built += 1
+end end end
+ok(S.queueSize(0) == S.QUEUE_MIN and S.queueSize(1) == S.QUEUE_MAX, "queue min/max")
+print("forecourts built:", built)
+
+------------------------------------------------------------ client loops + match day + parade
+local function addGround(x, turned)
+	local g = new("Model"); g.Name = "Ground"
+	local o = vec(x, 0, 0)
+	local folder = S.build(g, o, { stands = 2, shop = 0 }, { kit = KIT, crest = "K", turn = turned }, 0.6)
+	if turned then -- what StadiumBuilder does after building: turn every part about the plot centre
+		local turn = CFrame.new(o) * CFrame.Angles(0, math.pi, 0) * CFrame.new(-o)
+		for _, p in ipairs(g:GetDescendants()) do if p.ClassName == "Part" then p.CFrame = turn * p.CFrame end end
+	end
+	g.Parent = grounds
+	return g, folder
+end
+local g1, f1 = addGround(0, false)
+local g2, f2 = addGround(0, true) -- a south-row ground at the same spot, turned
+S.startClient()
+ok(#heartbeat.fns == 1, "client loop started")
+local function step(seconds)
+	local stop = clock + seconds
+	while clock < stop do
+		advance(math.min(stop, clock + 1 / 30))
+		heartbeat.fns[1](1 / 30)
+	end
+end
+step(1)
+ok(moves > 0, "fans near the camera animate")
+-- a character's loop moves him but keeps him on his spot
+local jules
+for _, m in ipairs(f1:GetChildren()) do if m:GetAttribute("Kind") == "Jules" then jules = m end end
+local function snap(m) local t = {}; for _, p in ipairs(m:GetChildren()) do t[p] = p.CFrame.Position end; return t end
+local a = snap(jules)
+step(0.4)
+local b = snap(jules)
+local most = 0
+for p, q in pairs(b) do most = math.max(most, (q - a[p]).Magnitude) end
+ok(most > 0.05, "Jules moves (" .. most .. ")")
+for p, q in pairs(b) do ok((q - jules.PrimaryPart.CFrame.Position).Magnitude < 6, "Jules stays on his spot") end
+-- smooth: no body part jumps far in one step
+local lastPos = {}
+local worst = 0
+for _ = 1, 60 do
+	step(1 / 30)
+	for _, p in ipairs(jules:GetChildren()) do
+		if p.ClassName == "Part" then
+			local q = p.CFrame.Position
+			if lastPos[p] then worst = math.max(worst, (q - lastPos[p]).Magnitude) end
+			lastPos[p] = q
+		end
+	end
+end
+ok(worst < 1.5, "loops are smooth (worst step " .. worst .. ")")
+
+-- match day at both grounds
+local function queueFans(folder, side)
+	local out = {}
+	for _, m in ipairs(folder:GetDescendants()) do
+		if m.ClassName == "Model" and m:GetAttribute("Role") == "queue" and m:GetAttribute("Side") == side then out[#out + 1] = m end
+	end
+	return out
+end
+local kickOff = clock
+for _, g in ipairs({ g1, g2 }) do
+	S.matchDay(g, { awayKit = { shirt = { 10, 20, 200 }, trim = { 255, 255, 0 } }, homeKit = KIT, seconds = 60, big = true, result = "win" })
+end
+step(1.2) -- the client picks up the new models
+ok(f1:GetAttribute("Mode") == "arrive", "arrive")
+local away = queueFans(f1, "away")
+ok(#away == S.queueSize(0.6), "away queue")
+for _, m in ipairs(away) do
+	for _, p in ipairs(m:GetChildren()) do
+		if p.Name:match("_Away$") then ok(p.Color.B == 200, "away fans in the away shirt") end
+	end
+end
+local coach, team
+for _, m in ipairs(f1:FindFirstChild("Today"):GetChildren()) do
+	if m:GetAttribute("Kind") == "AwayCoach" then coach = m end
+	if m:GetAttribute("Kind") == "TeamCoach" then team = m end
+end
+ok(coach and team, "away coach, and the team coach for a big match")
+-- walkers head for the gate: a home queue fan's Z goes down over a second (unturned ground)
+local walker = queueFans(f1, "home")[1]
+local function z(m) return m.PrimaryPart.CFrame.Position.Z end
+local function shown(m) return m.PrimaryPart.CFrame.Position.Y > -100 end
+local zs = {}
+for i = 1, 16 do step(0.25); zs[i] = shown(walker) and z(walker) or false end
+local fell = 0
+for i = 2, 16 do if zs[i] and zs[i - 1] and zs[i] < zs[i - 1] - 0.01 then fell += 1 end end
+ok(fell >= 4, "fans walk towards the gate (unturned)")
+for i = 1, 16 do if zs[i] then ok(zs[i] > S.GATE_Z - 0.5 and zs[i] < S.STREET_Z + 0.5, "walkers stay between the street and the gate") end end
+-- on the turned ground the same fan walks the other way in world Z (the ground faces the other road)
+local walker2 = queueFans(f2, "home")[1]
+local z2s = {}
+for i = 1, 16 do step(0.25); z2s[i] = shown(walker2) and z(walker2) or false end
+local rose = 0
+for i = 2, 16 do if z2s[i] and z2s[i - 1] and z2s[i] > z2s[i - 1] + 0.01 then rose += 1 end end
+ok(rose >= 4, "fans walk towards the gate (turned ground)")
+ok(math.abs(z(walker2)) < 80, "turned walkers stay on their plot")
+-- the coach pulls in and stops at its stop
+ok(coach.PrimaryPart.CFrame.Position.X - coach.PrimaryPart:GetAttribute("Home").Position.X < 1, "coach has pulled in after 5 s")
+-- the match: forecourt quiet (queue hidden)
+advance(clock + S.ARRIVE)
+step(0.5)
+ok(f1:GetAttribute("Mode") == "match", "match")
+ok(not shown(walker), "queue fans are inside the ground during the match")
+-- full time: a win, they cheer then walk out
+advance(kickOff + 60 + 0.1)
+step(0.5)
+ok(f1:GetAttribute("Mode") == "leave" and f1:GetAttribute("Result") == "win", "leave after a win")
+step(6)
+ok(z(walker) > 60 and z(walker) < 80, "home fans out on the forecourt")
+advance(clock + S.LEAVE + 1)
+step(0.5)
+ok(f1:GetAttribute("Mode") == "idle" and not f1:FindFirstChild("Today"), "back to idle, the visitors gone")
+step(1.2)
+ok(math.abs(z(walker) - walker.PrimaryPart:GetAttribute("Home").Position.Z) < 0.01, "home queue back in its spot")
+
+-- a newer match while one is still on: the old timers don't end the new one
+S.matchDay(g1, { awayKit = { shirt = { 1, 2, 3 } }, seconds = 60, result = "loss" })
+advance(clock + 5)
+S.matchDay(g1, { awayKit = { shirt = { 1, 2, 3 } }, seconds = 60, result = "draw" })
+advance(clock + 58)
+ok(f1:GetAttribute("Mode") ~= "leave", "an older match's full time doesn't end the newer one")
+advance(clock + 5)
+ok(f1:GetAttribute("Result") == "draw", "the newer match's result")
+advance(clock + S.LEAVE + 1)
+
+-- the cup parade: the bus drives start -> end, the deck rides with it, then it all goes
+S.parade(g1, { kit = KIT, badge = "K" })
+step(1.2)
+local parade = f1:FindFirstChild("Parade")
+ok(parade, "parade built")
+local bus, cup, deckFan
+for _, m in ipairs(parade:GetChildren()) do
+	local k = m:GetAttribute("Kind")
+	if k == "OpenTop" then bus = m elseif k == "Cup" then cup = m elseif k == "Paddy" then deckFan = m end
+end
+ok(bus and cup and deckFan, "bus, cup and deck fans")
+local P = Art.PLACEMENT.cupWin
+step(P.seconds + 0.5)
+local busX = bus.PrimaryPart.CFrame.Position.X
+ok(math.abs(busX - P.OpenTopEnd[1]) < 0.5, "bus at the end of the parade (" .. busX .. ")")
+local gap = deckFan.PrimaryPart.CFrame.Position - bus.PrimaryPart.CFrame.Position
+local want = vec(-9, 8.08, -0.76)
+ok((gap - want).Magnitude < 0.05, "deck fans ride on the bus")
+ok((cup.PrimaryPart.CFrame.Position - bus.PrimaryPart.CFrame.Position - vec(0.02, 9.48, 1.83)).Magnitude < 0.05, "the cup rides on the bus")
+local cupPart = cup:GetChildren()[2]
+ok(cupPart.Size.Y > 0 and cup:GetAttribute("Scale") == P.cupScale, "the cup is scaled up")
+advance(clock + S.PARADE_HOLD + S.COACH_DRIVE + 1)
+ok(not f1:FindFirstChild("Parade"), "parade cleared")
+
+-- far away: nothing animates when idle
+camera.CFrame = CFrame.new(5000, 20, 0)
+step(1.2)
+local before = moves
+step(1)
+ok(moves == before, "grounds far away are left alone")
+
+print("streets:", checks, "checks")
