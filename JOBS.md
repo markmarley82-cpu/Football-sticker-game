@@ -470,6 +470,15 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 00:15 - GPT PRs #47, #48, #49 MERGED into main (art/match-moments, art/league-finishing-touches,
+  art/matchday-streets: pictures, models, READMEs only, no game code yet). Queued for Mark's Asset Manager import in
+  assets/TO-IMPORT/round11 (on Mark's PC, not in git): 61 PNGs (mm_ = #47 match moments, lx_ = #48 league extras,
+  st_ = #49 stall icons) + StreetProps.rbxmx, Supporters.rbxmx, Vehicles.rbxmx (#49 models, drag into Studio).
+  HELD BACK, NOT QUEUED: #48's 8 parody pitchside boards (assets/parody-boards). Copa-Cola, McGoals, adidash, Red Ball,
+  PlayStadium etc. copy the real brands' logos and lettering too closely (Coca-Cola's script, adidas stripes, Red
+  Bull's bulls). Uploading them risks Roblox moderation on Mark's account and trademark complaints. Waiting for Mark:
+  ask GPT for made-up sponsors (like Crossbar Cola, already in the game), or Mark says go anyway.
+  Also not queued: referee-reference.png (a drawing guide, not used in game). Not checked: nothing wired yet.
 - 19 Dec 23:20 - FIVE-BUTTON MENU (Mark in chat: "the manager menu is the next task its too busy too many options";
   picked the 5-button menu). Branch five-menu. SAVED as place version 114, WAITING FOR MARK TO PRESS File > Publish.
   CHANGED: the side menu is 5 big buttons: HOME, PLAY (tabs LEAGUE / FRIENDLY / CUPS / TOUR; opens on LEAGUE), TEAM
