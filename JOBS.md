@@ -398,6 +398,25 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+- 20 Dec 05:40 - 3D MATCH FOLLOWS THE GAME (Mark: "no connection to the actual game", "the forward right player has a
+  flickering texture", "corners dont show up", "through on goal always looks like a penalty"). Branch
+  match-follows-play (now main). SAVED (version below), WAITING FOR MARK TO PRESS File > Publish.
+  - MatchDay scene.onBall: the man named in a build-up / quiet / choice line gets the ball and carries it, the man
+    named against him closes him down; after a save the keeper has it. Checked: 3 of 3 build-up lines had the ball
+    within 2.5 studs of the named man (test copy labelling the 3D men).
+  - scene.setPiece: corners (ball on a corner flag, taker over it, attackers + markers in the box, keeper on his line,
+    camera on it) and free kicks (4-man wall, runners at the box edge, camera behind the taker). Held while the
+    choice card is up. Checked: a corner (docs/qa/match-follows-play/1). A free kick crashed on the first try
+    (fixed, goal lookup); the fixed free kick has NOT been seen.
+  - scene.lineUp(name, penalty): a penalty is still on the spot; through on goal is now a run in from an angle,
+    defenders chasing, keeper off his line (docs/qa/match-follows-play/2 is the first try; the chasers were then
+    moved beside the shooter, not seen since).
+  - Flicker: CardPlayer kit prints were exactly the shirt's size (shared faces) and crest blocks all in one plane.
+    Prints are now a hair smaller and each a hair further out; crest blocks staggered. Checked: shirt/print shared
+    faces 0 on 23 men (before: on every man); overlapping same-plane front faces 0 on 22. Not seen on screen.
+  - "Runs slow": 60 frames a second in Studio over 10 s, so not lag on the PC. Asked Mark what he meant.
+  - Chants: only one chant recording is in the game (When the Saints). More need the CHANTS job's YouTube clips:
+    asked Mark before downloading.
 - 20 Dec 04:45 - COMMENTARY MATCHES THE PLAY (Mark: "the game play doesn't match the commentary still"). Branch
   commentary-timing (now main). SAVED as place version 138, WAITING FOR MARK TO PRESS File > Publish.
   The result line ("...saved by X!", "GOAL!") used to go up BEFORE the shot was played out, so the words gave away
