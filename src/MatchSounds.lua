@@ -223,8 +223,17 @@ function MatchSounds.banner(parent, lines, art, who, away, phone)
 	local h = phone and 62 or 86
 	local f = Instance.new("Frame")
 	f.Name = "ChantBanner"
-	f.AnchorPoint = Vector2.new(0.5, 0)
-	f.Position = UDim2.new(0.5, 0, phone and 0.2 or 0.17, 0)
+	-- along the bottom of the pitch view (clear of the scoreboard, the minute and the card pop-ups' headlines)
+	f.AnchorPoint = Vector2.new(0.5, 1)
+	local y = 0.7
+	local view
+	for _, d in ipairs(parent:GetDescendants()) do
+		if d:IsA("ViewportFrame") and d.Visible and (not view or d.AbsoluteSize.X > view.AbsoluteSize.X) then view = d end
+	end
+	if view and parent.AbsoluteSize.Y > 0 and view.AbsoluteSize.X > parent.AbsoluteSize.X * 0.5 then
+		y = (view.AbsolutePosition.Y + view.AbsoluteSize.Y - 8 - parent.AbsolutePosition.Y) / parent.AbsoluteSize.Y
+	end
+	f.Position = UDim2.new(0.5, 0, y, 0)
 	f.Size = UDim2.new(phone and 0.7 or 0.56, 0, 0, h)
 	f.BackgroundColor3 = away and Color3.fromRGB(70, 20, 30) or Color3.fromRGB(14, 28, 64)
 	f.BackgroundTransparency = 1
