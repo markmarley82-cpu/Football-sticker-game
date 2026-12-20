@@ -44,6 +44,21 @@ src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are
    Check with a brand-new save (DataStore key removed, or a second account): wizard -> YOUR PLAYER -> pack -> match
    inside about a minute; count the taps and time it. Every card's arrow lands on its button (computer + phone).
 Save; publishing waits for Mark.
+>>> DONE (builder, 20 Dec, saved v160): StickerBook, StickerServer, MatchDay loaded from main 97bf0c9 (sizes match).
+>>> Brand-new test store (test stores restored after, 0 claudetest left). docs/qa/dec20-batch/.
+>>> 1 CHECKED: as Mark every pack says FREE (TESTER) (Matchday, Silver, Gold, Legendary). Not checked: shop passes, looks.
+>>> 2 CHECKED: 3D kick-off sampled from the match men's shirts: at the end of the walk-out ours (4-4-2) at x -27/-9/-2,
+>>>   theirs (4-3-3, Dungannon) at +27/+9/+2: everyone in his own half, then they push up in open play.
+>>> 3 FIXED + CHECKED: GOAL! burst and big scorer worked, but a solid green square sat behind him (CardPlayer.celebrate's
+>>>   turf patch). CardPlayer.celebrate now takes opts.noTurf and the pop-up passes it (CardPlayer.lua, StickerBook.lua).
+>>>   After: scorer over the live match, no block. Not checked: flat view, phone board, a finale move, Reduced Motion.
+>>> 4 CHECKED: new save: wizard 5 steps each moves on in ~0.2 s (no 5 s wait), YOUR PLAYER (pick + DONE), then tutorial
+>>>   1/7 WELCOME, BOSS! with the arrow on OPEN; pack; 2/7 PLAY A MATCH glowing round the top fixture; first match.
+>>>   Taps to kick-off: 5 wizard + 2 player + 1 OPEN + 1 menu + 1 NEXT + 1 fixture + 1 KICK OFF = 12. Not timed
+>>>   for real (my tool steps are slow). FOUND: after the pack the summary only shows OPEN ANOTHER (2 packs left) and
+>>>   the tutorial hides on that screen, so the BRILLIANT card only comes when you leave it via a menu button; a new
+>>>   kid may keep opening packs with no nudge. Step 2's arrow sits on the 3rd row (Portadoon) under the glowing
+>>>   1st row. Not checked: steps 3-7, phone board, the tour coming back after rejoining mid-tour.
 
 TOP DEFENDERS UPPED (Mark, 20 Dec: "I don't want all the good cards to be strikers"). Only src/FootballData.lua
 (ModuleScript, ReplicatedStorage, big: UpdateSourceAsync) changed: 96 defenders rated 80+ go up (84+ by 3, 80-83 by 2).
