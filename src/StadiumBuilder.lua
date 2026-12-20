@@ -243,6 +243,20 @@ function Builder.build(parent, origin, levels, info)
 		p.CanQuery=false
 		return p
 	end
+	-- ChatGPT's club flags, banners and parody boards (Supporters FLAGS / BANNERS / BOARDS) go on as Decals,
+	-- which (unlike SurfaceGuis) also draw in the 3D match view's ViewportFrame. id nil/0 = nothing.
+	local function decal(p,id,face)
+		if not id or id==0 then return end
+		local d=Instance.new("Decal")
+		d.Name="ClubArt"
+		d.Texture="rbxassetid://"..id
+		d.Face=face or Enum.NormalId.Back
+		d.Parent=p
+		return d
+	end
+	local gear=FanArt and FanArt.FLAGS and FanArt or nil
+	local awayFlag=gear and info.awayClub and gear.FLAGS[info.awayClub]
+	local homeFlag=gear and not info.crestRects and info.clubName and gear.FLAGS[info.clubName]
 	local function lettering(p,words,face)
 		local gui=Instance.new("SurfaceGui")
 		gui.Face=face or Enum.NormalId.Back
@@ -537,6 +551,12 @@ function Builder.build(parent, origin, levels, info)
 								p.Color=role=="KitPrimary" and primary or role=="KitTrim" and second
 									or role=="Skin" and skin or role=="Hair" and hair or C(d[4][1],d[4][2],d[4][3])
 								p:SetAttribute("Visitors",visitors)
+								-- the cloth carries the club's own flag: the opponent's for the away bay, a league club's at its ground
+								local clubFlag=visitors and awayFlag or (not visitors and homeFlag)
+								if clubFlag and role=="KitPrimary" and d[2][3]<.1 then
+									decal(p,clubFlag,Enum.NormalId.Front)
+									decal(p,clubFlag,Enum.NormalId.Back)
+								end
 								p:SetAttribute("Seat",seat.Position) -- a cheering fan bobs as one, timed by his seat
 								-- a home flag carries the club badge (the thin KitPrimary piece is the cloth)
 								if role=="KitPrimary" and d[2][3]<.1 and not visitors and info.crestRects then
@@ -576,12 +596,29 @@ function Builder.build(parent, origin, levels, info)
 						if cheer then
 							parts[4]=slab("Scarf",x,y+3.98,r,2.6,.38,.24,visitors and shirt or club)
 						end
-						if visitors and slot==2 then parts[#parts+1]=slab("AwayFlag",x,y+4.6,r,2.3,1.5,.14,shirt) end
+						if visitors and slot==2 then
+							parts[#parts+1]=slab("AwayFlag",x,y+4.6,r,2.3,1.5,.14,shirt)
+							decal(parts[#parts],awayFlag,Enum.NormalId.Front)
+							decal(parts[#parts],awayFlag,Enum.NormalId.Back)
+						end
 						for _,obj in ipairs(parts) do obj:SetAttribute("Visitors",visitors) end
 						return parts
 					end
 					seats[id]={rank=(id*137+variant*19)%997,sit=sit}
 				end
+			end
+		end
+		-- Stand banners hung over the front: the away club's in front of the away bay (main stand, last bay),
+		-- a league club's own in the middle of the far stand at its ground.
+		if gear and not ends then
+			local bays=bayCount(len)
+			local id,u=nil,0
+			if side<0 then id=info.awayClub and gear.BANNERS[info.awayClub] u=(bays-.5)*len/bays-len/2
+			else id=not info.crestRects and info.clubName and gear.BANNERS[info.clubName] end
+			if id then
+				local w=math.min(len/bays-1.6,6.4)
+				local b=slab("StandBanner",u,3.7,-.2,w,w*96/256,.1,navy)
+				decal(b,id,side<0 and Enum.NormalId.Back or Enum.NormalId.Front)
 			end
 		end
   -- The central name band sits on the main stand's first row of seat backs.
@@ -627,8 +664,15 @@ function Builder.build(parent, origin, levels, info)
 		for j=1,3 do
 			-- the two middle boards carry the club's own name in its colours
 			local ad=piece(j==1 and "ClubBoard" or "Board",i*(j*15-7.5),2.38,-35,14.8,2.5,.45,j==1 and club or navy) -- ClubBoard keeps its colours in the match
-			if j>1 and WorldArt then
-				WorldArt.adBoard(ad,(i<0 and 0 or 2)+j-1) -- the other four boards: one of each sponsor
+			-- the other four boards: twelve sponsors in turn (GPT's 8 parody boards as Decals on a 4:1 panel, so
+			-- they show in the 3D match view too, then WorldArt's 4), a different four at each ground
+			local k=((i<0 and 0 or 2)+j-2+variant*4)%12+1
+			local boards=gear and gear.BOARDS
+			if j>1 and boards and k<=#boards then
+				local panel=piece("SponsorPanel",i*(j*15-7.5),2.38,-35+.255,10,2.5,.06,navy)
+				decal(panel,boards[k],Enum.NormalId.Back)
+			elseif j>1 and WorldArt then
+				WorldArt.adBoard(ad,k-(boards and #boards or 0))
 			else
 				lettering(ad,j==1 and string.upper(info.clubName or "FCG LEAGUE") or ({"","FCG LEAGUE","CHIP SHOT"})[j])
 			end
