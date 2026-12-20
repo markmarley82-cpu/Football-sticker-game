@@ -6714,7 +6714,7 @@ screens.MATCH = function(result)
 							end)
 							local okC, err = pcall(CardPlayer.celebrate, view, entry,
 								{ kit = strip, keeper = keeper, crest = crest, crestSamples = crest and 12 or nil }, mv,
-								{ fast = fast, seconds = secs, stop = function() return closed or skipping or not content.Parent end })
+								{ fast = fast, seconds = secs, noTurf = true, stop = function() return closed or skipping or not content.Parent end })
 							if not okC then warn("[CelebrationPopup] " .. tostring(err)) end
 							if not calm and pop.Parent and not skipping then
 								TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.6 }):Play()
