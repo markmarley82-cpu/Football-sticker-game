@@ -1325,16 +1325,21 @@ local function applyState(state)
 		if not tag then
 			tag = text(header, "", 0, 0, PHONE and 40 or 130, 10, PHONE and 14 or 22, THEME.accent, Enum.Font.GothamBlack)
 			tag.Name = "TeamStars"
-			clubLabel:GetPropertyChangedSignal("TextBounds"):Connect(function()
-				tag.Position = UDim2.fromOffset(clubLabel.Position.X.Offset + clubLabel.TextBounds.X + (PHONE and 4 or 12), 0)
+			-- sits just after the name: measured from the text itself (the name shrinks to fit, so follow size too)
+			local function place()
+				local w = TextService:GetTextSize(clubLabel.Text, clubLabel.TextSize, clubLabel.Font, Vector2.new(4000, 200)).X
+				w = math.min(w, clubLabel.Size.X.Offset)
+				tag.Position = UDim2.fromOffset(clubLabel.Position.X.Offset + w + (PHONE and 4 or 12), 0)
 				tag.Size = UDim2.fromOffset(tag.Size.X.Offset, clubLabel.Size.Y.Offset)
-			end)
+			end
+			for _, prop in ipairs({ "Text", "TextSize", "Position", "Size" }) do
+				clubLabel:GetPropertyChangedSignal(prop):Connect(place)
+			end
+			place()
 		end
 		local rating = type(manager.fairPay) == "table" and tonumber(manager.fairPay.rating)
 		local n = rating and Data.starsFor(math.floor(rating + 0.5))
 		tag.Text = n and (PHONE and (n .. "★") or starText(n)) or ""
-		tag.Position = UDim2.fromOffset(clubLabel.Position.X.Offset + clubLabel.TextBounds.X + (PHONE and 4 or 12), 0)
-		tag.Size = UDim2.fromOffset(tag.Size.X.Offset, clubLabel.Size.Y.Offset)
 	end
 	refreshHeader()
 end
