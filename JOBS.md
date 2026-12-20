@@ -400,7 +400,7 @@ Studio checks and uploads stay with the main session (one Studio).
 ## DONE
 - 20 Dec 05:40 - 3D MATCH FOLLOWS THE GAME (Mark: "no connection to the actual game", "the forward right player has a
   flickering texture", "corners dont show up", "through on goal always looks like a penalty"). Branch
-  match-follows-play (now main). SAVED (version below), WAITING FOR MARK TO PRESS File > Publish.
+  match-follows-play (now main). SAVED as place version 143, WAITING FOR MARK TO PRESS File > Publish.
   - MatchDay scene.onBall: the man named in a build-up / quiet / choice line gets the ball and carries it, the man
     named against him closes him down; after a save the keeper has it. Checked: 3 of 3 build-up lines had the ball
     within 2.5 studs of the named man (test copy labelling the 3D men).
