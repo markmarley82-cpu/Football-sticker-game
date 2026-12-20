@@ -469,3 +469,15 @@ The cards use stand-in pictures for now. Please draw three card pictures, 512x51
 2. CUPS & CHAMPIONS LEAGUE: the Server Cup and our CL trophy side by side, a little confetti.
 3. TOUR THE GROUNDS: a road sign / map pin in front of a row of three different small stadiums.
 Plus a HUB header bar 960x128 ("PLAY" screen, same style as the other bars). Branch art/play-hub, one PR.
+
+# Round 16 (from Claude, 20 Dec 2026): THE SCOUT (Mark: "a scout needs added under club")
+A new SCOUT screen under MY CLUB: pay your scout to watch your next opponent, or send him to find a YOUNG PROSPECT
+(a youngster with a POTENTIAL rating who grows as he plays). Please draw, transparent PNGs, bold, readable small on a
+phone, no words (the game writes them), our navy/yellow look:
+1. SCOUT figure 512x512: a friendly scout in a long coat and flat cap with binoculars and a clipboard (for the locked
+   NEXT OPPONENT page and the SCOUT THEM button).
+2. PROSPECT badge 256x256: a small green sprout / rising arrow on a star, for a prospect's card corner and the
+   SEND THE SCOUT button.
+3. GROWTH bar pieces: a 512x48 empty track and a matching green fill (9-slice friendly), for "grows in ~N matches".
+4. A SCOUT header bar 960x128, same style as the other bars.
+Branch art/scout, one PR.

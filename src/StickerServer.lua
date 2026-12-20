@@ -831,12 +831,28 @@ local function giveXP(profile, r, side)
 			if after > before then
 				table.insert(news, { name = e.player.name, level = after })
 			end
+			-- a YOUNG PROSPECT grows: his XP has earned the next card (same lad, XP comes with him)
+			local stage = e.prospect and Data.prospectStage(profile.xp[x.key])
+			if stage and stage > e.prospect.stage then
+				local grown = Data.BY_KEY[Data.prospectKey(e.prospect.seed, stage)]
+				local rec = profile.collection[grown.key] or { count = 0, shiny = 0 }
+				rec.count += 1
+				profile.collection[grown.key] = rec
+				local old = profile.collection[x.key] -- the same lad: his younger card goes
+				if old then old.count -= 1 if old.count <= 0 then profile.collection[x.key] = nil end end
+				for i, k in ipairs(profile.team.slots) do if k == x.key then profile.team.slots[i] = grown.key end end
+				profile.xp[grown.key] = math.max(profile.xp[grown.key] or 0, profile.xp[x.key])
+				profile.xp[x.key] = nil
+				table.insert(news, 1, { name = e.player.name, level = after, grown = grown.player.ovr })
+			end
 		end
 	end
 	profile.dirty = true
 	-- one short line, even when the whole team goes up together
 	-- (the second answer is the Man of the Match line, if he's yours)
-	if #news == 1 then
+	if news[1] and news[1].grown then
+		return string.format("%s has grown! Now rated %d.", news[1].name, news[1].grown), motmLine
+	elseif #news == 1 then
 		return string.format("%s is now LV %d!", news[1].name, news[1].level), motmLine
 	elseif #news == 2 then
 		return string.format("%s and %s levelled up!", news[1].name, news[2].name), motmLine
@@ -1110,6 +1126,7 @@ local function loadProfile(player)
 				profile.paid=saved.paid==true
 				profile.wearKit=saved.wearKit~=false
 				profile.matchView=saved.matchView=="flat" and "flat" or "3d"
+				profile.scouted=type(saved.scouted)=="string" and #saved.scouted<200 and saved.scouted or nil -- SCOUT: the fixture you've paid to scout
 				profile.tutorialDone=saved.tutorialDone==true
 				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
@@ -1274,7 +1291,7 @@ local function writeProfile(player,p,pending)
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
-				clubCreated=p.clubCreated,clubStep=p.clubStep,
+				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
 				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,looks=p.looks,
@@ -1428,6 +1445,9 @@ local function stateFor(profile)
 			return Missions.state(profile)
 		end)() or nil, -- DAILY MISSIONS: today's three and the bonus
 		fairPay = FAIR_PAY.state(profile), -- PLAY MATCH: what a win pays v each club, GOOD MATCH
+		-- SCOUT (MY CLUB): the opponent report is paid for once per fixture; the scout's trip finds a prospect
+		scout = { price = profile.tester and 0 or SCOUT_PRICE, seen = SCOUT_KEY(profile) ~= nil and profile.scouted == SCOUT_KEY(profile),
+			prospectPrice = profile.tester and 0 or PROSPECT_PRICE },
 	}
 end
 
@@ -1618,6 +1638,17 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 end
 
 FRIENDLY_LABEL = "FRIENDLY - doesn't count for the league" -- a global (StickerServer is near Luau's local limit too)
+-- SCOUT (Mark, 20 Dec): "make it cost coins to scout the opposite team"; the scout also finds young prospects.
+-- Globals for the same reason as FRIENDLY_LABEL. SCOUT_KEY = the next fixture (season, round, opponent).
+SCOUT_PRICE = 25
+PROSPECT_PRICE = 75
+PROSPECT_MAX = 12 -- prospects at once
+SCOUT_KEY = function(profile)
+	local s = profile.season
+	if not s then return nil end
+	local kind, name, _, f = Season.nextFixture(s, Data.CLUBS)
+	return f and string.format("%s|%s%s|%s", tostring(s.number), tostring(kind), tostring(f.round), tostring(name)) or nil
+end
 local function findClub(name)
 	for _, c in ipairs(Data.CLUBS) do
 		if c.name == name then
@@ -2852,6 +2883,8 @@ end
 local offers,requests,throttle={},{},{}
 local function spare(p,k)
 	local rec=p and p.collection[k]
+	-- a young prospect is one of a kind: he can be swapped (your only copy) unless he's in your team
+	if rec and Data.BY_KEY[k] and Data.BY_KEY[k].prospect then return rec.count>0 and not table.find(p.team.slots,k) end
 	return rec and Data.BY_KEY[k] and not Data.BY_KEY[k].youth and rec.count>1 and rec.count>rec.shiny
 end
 local function cancel(who)
@@ -3168,6 +3201,59 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			award(p,e.key)
 			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
 			message=e.player.name.." trained to "..e.player.ovr
+		end
+	elseif action=="scout" then
+		-- SCOUT THE NEXT OPPONENT: once per fixture, SCOUT_PRICE coins (testers free)
+		local key=SCOUT_KEY(p)
+		local price=p.tester and 0 or SCOUT_PRICE
+		if not key then message="No match to scout just now."
+		elseif p.scouted==key then applied=true
+		elseif p.coins<price then message="Scouting costs "..price.." coins. Play a match to earn some!"
+		else
+			p.coins=p.coins-price
+			p.scouted=key
+			p.dirty=true
+			applied=true
+			message="Your scout's report is in!"
+		end
+	elseif action=="scoutProspect" then
+		-- SEND THE SCOUT: PROSPECT_PRICE coins, he finds a brand-new young prospect (stage 1 card;
+		-- name, position, rating and potential all come from the seed, see Data.prospect)
+		local price=p.tester and 0 or PROSPECT_PRICE
+		local count=0
+		for k,rec in pairs(p.collection) do if rec.count>0 and Data.BY_KEY[k] and Data.BY_KEY[k].prospect then count+=1 end end
+		if count>=PROSPECT_MAX then message="Your academy's full ("..PROSPECT_MAX.." prospects). Sell or swap one first."
+		elseif p.coins<price then message="Sending the scout costs "..price.." coins. Play a match to earn some!"
+		else
+			local key
+			for _=1,20 do
+				local k=Data.prospectKey(math.random(1,999999),1)
+				if not p.collection[k] then key=k break end
+			end
+			if key then
+				p.coins=p.coins-price
+				award(p,key)
+				local e=Data.BY_KEY[key]
+				applied=true
+				message=string.format("Your scout found %s! %s, rated %d now, POTENTIAL %d.",e.player.name,e.player.pos,e.player.ovr,e.prospect.potential)
+			else message="Your scout came back empty-handed. Try again." end
+		end
+	elseif action=="sellProspect" then
+		-- sell a prospect: worth more the better he is now and the higher his potential (Data.prospectValue)
+		local e=type(value)=="string" and Data.BY_KEY[value]
+		local rec=e and e.prospect and p.collection[value]
+		if not rec or rec.count<1 then message="You haven't got him."
+		elseif table.find(p.team.slots,value) then message="He's in your team. Pick someone else first."
+		elseif offers[player]==value then message="He's listed for a swap. Take him off first."
+		else
+			local worth=Data.prospectValue(e)
+			rec.count-=1
+			if rec.count<=0 then p.collection[value]=nil end
+			p.xp[value]=nil
+			p.coins+=worth
+			p.dirty=true
+			applied=true
+			message=string.format("Sold %s for %d coins.",e.player.name,worth)
 		end
 	elseif action=="market" then
 		applied=true -- just look: the list comes back with every answer

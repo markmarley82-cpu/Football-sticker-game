@@ -2500,3 +2500,10 @@ Written offline by the phone Claude (Mark: "You do it"); NOT checked in Studio y
   Competitions CUP_GAP 600 s after a cup's final (Comp.lastCupEnded); FeedbackServer PER_USER_KEEP 10.
   Known and left: Your shot / Your save timing is the client's (inherent; a bot gets ~60% goals, never certain).
 
+
+## SCOUT (20 Dec 2026)
+MY CLUB > SCOUT (screens.SCOUT). NEXT OPPONENT report costs SCOUT_PRICE 25 coins once per fixture (profile.scouted,
+saved). YOUNG PROSPECTS: SEND THE SCOUT (PROSPECT_PRICE 75, max 12) finds a generated lad, key "PROSPECT|<seed>|<stage>";
+Data.prospect(seed) makes name/position/rating/potential, Data.BY_KEY builds his entry on demand (metatable). He grows
+4 stages by XP (Data.PROSPECT_GROW) in giveXP; sellable (Data.prospectValue, stage 1 always < 75) and swappable.
+Card levels: +1 overall/ATT/DEF/PAS per level after LV1 (Data.LEVEL_BOOST), so LV5 = +4.

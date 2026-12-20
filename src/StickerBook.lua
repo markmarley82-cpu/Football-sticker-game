@@ -239,7 +239,7 @@ local avatarQueue = nil
 -- team, on the team's screens (a copy of his entry with teamKit = true; the Sticker Book, packs and
 -- market keep his own club's kit).
 local function isOurs(entry)
-	return entry and (entry.starter or entry.youth or entry.teamKit) and true or false
+	return entry and (entry.starter or entry.youth or entry.prospect or entry.teamKit) and true or false
 end
 local function ourStrip(entry)
 	local style = Data.style(manager.style or {})
@@ -1376,6 +1376,12 @@ local function ownedEntries()
 		local rec = collection[e.key]
 		if rec and rec.count > 0 then
 			table.insert(list, e)
+		end
+	end
+	-- young prospects (SCOUT) aren't in ALL: they're only in your collection
+	for k, rec in pairs(collection) do
+		if rec.count > 0 and string.sub(k, 1, 9) == "PROSPECT|" and Data.BY_KEY[k] then
+			table.insert(list, Data.BY_KEY[k])
 		end
 	end
 	return list
@@ -11075,6 +11081,34 @@ screens.MARKET = function(tab, response)
 			sb.Activated:Connect(function() if not locked then show("MARKET", "TRADE", action("sell", k)) end end)
 		end
 	end
+	-- YOUNG PROSPECTS (SCOUT): one of a kind, so your only copy can be offered (not while he's in your team);
+	-- selling one is on the SCOUT screen (his price grows with him)
+	;(function()
+		local list = {}
+		for k, rec in pairs(collection) do
+			local e = rec.count > 0 and string.sub(k, 1, 9) == "PROSPECT|" and Data.BY_KEY[k]
+			if e and e.prospect and not (team and table.find(team.slots, k)) then table.insert(list, e) end
+		end
+		table.sort(list, function(a, b) return a.player.ovr > b.player.ovr end)
+		for _, e in ipairs(list) do
+			n += 1
+			local k = e.key
+			local row = box(left, 0, 0, rowW, rowH, n % 2 == 1 and THEME.rowA or THEME.rowB, "SpareProspect")
+			row.LayoutOrder = n
+			text(row, string.format("%s  (PROSPECT %d, POT %d)", desc(k), e.player.ovr, e.prospect.potential), 6, 0, rowW - offerW - sellW - 16, rowH,
+				PHONE and 12 or 14, THEME.text, Enum.Font.GothamBold)
+			local mine = r.mine == k
+			local offer = btn(row, mine and "OFFERED" or "OFFER", rowW - offerW - sellW - 6, 3, offerW, rowH - 6, mine and THEME.accent or THEME.panel2,
+				PHONE and 12 or 14, mine and THEME.header or THEME.text)
+			offer.Name = "Offer"
+			offer.Activated:Connect(function() if not locked and not mine then show("MARKET", "TRADE", action("post", k)) end end)
+			local sb = btn(row, (PHONE and "SELL +" or "SELL  +") .. (Data.prospectValue and Data.prospectValue(e) or 0), rowW - sellW - 2, 3, sellW, rowH - 6, THEME.panel2,
+				PHONE and 12 or 14)
+			sb.Name = "SellProspect"
+			screens.btnIcon(sb, "market", "sell")
+			sb.Activated:Connect(function() if not locked then show("MARKET", "TRADE", action("sellProspect", k)) end end)
+		end
+	end)()
 	if n == 0 then text(left, "No spares yet. Open packs or buy players to get some!", 0, 0, leftW - 16, 44, PHONE and 13 or 16, THEME.dim) end
 	if #r.board == 0 then
 		text(right, "No offers yet. Press REFRESH later.", 0, 0, rightW - 16, 44, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold)
@@ -11175,6 +11209,338 @@ end
 end)()
 
 ------------------------------------------------------------
+-- SCOUT (Mark, 20 Dec: "a scout needs added under club" -> "Both"): a tab in MY CLUB with two pages.
+--   NEXT OPPONENT: your next league opponent from Data.CLUBS - formation, style (GPT's style icons),
+--     how strong they are next to your XI, their danger men, and one button that sets the style that
+--     beats theirs (the same rock, paper, scissors as the team talk's COUNTER button).
+--     The report costs coins (Mark: "make it cost coins to scout the opposite team"): manager.scout.price,
+--     paid once per fixture with action("scout"); manager.scout.seen = paid for this one.
+--   YOUNG PROSPECTS (Mark: the scout "gives you young prospects that have potential"): SEND THE SCOUT
+--     (action("scoutProspect"), manager.scout.prospectPrice coins) finds a lad from Data.PROSPECTS you
+--     haven't got. Your prospects are listed with their rating now, their POTENTIAL and how far to the
+--     next growth (the server swaps in his next card as his XP passes Data.PROSPECT_GROW).
+-- One function: no new top-level locals.
+------------------------------------------------------------
+;(function()
+	local STYLE_ART = { ATTACK = 126483527836433, NEUTRAL = 86095808423157, DEFEND = 80357269412692 }
+	local BEATEN_BY = { DEFEND = "NEUTRAL", NEUTRAL = "ATTACK", ATTACK = "DEFEND" }
+	local SAY = { ATTACK = "ATTACKING", NEUTRAL = "PASSING", DEFEND = "DEFENDING" }
+	screens.scoutTab = screens.scoutTab or "OPPONENT"
+
+	local function pic(parent, id, x, y, s, name)
+		local i = Instance.new("ImageLabel")
+		i.Name = name or "Picture"
+		i.BackgroundTransparency = 1
+		i.Image = "rbxassetid://" .. tostring(id)
+		i.ScaleType = Enum.ScaleType.Fit
+		i.Position = UDim2.fromOffset(x, y)
+		i.Size = UDim2.fromOffset(s, s)
+		i.Parent = parent
+		return i
+	end
+	local function scaled(t, max)
+		t.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = max
+		cap.Parent = t
+		return t
+	end
+	-- average of the best eleven ratings in a list of ovr numbers
+	local function best11(list)
+		table.sort(list, function(a, b) return a > b end)
+		local total, n = 0, math.min(11, #list)
+		for i = 1, n do total += list[i] end
+		return n > 0 and math.floor(total / n + 0.5) or 0
+	end
+	local function myStarters()
+		local out = {}
+		for _, key in ipairs(team and team.slots or {}) do
+			local e = Data.BY_KEY[key]
+			if e and e.player then table.insert(out, e) end
+		end
+		return out
+	end
+	local function scroller(y)
+		local s = Instance.new("ScrollingFrame")
+		s.Name = "ScoutList"
+		s.Position = UDim2.fromOffset(PHONE and 4 or 12, y)
+		s.Size = UDim2.fromOffset(CW - (PHONE and 8 or 24), CH - y - 4)
+		s.BackgroundTransparency = 1
+		s.BorderSizePixel = 0
+		s.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		s.CanvasSize = UDim2.new()
+		s.ScrollBarThickness = 8
+		s.Parent = content
+		return s
+	end
+
+	local function opponentPage(y0)
+		local nextF
+		for _, f in ipairs(manager.fixtures or {}) do if f.next then nextF = f break end end
+		local club
+		if nextF then
+			for _, c in ipairs(Data.CLUBS) do if c.name == nextF.name then club = c break end end
+		end
+		local pad = PHONE and 8 or 24
+		if not club then
+			text(content, nextF and "No scout report on this one. Good luck, boss!" or "No league match to scout just now. Start the next season to get a new fixture list!",
+				pad, y0 + 10, CW - pad * 2, 60, PHONE and 15 or 18, THEME.dim, Enum.Font.GothamBold).TextWrapped = true
+			return
+		end
+		local sc = manager.scout or {}
+		if not sc.seen then
+			-- not scouted yet: who it is, and one button to pay the scout
+			local k0 = club.kit and club.kit.shirt
+			text(content, string.format("NEXT: %s %s", nextF.home and "v" or "at", string.upper(club.name)), pad, y0 + 6, CW - pad * 2, PHONE and 30 or 40,
+				PHONE and 20 or 28, k0 and Color3.fromRGB(k0[1], k0[2], k0[3]) or THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "ScoutClub"
+			text(content, "Send your scout to watch them: their formation, how they play, how strong they are, their danger men and how to beat them.",
+				pad, y0 + (PHONE and 40 or 54), CW - pad * 2, PHONE and 40 or 50, PHONE and 13 or 17, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			local price = tonumber(sc.price) or 25
+			local bw = math.min(CW - pad * 2, PHONE and 320 or 460)
+			local pay = btn(content, price > 0 and string.format("SCOUT THEM  %d COINS", price) or "SCOUT THEM  FREE", math.floor((CW - bw) / 2),
+				y0 + (PHONE and 88 or 118), bw, PHONE and 46 or 60, coins >= price and THEME.accent or THEME.panel2, PHONE and 17 or 22,
+				coins >= price and THEME.header or THEME.text)
+			pay.Name = "ScoutPay"
+			screens.btnIcon(pay, "market", "coins")
+			pay.Activated:Connect(function()
+				if locked then return end
+				local r = action("scout")
+				if r and r.scout and r.scout.seen then show("SCOUT") return end
+				show("SCOUT")
+				if r and r.message and r.message ~= "" then
+					text(content, r.message, pad, y0 + (PHONE and 140 or 186), CW - pad * 2, 30, PHONE and 14 or 17, THEME.bad, Enum.Font.GothamBold,
+						Enum.TextXAlignment.Center).Name = "ScoutMessage"
+				end
+			end)
+			return
+		end
+		local s = scroller(y0)
+		local W = s.Size.X.Offset - 12
+		local y = 0
+		-- who
+		local k = club.kit and club.kit.shirt
+		local who = text(s, string.format("%s %s", nextF.home and "v" or "at", string.upper(club.name)), 0, y, W, PHONE and 30 or 40,
+			PHONE and 22 or 30, k and Color3.fromRGB(k[1], k[2], k[3]) or THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		who.Name = "ScoutClub"
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 1.5
+		stroke.Color = Color3.new(0, 0, 0)
+		stroke.Parent = who
+		y += PHONE and 30 or 42
+		text(s, string.format("%s  ·  %s", nextF.home and "HOME" or "AWAY", nextF.label or "LEAGUE"), 0, y, W, 18, PHONE and 12 or 14, THEME.dim,
+			Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		y += PHONE and 22 or 28
+		-- three facts: FORMATION / STYLE / STRENGTH
+		local theirStyle = club.style or "NEUTRAL"
+		local ratings = {}
+		for _, p in ipairs(club.squad) do table.insert(ratings, p.ovr) end
+		local theirs = best11(ratings)
+		local mine = {}
+		for _, e in ipairs(myStarters()) do table.insert(mine, e.player.ovr) end
+		local yours = best11(mine)
+		local gap = PHONE and 6 or 12
+		local fw = math.floor((W - gap * 2) / 3)
+		local fh = PHONE and 84 or 120
+		local facts = {
+			{ name = "ScoutFormation", head = "FORMATION", big = club.formation or "4-4-2" },
+			{ name = "ScoutStyle", head = "THEY PLAY", big = SAY[theirStyle] or theirStyle, icon = STYLE_ART[theirStyle] },
+			{ name = "ScoutStrength", head = "STRENGTH", big = string.format("%d v %d", theirs, yours),
+				sub = theirs > yours + 2 and "THEY'RE STRONGER" or (yours > theirs + 2 and "YOU'RE STRONGER" or "EVEN MATCH"),
+				ink = theirs > yours + 2 and THEME.bad or (yours > theirs + 2 and THEME.good or THEME.draw) },
+		}
+		for i, f in ipairs(facts) do
+			local p = box(s, (i - 1) * (fw + gap), y, fw, fh, THEME.panel2, f.name)
+			corner(p, 10)
+			text(p, f.head, 4, 4, fw - 8, 16, PHONE and 11 or 13, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			local bigY = 22
+			if f.icon then
+				local is = PHONE and 34 or 52
+				pic(p, f.icon, math.floor((fw - is) / 2), 20, is, "StyleIcon")
+				bigY = 20 + is
+			end
+			scaled(text(p, f.big, 4, bigY, fw - 8, f.icon and (PHONE and 22 or 30) or (PHONE and 36 or 52), PHONE and 22 or 32, f.ink or THEME.text,
+				Enum.Font.GothamBlack, Enum.TextXAlignment.Center), PHONE and 22 or 32)
+			if f.sub then
+				scaled(text(p, f.sub, 4, fh - (PHONE and 22 or 30), fw - 8, PHONE and 18 or 24, 14, f.ink, Enum.Font.GothamBold, Enum.TextXAlignment.Center), PHONE and 13 or 16)
+			end
+		end
+		y += fh + gap
+		-- the counter: one big button
+		local counter = BEATEN_BY[theirStyle] or "NEUTRAL"
+		local current = team and team.style or "NEUTRAL"
+		local ch = PHONE and 44 or 58
+		local already = current == counter
+		local cb = btn(s, already and string.format("✓ YOU'RE PLAYING %s - PERFECT!", SAY[counter])
+			or string.format("THEY'RE %s! TAP TO PLAY %s", SAY[theirStyle], SAY[counter]),
+			0, y, W, ch, already and THEME.good or THEME.accent, PHONE and 15 or 20, THEME.header)
+		cb.Name = "ScoutCounter"
+		cb.TextWrapped = true
+		screens.btnIcon(cb, "controls", string.lower(counter))
+		if not already then
+			cb.Activated:Connect(function()
+				if locked or not team then return end
+				setTeam(team.formation, team.slots, counter)
+				show("SCOUT")
+			end)
+		end
+		y += ch + gap
+		-- danger men: their best four
+		text(s, "DANGER MEN", 0, y, W, 20, PHONE and 13 or 16, THEME.accent, Enum.Font.GothamBlack)
+		y += 22
+		local squad = {}
+		for _, p in ipairs(club.squad) do table.insert(squad, p) end
+		table.sort(squad, function(a, b) return a.ovr > b.ovr end)
+		local n = math.min(4, #squad)
+		local cw = math.floor((W - gap * (n - 1)) / math.max(1, n))
+		local cardW = math.min(cw - 8, PHONE and 70 or 110)
+		local cardH = math.floor(cardW * 1.45)
+		for i = 1, n do
+			local p = squad[i]
+			local e = Data.BY_KEY[club.name .. "|" .. p.name]
+			local x = (i - 1) * (cw + gap)
+			if e then
+				local card = makeCard(e, false, UDim2.fromOffset(cardW, cardH))
+				card.Position = UDim2.fromOffset(x + math.floor((cw - cardW) / 2), y)
+				card.Parent = s
+			end
+			scaled(text(s, string.format("%s  %s %d", string.upper(p.name), p.pos, p.ovr), x, y + cardH + 2, cw, 18, 13, THEME.text,
+				Enum.Font.GothamBold, Enum.TextXAlignment.Center), PHONE and 12 or 14)
+		end
+		y += cardH + 26
+		-- and play it
+		local playW = math.min(W, PHONE and 336 or 530)
+		if screens.playNextFixture then
+			screens.playNextFixture(s, math.floor((W - playW) / 2), y, playW, PHONE and 40 or 50, PHONE and 15 or 18)
+		end
+		y += (PHONE and 40 or 50) + 8
+		local tail = Instance.new("Frame") -- keeps the bottom inside the canvas
+		tail.BackgroundTransparency = 1
+		tail.Size = UDim2.fromOffset(1, 1)
+		tail.Position = UDim2.fromOffset(0, y)
+		tail.Parent = s
+	end
+
+	local function prospectsPage(y0, message)
+		local pad = PHONE and 6 or 24
+		local sc = manager.scout or {}
+		local price = tonumber(sc.prospectPrice) or 75
+		-- yours: every prospect card in your collection, best first
+		local mine = {}
+		for k, rec in pairs(collection) do
+			local e = rec.count > 0 and string.sub(k, 1, 9) == "PROSPECT|" and Data.BY_KEY[k]
+			if e and e.prospect then table.insert(mine, e) end
+		end
+		table.sort(mine, function(a, b)
+			if a.player.ovr ~= b.player.ovr then return a.player.ovr > b.player.ovr end
+			return a.key < b.key
+		end)
+		local left = 12 - #mine -- the server's PROSPECT_MAX
+		local bw = math.min(CW - pad * 2, PHONE and 340 or 520)
+		local send = btn(content, left <= 0 and "ACADEMY FULL: SELL OR SWAP ONE"
+			or (price > 0 and string.format("SEND THE SCOUT  %d COINS", price) or "SEND THE SCOUT  FREE"),
+			math.floor((CW - bw) / 2), y0, bw, PHONE and 40 or 52, (left > 0 and coins >= price) and THEME.accent or THEME.panel2, PHONE and 16 or 20,
+			(left > 0 and coins >= price) and THEME.header or THEME.text)
+		send.Name = "ScoutSend"
+		screens.btnIcon(send, "market", "coins")
+		send.Activated:Connect(function()
+			if locked or left <= 0 then return end
+			local r = action("scoutProspect")
+			show("SCOUT", r and r.message)
+		end)
+		local y1 = y0 + (PHONE and 44 or 58)
+		local note = text(content, message or "Your scout finds a young lad with POTENTIAL. Play him and he grows - and the better he gets, the more he's worth!",
+			pad, y1, CW - pad * 2, PHONE and 20 or 26, PHONE and 12 or 15, message and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		note.Name = "ScoutNote"
+		local s = scroller(y1 + (PHONE and 22 or 30))
+		if #mine == 0 then
+			text(s, "No prospects yet. Send the scout!", 0, 10, s.Size.X.Offset - 12, 30, PHONE and 15 or 18, THEME.text, Enum.Font.GothamBold,
+				Enum.TextXAlignment.Center)
+			return
+		end
+		local L = PHONE and { w = 104, h = 196, cw = 80, ch = 116 } or { w = 150, h = 252, cw = 112, ch = 162 }
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.fromOffset(L.w, L.h)
+		grid.CellPadding = UDim2.fromOffset(PHONE and 6 or 10, PHONE and 8 or 12)
+		grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = s
+		local inTeamNow = {}
+		for _, k in ipairs(team and team.slots or {}) do inTeamNow[k] = true end
+		for i, e in ipairs(mine) do
+			local pr = e.prospect
+			local holder = Instance.new("Frame")
+			holder.Name = "Prospect" .. i
+			holder.BackgroundTransparency = 1
+			holder.LayoutOrder = i
+			holder.Parent = s
+			local card = makeCard(e, false, UDim2.fromOffset(L.cw, L.ch))
+			card.Position = UDim2.fromOffset((L.w - L.cw) / 2, 0)
+			card.Parent = holder
+			local y = L.ch + 2
+			scaled(text(holder, string.upper(e.player.name), 0, y, L.w, PHONE and 14 or 18, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center), PHONE and 12 or 15)
+			y += PHONE and 14 or 18
+			local pot = scaled(text(holder, string.format("%s %d  ›  POTENTIAL %d", e.player.pos, e.player.ovr, pr.potential), 0, y, L.w, PHONE and 14 or 18, 14,
+				THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center), PHONE and 11 or 14)
+			pot.Name = "ProspectPotential"
+			y += PHONE and 16 or 20
+			-- how far to the next growth: a bar and about how many matches
+			local stage = pr.stage or 4
+			local grow = Data.PROSPECT_GROW or {}
+			local barW = L.w - 8
+			if stage < 4 and grow[stage + 1] then
+				local xp = manager.xp and manager.xp[e.key] or 0
+				local from, to = grow[stage], grow[stage + 1]
+				local f = math.clamp((xp - from) / math.max(1, to - from), 0, 1)
+				local bar = box(holder, 4, y, barW, PHONE and 6 or 8, THEME.panel2, "GrowBar")
+				corner(bar, 3)
+				local fill = box(bar, 0, 0, math.max(2, math.floor(barW * f)), PHONE and 6 or 8, THEME.good, "GrowFill")
+				corner(fill, 3)
+				y += PHONE and 8 or 10
+				local games = math.max(1, math.ceil((to - xp) / (Data.XP_PER_MATCH or 10)))
+				scaled(text(holder, inTeamNow[e.key] and string.format("GROWS IN ~%d MATCH%s", games, games == 1 and "" or "ES")
+					or "PICK HIM TO GROW", 0, y, L.w, PHONE and 12 or 16, 12, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center), PHONE and 10 or 13)
+			else
+				scaled(text(holder, "★ REACHED HIS POTENTIAL!", 0, y, L.w, PHONE and 14 or 18, 13, THEME.good, Enum.Font.GothamBlack,
+					Enum.TextXAlignment.Center), PHONE and 11 or 14)
+			end
+			-- sell him: worth more the better he is (Data.prospectValue, the server's price)
+			local worth = Data.prospectValue and Data.prospectValue(e) or 0
+			local sb = btn(holder, inTeamNow[e.key] and "IN YOUR TEAM" or ("SELL  +" .. worth), 2, L.h - (PHONE and 24 or 30), L.w - 4, PHONE and 22 or 28,
+				THEME.panel2, PHONE and 11 or 13, inTeamNow[e.key] and THEME.dim or THEME.text)
+			sb.Name = "ProspectSell"
+			if not inTeamNow[e.key] then
+				screens.btnIcon(sb, "market", "sell")
+				local key = e.key
+				sb.Activated:Connect(function()
+					if locked then return end
+					local r = action("sellProspect", key)
+					show("SCOUT", r and r.message)
+				end)
+			end
+		end
+	end
+
+	screens.SCOUT = function(message)
+		title(content, "SCOUT")
+		local tabY, tabH = PHONE and 3 or 8, PHONE and 30 or 36
+		local function tabButton(caption, which, x, w)
+			local on = screens.scoutTab == which
+			local b = btn(content, caption, x, tabY, w, tabH, on and THEME.accent or THEME.panel2, PHONE and 13 or 16, on and THEME.header or THEME.text)
+			b.Name = "ScoutTab" .. which
+			b.Activated:Connect(function()
+				if locked or on then return end
+				screens.scoutTab = which
+				show("SCOUT")
+			end)
+		end
+		tabButton(PHONE and "NEXT GAME" or "NEXT OPPONENT", "OPPONENT", CW - (PHONE and 250 or 420), PHONE and 112 or 200)
+		tabButton(PHONE and "PROSPECTS" or "YOUNG PROSPECTS", "PROSPECTS", CW - (PHONE and 132 or 212), PHONE and 124 or 188)
+		local y0 = PHONE and 38 or 56
+		if screens.scoutTab == "PROSPECTS" then prospectsPage(y0, message) else opponentPage(y0) end
+	end
+end)()
+
+------------------------------------------------------------
 -- THE SIDE MENU (branch five-menu, Mark 19 Dec: "too busy too many options"): five big buttons,
 -- HOME / PLAY / TEAM / CARDS / MY CLUB. The group you're in opens up to show its tabs (smaller
 -- buttons under it); the others stay closed. Every screen is still there, just grouped.
@@ -11193,7 +11559,7 @@ end)()
 			tabs = { { "PACKS", "PACKS" }, { "STICKER BOOK", "BOOK" }, { "MARKET", "MARKET" } },
 			also = { ODDS = "PACKS", SHOP = "PACKS", ALBUM = "BOOK", TRADES = "MARKET" } },
 		{ key = "MYCLUB", label = "🏟 MY CLUB", name = "MenuMYCLUB", go = "GROUND",
-			tabs = { { "GROUND", "GROUND" }, { "KITS & BADGE", "DESIGN" }, { "CELEBRATIONS", "CELEBS" } },
+			tabs = { { "GROUND", "GROUND" }, { "KITS & BADGE", "DESIGN" }, { "CELEBRATIONS", "CELEBS" }, { "SCOUT", "SCOUT" } },
 			also = { BADGES = "DESIGN", KITS = "DESIGN" } },
 	}
 	local tabs = {} -- [screen] = tab button

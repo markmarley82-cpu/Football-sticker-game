@@ -276,7 +276,7 @@ local function connect() return {Connect=function(self,cb) self.cb=cb end} end
 services.RunService.Heartbeat=connect()
 Enum.TextXAlignment={Center="center"}
 Instance.new=function(kind)
- local o={kind=kind,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect(),AbsoluteSize=v(1280,720),AbsolutePosition=v()}
+ local o={kind=kind,ZIndex=1,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect(),AbsoluteSize=v(1280,720),AbsolutePosition=v()}
  if kind=="AudioPlayer" then o.Play=function()end;o.Stop=function()end end
  function o:GetPropertyChangedSignal() return connect() end
  function o:GetAttributeChangedSignal() return connect() end
@@ -316,8 +316,14 @@ local function press(label)
  assert(b.Activated.cb,label)()
 end
 remotes.ClubAction={InvokeServer=function(_,k,value) return act(a,k,value) end}
-local scriptSrc=io.open("StickerBook.lua"):read("*a"):match("^(.-)screens%.TRADES=function")
-local show,content=assert(load(scriptSrc.."\n return show,content"))()
+-- the scout's counter button calls SetTeam: let the client find the mocked remotes
+remotes.WaitForChild=function(self,k) return rawget(self,k) or k end
+remotes.SetTeam={InvokeServer=function(_,f,sl,st) return api.team(a,f,sl,st) end}
+local whole=io.open("StickerBook.lua"):read("*a")
+local scriptSrc=whole:match("^(.-)screens%.TRADES=function")
+local scoutSrc=whole:sub(whole:find("-- SCOUT (Mark",1,true),whole:find("-- THE SIDE MENU (branch",1,true)-1)
+assert(scoutSrc)
+local show,content,SCOUTENV=assert(load(scriptSrc.."\n"..scoutSrc.."\n return show,content,function() return manager,collection,team,action end"))()
 local original=D.style()
 show("BADGES",original)
 press("PRESETS")
@@ -384,6 +390,64 @@ assert(inscriptions(132)=="EUFC1901")
 classic.lettering=2
 assert(inscriptions(280)=="EASTVALEUNITED1901")
 print("PASS classic selection, emblem, lettering, year, mock reload, header and sign scales")
+do
+ local function named(n) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==n and alive(o) then return o end end end
+ local P=api.p[a]
+ P.tester=false
+ P.coins=200
+ t=t+10
+ t=t+10 assert(api.act(a,"market"))
+ local manager,_,_,clientAction=SCOUTENV()
+ clientAction("market") -- fresh state on the client
+ manager=SCOUTENV()
+ assert(manager.scout and manager.scout.price==25 and manager.scout.seen==false, "scout state")
+ show("SCOUT")
+ -- not scouted yet: who it is and the pay button, no report
+ assert(named("ScoutPay") and named("ScoutFormation")==nil)
+ assert(named("ScoutPay").Text:find("25 COINS"))
+ t=t+10 assert(named("ScoutPay").Activated.cb)()
+ assert(P.coins==175, "paid "..P.coins)
+ for _,n in ipairs({"ScoutClub","ScoutFormation","ScoutStyle","ScoutStrength","ScoutCounter","PlayNextFixture"}) do assert(named(n),n) end
+ -- scouted once per fixture: asking again is free
+ t=t+10 assert(api.act(a,"scout").applied==true and P.coins==175)
+ if named("ScoutCounter").Text:find("TAP") then
+  t=t+10 assert(named("ScoutCounter").Activated.cb)()
+  assert(select(3,SCOUTENV()).style~=nil)
+ end
+ -- YOUNG PROSPECTS: send the scout (75), he finds a generated lad; sell him back
+ t=t+10 assert(named("ScoutTabPROSPECTS").Activated.cb)()
+ assert(named("ScoutSend").Text:find("75 COINS"))
+ t=t+10 assert(named("ScoutSend").Activated.cb)()
+ assert(P.coins==100, "prospect paid "..P.coins)
+ local key
+ for k,rec in pairs(P.collection) do if k:sub(1,9)=="PROSPECT|" and rec.count>0 then key=k end end
+ assert(key and key:match("|1$"), "no prospect")
+ local e=D.BY_KEY[key]
+ assert(e and e.prospect and e.player.ovr>=56 and e.player.ovr<=67 and e.prospect.potential>e.player.ovr and e.player.name:find(" "))
+ assert(named("Prospect1") and named("ProspectPotential").Text:find("POTENTIAL "..e.prospect.potential), named("ProspectPotential") and named("ProspectPotential").Text)
+ assert(named("ScoutNote").Text:find(e.player.name), named("ScoutNote").Text)
+ local worth=D.prospectValue(e)
+ assert(named("ProspectSell").Text:find("+"..worth))
+ t=t+10 assert(named("ProspectSell").Activated.cb)()
+ assert(P.coins==100+worth and (P.collection[key]==nil), "sold "..P.coins)
+ -- the same seed is the same lad everywhere; a grown stage is rated nearer his potential
+ local seed=e.prospect.seed
+ local e4=D.BY_KEY[D.prospectKey(seed,4)]
+ assert(e4.player.name==e.player.name and e4.player.ovr==e4.prospect.potential and D.prospectValue(e4)>worth)
+ assert(D.BY_KEY["PROSPECT|0|1"]==nil and D.BY_KEY["PROSPECT|12|9"]==nil and D.BY_KEY["PROSPECT|012|1"]==nil)
+ -- a prospect in your team can't be offered or sold; out of it he can be swapped (your only copy)
+ local k1=D.prospectKey(seed,1)
+ P.collection[k1]={count=1,shiny=0}
+ t=t+10 assert(api.act(a,"post",k1).mine==k1)
+ t=t+10 assert(api.act(a,"cancel"))
+ local slots=table.clone(P.team.slots)
+ slots[11]=k1
+ t=t+10 if api.team(a,P.team.formation,slots,P.team.style) then
+  t=t+10 assert(api.act(a,"sellProspect",k1).message:find("in your team"))
+  t=t+10 assert(api.act(a,"post",k1).mine~=k1)
+ end
+ print("PASS scout: report costs 25 once per fixture, counter button, prospect found for 75, shown with potential, sold for his worth, swappable")
+end
 
 -- Positions, playing styles, injuries, gold stars, selling spares and the new screens.
 do

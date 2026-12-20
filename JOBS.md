@@ -21,6 +21,31 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+SCOUT (Mark, 20 Dec: "a scout needs added under club" -> "Both"; "make it cost coins to scout the opposite team";
+"the other scout option gives you young prospects that have potential"; "the player trading option should include them,
+the better they are the more they are worth, maybe work on a random name generator for prospects"). Done offline and
+tested (tests/runtime.lua "PASS scout", tests/choices.lua "PASS young prospect grows"); NOT seen in Studio. A new SCOUT
+tab in the MY CLUB menu (screens.SCOUT in src/StickerBook.lua, just above THE SIDE MENU). Two pages:
+- NEXT OPPONENT: locked until you pay SCOUT_PRICE = 25 coins (button "ScoutPay"; server action "scout", once per
+  fixture, saved as profile.scouted; testers free). Then: club name in their kit colour, three panels FORMATION /
+  THEY PLAY (GPT's style icon) / STRENGTH (their best-11 average v yours, "THEY'RE STRONGER" etc.), one big
+  "THEY'RE ATTACKING! TAP TO PLAY DEFENDING" button that sets your style to the counter, DANGER MEN (their best 4 as
+  cards), and PLAY NEXT FIXTURE.
+- YOUNG PROSPECTS: "SEND THE SCOUT 75 COINS" (server action "scoutProspect", PROSPECT_PRICE, max 12 at once) finds a
+  brand-new lad. Everything about him comes from a random seed in his key "PROSPECT|<seed>|<stage>" (FootballData:
+  Data.prospect / Data.prospectEntry; names from 45 first names x 40 surnames, e.g. "Louis Lightfoot", "Ziggy
+  Dribbleton"; position, look, rating 56-67, POTENTIAL 16-29 higher, max 92). Data.BY_KEY makes his entry on demand
+  (a metatable), he's never in packs or the album. He grows in 4 stages as he plays for you (XP 50/150/300: the
+  server swaps in the next stage's key in your team, XP carried, "X has grown! Now rated N."). His card wears your kit
+  and badge. Each shows rating > POTENTIAL, a growth bar, and SELL +value (server "sellProspect"; not while in your team
+  or listed). Value = 10 + 3 per point over 55 + potential over 70: a fresh one is always under 75 (no scout-and-sell
+  profit), grown ones up to 143. He's also in MARKET > TRADE & SELL (OFFER your only copy, like for like by stars).
+Please check in Studio, phone and computer: the SCOUT tab fits under MY CLUB; the locked page and pay button; the
+report layout (phone is tight: it scrolls); the counter button changes the TACTICS style; SEND THE SCOUT, the card,
+the potential line and growth bar; SELL; a prospect in the squad picker and the team; play ~5 matches with one in the
+team and see him grow; offer one in TRADE. Prospect card pictures: the cards use the "look" text like the academy lads
+(no avatar headshot); say if they look bare and I'll ask GPT for prospect card art. Save; publishing waits for Mark.
+
 PLAY HUB (Mark, 20 Dec: "it's cluttered, the game tab is a bit confusing" -> "go ahead with the play hub"). Done offline
 in src/StickerBook.lua. The PLAY menu button now opens screens.HUB: a big PLAY NEXT MATCH (screens.playNextFixture,
 your next league fixture, GPT's next-fixture art; phone 336x96, computer 600x210) and three cards under it: Friendly

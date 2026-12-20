@@ -2494,6 +2494,77 @@ for _,v in ipairs({{"Finn Flash","FWD","light skin, ginger hair"},{"Ari Ace","MI
 		table.insert(Data.academy,e)
 	end
 end
+-- YOUNG PROSPECTS (Mark, 20 Dec: the scout "gives you young prospects that have potential"; "maybe
+-- work on a random name generator for prospects"; "the better they are the more they are worth").
+-- The SCOUT screen sends your scout out (coins) and he finds a brand-new lad: the server rolls a
+-- seed and everything about him comes from it (name, position, look, rating now, POTENTIAL), so the
+-- client and server agree with nothing stored but his key. Key "PROSPECT|<seed>|<stage>", stage 1-4:
+-- he starts low and grows to his potential by playing for you (the server swaps in the next stage's
+-- key when his XP passes Data.PROSPECT_GROW). Never in Data.ALL (no packs, no album): Data.BY_KEY
+-- makes his entry when it's asked for one. He can be sold or swapped (worth more as he grows).
+Data.PROSPECT_GROW={0,50,150,300} -- XP for stage 1..4 (about 0, 5, 15, 30 full matches)
+Data.PROSPECT_KIT_CLUB={name="YOUNG PROSPECT",kit=Data.MY_KIT}
+local PROSPECT_FIRST={"Alfie","Archie","Ben","Callum","Charlie","Danny","Dylan","Eddie","Ethan","Finn","Freddie","George","Harry",
+	"Isaac","Jack","Jamie","Jayden","Joe","Kai","Kofi","Leo","Liam","Louis","Luca","Max","Mason","Noah","Ollie","Oscar","Reece",
+	"Rhys","Ruben","Sami","Sonny","Theo","Tom","Tyler","Zach","Ziggy","Yusuf","Mateo","Ezra","Rory","Nico","Arlo"}
+local PROSPECT_LAST={"Swift","Hart","Banks","Rocket","Marsh","Steel","Quick","Volley","Shields","Hooper","Archer","Turner",
+	"Dribbleton","Boots","Sprint","Curler","Nutmeg","Header","Lightfoot","Strong","Rivers","Stone","Brook","Fields","Wilde",
+	"Sharp","Dash","Blaze","Frost","Storm","Kicks","Fox","Hawk","Bolt","Crossfield","Topcorner","Goodhands","Longpass","Wing","Spinner"}
+local PROSPECT_SKIN={"light skin","tan skin","light brown skin","brown skin","dark skin"}
+local PROSPECT_HAIR={"short blond hair","short brown hair","curly black hair","ginger hair","spiky brown hair","twists","buzz cut","long brown hair","high top"}
+-- a number from the seed, the same everywhere (no math.random: client and server must agree)
+local function roll(seed,n,size)
+	local x=(seed*7919+n*104729)%1000003
+	x=(x*x+n*31+seed)%1000003
+	return x%size+1
+end
+-- everything about prospect <seed> (1-999999); nil for a bad seed
+function Data.prospect(seed)
+	seed=tonumber(seed)
+	if not seed or seed%1~=0 or seed<1 or seed>999999 then return nil end
+	local p=roll(seed,1,10)
+	local pos=p==1 and "GK" or (p<=4 and "DEF" or (p<=7 and "MID" or "FWD"))
+	local start=55+roll(seed,2,12) -- 56-67
+	local potential=math.min(92,start+15+roll(seed,3,14)) -- 16-29 more
+	return {seed=seed,pos=pos,start=start,potential=potential,
+		name=PROSPECT_FIRST[roll(seed,4,#PROSPECT_FIRST)].." "..PROSPECT_LAST[roll(seed,5,#PROSPECT_LAST)],
+		look=PROSPECT_SKIN[roll(seed,6,#PROSPECT_SKIN)]..", "..PROSPECT_HAIR[roll(seed,7,#PROSPECT_HAIR)]}
+end
+function Data.prospectKey(seed,stage) return string.format("PROSPECT|%d|%d",seed,stage) end
+function Data.prospectRating(pr,stage) return math.floor(pr.start+(pr.potential-pr.start)*(stage-1)/3+0.5) end
+-- which stage his XP has earned
+function Data.prospectStage(xp)
+	local stage=1
+	for i,need in ipairs(Data.PROSPECT_GROW) do if (tonumber(xp) or 0)>=need then stage=i end end
+	return stage
+end
+-- his card entry (made once, then kept in BY_KEY)
+function Data.prospectEntry(key)
+	if type(key)~="string" or #key>24 then return nil end
+	local seed,stage=key:match("^PROSPECT|(%d+)|(%d)$")
+	stage=tonumber(stage)
+	local pr=Data.prospect(seed)
+	if not pr or not stage or stage<1 or stage>4 or Data.prospectKey(pr.seed,stage)~=key then return nil end
+	local rating=Data.prospectRating(pr,stage)
+	local pl=P(pr.name,pr.pos,rating,nil,nil,nil,pr.look)
+	pl.role=Data.DEFAULT_ROLE[pr.pos]
+	return {key=key,player=pl,club=Data.PROSPECT_KIT_CLUB,edition="PROSPECT",stars=Data.starsFor(rating),
+		prospect={seed=pr.seed,stage=stage,start=pr.start,potential=pr.potential}}
+end
+-- what he sells for: the better he is now, and the higher his potential, the more he's worth
+function Data.prospectValue(e)
+	local pr=e and e.prospect
+	if not pr then return 0 end
+	-- a fresh one (stage 1) is always worth less than the scout's 75 coins (no scout-and-sell profit):
+	-- at most 10+36+22 = 68; grown to his potential he's worth up to 143 (a low-potential lad less)
+	return 10+math.max(0,e.player.ovr-55)*3+math.max(0,pr.potential-70)
+end
+setmetatable(Data.BY_KEY,{__index=function(t,k)
+	local e=Data.prospectEntry(k)
+	if e then rawset(t,k,e) end
+	return e
+end})
+
 ------------------------------------------------------------
 -- PLAYER LEVELS: every match a sticker plays for you earns it XP.
 -- A full 90 minutes = 10 XP (subs by minutes on the pitch), +2 for each

@@ -395,4 +395,23 @@ api.save(p1,pa,true)
 ok(api.load(p1).motm[skey]==m0+1,"MOTM count saved")
 ok(api.state(pa).motm[skey]==m0+1,"state sends MOTM counts")
 print("PASS bans (2 matches), Man of the Match XP and counts, save/load, bad saves")
+
+-- YOUNG PROSPECTS (SCOUT): a prospect in your team grows to his next card as his XP passes
+-- Data.PROSPECT_GROW (same lad, XP comes with him, the younger card goes); saved and loaded
+local pk=D.prospectKey(4242,1)
+local pe=D.BY_KEY[pk]
+ok(pe and pe.prospect and pe.prospect.stage==1,"prospect entry from its key")
+pa.collection[pk]={count=1,shiny=0}
+pa.team.slots[6]=pk
+pa.xp[pk]=D.PROSPECT_GROW[2]-5
+local gline=api.giveXP(pa,{homeGoals=0,awayGoals=0,events={},played={home={{key=pk,minutes=90}}}},"home")
+local pk2=D.prospectKey(4242,2)
+ok(pa.team.slots[6]==pk2 and pa.collection[pk]==nil and pa.collection[pk2] and pa.collection[pk2].count==1,"prospect grew to stage 2 in the team")
+ok((pa.xp[pk2] or 0)>=D.PROSPECT_GROW[2] and pa.xp[pk]==nil,"his XP came with him")
+ok(gline and gline:find("has grown") and D.BY_KEY[pk2].player.ovr>pe.player.ovr,"told he's grown: "..tostring(gline))
+api.save(p1,pa,true)
+local back=api.load(p1)
+ok(back.collection[pk2] and back.collection[pk2].count==1 and back.team.slots[6]==pk2,"grown prospect saved and loaded")
+ok(api.state(pa).scout and api.state(pa).scout.price>=0,"state sends the scout prices")
+print("PASS young prospect grows in the team, XP carried, saved and loaded")
 print("ALL PASS: "..checks.." checks")
