@@ -8429,16 +8429,23 @@ screens.trophyParty = function(result, done)
 			end
 		end)
 	end
-	-- the crowd: a roar, applause, then a cheer every few seconds while it's up
+	-- the crowd (Mark 21 Dec: "use the big roar and the chant"): the big full-time roar (as League Arch finals), applause
+	-- under it, then the fans singing (the next song in the chant rotation; one at a time, a new one as each ends)
 	task.spawn(function()
 		local okS, snd = pcall(MatchSnd.player, gui)
 		if not okS or not snd then return end
-		pcall(snd.play, "crowd_cheer")
+		pcall(snd.play, "crowd_final_roar")
 		task.wait(1.4)
-		pcall(snd.play, "crowd_applause")
+		if gui.Parent then pcall(snd.play, "crowd_applause") end
+		task.wait(1.8)
+		local song
 		while gui.Parent do
-			task.wait(4.5)
-			if gui.Parent then pcall(snd.play, "crowd_cheer", 0.7) end
+			-- a new song only once the last one has finished (asking early would skip songs in the rotation)
+			if not (song and song.Parent and song.IsPlaying) then
+				local okC, sung = pcall(snd.play, "crowd_chant", 1)
+				song = okC and sung or nil
+			end
+			task.wait(1.5)
 		end
 	end)
 	-- your eleven, captain first: you (the player-manager) if you played, else the best player
