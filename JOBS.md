@@ -63,27 +63,6 @@ StickerServer, TradeServer, FootballData.
    saves only for the first 4 (then 5 s); a face-to-face trade can hold (and save) at most every 5 s; made-up prospect
    card keys can't fill the server's memory (3000 kept at most).
 
-TYPED GROUND NAME + DEEP DIVE FIXES (phone Claude, 21 Dec late; Mark: "Add it, typed ground name", "Get checking
-for issues deep dive"). All 27 test suites pass, plus scratch mock tests (ground name 11 checks, session lock 9, thin squad).
-Reload StickerServer, StickerBook, MatchDay, MatchEngine, Competitions, Missions, Achievements, LooksServer.
-1. TYPED GROUND NAME: Club Studio > GROUND: a "Type a ground name" box + NAME IT (STADIUM/END pickers now share row 2).
-   Same rules as the club name (3-24 letters, Roblox filter, one try a minute); empty + NAME IT = back to the picked
-   name. Shows on the sign, big screen, match and stand chants (venue = groundName or the picked name). Saved as
-   groundText, filtered again every join. Check computer + iPhone 13: box fits, a rename shows on the ground sign and in
-   a home match, refusal messages, rejoin keeps it.
-2. SESSION LOCK (saves): a quick leave-and-rejoin could make the new session stop saving for good (two servers writing
-   the same save). Every save now marks it in use; the leave-save clears it; a server loading a save another server
-   still holds waits (5 s steps, up to ~65 s if that server crashed). Leave-saves are counted so a shutdown waits for
-   them. Check: join, leave, rejoin at once: joins (maybe a few seconds' wait), header doesn't say NOT SAVING.
-3. A cup prize kept while you were away is saved straight away when you get it.
-4. Phone lag: the flat pitch's dots stop moving under the 3D view; WATCH ON PITCH no longer runs the hidden 3D copy.
-   Check a match in 3D and flat (dots still move in flat), and WATCH ON PITCH and back.
-5. YOUR SAVE let go by (SKIP / no tap) no longer counts for the "Make a save in YOUR SAVE" mission or Safe Hands.
-6. AUTO PICK with fewer than 11 fit men saved a team of 9 with no keeper: now fills up with hurt/banned men (kick-off
-   still swaps them). And a banned/injured player-manager isn't put in by ALWAYS PICK ME.
-NOT DONE, for Mark: the 4 old Robux pack/coin products (1 pack 3747419413, 5 packs 3747419455, 500 coins 3747419457,
-1200 coins 3747419463) still hand out packs/coins if bought: please check on the Creator Dashboard they're OFF SALE.
-
 BUG SWEEP FIXES (phone Claude, 21 Dec late; Mark: "Make sure everything works I wanna polish this turd"). Three code
 checks of everything changed in the last 36 h (match, server, menus). Fixed offline, all 27 test suites pass. Reload
 StickerServer, StickerBook, MatchDay. Check in Studio (computer + iPhone 13 sim), screenshots to docs/qa/bug-sweep/:
@@ -476,6 +455,43 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: TYPED GROUND NAME + DEEP DIVE CHECKED IN STUDIO (8 scripts from main c88eecb, test save store)
+- 1 TYPED GROUND NAME: computer: box + NAME IT fit beside STADIUM/END; "The Chippy Stadium" -> "Ground renamed. Saved.",
+  the big sign over the ground changed at once; "ab" -> "Use 3 to 24 letters."; after leaving and rejoining the name is
+  still in the box (phone, iPhone 13 sim: box fits, PLACE/END on row 2) and on the sign. A home league match was played at
+  it (server sends venue = the typed name). Not seen: the name in the match chants (audio) or the 3D match's stand sign.
+- 2 SESSION LOCK: Stop then Play straight away (left mid-match): loaded at once ("Loaded Marleypoo9009"), no NOT SAVING,
+  the unfinished match counted (P2 W2). Only one quick rejoin tried.
+- 4 PHONE LAG: 3D view: flat dots moved 0 of 22 in 2 s (resting); flat view: 22 of 22 moving. WATCH ON PITCH not tried.
+- FOUND AND FIXED: pressing 2D LITE / 3D VIEW during YOUR SHOT or YOUR SAVE hid the 3D goal and left the six targets
+  over the flat pitch. The button now does nothing while a shot or save is on screen (press it after). Checked: in a
+  flat match a shot opened the 3D goal as it should; pressing 3D VIEW then changed nothing, goal stayed.
+- Not checked in Studio: 3 (away cup prize), 5 (skipped save not counting), 6 (AUTO PICK with under 11 fit men) - the
+  offline tests cover them. Odd thing seen, not explained: the stadium picker once read Orchard on the computer and
+  Harbour on the phone for the same save (only the picker before APPLY DESIGN; nothing saved changed).
+- Output: no errors in 4 test games. Screenshots: docs/qa/deep-dive/ (6).
+>>> The job as it was:
+TYPED GROUND NAME + DEEP DIVE FIXES (phone Claude, 21 Dec late; Mark: "Add it, typed ground name", "Get checking
+for issues deep dive"). All 27 test suites pass, plus scratch mock tests (ground name 11 checks, session lock 9, thin squad).
+Reload StickerServer, StickerBook, MatchDay, MatchEngine, Competitions, Missions, Achievements, LooksServer.
+1. TYPED GROUND NAME: Club Studio > GROUND: a "Type a ground name" box + NAME IT (STADIUM/END pickers now share row 2).
+   Same rules as the club name (3-24 letters, Roblox filter, one try a minute); empty + NAME IT = back to the picked
+   name. Shows on the sign, big screen, match and stand chants (venue = groundName or the picked name). Saved as
+   groundText, filtered again every join. Check computer + iPhone 13: box fits, a rename shows on the ground sign and in
+   a home match, refusal messages, rejoin keeps it.
+2. SESSION LOCK (saves): a quick leave-and-rejoin could make the new session stop saving for good (two servers writing
+   the same save). Every save now marks it in use; the leave-save clears it; a server loading a save another server
+   still holds waits (5 s steps, up to ~65 s if that server crashed). Leave-saves are counted so a shutdown waits for
+   them. Check: join, leave, rejoin at once: joins (maybe a few seconds' wait), header doesn't say NOT SAVING.
+3. A cup prize kept while you were away is saved straight away when you get it.
+4. Phone lag: the flat pitch's dots stop moving under the 3D view; WATCH ON PITCH no longer runs the hidden 3D copy.
+   Check a match in 3D and flat (dots still move in flat), and WATCH ON PITCH and back.
+5. YOUR SAVE let go by (SKIP / no tap) no longer counts for the "Make a save in YOUR SAVE" mission or Safe Hands.
+6. AUTO PICK with fewer than 11 fit men saved a team of 9 with no keeper: now fills up with hurt/banned men (kick-off
+   still swaps them). And a banned/injured player-manager isn't put in by ALWAYS PICK ME.
+NOT DONE, for Mark: the 4 old Robux pack/coin products (1 pack 3747419413, 5 packs 3747419455, 500 coins 3747419457,
+1200 coins 3747419463) still hand out packs/coins if bought: please check on the Creator Dashboard they're OFF SALE.
+
 21 Dec 2026, builder: BUG CHECK (Mark: "check make sure theres no bugs"), computer board + iPhone 13 simulator, new test saves
 FIXED:
 - Cup final at League Arch was still set to a NIGHT match (Competitions weather = "NIGHT"): now SUN (Mark: no night).

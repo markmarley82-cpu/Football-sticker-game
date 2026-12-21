@@ -5257,6 +5257,11 @@ screens.MATCH = function(result)
 		if matchOver then
 			return -- it's the replay button now
 		end
+		-- not in the middle of YOUR SHOT / YOUR SAVE: they play in the 3D view, and hiding it left the targets over
+		-- the flat pitch with no goal (21 Dec). Press it after.
+		if content:FindFirstChild("YourShot") or content:FindFirstChild("YourSave") then
+			return
+		end
 		want3D = not want3D
 		viewB.Text = viewWords()
 		-- remember it for next time (saved on the server; not through action(), which a match mustn't wait on)
