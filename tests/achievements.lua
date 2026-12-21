@@ -279,11 +279,24 @@ local played0,goals0=pr.record.played,pr.stats.goals
 local scoredTotal=0
 for i=1,15 do
 	t+=46 -- MATCH_COOLDOWN is 45 s
-	local out=advance(api.match(kid,D.CLUBS[1 + i%#D.CLUBS].name))
+	local first=api.match(kid,D.CLUBS[1 + i%#D.CLUBS].name)
+	if pr.live then pr.live.friendly=nil end -- (friendlies count for nothing since 21 Dec: play these as fixtures)
+	local out=advance(first)
 	scoredTotal+=out.homeGoals
 	ok(out.state.achievements and out.state.achievements.total==#A.LIST and out.state.achievements.have["goals-100"]==math.min(100,pr.stats.goals),"state carries progress")
 end
 ok(pr.record.played==played0+15 and pr.stats.goals==goals0+scoredTotal,"15 matches counted, goals "..scoredTotal)
+-- a FRIENDLY (a club picked from PLAY MATCH) pays gate money only: no achievement counters, no missions (21 Dec)
+do
+	t+=46
+	local goalsF,winsF,firedF=pr.stats.goals,pr.stats.wins,#fired
+	local missF=pr.missions and table.concat((function() local x={} for k,v in pairs(pr.missions.progress or {}) do x[#x+1]=k.."="..tostring(v) end table.sort(x) return x end)(),",") or ""
+	local out=advance(api.match(kid,D.CLUBS[1].name))
+	local missF2=pr.missions and table.concat((function() local x={} for k,v in pairs(pr.missions.progress or {}) do x[#x+1]=k.."="..tostring(v) end table.sort(x) return x end)(),",") or ""
+	ok(out.coinsEarned~=nil and pr.stats.goals==goalsF and pr.stats.wins==winsF and #fired==firedF,"friendly: no achievement counting or pop-ups")
+	ok(missF==missF2,"friendly: no mission progress ("..missF.." / "..missF2..")")
+	ok(pr.record.played==played0+16,"friendly still goes in the record")
+end
 ok(pr.stats.shotsScored+pr.stats.savesMade>0,"your shots/saves counted: scored "..pr.stats.shotsScored..", saves "..pr.stats.savesMade..", chips "..pr.stats.chips..", top saves "..pr.stats.topSaves)
 local names={}
 for _,f in ipairs(fired) do

@@ -155,6 +155,8 @@ local function play(club,choose)
 	local coins0=pr.coins
 	local fired0=#fired
 	local result=api.match(kid,club or D.CLUBS[1].name)
+	-- a club picked from PLAY MATCH is a friendly, and friendlies pay gate money only (21 Dec): count these as fixtures
+	if pr.live then pr.live.friendly=nil end
 	for _=1,200 do
 		assert(result,"match failed to advance")
 		if result.tooSoon then error("too soon") end

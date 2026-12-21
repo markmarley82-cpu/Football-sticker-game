@@ -1944,13 +1944,14 @@ local function fullTime(player, profile)
 	end
 	profile.dirty = true
 	r.ratings, r.derby = live.ratings, opponent.isPlayer == true -- the challenge code uses these for the home side
-	if Ach then
+	-- FRIENDLIES pay gate money only (Mark, 21 Dec late: "fix that"): no achievements or daily missions from them
+	if Ach and not live.friendly then
 		local line = Ach.afterMatch(profile, { r = r, side = "home", atHome = atHome, derby = r.derby, you = live.interactive,
 			mine = live.ratings and live.ratings.home, theirs = live.ratings and live.ratings.away, meKey = profile.meKey })
 		achieve(player, profile, false, line)
 	end
 	local missionNews = live.missionNews or {} -- missions finished during the match (a great call)
-	if Missions then
+	if Missions and not live.friendly then
 		local meName = profile.meKey and Data.BY_KEY[profile.meKey] and Data.BY_KEY[profile.meKey].player.name or nil
 		local got = Missions.afterMatch(profile, player.UserId, { r = r, side = "home", you = live.interactive, meName = meName,
 			formation = live.mine and live.mine.formation })
@@ -2085,11 +2086,11 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 			clean = { col = col, row = row, power = math.clamp(power, 0, 1) }
 		end
 	end
-	if Missions and clean and clean.choice and Missions.isBestCall(live.m.pending.q, clean.choice) then
+	if Missions and not live.friendly and clean and clean.choice and Missions.isBestCall(live.m.pending.q, clean.choice) then
 		missionStep(player, profile, "good-call") -- pressed the best button (the server's own numbers)
 	end
 	Engine.takeShot(live.m, clean)
-	if Ach and clean and not clean.choice then Ach.shotTaken(profile, live.m.lastShot) end -- WHAT A SAVE! / CHEEKY CHIP
+	if Ach and not live.friendly and clean and not clean.choice then Ach.shotTaken(profile, live.m.lastShot) end -- WHAT A SAVE! / CHEEKY CHIP
 	-- SHOOT on a free kick leaves its own YOUR SHOT stop waiting: send it to the screen (playTo would take it for you)
 	if not live.m.pending then
 		Engine.playTo(live.m, nextStop(live))
