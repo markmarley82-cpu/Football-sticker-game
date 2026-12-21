@@ -210,3 +210,27 @@ stands = Supporters.SHEETS / CLUB_ART (src/Supporters.lua); chants = Data.CHANT_
 | subs/board.png | 71998452956031 |
 | subs/off.png | 85022047696623 |
 | subs/on.png | 118147249487837 |
+
+## Round 20: half-time coach + team talk (uploaded 21 Dec 2026, Mark imported assets/ui/half-time-coach)
+| File | Id |
+|---|---|
+| beats.png | 102490135021033 |
+| chip-injury-cover.png | 95374701827774 |
+| chip-out-of-position.png | 114187918290265 |
+| chip-suspended.png | 72486923129256 |
+| chip-tired-legs.png | 107637497371421 |
+| manager-approval-backdrop.png | 75985704118461 |
+| manager-tactics-backdrop.png | 137186811787119 |
+| marker-even.png | 111223864730847 |
+| marker-strong.png | 101266883893727 |
+| marker-weak.png | 133589312038634 |
+| ring-best.png | 97466191182811 |
+| ring-them.png | 91485988794714 |
+| ring-you.png | 135143554326875 |
+| style-attack.png | 79432192231764 |
+| style-defend.png | 75618073016759 |
+| style-neutral.png | 92898914345090 |
+| zone-attack.png | 78389276333015 |
+| zone-defence.png | 71289178125114 |
+| zone-midfield.png | 82000657193973 |
+Wired in StickerBook as screens.COACH_ART.

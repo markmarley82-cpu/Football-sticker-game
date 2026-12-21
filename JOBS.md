@@ -105,29 +105,6 @@ src/StickerServer.lua. Then check each on the computer AND the iPhone 13 simulat
 Checked offline only (phone Claude): luau-compile of every changed file; the test suite (results in the commit message).
 NOT checked: how any of it looks.
 
-GPT ROUND 20: HALF-TIME COACH + TEAM TALK ART (PR #76, merged into main by phone Claude 21 Dec ~04:05; Mark: "New art
-from gpt"). 19 PNGs in assets/ui/half-time-coach/ (README there, sizes listed; contact.jpg = preview, not for upload).
-Upload them all (Asset Manager import, Mark's Confirm box if it asks), ids into docs/art/roblox-asset-ids.md and
-screens.COACH_ART (StickerBook, next to screens.coachBoard). Then wire, keeping every word live (no words in the art):
-- Zones (screens.coachBoard): marker-strong / marker-even / marker-weak (shields) replace the flat ✓ / = / ✗ circles
-  (verdict good / even / bad); zone-defence / zone-midfield / zone-attack icons beside each zone title (DEF/MID/ATT).
-- Triangle: style-attack / style-neutral / style-defend medallions replace the flat coloured circles (keep them
-  tappable, keep YOU / THEM / BEST as live words under or on them); ring-you / ring-them / ring-best laid over the
-  medallion it applies to (stacked if a circle is two of them, e.g. YOU + BEST: check that looks right); beats.png on
-  each edge, turned to point round ATTACK → NEUTRAL → DEFEND → ATTACK (it replaces the tiny "→" arrows, which were too
-  small in docs/qa/coach/computer.png).
-- Team talk chips: chip-tired-legs / chip-out-of-position / chip-injury-cover / chip-suspended in the TalkChip code.
-- GPT's backdrops (manager-tactics-backdrop, manager-approval-backdrop, 512x768): Mark wants the REAL player-manager in
-  them, not a stock coach (README: meEntry via buildAvatar / CardPlayer in a see-through ViewportFrame over the
-  backdrop; tactics pose: centred x=144 of 512, feet y=694, arm towards the board at x=364 y=380; approval: x=256,
-  arms folded, small nod; static for Reduced Motion). Use tactics in the Team Talk (replacing the generic Coach
-  picture) and approval at half time when the style tip says "Keep it!" (tactics otherwise). If there's no room on the
-  phone half-time panel, leave the manager out there (computer only) and say so.
-- Check computer AND iPhone 13: screenshots into docs/qa/coach/ (computer-art.png, phone-art.png, team-talk-art.png).
-  The runtime mock (tests/runtime.lua coachCheck) looks for CoachPitch, CoachATTACK/NEUTRAL/DEFEND (Tags attribute),
-  ZoneDEF/MID/ATT (Verdict attribute), Tip1, HTSubs, HTCoach: keep those names, run tests/check.sh (or the runtime
-  suite) before pushing.
-
 >>> ON HOLD (Mark, 21 Dec: "put capture on hold for now move on"). 28 screenshots and NOTES.md are in
 >>> docs/qa/action-screens/ (what is still missing is listed at the bottom of NOTES.md). Chant pop-up over the phone
 >>> corner card fixed on the way (MatchSounds.banner hides during pop-ups; checked in Studio).
@@ -372,6 +349,47 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: GPT ROUND 20 COACH ART WIRED IN (pushed with this note)
+- Mark imported the 19 PNGs; ids read from his Creator Dashboard, in docs/art/roblox-asset-ids.md and screens.COACH_ART.
+- Half-time coach board: GPT's shields (tick STRONG / = EVEN / cracked cross WEAK) replace the flat circles, zone icons
+  under DEFENCE / MIDFIELD / ATTACK, the sword / scales / shield medallions replace the coloured circles (still tappable),
+  YOU / THEM / BEST rings laid round them (one inside the next when a style is two of them), GPT's gold arrow turned
+  along each edge in place of the tiny arrows. Every word is still live text (white under the medallions, BEST in gold).
+- Team talk: the tired / out-of-position / injury-cover chip pictures on the chips; GPT's tactics backdrop with YOUR
+  player-manager (his card's 3D self in your kit, a ViewportFrame on GPT's mark) in place of the stock coach picture.
+- Seen in Studio (test saves): computer half time (docs/qa/coach/computer-art.png), tapped DEFEND = YOU + BEST rings
+  stacked and the DEFEND style button lit (computer-art-you-and-best.png), phone iPhone 13 half time with everything
+  inside (phone-art.png), team talk on computer and phone with the manager and the TIRED chip (team-talk-art*.png).
+  Two fixes on the way: dark words under the medallions made white, "beats" words moved out from under the rings.
+  No errors in Output.
+- Not done / not checked: the approval backdrop at half time (no room beside the board; left out on both screens);
+  poses (CardPlayer only has a standing pose, so no pointing arm or folded arms; he stands still, which suits Reduced
+  Motion); the out-of-position and injury-cover chips seen in a match (same code as TIRED); chip-suspended isn't used
+  (bans and injuries share the one "OUT: COVERED" chip); tests/check.sh not run (no Luau CLI on this PC).
+MOVED FROM OPEN (builder, 21 Dec):
+GPT ROUND 20: HALF-TIME COACH + TEAM TALK ART (PR #76, merged into main by phone Claude 21 Dec ~04:05; Mark: "New art
+from gpt"). 19 PNGs in assets/ui/half-time-coach/ (README there, sizes listed; contact.jpg = preview, not for upload).
+Upload them all (Asset Manager import, Mark's Confirm box if it asks), ids into docs/art/roblox-asset-ids.md and
+screens.COACH_ART (StickerBook, next to screens.coachBoard). Then wire, keeping every word live (no words in the art):
+- Zones (screens.coachBoard): marker-strong / marker-even / marker-weak (shields) replace the flat ✓ / = / ✗ circles
+  (verdict good / even / bad); zone-defence / zone-midfield / zone-attack icons beside each zone title (DEF/MID/ATT).
+- Triangle: style-attack / style-neutral / style-defend medallions replace the flat coloured circles (keep them
+  tappable, keep YOU / THEM / BEST as live words under or on them); ring-you / ring-them / ring-best laid over the
+  medallion it applies to (stacked if a circle is two of them, e.g. YOU + BEST: check that looks right); beats.png on
+  each edge, turned to point round ATTACK → NEUTRAL → DEFEND → ATTACK (it replaces the tiny "→" arrows, which were too
+  small in docs/qa/coach/computer.png).
+- Team talk chips: chip-tired-legs / chip-out-of-position / chip-injury-cover / chip-suspended in the TalkChip code.
+- GPT's backdrops (manager-tactics-backdrop, manager-approval-backdrop, 512x768): Mark wants the REAL player-manager in
+  them, not a stock coach (README: meEntry via buildAvatar / CardPlayer in a see-through ViewportFrame over the
+  backdrop; tactics pose: centred x=144 of 512, feet y=694, arm towards the board at x=364 y=380; approval: x=256,
+  arms folded, small nod; static for Reduced Motion). Use tactics in the Team Talk (replacing the generic Coach
+  picture) and approval at half time when the style tip says "Keep it!" (tactics otherwise). If there's no room on the
+  phone half-time panel, leave the manager out there (computer only) and say so.
+- Check computer AND iPhone 13: screenshots into docs/qa/coach/ (computer-art.png, phone-art.png, team-talk-art.png).
+  The runtime mock (tests/runtime.lua coachCheck) looks for CoachPitch, CoachATTACK/NEUTRAL/DEFEND (Tags attribute),
+  ZoneDEF/MID/ATT (Verdict attribute), Tip1, HTSubs, HTCoach: keep those names, run tests/check.sh (or the runtime
+  suite) before pushing.
+
 21 Dec 2026, builder: TROPHY PARTY CHECKED IN STUDIO (pushed with this note)
 - Test stores; a test-only switch in Studio's StickerServer (workspace attribute ClaudetestParty, gone when main is
   reloaded) put a party on any full time, so friendlies could show it.

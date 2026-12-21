@@ -4158,13 +4158,13 @@ end
 -- GPT ROUND 20 (assets/ui/half-time-coach, PR #76). PC: upload each PNG and put its number in here; "" = the drawn
 -- stand-in stays (so nothing breaks before the upload). Every word stays live: the pictures have no words.
 screens.COACH_ART = {
-	marker = { good = "", even = "", bad = "" },                 -- marker-strong / marker-even / marker-weak.png
-	zone = { DEF = "", MID = "", ATT = "" },                     -- zone-defence / zone-midfield / zone-attack.png
-	style = { ATTACK = "", NEUTRAL = "", DEFEND = "" },          -- style-attack / style-neutral / style-defend.png
-	ring = { YOU = "", THEM = "", BEST = "" },                   -- ring-you / ring-them / ring-best.png
-	beats = "",                                                  -- beats.png (points right; turned along each edge)
-	chip = { tired = "", position = "", cover = "", suspended = "" }, -- chip-tired-legs / -out-of-position / -injury-cover / -suspended
-	backdrop = { tactics = "", approval = "" },                  -- manager-tactics-backdrop / manager-approval-backdrop.png
+	marker = { good = 101266883893727, even = 111223864730847, bad = 133589312038634 }, -- marker-strong / -even / -weak
+	zone = { DEF = 71289178125114, MID = 82000657193973, ATT = 78389276333015 },        -- zone-defence / -midfield / -attack
+	style = { ATTACK = 79432192231764, NEUTRAL = 92898914345090, DEFEND = 75618073016759 }, -- style-attack / -neutral / -defend
+	ring = { YOU = 135143554326875, THEM = 91485988794714, BEST = 97466191182811 },      -- ring-you / -them / -best
+	beats = 102490135021033,                                                             -- beats.png (points right)
+	chip = { tired = 107637497371421, position = 114187918290265, cover = 95374701827774, suspended = 72486923129256 },
+	backdrop = { tactics = 137186811787119, approval = 75985704118461 },                -- uploaded 21 Dec (ids doc)
 }
 screens.coachPic = function(parent, id, x, y, w, h, z, name)
 	if type(id) ~= "string" and type(id) ~= "number" then return nil end
@@ -4210,8 +4210,21 @@ screens.managerStand = function(parent, x, y, w, h, z, which)
 	return holder
 end
 screens.COACH_COLOURS = { good = Color3.fromRGB(70, 190, 100), even = Color3.fromRGB(235, 175, 55), bad = Color3.fromRGB(225, 75, 65) }
+screens.coachArt = function(parent, id, x, y, w, h, name)
+	local i = Instance.new("ImageLabel")
+	i.Name = name or "Art"
+	i.BackgroundTransparency = 1
+	i.Image = "rbxassetid://" .. tostring(id)
+	i.ScaleType = Enum.ScaleType.Fit
+	i.Position = UDim2.fromOffset(x, y)
+	i.Size = UDim2.fromOffset(w, h)
+	i.ZIndex = parent.ZIndex + 1
+	i.Parent = parent
+	return i
+end
 screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 	local C = screens.COACH_COLOURS
+	local A, art = screens.COACH_ART, screens.coachArt
 	local board = box(parent, x, y, w, h, THEME.panel, "CoachBoard")
 	board.BackgroundTransparency = 1
 	board.ZIndex = parent.ZIndex
@@ -4247,23 +4260,14 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 		band.BackgroundTransparency = 0.5
 		band:SetAttribute("Verdict", z.verdict)
 		text(band, NAME[z.key] or z.label, 2, 4, band.Size.X.Offset - 4, 18, small, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		local d = math.floor(math.min(bw * 0.5, ph * 0.38))
-		local dot = box(band, math.floor((band.Size.X.Offset - d) / 2), math.floor((ph - d) / 2), d, d, c, "Sign")
-		corner(dot, d)
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.new(1, 1, 1)
-		stroke.Thickness = 2
-		stroke.Parent = dot
-		local sign = text(dot, SIGN[z.verdict] or "=", 0, 0, d, d, math.floor(d * 0.6), Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		sign.Name = "Mark"
-		local CA = screens.COACH_ART
-		if screens.coachPic(dot, CA.marker[z.verdict], -math.floor(d * 0.1), -math.floor(d * 0.1), math.floor(d * 1.2), math.floor(d * 1.2), dot.ZIndex + 1, "Marker") then
-			dot.BackgroundTransparency = 1 -- GPT's shield instead of the flat circle
-			stroke.Enabled = false
-			sign.Visible = false
-		end
-		screens.coachPic(band, CA.zone[z.key], 2, 2, 22, 22, band.ZIndex + 1, "ZoneIcon")
-		local word = text(band, WORD[z.verdict] or "", 2, math.floor((ph + d) / 2) + 4, band.Size.X.Offset - 4, 20, big, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		-- GPT's zone icon (gloves and wall / ball going round / boot and net) under the title
+		local zi = math.floor(math.min(PHONE and 24 or 34, band.Size.X.Offset * 0.3, ph * 0.18))
+		art(band, A.zone[z.key] or A.zone.MID, math.floor((band.Size.X.Offset - zi) / 2), 24, zi, zi, "ZoneIcon")
+		-- GPT's shield: green tick STRONG / amber = EVEN / red cracked cross WEAK
+		local d = math.floor(math.min(bw * 0.56, ph * 0.4))
+		local dot = art(band, A.marker[z.verdict] or A.marker.even, math.floor((band.Size.X.Offset - d) / 2), math.floor((ph - d) / 2) + 6, d, d, "Sign")
+		dot:SetAttribute("Mark", SIGN[z.verdict] or "=")
+		local word = text(band, WORD[z.verdict] or "", 2, math.floor((ph + d) / 2) + 8, band.Size.X.Offset - 4, 20, big, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		word.Name = "Word"
 		word.TextStrokeTransparency = 0.4
 	end
@@ -4282,29 +4286,27 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 	sizeCap.MaxTextSize = small
 	sizeCap.Parent = ht
 	local ty, th = 24, mh - 24
-	local d = math.floor(math.min(tw * 0.34, th * 0.42))
+	local labH = PHONE and 26 or 32 -- the live words under each medallion
+	local d = math.floor(math.min(tw * 0.3, (th - labH) * 0.42))
 	local spots = {
-		ATTACK = { tx + math.floor(tw / 2), ty + math.floor(d / 2) + 2 },
-		NEUTRAL = { tx + tw - math.floor(d / 2) - 4, ty + th - math.floor(d / 2) - 2 },
-		DEFEND = { tx + math.floor(d / 2) + 4, ty + th - math.floor(d / 2) - 2 },
+		ATTACK = { tx + math.floor(tw / 2), ty + math.floor(d / 2) + 6 },
+		NEUTRAL = { tx + tw - math.floor(d / 2) - 10, ty + th - math.floor(d / 2) - labH },
+		DEFEND = { tx + math.floor(d / 2) + 10, ty + th - math.floor(d / 2) - labH },
 	}
-	-- arrows: each style points at the one it beats
+	-- arrows: each style points at the one it beats (GPT's gold arrow, turned along each edge)
 	for from, to in pairs({ ATTACK = "NEUTRAL", NEUTRAL = "DEFEND", DEFEND = "ATTACK" }) do
 		local a, b = spots[from], spots[to]
 		local mx, my = (a[1] + b[1]) / 2, (a[2] + b[2]) / 2
-		local arrow = text(board, "→", math.floor(mx - 16), math.floor(my - 16), 32, 32, PHONE and 26 or 30, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		arrow.Name = "Beats" .. from
+		local aw = PHONE and 46 or 64
+		local arrow = art(board, A.beats, math.floor(mx - aw / 2), math.floor(my - aw / 4), aw, math.floor(aw / 2), "Beats" .. from)
 		arrow.Rotation = math.deg(math.atan2(b[2] - a[2], b[1] - a[1]))
-		local bp = screens.coachPic(board, screens.COACH_ART.beats, math.floor(mx - 32), math.floor(my - 16), 64, 32, board.ZIndex + 1, "BeatsArt" .. from)
-		if bp then
-			bp.Rotation = arrow.Rotation
-			arrow.TextTransparency = 1
-		end
 		local nx, ny = -(b[2] - a[2]), b[1] - a[1] -- push "beats" off the line, outwards
 		local len = math.max(1, math.sqrt(nx * nx + ny * ny))
 		local cx, cy = tx + tw / 2, ty + th * 0.62
 		local sx = ((mx - cx) * nx + (my - cy) * ny) >= 0 and 1 or -1
-		text(board, "beats", math.floor(mx + sx * nx / len * 20 - 24), math.floor(my + sx * ny / len * 20 - 9), 48, 18, PHONE and 11 or 12, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		local bw2 = text(board, "beats", math.floor(mx + sx * nx / len * (PHONE and 22 or 30) - 24), math.floor(my + sx * ny / len * (PHONE and 22 or 30) - 9), 48, 18, PHONE and 11 or 13, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		bw2.ZIndex = board.ZIndex + 9 -- over the rings
+		bw2.TextStrokeTransparency = 0.4
 	end
 	for name, at in pairs(spots) do
 		local tag = {}
@@ -4315,42 +4317,31 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 		b.Name = "Coach" .. name
 		b.Position = UDim2.fromOffset(at[1] - math.floor(d / 2), at[2] - math.floor(d / 2))
 		b.Size = UDim2.fromOffset(d, d)
-		b.BackgroundColor3 = STYLE_COLOURS[name] or THEME.panel2
-		b.BackgroundTransparency = (name == coach.best or name == style or name == coach.them) and 0 or 0.45
-		b.AutoButtonColor = true
-		b.Font = Enum.Font.GothamBlack
-		b.TextSize = PHONE and 12 or 14
-		b.TextColor3 = THEME.header
-		b.Text = name .. (#tag > 0 and ("\n" .. table.concat(tag, " · ")) or "")
-		b.TextWrapped = true
+		b.BackgroundTransparency = 1
+		b.AutoButtonColor = false
+		b.Text = ""
 		b.ZIndex = board.ZIndex
 		b.Parent = board
-		corner(b, d)
-		local stroke = Instance.new("UIStroke")
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = name == coach.best and THEME.accent or Color3.new(1, 1, 1)
-		stroke.Thickness = name == coach.best and 5 or (name == style and 2 or 0)
-		stroke.Parent = b
-		b:SetAttribute("Tags", table.concat(tag, ","))
-		local CA = screens.COACH_ART
-		if screens.coachPic(b, CA.style[name], 0, 0, d, d, b.ZIndex, "Medallion") then
-			-- GPT's medallion; the words move to a plate under it (still live), rings laid over it
-			b.BackgroundTransparency = 1
-			stroke.Enabled = false
-			b.Text = ""
-			local plate = text(b, name .. (#tag > 0 and ("  " .. table.concat(tag, " · ")) or ""), -20, d - 8, d + 40, PHONE and 16 or 18,
-				PHONE and 11 or 13, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			plate.Name = "StyleWords"
-			plate.ZIndex = b.ZIndex + 3
-			plate.TextStrokeTransparency = 0.2
-			plate.TextScaled = true
-			local rs = math.floor(d * 1.18)
-			for k, t in ipairs({ name == style and "YOU" or nil, name == coach.them and "THEM" or nil, name == coach.best and "BEST" or nil }) do
-				local r = screens.coachPic(b, CA.ring[t], math.floor((d - rs) / 2) - (k - 1) * 3, math.floor((d - rs) / 2) - (k - 1) * 3,
-					rs + (k - 1) * 6, rs + (k - 1) * 6, b.ZIndex + 1 + k, "Ring" .. t)
-				if r then r.Active = false end
-			end
+		-- GPT's medallion (sword / scales / shield), its rings for YOU (teal), THEM (red), BEST (gold, star):
+		-- one inside the next when a style is two or three of them
+		local med = art(b, A.style[name] or A.style.NEUTRAL, 0, 0, d, d, "Medallion")
+		med.ImageTransparency = #tag > 0 and 0 or 0.35
+		local rings = {}
+		if name == style then table.insert(rings, "YOU") end
+		if name == coach.them then table.insert(rings, "THEM") end
+		if name == coach.best then table.insert(rings, "BEST") end
+		for k, r in ipairs(rings) do
+			local rs = math.floor(d * (1.06 + 0.16 * k))
+			local ring = art(b, A.ring[r], math.floor((d - rs) / 2), math.floor((d - rs) / 2), rs, rs, "Ring" .. r)
+			ring.ZIndex = med.ZIndex + k
 		end
+		local words = text(b, name .. (#tag > 0 and ("\n" .. table.concat(tag, " · ")) or ""), -20, d + math.floor(d * 0.08) - 2, d + 40, labH, PHONE and 11 or 13,
+			name == coach.best and THEME.accent or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		words.Name = "Words"
+		words.ZIndex = med.ZIndex + 4
+		words.TextStrokeTransparency = 0.3
+		words.TextWrapped = true
+		b:SetAttribute("Tags", table.concat(tag, ","))
 		b.MouseButton1Click:Connect(function()
 			if pick then pick(name) end
 		end)
@@ -6978,9 +6969,10 @@ screens.MATCH = function(result)
 			local maxTiles = PHONE and 2 or 3
 			while #tiles > maxTiles do table.remove(tiles) end
 			local chips = {}
-			if wrong > 0 then table.insert(chips, { key = "position", text = "⚠ " .. wrong .. " OUT OF POSITION", col = THEME.bad or Color3.fromRGB(200, 60, 60) }) end
-			if tired > 0 then table.insert(chips, { key = "tired", text = tired .. " TIRED", col = Color3.fromRGB(235, 140, 40), fit = lowFit }) end
-			if cover > 0 then table.insert(chips, { key = "cover", text = "✚ " .. cover .. " OUT: COVERED", col = Color3.fromRGB(90, 110, 150) }) end
+			local CA = screens.COACH_ART and screens.COACH_ART.chip or {}
+			if wrong > 0 then table.insert(chips, { text = wrong .. " OUT OF POSITION", col = THEME.bad or Color3.fromRGB(200, 60, 60), icon = CA.position }) end
+			if tired > 0 then table.insert(chips, { text = tired .. " TIRED", col = Color3.fromRGB(235, 140, 40), fit = lowFit, icon = CA.tired }) end
+			if cover > 0 then table.insert(chips, { text = cover .. " OUT: COVERED", col = Color3.fromRGB(90, 110, 150), icon = CA.cover }) end
 			local areaY, areaB = PHONE and 40 or 52, th - stripH - (PHONE and 12 or 16)
 			local chipH = #chips > 0 and (PHONE and 26 or 34) or 0
 			local tileB = areaB - (chipH > 0 and chipH + 8 or 0)
@@ -6988,12 +6980,27 @@ screens.MATCH = function(result)
 			if #tiles == 0 then
 				-- nothing tactical to say: the coach, big and friendly
 				local cw = math.floor(math.min(tw * 0.4, tileH * 0.75))
-				-- Mark 21 Dec: "still shows the crappy cartoon instead of your actual player": your own player-manager
-				-- (GPT's approval backdrop behind him once uploaded); the cartoon only if he isn't known yet
+				-- Mark (21 Dec, GPT Round 20): YOUR player-manager in the dressing room by the tactics board, not a
+				-- stock coach. GPT's backdrop (512x768) with him standing on its mark (x 144, feet 694); board alone
+				-- until his card is loaded
+				local ch = tileH
+				cw = math.floor(math.min(tw * 0.5, ch * 512 / 768))
+				ch = math.floor(cw * 768 / 512)
 				if cw > 40 then
-					local mw = math.floor(math.min(tw * 0.5, tileH * 512 / 768))
-					local me = screens.managerStand(talk, math.floor((tw - mw) / 2), areaY, mw, tileH, 10, "approval")
-					if me then me.Name = "Coach" else pic(talk, 81175865963891, math.floor((tw - cw) / 2), areaY, cw, tileH, 10, "Coach") end
+					local bx = math.floor((tw - cw) / 2)
+					local back = pic(talk, screens.COACH_ART and screens.COACH_ART.backdrop.tactics or 81175865963891, bx, areaY, cw, ch, 10, "Coach")
+					if meEntry and screens.COACH_ART then
+						local view = Instance.new("ViewportFrame")
+						view.Name = "Manager"
+						view.BackgroundTransparency = 1
+						local vh = math.floor(ch * 0.62)
+						local vw = math.floor(vh * 0.62)
+						view.Size = UDim2.fromOffset(vw, vh)
+						view.Position = UDim2.fromOffset(bx + math.floor(cw * 144 / 512 - vw / 2), areaY + math.floor(ch * 694 / 768) - vh)
+						view.ZIndex = 11
+						view.Parent = talk
+						buildAvatar(view, meEntry, { pose = "stand", ball = false })
+					end
 				end
 			else
 				local capH = PHONE and 22 or 30
@@ -7021,10 +7028,12 @@ screens.MATCH = function(result)
 					local chip = box(talk, cx + (i - 1) * (cw2 + 10), areaB - chipH, cw2, chipH, c.col, "TalkChip" .. i)
 					chip.ZIndex = 10
 					corner(chip, 8)
-					local icon = screens.coachPic(chip, screens.COACH_ART.chip[c.key], 4, 2, chipH - 4, chipH - 4, 12, "ChipIcon")
-					local ix = icon and chipH or 0
-					if icon then c.text = string.gsub(c.text, "^[⚠✚] ", "") end
-					local words = text(chip, c.text, 8 + ix, 0, cw2 - 16 - ix - (c.fit and 54 or 0), chipH, PHONE and 12 or 16, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					local iw = c.icon and chipH or 0 -- GPT's chip picture on the left (21 Dec)
+					if c.icon then
+						local ic = screens.coachArt(chip, c.icon, 4, 1, chipH - 2, chipH - 2, "ChipIcon")
+						ic.ZIndex = 11
+					end
+					local words = text(chip, c.text, 8 + iw, 0, cw2 - 16 - iw - (c.fit and 54 or 0), chipH, PHONE and 12 or 16, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					words.ZIndex = 11
 					words.TextScaled = true
 					local fc = Instance.new("UITextSizeConstraint")
