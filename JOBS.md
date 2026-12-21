@@ -94,6 +94,8 @@ docs/art/roblox-asset-ids.md. Reload src/MatchSounds.lua and src/StickerBook.lua
 (9.3 s), then the fans sing song after song; with "" it opens with the big final roar + applause (also new, f1941fb).
 Force a party (your test switch) and let Mark listen. If Roblox's audio check refuses the upload, say so here and
 leave the id "".
+>>> DONE PART (builder, 21 Dec): Mark imported it, id 140336830116119 in MatchSounds and the ids doc. Not heard yet:
+>>>   goes in the big test of everything (Mark: "add all the work from tonight then test").
 
 FAR GROUNDS LIGHTER, EVERY DEVICE (phone Claude, 21 Dec ~08:00; Mark: "Just needs to be optimised so everyone can
 play"). Reload src/Supporters.lua (ModuleScript, ReplicatedStorage) and src/StickerBook.lua. On each player's own

@@ -293,3 +293,6 @@ Wired in StickerBook coinToss (TOSS table).
 | fcg_crowd_murmur.ogg | 78439947851697 |
 | fcg_warmup.ogg | 98264883228606 |
 Wired in MatchSounds (SOUNDS, CROWD_LOOPS).
+
+## Trophy party chant (GPT PR #77, imported 21 Dec from upload-campeones)
+| promotion-celebration-campeones.mp3 | 140336830116119 | MatchSounds.SOUNDS.party_campeones |

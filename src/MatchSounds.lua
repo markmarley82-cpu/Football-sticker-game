@@ -36,7 +36,7 @@ MatchSounds.SOUNDS = {
 	-- Mark's 21 Dec sounds (Pixabay, tools/make_sounds_21dec.py)
 	-- GPT's "Campeones, olé olé" chant over a big crowd (PR #77, assets/audio/review/promotion-celebration, 9.3 s):
 	-- once as the trophy party opens. "" until Mark imports it (the party then opens with crowd_final_roar).
-	party_campeones = "",
+	party_campeones = "rbxassetid://140336830116119", -- GPT PR #77, imported 21 Dec
 	crowd_cheer2 = "rbxassetid://139057915577702",    -- a second goal roar (crowd-cheering): your goals take turns at random
 	crowd_murmur = "rbxassetid://78439947851697",     -- a quiet crowd (football-crowd-3, 36 s loop): half time
 	warmup = "rbxassetid://98264883228606",           -- the warm-up (entrainement-football, 40 s loop): team talk and coin toss
