@@ -405,10 +405,15 @@ ok(pe and pe.prospect and pe.prospect.stage==1,"prospect entry from its key")
 pa.collection[pk]={count=1,shiny=0}
 pa.team.slots[6]=pk
 pa.xp[pk]=D.PROSPECT_GROW[2]-5
+-- everything else kept by his card comes too (21 Dec): growing isn't a way out of a ban or an injury
+pa.suspended[pk],pa.injuries[pk],pa.shirtNumbers[pk],pa.motm[pk],pa.fitness[pk]=2,1,77,3,40
 local gline=api.giveXP(pa,{homeGoals=0,awayGoals=0,events={},played={home={{key=pk,minutes=90}}}},"home")
 local pk2=D.prospectKey(4242,2)
 ok(pa.team.slots[6]==pk2 and pa.collection[pk]==nil and pa.collection[pk2] and pa.collection[pk2].count==1,"prospect grew to stage 2 in the team")
 ok((pa.xp[pk2] or 0)>=D.PROSPECT_GROW[2] and pa.xp[pk]==nil,"his XP came with him")
+for _,x in ipairs({{"suspended",2},{"injuries",1},{"shirtNumbers",77},{"motm",3},{"fitness",40}}) do
+ ok(pa[x[1]][pk2]==x[2] and pa[x[1]][pk]==nil,"his "..x[1].." came with him ("..tostring(pa[x[1]][pk2])..")")
+end
 ok(gline and gline:find("has grown") and D.BY_KEY[pk2].player.ovr>pe.player.ovr,"told he's grown: "..tostring(gline))
 api.save(p1,pa,true)
 local back=api.load(p1)

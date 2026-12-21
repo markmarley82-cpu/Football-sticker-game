@@ -878,6 +878,16 @@ local function giveXP(profile, r, side)
 				for i, k in ipairs(profile.team.slots) do if k == x.key then profile.team.slots[i] = grown.key end end
 				profile.xp[grown.key] = math.max(profile.xp[grown.key] or 0, profile.xp[x.key])
 				profile.xp[x.key] = nil
+				-- so does all the rest kept by his card (21 Dec: a banned or hurt lad got away with it by growing, and he
+				-- lost his shirt number and his goals in the Hall of Fame). Not if you still own another of the younger card.
+				if not profile.collection[x.key] then
+					for _, kept in ipairs({ profile.suspended, profile.injuries, profile.shirtNumbers, profile.fitness }) do
+						if kept[x.key] ~= nil then kept[grown.key], kept[x.key] = kept[x.key], nil end
+					end
+					for _, tally in ipairs({ profile.motm or {}, profile.hall and profile.hall.goals or {} }) do
+						if tally[x.key] then tally[grown.key], tally[x.key] = (tally[grown.key] or 0) + tally[x.key], nil end
+					end
+				end
 				table.insert(news, 1, { name = e.player.name, level = after, grown = grown.player.ovr })
 			end
 		end
