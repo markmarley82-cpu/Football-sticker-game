@@ -35,6 +35,7 @@ Full audit: docs/AUDIT-21-DEC.md. Builder, the OPEN list below is now only what'
 7. MATCHDAY STREETS: part checked; the "STILL TO CHECK" list in it.
 8. GPT STADIUM MODELS (#64): optional, last.
 9. GPT ROUNDS 14-17 ARRIVED (PRs #69-#72, merged 21 Dec ~02:30): upload and wire in. Full job under OPEN.
+10. GPT MENU TABS + ACTION BUTTONS (PR #73, merged 21 Dec ~02:40): upload and wire. Full job under OPEN.
 Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; saved up to v166 and beyond since).
 GPT pull requests #35, #38-#46 (19 Dec) are still open on GitHub: every picture in them already has an upload id
 (the builder took them from GPT's branches), #38 is a text note and #45/#46 are already in main. Nothing to wire;
@@ -147,6 +148,20 @@ Wire after the keeper-kit and streets Studio checks above. Save as you go; publi
   5. transfer/: Mark, 20 Dec: "Yes leave the countdown out". Do NOT use the deadline-day countdown art at all
      (fair play rule: no countdowns or pressure). Breaking-news / unveiling art for a real market buy is fine.
 - PR #53 NEXT FIXTURE alternates: reference only. Keep #51's team-colour version; do NOT import these.
+GPT MENU TABS AND ACTION BUTTONS (PR #73, merged 21 Dec; Mark: "the menus need a tidy"). assets/ui/submenu-actions:
+read its README first (exact rects, slice and colours). Upload icons.png and skins.png only (not contact.jpg).
+- skins.png: 6 rows x idle/hover/pressed (320x96 cells, SliceCenter 24,24-296,72, SliceScale 0.5): navy (inactive
+  submenu tabs, Help, Undo), mint with gold rail (selected submenu tab), petrol (Feedback), red (CloseManager, Block,
+  Cancel), green (Done, incoming offer, enabled Confirm), slate (waiting/unavailable trade actions, idle only). Navy text
+  on mint and green, white on the rest. Through skin() / placeMenu in StickerBook; hide TabEdge and the flat colour only
+  once the image has loaded.
+- icons.png: 20 icons, 128x128 cells, rows: SEASON PLAY CUPS TACTICS / SQUAD PACKS BOOK MARKET / GROUND DESIGN CELEBS
+  SCOUT / Close Done Block Help / Feedback Waiting Incoming Undo. 24 px at left inset 5 on the 160x28 side tabs (34 px
+  reserved); X alone on CloseManager; replace the emoji on phone utility buttons; drop the icon on a narrow tab rather
+  than cut the label. By action, never by colour. Text-only if the upload fails.
+- Keep every caption, button name, state, price and tap area (the tutorial and tests find buttons by name). Check the
+  side menu, a submenu, trades (waiting/incoming/confirm) and Feedback on computer and phone; screenshots to docs/qa/menus/.
+
 GPT ROUNDS 14-17 ARRIVED (Mark, 21 Dec: "Yes merge them"; PRs #69-#72 merged, pictures only, nothing wired yet).
 Each folder has a README with GPT's slice numbers; read it first. Upload everything in one Asset Manager batch (tell
 Mark the import is waiting), then wire it, keeping every live caption, button name and callback (tutorial and tests find
