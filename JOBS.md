@@ -50,6 +50,14 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+SAVE LOCK FIX: MERGE BRANCH fix/session-lock-on-join (phone Claude, 21 Dec ~23:50; Mark: "Add them to jobs").
+BUG: the session lock was only written by the first autosave, 30 s after joining. Hop servers before that and the new
+server loaded the old save, then the old server's leave-save made the new session's saves fail (saving off all session).
+FIX: onJoin saves straight away, which takes the lock. New suite tests/sessionlock.lua (fails on the old code).
+Merge the branch into main, run tests/check.sh (28 suites), reload StickerServer. Check in Studio: Output is clean on
+join, no DataStore queue warnings, and a leave and rejoin inside 30 s keeps coins and doesn't say NOT SAVING.
+A real two-server hop can only be tried on the published game: say so if it wasn't.
+
 PHONE LAYOUT FIXES, PRs #82 AND #83 (phone Claude, 21 Dec ~23:50; merged, but never put on this list). Reload
 src/StickerBook.lua. All offline suites pass on main; neither has a Studio check noted here. Computer + iPhone 13 sim,
 screenshots to docs/qa/phone-trade-menu/:
