@@ -1462,7 +1462,7 @@ local function stateFor(profile)
 		fitness = (function() recover(profile) return profile.fitness end)(),
 		xp = profile.xp,
 		sellPrices = SELL_PRICES,
-		shop = {randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
+		shop = {tester=profile.tester, randomOk=profile.randomOk, tradeOk=profile.tradeOk, paid=profile.paid, passes=profile.passes, canSave=profile.canSave},
 		celebs = celebState(profile),
 		trophies = profile.trophies,
 		me = meState(profile), -- your own player-manager card

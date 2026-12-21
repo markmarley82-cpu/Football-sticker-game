@@ -220,6 +220,11 @@ function LooksServer.receipt(receipt)
 		local item = Data.LOOKS.BY_KEY[what.key]
 		Looks.grant(looks, what.key, Data)
 		message = "Thanks! " .. item.name .. " is yours. Use it in the LOOKS SHOP."
+		if item.goalfx and looks.pick.goalfx == item.key then
+			message = item.name .. " equipped for your goals."
+		elseif item.key == "bundleGoalParty" then
+			message = "Goal Party unlocked! Select one goal effect at a time under GOALS."
+		end
 	end
 	table.insert(p.receipts, receipt.PurchaseId)
 	while #p.receipts > 50 do table.remove(p.receipts, 1) end
@@ -413,6 +418,7 @@ local function joined(player)
 		local p = ctx.profiles[player]
 		if not p then return end
 		local looks = LooksServer.get(p)
+		tell(player, p, "") -- The first client query may have preceded profile loading.
 		-- your words are filtered again every time you join (Roblox's rules can change)
 		shown[player] = {}
 		for field, text in pairs(looks.words) do shown[player][field] = filter(player, text) end

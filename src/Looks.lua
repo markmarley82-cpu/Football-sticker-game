@@ -89,7 +89,7 @@ function Looks.canBuy(looks, key, Data)
 	return true, ""
 end
 
--- Hand over an item or a bundle. Anything new goes straight into use if that slot was empty.
+-- Hand over an item or a bundle. Single goal effects switch on immediately. Bundles respect an existing selection.
 -- Returns the keys that were new.
 function Looks.grant(looks, key, Data)
 	local item = Data.LOOKS.BY_KEY[key]
@@ -100,7 +100,7 @@ function Looks.grant(looks, key, Data)
 		if x and not x.bundle and not looks.owned[k] then
 			looks.owned[k] = true
 			table.insert(new, k)
-			if x.slot and not looks.pick[x.slot] then looks.pick[x.slot] = k end
+			if x.slot and (not looks.pick[x.slot] or (not item.bundle and x.slot == "goalfx")) then looks.pick[x.slot] = k end
 		end
 	end
 	return new

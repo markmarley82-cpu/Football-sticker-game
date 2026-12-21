@@ -19,7 +19,6 @@ end
 local LooksShop = {}
 LooksShop.state = nil -- the server's last answer (looks = { owned, pick, words, tester, canSave, trying, featured })
 LooksShop.tab = "STADIUM"
-local prices = {} -- product id -> Robux price Roblox told us
 local L = Data.LOOKS
 
 -- PREVIEW PICTURES (Mark, 19 Dec: "Every looks item needs a preview picture"): ChatGPT's 480 x 320 product
@@ -307,19 +306,6 @@ end
 ------------------------------------------------------------
 -- THE LOOKS SHOP SCREEN
 ------------------------------------------------------------
-local function priceOf(item)
-	local id = tonumber(item.id) or 0
-	if id == 0 then return item.price end
-	if prices[id] then return prices[id] end
-	prices[id] = item.price
-	task.spawn(function()
-		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(id, Enum.InfoType.Product) end)
-		local p = ok and type(info) == "table" and tonumber(info.PriceInRobux)
-		if p then prices[id] = p end
-	end)
-	return item.price
-end
-
 local function short(name)
 	return (name:gsub(" MASCOT", ""):gsub(" FRAME", ""):gsub(" BOOTS", ""))
 end
@@ -530,9 +516,7 @@ function LooksShop.screen(ui, tab, message)
 		n.TextScaled = true
 		local about = item.about
 		if item.bundle then
-			local sum = 0
-			for _, k in ipairs(item.items) do sum += L.BY_KEY[k].price end
-			about = string.format("%d looks. Worth R$ %d, save R$ %d.", #item.items, sum, sum - item.price)
+			about = item.key == "bundleGoalParty" and "Three goal effects (choose one) plus a light show." or item.about
 		end
 		if not PHONE then
 			local a = ui.text(tile, about, 6, nameY + 22, tileW - 12, 40, 14, T.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
@@ -557,7 +541,7 @@ function LooksShop.screen(ui, tab, message)
 				button("WORDS", "LooksWords", 6, half, T.panel2, function() words(item) end)
 				x = 10 + half
 			end
-			button(inUse and "IN USE ✓" or "USE", "LooksUse", x, item.words and half or full, inUse and T.good or T.accent, function()
+			button(inUse and (item.goalfx and "REMOVE" or "IN USE ✓") or "USE", "LooksUse", x, item.words and half or full, inUse and T.good or T.accent, function()
 				answer(LooksShop.ask("pick", item.key))
 			end)
 		elseif have then
@@ -579,18 +563,20 @@ function LooksShop.screen(ui, tab, message)
 				end
 				local shopItem = pass or Data.SHOP.celebration
 				if shopItem and (tonumber(shopItem.id) or 0) ~= 0 then
-					button("R$ " .. shopItem.price, "LooksBuy", x, w, T.accent, function()
+					local buy = button(st.tester and "FREE" or "CHECK", "LooksBuy", x, w, T.accent, function()
 						local m = ui.shopBuy(item.pass or Data.SHOP.celebration.key)
 						redraw(m)
 					end)
+					if not st.tester then ui.price(buy, shopItem, pass ~= nil) end
 				end
 			elseif id ~= 0 or st.tester then
-				button(st.tester and "FREE" or ("R$ " .. priceOf(item)), "LooksBuy", x, w, T.accent, function()
+				local buy = button(st.tester and "FREE" or "CHECK", "LooksBuy", x, w, T.accent, function()
 					answer(LooksShop.ask("buy", item.key))
 				end)
+				if not st.tester then ui.price(buy, item, false) end
 			else
-				-- not made on Roblox yet: the price shows, no BUY button
-				ui.text(tile, "R$ " .. item.price, x, by, w, bh, PHONE and 13 or 16, T.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				-- No live listing.
+				ui.text(tile, "SOON", x, by, w, bh, PHONE and 13 or 16, T.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			end
 		end
 	end
@@ -641,13 +627,87 @@ function LooksShop.screen(ui, tab, message)
 end
 
 -- The GROUND screen's second price for the next level of an upgrade: caption, buyable.
--- Not made on Roblox yet (id 0) = "R$ 49 SOON" and no button. nil = no next level.
+-- Not made on Roblox yet (id 0) = "SOON" and no button. nil = no next level.
 function LooksShop.upgradeCaption(id, level)
 	local levels = L.upgrades[id]
 	local x = levels and levels[level + 1]
 	if not x then return nil end
-	if (tonumber(x.id) or 0) == 0 then return "R$ " .. x.price .. " SOON", false end
-	return "R$ " .. priceOf(x), true
+	if (tonumber(x.id) or 0) == 0 then return "SOON", false end
+	return "CHECK", true, x
+end
+
+-- The ground is behind the match UI. Mirror its timed effects over either pitch.
+function LooksShop.matchEffects(parent, x, y, w, h, club, goal, fireworks)
+	local state = LooksShop.state
+	local pick = state and state.pick or {}
+	local fx = goal and pick.goalfx
+	local smoke = goal and fx == "goalSmoke" or (not goal and pick.flares)
+	local rockets = goal and fireworks or (not goal and pick.preFireworks)
+	if not (fx or smoke or rockets or pick.lightShow) then return end
+	local rng = Random.new()
+	local calm = GuiService.ReducedMotionEnabled
+	local tween = game:GetService("TweenService")
+	local layer = Instance.new("Frame")
+	layer.Name = "MatchdayEffects"
+	layer.BackgroundTransparency = 1
+	layer.ClipsDescendants = true
+	layer.Position = UDim2.fromOffset(x,y)
+	layer.Size = UDim2.fromOffset(w,h)
+	layer.ZIndex = 8
+	layer.Parent = parent
+	game:GetService("Debris"):AddItem(layer, 2.2)
+	local gold, white = Color3.fromRGB(255,211,74), Color3.new(1,1,1)
+	local function draw(px,py,width,height,angle,color,alpha,dx,dy,duration,round)
+		local p = Instance.new("Frame")
+		p.AnchorPoint = Vector2.new(.5,.5)
+		p.Position = UDim2.fromScale(px,py)
+		p.Size = UDim2.fromOffset(width,height)
+		p.BackgroundColor3 = color
+		p.BackgroundTransparency = alpha
+		p.BorderSizePixel = 0
+		p.Rotation = angle
+		p.ZIndex = 8
+		if round then Instance.new("UICorner",p).CornerRadius = UDim.new(1,0) end
+		p.Parent = layer
+		local target = {BackgroundTransparency=1}
+		if not calm then
+			target.Position = UDim2.fromScale(px+dx,py+dy)
+			if round then target.Size = UDim2.fromOffset(width*2,height*2) end
+		end
+		tween:Create(p,TweenInfo.new(duration,Enum.EasingStyle.Linear),target):Play()
+	end
+	for _, edge in ipairs({.12,.88}) do
+		if pick.lightShow then
+			draw(edge,.3,w*.08,h*1.3,edge<.5 and -24 or 24,club:Lerp(white,.5),.68,(.5-edge)*.8,0,1.7)
+		end
+		if smoke then
+			for i=1,9 do
+				local size = h*rng:NextNumber(.09,.22)
+				draw(edge+rng:NextNumber(-.08,.08),rng:NextNumber(.7,1),size,size,0,i%3==0 and white or club,.56,0,-.46,2,true)
+			end
+		end
+		if rockets then
+			for i=1,16 do
+				local a = i*math.pi/8
+				local dx,dy = math.cos(a)*.2*h/w, math.sin(a)*.2
+				draw(edge+dx*.35,.27+dy*.35,3,h*.05,math.deg(a)-90,i%2==0 and gold or club,.05,dx,dy,1.5)
+			end
+		end
+		if fx == "goalLightning" then
+			local sign = edge<.5 and 1 or -1
+			for i=1,5 do
+				local a = (i%2==0 and 1 or -1)*sign*28
+				draw(edge,.115*i,h*.024,h*.14,a,Color3.fromRGB(81,174,255),.24,0,0,1.3)
+				draw(edge,.115*i,h*.009,h*.14,a,white,0,0,0,1)
+			end
+		end
+	end
+	if fx == "goalConfetti" then
+		for i=1,42 do
+			draw(rng:NextNumber(),rng:NextNumber(0,.48),5,11,rng:NextNumber(0,180),
+				i%3==0 and gold or (i%2==0 and club or white),.04,rng:NextNumber(-.12,.12),.78,2)
+		end
+	end
 end
 
 return LooksShop

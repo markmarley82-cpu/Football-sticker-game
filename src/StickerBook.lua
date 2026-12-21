@@ -6580,6 +6580,13 @@ screens.MATCH = function(result)
 	local lastQuiet = 0
 	local quietMan, quietRival = nil, nil
 
+	local function matchEffects(goal)
+		if skipping or result.watch or not Data.LOOKS.matchEffects then return end
+		local passes = manager.shop and manager.shop.passes
+		local ok, err = pcall(Data.LOOKS.matchEffects, content, pad, midY, in3D() and sceneW or pitchW,
+			midH, homeColor, goal, passes and passes.fireworks)
+		if not ok then warn("[Match effects] " .. tostring(err)) end
+	end
 	local function showGoal(ev, minute)
 		local mine = ev.side == "home"
 		if not skipping then
@@ -6589,6 +6596,7 @@ screens.MATCH = function(result)
 			end
 			actShot(ev)
 			task.wait(0.55) -- see it hit the net first
+			if mine then matchEffects(true) end
 			spotlight("GOAL!", ev.who, ev.side, mine and THEME.good or THEME.bad)
 			caption(ev.text, ev.why, mine and THEME.good or THEME.bad, stripes[ev.side])
 			-- off to the corner flag, with the lads chasing him
@@ -7232,6 +7240,7 @@ screens.MATCH = function(result)
 	if result.interactive and not result.watch and not result.challenge then
 		kickOffSide = coinToss()
 	end
+	matchEffects(false)
 	sync3D(true)
 	say("", "Kick off!", nil, THEME.accent)
 	if sounds.bed then sounds.bed(nil) end
@@ -8730,20 +8739,25 @@ end
 -- bought. Packs and coins show the odds first, and are hidden where the law says no.
 ------------------------------------------------------------
 local MarketplaceService = game:GetService("MarketplaceService")
-local robuxPrice = {} -- id -> price Roblox told us (it can be changed on the Creator Dashboard)
-local function priceOf(item, isPass)
-	if robuxPrice[item.id] then return robuxPrice[item.id] end
-	task.spawn(function()
-		local ok, info = pcall(function()
-			return MarketplaceService:GetProductInfo(item.id, isPass and Enum.InfoType.GamePass or Enum.InfoType.Product)
-		end)
+-- Share concurrent requests only. A new visit asks for the current player price.
+local pendingPrices = {}
+local function bindPrice(button, item, isPass, prefix)
+	local kind = isPass and Enum.InfoType.GamePass or Enum.InfoType.Product
+	local key = tostring(kind) .. "/" .. tostring(item.id)
+	local waiting = pendingPrices[key]
+	local function update(price)
+		if button.Parent then button.Text = (prefix or "") .. (price and ("R$ " .. price) or "CHECK") end
+	end
+	update(nil)
+	if waiting then table.insert(waiting, update) return end
+	waiting = {update}
+	pendingPrices[key] = waiting
+	task.defer(function()
+		local ok, info = pcall(function() return MarketplaceService:GetProductInfoAsync(item.id, kind) end)
 		local price = ok and type(info) == "table" and tonumber(info.PriceInRobux)
-		if price and robuxPrice[item.id] == nil then
-			robuxPrice[item.id] = price
-			if price ~= item.price and (currentScreen == "SHOP" or currentScreen == "CELEBS") then show(currentScreen) end
-		end
+		pendingPrices[key] = nil
+		for _, write in ipairs(waiting) do write(price) end
 	end)
-	return item.price
 end
 
 screens.SHOP = function(message)
@@ -8778,8 +8792,9 @@ screens.SHOP = function(message)
 		if owned then
 			text(panel, "OWNED", colW - bw - 8, 0, bw, rowH - 6, PHONE and 13 or 16, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		elseif not blocked then
-			local b = btn(panel, "R$ " .. priceOf(thing, isPass), colW - bw - 8, (rowH - 6) / 2 - (PHONE and 18 or 24), bw, PHONE and 36 or 48, THEME.accent, PHONE and 14 or 18, THEME.header)
+			local b = btn(panel, shop.tester and "FREE" or "CHECK", colW - bw - 8, (rowH - 6) / 2 - (PHONE and 18 or 24), bw, PHONE and 36 or 48, THEME.accent, PHONE and 14 or 18, THEME.header)
 			b.Name = "Buy_" .. thing.key
+			if not shop.tester then bindPrice(b, thing, isPass) end
 			b.MouseButton1Click:Connect(function()
 				if locked then return end
 				local r = action("buy", thing.key)
@@ -9667,9 +9682,9 @@ screens.GROUND = function()
 		if PHONE then
 			bx, by, bw, bh = w - 148, 20, 138, 52
 		end
-		local robux, buyable = nil, false -- the same level for Robux (Data.LOOKS.upgrades)
+		local robux, buyable, offer = nil, false, nil -- the same level for Robux (Data.LOOKS.upgrades)
 		if LS and u.cost then
-			robux, buyable = LS.upgradeCaption(u.id, u.level)
+			robux, buyable, offer = LS.upgradeCaption(u.id, u.level)
 			if robux and LS.state and LS.state.tester then robux, buyable = "FREE (TESTER)", true end
 		end
 		if robux then
@@ -9677,6 +9692,7 @@ screens.GROUND = function()
 			if buyable then
 				local rb = btn(panel, "or " .. robux, bx, by + bh + 4, bw, PHONE and 38 or 46, THEME.panel2, PHONE and 13 or 15)
 				rb.Name = "BuildRobux_" .. u.id
+				if offer and robux == "CHECK" then bindPrice(rb, offer, false, "or ") end
 				rb.Activated:Connect(function()
 					if locked then return end
 					local r = LS.ask("upgrade", u.id)
@@ -9734,6 +9750,7 @@ local function ui()
 			local k = Data.strip(Data.style(manager.style), "home")
 			return { club = rgb(k.shirt), trim = rgb(k.trim) }
 		end,
+		price = bindPrice,
 		passes = function() return manager.shop and manager.shop.passes or {} end,
 		shopBuy = function(key)
 			local r = action("buy", key) -- the old SHOP's passes and celebration
@@ -9748,6 +9765,7 @@ local function ui()
 		end,
 	}
 end
+Data.LOOKS.matchEffects = LS.matchEffects
 screens.LOOKS = function(tab, message)
 	LS.screen(ui(), tab, message)
 end
@@ -10620,7 +10638,7 @@ screens.CELEBS=function(message)
 	local c = manager.celebs or { owned = {}, goals = 0, every = 5, toNext = 5 }
 	local item = Data.SHOP.celebration
 	local canBuy = item and (c.free or item.id ~= 0) -- id 0: the product isn't made yet
-	local priceText = canBuy and (c.free and "FREE" or ("R$ " .. priceOf(item, false))) -- asked once for all cards
+	local priceText = canBuy and (c.free and "FREE" or "CHECK") -- asked once for all cards
 	local x0, gap = PHONE and 8 or 24, PHONE and 6 or 12
 	-- the next one you'll unlock by scoring, and how many you have
 	local nextKey, have = nil, 0
@@ -10744,6 +10762,7 @@ screens.CELEBS=function(message)
 			most.Parent = w
 			if buyW > 0 then
 				local b = btn(card, priceText, pad + rowW - buyW, rowY, buyW, rowH, THEME.accent, small, THEME.header)
+				if not c.free then bindPrice(b, item, false) end
 				b.Name = "Buy_" .. mv.key
 				b.Activated:Connect(function() if not locked then buy(mv.key) end end)
 			end
@@ -14185,7 +14204,9 @@ setWindowOpen(true)
 StateChanged.OnClientEvent:Connect(function(state)
 	applyState(state)
 	-- a celebration bought with Robux arrives here: show it unlocked
-	if currentScreen == "CELEBS" and not locked then show("CELEBS") end
+	if not locked and gui.Enabled then
+		if currentScreen == "CELEBS" or currentScreen == "SHOP" or currentScreen == "LOOKS" then show(currentScreen) end
+	end
 end)
 refreshHeader()
 task.spawn(function()
