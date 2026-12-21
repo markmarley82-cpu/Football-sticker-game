@@ -50,6 +50,14 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+TROPHY PARTY "CAMPEONES" CHANT (phone Claude, 21 Dec ~07:20; GPT's PR #77 merged, Mark: "I say it's fine go ahead",
+"It's fine trust me"). Import assets/audio/review/promotion-celebration/promotion-celebration-campeones.mp3 (Asset
+Manager, Mark's Confirm), put its id in MatchSounds.SOUNDS.party_campeones (now ""), add it to
+docs/art/roblox-asset-ids.md. Reload src/MatchSounds.lua and src/StickerBook.lua. The party then opens with it once
+(9.3 s), then the fans sing song after song; with "" it opens with the big final roar + applause (also new, f1941fb).
+Force a party (your test switch) and let Mark listen. If Roblox's audio check refuses the upload, say so here and
+leave the id "".
+
 PHONE SPEED-UPS (phone Claude, 21 Dec ~06:45; Mark: "phone is getting a bit choppy... in game"). Commit 430d386.
 Reload: src/MatchDay.lua, src/StadiumBuilder.lua (+ GroundPreview copy), src/StickerBook.lua, src/CardPlayer.lua,
 src/MatchdayStreets.lua, src/LooksShop.lua. What changed (phones only, computers as before except the last two):

@@ -34,6 +34,9 @@ MatchSounds.SOUNDS = {
 	whistle_half = "rbxassetid://123510251982587",    -- two blasts: half time
 	whistle_full = "rbxassetid://102342590174388",    -- three blasts: full time
 	-- Mark's 21 Dec sounds (Pixabay, tools/make_sounds_21dec.py)
+	-- GPT's "Campeones, olé olé" chant over a big crowd (PR #77, assets/audio/review/promotion-celebration, 9.3 s):
+	-- once as the trophy party opens. "" until Mark imports it (the party then opens with crowd_final_roar).
+	party_campeones = "",
 	crowd_cheer2 = "rbxassetid://139057915577702",    -- a second goal roar (crowd-cheering): your goals take turns at random
 	crowd_murmur = "rbxassetid://78439947851697",     -- a quiet crowd (football-crowd-3, 36 s loop): half time
 	warmup = "rbxassetid://98264883228606",           -- the warm-up (entrainement-football, 40 s loop): team talk and coin toss
@@ -48,6 +51,8 @@ MatchSounds.SOUNDS = {
 -- AUDIO CREDITS (CC BY needs credit): shown in the game from the CREDITS button on the Robux SHOP screen
 -- (StickerBook screens.CREDITS). Keep in step with docs/AUDIO-SOURCES.md. { sound, title, recordist, licence, link }
 MatchSounds.CREDITS = {
+	{ "Trophy party crowd (under the Campeones chant)", "Football-match_Cheering_Large-crowd_Ambience", "Dan_AudioFile", "CC BY 4.0",
+		"https://freesound.org/people/Dan_AudioFile/sounds/654085/" },
 	{ "Crowd chant", "Football Crowd - When The Saints - Southampton Vs Hull at Saint Mary's Stadium", "Quistard", "CC BY 3.0",
 		"https://freesound.org/people/Quistard/sounds/237677/" },
 	{ "Goal roar", "Football Crowd - Goal- Cheer - Southampton Vs Hull at Saint Mary's Stadium", "Quistard", "CC BY 3.0",
@@ -73,7 +78,7 @@ MatchSounds.BIG_WIN = 3 -- a win by this many or more gets the big full-time roa
 MatchSounds.VOLUMES = {
 	sub_announce = 0.8,
 	crowd_loop = 0.5, crowd_cheer = 1, crowd_ooh = 0.7, crowd_groan = 0.7, crowd_applause = 0.7, crowd_chant = 0.6, away_chant = 0.6,
-	crowd_miss = 0.7, crowd_final_roar = 0.9, crowd_cheer2 = 0.8, crowd_murmur = 0.7, warmup = 0.45,
+	crowd_miss = 0.7, crowd_final_roar = 0.9, crowd_cheer2 = 0.8, party_campeones = 0.9, crowd_murmur = 0.7, warmup = 0.45,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
 	kick = 0.6, net = 0.6, post = 0.6, card = 0.55, choice = 0.45, coin = 0.5,
 }

@@ -118,7 +118,7 @@ ok(keys(MS.cues("applause")) == "crowd_applause", "full time applause")
 ok(keys(MS.cues("win")) == "crowd_cheer", "a win at full time cheers")
 ok(keys(MS.cues("win", { big = true })) == "crowd_final_roar", "a final / big win = the big UK roar")
 ok(MS.BIG_WIN == 3, "big win = 3+ goals")
-ok(#MS.CREDITS == 5, "5 CC BY recordings credited")
+ok(#MS.CREDITS == 6, "6 CC BY credits (+ the trophy party crowd)")
 for _, c in ipairs(MS.CREDITS) do
 	ok(#c == 5 and c[2] ~= "" and c[3] ~= "" and string.find(c[4], "CC BY", 1, true) and string.find(c[5], "^https://freesound%.org/"), "credit has title, recordist, licence, link: " .. tostring(c[1]))
 end
@@ -143,6 +143,7 @@ end
 everyKey.crowd_loop = true
 -- PC's 21 Dec sounds: the quiet beds (sounds.bed, not cues) and the second goal roar (picked at random; pinned above)
 everyKey.warmup, everyKey.crowd_murmur, everyKey.crowd_cheer2 = true, true, true
+everyKey.party_campeones = true -- played by the trophy party itself (StickerBook screens.trophyParty), not a match cue
 local n = 0
 for k in pairs(everyKey) do
 	n += 1

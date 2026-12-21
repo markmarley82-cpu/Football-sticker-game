@@ -8434,10 +8434,17 @@ screens.trophyParty = function(result, done)
 	task.spawn(function()
 		local okS, snd = pcall(MatchSnd.player, gui)
 		if not okS or not snd then return end
-		pcall(snd.play, "crowd_final_roar")
-		task.wait(1.4)
-		if gui.Parent then pcall(snd.play, "crowd_applause") end
-		task.wait(1.8)
+		-- GPT's "Campeones, olé olé" (PR #77, Mark: "go ahead") once as it opens, then the fans sing on;
+		-- until it's uploaded (id "") the big roar and applause as before
+		local okP, camp = pcall(snd.play, "party_campeones")
+		if okP and camp then
+			task.wait(9.3)
+		else
+			pcall(snd.play, "crowd_final_roar")
+			task.wait(1.4)
+			if gui.Parent then pcall(snd.play, "crowd_applause") end
+			task.wait(1.8)
+		end
 		local song
 		while gui.Parent do
 			-- a new song only once the last one has finished (asking early would skip songs in the rotation)
