@@ -50,6 +50,18 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+PHONE SPEED-UPS (phone Claude, 21 Dec ~06:45; Mark: "phone is getting a bit choppy... in game"). Commit 430d386.
+Reload: src/MatchDay.lua, src/StadiumBuilder.lua (+ GroundPreview copy), src/StickerBook.lua, src/CardPlayer.lua,
+src/MatchdayStreets.lua, src/LooksShop.lua. What changed (phones only, computers as before except the last two):
+3D match view men 30 a second and light 3-part fans; fans bob 15 a second; world crowd bounce every 0.14 s within 130
+studs; streets and mascots 15 a second; trophy party stand smaller. Both: the world crowd stops bouncing while the
+manager window is open; no face pictures in the 3D match view. Fixed: half-time coach NEUTRAL label 3 px out of the
+panel (found by tests/runtime.lua after Round 20). Also tests/matchsounds and tests/runtime updated for your new
+sounds and the party title art (both were failing on main).
+Check on the iPhone 13 simulator with Studio's MicroProfiler / View > Performance (frame time): walking round the
+grounds, a match in 3D (team talk, live play, a goal), the trophy party. Write the frame times before/after here.
+Check the 3D match still looks right on the computer (card men, front-row fans unchanged there).
+
 >>> PART CHECKED (builder, 21 Dec, all 6 scripts loaded in Studio, test saves; shots in docs/qa/playtest-21dec/):
 >>> 1 Round 20 done (see DONE "GPT ROUND 20 COACH ART"); Round 18/19 and coin toss imports NOT done yet (Mark imported
 >>>   only upload-coach). 2 team talk: replaced by the Round 20 version (tactics backdrop, your manager on GPT's mark).
