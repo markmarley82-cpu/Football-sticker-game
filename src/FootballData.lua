@@ -2817,20 +2817,21 @@ local legendKinds={}
 for i,t in ipairs(Data.LEGEND_TIERS) do legendKinds[i]={t[1],t[2]*10} end
 Data.PACK_TIERS={
 	{id="normal",name="MATCHDAY PACK",short="MATCHDAY",price=150,save="packs",shiny=Data.SHINY_CHANCE},
-	{id="silver",name="SILVER PACK",short="SILVER",price=600,save="silverPacks",shiny=0.12,
+	{id="silver",name="SILVER PACK",short="SILVER",price=400,save="silverPacks",shiny=0.12,
 		kinds={{"LEGEND",5},{"TEAM OF THE WEEK",20},{5,45},{4,200},{3,450},{2,280}},
 		promise=3,top={{4,1},{3,4}}}, -- swapped-in card: 4-star 1 in 5, 3-star 4 in 5
-	{id="gold",name="GOLD PACK",short="GOLD",price=1500,save="goldPacks",shiny=0.15,
+	{id="gold",name="GOLD PACK",short="GOLD",price=1000,save="goldPacks",shiny=0.15,
 		kinds={{"LEGEND",20},{"TEAM OF THE WEEK",80},{5,80},{4,320},{3,500}},
 		promise=4,top={{5,1},{4,3}}}, -- swapped-in card: 5-star 1 in 4, 4-star 3 in 4
-	{id="legend",name="LEGENDARY PACK",short="LEGENDARY",price=3500,save="legendPacks",shiny=Data.LEGEND_SHINY_CHANCE,
+	{id="legend",name="LEGENDARY PACK",short="LEGENDARY",price=2500,save="legendPacks",shiny=Data.LEGEND_SHINY_CHANCE,
 		kinds=legendKinds,promise=4,top=Data.LEGEND_TOP},
 	-- CLASSIC PACK (James's idea, 21 Dec): above the Legendary, the only way to get the 40 all-time greats
 	-- (Data.classics). Coins only. A CLASSIC is 1 card in 4, and every pack has at least one (promiseKind: if none
 	-- of the 5 is a CLASSIC, the last card is swapped for one). Everything else is 4-star or better.
-	-- 8000 coins (Mark, 21 Dec: "like 8,000 coins per pack") = about 8-16 hours of playing. Also a prize:
+	-- 6000 coins (Mark, 21 Dec: "like 8,000 coins per pack", then at the play test "balance it out a bit more"
+	-- -> 6000: the ladder is now about x2.5 a step, 150 / 400 / 1000 / 2500 / 6000) = about 6-12 hours. Also a prize:
 	-- Champions League winners and a first Server Cup win of the week (Competitions.lua).
-	{id="classic",name="CLASSIC PACK",short="CLASSIC",price=8000,save="classicPacks",shiny=0.25,
+	{id="classic",name="CLASSIC PACK",short="CLASSIC",price=6000,save="classicPacks",shiny=0.25,
 		kinds={{"CLASSIC",250},{"LEGEND",50},{"TEAM OF THE WEEK",150},{5,200},{4,350}},
 		promise=4,promiseKind="CLASSIC",about="All-time greats. One CLASSIC every pack."},
 }

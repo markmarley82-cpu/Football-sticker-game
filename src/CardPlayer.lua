@@ -506,8 +506,76 @@ function Player.party(viewport,team,cup,dances,opts)
 	turf.Material=Enum.Material.SmoothPlastic
 	turf.Transparency=opts.noTurf and 1 or 0
 	turf.Parent=model
+	-- opts.stadium = {shirt=Color3, trim=Color3}: Mark's play test 21 Dec ("no stadium in the background or fans
+	-- cheering... the pitch is just a plain green"): a mown, lined pitch and a stand of fans (dot faces) behind the
+	-- team, in the club's colours, a third of them bouncing. Built from plain parts inside the ViewportFrame.
+	local fans={}
+	if type(opts.stadium)=="table" then
+		local function part(name,size,cf,col,mat)
+			local p=Instance.new("Part")
+			p.Name=name
+			p.Anchored=true
+			p.CanCollide=false
+			p.CanQuery=false
+			p.CanTouch=false
+			p.CastShadow=false
+			p.Material=mat or Enum.Material.SmoothPlastic
+			p.Size=size
+			p.CFrame=cf
+			p.Color=col
+			p.Parent=model
+			return p
+		end
+		local g0=ground-.1
+		turf.Transparency=1
+		for k=-6,6 do -- stripes across the view, light and dark
+			part("Stripe",Vector3.new(120,.2,4),CFrame.new(0,g0,-4+k*4),k%2==0 and Color3.fromRGB(64,150,70) or Color3.fromRGB(50,124,56))
+		end
+		local white=Color3.fromRGB(240,240,240)
+		part("Line",Vector3.new(110,.22,.3),CFrame.new(0,g0+.02,-19),white)     -- touchline in front of the stand
+		part("Line",Vector3.new(.3,.22,40),CFrame.new(0,g0+.02,1),white)          -- halfway line
+		for k=0,31 do -- centre circle round the team
+			local a=k/32*math.pi*2
+			part("Line",Vector3.new(1.8,.22,.3),CFrame.new(math.cos(a)*9,g0+.02,-4+math.sin(a)*9)*CFrame.Angles(0,-a+math.pi/2,0),white)
+		end
+		part("Spot",Vector3.new(.6,.22,.6),CFrame.new(0,g0+.02,-4),white)
+		local shirt=typeof(opts.stadium.shirt)=="Color3" and opts.stadium.shirt or Color3.fromRGB(0,150,140)
+		local trim=typeof(opts.stadium.trim)=="Color3" and opts.stadium.trim or Color3.new(1,1,1)
+		part("AdBoard",Vector3.new(110,1.4,.4),CFrame.new(0,g0+.7,-21),shirt,Enum.Material.Neon).Transparency=.25
+		local skins={Color3.fromRGB(255,214,170),Color3.fromRGB(226,172,120),Color3.fromRGB(170,112,70),Color3.fromRGB(110,70,45)}
+		local seed=7
+		local function rnd() seed=(seed*16807)%2147483647 return seed/2147483647 end
+		local rows=opts.calm and 4 or 6
+		for r=1,rows do
+			local y,z=g0+r*1.7,-22-r*2.2
+			part("Step",Vector3.new(110,1.7,2.2),CFrame.new(0,y-.85,z),Color3.fromRGB(70,76,92),Enum.Material.Concrete)
+			for x=-40,40,2 do
+				local fx=x+(r%2)*1
+				local col=rnd()<.6 and shirt or (rnd()<.5 and trim or Color3.fromRGB(40,50,80))
+				local body=part("Fan",Vector3.new(1.3,1.5,.8),CFrame.new(fx,y+.75,z+.3),col)
+				local head=part("FanHead",Vector3.new(.9,.9,.9),CFrame.new(fx,y+1.95,z+.3),skins[1+math.floor(rnd()*#skins)])
+				local eyes={}
+				if r<=3 then -- the dot faces (Mark: "just stick a couple of dots on their face")
+					for e=-1,1,2 do
+						table.insert(eyes,part("FanEye",Vector3.new(.14,.14,.05),CFrame.new(fx+e*.2,y+2.05,z+.3+.47),Color3.fromRGB(20,20,20)))
+					end
+				end
+				if rnd()<.34 then
+					table.insert(fans,{parts={body,head,eyes[1],eyes[2]},phase=rnd()*6})
+				end
+			end
+		end
+		part("Roof",Vector3.new(112,.6,16),CFrame.new(0,g0+rows*1.7+5,-22-rows*1.1)*CFrame.Angles(math.rad(-8),0,0),Color3.fromRGB(30,34,46))
+		for x=-36,36,24 do
+			part("Floodlight",Vector3.new(4,1.2,.4),CFrame.new(x,g0+rows*1.7+7,-20),Color3.fromRGB(255,248,220),Enum.Material.Neon)
+		end
+		for _,f in ipairs(fans) do
+			f.base={}
+			for k,p in pairs(f.parts) do f.base[k]=p.CFrame end
+		end
+	end
 	local cam=Instance.new("Camera")
-	cam.FieldOfView=42
+	cam.FieldOfView=tonumber(opts.fov) or 42
 	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+4.8,18.5),Vector3.new(0,ground+3,-3))
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
@@ -564,6 +632,10 @@ function Player.party(viewport,team,cup,dances,opts)
 			end
 			local here,j=place(m,poseAt(m,t))
 			if i==1 then carryCup(here,j) end
+		end
+		for _,f in ipairs(fans) do -- a gentle bounce, out of step (no flashing)
+			local up=CFrame.new(0,math.abs(math.sin(s*5+f.phase))*.45,0)
+			for k,p in pairs(f.parts) do p.CFrame=up*f.base[k] end
 		end
 		game:GetService("RunService").RenderStepped:Wait()
 	end

@@ -44,9 +44,65 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 15. ACTION SCREENS CAPTURE (Mark: "not quite up to scratch"): screenshots of your shot, your save, free kick, corner,
     choices, on computer and phone, into docs/qa/action-screens/. Job under OPEN (after 14).
 16. GPT ROUND 20 ARRIVED (PR #76, merged 21 Dec ~04:05): half-time coach + team talk art. Upload and wire. Job at the top of OPEN.
+17. MARK'S PLAY-TEST FIXES (21 Dec ~05:30, phone Claude): reload 6 scripts and check. Job at the TOP of OPEN.
+18. GPT ROUND 21 written (art/play-test-gaps): season-over frames, mid-table picture, club home backdrop, your-shot
+    targets, free kick plate. Nothing to do until GPT sends it.
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+MARK'S PLAY-TEST FIXES (phone Claude, 21 Dec ~05:30; Mark watched your Studio play test and said "start working on the
+code for all that stuff"). Do this FIRST, before anything else in OPEN. Reload with UpdateSourceAsync: src/StickerBook.lua,
+src/CardPlayer.lua, src/MatchDay.lua, src/StadiumBuilder.lua (and its GroundPreview copy), src/FootballData.lua,
+src/StickerServer.lua. Then check each on the computer AND the iPhone 13 simulator, screenshots to docs/qa/playtest-21dec/:
+1. UPLOADS FIRST (Mark is at the PC and said "All right, put them in"): import GPT's Round 18 (assets/ui/trophy-party),
+   Round 19 (Classic Pack, art/classic-pack) and Round 20 (assets/ui/half-time-coach, 19 PNGs, not contact.jpg) in one
+   Asset Manager import (Mark clicks Confirm). Put the ids in:
+   - screens.TROPHY_PARTY_ART (backdrop desk/phone, titles, petals, confetti) and the trophy in TrophyArt.lua;
+   - TIER_LOOK.classic art + PACK_ART.classicWrapper / classicStrip (StickerBook ~line 150);
+   - screens.COACH_ART (NEW table, StickerBook just above screens.COACH_COLOURS): marker good/even/bad, zone DEF/MID/ATT,
+     style ATTACK/NEUTRAL/DEFEND, ring YOU/THEM/BEST, beats, chip tired/position/cover/suspended, backdrop
+     tactics/approval. "" = the drawn stand-in, so fill what you have. The code that uses them is already written:
+     shields replace the ✓/=/✗ circles, icons beside zone titles, medallions + rings (words on a live plate under
+     each), the beats arrow turned along each edge, chip icons on the team talk chips.
+   All ids into docs/art/roblox-asset-ids.md as usual.
+2. TEAM TALK: with nothing tactical to say, YOUR player-manager now stands there (screens.managerStand, a live
+   ViewportFrame of meEntry over the approval backdrop) instead of the cartoon coach. Check he shows, in your kit, not
+   cut off, on both boards. (The half-time coach screen has no coach picture to replace.)
+3. FULL TIME: the FULL TIME card (badges + score) now STAYS until tapped / CONTINUE (no 6 s auto-close), sized to the
+   space LEFT of the MAN OF THE MATCH panel, which now stands on the RIGHT edge 1 s after the whistle (never over the
+   card). The commentary caption bar (tiny final line + green news) is hidden while the card is up. Trophy party starts
+   6 s after the whistle or when the card is tapped away (once). Check: nothing overlaps on the phone; the MOTM panel's
+   card fits; CONTINUE still works; the achievement pop-ups still come after (they wait while FullTimeCard exists).
+4. GOAL IN 3D: the celebration plays on the pitch and the old big 3D pop-up no longer covers it: only a GOAL! banner
+   (burst + name tag, no player view) at the top, named "GoalBanner", until the celebration ends. The flat view keeps the
+   big CelebrationPopup. Check a goal in 3D (yours and theirs) and in flat.
+5. FREE KICK: a "FOUL!  FREE KICK" pop-up (penalty burst, words written live, the fouled man's card) with the whistle
+   when a free kick is given. Check it in flat and 3D, then that the free kick choice card still comes after.
+6. RED CARD: the red card picture is now the clean league-art red card (106061610708270), not red-hand.png's scribbles.
+   Check a red (test-only STRAIGHT_RED high, put back after).
+7. KEEPER CATCHES: on a save he now catches it and gets up holding it at his chest (MatchDay: engine saves, your shot
+   saved, your save). Check all three in 3D (ball in his hands, not floating off; he's the right way round).
+8. YOUR SHOT: round bullseye targets (white/red rings, gold middle) pulsing gently over the goal, "PICK YOUR SPOT!" over
+   it; picked = only your target left as a gold crosshair, "NOW SHOOT IN THE GREEN!"; the power bar has a blue-to-red
+   gradient and a white rim. Check the targets sit over the right parts of the goal on both boards.
+9. SEASON FINISHED: the button now uses the NEXT FIXTURE frame in your colours with your badge, the FCG logo,
+   "SEASON n FINISHED" and the plate "START SEASON n+1" (Club home and SEASON screen). Check on both boards.
+10. TROPHY PARTY: now full screen with a STAND OF FANS behind the team (club colours, dot faces, a third bouncing),
+   a roof and floodlights, the ad board, a STRIPED pitch with the touchline, halfway line and centre circle; camera
+   field of view 60 to keep the team the same size (your spread spots kept). FLOWERS are now real five-petal flowers,
+   bigger, one in four bits. Check it looks like a stadium (not cut off at the sides on the phone) and the frame rate.
+11. CROWD FACES (Mark: "just stick a couple of dots on their face"): near fans' eye cubes bigger and black; far fans get
+   a face Decal (rbxasset://textures/face.png) on the head's front. Check from the pitch and in the 3D match view that
+   the faces point at the pitch (not the back of the stand) on all four stands and the south (turned) row.
+12. PRICES (Mark: "balance it out"): packs 150 / 400 / 1,000 / 2,500 / 6,000 (Silver / Gold / Legendary / Classic).
+   Check the PACKS screen shows them.
+13. FLICKER (computer only, not phone): Mark saw characters flicker, maybe two stacked in the same spot. Find out what
+   (a 3D card man and the plain match man both showing? the GoalBanner? the coach board?). Write what you find here.
+14. COIN TOSS on phones: Mark thinks it looks plain. The coin toss art waits for Mark's import (upload-cointoss folder):
+   do it in the same import as step 1 if the files are there.
+Checked offline only (phone Claude): luau-compile of every changed file; the test suite (results in the commit message).
+NOT checked: how any of it looks.
+
 GPT ROUND 20: HALF-TIME COACH + TEAM TALK ART (PR #76, merged into main by phone Claude 21 Dec ~04:05; Mark: "New art
 from gpt"). 19 PNGs in assets/ui/half-time-coach/ (README there, sizes listed; contact.jpg = preview, not for upload).
 Upload them all (Asset Manager import, Mark's Confirm box if it asks), ids into docs/art/roblox-asset-ids.md and

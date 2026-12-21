@@ -74,7 +74,7 @@ local want={[1]=75,[2]=150,[3]=400,[4]=1200,[5]=6000}
 for s=1,5 do ok(D.MARKET_PRICES[s]==want[s],"price "..s.."-star") end
 ok(D.MARKET_REFRESH_PRICE==150 and D.MARKET_PERIOD==21600,"refresh 150, 6 hours")
 local st=api.state(pr)
-ok(st.legendPrice==3500 and st.packPrice==150,"legendary pack 3500, pack 150")
+ok(st.legendPrice==2500 and st.packPrice==150,"legendary pack 2500, pack 150")
 -- what can be listed: normal stickers only
 ok(not D.marketOk(D.editions[1].key) and not D.marketOk(D.weekly[1].key),"never LEGEND or TEAM OF THE WEEK")
 ok(not D.marketOk(D.academy[1].key) and not D.marketOk(D.STARTERS[1].key),"never academy or starters")

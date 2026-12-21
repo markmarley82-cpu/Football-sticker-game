@@ -558,11 +558,24 @@ function Builder.build(parent, origin, levels, info)
 								p.TopSurface=Enum.SurfaceType.Smooth
 								p.BottomSurface=Enum.SurfaceType.Smooth
 								p.Size=V(d[2][1],d[2][2],d[2][3])
+								-- dot faces (Mark's play test 21 Dec: "just stick a couple of dots on their face"): the near
+								-- fans' wee eye cubes were 0.095 and navy, too small to see, so bigger and black; the far
+								-- fans (3 parts) get a face picture on the front of the head (a Decal, no extra parts)
+								local eye=role=="Fixed" and d[2][1]<.1 and d[2][2]<.1 and d[3][2]>2.5
+								if eye then p.Size=V(.17,.17,.04) end
+								if role=="Skin" and d[2][1]>1 and set==FanArt.FAR then
+									local face=Instance.new("Decal")
+									face.Name="FanFace"
+									face.Texture="rbxasset://textures/face.png"
+									face.Face=Enum.NormalId.Front
+									face.Parent=p
+								end
 								-- the flag (pole, cloth and stripe) is lifted clear of the head so it shows
 								local flagBit=set[pick].name=="Flag Waver" and (((role=="KitPrimary" or role=="KitTrim") and d[2][3]<.1) or (role=="Fixed" and d[2][1]<.1 and d[2][2]>2))
 								p.CFrame=seat*CFrame.new(d[3][1],d[3][2]+(flagBit and .75 or 0),d[3][3])
 								p.Color=role=="KitPrimary" and primary or role=="KitTrim" and second
 									or role=="Skin" and skin or role=="Hair" and hair or C(d[4][1],d[4][2],d[4][3])
+								if eye then p.Color=C(12,12,16) end
 								p:SetAttribute("Visitors",visitors)
 								-- the cloth carries the club's own flag: the opponent's for the away bay, a league club's at its ground
 								local clubFlag=visitors and awayFlag or (not visitors and homeFlag)

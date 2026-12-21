@@ -20,7 +20,7 @@ local AUTOSAVE_SECONDS = 30       -- save anything new this often
 -- Coins: earned by playing matches, spent on packs
 local STARTING_COINS = 0
 -- PACK PRICES (coins only, never Robux) are in Data.PACK_TIERS in FootballData, with each pack's odds:
--- MATCHDAY 150, SILVER 600, GOLD 1500, LEGENDARY 3500. PACK_PRICE / LEGEND_PACK_PRICE are read from it below.
+-- MATCHDAY 150, SILVER 400, GOLD 1000, LEGENDARY 2500, CLASSIC 6000 (21 Dec play test: "balance it out"). PACK_PRICE / LEGEND_PACK_PRICE are read from it below.
 local COINS_FOR_PLAYING = 10
 local COINS_FOR_A_DRAW = 10       -- on top of playing
 local COINS_FOR_A_WIN = 30        -- on top of playing

@@ -66,11 +66,11 @@ return {load=loadProfile,save=saveProfile,p=profiles,pack=OpenPackRemote.OnServe
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
 
--- PACK LEVELS (branch pack-tiers): MATCHDAY 150, SILVER 600, GOLD 1500, LEGENDARY 3500, all coins only.
+-- PACK LEVELS (branch pack-tiers): MATCHDAY 150, SILVER 400, GOLD 1000, LEGENDARY 2500, CLASSIC 6000 (21 Dec), all coins only.
 -- 1. the table
 local T=D.PACK_TIERS
 ok(#T==5,"five pack levels")
-local want={{"normal",150,"packs","MATCHDAY PACK"},{"silver",600,"silverPacks","SILVER PACK"},{"gold",1500,"goldPacks","GOLD PACK"},{"legend",3500,"legendPacks","LEGENDARY PACK"},{"classic",8000,"classicPacks","CLASSIC PACK"}}
+local want={{"normal",150,"packs","MATCHDAY PACK"},{"silver",400,"silverPacks","SILVER PACK"},{"gold",1000,"goldPacks","GOLD PACK"},{"legend",2500,"legendPacks","LEGENDARY PACK"},{"classic",6000,"classicPacks","CLASSIC PACK"}}
 for i,w in ipairs(want) do
 	ok(T[i].id==w[1] and T[i].price==w[2] and T[i].save==w[3] and T[i].name==w[4],"tier "..i.." "..w[1])
 	ok(D.PACK_TIER[w[1]]==T[i] and D.packTier(w[1])==T[i],"lookup "..w[1])
@@ -208,8 +208,8 @@ api.p[p]=api.load(p)
 local pr=api.p[p]
 ok(pr.silverPacks==0 and pr.goldPacks==0 and pr.legendPacks==0,"new save: none")
 local s=api.state(pr)
-ok(s.tiers.normal.price==150 and s.tiers.silver.price==600 and s.tiers.gold.price==1500 and s.tiers.legend.price==3500,"state sends the prices")
-ok(s.packPrice==150 and s.legendPrice==3500 and s.silverPacks==0 and s.goldPacks==0,"old state fields kept")
+ok(s.tiers.normal.price==150 and s.tiers.silver.price==400 and s.tiers.gold.price==1000 and s.tiers.legend.price==2500,"state sends the prices")
+ok(s.packPrice==150 and s.legendPrice==2500 and s.silverPacks==0 and s.goldPacks==0,"old state fields kept")
 -- blocked where paid random items aren't allowed (randomOk false by default)
 pr.coins=10000
 for _,id in ipairs({"silver","gold","legend"}) do
@@ -219,21 +219,21 @@ local n0=pr.packs
 ok(api.buy(p)~=nil and pr.coins==9850 and pr.packs==n0+1,"MATCHDAY still sold (never blocked by randomOk, as before)")
 pr.randomOk=true
 -- not enough coins
-pr.coins=599
-ok(api.buy(p,"silver")==nil and pr.coins==599 and pr.silverPacks==0,"599: no silver")
-pr.coins=1499
-ok(api.buy(p,"gold")==nil and pr.coins==1499 and pr.goldPacks==0,"1499: no gold")
-ok(api.buy(p,"silver")~=nil and pr.coins==899 and pr.silverPacks==1,"silver 600: 1499 -> 899")
+pr.coins=399
+ok(api.buy(p,"silver")==nil and pr.coins==399 and pr.silverPacks==0,"399: no silver")
+pr.coins=999
+ok(api.buy(p,"gold")==nil and pr.coins==999 and pr.goldPacks==0,"999: no gold")
+ok(api.buy(p,"silver")~=nil and pr.coins==599 and pr.silverPacks==1,"silver 400: 999 -> 599")
 -- the client can't send a price: anything extra is ignored, the server's price is used
-pr.coins=1500
-ok(api.buy(p,"gold",1)~=nil and pr.coins==0 and pr.goldPacks==1,"gold 1500: 1500 -> 0 (sent price ignored)")
-pr.coins=3500
-ok(api.buy(p,"legend")~=nil and pr.coins==0 and pr.legendPacks==1,"legendary 3500")
-pr.coins=7999
-ok(api.buy(p,"classic")==nil and pr.coins==7999 and pr.classicPacks==0,"7999: no classic")
-pr.coins=8000
-ok(api.buy(p,"classic")~=nil and pr.coins==0 and pr.classicPacks==1,"classic 8000")
-ok(api.state(pr).tiers.classic.owned==1 and api.state(pr).tiers.classic.price==8000 and api.state(pr).classicPacks==1,"state: classic")
+pr.coins=1000
+ok(api.buy(p,"gold",1)~=nil and pr.coins==0 and pr.goldPacks==1,"gold 1000: 1000 -> 0 (sent price ignored)")
+pr.coins=2500
+ok(api.buy(p,"legend")~=nil and pr.coins==0 and pr.legendPacks==1,"legendary 2500")
+pr.coins=5999
+ok(api.buy(p,"classic")==nil and pr.coins==5999 and pr.classicPacks==0,"5999: no classic")
+pr.coins=6000
+ok(api.buy(p,"classic")~=nil and pr.coins==0 and pr.classicPacks==1,"classic 6000")
+ok(api.state(pr).tiers.classic.owned==1 and api.state(pr).tiers.classic.price==6000 and api.state(pr).classicPacks==1,"state: classic")
 do
 	local r=api.pack(p,"classic")
 	ok(r and #r.cards==5 and r.tier=="classic" and pr.classicPacks==0,"classic opened")

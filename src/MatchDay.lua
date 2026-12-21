@@ -899,7 +899,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					local reach=math.sin(leap*math.pi/2)
 					dive=d*flank*reach*1.39
 					local ready=initial[i]:Lerp(pose(d*47,0),run)
-					target=at(ready,0,.58*math.sin(leap*math.pi)-.48*leap,flank*reach*(e.kind=="save" and .35 or .72))
+					target=at(ready,0,.58*math.sin(leap*math.pi)-.48*leap,flank*reach*(e.kind=="save" and 1.3 or .72))
 				elseif a.line=="REF" then
 					-- the referee keeps out of the move: off to the far side of it, never near the pass or the shot
 					target=initial[i]:Lerp(pose(d*14,flank*16),f)
@@ -916,9 +916,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		if (e.kind=="save" or e.kind=="miss") and string.find(e.text or "","post") then sound("post") end
 		if e.kind=="save" then
-			frame(fast and .12 or .48,function(f,t)
-				recover(f,t)
-				pos=finish:Lerp(at(keeper.p,-d,2.6,0),f)
+			-- Mark's play test 21 Dec: "when the keeper saves, make him catch the ball": it goes into his arms in
+			-- the first quarter and stays there, held to his chest, while he gets up (a moment longer, so it reads)
+			frame(fast and .2 or .8,function(f,t)
+				recover(math.min(1,f*1.25),t)
+				local hands=at(keeper.p,-d*.75,1.9,0)
+				pos=f<.25 and finish:Lerp(hands,f/.25) or hands
 				ball.CFrame=CF(pos)
 				atmosphere(t,-d)
 			end)
@@ -1195,7 +1198,19 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end)
 		local landing,last=keeper.p,ball.Position
 		if shot.outcome=="post" then sound("post") end
-		if shot.outcome=="save" or shot.outcome=="post" or shot.outcome=="wall" then
+		if shot.outcome=="save" then
+			-- he holds on to it (Mark 21 Dec: "make him catch the ball"), then gets up with it at his chest
+			local up=pose(gx-1.2,landing.Z)
+			frame(.75,function(f,t)
+				local g=math.min(1,f*1.6)
+				if g>.6 then star(keeper,"stand") end
+				move(keeper,landing:Lerp(up,g),t,false,nil,diveSign~=0 and diveSign*1.39*(1-g) or nil,math.pi/2)
+				local hands=keeper.p+V(-.75,1.9,0)
+				ball.CFrame=CF(f<.2 and last:Lerp(hands,f/.2) or hands)
+				atmosphere(t,-1)
+			end)
+			landing=keeper.p
+		elseif shot.outcome=="post" or shot.outcome=="wall" then
 			-- and away it bounces (off the wall: back towards the taker)
 			local away=shot.outcome=="wall" and spot+V(-6,.7,(math.random()-.5)*10) or V(gx-9,1.5+.7,last.Z+(last.Z>=0 and 7 or -7))
 			frame(.55,function(f,t)
@@ -1318,7 +1333,19 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end)
 		local landing,last=keeper.p,ball.Position
 		if shot.outcome=="post" then sound("post") end
-		if shot.outcome=="save" or shot.outcome=="post" then
+		if shot.outcome=="save" then
+			-- caught! held to his chest while he gets up (Mark 21 Dec)
+			local up=pose(-gx+1.2,landing.Z)
+			frame(.75,function(f,t)
+				local g=math.min(1,f*1.6)
+				if g>.6 then star(keeper,"stand") end
+				move(keeper,landing:Lerp(up,g),t,false,nil,diveSign~=0 and diveSign*1.39*(1-g) or nil,-math.pi/2)
+				local hands=keeper.p+V(.75,1.9,0)
+				ball.CFrame=CF(f<.2 and last:Lerp(hands,f/.2) or hands)
+				atmosphere(t,1)
+			end)
+			landing=keeper.p
+		elseif shot.outcome=="post" then
 			local away=V(-gx+9,2.2,last.Z+(last.Z>=0 and 7 or -7))
 			frame(.6,function(f,t)
 				ball.CFrame=CF(last:Lerp(away,f)+V(0,math.sin(f*math.pi)*2.2,0))

@@ -545,3 +545,33 @@ the words, they change):
    (a stretcher / plaster with a swap arrow), SUSPENDED (a red card with a swap arrow).
 Branch art/half-time-coach, one PR, with a README listing each file and its exact size. Ids go in
 screens.COACH_ART (StickerBook, next to screens.coachBoard) and the team talk chips in the TalkChip code.
+
+# Round 21 (from Claude, 21 Dec 2026): MARK'S PLAY-TEST GAPS (season over, club home, your shot, full time)
+Mark watched a full play test and listed what still looks plain. Same rules as always: our navy/yellow look, bold and
+cartoony, transparent PNGs unless it's a backdrop, NO words baked in (the game writes them), a README with every file's
+exact size and where its live words/badges go (pixel rects, like the next-fixture layout.json).
+1. SEASON FINISHED button (art/next-fixture-team-colours has the PLAY NEXT FIXTURE frames; the game now reuses them for
+   "SEASON n FINISHED / START SEASON n+1" with your badge left and the FCG logo right). Please draw a matching set for the
+   end of a season, the same four sizes and rects as next-fixture (club_desktop 484x170, club_phone 335x96, season_desktop
+   530x50, season_phone 353x40): a gold-and-navy frame with laurels and fireworks, one badge well on the left (your badge),
+   a small trophy/medal well on the right, the gold action plate. One grey tint layer like next-fixture's (the game tints
+   it your shirt colour).
+2. MID-TABLE season end picture (256x256, like the champions cup / promotion shirt / relegation shirt in
+   screens.seasonEndArt): finished in the middle, "safe and sound", e.g. a scarf tied round a ball with a thumbs-up, or a
+   wee bronze shield. Something friendly, not a loser's picture.
+3. CLUB HOME BACKDROP (Mark: "the club home screen is very plain"): 1280x660 (computer) and 760x390 (phone), a soft
+   picture behind the Club screen's panels: your clubhouse at dusk, floodlights, a trophy cabinet glow, the pitch
+   beyond. Keep the middle calm and darker (panels and text sit on it) and the top 60 px plain (the header bar).
+   A grey layer for the trim (tinted your club colour), like next-fixture's tints.
+4. YOUR SHOT targets (Mark: the six spots "looks like Sudoku"): the game now draws round bullseye targets that pulse.
+   Please draw a TARGET 256x256 (a chunky bullseye, white/red rings, gold middle, a soft glow), a PICKED target 256x256
+   (gold crosshair version), and a POWER BAR frame 96x512 (a tall rounded meter with a metal rim, empty middle: the
+   game fills it) plus a BALL marker 96x96 that slides up and down it.
+5. FULL-TIME card spacing: the game now keeps the FULL TIME card up (badges and score big in the middle) with MAN OF THE
+   MATCH standing beside it on the right. If the current full-time art (FULL_TIME_ART win/draw/loss) looks cramped next
+   to a 250 px wide panel on a 1280 board, a slightly narrower version (900x440 computer, 600x380 phone, same wells)
+   would help.
+6. FREE KICK pop-up headline 1024x224 ("FOUL! FREE KICK" is written by the game for now over the penalty burst):
+   the lettering-free plate with a whistle and a ball on the grass, same style as the BOOKED!/PENALTY! headlines
+   in assets/match-moments (we write the words on it).
+Branch art/play-test-gaps, one PR.

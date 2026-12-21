@@ -71,17 +71,17 @@ api.p[p]=api.load(p)
 local pr=api.p[p]
 ok(pr.legendPacks==0,"new save: 0 legendary packs")
 local s=api.state(pr)
-ok(s.legendPacks==0 and s.legendPrice==3500,"state sends legendPacks and the price")
+ok(s.legendPacks==0 and s.legendPrice==2500,"state sends legendPacks and the price")
 -- not allowed where paid random items are restricted (randomOk false by default)
 pr.coins=5000
 ok(api.buy(p,"legend")==nil and pr.coins==5000 and pr.legendPacks==0,"blocked without randomOk")
 pr.randomOk=true
-pr.coins=3499
-ok(api.buy(p,"legend")==nil and pr.coins==3499 and pr.legendPacks==0,"3499 coins: refused")
+pr.coins=2499
+ok(api.buy(p,"legend")==nil and pr.coins==2499 and pr.legendPacks==0,"2499 coins: refused")
 ok(api.pack(p,"legend")==nil,"no legendary pack to open")
-pr.coins=8000
+pr.coins=6000
 local st=api.buy(p,"legend")
-ok(st and pr.coins==4500 and pr.legendPacks==1 and st.legendPacks==1,"bought: 8000 -> 4500, 1 legendary pack")
+ok(st and pr.coins==3500 and pr.legendPacks==1 and st.legendPacks==1,"bought: 6000 -> 3500, 1 legendary pack")
 ok(api.buy(p,"legend") and pr.coins==1000 and pr.legendPacks==2,"second: 1000 left")
 ok(api.buy(p,"legend")==nil and pr.coins==1000,"third refused at 1000")
 -- the normal pack button is untouched

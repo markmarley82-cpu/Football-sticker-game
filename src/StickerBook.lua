@@ -1121,7 +1121,7 @@ local saving = true
 local coins = 0
 local packPrice = 150
 local legendPacks = 0 -- LEGENDARY PACKS bought with coins, not opened yet
-local legendPrice = 3500
+local legendPrice = 2500
 -- every pack level: packs bought and not opened yet, and its price (the server sends both)
 local tierPacks = { normal = 0, silver = 0, gold = 0, legend = 0, classic = 0 }
 local tierPrices = {}
@@ -4131,6 +4131,60 @@ end
 -- the style triangle (ATTACK beats NEUTRAL beats DEFEND beats ATTACK) with THEM, YOU and BEST on
 -- it, and 1-2 tips. Tapping a style on the triangle picks it (same as the HT style buttons).
 -- Looks only. Returns the board; board:GetAttribute("TipsRight") = where the tips stop.
+-- GPT ROUND 20 (assets/ui/half-time-coach, PR #76). PC: upload each PNG and put its number in here; "" = the drawn
+-- stand-in stays (so nothing breaks before the upload). Every word stays live: the pictures have no words.
+screens.COACH_ART = {
+	marker = { good = "", even = "", bad = "" },                 -- marker-strong / marker-even / marker-weak.png
+	zone = { DEF = "", MID = "", ATT = "" },                     -- zone-defence / zone-midfield / zone-attack.png
+	style = { ATTACK = "", NEUTRAL = "", DEFEND = "" },          -- style-attack / style-neutral / style-defend.png
+	ring = { YOU = "", THEM = "", BEST = "" },                   -- ring-you / ring-them / ring-best.png
+	beats = "",                                                  -- beats.png (points right; turned along each edge)
+	chip = { tired = "", position = "", cover = "", suspended = "" }, -- chip-tired-legs / -out-of-position / -injury-cover / -suspended
+	backdrop = { tactics = "", approval = "" },                  -- manager-tactics-backdrop / manager-approval-backdrop.png
+}
+screens.coachPic = function(parent, id, x, y, w, h, z, name)
+	if type(id) ~= "string" and type(id) ~= "number" then return nil end
+	if tostring(id) == "" or tostring(id) == "0" then return nil end
+	local i = Instance.new("ImageLabel")
+	i.Name = name or "Art"
+	i.BackgroundTransparency = 1
+	i.Image = string.find(tostring(id), "rbxassetid", 1, true) and tostring(id) or ("rbxassetid://" .. tostring(id))
+	i.ScaleType = Enum.ScaleType.Fit
+	i.Position = UDim2.fromOffset(x, y)
+	i.Size = UDim2.fromOffset(w, h)
+	i.ZIndex = z or 1
+	i.Active = false
+	i.Parent = parent
+	return i
+end
+-- your own player-manager standing on GPT's backdrop (Mark: "the real player-manager, not the cartoon coach").
+-- The backdrop (512x768) is optional; without it he stands on his own. Returns the frame, or nil if he isn't known yet.
+screens.managerStand = function(parent, x, y, w, h, z, which)
+	if not meEntry then return nil end
+	local holder = Instance.new("Frame")
+	holder.Name = "PlayerManager"
+	holder.BackgroundTransparency = 1
+	holder.Position = UDim2.fromOffset(x, y)
+	holder.Size = UDim2.fromOffset(w, h)
+	holder.ZIndex = z or 1
+	holder.Parent = parent
+	local A = screens.COACH_ART
+	local bd = screens.coachPic(holder, A.backdrop[which or "approval"], 0, 0, w, h, (z or 1), "Backdrop")
+	-- GPT: tactics backdrop = him at x 144 of 512 (board on the right); approval = centred. Feet at y 694 of 768.
+	local k = math.min(w / 512, h / 768)
+	local ox, oy = (w - 512 * k) / 2, (h - 768 * k) / 2
+	local cx = which == "tactics" and bd and 144 or 256
+	local vw, vh = math.floor(300 * k), math.floor(620 * k)
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Manager"
+	view.BackgroundTransparency = 1
+	view.Position = UDim2.fromOffset(math.floor(ox + cx * k - vw / 2), math.floor(oy + 694 * k - vh))
+	view.Size = UDim2.fromOffset(vw, vh)
+	view.ZIndex = (z or 1) + 1
+	view.Parent = holder
+	pcall(buildAvatar, view, meEntry, { ball = false })
+	return holder
+end
 screens.COACH_COLOURS = { good = Color3.fromRGB(70, 190, 100), even = Color3.fromRGB(235, 175, 55), bad = Color3.fromRGB(225, 75, 65) }
 screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 	local C = screens.COACH_COLOURS
@@ -4178,6 +4232,13 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 		stroke.Parent = dot
 		local sign = text(dot, SIGN[z.verdict] or "=", 0, 0, d, d, math.floor(d * 0.6), Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		sign.Name = "Mark"
+		local CA = screens.COACH_ART
+		if screens.coachPic(dot, CA.marker[z.verdict], -math.floor(d * 0.1), -math.floor(d * 0.1), math.floor(d * 1.2), math.floor(d * 1.2), dot.ZIndex + 1, "Marker") then
+			dot.BackgroundTransparency = 1 -- GPT's shield instead of the flat circle
+			stroke.Enabled = false
+			sign.Visible = false
+		end
+		screens.coachPic(band, CA.zone[z.key], 2, 2, 22, 22, band.ZIndex + 1, "ZoneIcon")
 		local word = text(band, WORD[z.verdict] or "", 2, math.floor((ph + d) / 2) + 4, band.Size.X.Offset - 4, 20, big, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		word.Name = "Word"
 		word.TextStrokeTransparency = 0.4
@@ -4210,6 +4271,11 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 		local arrow = text(board, "→", math.floor(mx - 16), math.floor(my - 16), 32, 32, PHONE and 26 or 30, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		arrow.Name = "Beats" .. from
 		arrow.Rotation = math.deg(math.atan2(b[2] - a[2], b[1] - a[1]))
+		local bp = screens.coachPic(board, screens.COACH_ART.beats, math.floor(mx - 32), math.floor(my - 16), 64, 32, board.ZIndex + 1, "BeatsArt" .. from)
+		if bp then
+			bp.Rotation = arrow.Rotation
+			arrow.TextTransparency = 1
+		end
 		local nx, ny = -(b[2] - a[2]), b[1] - a[1] -- push "beats" off the line, outwards
 		local len = math.max(1, math.sqrt(nx * nx + ny * ny))
 		local cx, cy = tx + tw / 2, ty + th * 0.62
@@ -4242,6 +4308,25 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 		stroke.Thickness = name == coach.best and 5 or (name == style and 2 or 0)
 		stroke.Parent = b
 		b:SetAttribute("Tags", table.concat(tag, ","))
+		local CA = screens.COACH_ART
+		if screens.coachPic(b, CA.style[name], 0, 0, d, d, b.ZIndex, "Medallion") then
+			-- GPT's medallion; the words move to a plate under it (still live), rings laid over it
+			b.BackgroundTransparency = 1
+			stroke.Enabled = false
+			b.Text = ""
+			local plate = text(b, name .. (#tag > 0 and ("  " .. table.concat(tag, " · ")) or ""), -20, d - 8, d + 40, PHONE and 16 or 18,
+				PHONE and 11 or 13, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			plate.Name = "StyleWords"
+			plate.ZIndex = b.ZIndex + 3
+			plate.TextStrokeTransparency = 0.2
+			plate.TextScaled = true
+			local rs = math.floor(d * 1.18)
+			for k, t in ipairs({ name == style and "YOU" or nil, name == coach.them and "THEM" or nil, name == coach.best and "BEST" or nil }) do
+				local r = screens.coachPic(b, CA.ring[t], math.floor((d - rs) / 2) - (k - 1) * 3, math.floor((d - rs) / 2) - (k - 1) * 3,
+					rs + (k - 1) * 6, rs + (k - 1) * 6, b.ZIndex + 1 + k, "Ring" .. t)
+				if r then r.Active = false end
+			end
+		end
 		b.MouseButton1Click:Connect(function()
 			if pick then pick(name) end
 		end)
@@ -5133,23 +5218,51 @@ screens.MATCH = function(result)
 		local picked
 		local pickedAt = 0
 		local spots = {}
+		-- Mark's play test 21 Dec: the six yellow boxes "looks like Sudoku", needs pizzazz. Now round bullseye targets
+		-- (white and red rings, a gold middle) floating over the real goal, each gently pulsing out of step with the
+		-- others (no flashing; Reduced Motion: still), "PICK YOUR SPOT!" over the goal; once picked, the others go
+		-- and yours turns into a gold crosshair.
+		local calmShot = GuiService.ReducedMotionEnabled
+		local pulses = {}
+		local ts = math.floor(math.min(spotW, spotH) * 0.95)
 		for col = 1, 3 do
 			for row = 1, 2 do
 				local at = goalOnScreen.spots[col][row]
-				local b = btn(area, "", 0, 0, spotW, spotH, THEME.accent)
+				local b = btn(area, "", 0, 0, ts, ts, THEME.accent)
 				b.Name = "Spot" .. col .. row
 				b.AnchorPoint = Vector2.new(0.5, 0.5)
 				b.Position = UDim2.fromScale(at.X, at.Y)
-				b.BackgroundTransparency = 0.7
+				b.BackgroundColor3 = Color3.fromRGB(235, 40, 40)
+				b.BackgroundTransparency = 0.35
+				for _, c in ipairs(b:GetChildren()) do
+					if c:IsA("ImageLabel") or c:IsA("TextLabel") then c.Visible = false end -- no button skin on a target
+				end
 				b:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 				local ring = Instance.new("UIStroke")
-				ring.Color = THEME.accent
-				ring.Thickness = PHONE and 2 or 3
+				ring.Color = Color3.new(1, 1, 1)
+				ring.Thickness = PHONE and 3 or 4
 				ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 				ring.Parent = b
+				for k, ringCol in ipairs({ Color3.new(1, 1, 1), Color3.fromRGB(235, 40, 40), THEME.accent }) do
+					local r = Instance.new("Frame")
+					r.Name = "Ring" .. k
+					r.Active = false
+					r.BorderSizePixel = 0
+					r.AnchorPoint = Vector2.new(0.5, 0.5)
+					r.Position = UDim2.fromScale(0.5, 0.5)
+					r.Size = UDim2.fromScale(0.72 - (k - 1) * 0.22, 0.72 - (k - 1) * 0.22)
+					r.BackgroundColor3 = ringCol
+					r.BackgroundTransparency = k == 3 and 0 or 0.2
+					r.ZIndex = b.ZIndex + 1
+					r.Parent = b
+					Instance.new("UICorner", r).CornerRadius = UDim.new(0.5, 0)
+				end
+				local sc = Instance.new("UIScale")
+				sc.Parent = b
+				table.insert(pulses, { sc = sc, phase = (col * 2 + row) * 0.9 })
 				spots[col .. row] = b
 				-- the target picture under the live button (left/middle/right as shown, row 2 = high)
-				local target = screens.mdsPic(b, "controls", (row == 2 and "high-" or "low-") .. ({ "left", "middle", "right" })[col], 0, 0, spotW, spotH, "Target")
+				local target = screens.mdsPic(b, "controls", (row == 2 and "high-" or "low-") .. ({ "left", "middle", "right" })[col], 0, 0, ts, ts, "Target")
 				if target then
 					target.ZIndex = -6
 					target.ImageTransparency = 0.25
@@ -5163,6 +5276,27 @@ screens.MATCH = function(result)
 			end
 		end
 
+		local tag = text(area, "PICK YOUR SPOT!", 0, math.max(titleH + 2, tl.Y * oh - (PHONE and 30 or 44)), viewW, PHONE and 24 or 36,
+			PHONE and 18 or 28, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		tag.Name = "PickTag"
+		do
+			local st = Instance.new("UIStroke")
+			st.Color = Color3.fromRGB(20, 24, 40)
+			st.Thickness = PHONE and 2 or 3
+			st.Parent = tag
+		end
+		if not calmShot then
+			task.spawn(function()
+				while stage.Parent and not picked do
+					local now = os.clock()
+					for _, p in ipairs(pulses) do p.sc.Scale = 1 + 0.07 * math.sin(now * 4 + p.phase) end
+					tag.Rotation = math.sin(now * 3) * 2
+					RunService.RenderStepped:Wait()
+				end
+				for _, p in ipairs(pulses) do p.sc.Scale = 1 end
+			end)
+		end
+
 		-- the power bar, and the SHOOT button under it
 		local side = box(stage, viewW, 0, ow - viewW, oh, THEME.panel, "Side")
 		corner(side, 6)
@@ -5173,6 +5307,18 @@ screens.MATCH = function(result)
 		text(side, "POWER", gap, 4, sideW, headH, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		local bar = box(side, gap + (sideW - barW) / 2, headH + 4, barW, barH, THEME.panel2, "PowerBar")
 		corner(bar, 6)
+		do -- weak (blue) at the bottom to too much (red) at the top, under the green zone
+			bar.BackgroundColor3 = Color3.new(1, 1, 1)
+			local g = Instance.new("UIGradient")
+			g.Rotation = -90
+			g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 70, 150)),
+				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(90, 90, 120)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 50, 50)) })
+			g.Parent = bar
+			local edge = Instance.new("UIStroke")
+			edge.Color = Color3.new(1, 1, 1)
+			edge.Thickness = 2
+			edge.Parent = bar
+		end
 		local green = box(bar, 0, 0, barW, 0, THEME.good, "Green")
 		local lo, hi = info.sweet[1], info.sweet[2]
 		local function showGreen(top)
@@ -5212,9 +5358,26 @@ screens.MATCH = function(result)
 		for key, b in pairs(spots) do
 			b.Active = false
 			b.AutoButtonColor = false
-			b.BackgroundTransparency = key == picked.col .. picked.row and 0.15 or 1
-			b:FindFirstChildOfClass("UIStroke").Transparency = key == picked.col .. picked.row and 0 or 1
+			local mine = key == picked.col .. picked.row
+			b.Visible = mine -- the others go: just your target left, a gold crosshair
+			if mine then
+				b.BackgroundColor3 = THEME.accent
+				b.BackgroundTransparency = 0.1
+				b:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(20, 24, 40)
+				for _, w in ipairs({ { 1, 0.12 }, { 0.12, 1 } }) do
+					local hair = Instance.new("Frame")
+					hair.Name = "Crosshair"
+					hair.BorderSizePixel = 0
+					hair.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
+					hair.AnchorPoint = Vector2.new(0.5, 0.5)
+					hair.Position = UDim2.fromScale(0.5, 0.5)
+					hair.Size = UDim2.fromScale(w[1] * 1.3, w[2] * 0.5)
+					hair.ZIndex = b.ZIndex + 3
+					hair.Parent = b
+				end
+			end
 		end
+		tag.Text = "NOW SHOOT IN THE GREEN!"
 		if picked.row == 2 then
 			showGreen(hi - (info.highCut or 0)) -- high shots are harder to keep down
 		end
@@ -5786,10 +5949,13 @@ screens.MATCH = function(result)
 		local red, second = ev.card == "red", ev.second == true
 		local ART = {
 			yellow = { burst = "rbxassetid://111684831955843", head = "rbxassetid://75587782282554", hand = "rbxassetid://131357492106300" },
-			red = { burst = "rbxassetid://106486199269621", head = "rbxassetid://72537194764231", hand = "rbxassetid://93165447676464" },
+			red = { burst = "rbxassetid://106486199269621", head = "rbxassetid://72537194764231", hand = "rbxassetid://106061610708270" --[[ the clean red card (league-art match/red.png; Mark 21 Dec: red-hand.png looked messy) ]] },
 			injury = { burst = "rbxassetid://108810922717480", head = "rbxassetid://129180119425612" },
 			sub = { burst = "rbxassetid://89089229791452", head = "rbxassetid://126624725631250", wide = true, headH = 160 },
 			penalty = { burst = "rbxassetid://102133315383606", head = "rbxassetid://125134329251530" },
+			-- FREE KICK (Mark, 21 Dec play test: "the referee blows his whistle and then it just happens. There should be a
+			-- notification"): the penalty burst, the words written live (no headline picture drawn for it yet)
+			freekick = { burst = "rbxassetid://102133315383606", head = "", words = "FOUL!  FREE KICK" },
 			-- GPT's finishing touches (PR #48, assets/league-extras/moments)
 			hattrick = { burst = "rbxassetid://86245872089053", head = "rbxassetid://121515823893940", headH = 186 },
 			late = { burst = "rbxassetid://94634080456109", head = "rbxassetid://73435840152186", headH = 186 },
@@ -5826,6 +5992,13 @@ screens.MATCH = function(result)
 		local burst = img("Burst", look.burst, 0.5, 0.5, bw, look.wide and math.floor(bw / 2) or bw, 30)
 		local headW = math.floor(bw * (look.wide and 0.7 or 0.86))
 		local head = img("Headline", look.head, 0.5, look.wide and 0.1 or 0.12, headW, math.floor(headW * (look.headH or 224) / 1024), 34)
+		if look.words then
+			local words = text(head, look.words, 0, 0, headW, head.Size.Y.Offset, PHONE and 30 or 48, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			words.Name = "Words"
+			words.TextScaled = true
+			words.ZIndex = 35
+			outline(words, Color3.new(0, 0, 0))
+		end
 		-- a sticker card in a holder, with a shade (dimming) and a name tag under it
 		local function cardAt(name, side, cx, cy, cw, tag, tagColour)
 			local ch = math.floor(cw / 0.692)
@@ -5881,6 +6054,8 @@ screens.MATCH = function(result)
 			end
 		elseif kind == "hattrick" or kind == "late" or kind == "save" then
 			holder, shade = cardAt(ev.who, ev.side, 0.5, 0.56, math.floor(bw * 0.33))
+		elseif kind == "freekick" then
+			holder, shade = cardAt(ev.who, ev.side, 0.5, 0.56, math.floor(bw * 0.3))
 		elseif kind == "penalty" then
 			local cw = math.floor(bw * 0.25)
 			holder, shade = cardAt(ev.who, ev.side, 0.36, 0.56, cw)
@@ -5901,7 +6076,7 @@ screens.MATCH = function(result)
 			local hs = math.floor(bw * 0.17)
 			hand = img("Hand", look.hand, handAt.X.Scale, handAt.Y.Scale, hs, hs, 34)
 		end
-		if kind == "card" or kind == "penalty" then
+		if kind == "card" or kind == "penalty" or kind == "freekick" then
 			puff = img("Whistle", "rbxassetid://129841313220438", kind == "card" and 0.84 or 0.5, kind == "card" and 0.3 or 0.3, math.floor(bw * 0.22), math.floor(bw * 0.22), 36)
 			puff.ImageTransparency = 1
 		end
@@ -6779,9 +6954,9 @@ screens.MATCH = function(result)
 			local maxTiles = PHONE and 2 or 3
 			while #tiles > maxTiles do table.remove(tiles) end
 			local chips = {}
-			if wrong > 0 then table.insert(chips, { text = "⚠ " .. wrong .. " OUT OF POSITION", col = THEME.bad or Color3.fromRGB(200, 60, 60) }) end
-			if tired > 0 then table.insert(chips, { text = tired .. " TIRED", col = Color3.fromRGB(235, 140, 40), fit = lowFit }) end
-			if cover > 0 then table.insert(chips, { text = "✚ " .. cover .. " OUT: COVERED", col = Color3.fromRGB(90, 110, 150) }) end
+			if wrong > 0 then table.insert(chips, { key = "position", text = "⚠ " .. wrong .. " OUT OF POSITION", col = THEME.bad or Color3.fromRGB(200, 60, 60) }) end
+			if tired > 0 then table.insert(chips, { key = "tired", text = tired .. " TIRED", col = Color3.fromRGB(235, 140, 40), fit = lowFit }) end
+			if cover > 0 then table.insert(chips, { key = "cover", text = "✚ " .. cover .. " OUT: COVERED", col = Color3.fromRGB(90, 110, 150) }) end
 			local areaY, areaB = PHONE and 40 or 52, th - stripH - (PHONE and 12 or 16)
 			local chipH = #chips > 0 and (PHONE and 26 or 34) or 0
 			local tileB = areaB - (chipH > 0 and chipH + 8 or 0)
@@ -6789,7 +6964,13 @@ screens.MATCH = function(result)
 			if #tiles == 0 then
 				-- nothing tactical to say: the coach, big and friendly
 				local cw = math.floor(math.min(tw * 0.4, tileH * 0.75))
-				if cw > 40 then pic(talk, 81175865963891, math.floor((tw - cw) / 2), areaY, cw, tileH, 10, "Coach") end
+				-- Mark 21 Dec: "still shows the crappy cartoon instead of your actual player": your own player-manager
+				-- (GPT's approval backdrop behind him once uploaded); the cartoon only if he isn't known yet
+				if cw > 40 then
+					local mw = math.floor(math.min(tw * 0.5, tileH * 512 / 768))
+					local me = screens.managerStand(talk, math.floor((tw - mw) / 2), areaY, mw, tileH, 10, "approval")
+					if me then me.Name = "Coach" else pic(talk, 81175865963891, math.floor((tw - cw) / 2), areaY, cw, tileH, 10, "Coach") end
+				end
 			else
 				local capH = PHONE and 22 or 30
 				local gapT = PHONE and 8 or 14
@@ -6816,7 +6997,10 @@ screens.MATCH = function(result)
 					local chip = box(talk, cx + (i - 1) * (cw2 + 10), areaB - chipH, cw2, chipH, c.col, "TalkChip" .. i)
 					chip.ZIndex = 10
 					corner(chip, 8)
-					local words = text(chip, c.text, 8, 0, cw2 - 16 - (c.fit and 54 or 0), chipH, PHONE and 12 or 16, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					local icon = screens.coachPic(chip, screens.COACH_ART.chip[c.key], 4, 2, chipH - 4, chipH - 4, 12, "ChipIcon")
+					local ix = icon and chipH or 0
+					if icon then c.text = string.gsub(c.text, "^[⚠✚] ", "") end
+					local words = text(chip, c.text, 8 + ix, 0, cw2 - 16 - ix - (c.fit and 54 or 0), chipH, PHONE and 12 or 16, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					words.ZIndex = 11
 					words.TextScaled = true
 					local fc = Instance.new("UITextSizeConstraint")
@@ -7051,13 +7235,14 @@ screens.MATCH = function(result)
 						if not ok then warn("[Whistle] " .. tostring(err)) end
 					end
 				end
-				if not skipping and ev.step == "setup" and ev.call == "penalty" then
-					-- CARD-STYLE POP-UPS (JOBS): PENALTY! with the taker's card and their keeper's, the whistle
+				if not skipping and ev.step == "setup" and (ev.call == "penalty" or ev.call == "freekick") then
+					-- CARD-STYLE POP-UPS (JOBS): PENALTY! with the taker's card and their keeper's, the whistle.
+					-- FREE KICK: "FOUL!  FREE KICK" with the taker's card, before the choice card (Mark's play test, 21 Dec)
 					local stop = result.pendingShot
-					local secs = speed.card or 2.5
+					local secs = ev.call == "freekick" and math.min(speed.card or 2.5, 2) or speed.card or 2.5
 					mclock.stop()
-					local pop, wasClosed = cardPopup({ kind = "penalty", side = ev.side, who = ev.who or (stop and stop.who), keeper = stop and stop.keeper }, secs)
-					sounds.on("whistle")
+					local pop, wasClosed = cardPopup({ kind = ev.call, side = ev.side, who = ev.who or (stop and stop.who), keeper = stop and stop.keeper }, secs)
+					if ev.call == "penalty" then sounds.on("whistle") end
 					local t0 = os.clock()
 					while os.clock() - t0 < secs and not wasClosed() and not skipping and content.Parent do
 						task.wait(0.05)
@@ -7119,7 +7304,7 @@ screens.MATCH = function(result)
 						-- One pop (no flashing); Reduced Motion: no movement.
 						wasClosed = function() return false end
 						local redArt = red and not ev.second
-						local art = redArt and { head = "rbxassetid://72537194764231", hand = "rbxassetid://93165447676464" }
+						local art = redArt and { head = "rbxassetid://72537194764231", hand = "rbxassetid://106061610708270" --[[ the clean red card (league-art match/red.png; Mark 21 Dec: red-hand.png looked messy) ]] }
 							or { head = "rbxassetid://75587782282554", hand = "rbxassetid://131357492106300" }
 						local calm = GuiService.ReducedMotionEnabled
 						pop = Instance.new("Frame")
@@ -7344,16 +7529,26 @@ screens.MATCH = function(result)
 						-- player and celebration as big as will allow and use the goal graphic". No panel and no
 						-- sticker card: GPT's GOAL! burst across the top, the scorer celebrating as big as the room
 						-- between the scoreboard and the buttons allows, his name and the move under him.
+						-- 3D (Mark's play test, 21 Dec: "the celebration plays out on the pitch, but it gets covered by the
+						-- 3D animation that pops up for the goal... they're both doing exactly the same thing"): the scorer
+						-- already celebrates on the pitch (scene.celebrate below), so here only a GOAL! banner at the top
+						-- with his name and the move, no second scorer over the middle. Flat view: the big pop-up as before.
+						local banner = in3D() and scene and scene.celebrate and true or false
 						local top = 4
 						local popH = math.max(120, controlsY - top - 4)
 						local bw = math.max(120, W - 8)
 						local burstH = math.floor(math.min(popH * 0.3, bw / 2))
 						local tagH = math.max(18, math.floor(popH * (PHONE and 0.11 or 0.09)))
-						local viewY = math.floor(burstH * 0.7) -- tucked up under the burst (only sky up there)
-						local viewH = popH - viewY - tagH - 6
+						if banner then
+							burstH = PHONE and 62 or 96
+							tagH = PHONE and 24 or 30
+							popH = burstH + tagH + 6
+						end
+						local viewY = banner and burstH or math.floor(burstH * 0.7) -- tucked up under the burst (only sky up there)
+						local viewH = banner and 0 or popH - viewY - tagH - 6
 						local viewW = math.min(bw, math.floor(viewH * 1.25))
 						local pop = Instance.new("TextButton")
-						pop.Name = "CelebrationPopup"
+						pop.Name = banner and "GoalBanner" or "CelebrationPopup"
 						pop.Text = ""
 						pop.AutoButtonColor = false
 						pop.BackgroundTransparency = 1
@@ -7373,6 +7568,7 @@ screens.MATCH = function(result)
 						view.Position = UDim2.new(0.5, 0, 0, viewY)
 						view.Size = UDim2.fromOffset(viewW, viewH)
 						view.ZIndex = 31
+						view.Visible = not banner
 						view.Parent = pop
 						-- GPT's GOAL! burst (round 7, the goal card's), over the top of his window, gently pulsing
 						local burst = Instance.new("ImageLabel")
@@ -7430,10 +7626,18 @@ screens.MATCH = function(result)
 									RunService.RenderStepped:Wait()
 								end
 							end)
-							local okC, err = pcall(CardPlayer.celebrate, view, entry,
-								{ kit = strip, keeper = keeper, crest = crest, crestSamples = crest and 12 or nil }, mv,
-								{ fast = fast, seconds = secs, noTurf = true, stop = function() return closed or skipping or not content.Parent end })
-							if not okC then warn("[CelebrationPopup] " .. tostring(err)) end
+							if banner then
+								-- up while the pitch celebration plays (it sets ev.celebDone), at most a few seconds more
+								local t0 = os.clock()
+								while not (ev.celebDone or closed or skipping or not content.Parent) and os.clock() - t0 < secs + 3 do
+									task.wait(0.05)
+								end
+							else
+								local okC, err = pcall(CardPlayer.celebrate, view, entry,
+									{ kit = strip, keeper = keeper, crest = crest, crestSamples = crest and 12 or nil }, mv,
+									{ fast = fast, seconds = secs, noTurf = true, stop = function() return closed or skipping or not content.Parent end })
+								if not okC then warn("[CelebrationPopup] " .. tostring(err)) end
+							end
 							if not calm and pop.Parent and not skipping then
 								TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.6 }):Play()
 								task.wait(0.2)
@@ -7453,6 +7657,7 @@ screens.MATCH = function(result)
 						if not ok then warn("[Celebrate] " .. tostring(err)) end
 					end
 				end
+				ev.celebDone = true -- the GOAL! banner (3D) comes down with it
 				while not popDone and content.Parent do task.wait() end
 				-- HAT-TRICK! (PR #48): your scorer's third goal of the match
 				if ev.side == "home" and ev.who and not skipping and not result.watch then
@@ -7768,7 +7973,11 @@ screens.MATCH = function(result)
 	do
 		local kind = (won or result.watch) and "win" or result.homeGoals == result.awayGoals and "draw" or "loss"
 		local artW, artH = PHONE and 736 or 1080, PHONE and 420 or 440
-		local areaW, areaH = W, controlsY - 4
+		-- Mark's play test, 21 Dec: the Man of the Match panel covered the result and only a tiny line and green
+		-- words were left. Now the card stays up (badges and score, big in the middle) and Man of the Match stands
+		-- BESIDE it on the right, never over it; the commentary bar under it is hidden while it's up.
+		local motmRoom = motmPanel and motmPanel.Size.X.Offset + (PHONE and 10 or 24) or 0
+		local areaW, areaH = W - motmRoom, controlsY - 4
 		local scale = math.min((areaW - (PHONE and 12 or 60)) / artW, (areaH - (PHONE and 8 or 40)) / artH)
 		local pw, ph = math.floor(artW * scale), math.floor(artH * scale)
 		local card = Instance.new("ImageLabel")
@@ -7846,19 +8055,32 @@ screens.MATCH = function(result)
 		well(result.homeCrest, myClub, 0.1845, "HomeCrest")
 		well(result.awayCrest, theirClub, 0.8155, "AwayCrest")
 	end
-	-- TROPHY PARTY: the league won, promotion or the FCG Cup: the big celebration once the full-time card goes
+	-- TROPHY PARTY: the league won, promotion or the FCG Cup: the big celebration a few seconds after full time
+	-- (or as soon as the full-time card is tapped away / CONTINUE is pressed)
 	if result.trophyParty and not result.watch then
-		f.Destroying:Connect(function()
+		local partied = false
+		local function party()
+			if partied then return end
+			partied = true
 			pcall(screens.trophyParty, result)
-		end)
+		end
+		f.Destroying:Connect(party)
+		task.delay(6, function() if content.Parent then party() end end)
 	end
-	-- the MAN OF THE MATCH panel waits until the full-time card has gone, so it doesn't cover the badges
+	-- the MAN OF THE MATCH panel stands beside the full-time card (right-hand side), a second after it
 	if motmPanel then
 		motmPanel.Visible = false
+		motmPanel.Position = UDim2.fromOffset(W - pad - 6 - motmPanel.Size.X.Offset, motmPanel.Position.Y.Offset)
+		task.delay(1, function()
+			if motmPanel.Parent then motmPanel.Visible = true end
+		end)
+	end
+	-- the commentary bar (a tiny final line and the news) hides while the card is up; Key Moments has the news
+	local capBar = content:FindFirstChild("Caption")
+	if capBar then
+		capBar.Visible = false
 		f.Destroying:Connect(function()
-			if motmPanel.Parent then
-				motmPanel.Visible = true
-			end
+			if capBar.Parent then capBar.Visible = true end
 		end)
 	end
 	-- then clear the way, so the stats and key moments can be read (or tap it away)
@@ -7872,11 +8094,7 @@ screens.MATCH = function(result)
 	tapAway.MouseButton1Click:Connect(function()
 		f:Destroy()
 	end)
-	task.delay(6, function()
-		if f.Parent then
-			f:Destroy()
-		end
-	end)
+	-- (it used to go by itself after 6 s; now it stays until it's tapped away or CONTINUE is pressed)
 end
 
 ------------------------------------------------------------
@@ -7939,9 +8157,12 @@ screens.trophyParty = function(result, done)
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Team"
 	view.BackgroundTransparency = 1
-	view.AnchorPoint = Vector2.new(0.5, 1)
-	view.Position = UDim2.fromScale(0.5, PHONE and 0.86 or 0.88)
-	view.Size = UDim2.fromScale(PHONE and 0.9 or 0.8, PHONE and 0.62 or 0.66)
+	-- Mark's play test 21 Dec: no stadium or fans behind them and a plain green pitch. The view now fills the screen:
+	-- a striped, lined pitch and a stand of bouncing fans in your colours (CardPlayer.party opts.stadium), with a wider
+	-- camera so the team is the same size as before.
+	view.AnchorPoint = Vector2.new(0.5, 0.5)
+	view.Position = UDim2.fromScale(0.5, 0.5)
+	view.Size = UDim2.fromScale(1, 1)
 	view.ZIndex = 2
 	view.Parent = gui
 	-- the title and who won what
@@ -8026,9 +8247,9 @@ screens.trophyParty = function(result, done)
 	local function rnd(a, b) a, b = a or 0, b or 1 return a + math.random() * (b - a) end
 	local count = calm and 40 or (PHONE and 70 or 110)
 	for i = 1, count do
-		local flower = i % 6 == 0
+		local flower = i % 4 == 0
 		local b
-		local petal = flower and img(ART.petals[(i // 6) % 3 + 1])
+		local petal = flower and img(ART.petals[(i // 4) % 3 + 1])
 		if petal or (not flower and img(ART.confetti)) then
 			b = Instance.new("ImageLabel")
 			b.BackgroundTransparency = 1
@@ -8039,7 +8260,27 @@ screens.trophyParty = function(result, done)
 			b.BorderSizePixel = 0
 			b.BackgroundColor3 = flower and flowerCols[i % #flowerCols + 1] or colours[i % #colours + 1]
 			if flower then
-				corner(b, 99)
+				-- (Mark: "flowers aren't there": they were plain round dots among the confetti.) Five round petals
+				-- round a yellow middle, on a see-through frame, so they read as flowers.
+				b.BackgroundTransparency = 1
+				for k = 0, 4 do
+					local a = k / 5 * math.pi * 2
+					local pet = Instance.new("Frame")
+					pet.Name = "Petal"
+					pet.BorderSizePixel = 0
+					pet.BackgroundColor3 = flowerCols[i % #flowerCols + 1]
+					pet.AnchorPoint = Vector2.new(0.5, 0.5)
+					pet.Position = UDim2.fromScale(0.5 + math.cos(a) * 0.28, 0.5 + math.sin(a) * 0.28)
+					pet.Size = UDim2.fromScale(0.48, 0.48)
+					pet.ZIndex = 3
+					pet.Parent = b
+					corner(pet, 99)
+					local edge = Instance.new("UIStroke")
+					edge.Color = Color3.fromRGB(150, 40, 70)
+					edge.Thickness = 1
+					edge.Transparency = 0.4
+					edge.Parent = pet
+				end
 				local middle = Instance.new("Frame")
 				middle.BorderSizePixel = 0
 				middle.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
@@ -8052,7 +8293,7 @@ screens.trophyParty = function(result, done)
 			end
 		end
 		b.Name = flower and "Flower" or "Confetti"
-		local s = flower and math.random(14, 22) or math.random(6, 11)
+		local s = flower and (PHONE and math.random(20, 28) or math.random(28, 40)) or math.random(6, 11)
 		b.Size = UDim2.fromOffset(s, flower and s or s * 1.8)
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
 		b.ZIndex = 3
@@ -8136,7 +8377,8 @@ screens.trophyParty = function(result, done)
 	end)
 	task.spawn(function()
 		local ok, err = pcall(CardPlayer.party, view, team, cup, dances,
-			{ calm = calm, stop = function() return closed or not gui.Parent end })
+			{ calm = calm, stop = function() return closed or not gui.Parent end,
+				stadium = { shirt = colours[1], trim = colours[2] }, fov = 60 })
 		if not ok then warn("[TrophyParty] " .. tostring(err)) end
 	end)
 	task.delay(30, close)
@@ -9617,7 +9859,10 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 	-- names, the round and PLAY. Four layouts in GPT's reference sizes (layout.json), scaled to the button.
 	-- No fixture yet / season over: the plain yellow button as before. One click target (the button itself).
 	local art
-	if nextF then
+	-- Mark's play test 21 Dec: SEASON FINISHED was a plain yellow button. Now it uses the same NEXT FIXTURE frame,
+	-- both halves in YOUR colours, your badge on the left, the FCG League logo on the right, "SEASON n FINISHED"
+	-- and the gold plate says START SEASON n+1.
+	if nextF or over then
 		local NF={
 			club_desktop={ref={484,170},img="86275049603553",home="134023603739658",away="91624261213277",hb={62,25,102,102},ab={320,25,102,102},act={172,104,140,32}},
 			club_phone={ref={335,96},img="120933632515235",home="105542641991336",away="134927511303977",hb={19,24,41,41},ab={275,24,41,41},act={97,40,141,28}},
@@ -9660,14 +9905,15 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 			return v<0.16 and c:Lerp(Color3.new(1,1,1),0.28) or c
 		end
 		local opp
-		for _,k in ipairs(Data.CLUBS) do if k.name==nextF.name then opp=k break end end
+		for _,k in ipairs(Data.CLUBS) do if nextF and k.name==nextF.name then opp=k break end end
 		local mineCol=Color3.fromRGB(0,150,140)
 		if manager.style then
 			local ok,st=pcall(Data.strip,manager.style,"home")
 			if ok and st and st.shirt then mineCol=rgb(st.shirt) end
 		end
 		local oppCol=opp and opp.kit and opp.kit.shirt and rgb(opp.kit.shirt) or Color3.fromRGB(90,110,140)
-		local homeIsMe=nextF.home~=false
+		local homeIsMe=not nextF or nextF.home~=false
+		if over then oppCol=mineCol end
 		local homeCol,awayCol=homeIsMe and mineCol or oppCol,homeIsMe and oppCol or mineCol
 		img("NFFrame",L.img)
 		img("NFHomeTint",L.home,lift(homeCol))
@@ -9677,10 +9923,19 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 			local bx=math.floor(box[1]*sx+(box[3]*sx-s2)/2)
 			local by=math.floor(box[2]*sy+(box[4]*sy-s2)/2)
 			local ok=pcall(function()
-				if mine and manager.style then
+				if over and not mine then
+					local logo=Instance.new("ImageLabel")
+					logo.Name="NFLogo"
+					logo.BackgroundTransparency=1
+					logo.Image=LOGO_IMAGE
+					logo.ScaleType=Enum.ScaleType.Fit
+					logo.Position=UDim2.fromOffset(bx,by)
+					logo.Size=UDim2.fromOffset(s2,s2)
+					logo.Parent=holder
+				elseif mine and manager.style then
 					Badge.mount(holder,Data.style(manager.style),bx,by,s2)
 				else
-					clubBadge(holder,opp or {name=tostring(nextF.name),kit={shirt={90,110,140}}},bx,by,s2)
+					clubBadge(holder,opp or {name=tostring(nextF and nextF.name or "?"),kit={shirt={90,110,140}}},bx,by,s2)
 				end
 			end)
 			return ok
@@ -9688,7 +9943,8 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 		badgeAt(L.hb,homeIsMe)
 		badgeAt(L.ab,not homeIsMe)
 		local myName=manager.clubName or "You"
-		local homeName,awayName=homeIsMe and myName or tostring(nextF.name),homeIsMe and tostring(nextF.name) or myName
+		local oppName=nextF and tostring(nextF.name) or "FCG LEAGUE"
+		local homeName,awayName=homeIsMe and myName or oppName,homeIsMe and oppName or myName
 		local function words(str,rx,ry,rw,rh,colour,font,max,align)
 			local t=text(holder,str,math.floor(rx*sx),math.floor(ry*sy),math.floor(rw*sx),math.floor(rh*sy),max,colour,font or Enum.Font.GothamBlack,align or Enum.TextXAlignment.Center)
 			t.TextWrapped=false
@@ -9702,8 +9958,31 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 			return t
 		end
 		local A=L.act
-		local round=tostring(nextF.label or "")
-		if art.kind=="club_desktop" then
+		local round=tostring(nextF and nextF.label or "")
+		local sn=tonumber(manager.season and manager.season.number) or 1
+		if over then
+			local done,go=string.format("SEASON %d FINISHED",sn),string.format("START SEASON %d  ›",sn+1)
+			if art.kind=="club_desktop" then
+				words("WELL PLAYED!",A[1],6,A[3],18,Color3.fromRGB(120,230,220),Enum.Font.GothamBold,18)
+				words(done,A[1]+4,28,A[3]-8,30,Color3.new(1,1,1),nil,26)
+				words("★",A[1],62,A[3],26,THEME.accent,nil,24)
+				words(myName,30,128,166,22,Color3.new(1,1,1),nil,20)
+				words("FCG LEAGUE",288,128,166,22,Color3.new(1,1,1),nil,20)
+				actionLabel=words(go,A[1]+14,A[2]+6,A[3]-28,A[4]-12,THEME.header,nil,24)
+			elseif art.kind=="club_phone" then
+				words(done,A[1],6,A[3],13,Color3.fromRGB(120,230,220),Enum.Font.GothamBold,12)
+				words("★",A[1],20,A[3],16,THEME.accent,nil,14)
+				words(myName,2,67,76,14,Color3.new(1,1,1),nil,12)
+				words("FCG LEAGUE",257,67,76,14,Color3.new(1,1,1),nil,12)
+				actionLabel=words(go,A[1]+6,A[2]+3,A[3]-12,A[4]-8,THEME.header,nil,16)
+			else
+				local x0=L.ab[1]+L.ab[3]+8
+				local ref=L.ref[2]
+				words(done,x0,ref*0.12,A[1]-x0-8,ref*0.44,Color3.new(1,1,1),nil,art.kind=="season_desktop" and 17 or 13)
+				words("Well played! A new season awaits",x0,ref*0.56,A[1]-x0-8,ref*0.3,THEME.dim,Enum.Font.GothamBold,art.kind=="season_desktop" and 12 or 10)
+				actionLabel=words(go,A[1]+6,A[2]+4,A[3]-12,A[4]-10,THEME.header,nil,art.kind=="season_desktop" and 17 or 13)
+			end
+		elseif art.kind=="club_desktop" then
 			words(round,A[1],6,A[3],18,THEME.accent2 or Color3.fromRGB(120,230,220),Enum.Font.GothamBold,18)
 			words("NEXT FIXTURE",A[1]+8,28,A[3]-16,30,Color3.new(1,1,1),nil,30)
 			words("VS",A[1],62,A[3],26,THEME.accent,nil,24)
