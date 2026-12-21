@@ -50,6 +50,24 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
+(README + layout.json give every label, badge spot and tint layer; contact.jpg is a preview only, don't import it).
+Import the 23 runtime images (Asset Manager, Mark's Confirm), ids into docs/art/roblox-asset-ids.md, then wire:
+1 SEASON FINISHED button (playNextFixture's "over" branch in StickerBook, now the NF art in your colours):
+  finished-club-desktop/-phone (big) and finished-season-desktop/-phone (strip), each with its -tint layer at 0,0
+  coloured with your shirt colour, your badge + LOGO_IMAGE in the crest slots, "SEASON n FINISHED" and
+  "START SEASON n+1" as live text in actionPlate.
+2 CLUB HOME backdrop: club-home-desktop.jpg / -phone.jpg behind the Club screen (top 60 px left for the header), the
+  -tint png over it in your shirt colour; replaces the ClubStripe gradient if it clashes.
+3 YOUR SHOT: target.png for each spot, target-picked.png for the picked one (replaces the code Ring frames/Crosshair);
+  power-frame.png round the power bar (fill clipped at 18,18 60x476), ball.png as the marker moving 48,48 -> 48,464.
+  mid-table.png: the mid-table season picture (Round 21 item 2).
+4 FULL TIME: full-time-win/draw/loss-desktop (900x440) and -phone (600x380) as the card, badges/names/score/verdict/coins
+  live in the layout.json spots; MAN OF THE MATCH panel beside it on the computer (900 + 24 gap + 250).
+5 FREE KICK pop-up: free-kick.png (1024x224), headline live in (224,65,640,88).
+Check every one on the computer and the iPhone 13 simulator; screenshots in docs/qa/. Then the play-test fixes job's
+items 1, 4, 7 and 10 can be ticked.
+
 TROPHY PARTY "CAMPEONES" CHANT (phone Claude, 21 Dec ~07:20; GPT's PR #77 merged, Mark: "I say it's fine go ahead",
 "It's fine trust me"). Import assets/audio/review/promotion-celebration/promotion-celebration-campeones.mp3 (Asset
 Manager, Mark's Confirm), put its id in MatchSounds.SOUNDS.party_campeones (now ""), add it to
