@@ -1,0 +1,133 @@
+file,size or geometry,use
+frames/gold.png,512×768,Runtime border • stretch to card
+source/gold.png,1024×1536,Full card source • offline only
+icons/gold.png,256×256,Shop • frames/gold
+frames/flaming.png,512×768,Runtime border • stretch to card
+source/flaming.png,1024×1536,Full card source • offline only
+icons/flaming.png,256×256,Shop • frames/flaming
+frames/ice.png,512×768,Runtime border • stretch to card
+source/ice.png,1024×1536,Full card source • offline only
+icons/ice.png,256×256,Shop • frames/ice
+frames/lightning.png,512×768,Runtime border • stretch to card
+source/lightning.png,1024×1536,Full card source • offline only
+icons/lightning.png,256×256,Shop • frames/lightning
+frames/diamond.png,512×768,Runtime border • stretch to card
+source/diamond.png,1024×1536,Full card source • offline only
+icons/diamond.png,256×256,Shop • frames/diamond
+frames/rainbow.png,512×768,Runtime border • stretch to card
+source/rainbow.png,1024×1536,Full card source • offline only
+icons/rainbow.png,256×256,Shop • frames/rainbow
+effects/smoke-puff.png,256×256,Goal particle
+icons/smoke-puff.png,256×256,Shop • effects/smoke-puff
+effects/bolt.png,256×256,Goal particle
+icons/bolt.png,256×256,Shop • effects/bolt
+effects/confetti.png,256×256,Goal particle
+icons/confetti.png,256×256,Shop • effects/confetti
+effects/smoke-flare.png,256×256,Stadium particle
+icons/smoke-flare.png,256×256,Shop • effects/smoke-flare
+effects/firework.png,256×256,Stadium particle
+icons/firework.png,256×256,Shop • effects/firework
+kits/flash/sprint.png,256×256,Chest trim mask • flash
+icons/sprint.png,256×256,Shop • kits/flash/sprint
+kits/flash/twin-fangs.png,256×256,Chest trim mask • flash
+icons/twin-fangs.png,256×256,Shop • kits/flash/twin-fangs
+kits/flash/comet.png,256×256,Chest trim mask • flash
+icons/comet.png,256×256,Shop • kits/flash/comet
+kits/flash/rally.png,256×256,Chest trim mask • flash
+icons/rally.png,256×256,Shop • kits/flash/rally
+kits/flash/pulse.png,256×256,Chest trim mask • flash
+icons/pulse.png,256×256,Shop • kits/flash/pulse
+kits/flash/shockwave.png,256×256,Chest trim mask • flash
+icons/shockwave.png,256×256,Shop • kits/flash/shockwave
+icons/flash-pack.png,256×256,Shop • kits/flash-pack
+kits/retro/sunset.png,256×256,Chest trim mask • retro
+icons/sunset.png,256×256,Shop • kits/retro/sunset
+kits/retro/argyle.png,256×256,Chest trim mask • retro
+icons/argyle.png,256×256,Shop • kits/retro/argyle
+kits/retro/terraces.png,256×256,Chest trim mask • retro
+icons/terraces.png,256×256,Shop • kits/retro/terraces
+kits/retro/speedway.png,256×256,Chest trim mask • retro
+icons/speedway.png,256×256,Shop • kits/retro/speedway
+kits/retro/sundial.png,256×256,Chest trim mask • retro
+icons/sundial.png,256×256,Shop • kits/retro/sundial
+kits/retro/cassette.png,256×256,Chest trim mask • retro
+icons/cassette.png,256×256,Shop • kits/retro/cassette
+icons/retro-pack.png,256×256,Shop • kits/retro-pack
+kits/neon/circuit.png,256×256,Chest trim mask • neon
+icons/circuit.png,256×256,Shop • kits/neon/circuit
+kits/neon/prism.png,256×256,Chest trim mask • neon
+icons/prism.png,256×256,Shop • kits/neon/prism
+kits/neon/equaliser.png,256×256,Chest trim mask • neon
+icons/equaliser.png,256×256,Shop • kits/neon/equaliser
+kits/neon/orbit.png,256×256,Chest trim mask • neon
+icons/orbit.png,256×256,Shop • kits/neon/orbit
+kits/neon/pixels.png,256×256,Chest trim mask • neon
+icons/pixels.png,256×256,Shop • kits/neon/pixels
+kits/neon/laser.png,256×256,Chest trim mask • neon
+icons/laser.png,256×256,Shop • kits/neon/laser
+icons/neon-pack.png,256×256,Shop • kits/neon-pack
+swatches/solar-gold.png,256×256,Kit finish
+icons/solar-gold.png,256×256,Shop • swatches/solar-gold
+swatches/liquid-silver.png,256×256,Kit finish
+icons/liquid-silver.png,256×256,Shop • swatches/liquid-silver
+swatches/neon-mint.png,256×256,Kit finish
+icons/neon-mint.png,256×256,Shop • swatches/neon-mint
+swatches/neon-rose.png,256×256,Kit finish
+icons/neon-rose.png,256×256,Shop • swatches/neon-rose
+boots/cherry.png,512×208,Boot side • standard
+icons/cherry.png,256×256,Shop • boots/cherry
+boots/cobalt.png,512×208,Boot side • standard
+icons/cobalt.png,256×256,Shop • boots/cobalt
+boots/citrus.png,512×208,Boot side • standard
+icons/citrus.png,256×256,Shop • boots/citrus
+boots/pearl.png,512×208,Boot side • standard
+icons/pearl.png,256×256,Shop • boots/pearl
+boots/onyx.png,512×208,Boot side • standard
+icons/onyx.png,256×256,Shop • boots/onyx
+boots/orchid.png,512×208,Boot side • standard
+icons/orchid.png,256×256,Shop • boots/orchid
+boots/glow-aqua.png,512×208,Boot side • neon
+boots/glow-aqua-emission.png,512×208,Glow mask for glow-aqua
+icons/glow-aqua.png,256×256,Shop • boots/glow-aqua
+boots/glow-lime.png,512×208,Boot side • neon
+boots/glow-lime-emission.png,512×208,Glow mask for glow-lime
+icons/glow-lime.png,256×256,Shop • boots/glow-lime
+stadium/stand-stripes.png,256×256,Stand paint • tint
+icons/stand-stripes.png,256×256,Shop • stadium/stand-stripes
+stadium/stand-chequers.png,256×256,Stand paint • tint
+icons/stand-chequers.png,256×256,Shop • stadium/stand-chequers
+stadium/stand-metallic.png,256×256,Stand paint • tint
+icons/stand-metallic.png,256×256,Shop • stadium/stand-metallic
+stadium/stand-neon.png,256×256,Stand paint • tint
+icons/stand-neon.png,256×256,Shop • stadium/stand-neon
+stadium/ad-board.png,1024×192,Tintable ad-board
+icons/ad-board.png,256×256,Shop • stadium/ad-board
+stadium/banner.png,1024×256,Tintable banner
+icons/banner.png,256×256,Shop • stadium/banner
+stadium/flag.png,768×512,Tintable flag
+icons/flag.png,256×256,Shop • stadium/flag
+stadium/scarf.png,1024×160,Tintable scarf
+icons/scarf.png,256×256,Shop • stadium/scarf
+stadium/tifo.png,768×768,Tintable tifo
+icons/tifo.png,256×256,Shop • stadium/tifo
+hair/crew.obj,60 triangles,Head-centred hair
+icons/crew.png,256×256,Shop • hair/crew
+hair/quiff.obj,84 triangles,Head-centred hair
+icons/quiff.png,256×256,Shop • hair/quiff
+hair/flat-top.obj,72 triangles,Head-centred hair
+icons/flat-top.png,256×256,Shop • hair/flat-top
+hair/mohawk.obj,108 triangles,Head-centred hair
+icons/mohawk.png,256×256,Shop • hair/mohawk
+hair/double-buns.obj,120 triangles,Head-centred hair
+icons/double-buns.png,256×256,Shop • hair/double-buns
+hair/fringe.obj,132 triangles,Head-centred hair
+icons/fringe.png,256×256,Shop • hair/fringe
+hair/coils.obj,240 triangles,Head-centred hair
+icons/coils.png,256×256,Shop • hair/coils
+hair/long-bob.obj,108 triangles,Head-centred hair
+icons/long-bob.png,256×256,Shop • hair/long-bob
+stadium/legend-plinth.obj,72 triangles,Base centred at ground
+icons/legend-plinth.png,256×256,Shop • stadium/legend-plinth
+stadium/entrance-arch.obj,144 triangles,Base centred at ground
+icons/entrance-arch.png,256×256,Shop • stadium/entrance-arch
+kits/panels.json,18 patterns,Kit Studio panel coordinates
