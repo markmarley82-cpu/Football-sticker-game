@@ -184,6 +184,43 @@ local LAYOUT = {
 	name = { x = 0.07, y = 0.808, w = 0.86, h = 0.058 },
 	stats = { x = 0.06, y = 0.9, w = 0.88, h = 0.04 },
 }
+-- CARD TYPES (GPT's player card collection, PR #79, assets/art-integration/Import/07-Cards and 08-Finish; Mark 21 Dec:
+-- "it has new card types, programme them in"). One base picture per card, picked by HEADER_ART._cards.pick: special
+-- editions first (LEGEND, CLASSIC, TEAM OF THE WEEK, GOLD, PROSPECT, ACADEMY 1-4, your own player-manager card), else by
+-- stars: 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 Elite. Shiny is a finish on top of any of them (the overlay), so a
+-- shiny LEGEND still looks like a LEGEND. Same 2:3 shape and the same LAYOUT slots as the old frame (GPT's
+-- 07-Card-layout.csv matches LAYOUT). "" = not uploaded yet: the old card / rare frame, as before.
+HEADER_ART._cards = {
+	Common = "", Uncommon = "", Rare = "", Epic = "", Elite = "",
+	Legend = "", ["Classic-Legend"] = "", ["Team-of-the-Week"] = "", Gold = "", Prospect = "",
+	["Academy-1"] = "", ["Academy-2"] = "", ["Academy-3"] = "", ["Academy-4"] = "",
+	["Player-Manager"] = "", Shiny = "", ShinyOverlay = "",
+}
+-- the design name for a card (a key of HEADER_ART._cards)
+function HEADER_ART._cards.kind(entry)
+	if entry.me then return "Player-Manager" end
+	local ed = entry.edition
+	if entry.gold or ed == "GOLD" then return "Gold" end
+	if ed == "LEGEND" then return "Legend" end
+	if ed == "CLASSIC" then return "Classic-Legend" end
+	if ed == "TEAM OF THE WEEK" then return "Team-of-the-Week" end
+	if ed == "PROSPECT" then return "Prospect" end
+	if type(ed) == "string" and ed:sub(1, 8) == "ACADEMY " then
+		local n = tonumber(ed:sub(9))
+		if n and n >= 1 and n <= 4 then return "Academy-" .. n end
+	end
+	return ({ "Common", "Uncommon", "Rare", "Epic", "Elite" })[math.clamp(math.floor(tonumber(entry.stars) or 1), 1, 5)]
+end
+-- the base picture (and whether the shiny overlay goes on top); nil = the old frames
+function HEADER_ART._cards.pick(entry, shiny)
+	local art = HEADER_ART._cards
+	local base = art[art.kind(entry)]
+	if not base or base == "" then return nil end
+	if shiny and art.ShinyOverlay == "" and art.Shiny ~= "" and art.kind(entry) == ({ "Common", "Uncommon", "Rare", "Epic", "Elite" })[math.clamp(math.floor(tonumber(entry.stars) or 1), 1, 5)] then
+		return art.Shiny, false -- no overlay uploaded: a plain shiny card gets the full rainbow design
+	end
+	return base, shiny and art.ShinyOverlay ~= ""
+end
 
 ------------------------------------------------------------
 -- SERVICES AND DATA
@@ -511,6 +548,22 @@ local function makeImageCard(entry, shiny, size)
 	card.BackgroundTransparency = 1
 	card.Image = shiny and RARE_IMAGE ~= "" and RARE_IMAGE or CARD_IMAGE
 	card.ScaleType = Enum.ScaleType.Stretch
+	-- CARD TYPES: GPT's design for this kind of card, once uploaded (see HEADER_ART._cards)
+	local typeArt, overlay = HEADER_ART._cards.pick(entry, shiny)
+	if typeArt then
+		card.Image = typeArt
+		card:SetAttribute("CardType", HEADER_ART._cards.kind(entry))
+		if overlay then
+			local foil = Instance.new("ImageLabel")
+			foil.Name = "ShinyFoil"
+			foil.BackgroundTransparency = 1
+			foil.Image = HEADER_ART._cards.ShinyOverlay
+			foil.ScaleType = Enum.ScaleType.Stretch
+			foil.Size = UDim2.fromScale(1, 1)
+			foil.ZIndex = 1 -- made first, so it sits over the base and under the player and the words
+			foil.Parent = card
+		end
+	end
 
 	local badge = slot(card, "badge")
 	badge.BackgroundTransparency = 0
@@ -544,7 +597,7 @@ local function makeImageCard(entry, shiny, size)
 	outline(statLabel)
 
 	if shiny then
-		local rare = label(slot(card, "rare"), "RARE", UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(255, 220, 60))
+		local rare = label(slot(card, "rare"), typeArt and "SHINY" or "RARE", UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(255, 220, 60))
 		rare.ZIndex=5
 		rare.BackgroundTransparency = 0
 		rare.BackgroundColor3 = Color3.fromRGB(80, 30, 120)
@@ -623,7 +676,16 @@ local function makeCard(entry,shiny,size)
 		end
 	end
 	-- your own player-manager card: a gold-to-red frame and a PLAYER-MANAGER ribbon
-	if entry.me then
+	if entry.me and card:GetAttribute("CardType")=="Player-Manager" then
+		-- GPT's PLAYER MANAGER design is the frame: just the ribbon
+		local tag=label(card,"PLAYER-MANAGER",UDim2.fromScale(.84,.06),UDim2.fromScale(.08,.645),Color3.new(1,1,1))
+		tag.Name="ManagerRibbon"
+		tag.BackgroundTransparency=0
+		tag.BackgroundColor3=Color3.fromRGB(200,30,40)
+		tag.ZIndex=7
+		corner(tag,6)
+		outline(tag)
+	elseif entry.me then
 		corner(card,12)
 		local frame=Instance.new("UIStroke")
 		frame.Name="ManagerFrame"
