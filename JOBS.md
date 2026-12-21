@@ -65,8 +65,8 @@ Import the 23 runtime images (Asset Manager, Mark's Confirm), ids into docs/art/
 4 FULL TIME: full-time-win/draw/loss-desktop (900x440) and -phone (600x380) as the card, badges/names/score/verdict/coins
   live in the layout.json spots; MAN OF THE MATCH panel beside it on the computer (900 + 24 gap + 250).
 5 FREE KICK pop-up: free-kick.png (1024x224), headline live in (224,65,640,88).
-Check every one on the computer and the iPhone 13 simulator; screenshots in docs/qa/. Then the play-test fixes job's
-items 1, 4, 7 and 10 can be ticked.
+Check every one on the computer and the iPhone 13 simulator; screenshots in docs/qa/. Then tick the matching parts of MARK'S
+PLAY-TEST FIXES (season over, club home, your shot, full time, free kick).
 
 TROPHY PARTY "CAMPEONES" CHANT (phone Claude, 21 Dec ~07:20; GPT's PR #77 merged, Mark: "I say it's fine go ahead",
 "It's fine trust me"). Import assets/audio/review/promotion-celebration/promotion-celebration-campeones.mp3 (Asset
