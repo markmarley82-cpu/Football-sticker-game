@@ -22,15 +22,15 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
    round. Don't stop to ask Mark "shall I carry on?" or wait for a yes. Keep going until OPEN is empty.
 
 ## OPEN
-1. Round 4: Silver and Gold pack wrappers + tear strips (below). Right now they're the Matchday pack tinted,
-   and they come out light blue and green.
-2. Round 5: achievement badge icons (below).
-3. Round 6: crest sheet G for the 16 lower-league parody clubs (below).
-4. Round 7: art for tonight's new features (below).
-5. Round 8: crowd song recordings (below). Not art: post them as a GitHub issue like #30.
-6. Round 9: Robux looks (below).
+None.
 
 ## DONE
+- Round 4 (Silver and Gold wrappers) • 19 Dec 2026 • art/silver-gold-foil #32 (PR open).
+- Round 5 (49 achievement medals) • 19 Dec 2026 • art/achievement-medals #33 (PR open).
+- Round 6 (crest sheet G) • 19 Dec 2026 • art/lower-league-g #34 (PR open).
+- Round 7 (goal graphics, chants, shop and mascots) • 19 Dec 2026 • art/match-shop-mascots #35 (PR open).
+- Round 8 (worldwide crowd source table) • 19 Dec 2026 • art/terrace-recordings #38, issue #37. 27 candidates including Mark’s four selections. Listening and licensing checks outstanding.
+- Round 9 (Robux looks and stadium makeover) • 19 Dec 2026 • art/robux-looks #39.
 - Round 2 (trophies + cabinet, competition screens, level badges, celebration fixes, Grand Finale): wired, 19 Dec.
 - Round 3 (crest sheets E and F): PR #27, uploaded and wired, 19 Dec.
 - Kit Studio 72 patterns (PR #28) and seven club badge presets (PR #29): on branch kits-and-badges for the builder.
