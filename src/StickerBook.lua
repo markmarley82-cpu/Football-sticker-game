@@ -111,6 +111,7 @@ local PACK_ART = {
 	-- SILVER and GOLD PACK wrappers + tear strips (GPT Round 4, uploaded 19 Dec 2026; all carry the FCG logo).
 	-- "" = the normal wrapper and strip tinted silver / gold instead.
 	silverWrapper = "rbxassetid://106623115101352", silverStrip = "rbxassetid://138320757081195",
+	classicWrapper = "rbxassetid://83681858781093", classicStrip = "rbxassetid://86047664218877", -- GPT Round 19 (21 Dec)
 	goldWrapper = "rbxassetid://72278335715245", goldStrip = "rbxassetid://70532750555970",
 }
 local TILE_ART = { MATCH = "rbxassetid://114718944633445", PACKS = "rbxassetid://108257200187673", GROUND = "rbxassetid://79819899202414" }
@@ -151,7 +152,7 @@ local TIER_LOOK = {
 	legend = { art = LEGEND_PACK_IMAGE, colour = Color3.fromRGB(255, 205, 40), edge = Color3.fromRGB(150, 80, 220) },
 	-- CLASSIC PACK (21 Dec): the Matchday picture tinted old-gold until GPT's art (Round 19) is uploaded:
 	-- set CLASSIC art/wrapper/strip here and the tint goes
-	classic = { art = PACK_IMAGE, tint = Color3.fromRGB(232, 205, 150), colour = Color3.fromRGB(240, 222, 172),
+	classic = { art = "rbxassetid://92913585837277", colour = Color3.fromRGB(240, 222, 172),
 		edge = Color3.fromRGB(150, 30, 45), glow = { Color3.fromRGB(240, 222, 172), Color3.fromRGB(180, 40, 55) },
 		wrapper = PACK_ART.classicWrapper, strip = PACK_ART.classicStrip },
 }
@@ -5731,7 +5732,9 @@ screens.MATCH = function(result)
 		fGrad.Rotation = 90
 		fGrad.Parent = f
 		local titleH = PHONE and 30 or 50
-		text(f, "COIN TOSS", 0, PHONE and 4 or 14, areaW, titleH, PHONE and 24 or 40, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local tossTitle = text(f, "COIN TOSS", 0, PHONE and 4 or 14, areaW, titleH, PHONE and 20 or 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		tossTitle.ZIndex = f.ZIndex + 3
+		tossTitle.TextStrokeTransparency = 0.3
 		-- everything (title, coin, question, buttons) fits inside the panel: the coin takes what's left
 		local bw2, bh2 = PHONE and 150 or 240, PHONE and 44 or 64
 		local fixedH = (PHONE and 4 or 14) + (PHONE and 30 or 50) + 6 + (PHONE and 4 or 10) + (PHONE and 28 or 42) + bh2 + (PHONE and 6 or 14)
@@ -5750,6 +5753,32 @@ screens.MATCH = function(result)
 		face.Size = UDim2.fromScale(1, 1)
 		-- GPT's coin (art/match-decisions coin/): FCG = heads, ball = tails. The plain "?" coin until the call.
 		local COIN_ART = { H = "rbxassetid://88120775484898", T = "rbxassetid://98155482478412" }
+		-- GPT's coin toss set (assets/ui/coin-toss, uploaded 21 Dec 2026). Words stay live.
+		local TOSS = { circle = 86329724695545, title = 106472330932109, mystery = 117512390811259, heads = 71521188554178,
+			tails = 140640891218668, spin = 76346759413019, landing = 81849539852695, won = 85758443703513, lost = 128769471790461 }
+		local function tossPic(parent, id, name, z)
+			local i = Instance.new("ImageLabel")
+			i.Name = name
+			i.BackgroundTransparency = 1
+			i.Image = "rbxassetid://" .. id
+			i.ScaleType = Enum.ScaleType.Fit
+			i.ZIndex = z or parent.ZIndex
+			i.Parent = parent
+			return i
+		end
+		local circleArt = tossPic(f, TOSS.circle, "CentreCircle", 0) -- Sibling layering: under everything on the panel
+		circleArt.ScaleType = Enum.ScaleType.Crop
+		circleArt.Size = UDim2.fromScale(1, 1)
+		circleArt.ImageTransparency = 0.15
+		local ribbonW = math.floor(math.min(areaW * 0.8, titleH * 6.25))
+		local ribbon = tossPic(f, TOSS.title, "TitleRibbon", f.ZIndex + 1)
+		ribbon.Size = UDim2.fromOffset(ribbonW, math.floor(ribbonW * 128 / 800))
+		ribbon.Position = UDim2.fromOffset(math.floor((areaW - ribbonW) / 2), (PHONE and 4 or 14) + math.floor((titleH - ribbonW * 128 / 800) / 2))
+		local rays = tossPic(holder, TOSS.landing, "LandingRays", coin.ZIndex - 1)
+		rays.AnchorPoint = Vector2.new(0.5, 0.5)
+		rays.Position = UDim2.fromOffset(coinS / 2, coinS / 2)
+		rays.Size = UDim2.fromOffset(coinS * 1.5, coinS * 1.5)
+		rays.Visible = false
 		local faceArt = Instance.new("ImageLabel")
 		faceArt.Name = "FaceArt"
 		faceArt.BackgroundTransparency = 1
@@ -5766,7 +5795,12 @@ screens.MATCH = function(result)
 			coin.BackgroundTransparency = 1
 			rim.Enabled = false
 		end
-		showFace("H") -- the real coin from the start (it was a plain gold "?" disc)
+		-- GPT's mystery coin until the call (the real faces after)
+		faceArt.Image = "rbxassetid://" .. TOSS.mystery
+		faceArt.Visible = true
+		face.Visible = false
+		coin.BackgroundTransparency = 1
+		rim.Enabled = false
 		local askY = coinY + coinS + (PHONE and 4 or 10)
 		local ask = text(f, "Call it! Heads or tails?", 0, askY, areaW, PHONE and 24 or 34, PHONE and 16 or 24, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		ask.Name = "Ask"
@@ -5790,6 +5824,15 @@ screens.MATCH = function(result)
 			icon.Position = UDim2.fromOffset(bLabel and (PHONE and 5 or 7) or -iconS - (PHONE and 3 or 5), math.floor((bh2 - iconS) / 2))
 			icon.ZIndex = b.ZIndex + 2
 			icon.Parent = b
+			local plate = tossPic(b, n == 1 and TOSS.heads or TOSS.tails, "CallPlate", b.ZIndex + 1)
+			plate.Size = UDim2.fromScale(1, 1)
+			plate.ScaleType = Enum.ScaleType.Stretch
+			icon.Visible = false -- the plate has the coin on it
+			local skin = b:FindFirstChild("Skin")
+			if skin then skin.Visible = false end
+			b.BackgroundTransparency = 1
+			bPad.PaddingLeft = UDim.new(0.22, 0) -- word centred at 61% of the width
+			if bLabel then bLabel.ZIndex = b.ZIndex + 3 end
 			b.MouseButton1Click:Connect(function()
 				call = call or word
 			end)
@@ -5814,17 +5857,29 @@ screens.MATCH = function(result)
 		while not calm and not skipping and os.clock() - t0 < spin do
 			local t = (os.clock() - t0) / spin
 			local angle = (1 - (1 - t) ^ 2) * turns * math.pi
-			local c = math.cos(angle)
-			coin.Size = UDim2.fromOffset(coinS, math.max(2, math.abs(c) * coinS))
-			showFace(c >= 0 and "H" or "T")
+			local frame = math.floor(angle * 12 / math.pi + 0.5) % 24
+			faceArt.Image = "rbxassetid://" .. TOSS.spin
+			faceArt.ImageRectSize = Vector2.new(200, 200)
+			faceArt.ImageRectOffset = Vector2.new(200 * (frame % 5), 200 * math.floor(frame / 5))
+			ribbon.Visible, tossTitle.Visible = false, false
 			coin.Position = UDim2.fromOffset(coinS / 2, coinS / 2 - math.sin(t * math.pi) * coinS * 0.35)
 			RunService.RenderStepped:Wait()
 		end
 		coin.Size = UDim2.fromOffset(coinS, coinS)
 		coin.Position = UDim2.fromOffset(coinS / 2, coinS / 2)
+		faceArt.ImageRectSize, faceArt.ImageRectOffset = Vector2.zero, Vector2.zero
 		showFace(landed == "HEADS" and "H" or "T")
+		ribbon.Visible, tossTitle.Visible = true, true
+		rays.Visible = true
 		local won = call == landed
-		ask.Text = string.format("It's %s! %s", landed, won and "You won the toss: you kick off!" or "They won the toss: they kick off.")
+		local plateW = math.floor(math.min(areaW * 0.9, PHONE and 420 or 640))
+		local plateH = math.floor(plateW * 104 / 768)
+		local resPlate = tossPic(f, won and TOSS.won or TOSS.lost, "ResultPlate", 1) -- over the picture, under the words
+		resPlate.Size = UDim2.fromOffset(plateW, plateH)
+		resPlate.Position = UDim2.fromOffset(math.floor((areaW - plateW) / 2), ask.Position.Y.Offset + math.floor((ask.Size.Y.Offset - plateH) / 2))
+		ask.ZIndex = f.ZIndex + 8
+		ask.TextStrokeTransparency = 0.3
+		ask.Text = string.format("IT'S %s!   %s", landed, won and "YOU KICK OFF!" or "THEY KICK OFF") -- short: it sits on GPT's plate
 		ask.TextColor3 = won and THEME.good or THEME.text
 		local waited = 0
 		while not skipping and waited < 1.4 * quick do
@@ -8141,10 +8196,11 @@ end
 -- draws its own stand-ins (navy-to-gold sky, lettered title, coloured paper and round flowers). Looks only.
 ------------------------------------------------------------
 screens.TROPHY_PARTY_ART = {
-	backdrop = { desk = 0, phone = 0 },  -- night stadium, packed stands, flags, fireworks (no players: ours go on top)
-	champions = 0, promoted = 0, cup = 0, -- the title lettering (CHAMPIONS! / PROMOTED! / CUP WINNERS!), see-through PNG
-	petals = { 0, 0, 0 },                 -- three flower heads, see-through PNGs
-	confetti = 0,                         -- one paper strip, white (tinted in code)
+	-- GPT Round 18, uploaded 21 Dec 2026 (ids in docs/art/roblox-asset-ids.md)
+	backdrop = { desk = 126804867902112, phone = 97448859604183 }, -- night stadium (no players: ours go on top)
+	champions = 80983152081737, promoted = 127192719034978, cup = 132652445497428, -- title lettering, see-through
+	petals = { 89842081772491, 130536555296136, 121487274647539 },  -- pink, yellow, rose flower heads
+	confetti = 83220225490797,                                      -- one paper strip, white (tinted in code)
 }
 screens.trophyParty = function(result, done)
 	local party = type(result) == "table" and result.trophyParty

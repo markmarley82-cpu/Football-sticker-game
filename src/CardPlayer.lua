@@ -114,7 +114,7 @@ local function geometry(a,part)
 		box("Brow",head*at(x,.232,.68,0,0,i*(a.face=="focus" and 19 or 10)),.29,.072,.05,darkHair)
 		if a.beard~="none" then
 			local b=a.beard=="stubble" and shade(s,.62) or darkHair
-			box("Sideburn",head*at(i*.666,-.39,.655),.15,.54,.08,b)
+			box("Sideburn",head*at(i*.675,-.39,.655),.15,.54,.08,b) -- sits proud of the face side (was flush: flicker)
 			box("Jaw",head*at(i*.32,-.62,.666),.69,.17,.08,b)
 		end
 	end
@@ -161,7 +161,7 @@ local function geometry(a,part)
 		if a.keeper then box("Glove",forearm*at(0,-1.08,0),.71,.62,.78,white) end
 		local hip=root*at(i*.392,0,0,a.pose=="stand" and 0 or lead and (kick and -71 or -37) or 29,0,i*(a.pose=="stand" and 3 or save and 22 or (lead and 10 or 39)))
 		box("Shorts",hip*at(0,-.3,0),.79,.78,.85,shorts)
-		box("Knee",hip*at(0,-.745,0),.661,.25,.69,s)
+		box("Knee",hip*at(0,-.745,0),.64,.25,.67,s) -- narrower than the sock: no flicker where they meet
 		local calf=hip*at(0,-.84,0,a.pose=="stand" and 0 or lead and (kick and 6 or 29) or 53)
 		box("Sock",calf*at(0,-L/2,0),.658,L,.71,k.socks or shirt)
 		box("SockStripe",calf*at(0,-.19,0),.67,.135,.72,trim)

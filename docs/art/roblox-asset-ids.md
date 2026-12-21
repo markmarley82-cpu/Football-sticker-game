@@ -234,3 +234,48 @@ stands = Supporters.SHEETS / CLUB_ART (src/Supporters.lua); chants = Data.CHANT_
 | zone-defence.png | 71289178125114 |
 | zone-midfield.png | 82000657193973 |
 Wired in StickerBook as screens.COACH_ART.
+
+## Round 18: trophy party (uploaded 21 Dec 2026, Mark imported upload-party-classic)
+| File | Id |
+|---|---|
+| champions.png | 80983152081737 |
+| cup-winners.png | 132652445497428 |
+| promoted.png | 127192719034978 |
+| confetti.png | 83220225490797 |
+| pink.png | 89842081772491 |
+| yellow.png | 130536555296136 |
+| rose.png | 121487274647539 |
+| stadium-pc.jpg | 126804867902112 |
+| stadium-phone.jpg | 97448859604183 |
+| fx-burst.png | 114890344275740 |
+| fx-fountain.png | 132603117945117 |
+| fx-halo.png | 108108669777159 |
+| fx-shine.png | 116403396469624 |
+| fx-gold-sky.png | 123999549447358 |
+| fx-blue-sky.png | 123042698826875 |
+| fx-gold-streamers.png | 119621463414140 |
+| fx-teal-streamers.png | 111000460785584 |
+Wired in StickerBook as screens.TROPHY_PARTY_ART (the fx sheets: see JOBS).
+
+## Round 19: Classic Pack (uploaded 21 Dec 2026)
+| File | Id |
+|---|---|
+| classic-pack.png | 92913585837277 |
+| classic-wrapper-open.png | 83681858781093 |
+| classic-tear-strip.png | 86047664218877 |
+| classics-badge.png | 133805400332001 |
+Wired in StickerBook: TIER_LOOK.classic art, PACK_ART.classicWrapper / classicStrip. classics-badge not used yet.
+
+## Coin toss (assets/ui/coin-toss, uploaded 21 Dec 2026, Mark imported upload-cointoss)
+| File | Id |
+|---|---|
+| centre-circle.png | 86329724695545 |
+| title.png | 106472330932109 |
+| mystery.png | 117512390811259 |
+| call-heads.png | 71521188554178 |
+| call-tails.png | 140640891218668 |
+| spin.png | 76346759413019 |
+| landing.png | 81849539852695 |
+| result-won.png | 85758443703513 |
+| result-lost.png | 128769471790461 |
+Wired in StickerBook coinToss (TOSS table).

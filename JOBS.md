@@ -61,6 +61,7 @@ GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older on
 >>>   (testers see FREE, so not on screen). 11 near fans have dot eyes facing the pitch (main stand, 3D view).
 >>> 15 computer: big badge on the glow + stripe, good. Phone: the badge never drew (gap under 4 facts below the 70
 >>>   minimum) -> FIXED (40 on phones), seen.
+>>> 1 Round 18/19 + coin toss: imported and wired 21 Dec (see DONE "TROPHY PARTY, CLASSIC PACK AND COIN TOSS ART").
 >>> Still to check: 3 on computer, 6 red card, 7 keeper catches, 8 your-shot targets, 10 trophy party stadium,
 >>>   11 other stands / far faces / south row, 13 flicker (one lead: a faint "43'" ghost behind the 3D scoreboard).
 MARK'S PLAY-TEST FIXES (phone Claude, 21 Dec ~05:30; Mark watched your Studio play test and said "start working on the
@@ -362,6 +363,28 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: TROPHY PARTY, CLASSIC PACK AND COIN TOSS ART WIRED IN; No. 8 FLICKER FIX (pushed with this note)
+- Mark imported upload-party-classic (21) and upload-cointoss (9); ids read from his Creator Dashboard (read only), all in
+  docs/art/roblox-asset-ids.md.
+- Trophy party: GPT's stadium (computer/phone), CHAMPIONS! / PROMOTED! / CUP WINNERS! lettering, the three flowers and
+  the confetti strip. Seen in Studio on the computer: CHAMPIONS (docs/qa/gpt-art-21dec/trophy-party-champions-computer.png).
+  NOT wired yet: the 8 fx sheets (bursts, fountains, halo, shine, sky corners, streamers): next job.
+- Classic Pack: GPT's pack on PACKS (seen, computer), the open wrapper and tear strip for the opening (set, opening ran,
+  but the screenshot came after the wrapper had burst, so the wrapper itself NOT seen). classics-badge not used.
+- Coin toss: GPT's centre-circle stadium, COIN TOSS ribbon, mystery coin, HEADS/TAILS plates, the 24-frame spin sheet,
+  sunburst behind the landed coin, won/lost result plate ("IT'S TAILS!  THEY KICK OFF"). First try had the stadium
+  picture drawn OVER the buttons (Mark saw it see-through too): fixed, seen on the computer
+  (coin-toss-call-computer.png, coin-toss-result-computer.png). NOT seen: the spin frames close up, the phone.
+- Mark: "only number 8 on my team has the jittering problem". His No. 8 is Senny Mayoolu (4-3-3, right midfield).
+  His 3D model is the same as everyone else's, and in a 4-3-3 test match No. 8 moved and turned no differently from the
+  other 21 men (20 s measured). But every card man had two places where parts sat on the same surface and fought:
+  knee v top of the sock (everyone) and sideburns v side of the face (men with beards). That flickers most on the man
+  nearest the TV camera. CardPlayer: knee a touch narrower, sideburns a touch out. Checked: Mark's 10 card players in
+  3 poses, 150 fighting faces before, 0 after. NOT checked: whether Mark still sees No. 8 jitter (needs his eyes).
+- Sounds: Mark's 6 new mp3s cut to 9 files in C:\Users\spart\FSGLEAUGE\upload-sounds-21dec (tools/make_sounds_21dec.py:
+  real whistle x4, a second goal roar, Lech Poznan and Gaelic crowd loops, a half-time murmur, a warm-up bed). Waiting
+  for Mark to import, then they go in MatchSounds.
+
 21 Dec 2026, builder: GPT ROUND 20 COACH ART WIRED IN (pushed with this note)
 - Mark imported the 19 PNGs; ids read from his Creator Dashboard, in docs/art/roblox-asset-ids.md and screens.COACH_ART.
 - Half-time coach board: GPT's shields (tick STRONG / = EVEN / cracked cross WEAK) replace the flat circles, zone icons
