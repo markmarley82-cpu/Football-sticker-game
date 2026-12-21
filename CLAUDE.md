@@ -2544,3 +2544,18 @@ pack. Mark's names: George Worst, Peter Schumacher, Thierry Hond, Zinedine Zi-DO
 "CLASSIC"); saved as profile.classicPacks. GPT art Round 19.
 Also a prize: the weekly Champions League winner, and a Server Cup winner's first cup win of the week
 (profile.cl.classicCup), get a Classic Pack (Comp.CL_WIN_CLASSIC / CUP_WIN_CLASSIC).
+
+## Half-time coach (21 Dec 2026)
+Not checked in Studio yet. Mark: "work at it. So maybe half time... A text only it doesn't work though, so make sure
+there's a graphic involved with it so they learn through seeing." Looks only.
+- MatchEngine.coach(m, which, theyChange) (above the return table): zones DEF / MID / ATT, each good / even / bad
+  (COACH_EVEN 8%, COACH_PAR 0.84 = the median attack/defence ratio over every club pair; re-measure if LINE_JOBS
+  change), their next style (managerChanges' rule for computer clubs), best = COUNTER[their style], 1-2 tips
+  (hurt, style, weakest zone, tired, out of position). StickerServer payload: result.coach at half time only.
+- StickerBook: screens.coachBoard (just above screens.MATCH; board named CoachBoard, zones ZoneDEF/MID/ATT with a
+  Verdict attribute, circles CoachATTACK/NEUTRAL/DEFEND with a Tags attribute, tips Tip1/Tip2). teamTalk opens on it at
+  half time (view "coach"); HTSubs = MAKE SUBS →, HTCoach = ← COACH. MATCH_PACE coachRead adds 6 s (FAST 2 s).
+- Checked offline: tests/coach.lua (3000 matches: the zones and the style tip are honest, numbers in JOBS.md);
+  runtime mock on the computer board and a phone board (all inside, no overlaps, buttons work).
+- Fixed on the way: the match declutter had deleted `local bw`, so phone matches crashed before kick off. The runtime
+  mock now plays a whole phone match.

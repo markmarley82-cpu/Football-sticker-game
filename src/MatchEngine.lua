@@ -1584,8 +1584,116 @@ local function simulateMatch(home, away)
 	return result(m)
 end
 
+-- HALF-TIME COACH (Mark 21 Dec: "a half-time tactics tip... make sure there's a graphic
+-- involved with it so they learn through seeing"). Looks only: it reads the match, never
+-- changes it. Three zones of the pitch, each compared with the other team's matching zone:
+--   DEF = your defence v their attack, MID = your midfield v theirs, ATT = your attack v
+--   their defence. 1 = the usual match-up (COACH_PAR), above = better than usual.
+-- Their style for the second half: a computer club changes at half time (managerChanges),
+-- so theyChange = true predicts that (losing -> ATTACK, 2+ up -> DEFEND).
+local COACH_EVEN = 0.08 -- within 8% either way = EVEN
+-- An attack total is usually smaller than a defence total (LINE_JOBS), so attack v defence is
+-- measured against the usual ratio: the median of every club v every club at kick off, both
+-- NEUTRAL (8930 pairs, 21 Dec 2026: quartiles 0.71 / 0.84 / 1.02). Re-measure if LINE_JOBS change.
+local COACH_PAR = 0.84
+local COUNTER = { NEUTRAL = "ATTACK", DEFEND = "NEUTRAL", ATTACK = "DEFEND" } -- what beats each style
+local function coach(m, which, theyChange)
+	local me = sideOf(m, which)
+	local them = me == m.sides[1] and m.sides[2] or m.sides[1]
+	local a, b = me.r, them.r
+	local function verdict(x)
+		return x >= 1 + COACH_EVEN and "good" or x <= 1 - COACH_EVEN and "bad" or "even"
+	end
+	local zones = {}
+	local function zone(key, label, mine, theirs)
+		local ratio = mine / math.max(0.0001, theirs)
+		table.insert(zones, { key = key, label = label, ratio = math.floor(ratio * 100 + 0.5) / 100, verdict = verdict(ratio) })
+	end
+	zone("DEF", "DEFENCE", a.defence * COACH_PAR, b.attack)
+	zone("MID", "MIDFIELD", a.control, b.control)
+	zone("ATT", "ATTACK", a.attack, b.defence * COACH_PAR)
+	-- their style next half
+	local now = cleanStyle(them.style)
+	local next, why = now, nil
+	if theyChange then
+		local diff = them.goals - me.goals
+		if diff < 0 and now ~= "ATTACK" then
+			next, why = "ATTACK", "losing"
+		elseif diff >= 2 and now ~= "DEFEND" then
+			next, why = "DEFEND", "winning"
+		end
+	end
+	local mine = cleanStyle(me.style)
+	local best = COUNTER[next]
+	local total = math.max(1, me.attacks + them.attacks)
+	local out = {
+		zones = zones, you = mine, them = next, themNow = now, why = why, best = best,
+		possession = math.floor(100 * me.attacks / total + 0.5), shots = me.shots, theirShots = them.shots,
+		tips = {},
+	}
+	-- 1-2 short tips, most useful first: hurt, the style battle, the weakest zone, tired legs, out of position
+	local function tip(kind, textLine, extra)
+		local t = { kind = kind, text = textLine }
+		for k, v in pairs(extra or {}) do
+			t[k] = v
+		end
+		table.insert(out.tips, t)
+	end
+	local hurt, tired, wrong
+	for slot, e in ipairs(me.xi) do
+		if not e.sentOff then
+			local legs = energy(e, m.minute)
+			if e.hurt and not hurt then
+				hurt = { e = e, slot = slot }
+			elseif not e.hurt and legs < 0.85 and (not tired or legs < tired.legs) then
+				tired = { e = e, slot = slot, legs = legs }
+			end
+			if e.outOfPosition and e.line ~= "GK" and not wrong then
+				wrong = { e = e, slot = slot }
+			end
+		end
+	end
+	if hurt then
+		tip("hurt", string.format("%s is hurt. Take him off and bring on a %s.", hurt.e.player.name, hurt.e.role), { slot = hurt.slot })
+	end
+	if why then
+		tip("style", string.format("%s, so they'll come out %s. %s beats %s!", why == "losing" and "They're losing" or "They're 2 goals up", next == "ATTACK" and "ATTACKING" or "DEFENDING", best, next), { best = best })
+	elseif mine == best then
+		tip("style", string.format("Your %s beats their %s. Keep it!", mine, next), { best = best, keep = true })
+	else
+		tip("style", string.format("They play %s. %s beats %s: try %s.", next, best, next, best), { best = best })
+	end
+	local worst
+	for _, z in ipairs(zones) do
+		if z.verdict == "bad" and (not worst or z.ratio < worst.ratio) then
+			worst = z
+		end
+	end
+	if worst then
+		local words = {
+			DEF = "Their forwards are too quick for your defence. Bring on a better DEFENDER.",
+			MID = string.format("They're winning the midfield (you've had %d%% of the ball). A better MIDFIELDER would help.", out.possession),
+			ATT = "Your forwards can't get past their defence. Bring on a better STRIKER.",
+		}
+		tip("zone", words[worst.key], { zone = worst.key })
+	end
+	if tired then
+		tip("tired", string.format("%s is tired (LEGS %d%%). Fresh legs from the bench!", tired.e.player.name, math.floor(tired.legs * 100 + 0.5)), { slot = tired.slot })
+	end
+	if wrong then
+		tip("position", string.format("%s is out of position at %s: he plays worse there.", wrong.e.player.name, wrong.e.role), { slot = wrong.slot })
+	end
+	while #out.tips > 2 do
+		table.remove(out.tips)
+	end
+	return out
+end
+
 ------------------------------------------------------------
 return {
+	coach = coach,
+	COACH_EVEN = COACH_EVEN,
+	COUNTER = COUNTER,
 	simulateMatch = simulateMatch,
 	startMatch = startMatch,
 	playTo = playTo,

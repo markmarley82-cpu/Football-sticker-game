@@ -774,6 +774,54 @@ do
  print("PASS PACKS: five columns side by side, CLASSIC PACK buttons, classic odds promise")
  print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
 
+ -- HALF-TIME COACH: the picture comes first (pitch zones, style triangle, tips), inside the panel,
+ -- nothing overlapping; tapping the BEST style picks it; MAKE SUBS -> the lists, <- COACH back
+ local function coachCheck(label,panel,result)
+  local c=result.coach
+  assert(c and #c.zones==3 and #c.tips>=1,"the server sent a coach table")
+  local board=named("CoachBoard")
+  assert(board and board.Parent==panel,label..": coach board on the half-time panel")
+  local W,H=panel.Size.X.Offset,panel.Size.Y.Offset
+  local function abs(o) local x,y=0,0 while o and o~=panel do x=x+o.Position.X.Offset y=y+o.Position.Y.Offset o=o.Parent end return x,y end
+  local n=0
+  for _,o in ipairs(panel:GetDescendants()) do
+   if o.Position and o.Size and o.Size.X then
+    local x,y=abs(o)
+    n=n+1
+    assert(x>=-0.5 and y>=-0.5 and x+o.Size.X.Offset<=W+0.5 and y+o.Size.Y.Offset<=H+0.5,label..": "..tostring(o.Name or o.kind).." inside the panel ("..x..","..y.." "..o.Size.X.Offset.."x"..o.Size.Y.Offset.." in "..W.."x"..H..")")
+   end
+  end
+  local parts={"CoachPitch","CoachATTACK","CoachNEUTRAL","CoachDEFEND","Tip1","HTSubs","CoachHead","HTATTACK","HTNEUTRAL","HTDEFEND"}
+  if #c.tips>1 then parts[#parts+1]="Tip2" end
+  local boxes={}
+  for _,name in ipairs(parts) do
+   local o=assert(named(name),label..": "..name)
+   local x,y=abs(o)
+   boxes[#boxes+1]={name,x,y,x+o.Size.X.Offset,y+o.Size.Y.Offset}
+  end
+  for i=1,#boxes do for j=i+1,#boxes do
+   local A,B=boxes[i],boxes[j]
+   assert(A[4]<=B[2] or B[4]<=A[2] or A[5]<=B[3] or B[5]<=A[3],label..": "..A[1].." and "..B[1].." overlap")
+  end end
+  for i,key in ipairs({"DEF","MID","ATT"}) do
+   local z=assert(named("Zone"..key),label..": zone "..key)
+   assert(z:GetAttribute("Verdict")==c.zones[i].verdict,label..": zone "..key.." colour = the server's verdict")
+  end
+  assert(named("CoachSTYLE") == nil)
+  local bestB=named("Coach"..c.best)
+  assert(bestB:GetAttribute("Tags"):find("BEST"),label..": BEST on "..c.best)
+  assert(named("Coach"..c.them):GetAttribute("Tags"):find("THEM"),label..": THEM on "..c.them)
+  bestB.MouseButton1Click.cb()
+  assert(named("Coach"..c.best):GetAttribute("Tags"):find("YOU"),label..": tapping BEST makes it YOU")
+  assert(named("HT"..c.best).BackgroundColor3~=nil)
+  named("HTSubs").MouseButton1Click.cb()
+  assert(named("Off11"),label..": MAKE SUBS shows the team") assert(named("HTCoach"),label..": <- COACH button") assert(not named("CoachBoard"),label..": coach board gone")
+  named("HTCoach").MouseButton1Click.cb()
+  assert(named("CoachBoard") and not named("Off11"),label..": COACH goes back")
+  named("HTSubs").MouseButton1Click.cb()
+  return n
+ end
+
  -- half time: press DEFEND, take off the number 11 and bring on the first sub, then SECOND HALF
  me.fitness={}
  t=t+100
@@ -782,9 +830,11 @@ do
  halfPanel=nil
  local acted=false
  local plainWait=task.wait
+ local coachN
  task.wait=function(n)
   if halfPanel and not acted then
    acted=true
+   coachN=coachCheck("computer",halfPanel,first)
    named("HTDEFEND").MouseButton1Click.cb()
    named("Off11").MouseButton1Click.cb()
    local on=named("On1")
@@ -805,6 +855,31 @@ do
  assert(sawSub and sawStyle and lastHalf.styles.home=="DEFEND" and lastHalf.subsUsed==1,"no sub/style")
  -- the sub's legs got used, the man he replaced only played half
  print("PASS half-time talk from the panel: '"..sawStyle.."' / '"..sawSub.."'")
+ print("PASS half-time coach on the computer board: "..coachN.." pieces inside the panel, zones, BEST/THEM/YOU, MAKE SUBS and back. Tip: "..first.coach.tips[1].text)
+ -- and on a phone board (844 x 390 screen)
+ workspace.CurrentCamera.ViewportSize=v(844,390)
+ services.GuiService.TopbarInset={Width=0,Min=v(),Max=v()}
+ services.GuiService.GetGuiInset=function() return v(0,36) end
+ local showPhone=assert(load(scriptSrc.."\n return show"))()
+ me.fitness={}
+ t=t+100
+ local second=toHalf(a,D.CLUBS[4].name)
+ assert(second.halfTime and second.coach)
+ halfPanel=nil
+ acted=false
+ task.wait=function(n)
+  if halfPanel and not acted then
+   acted=true
+   coachN=coachCheck("phone",halfPanel,second)
+   named("Continue").MouseButton1Click.cb()
+  end
+  return plainWait(n)
+ end
+ showPhone("MATCH",second)
+ task.wait=plainWait
+ workspace.CurrentCamera.ViewportSize=v(1280,720)
+ assert(acted,"phone half time reached")
+ print("PASS half-time coach on a phone board: "..coachN.." pieces inside the panel ("..halfPanel.Size.X.Offset.."x"..halfPanel.Size.Y.Offset..")")
 end
 
 -- Exercise the real Kit Designer callbacks, datastore load and match assembly.

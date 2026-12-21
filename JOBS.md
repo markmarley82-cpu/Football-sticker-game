@@ -40,9 +40,57 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 11. MATCH SCREEN DECLUTTER (Mark, 21 Dec): load StickerBook + LivePitch, check on computer and phone. Job under OPEN.
 12. TROPHY PARTY (Mark, 21 Dec): load Season, StickerServer, StickerBook, CardPlayer; force a party and check it. Job under OPEN.
 13. CLASSIC PACK (James's idea, 21 Dec): load FootballData, StickerServer, StickerBook, PackShow, TradeRules; check it. Job under OPEN.
+14. URGENT PHONE MATCH FIX + HALF-TIME COACH (Mark, 21 Dec): load MatchEngine, StickerServer, StickerBook. Job at the top of OPEN.
+15. ACTION SCREENS CAPTURE (Mark: "not quite up to scratch"): screenshots of your shot, your save, free kick, corner,
+    choices, on computer and phone, into docs/qa/action-screens/. Job under OPEN (after 14).
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+URGENT, DO FIRST: PHONE MATCH SCREEN CRASH (phone Claude's bug, 21 Dec). The match screen declutter (commit 4056762)
+deleted `local bw` in screens.MATCH, so on a PHONE the match screen errored ("arithmetic on nil", feedW) before kick
+off. Fixed in the commit after this note (pitchW / feedW use W - pad * 2). If you already loaded 4056762 into Studio,
+reload StickerBook (UpdateSourceAsync) before any phone check. The runtime mock now plays a whole phone match.
+
+HALF-TIME COACH (Mark, 21 Dec: "work at it. So maybe half time... A text only it doesn't work though, so make sure
+there's a graphic involved with it so they learn through seeing"). Phone Claude built it (commit after this note). Looks
+only: never changes a match.
+- MatchEngine.coach(m, "home", theyChange): three zones (YOUR DEFENCE v their attack, MIDFIELD v theirs, YOUR ATTACK v
+  their defence), each STRONG / EVEN / WEAK (8% band, measured against the usual club v club match-up, COACH_PAR 0.84);
+  their style for the second half (a computer club ATTACKs when losing, DEFENDs when 2 up: same rule as
+  managerChanges); the style that beats it (BEST); 1-2 tips (hurt man, the style battle, weakest zone, tired legs, out of
+  position). The server sends it as result.coach at half time only.
+- Half Time panel (normal matches) now opens on the COACH picture: a little pitch in three coloured zones with ✓ / = / ✗
+  and STRONG / EVEN / WEAK, "◀ YOUR GOAL ... THEIR GOAL ▶", Ball % and shots; a style triangle (ATTACK → NEUTRAL →
+  DEFEND → ATTACK, "beats" on each arrow) with YOU / THEM / BEST ★ on the circles (BEST has a thick yellow ring); tips
+  along the bottom with an icon each; MAKE SUBS → opens the old subs lists, ← COACH goes back. Tapping a circle picks
+  that style (same as the HT buttons at the top). Half time waits 6 s longer while the coach is up (MATCH_PACE
+  coachRead: 10 + 6 s NORMAL, 6 + 2 s FAST), unless touched (then it waits for 2ND HALF as before).
+- Checked offline: tests/coach.lua (new, in check.sh): over 3000 club v club matches the zones are honest (ATTACK zone
+  STRONG scored 1.07 second-half goals, EVEN 0.91, WEAK 0.52; DEFENCE STRONG let in 0.52, WEAK 1.11; MIDFIELD STRONG
+  had 60% of the ball, WEAK 41%) and following the style tip did better (+0.28 goal difference v -0.24 for the style it
+  beats). Runtime mock: the panel on the computer board and a phone board (844x390 screen, panel 744x367): 55 pieces,
+  all inside the panel, nothing overlapping, zone colours match the server, tapping BEST makes it YOU, MAKE SUBS and
+  back, then the sub/style test as before. Full suite rc=0.
+- In Studio, computer AND iPhone 13 simulator: play a normal match to half time (no SKIP). Screenshot the coach panel
+  on both into docs/qa/coach/ (computer.png, phone.png). Check: the arrows point the right way round the triangle
+  (ATTACK→NEUTRAL→DEFEND→ATTACK) and the words "beats" sit beside them, not on a circle; the ✓ / ✗ symbols draw in
+  Gotham (if they show as boxes, use "Y" / "N" or the GPT icons); tip words readable on the phone (they shrink to 10 px
+  at most); tap a circle, MAKE SUBS, ← COACH, 2ND HALF. Note anything that looks off rather than redesigning it.
+- Optional GPT art later (Round 20, not asked yet): zone icons and a coach character.
+
+ACTION SCREENS CAPTURE (Mark, 21 Dec: "We need to look at the shots all action screens as well in game. I don't think
+they're quite up to scratch."). Don't change anything yet: capture them so phone Claude and Mark can see what's wrong.
+Into docs/qa/action-screens/ (PNG, commit and push), computer AND iPhone 13 simulator (sideways), 3D view on:
+  1. YOUR SHOT: the line-up (goal with the six spots), the power bar mid-way, the kick, the result (goal and a miss).
+  2. YOUR SAVE: the striker view with the hint, the NOW! moment, the dive from the TV camera (a save and a goal).
+  3. QUICK CHOICES: free kick, corner, counter attack, under pressure, ALL OUT ATTACK cards, and what the 3D view shows
+     after each pick (a short screen recording is best if you can; else 3 screenshots a choice).
+  4. PENALTY (if one comes up), coin toss, a card pop-up, the GOAL card, MAN OF THE MATCH.
+Name them like your-shot-lineup-computer.png. Then write docs/qa/action-screens/NOTES.md: one line a picture, anything
+that looked wrong (cut-off words, things covering the ball/goal, too small on the phone, slow, unclear what to press).
+Tip: a test-only copy of MatchEngine with YOUR_SHOT_RATE and the choice rates high gets them quickly; put it back after.
+Mark's names (Markiepoo9009 etc.) don't matter here (not promo), but don't put these in docs/promo.
+
 CLASSIC PACK (Mark's son James, 21 Dec; phone Claude built it, commit after this note). "a new pack above legendary, and
 it's all time greats, like a classic player pack"; Mark: 40 of them "across all the positions... goalkeepers and stuff
 included", pun names ("George Worst", "Peter Schumacher", "Thierry Hond", Zidane "work in his headbutt", Klinsmann), "at

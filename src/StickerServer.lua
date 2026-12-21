@@ -1778,6 +1778,9 @@ local function payload(profile, live, r)
 		awayGoals = r.awayGoals,
 		minute = r.minute,
 		halfTime = live.m.minute == 45 and not live.secondHalf and not live.m.pending,
+		-- HALF-TIME COACH: zones, their next style and 1-2 tips (Engine.coach; looks only)
+		coach = live.m.minute == 45 and not live.secondHalf and not live.m.pending and Engine.coach
+			and Engine.coach(live.m, "home", opponent.squad ~= nil and not opponent.isPlayer) or nil,
 		pendingShot = Engine.pendingShot(live.m), -- your shot, your save, or a quick choice (pendingShot.choice)
 		motm = r.motm,
 		interactive = live.interactive or nil, -- a normal match: coin toss and quick choices

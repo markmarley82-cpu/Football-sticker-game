@@ -35,6 +35,7 @@ local MATCH_PACE = {
 		afterGoal = 0.6,    -- then a breath before they kick off again
 		celebrate = 1.8,    -- your scorer's celebration in the 3D view (at most)
 		halfTime = 10,      -- half time carries on by itself after this, unless you touch the panel
+		coachRead = 6,      -- ...plus this when the HALF-TIME COACH picture is up (time to read it)
 		choice = 8,         -- a quick choice (free kick, corner...): seconds to pick before the safe default
 		                    -- (Mark 19 Dec: the match clock and the play stand still while the card is up)
 		callHold = 0.75,    -- the line saying what you called stays this part of a normal line...
@@ -50,6 +51,7 @@ local MATCH_PACE = {
 		goal = 1.3, afterGoal = 0.3,
 		celebrate = 1,      -- the quick version (about a second)
 		halfTime = 6,
+		coachRead = 2,
 		choice = 4,         -- quick choices pick the safe default after 4 s (the match stands still meanwhile)
 		callHold = 0.75, endHold = 0.6,
 		card = 1.25,
@@ -4123,6 +4125,152 @@ local function farApart(a, b)
 	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) > 0.55
 end
 
+-- HALF-TIME COACH (Mark 21 Dec: "make sure there's a graphic involved with it so they learn
+-- through seeing"). Draws the server's coach table (MatchEngine.coach): a pitch in three zones
+-- (your DEFENCE v their attack, MIDFIELD, your ATTACK v their defence; green ✓ / amber = / red ✗),
+-- the style triangle (ATTACK beats NEUTRAL beats DEFEND beats ATTACK) with THEM, YOU and BEST on
+-- it, and 1-2 tips. Tapping a style on the triangle picks it (same as the HT style buttons).
+-- Looks only. Returns the board; board:GetAttribute("TipsRight") = where the tips stop.
+screens.COACH_COLOURS = { good = Color3.fromRGB(70, 190, 100), even = Color3.fromRGB(235, 175, 55), bad = Color3.fromRGB(225, 75, 65) }
+screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
+	local C = screens.COACH_COLOURS
+	local board = box(parent, x, y, w, h, THEME.panel, "CoachBoard")
+	board.BackgroundTransparency = 1
+	board.ZIndex = parent.ZIndex
+	local big, small = PHONE and 15 or 17, PHONE and 12 or 14
+	local tipsH = PHONE and 62 or 74
+	local mh = h - tipsH - 6
+	local pw = math.floor(w * 0.56)
+	-- the pitch: your goal on the left, three zones
+	text(board, "WHERE YOU'RE WINNING", 0, 0, pw, 20, small, THEME.accent, Enum.Font.GothamBlack)
+	local ph = mh - 44
+	local pitch = box(board, 0, 22, pw, ph, THEME.pitch, "CoachPitch")
+	corner(pitch, 6)
+	local function line(lx, ly, lw, lh)
+		local l = box(pitch, lx, ly, lw, lh, THEME.pitchLine, "Line")
+		l.BackgroundTransparency = 0.55
+		return l
+	end
+	line(math.floor(pw / 2) - 1, 0, 2, ph)
+	local bw = math.floor(pw / 3)
+	local boxW, boxH = math.floor(bw * 0.3), math.floor(ph * 0.5)
+	line(0, math.floor((ph - boxH) / 2), boxW, 2)
+	line(0, math.floor((ph + boxH) / 2), boxW, 2)
+	line(boxW, math.floor((ph - boxH) / 2), 2, boxH)
+	line(pw - boxW, math.floor((ph - boxH) / 2), boxW, 2)
+	line(pw - boxW, math.floor((ph + boxH) / 2), boxW, 2)
+	line(pw - boxW - 2, math.floor((ph - boxH) / 2), 2, boxH)
+	local WORD = { good = "STRONG", even = "EVEN", bad = "WEAK" }
+	local SIGN = { good = "✓", even = "=", bad = "✗" }
+	local NAME = { DEF = "YOUR DEFENCE", MID = "MIDFIELD", ATT = "YOUR ATTACK" }
+	for i, z in ipairs(coach.zones or {}) do
+		local c = C[z.verdict] or C.even
+		local band = box(pitch, (i - 1) * bw, 0, i == 3 and pw - 2 * bw or bw, ph, c, "Zone" .. z.key)
+		band.BackgroundTransparency = 0.5
+		band:SetAttribute("Verdict", z.verdict)
+		text(band, NAME[z.key] or z.label, 2, 4, band.Size.X.Offset - 4, 18, small, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local d = math.floor(math.min(bw * 0.5, ph * 0.38))
+		local dot = box(band, math.floor((band.Size.X.Offset - d) / 2), math.floor((ph - d) / 2), d, d, c, "Sign")
+		corner(dot, d)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.new(1, 1, 1)
+		stroke.Thickness = 2
+		stroke.Parent = dot
+		local sign = text(dot, SIGN[z.verdict] or "=", 0, 0, d, d, math.floor(d * 0.6), Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		sign.Name = "Mark"
+		local word = text(band, WORD[z.verdict] or "", 2, math.floor((ph + d) / 2) + 4, band.Size.X.Offset - 4, 20, big, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		word.Name = "Word"
+		word.TextStrokeTransparency = 0.4
+	end
+	text(board, "◀ YOUR GOAL", 0, 22 + ph, math.floor(pw / 2), 20, small, THEME.dim, Enum.Font.GothamBold)
+	text(board, "THEIR GOAL ▶", math.floor(pw / 2), 22 + ph, math.floor(pw / 2), 20, small, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+	local stat = text(board, string.format("Ball %d%%   ·   Shots %d - %d", coach.possession or 50, coach.shots or 0, coach.theirShots or 0), 0, mh - 20, pw, 20, small, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	stat.Name = "CoachStats"
+	-- the style triangle
+	local tx, tw = pw + 12, w - pw - 12
+	local head = coach.why == "losing" and "THEY'RE LOSING: THEY'LL ATTACK" or coach.why == "winning" and "THEY'RE 2 UP: THEY'LL DEFEND"
+		or ("THEY PLAY " .. tostring(coach.them))
+	local ht = text(board, head, tx, 0, tw, 20, small, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	ht.Name = "CoachHead"
+	ht.TextScaled = true
+	local sizeCap = Instance.new("UITextSizeConstraint")
+	sizeCap.MaxTextSize = small
+	sizeCap.Parent = ht
+	local ty, th = 24, mh - 24
+	local d = math.floor(math.min(tw * 0.34, th * 0.42))
+	local spots = {
+		ATTACK = { tx + math.floor(tw / 2), ty + math.floor(d / 2) + 2 },
+		NEUTRAL = { tx + tw - math.floor(d / 2) - 4, ty + th - math.floor(d / 2) - 2 },
+		DEFEND = { tx + math.floor(d / 2) + 4, ty + th - math.floor(d / 2) - 2 },
+	}
+	-- arrows: each style points at the one it beats
+	for from, to in pairs({ ATTACK = "NEUTRAL", NEUTRAL = "DEFEND", DEFEND = "ATTACK" }) do
+		local a, b = spots[from], spots[to]
+		local mx, my = (a[1] + b[1]) / 2, (a[2] + b[2]) / 2
+		local arrow = text(board, "→", math.floor(mx - 16), math.floor(my - 16), 32, 32, PHONE and 26 or 30, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		arrow.Name = "Beats" .. from
+		arrow.Rotation = math.deg(math.atan2(b[2] - a[2], b[1] - a[1]))
+		local nx, ny = -(b[2] - a[2]), b[1] - a[1] -- push "beats" off the line, outwards
+		local len = math.max(1, math.sqrt(nx * nx + ny * ny))
+		local cx, cy = tx + tw / 2, ty + th * 0.62
+		local sx = ((mx - cx) * nx + (my - cy) * ny) >= 0 and 1 or -1
+		text(board, "beats", math.floor(mx + sx * nx / len * 20 - 24), math.floor(my + sx * ny / len * 20 - 9), 48, 18, PHONE and 11 or 12, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	end
+	for name, at in pairs(spots) do
+		local tag = {}
+		if name == style then table.insert(tag, "YOU") end
+		if name == coach.them then table.insert(tag, "THEM") end
+		if name == coach.best then table.insert(tag, "BEST ★") end
+		local b = Instance.new("TextButton")
+		b.Name = "Coach" .. name
+		b.Position = UDim2.fromOffset(at[1] - math.floor(d / 2), at[2] - math.floor(d / 2))
+		b.Size = UDim2.fromOffset(d, d)
+		b.BackgroundColor3 = STYLE_COLOURS[name] or THEME.panel2
+		b.BackgroundTransparency = (name == coach.best or name == style or name == coach.them) and 0 or 0.45
+		b.AutoButtonColor = true
+		b.Font = Enum.Font.GothamBlack
+		b.TextSize = PHONE and 12 or 14
+		b.TextColor3 = THEME.header
+		b.Text = name .. (#tag > 0 and ("\n" .. table.concat(tag, " · ")) or "")
+		b.TextWrapped = true
+		b.ZIndex = board.ZIndex
+		b.Parent = board
+		corner(b, d)
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = name == coach.best and THEME.accent or Color3.new(1, 1, 1)
+		stroke.Thickness = name == coach.best and 5 or (name == style and 2 or 0)
+		stroke.Parent = b
+		b:SetAttribute("Tags", table.concat(tag, ","))
+		b.MouseButton1Click:Connect(function()
+			if pick then pick(name) end
+		end)
+	end
+	-- tips along the bottom
+	local tipW = w - (rightGap or 0)
+	local rowH = math.floor((tipsH - 4) / 2)
+	local ICON = { hurt = { "✚", THEME.bad }, style = { "★", THEME.accent }, zone = { "!", C.bad }, tired = { "!", THEME.draw }, position = { "!", THEME.bad } }
+	for i, t in ipairs(coach.tips or {}) do
+		local ico = ICON[t.kind] or ICON.zone
+		local ry = mh + 6 + (i - 1) * (rowH + 4)
+		local row = box(board, 0, ry, tipW, rowH, THEME.panel2, "Tip" .. i)
+		corner(row, 6)
+		local chip = box(row, 4, 4, rowH - 8, rowH - 8, ico[2], "Icon")
+		corner(chip, rowH)
+		text(chip, ico[1], 0, 0, rowH - 8, rowH - 8, PHONE and 14 or 16, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		local words = text(row, t.text or "", rowH + 2, 0, tipW - rowH - 8, rowH, PHONE and 13 or 15, THEME.text, Enum.Font.GothamBold)
+		words.Name = "Words"
+		words.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = PHONE and 13 or 15
+		cap.MinTextSize = 10
+		cap.Parent = words
+	end
+	board:SetAttribute("TipsTop", mh + 6)
+	board:SetAttribute("TipsH", tipsH)
+	return board
+end
+
 screens.MATCH = function(result)
 	locked = true
 	local W, H = CW, CH
@@ -4268,11 +4416,11 @@ screens.MATCH = function(result)
 	local capY = PHONE and controlsY or controlsY - capH - gap
 	local midY = PHONE and 4 or 12 -- the pitch starts at the top: the score box sits on it
 	local midH = capY - midY - gap
-	local pitchW = math.floor(PHONE and bw or 540)
+	local pitchW = math.floor(PHONE and (W - pad * 2) or 540)
 	local spotW = PHONE and 118 or 230
 	local spotX = pad + pitchW + gap
 	local feedX = spotX + spotW + gap
-	local feedW = PHONE and math.min(bw, math.max(350, math.floor(bw * .61))) - 18 or W - feedX - pad
+	local feedW = PHONE and math.min(W - pad * 2, math.max(350, math.floor((W - pad * 2) * .61))) - 18 or W - feedX - pad
  -- the 3D view is a TV picture right across the middle (the caption underneath carries the commentary)
  local sceneW = PHONE and pitchW or W - pad * 2
  local phoneHud
@@ -6249,7 +6397,26 @@ screens.MATCH = function(result)
 			end)
 		end
 		local rowH, size = PHONE and 34 or 27, PHONE and 15 or 14
-		local function draw()
+		-- HALF-TIME COACH: half time opens on the coach's picture; MAKE SUBS → for the lists
+		local view = (not midMatch and result.coach and screens.coachBoard) and "coach" or "subs"
+		local draw
+		local function coachView()
+			local gap2 = PHONE and 132 or 160
+			local board = screens.coachBoard(panel, result.coach, 8, 44, PW - 16, PH - 52, changes.style, function(name)
+				touched = true
+				changes.style = name
+				draw()
+			end, gap2 + 6)
+			local top, tH = board:GetAttribute("TipsTop"), board:GetAttribute("TipsH")
+			local go = btn(panel, "MAKE SUBS →", PW - 8 - gap2, 44 + top, gap2, tH, THEME.panel2, PHONE and 14 or 16)
+			go.Name = "HTSubs"
+			go.MouseButton1Click:Connect(function()
+				touched = true
+				view = "subs"
+				draw()
+			end)
+		end
+		draw = function()
 			panel:ClearAllChildren()
 			-- the subs board picture as the panel's header (the score stays live words beside it)
 			text(panel, string.format(midMatch and "CHANGES   %d - %d" or "HALF TIME   %d - %d", score.home, score.away), screens.mdsPic(panel, "subs", "board", 10, 3, PHONE and 30 or 34, PHONE and 30 or 34, "SubsBoard") and (PHONE and 46 or 52) or 16, 4, 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
@@ -6262,6 +6429,19 @@ screens.MATCH = function(result)
 				b.MouseButton1Click:Connect(function()
 					touched = true
 					changes.style = name
+					draw()
+				end)
+			end
+			if view == "coach" then
+				coachView()
+				return
+			end
+			if not midMatch and result.coach and screens.coachBoard then
+				local back = btn(panel, "← COACH", PW - 112, 40, 100, 24, THEME.panel2, 13)
+				back.Name = "HTCoach"
+				back.MouseButton1Click:Connect(function()
+					touched = true
+					view = "coach"
 					draw()
 				end)
 			end
@@ -6352,7 +6532,7 @@ screens.MATCH = function(result)
 		paused = true
 		local started = os.clock()
 		-- carries on by itself if nobody touches anything; once you start changing things it waits for you
-		local limit = midMatch and MATCH_PACE.changes or speed.halfTime
+		local limit = midMatch and MATCH_PACE.changes or (speed.halfTime + (result.coach and speed.coachRead or 0))
 		while paused and not skipping and (touched or os.clock() - started < limit) do
 			task.wait(0.1)
 		end
