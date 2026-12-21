@@ -356,7 +356,7 @@ has(md, "drawn=shown:Lerp(p,1-math.exp(-SM.follow*dt))", "live men ease towards 
 has(md, "a.phase=(a.phase or 0)+(snap and 0 or math.min(step*SM.stride,SM.maxStep*dt))", "legs swing by distance, not the clock")
 has(md, "a.yaw=turnTo(a.yaw,want,1-math.exp(-rate*dt))", "men turn smoothly")
 has(md, "cardMen=not phone", "auto = plain men on a phone")
-has(md, "if cardMen and kit and line~=\"BENCH\" then a.card=cardMan(a,kit,crest,shirtNumber) end", "card men for the 22")
+has(md, "if cardMen and kit and line~=\"BENCH\" and line~=\"REF\" then a.card=cardMan(a,kit,crest,shirtNumber) end", "card men for the 22, the ref stays a plain man (his card arm)")
 has(md, "if a.card then poseCard(a,cf,stride,celebrate,swing) return end", "card men posed on joints")
 has(md, "a.rig:PivotTo(cf)", "plain men: one PivotTo for the rigid parts")
 has(md, "local camPos,toCam,near=celebCam(spot,d,scorer)", "celebration camera picks a clear side")

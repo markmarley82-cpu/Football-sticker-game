@@ -1930,7 +1930,7 @@ end
 		if notes and notes:FindFirstChild("StreakCard") then return false end
 		-- the HOW TO PLAY card (21 Dec: pop-ups covered its words on a new player's first match)
 		local tut = app:FindFirstChild("Tutorial")
-		if tut and tut.Visible then return false end
+		if tut and tut.Visible and gui.Enabled then return false end -- (window closed mid-tour: don't hold them all session)
 		return true
 	end
 	-- a DAILY MISSION done (info.mission; info.bonus = all three): a green tick badge, same size and place
@@ -2288,6 +2288,8 @@ screens.CLUB = function()
 		local art = HEADER_ART._clubHome
 		local pic, tint = PHONE and art.phone or art.desk, PHONE and art.phoneTint or art.deskTint
 		if pic == "" then return end
+		local plate = content:FindFirstChild("ScenePlate")
+		if plate then plate:Destroy() end -- the backdrop takes its place
 		local st = Data.strip(manager.style, "home")
 		for i, image in ipairs({ pic, tint }) do
 			if image ~= "" then
@@ -2298,7 +2300,8 @@ screens.CLUB = function()
 				bg.ScaleType = Enum.ScaleType.Crop
 				bg.Size = UDim2.fromScale(1, 1)
 				bg.ZIndex = 0 -- under the panels
-				if i == 2 then bg.ImageColor3 = st and st.shirt and rgb(st.shirt) or THEME.accent end
+				bg.ImageColor3 = Color3.fromRGB(105, 110, 130) -- dimmed like the scene picture it replaces, so words on it read
+				if i == 2 then bg.ImageColor3 = (st and st.shirt and rgb(st.shirt) or THEME.accent):Lerp(Color3.new(0, 0, 0), 0.33) end
 				bg.Parent = content
 			end
 		end
@@ -8368,6 +8371,7 @@ screens.trophyParty = function(result, done)
 	sky.BackgroundColor3 = Color3.fromRGB(12, 22, 52)
 	sky.BorderSizePixel = 0
 	sky.ScaleType = Enum.ScaleType.Crop
+	sky.Active = true -- 21 Dec: taps on the party went through to the screen underneath (e.g. PLAY NEXT FIXTURE)
 	sky.Image = img(ART.backdrop[PHONE and "phone" or "desk"]) or ""
 	sky.Parent = gui
 	if sky.Image == "" then
@@ -8387,6 +8391,7 @@ screens.trophyParty = function(result, done)
 	view.Position = UDim2.fromScale(0.5, 0.5)
 	view.Size = UDim2.fromScale(1, 1)
 	view.ZIndex = 2
+	view.Active = true
 	view.Parent = gui
 	-- the title and who won what
 	local kind = party.kind == "cup" and "cup" or party.kind == "promoted" and "promoted" or "champions"
@@ -8748,6 +8753,10 @@ local function bindPrice(button, item, isPass, prefix)
 	local function update(price)
 		if button.Parent then button.Text = (prefix or "") .. (price and ("R$ " .. price) or "CHECK") end
 	end
+	-- 21 Dec: a good answer is kept 5 minutes (LOOKS redraws on every tap), and a failed look-up shows the code's price, not CHECK
+	pendingPrices._got = pendingPrices._got or {}
+	local got = pendingPrices._got[key]
+	if got and os.clock() - got.at < 300 then update(got.price) return end
 	update(nil)
 	if waiting then table.insert(waiting, update) return end
 	waiting = {update}
@@ -8755,6 +8764,7 @@ local function bindPrice(button, item, isPass, prefix)
 	task.defer(function()
 		local ok, info = pcall(function() return MarketplaceService:GetProductInfoAsync(item.id, kind) end)
 		local price = ok and type(info) == "table" and tonumber(info.PriceInRobux)
+		if price then pendingPrices._got[key] = { price = price, at = os.clock() } else price = tonumber(item.price) end
 		pendingPrices[key] = nil
 		for _, write in ipairs(waiting) do write(price) end
 	end)
@@ -14336,6 +14346,7 @@ task.spawn(function()
 					for _,p in ipairs(g:GetChildren()) do
 						if p:IsA("BasePart") and S.isDetail(p.Name,p.Size) then
 							st.hidden[p]=g
+							local r=crowd[p] if r then p.CFrame=r[1] end -- back to rest first, or he comes back higher each time
 							p.Parent=nil
 							n=n+1
 							if n%400==0 then task.wait() end -- spread a big ground over a few frames

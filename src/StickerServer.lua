@@ -855,7 +855,9 @@ local function giveXP(profile, r, side)
 			end
 			-- a YOUNG PROSPECT grows: his XP has earned the next card (same lad, XP comes with him)
 			local stage = e.prospect and Data.prospectStage(profile.xp[x.key])
-			if stage and stage > e.prospect.stage then
+			-- only if you still own him (21 Dec: swapping him away mid-match then growing him made a free copy)
+			local owned = profile.collection[x.key]
+			if stage and stage > e.prospect.stage and owned and owned.count > 0 then
 				local grown = Data.BY_KEY[Data.prospectKey(e.prospect.seed, stage)]
 				local rec = profile.collection[grown.key] or { count = 0, shiny = 0 }
 				rec.count += 1

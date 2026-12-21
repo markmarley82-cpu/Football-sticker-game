@@ -50,6 +50,26 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+BUG SWEEP FIXES (phone Claude, 21 Dec late; Mark: "Make sure everything works I wanna polish this turd"). Three code
+checks of everything changed in the last 36 h (match, server, menus). Fixed offline, all 27 test suites pass. Reload
+StickerServer, StickerBook, MatchDay. Check in Studio (computer + iPhone 13 sim), screenshots to docs/qa/bug-sweep/:
+1. REF CARDS IN 3D ON A COMPUTER: since the ref got a face (card man, 21 Dec) his yellow/red card never showed and his
+   arm never went up for the whistle (the card code moves plain-man arms; a card man has none). He's a plain block man
+   again (MatchDay actor: line~="REF"). Check: a booking in 3D on the computer shows the card held up; whistle arm.
+2. PROSPECT COPY EXPLOIT (server): a young prospect grew a new card even if you'd swapped him away mid-match, so two
+   accounts could make free copies. Now he only grows if you still own him (giveXP).
+3. TROPHY PARTY: taps went through the party to the screen underneath (could start a match behind it). Backdrop and
+   team view now take the taps. Check: tap around the party, nothing behind reacts; CONTINUE still works.
+4. FANS' SCARVES/HANDS CREEPING UP: walking far from a ground and back left cheering fans' pieces higher each time
+   (far-ground detail hid them mid-bob). Now put back at rest first. Check: walk far and back a few times, fans whole.
+5. POP-UPS STUCK FOR THE SESSION if a new player closed the window mid-tutorial: now only held while the window's open.
+6. ROBUX PRICES: a failed Roblox price look-up left buttons saying CHECK; now shows the price in the code. A good
+   answer is kept 5 minutes (LOOKS asked again on every tap).
+7. CLUB HOME BACKGROUND (when its ids go in): replaces the old room picture instead of sitting on it, dimmed the same,
+   tint layer darkened a little.
+Left as they are, for Mark: friendlies still pay mission/achievement coins (written that way on purpose 21 Dec);
+testers can scout free and sell prospects for coins (testers only); tutorial step 2 sends a new player into a friendly.
+
 LOOKS SHOP FIX, GPT's PR #80 MERGED (phone Claude, 21 Dec late; Mark: "Aye"). Reload src/Looks.lua, src/LooksShop.lua
 (ReplicatedStorage), src/LooksServer.lua, src/StickerServer.lua (ServerScriptService), src/StickerBook.lua. What changed:
 bought goal effects (confetti, lightning, smoke, light show, pre-match flares/fireworks) now play over the match screen

@@ -274,7 +274,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local actors={}
 	local function actor(name,shirt,shorts,look,start,base,side,line,kit,crest,shirtNumber)
 		local a={name=name,p=start,base=base,kick=base,side=side,line=line,limbs={},look=look,kit=kit,crest=crest,shirtNumber=shirtNumber}
-		if cardMen and kit and line~="BENCH" then a.card=cardMan(a,kit,crest,shirtNumber) end
+		-- the ref stays a plain block man (21 Dec): a card-man ref has no arm parts, so his yellow/red card and whistle arm never showed
+		if cardMen and kit and line~="BENCH" and line~="REF" then a.card=cardMan(a,kit,crest,shirtNumber) end
 		if a.card then
 			a.body=a.card.jersey
 			tagKit(a)
