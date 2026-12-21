@@ -160,7 +160,9 @@ local eligible=0 -- matches he could play: a red card bans him for the next ones
 for n=1,12 do
  local out=((pa.injuries and pa.injuries["ME|1"] or 0)>0) or ((pa.suspended and pa.suspended["ME|1"] or 0)>0)
  if not out then eligible+=1 end
- res=play(a,D.CLUBS[#D.CLUBS].name)
+ -- season fixtures (friendlies give no XP since 21 Dec); a season is 10-11 fixtures, so START NEXT SEASON when it's over
+ if not modules.Season.nextFixture(pa.season,D.CLUBS) then t+=1 api.act(a,"next") end
+ t+=100 res=advance(a,api.match(a,"","next"))
  for _,ev in ipairs(res.events) do if ev.kind=="goal" and ev.side=="home" and ev.who=="Kid1" then goalsByMe+=1 if ev.text:find("Kid1") then named+=1 end end end
  if res.homeGoals>res.awayGoals then wins+=1 end
 end

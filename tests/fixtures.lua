@@ -66,7 +66,7 @@ local api=assert(load(server..[[
 Comp = dofile("Competitions.lua")
 return {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,
  match=PlayMatchRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,
- fullTime=fullTime,challenge=challenge,state=stateFor,Comp=Comp}
+ fullTime=fullTime,challenge=challenge,state=stateFor,Comp=Comp,fair=FAIR_PAY}
 ]]))()
 local S=modules.Season
 local C=api.Comp
@@ -200,17 +200,36 @@ local st=api.state(pr)
 ok(st.fixtures and #st.fixtures==13 and st.fixtures[1].next,"state carries the fixture list, next marked")
 local round0,coins0,played0=pr.season.round,pr.coins,pr.record.played
 local weak=pr.season.tableRows[2].name
+local function xpSum() local n=pr.me and pr.me.xp or 0 for _,x in pairs(pr.xp or {}) do n+=x end return n end
+local xp0=xpSum()
+local gates={}
 for i=1,4 do
 	local first,out=friendly(weak)
-	ok(first.friendly and first.matchLabel=="FRIENDLY - doesn't count for the league","the match screen says FRIENDLY")
-	ok(out.clNews=="FRIENDLY - doesn't count for the league: no Champions League points.","full time says so")
-	ok(out.competition==nil and out.coinsEarned>=10,"coins paid ("..out.coinsEarned..")")
+	ok(first.friendly and first.matchLabel=="FRIENDLY - no XP or league points, gate money only","the match screen says FRIENDLY")
+	ok(out.clNews=="FRIENDLY: gate money only (bigger clubs, bigger crowd), no XP or Champions League points.","full time says so")
+	-- Mark 21 Dec: "gate only", "scaled by the popularity of the 2 clubs": win, draw or lose, the gate is all you get
+	ok(out.competition==nil and out.friendly and out.coinsEarned==out.gateMoney and out.gateMoney>=5 and out.gateMoney<=30,
+		"gate money only ("..out.coinsEarned.." coins, gate "..tostring(out.gateMoney)..")")
+	ok(out.levelNews==nil and out.motmNews==nil,"no level or Man of the Match XP lines")
+	table.insert(gates,out.gateMoney)
 end
 ok(pr.cl.points==0 and pr.cl.today==0,"4 friendlies v a division club: 0 Champions League points")
 ok(pr.season.round==round0 and pr.season.tableRows[1].played==0,"and nothing on the table")
-ok(pr.coins>coins0 and pr.record.played==played0+4,"friendlies still pay and count as played")
-local xpAny=false for _ in pairs(pr.xp or {}) do xpAny=true end
-ok(xpAny or (pr.me and (pr.me.xp or 0)>0),"friendlies still give XP")
+ok(pr.coins>coins0 and pr.record.played==played0+4,"friendlies pay the gate and count as played")
+ok(gates[1]==gates[2] and gates[2]==gates[3] and gates[3]==gates[4],"same clubs, same gate, whatever the score: "..table.concat(gates,","))
+ok(xpSum()==xp0,"friendlies give no XP (stickers or player-manager): "..xp0.." -> "..xpSum())
+-- a bigger club draws a bigger crowd
+local R=api.fair.ratings
+local big,small=D.CLUBS[1],D.CLUBS[1]
+for _,c in ipairs(D.CLUBS) do
+	if R[c.name] and R[c.name]>R[big.name] then big=c end
+	if R[c.name] and R[c.name]<R[small.name] then small=c end
+end
+local G=api.fair.friendlyGate
+ok(G(55,55)==5 and G(86,86)==30 and G(nil,nil)==5 and G(120,120)==30 and G(70.5,70.5)==18,"gate 5 (two wee clubs) to 30 (two giants)")
+local _,outBig=friendly(big.name)
+local _,outSmall=friendly(small.name)
+ok(outBig.gateMoney>outSmall.gateMoney+8,string.format("%s pays more gate than %s: %d v %d",big.name,small.name,outBig.gateMoney,outSmall.gateMoney))
 -- a fixture can't be faked: the server picks the opponent
 t+=46 -- MATCH_COOLDOWN is 45 s
 local want=S.fixture(pr.season,"league",D.CLUBS)

@@ -118,34 +118,34 @@ pr.ground.stands=2 -- would have been gate money: none since looks-shop (fair pl
 local gate=api.gate(pr)
 ok(gate==0,"no gate money (looks-shop)")
 
--- 2. the PLAY MATCH figures in the state
+-- 2. the PLAY MATCH figures in the state. Since 21 Dec (Mark: friendlies "gate only", "scaled by the popularity of
+-- the 2 clubs") every club on PLAY MATCH is a friendly: the GATE column shows what it pays, win or lose.
+local G=F.friendlyGate
+ok(G(55,55)==5 and G(86,86)==30 and G(nil,nil)==5 and G(40,40)==5 and G(120,120)==30,"gate 5 (two wee clubs) to 30 (two giants)")
+ok(G(70.5,70.5)==18 and G(86,55)==G(55,86) and G(86,55)==18,"halfway 18, either club's popularity counts the same")
+for r=55,86,0.5 do ok(G(75,r+0.5)>=G(75,r),"a bigger club never pays a smaller gate ("..r..")") end
 local st=api.state(pr).fairPay
 local mine=api.strength(api.myTeam(pr).lineup)
 ok(st and near(st.rating,mine),"state carries your team rating ("..tostring(st and st.rating)..")")
-ok(st.full==45+gate,"full win pay shown = 45 + gate")
-local goods,cut,bonus,weakest,strongest,nearest=0,0,0
+local goods,weakest,strongest,nearest=0
 for _,club in ipairs(D.CLUBS) do
 	local f=st.clubs[club.name]
 	local theirs=F.ratings[club.name]
 	ok(f and theirs,"a figure for "..club.name)
-	local share=m(mine,theirs)
-	ok(f.win==c(1,0,share)+gate,"WIN figure = a 1-0 win scaled + gate: "..club.name)
-	ok(f.pct==math.floor(share*100+0.5),"percent for "..club.name)
+	ok(f.gate==G(mine,theirs),"GATE figure = the friendly gate: "..club.name)
 	ok((f.good==true)==(math.abs(theirs-mine)<=5) and (f.good==nil or f.good==true),"GOOD MATCH within 5 either side: "..club.name)
 	if f.good then goods+=1 end
-	if f.pct<100 then cut+=1 end
-	if f.pct>100 then bonus+=1 end
 	if not weakest or theirs<F.ratings[weakest.name] then weakest=club end
 	if not strongest or theirs>F.ratings[strongest.name] then strongest=club end
 	if not nearest or math.abs(theirs-mine)<math.abs(F.ratings[nearest.name]-mine) then nearest=club end
 end
-ok(goods>0 and cut>0 and bonus>0,"some clubs good matches ("..goods.."), some cut ("..cut.."), some bonus ("..bonus..")")
-ok(st.clubs[weakest.name].pct<100 and st.clubs[strongest.name].pct>100,"the weakest club ("..weakest.name..") is cut, the strongest ("..strongest.name..") pays more")
-print(string.format("PASS state: your team %.1f; %d GOOD MATCH, %d cut, %d bonus; %s WIN +%d, %s WIN +%d, %s WIN +%d",
-	mine,goods,cut,bonus,weakest.name,st.clubs[weakest.name].win,nearest.name,st.clubs[nearest.name].win,strongest.name,st.clubs[strongest.name].win))
+ok(goods>0,"some GOOD MATCH clubs ("..goods..")")
+ok(st.clubs[strongest.name].gate>st.clubs[weakest.name].gate+8,"the biggest club draws a much bigger gate than the smallest")
+print(string.format("PASS state: your team %.1f; %d GOOD MATCH; %s GATE +%d, %s GATE +%d, %s GATE +%d",
+	mine,goods,weakest.name,st.clubs[weakest.name].gate,nearest.name,st.clubs[nearest.name].gate,strongest.name,st.clubs[strongest.name].gate))
 
--- 3. real matches through the remotes: every coin from the kick-off ratings
-local before -- your rating just before kick-off (it creeps up as the lads level up)
+-- 3. real matches through the remotes
+local before -- your rating just before kick-off
 local function play(club,mode)
 	t+=46 -- MATCH_COOLDOWN is 45 s
 	local coins0=pr.coins
@@ -164,62 +164,32 @@ local function play(club,mode)
 	ok(pr.coins==coins0+result.coinsEarned,"coins added = coinsEarned")
 	return result
 end
-local function checkPaid(res,club,scaled)
+local function checkPaid(res,club,friendly)
 	local h,a=res.homeGoals,res.awayGoals
-	if scaled then
-		ok(res.fairPay and near(res.fairPay.theirs,F.ratings[club]),"kick-off rating of "..club.." = the PLAY MATCH one")
-		ok(near(res.fairPay.mine,before),"your kick-off rating = your team's rating before it")
-		local share=m(res.fairPay.mine,res.fairPay.theirs)
-		ok(res.fairPay.pct==math.floor(share*100+0.5),"share sent")
-		ok(res.coinsEarned==c(h,a,share)+gate,string.format("paid %d for %d-%d v %s (share %.2f)",res.coinsEarned,h,a,club,share))
-		return share
+	ok(res.fairPay==nil and res.fairPayNews==nil,"no fair-pay box or line")
+	if friendly then
+		local want=G(before,F.ratings[club])
+		ok(res.friendly and res.coinsEarned==want and res.gateMoney==want,string.format("friendly v %s: gate %d only for %d-%d (got %d)",club,want,h,a,res.coinsEarned))
+		ok(res.levelNews==nil and res.motmNews==nil,"friendly: no XP lines")
+		return
 	end
-	ok(res.fairPay==nil and res.fairPayNews==nil,"not scaled: no fair pay")
-	ok(res.coinsEarned==c(h,a,1)+gate,"old pay: "..res.coinsEarned.." for "..h.."-"..a)
+	ok(not res.friendly and res.coinsEarned==c(h,a,1)+gate,"fixture pay: "..res.coinsEarned.." for "..h.."-"..a)
 end
--- a weak club: cut to the floor, and the full-time line on a win
-local wins,news=0,nil
-for _=1,40 do
-	local res=play(weakest.name)
-	local share=checkPaid(res,weakest.name,true)
-	ok(share<1 and share>=0.2,"cut v "..weakest.name)
-	if res.homeGoals>res.awayGoals then
-		wins+=1
-		news=res.fairPayNews
-		ok(news==string.format("Easy win: %s are well below your team, so only %d coins. Try a club nearer your level!",weakest.name,res.coinsEarned),"full-time line: "..tostring(news))
-		ok(res.coinsEarned<45+5*res.homeGoals+gate,"less than the old pay")
-	elseif res.homeGoals>0 then
-		ok(res.fairPayNews and res.fairPayNews:find("your goals paid less"),"goals cut in a draw/loss: said so")
-	else
-		ok(res.fairPayNews==nil,"0 goals and no win: nothing was cut, no line")
+local seen={}
+for _,club in ipairs({weakest,nearest,strongest}) do
+	local pays={}
+	for _=1,6 do
+		local res=play(club.name)
+		checkPaid(res,club.name,true)
+		pays[res.coinsEarned]=true
 	end
-	if wins>=3 then break end
+	local n=0 for _ in pairs(pays) do n+=1 end
+	ok(n==1,"the same gate every time v "..club.name..", whatever the score (friendlies give no XP, so your rating stays put)")
+	seen[club]=next(pays)
 end
-ok(wins>=3,"won 3 v "..weakest.name)
-print("PASS weak club: "..weakest.name.." cut, e.g. \""..news.."\"")
--- a club near your level: full pay, no line
-for _=1,6 do
-	local res=play(nearest.name)
-	local share=checkPaid(res,nearest.name,true)
-	ok(share>=0.9,"full pay (or near it: your lads level up as they play) v "..nearest.name)
-	if share==1 then ok(res.fairPayNews==nil,"full pay: no line") end
-end
-print("PASS near club: "..nearest.name.." full pay")
--- a strong club: more pay, "Big win" if we manage one
-local bigWins=0
-for _=1,40 do
-	local res=play(strongest.name)
-	local share=checkPaid(res,strongest.name,true)
-	ok(share>1 and share<=1.5,"bonus v "..strongest.name)
-	if res.homeGoals>res.awayGoals then
-		bigWins+=1
-		local extra=c(res.homeGoals,res.awayGoals,share)-c(res.homeGoals,res.awayGoals,1)
-		ok(res.fairPayNews==string.format("Big win: %s are stronger than your team, so +%d bonus coins!",strongest.name,extra),"big win line: "..tostring(res.fairPayNews))
-	else
-		ok(res.fairPayNews==nil,"no win v a strong club: no line")
-	end
-end
-print("PASS strong club: "..strongest.name.." pays more ("..bigWins.." wins in 40)")
+ok(seen[weakest]<seen[nearest] or seen[weakest]==seen[nearest],"weak club's gate no bigger than a mid club's")
+ok(seen[strongest]>seen[weakest],"biggest club pays the biggest gate")
+print(string.format("PASS friendlies: gate only, %s %d, %s %d, %s %d",weakest.name,seen[weakest],nearest.name,seen[nearest],strongest.name,seen[strongest]))
 
 -- 4. a Season fixture (league and cup modes): old pay, whoever it is
 for _,mode in ipairs({"league","league","league"}) do

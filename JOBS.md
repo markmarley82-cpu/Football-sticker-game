@@ -30,6 +30,23 @@ MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still op
 - [ ] Coin toss: GPT's art/coin-toss (9 PNGs: pitch, ribbon, mystery coin, button plates, 24-frame spin, rays,
   won/lost plates) waits for Mark to import (folder upload-cointoss), then wire it in.
 
+FRIENDLIES: GATE ONLY, NO XP (Mark, 21 Dec: "No xp for friendly games for players or team gate only", then "Scaled by
+the the popularity of the 2 clubs"). Code done on main by phone Claude; nothing new to place in Studio beyond loading
+StickerServer and StickerBook. Please check in Studio:
+- A friendly = any club picked from PLAY MATCH / FRIENDLY (no mode). League/cup fixtures, challenges, cups, CL unchanged.
+- Friendlies give NO XP: stickers, player-manager and Man of the Match XP (giveXP isn't called), so they don't count for
+  the Hall of Fame either. Record, history, missions, achievements, celebration goals still count.
+- Friendlies pay GATE MONEY ONLY, win or lose: FAIR_PAY.friendlyGate(your kick-off rating, their rating). Each rating
+  maps 55 -> 0, 86 -> 1; gate = 5 + 25 x the average (5 to 30, top of StickerServer FAIR_PAY.gateMin/gateMax/popLow/popHigh).
+  Popularity comes from playing only (team rating), never ground upgrades (Robux can buy those). Starting lads (73.5):
+  Dungannon 13, Celtick 20, Not So Real Madrid 25. Fair pay (the WIN +N cut/bonus) no longer applies to anything.
+- Screens: PLAY MATCH list column "A WIN PAYS" is now "GATE" showing "GATE +N" (GOOD MATCH kept); hint "Friendly: gate
+  money only (bigger clubs, bigger crowd), no XP."; hub card "Gate money only, no XP"; match label "FRIENDLY - no XP or
+  league points, gate money only"; full time "+N coins gate money" and "FRIENDLY: gate money only (bigger clubs, bigger
+  crowd), no XP or Champions League points."
+- Look at: the GATE column on computer and phone (fits?), a friendly to full time (coins line, no level-up line, no MOTM
+  XP line), a league fixture still paying as before with XP.
+
 HALL OF FAME (Mark, 21 Dec: "hall of fame for top goal scorer, best team, best etc with lights and frame photos and a
 statue for the best player"; whole game; "make it in the arch stadium's grounds"; not a screen). Done offline and tested
 (tests/halloffame.lua, 137 checks, in check.sh); NOT seen in Studio.

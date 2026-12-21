@@ -3552,7 +3552,7 @@ screens.PLAY = function()
 	-- TOUR and CUPS live on the PLAY hub now (Mark, 20 Dec: "the game tab is a bit confusing"), so this screen
 	-- is just the friendly list
 	local myStyle = Data.cleanStyle(team and team.style)
-	local hint = PHONE and "Friendly: tap a club to play." or "Friendly: tap a club to play. League games are on the LEAGUE tab."
+	local hint = PHONE and "Friendly: gate money only, no XP." or "Friendly: gate money only (bigger clubs, bigger crowd), no XP. League games are on the LEAGUE tab."
 	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, PHONE and 14 or 16,
 		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
 	fixtureMessage = ""
@@ -3562,18 +3562,18 @@ screens.PLAY = function()
 		text(head, "TACTICS", 330, 0, 140, 30, 14, THEME.text, Enum.Font.GothamBold)
 		text(head, "STRENGTH", 470, 0, 110, 30, 14, THEME.text, Enum.Font.GothamBold)
 		text(head, "RATING", 580, 0, 60, 30, 14, THEME.text, Enum.Font.GothamBold)
-		text(head, "A WIN PAYS", 640, 0, 112, 30, 14, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		text(head, "GATE", 640, 0, 112, 30, 14, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 	end
 	-- FAIR PAY (the server's figures in manager.fairPay): what a 1-0 win pays v each club, GOOD MATCH near your level
 	local fairPay = type(manager.fairPay) == "table" and type(manager.fairPay.clubs) == "table" and manager.fairPay.clubs or {}
 	local function payLabel(row, club, x, y, w, h, size)
 		local f = fairPay[club.name]
-		if type(f) ~= "table" or not tonumber(f.win) then
+		if type(f) ~= "table" or not tonumber(f.gate) then
 			return nil
 		end
-		local pct = tonumber(f.pct) or 100
-		local colour = pct >= 100 and THEME.good or pct >= 60 and THEME.text or THEME.dim
-		local words = string.format("WIN +%d", f.win) .. (f.good and (PHONE and "  GOOD MATCH" or "\nGOOD MATCH") or "")
+		-- friendlies pay the gate only (Mark, 21 Dec), bigger the bigger the two clubs: no XP
+		local colour = f.gate >= 20 and THEME.good or f.gate >= 12 and THEME.text or THEME.dim
+		local words = string.format("GATE +%d", f.gate) .. (f.good and (PHONE and "  GOOD MATCH" or "\nGOOD MATCH") or "")
 		local t = text(row, words, x, y, w, h, size, colour, Enum.Font.GothamBlack, PHONE and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
 		t.Name = f.good and "FairPayGood" or "FairPay"
 		t.TextScaled = true
@@ -3605,7 +3605,7 @@ screens.PLAY = function()
 		if PHONE then
 			clubBadge(r, c.club, 8, 5, 36)
 			if payLabel(r, c.club, 54, 27, rowW - 290, 17, 12) then
-				-- name on top, "WIN +72  GOOD MATCH" under it
+				-- name on top, "GATE +18  GOOD MATCH" under it
 				local nm = text(r, c.club.name, 54, 2, rowW - 290, 26, 17, THEME.text, Enum.Font.GothamBold)
 				nm.TextWrapped = false
 				nm.TextScaled = true
@@ -3650,7 +3650,7 @@ screens.PLAY = function()
 	if PHONE then
 		return -- the prize money is in the line at the top
 	end
-	-- your tactics and the rock-paper-scissors rule, short (the pay is in the A WIN PAYS column)
+	-- your tactics and the rock-paper-scissors rule, short (the pay is in the GATE column)
 	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
 	text(side, "YOUR TACTICS", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
 	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 40, CW - 866, 30, 22, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
@@ -7137,7 +7137,7 @@ screens.MATCH = function(result)
 	end
 	-- cup matches pay their prizes separately, so no coins line
 	local pay = (result.coinsEarned or 0) > 0 and string.format("+%d coins%s", result.coinsEarned,
-		(result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or "") or ""
+		result.friendly and " gate money" or (result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or "") or ""
 	local news = {}
 	for _, s in ipairs(result.injuryNews or {}) do
 		table.insert(news, "✚ " .. s)
@@ -11253,7 +11253,7 @@ end
 		cardH = math.min(cardH, PHONE and 120 or 200)
 		local cardW = math.floor((CW - pad * 2 - gap * 2) / 3)
 		local CARDS = {
-			{ name = "Friendly", label = "FRIENDLY", sub = "Any club you like", go = "PLAY",
+			{ name = "Friendly", label = "FRIENDLY", sub = "Gate money only, no XP", go = "PLAY",
 				pic = screens.mdsArt("controls", "shoot") },
 			{ name = "Cups", label = PHONE and "CUPS" or "CUPS & CHAMPIONS LEAGUE", sub = "Play your mates", go = "CUPS",
 				pic = HEADER_ART._comp and HEADER_ART._comp.cup or "" },

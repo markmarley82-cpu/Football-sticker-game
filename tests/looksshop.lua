@@ -181,11 +181,21 @@ end
 for i=1,3 do
 	t+=46 -- MATCH_COOLDOWN is 45 s
 	local before=pr.coins
-	local out=advance(api.match(kid,D.CLUBS[5+i].name))
+	local out=advance(api.match(kid,"","next")) -- league fixtures
 	ok((out.gateMoney or 0)==0,"no gate money at full time")
 	ok(pr.coins-before>=out.coinsEarned,"match coins paid as usual (achievements/missions may add more)")
 end
-print("PASS no gate money: 3 home matches on a fully built ground")
+-- friendlies pay a gate (Mark, 21 Dec) from the two clubs' popularity only: a fully built ground pays no more
+local club=D.CLUBS[#D.CLUBS].name
+t+=46
+local built=advance(api.match(kid,club))
+local saved={} for k,v in pairs(pr.ground) do saved[k]=v if type(v)=="number" then pr.ground[k]=0 end end
+t+=46
+local bare=advance(api.match(kid,club))
+for k,v in pairs(saved) do pr.ground[k]=v end
+ok(built.friendly and built.gateMoney>=5 and built.gateMoney==bare.gateMoney and built.coinsEarned==built.gateMoney,
+	"friendly gate the same on a built ground and a bare one ("..built.gateMoney.." v "..bare.gateMoney..")")
+print("PASS no gate money from upgrades: 3 league fixtures on a fully built ground, a friendly's gate the same built or bare")
 
 -- 4. THE LOOKS SHOP SERVER (src/LooksServer.lua) with mock products
 local Looks=dofile('Looks.lua')
