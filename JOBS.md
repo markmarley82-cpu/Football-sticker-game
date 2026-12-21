@@ -20,6 +20,24 @@ straight away: no questions, no "shall I?", no waiting for "go".
 - Only one Claude touches Studio and the game code: you. The phone Claude only edits this
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
+## WHAT'S LEFT (phone Claude tidied this file, 21 Dec ~02:30 UTC, after Mark: "I'm losing track... an audit")
+Finished jobs were MOVED (word for word) from OPEN to the top of DONE under "MOVED FROM OPEN". Nothing was deleted.
+Full audit: docs/AUDIT-21-DEC.md. Builder, the OPEN list below is now only what's really left, in this order:
+1. Mark's play-test notes (top of OPEN): half-time SUBS question (ask Mark), keeper long ball (watch one), coin toss art
+   (Mark's import not found on his account yet).
+2. HALL OF FAME: built in Studio, not looked at (lights, photos, statue); fill it from real matches.
+3. FRIENDLIES: gate only, no XP (load StickerServer + StickerBook, check the GATE column and a friendly to full time).
+4. ARTWORK GAPS (7 items).
+5. GPT ART, 4 PRs: #55 ACTION BUTTONS and #50 MATCHDAY SHOW are uploaded but NOT wired (#54 chants done, #53 reference only).
+6. BOOT ROOM (GPT #58, item 6 of "GPT ART ARRIVED, 7 PRs", now in DONE): 3D boot mesh, never started; needs
+   FCG_Boot.obj imported as a mesh first. (Item 7, the sticker gull, was wired in batch D.)
+7. MATCHDAY STREETS: part checked; the "STILL TO CHECK" list in it.
+8. GPT STADIUM MODELS (#64): optional, last.
+Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; saved up to v166 and beyond since).
+GPT pull requests #35, #38-#46 (19 Dec) are still open on GitHub: every picture in them already has an upload id
+(the builder took them from GPT's branches), #38 is a text note and #45/#46 are already in main. Nothing to wire;
+phone Claude has asked Mark whether to merge them (keeps GPT's originals in the repo) or close them.
+
 ## OPEN
 MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still open ones below):
 - [ ] "the keeper runs out of the box with the ball instead of a long ball from the box": FIXED IN CODE (MatchDay: a
@@ -72,6 +90,118 @@ statue for the best player"; whole game; "make it in the arch stadium's grounds"
   check: how it looks day and night, the photos load, the statue (R15 and R6 avatars, its size on the plinth, which
   way it faces: should face the open front), text readable, frame rate. Save; publishing waits for Mark.
 
+ARTWORK GAPS (Mark, 20 Dec: "make sure the artwork is all there for everything"). An audit of every picture table
+found all crests, flags, banners, chants (94/95), medals, celebrations, missions, shop previews, packs, tutorial,
+streak, match moments and team talk tips complete. Builder work left that ISN'T queued elsewhere:
+1. Re-upload: Benficka's chant picture (assets/matchday-supporters/chants/benficka.png; failed twice: if it fails
+   again, say so, GPT Round 14 item 6 redraws it), the Ballymeanies flag and banner (Supporters.lua ~361, ~458), and
+   button_gold-disabled.
+2. Matchday streets stall signs are words only (MatchdayStreets.lua ~150): use the uploaded stall icons st_burger,
+   st_chips, st_hot-dog, st_club-shop.
+3. Cup brackets are a plain panel: upload ui/competition-screens/bracket-desktop.png and bracket-phone.png and put them
+   behind the Server Cup and Champions League brackets.
+4. The Champions League screen: show the CL trophy (HEADER_ART._comp.cl) on it, and use the CUP WINNERS card style when
+   you win it (GPT Round 14 brings a proper CL winners card; use the server cup one until then).
+5. Team talk: the 10 formation boards, coach-fist-pump / coach-thinking and the counter wheel are uploaded but unused:
+   THEM / YOU formation boards in the strip (computer; phone if it fits), fist pump on COUNTER, the wheel behind a "?".
+6. Robux SHOP pass icons only show on the computer (StickerBook ~7484 "not PHONE and"): show them on phones too if
+   they fit.
+7. League extras (PR #48: collection 3, moments 13, stadium 10) and matchday show (PR #50) are uploaded and still
+   unused: wire them as their earlier jobs say (never the deadline-day countdown picture).
+GPT has Round 14 for the art that doesn't exist yet (3 header bars, wizard pictures, mid-table season end, CL winners
+card, notice icons); wire it when it lands.
+
+GPT ART ARRIVED, 4 PRs merged into main (phone Claude, 20 Dec; art only, all under assets/, no game code).
+Wire after the keeper-kit and streets Studio checks above. Save as you go; publishing waits for Mark as always.
+- DONE (builder, 20 Dec, saved v156): Mark imported upload-new-art (122 files; ids read from his Roblox creations list,
+  docs/art/import-20dec-b-ids.csv: 120 found; chant_benficka and button_gold-disabled NOT uploaded, Mark to import again).
+  73 Round 11 pictures added to Data.CHANT_ART: 94/95 clubs have one (all but Benficka), all 94 load (ContentProvider,
+  0 failed). Real friendly v Feyenoodle (test stores): at 13' "FEYENOODLE MOOOON!" with the noodle-bowl picture
+  (docs/qa/club-chants/4-feyenoodle-new-picture.png; Studio window was short so the phone-style layout showed).
+  Headers and ground previews were already wired 19 Dec (920ef9b): the new duplicate uploads are not used.
+  Action buttons and matchday show ids are in the csv, not wired yet (the jobs below).
+- PR #54 CHANT PICTURES (Round 11 done): assets/matchday-supporters/chants, 74 transparent 256x256 PNGs, one per
+  club that had none (club/file list in that folder). Upload, add every id to Data.CHANT_ART, check the 80 px chant
+  box in a match (flat and 3D) for a few clubs, incl. a long name.
+- PR #55 ACTION BUTTONS: assets/ui/action-buttons (README + layout.json first). 21 icons on one sheet
+  (ImageRectOffset/Size from layout.json), gold and teal backplates x 4 states (Slice, SliceCenter 24,24,296,72,
+  SliceScale max 0.5), club-accent tint bars. Keep every live caption, price, callback and button name (the
+  tutorial and tests find buttons by name). Play Tie: real crests both sides. SHOW CLUB KIT must use the real saved
+  kit + badge (like SquadKitPreview), never the drawn shirt. Check desktop and the phone simulator.
+- PR #50 MATCHDAY SHOW: assets/matchday-show (README + manifest.csv first). In order:
+  1. boards/: the 8 new sponsor boards REPLACE the held-back #48 boards on the pitch perimeter (don't queue both).
+  2. atmosphere/: camera flashes, floodlight beams, confetti sheets (soft, no strobing: Mark's no-flashing rule).
+  3. walkout/teams.json: two-team walkout through the League Arch tunnel for finals (check shoulder room and nets).
+  4. awards/ + SeasonPodium.rbxmx + lift.json: season awards and a trophy lift at season end.
+  5. transfer/: Mark, 20 Dec: "Yes leave the countdown out". Do NOT use the deadline-day countdown art at all
+     (fair play rule: no countdowns or pressure). Breaking-news / unveiling art for a real market buy is fine.
+- PR #53 NEXT FIXTURE alternates: reference only. Keep #51's team-colour version; do NOT import these.
+MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
+>>> PART CHECKED (builder, 20 Dec, v155): scripts loaded (see keeper fix above). Mark's ground (stands as saved) has
+>>> MatchdayStreets with 810 parts: burger stall, half-time tea stand, AWAY turnstile, fans in our kit, away coach
+>>> (docs/qa/streets/2-forecourt.png); no [Streets] warnings in Output. STILL TO CHECK: stands 0 and 4, Tea Hut /
+>>> Club Shop built, a south-row ground, the arrival/leaving walk during a home match, a forced parade, movement looks.
+>>> IN MAIN NOW (Mark, 20 Dec: "Merge the streets into main now"): merged before any Studio check; all 24
+>>> offline suites pass. Builder, do this FIRST from main (no branch to merge): load the changed scripts in Studio:
+>>> NEW ModuleScripts in ReplicatedStorage named exactly MatchdayStreets (src/MatchdayStreets.lua) and StreetArt
+>>> (src/StreetArt.lua, generated, ~145 KB: UpdateSourceAsync); CHANGED StadiumBuilder (the server's GroundPreview
+>>> copy follows it), StickerServer, StickerBook. What it does and the numbers: CLAUDE.md "Matchday streets".
+>>> Then the checks below, plus: Output has no "[Streets]" / "[StadiumBuilder] Matchday streets" warnings; the
+>>> moved turnstiles (in front of the wall, X +-11.5) and queues look right; the code-made movement (GPT's
+>>> motion.json has 16 identical poses, art Round 12 asks for a fix) looks OK and not silly; a home match's
+>>> arrival (watch the forecourt for ~20 s after kick-off) and walk-out; force a parade in a test copy
+>>> (Streets.parade(groundModel[player], {kit=..., badge=...})). Fix what's off (straight on main), save, and tell
+>>> Mark it's waiting for Publish. Offline: tests/streets.lua passes (35k checks); other suites same as main. GPT PR #49, merged
+00:15 (assets/world/matchday-streets: StreetProps / Supporters / Vehicles .rbxmx, models.json, motion.json,
+placement.json, 4 stall icons already uploaded as st_*; read its README first). Looks only, never touches a match.
+- Turn the three .rbxmx into part lists (as GroundArt / TownArt / WorldArt were: converter out of the repo), new
+  ModuleScript(s) in ReplicatedStorage; missing module = no streets, everything else runs. Subtract models.json's
+  origin. Colours: _Home/_Trim = your home kit, _Away/_AwayTrim = the visitors; ClubBadge parts get your real badge
+  (as the crest surfaces do). Everything anchored, no collide/touch/query (as GPT built it).
+- On each player's ground forecourt (placement.json, central lane kept clear; south row turned like the grounds):
+  food carts, merchandise stall, flags, photo spot, gates, and the 12 supporters (Paddy, Nia and Finn, Jules,
+  Rocket the fox...) with their motion.json loops. Crowd size goes with attendance (the same fill as the seats).
+  Respect upgrades: with Tea Hut built, drop/move the right-hand shop and photo stand; with Club Shop built, drop/move
+  the left food row (README). Stall signs use the st_ icons.
+- On match day (a home match or challenge at your ground): fans face the gate and walk in before kick-off, back out
+  after; the away coach (replaces the old arrival coach) pulls up for the visitors; team coach only for cups / CL /
+  derbies. Cup win (server cup or CL): the open-top bus parade with the trophy and cheer tracks along the lane,
+  coaches kept clear, confetti separately (no flashing).
+- Frame rate: animate on each player's own screen only for grounds within ~150 studs, freeze/hide further away;
+  phones get fewer supporters if needed. Measure before/after on computer and the phone simulator.
+- Check in Studio: a forecourt at stands 0 and 4, with Tea Hut and Club Shop built, a south-row ground, a home match
+  arrival and leaving, a cup-win parade (force it in a test copy), your kit and badge on the stalls and fans; no red
+  errors; screenshots to docs/qa/streets/. Then save and tell Mark it's waiting for Publish.
+
+- MISSING ARTWORK (Mark, 20 Dec: "there is missing artwork make jobs for gpt"). Checked every picture the game asks for:
+  - NOT DRAWN YET -> GPT job: docs/art/GPT-ART-JOBS.md Round 11, a chant picture for the 74 clubs that have none
+    (only 21 have one). DELIVERED: PR #54 merged 20 Dec (see GPT ART ARRIVED at the top of OPEN).
+  - CORRECTION (20 Dec): the Robux shop is NOT missing pictures. icon="" in FootballData is just the fallback:
+    LooksShop.PREVIEWS has a picture for all 55 items (checked in Studio: 55/55 have one, all 124 shop picture ids
+    load, 0 failed; Stadium tab screenshot docs/qa/missing-art/looks-shop-stadium.png). Nothing to add.
+    Still not checked for gaps: art/matchday-show (20 Dec; NO weather pictures, Mark), art/menu-header-gaps,
+    art/ground-upgrade-previews, art/goal-celebration-collection.
+
+GPT STADIUM MODELS (PR #64, merged 20 Dec): assets/stadium-models/ (9 Roblox XML models: legend statue, entrance arch,
+floodlight tower, roof flag, stand banner, club name board, stand name board, pitchside board, roof LEDs; parts only,
+no scripts, 207 parts). Optional and after the jobs above: read its README; where a model looks better than the
+ground's current code-built version of that upgrade, swap it in (club colours bound, names live, light kept). Keep the
+part count down on phones. Skip any that don't beat what's there; say which in DONE.
+
+SCREENSHOTS (Mark, 07:21: "Can I see them?"): save every Studio screenshot you use as proof to docs/qa/<job>/
+as PNG (small, max 1280 wide) and push them with the DONE note, so Mark can see them from his phone. Go back and
+save the ones for jobs 2, 4 and 4e now if you can retake them.
+
+
+## DONE
+MOVED FROM OPEN (phone Claude, 21 Dec ~02:30 UTC): finished jobs, old 19 Dec notes and the stale 19 Dec IN PROGRESS
+list, word for word. Status at the move: SCOUT, PLAY HUB, DUPLICATES, COUNTER ICON loaded and fixed by the builder in
+df80e16 (screenshots docs/qa/scout, docs/qa/play-hub; phone not checked). 20 DEC BATCH, EXPLOIT FIXES, TOP DEFENDERS,
+TEAM TALK, STREAK, FREESTYLER, KEEPER KIT in Studio by v166. FREE KICKS done 21 Dec. GPT 7 PRs: 1-5 done v161, gull done
+in batch D, boot room still open (see WHAT'S LEFT). Everything from 19 Dec (GPT art, chants, publish approval for that
+round, import, trading test, SWARM IT jobs 1-8, IN PROGRESS) was carried out by v107-v113. The trading test passes now.
+The 19 Dec "PUBLISH APPROVED" was for that round only: publishing waits for Mark again.
+
 SCOUT (Mark, 20 Dec: "a scout needs added under club" -> "Both"; "make it cost coins to scout the opposite team";
 "the other scout option gives you young prospects that have potential"; "the player trading option should include them,
 the better they are the more they are worth, maybe work on a random name generator for prospects"). Done offline and
@@ -116,27 +246,6 @@ computer + phone, SELL pays the coins and turns to "SOLD n +x COINS", TRADE open
 COUNTER BUTTON ICON (Mark, 20 Dec, after v166: "one of the buttons is just text in team talk"). Phone Claude put the
 counter style's icon (STYLE_ART) on the CounterThem button's left, words beside it (UIPadding on its Label), and dropped
 the emoji. Pull main, load StickerBook, check the button on computer + phone, save.
-
-ARTWORK GAPS (Mark, 20 Dec: "make sure the artwork is all there for everything"). An audit of every picture table
-found all crests, flags, banners, chants (94/95), medals, celebrations, missions, shop previews, packs, tutorial,
-streak, match moments and team talk tips complete. Builder work left that ISN'T queued elsewhere:
-1. Re-upload: Benficka's chant picture (assets/matchday-supporters/chants/benficka.png; failed twice: if it fails
-   again, say so, GPT Round 14 item 6 redraws it), the Ballymeanies flag and banner (Supporters.lua ~361, ~458), and
-   button_gold-disabled.
-2. Matchday streets stall signs are words only (MatchdayStreets.lua ~150): use the uploaded stall icons st_burger,
-   st_chips, st_hot-dog, st_club-shop.
-3. Cup brackets are a plain panel: upload ui/competition-screens/bracket-desktop.png and bracket-phone.png and put them
-   behind the Server Cup and Champions League brackets.
-4. The Champions League screen: show the CL trophy (HEADER_ART._comp.cl) on it, and use the CUP WINNERS card style when
-   you win it (GPT Round 14 brings a proper CL winners card; use the server cup one until then).
-5. Team talk: the 10 formation boards, coach-fist-pump / coach-thinking and the counter wheel are uploaded but unused:
-   THEM / YOU formation boards in the strip (computer; phone if it fits), fist pump on COUNTER, the wheel behind a "?".
-6. Robux SHOP pass icons only show on the computer (StickerBook ~7484 "not PHONE and"): show them on phones too if
-   they fit.
-7. League extras (PR #48: collection 3, moments 13, stadium 10) and matchday show (PR #50) are uploaded and still
-   unused: wire them as their earlier jobs say (never the deadline-day countdown picture).
-GPT has Round 14 for the art that doesn't exist yet (3 header bars, wizard pictures, mid-table season end, CL winners
-card, notice icons); wire it when it lands.
 
 MARK'S 20 DEC BATCH (done offline by phone Claude on main; files: src/StickerBook.lua, src/StickerServer.lua,
 src/MatchDay.lua). Load all three into Studio (StickerBook and StickerServer are big: UpdateSourceAsync), then check:
@@ -205,12 +314,6 @@ Best defender 88 -> 91 (best striker 92); 85+ cards now DEF 31 / MID 29 / FWD 24
 DEF 11, FWD 9, MID 6, GK 4 (was FWD 12, DEF 3). Strikers, midfielders and keepers unchanged. Ratings come from the
 data, so owned cards update themselves. Check: a top defender's sticker shows the new OVR, a pack still opens and
 AUTO PICK still works.
-
-GPT STADIUM MODELS (PR #64, merged 20 Dec): assets/stadium-models/ (9 Roblox XML models: legend statue, entrance arch,
-floodlight tower, roof flag, stand banner, club name board, stand name board, pitchside board, roof LEDs; parts only,
-no scripts, 207 parts). Optional and after the jobs above: read its README; where a model looks better than the
-ground's current code-built version of that upgrade, swap it in (club colours bound, names live, light kept). Keep the
-part count down on phones. Skip any that don't beat what's there; say which in DONE.
 
 FREE KICKS (Mark, 20 Dec: "do we have free kicks set up yet?"). What exists: a foul 25 yards out gives a FREE KICK!
 quick choice (SHOOT / CROSS / PASS SHORT, MatchEngine "freekick", decided on stats), and in 3D scene.setPiece sets it up
@@ -296,31 +399,6 @@ FREESTYLER TRICKS (Mark, 20 Dec: "the little man outside doing keep ups just sta
 >>> 12 of 12 queue fans walking, home in our yellow, away in red, away coach (4-fans-walking-in.png); fullTime "win":
 >>> fans with arms up (5-fans-cheer-after-win.png). No errors in Output. NOT checked: each trick one by one by eye
 >>> (stills only, no video), a real match triggering it, the walk out, phones, the published game.
-GPT ART ARRIVED, 4 PRs merged into main (phone Claude, 20 Dec; art only, all under assets/, no game code).
-Wire after the keeper-kit and streets Studio checks above. Save as you go; publishing waits for Mark as always.
-- DONE (builder, 20 Dec, saved v156): Mark imported upload-new-art (122 files; ids read from his Roblox creations list,
-  docs/art/import-20dec-b-ids.csv: 120 found; chant_benficka and button_gold-disabled NOT uploaded, Mark to import again).
-  73 Round 11 pictures added to Data.CHANT_ART: 94/95 clubs have one (all but Benficka), all 94 load (ContentProvider,
-  0 failed). Real friendly v Feyenoodle (test stores): at 13' "FEYENOODLE MOOOON!" with the noodle-bowl picture
-  (docs/qa/club-chants/4-feyenoodle-new-picture.png; Studio window was short so the phone-style layout showed).
-  Headers and ground previews were already wired 19 Dec (920ef9b): the new duplicate uploads are not used.
-  Action buttons and matchday show ids are in the csv, not wired yet (the jobs below).
-- PR #54 CHANT PICTURES (Round 11 done): assets/matchday-supporters/chants, 74 transparent 256x256 PNGs, one per
-  club that had none (club/file list in that folder). Upload, add every id to Data.CHANT_ART, check the 80 px chant
-  box in a match (flat and 3D) for a few clubs, incl. a long name.
-- PR #55 ACTION BUTTONS: assets/ui/action-buttons (README + layout.json first). 21 icons on one sheet
-  (ImageRectOffset/Size from layout.json), gold and teal backplates x 4 states (Slice, SliceCenter 24,24,296,72,
-  SliceScale max 0.5), club-accent tint bars. Keep every live caption, price, callback and button name (the
-  tutorial and tests find buttons by name). Play Tie: real crests both sides. SHOW CLUB KIT must use the real saved
-  kit + badge (like SquadKitPreview), never the drawn shirt. Check desktop and the phone simulator.
-- PR #50 MATCHDAY SHOW: assets/matchday-show (README + manifest.csv first). In order:
-  1. boards/: the 8 new sponsor boards REPLACE the held-back #48 boards on the pitch perimeter (don't queue both).
-  2. atmosphere/: camera flashes, floodlight beams, confetti sheets (soft, no strobing: Mark's no-flashing rule).
-  3. walkout/teams.json: two-team walkout through the League Arch tunnel for finals (check shoulder room and nets).
-  4. awards/ + SeasonPodium.rbxmx + lift.json: season awards and a trophy lift at season end.
-  5. transfer/: Mark, 20 Dec: "Yes leave the countdown out". Do NOT use the deadline-day countdown art at all
-     (fair play rule: no countdowns or pressure). Breaking-news / unveiling art for a real market buy is fine.
-- PR #53 NEXT FIXTURE alternates: reference only. Keep #51's team-colour version; do NOT import these.
 KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests for Mark: "Fix. Them").
 >>> DONE (builder, 20 Dec, saved v155): Mark "update the game from git". Studio compared with main e79f0fd by checksum:
 >>> only MatchDay, StadiumBuilder, StickerServer, StickerBook differed and MatchdayStreets/StreetArt were missing;
@@ -332,52 +410,6 @@ KEEPER KIT FIX IN THE 3D MATCH (phone Claude, 20 Dec, while fixing the old tests
 >>> their own team's keeper kit. Before the fix every keeper on both sides wore CardPlayer's default green (the
 >>> card-style men never got the keeper kit). Save, then tell Mark it's waiting for Publish. Offline: all 23 suites
 >>> in tests/check.sh pass (see CLAUDE.md "Old tests fixed").
-MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
->>> PART CHECKED (builder, 20 Dec, v155): scripts loaded (see keeper fix above). Mark's ground (stands as saved) has
->>> MatchdayStreets with 810 parts: burger stall, half-time tea stand, AWAY turnstile, fans in our kit, away coach
->>> (docs/qa/streets/2-forecourt.png); no [Streets] warnings in Output. STILL TO CHECK: stands 0 and 4, Tea Hut /
->>> Club Shop built, a south-row ground, the arrival/leaving walk during a home match, a forced parade, movement looks.
->>> IN MAIN NOW (Mark, 20 Dec: "Merge the streets into main now"): merged before any Studio check; all 24
->>> offline suites pass. Builder, do this FIRST from main (no branch to merge): load the changed scripts in Studio:
->>> NEW ModuleScripts in ReplicatedStorage named exactly MatchdayStreets (src/MatchdayStreets.lua) and StreetArt
->>> (src/StreetArt.lua, generated, ~145 KB: UpdateSourceAsync); CHANGED StadiumBuilder (the server's GroundPreview
->>> copy follows it), StickerServer, StickerBook. What it does and the numbers: CLAUDE.md "Matchday streets".
->>> Then the checks below, plus: Output has no "[Streets]" / "[StadiumBuilder] Matchday streets" warnings; the
->>> moved turnstiles (in front of the wall, X +-11.5) and queues look right; the code-made movement (GPT's
->>> motion.json has 16 identical poses, art Round 12 asks for a fix) looks OK and not silly; a home match's
->>> arrival (watch the forecourt for ~20 s after kick-off) and walk-out; force a parade in a test copy
->>> (Streets.parade(groundModel[player], {kit=..., badge=...})). Fix what's off (straight on main), save, and tell
->>> Mark it's waiting for Publish. Offline: tests/streets.lua passes (35k checks); other suites same as main. GPT PR #49, merged
-00:15 (assets/world/matchday-streets: StreetProps / Supporters / Vehicles .rbxmx, models.json, motion.json,
-placement.json, 4 stall icons already uploaded as st_*; read its README first). Looks only, never touches a match.
-- Turn the three .rbxmx into part lists (as GroundArt / TownArt / WorldArt were: converter out of the repo), new
-  ModuleScript(s) in ReplicatedStorage; missing module = no streets, everything else runs. Subtract models.json's
-  origin. Colours: _Home/_Trim = your home kit, _Away/_AwayTrim = the visitors; ClubBadge parts get your real badge
-  (as the crest surfaces do). Everything anchored, no collide/touch/query (as GPT built it).
-- On each player's ground forecourt (placement.json, central lane kept clear; south row turned like the grounds):
-  food carts, merchandise stall, flags, photo spot, gates, and the 12 supporters (Paddy, Nia and Finn, Jules,
-  Rocket the fox...) with their motion.json loops. Crowd size goes with attendance (the same fill as the seats).
-  Respect upgrades: with Tea Hut built, drop/move the right-hand shop and photo stand; with Club Shop built, drop/move
-  the left food row (README). Stall signs use the st_ icons.
-- On match day (a home match or challenge at your ground): fans face the gate and walk in before kick-off, back out
-  after; the away coach (replaces the old arrival coach) pulls up for the visitors; team coach only for cups / CL /
-  derbies. Cup win (server cup or CL): the open-top bus parade with the trophy and cheer tracks along the lane,
-  coaches kept clear, confetti separately (no flashing).
-- Frame rate: animate on each player's own screen only for grounds within ~150 studs, freeze/hide further away;
-  phones get fewer supporters if needed. Measure before/after on computer and the phone simulator.
-- Check in Studio: a forecourt at stands 0 and 4, with Tea Hut and Club Shop built, a south-row ground, a home match
-  arrival and leaving, a cup-win parade (force it in a test copy), your kit and badge on the stalls and fans; no red
-  errors; screenshots to docs/qa/streets/. Then save and tell Mark it's waiting for Publish.
-
-- MISSING ARTWORK (Mark, 20 Dec: "there is missing artwork make jobs for gpt"). Checked every picture the game asks for:
-  - NOT DRAWN YET -> GPT job: docs/art/GPT-ART-JOBS.md Round 11, a chant picture for the 74 clubs that have none
-    (only 21 have one). DELIVERED: PR #54 merged 20 Dec (see GPT ART ARRIVED at the top of OPEN).
-  - CORRECTION (20 Dec): the Robux shop is NOT missing pictures. icon="" in FootballData is just the fallback:
-    LooksShop.PREVIEWS has a picture for all 55 items (checked in Studio: 55/55 have one, all 124 shop picture ids
-    load, 0 failed; Stadium tab screenshot docs/qa/missing-art/looks-shop-stadium.png). Nothing to add.
-    Still not checked for gaps: art/matchday-show (20 Dec; NO weather pictures, Mark), art/menu-header-gaps,
-    art/ground-upgrade-previews, art/goal-celebration-collection.
-
 GPT ART ARRIVED (phone Claude, 19 Dec 23:55). Fold these into the jobs below, no separate job:
 - PR #47 (branch art/match-moments, Round 10): 14 PNGs for the card-style moments: yellow/red bursts, BOOKED! /
   SENT OFF! / INJURED! / SUBSTITUTION / PENALTY! headlines, yellow/red card in hand, PHWEET! whistle puff, injury,
@@ -410,10 +442,6 @@ Confirm boxes himself.
 IMPORT DONE (Mark, 19 Dec 19:27: "Upload should be complete"): Mark has done the Asset Manager import of
 assets/TO-IMPORT (jobs 5-7 art, round7, round9). Fetch the new ids, fill them in and carry on with jobs 5-7 and the
 rest of OPEN (4f, 4g, chants, trading "told why" test fail), no questions.
-
-SCREENSHOTS (Mark, 07:21: "Can I see them?"): save every Studio screenshot you use as proof to docs/qa/<job>/
-as PNG (small, max 1280 wide) and push them with the DONE note, so Mark can see them from his phone. Go back and
-save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 TRADING TEST FAILS (phone Claude, 07:25, ran tests/trading.lua with Luau on jobs-main 13d5213 and on origin/trading):
 "trading.lua:381: FAIL: told why". The safety part passes (a card gone at READY: nothing held, nothing taken), but
@@ -737,7 +765,7 @@ Studio checks and uploads stay with the main session (one Studio).
    YOUR PLAYER, tutorial, a match with choices/cards/MOTM, a pack in the world, missions,
    achievements, market), screenshots, then tell Mark it's ready to publish.
 
-## IN PROGRESS (builder, 19 Dec 07:15)
+OLD IN PROGRESS NOTES (builder, 19 Dec 07:15; finished long ago):
 - Job 1: kits-and-badges merged into main (af534ac) and loaded in Studio (25 scripts match). Waiting on Mark to import
   the 9 crest pictures (assets/TO-IMPORT, Asset Manager); then ids into BadgeDesigner attributes and the Studio check.
 - Jobs 5-7 art: pictures from PRs #32 (6 silver/gold pack), #33 (49 medals, ach_*), #34 (CRESTS_G) are in
@@ -753,7 +781,7 @@ Studio checks and uploads stay with the main session (one Studio).
   copyright = copyright-strike risk on Mark's account. Puns go on tunes with free recordings instead.
   See docs/AUDIO-SOURCES.md.
 
-## DONE
+
 21 Dec 2026, Mark's notes (builder): set pieces, keeper kits, cards, chants.
 - "after you select the selection does not play out on the pitch": a corner / free kick call (NEAR POST, FAR POST,
   CROSS, SHORT) is now acted out in 3D (MatchDay scene.deliver): the taker kicks it, the ball is lofted to that post /

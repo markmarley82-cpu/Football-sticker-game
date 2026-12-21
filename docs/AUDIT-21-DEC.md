@@ -31,19 +31,20 @@ Whole offline test suite: passes (21 Dec, 01:2x, rc 0).
 2. **Coin toss art**: import GPT's coin-toss pictures (folder upload-cointoss) so the builder can wire them.
 3. **"Subs option at half time missing"**: the builder saw the SUBS panel on the computer. Where did you see it
    missing: phone? after SKIP? a challenge?
-4. **"Opposing team should see the goal celebration and effects purchased"**: the computer team's scorer
-   celebrating too, or the other boy in a challenge seeing your celebration/fireworks?
+4. ~~"Opposing team should see the goal celebration"~~: answered ("computer team too") and done by the builder at 01:46.
 5. **Keeper long ball**: in the code and played, but nobody has watched a keeper get the ball yet. Have a look next play.
 6. **GPT**: rounds 14 (last art gaps), 15 (PLAY hub cards), 16 (scout) and 17 (Hall of Fame) are written in
    docs/art/GPT-ART-JOBS.md. You said you'll tell GPT.
 
 ## 5. Loose ends found by this audit
+- (CHECKED 02:30: every picture in #35, #39-#44 already has a Roblox upload id; the builder took them straight from GPT's
+  branches. #38 is a text note. Nothing is missing from the game; the PRs only need merging or closing.)
 - **10 GPT pull requests are still open from 19 Dec (#35, #38-#46).** #45 and #46: every file is already in main, so
   they can be closed. #35 and #39: their pictures look like they came in another way (ids are in docs/art), so probably
   closable. #38, #40-#44 (crowd recordings handoff, looks shop previews, chant pictures, 7 header bars, ground upgrade
   previews, the Matchday pack logo): their files aren't in main under the same names, so they may never have been
   used. Needs a proper look before merging or closing.
-- **JOBS.md's OPEN list is ~700 lines** and much of it is finished (20 Dec batch, streets, freestyler, keeper kit,
+- (FIXED 02:30: OPEN is now only what's left; finished jobs moved to DONE.) **JOBS.md's OPEN list was ~700 lines** and much of it is finished (20 Dec batch, streets, freestyler, keeper kit,
   streak, defenders, free kicks...) but never moved to DONE; the "IN PROGRESS" bit is from 19 Dec 07:15 and stale.
   That's a big part of why it's hard to follow.
 - Fair pay (the coin cut for beating much weaker clubs) no longer does anything since friendlies are gate only; its
