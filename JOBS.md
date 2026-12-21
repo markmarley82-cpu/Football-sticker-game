@@ -50,6 +50,19 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+>>> PART CHECKED (builder, 21 Dec, all 6 scripts loaded in Studio, test saves; shots in docs/qa/playtest-21dec/):
+>>> 1 Round 20 done (see DONE "GPT ROUND 20 COACH ART"); Round 18/19 and coin toss imports NOT done yet (Mark imported
+>>>   only upload-coach). 2 team talk: replaced by the Round 20 version (tactics backdrop, your manager on GPT's mark).
+>>> 3 phone: card left, MOTM on the right edge, nothing overlaps, CONTINUE works, pop-ups after. Computer not seen yet.
+>>> 5 FOUL! FREE KICK pop-up shows in 3D with the fouled man's card, choice card after. It's BIG: covers the match
+>>>   clock and the commentary line (5-free-kick-popup-3d-computer.png). Not changed yet.
+>>> 4 GoalBanner appeared on a 3D goal (seen in code at 65 s), screenshot missed it (capture lag).
+>>> 9 SEASON 1 FINISHED button on Club home, computer and phone: good. 12 prices 150/400/1000/2500/6000 in the table
+>>>   (testers see FREE, so not on screen). 11 near fans have dot eyes facing the pitch (main stand, 3D view).
+>>> 15 computer: big badge on the glow + stripe, good. Phone: the badge never drew (gap under 4 facts below the 70
+>>>   minimum) -> FIXED (40 on phones), seen.
+>>> Still to check: 3 on computer, 6 red card, 7 keeper catches, 8 your-shot targets, 10 trophy party stadium,
+>>>   11 other stands / far faces / south row, 13 flicker (one lead: a faint "43'" ghost behind the 3D scoreboard).
 MARK'S PLAY-TEST FIXES (phone Claude, 21 Dec ~05:30; Mark watched your Studio play test and said "start working on the
 code for all that stuff"). Do this FIRST, before anything else in OPEN. Reload with UpdateSourceAsync: src/StickerBook.lua,
 src/CardPlayer.lua, src/MatchDay.lua, src/StadiumBuilder.lua (and its GroundPreview copy), src/FootballData.lua,
