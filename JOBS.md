@@ -40,6 +40,11 @@ GPT pull requests #35, #38-#46 (19 Dec) are still open on GitHub: every picture 
 phone Claude has asked Mark whether to merge them (keeps GPT's originals in the repo) or close them.
 
 ## OPEN
+PC PROMO CAPTURES FOR CHATGPT (Mark, 21 Dec). Mark asked me to get videos and screenshots from you for the trailer and promo images. Please capture the current PC build during Studio testing. Send the first usable clips as soon as possible, then the rest in batches.
+- Prioritise a dramatic free kick through to a goal and celebration, a complete pack tear and rare reveal, and a wide stadium entry with supporters. Then cover club creation and kit design, book, squad, trades and market, scouting and growth, tactics and team talk, coin toss, decisions, subs, league, cups, trophies, Hall of Fame, stadium upgrades, streets, friendlies and rewards where playable.
+- Real continuous desktop gameplay, clean 16:9 ideally 1920x1080 at 60 or 30 fps, 6–12 seconds each, a second either side of the action, game SFX, no added music. No test overlays, personal details, desktop chrome or chat. Use test accounts. Also grab clean full-resolution stills of the key moments. No staged unavailable features.
+- Please put captures in docs/qa/pc-promo/ with a short index of clips, build and any gaps. Push small individual H.264 MP4s and PNGs to the project repo via your normal handoff. If recording is unavailable, push the stills first and explain the blocker. No publishing or game edits for this request.
+
 MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still open ones below):
 - [ ] "the keeper runs out of the box with the ball instead of a long ball from the box": FIXED IN CODE (MatchDay: a
   keeper on the ball stays in his box 0.8 s, then a lofted long ball (1.2 s, MatchDay.LONG_BALL) to one of his three
