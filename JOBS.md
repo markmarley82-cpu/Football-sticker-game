@@ -50,6 +50,18 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+NEW CARD TYPES (phone Claude, 21 Dec; Mark: "it has new card types, programme them in"). GPT's PR #79 is NOT merged
+(it also carries the on-hold Round 21 files). Take only these 17 from it: git fetch origin +refs/pull/79/head:refs/remotes/origin/pr79,
+then assets/art-integration/Import/07-Cards/card-*.png (16) and Import/08-Finish/card-Shiny-Overlay.png. Import them
+(Asset Manager, Mark's Confirm), put each id in HEADER_ART._cards near the top of src/StickerBook.lua (Common, Uncommon,
+Rare, Epic, Elite, Legend, Classic-Legend, Team-of-the-Week, Gold, Prospect, Academy-1..4, Player-Manager, Shiny,
+ShinyOverlay = card-Shiny-Overlay), ids into docs/art/roblox-asset-ids.md, reload StickerBook. The code is done: cards pick
+their design by edition first, then stars (1 Common ... 5 Elite); shiny = the foil overlay over any design (tag now says
+SHINY, as RARE is the 3-star design); your own card loses the old gold-red outline. tests/cardtypes.lua checks every card.
+Check on computer and iPhone 13 sim: Sticker Book pages, a pack opening (world show and the summary), Squad, Tactics team
+sheet, market, a LEGEND with autograph, a shiny card (foil UNDER the player and words, not over), your player-manager card,
+an academy and a prospect card. Screenshots to docs/qa/.
+
 QUICKER START (phone Claude, 21 Dec; Mark: "Make the start quicker for new players", "Add no new features for now").
 Reload src/StickerBook.lua. Club wizard is now 2 steps (name, kit) and the tutorial 4 cards. Check with a brand-new test
 save (test stores, see CLAUDE.md "Everything together"): time from joining to the first match kicking off (write it
