@@ -8165,7 +8165,7 @@ screens.PACKS = function()
 	local colH = CH - y0 - (PHONE and 4 or 10)
 	local colW = math.floor((CW - x0 * 2 - gap * (#Data.PACK_TIERS - 1)) / #Data.PACK_TIERS)
 	local pad = PHONE and 4 or 10
-	local nameH, oddsH, buyH = PHONE and 18 or 30, PHONE and 24 or 34, PHONE and 34 or 46
+	local nameH, oddsH, buyH = PHONE and 18 or 30, PHONE and 30 or 34, PHONE and 38 or 46 -- phone: big enough to tap (21 Dec, five columns)
 	local priceH, ownH, aboutH = PHONE and 15 or 26, PHONE and 15 or 22, PHONE and 0 or 34
 	local oldNames = { normal = { "PackArt", "BuyPack", "OpenPack", "PackOdds" }, legend = { "LegendPackArt", "BuyLegend", "OpenLegend", "LegendOdds" } }
 	for i, tier in ipairs(Data.PACK_TIERS) do

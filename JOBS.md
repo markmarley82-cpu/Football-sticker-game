@@ -86,34 +86,6 @@ that looked wrong (cut-off words, things covering the ball/goal, too small on th
 Tip: a test-only copy of MatchEngine with YOUR_SHOT_RATE and the choice rates high gets them quickly; put it back after.
 Mark's names (Markiepoo9009 etc.) don't matter here (not promo), but don't put these in docs/promo.
 
-CLASSIC PACK (Mark's son James, 21 Dec; phone Claude built it, commit after this note). "a new pack above legendary, and
-it's all time greats, like a classic player pack"; Mark: 40 of them "across all the positions... goalkeepers and stuff
-included", pun names ("George Worst", "Peter Schumacher", "Thierry Hond", Zidane "work in his headbutt", Klinsmann), "at
-least 4 to 5 stars", "more expensive".
-- FootballData: Data.classics = 40 CLASSIC cards (5 GK, 10 DEF, 12 MID, 13 FWD; 85-98, so all 4 or 5 stars) in a retro
-  CLASSICS kit (Data.CLASSIC_CLUB). Keys "CLASSIC|CLASSICS|<name>": never rename. Only the CLASSIC PACK gives them.
-- Data.PACK_TIERS gets a fifth level: CLASSIC PACK, 8000 coins (Mark: "like 8,000 coins per pack") (coins only, randomOk like Silver/Gold/Legendary), 25%
-  shiny, a card is CLASSIC 25% / LEGEND 5% / TEAM OF THE WEEK 15% / 5-star 20% / 4-star 35%, and every pack has at least
-  one CLASSIC (promiseKind: the last card is swapped for one; about 24% of packs). Saved as profile.classicPacks.
-- PACKS shows five columns (was four). ODDS has a CLASSIC tab and a CLASSIC PROMISE line. Opening: tinted old-gold
-  wrapper, "CLASSIC PACK" label, a CLASSIC card gets the LEGEND-sized show ("CLASSIC!", level 6 sound). Trading: a
-  CLASSIC counts as a LEGEND.
-- Load src/FootballData.lua, src/StickerServer.lua, src/StickerBook.lua (UpdateSourceAsync), src/PackShow.lua,
-  src/TradeRules.lua. Check in Studio, computer AND iPhone 13 simulator: PACKS with five columns (phone: the columns are
-  narrow, check BUY/OPEN/ODDS are tappable and the words fit; if not, shrink the art or stack two rows), buy and open a
-  Classic Pack (test save with 8000+ coins), the reveal (CLASSIC! on the classic card), the classic card itself (retro
-  kit, the name fits, e.g. "Jay-Jay Okey-cokey", "Zinedine Zi-DONK"), the CLASSIC odds tab. Screenshots to docs/qa/.
-- PRIZES (Mark: "you win the weekly cup or the weekly league, you'll get a pack... leave the pack in too"): the weekly
-  Champions League winner gets a CLASSIC PACK, and so does a Server Cup winner for his FIRST cup win of the week
-  (profile.cl.classicCup; two accounts could otherwise farm cups every 10 minutes). Competitions.lua; tests/competitions.lua.
-- GPT art: docs/art/GPT-ART-JOBS.md Round 19 (sealed pack, wrapper, strip, CLASSICS badge).
-Checked offline only: luau-compile; tests/packtiers.lua (five levels, classic odds match 200,000 draws, every one of
-40,000 classic packs has a CLASSIC and the swap rate matches the screen, CLASSICs never come from the other four packs,
-classic better a card than the Legendary, 7999 refused / 8000 bought, opened with a CLASSIC in the collection, saved,
-loaded, bad save = 0), tests/packshow.lua (CLASSIC = top grade, CLASSIC! headline), tests/runtime.lua (PACKS five
-columns side by side on the computer board, classic buttons, the classic odds promise), roster, trading, market, full
-suite. NOT checked: anything in Studio, the phone PACKS layout with five columns, how the cards look.
-
 TROPHY PARTY (Mark, 21 Dec, phone Claude built it; commit after this note). Mark: "if you win the league, you get a big
 celebration, or if you go up the league... the guys lifting the cup, all of them on the pitch. Confetti, flowers, crowds
 cheering... all the players going nuts, dancing about". Also when you win the FCG Cup.
@@ -372,6 +344,51 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: CLASSIC PACK CHECKED IN STUDIO (pushed with this note)
+- Test stores, Studio scripts from main 0b422fa, the test save given 20,000 coins (a test-only BindableFunction in Studio's
+  StickerServer, gone when main is reloaded). Mark's account is a tester, so every pack says FREE (TESTER).
+- Computer: PACKS shows five columns side by side, everything inside its column (docs/qa/classic-pack/1). Got and
+  opened two Classic Packs in the world show: beams and burst over the player (2), then the end screen: 5 NEW, the
+  CLASSIC card last both times (EUSE-BEANO ST 94/33/66 and GERD MULLET ST 93/33/65), CLASSICS club name and crest,
+  retro white-and-maroon kit, the CLASSIC ribbon, names fit (3, 4). The "CLASSIC!" headline was on screen (Studio
+  read the label at 9.1 s into the show) but the screenshot tool was too slow to catch it before the end screen.
+  CLASSIC odds tab: 5 rows, the CLASSIC PROMISE line, the five tabs (5).
+- Phone (iPhone 13 sideways): five columns fit, nothing outside a column (checked every element), but BUY/OPEN were
+  52x33 and ODDS 108x23 points, too thin. CHANGED: phone buttons taller (ODDS 24->30, BUY/OPEN 34->38 in the board's
+  units; the pack picture gets a little shorter): now 52x37 and 108x30 (6 before, 7 after). Phone odds tab fits (8).
+- Output: no errors.
+- Not checked: the phone world show for a Classic Pack, a real coin purchase at 8000 (tester = free), the cup/CL
+  CLASSIC PACK prizes, trading a CLASSIC. GPT's classic pack art (art/classic-pack) is merged but not uploaded,
+  so the Classic Pack is still the Matchday picture tinted green.
+MOVED FROM OPEN (builder, 21 Dec):
+CLASSIC PACK (Mark's son James, 21 Dec; phone Claude built it, commit after this note). "a new pack above legendary, and
+it's all time greats, like a classic player pack"; Mark: 40 of them "across all the positions... goalkeepers and stuff
+included", pun names ("George Worst", "Peter Schumacher", "Thierry Hond", Zidane "work in his headbutt", Klinsmann), "at
+least 4 to 5 stars", "more expensive".
+- FootballData: Data.classics = 40 CLASSIC cards (5 GK, 10 DEF, 12 MID, 13 FWD; 85-98, so all 4 or 5 stars) in a retro
+  CLASSICS kit (Data.CLASSIC_CLUB). Keys "CLASSIC|CLASSICS|<name>": never rename. Only the CLASSIC PACK gives them.
+- Data.PACK_TIERS gets a fifth level: CLASSIC PACK, 8000 coins (Mark: "like 8,000 coins per pack") (coins only, randomOk like Silver/Gold/Legendary), 25%
+  shiny, a card is CLASSIC 25% / LEGEND 5% / TEAM OF THE WEEK 15% / 5-star 20% / 4-star 35%, and every pack has at least
+  one CLASSIC (promiseKind: the last card is swapped for one; about 24% of packs). Saved as profile.classicPacks.
+- PACKS shows five columns (was four). ODDS has a CLASSIC tab and a CLASSIC PROMISE line. Opening: tinted old-gold
+  wrapper, "CLASSIC PACK" label, a CLASSIC card gets the LEGEND-sized show ("CLASSIC!", level 6 sound). Trading: a
+  CLASSIC counts as a LEGEND.
+- Load src/FootballData.lua, src/StickerServer.lua, src/StickerBook.lua (UpdateSourceAsync), src/PackShow.lua,
+  src/TradeRules.lua. Check in Studio, computer AND iPhone 13 simulator: PACKS with five columns (phone: the columns are
+  narrow, check BUY/OPEN/ODDS are tappable and the words fit; if not, shrink the art or stack two rows), buy and open a
+  Classic Pack (test save with 8000+ coins), the reveal (CLASSIC! on the classic card), the classic card itself (retro
+  kit, the name fits, e.g. "Jay-Jay Okey-cokey", "Zinedine Zi-DONK"), the CLASSIC odds tab. Screenshots to docs/qa/.
+- PRIZES (Mark: "you win the weekly cup or the weekly league, you'll get a pack... leave the pack in too"): the weekly
+  Champions League winner gets a CLASSIC PACK, and so does a Server Cup winner for his FIRST cup win of the week
+  (profile.cl.classicCup; two accounts could otherwise farm cups every 10 minutes). Competitions.lua; tests/competitions.lua.
+- GPT art: docs/art/GPT-ART-JOBS.md Round 19 (sealed pack, wrapper, strip, CLASSICS badge).
+Checked offline only: luau-compile; tests/packtiers.lua (five levels, classic odds match 200,000 draws, every one of
+40,000 classic packs has a CLASSIC and the swap rate matches the screen, CLASSICs never come from the other four packs,
+classic better a card than the Legendary, 7999 refused / 8000 bought, opened with a CLASSIC in the collection, saved,
+loaded, bad save = 0), tests/packshow.lua (CLASSIC = top grade, CLASSIC! headline), tests/runtime.lua (PACKS five
+columns side by side on the computer board, classic buttons, the classic odds promise), roster, trading, market, full
+suite. NOT checked: anything in Studio, the phone PACKS layout with five columns, how the cards look.
+
 21 Dec 2026, builder: HALF-TIME COACH, PHONE CRASH FIX, TEAM TALK PICTURES, MATCH CONTROLS (pushed with this note)
 - Loaded main f71faa9 (CardPlayer, Competitions, FootballData, LivePitch, MatchEngine, PackShow, Season, StickerBook,
   StickerServer, TradeRules, HallOfFame, FeedbackServer) on the test stores.
