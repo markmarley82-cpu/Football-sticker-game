@@ -50,7 +50,7 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
-GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
+ON HOLD, DON'T START (Mark, 21 Dec: "It's a mistake, hold off"). Wait for Mark. GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
 (README + layout.json give every label, badge spot and tint layer; contact.jpg is a preview only, don't import it).
 Import the 23 runtime images (Asset Manager, Mark's Confirm), ids into docs/art/roblox-asset-ids.md, then wire:
 1 SEASON FINISHED button (playNextFixture's "over" branch in StickerBook, now the NF art in your colours):
