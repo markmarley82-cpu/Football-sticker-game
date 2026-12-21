@@ -60,7 +60,8 @@ StickerBook (and any other src file that differs in Studio). Do this together wi
 2. #83 MENUS: phone: a section opens in the side menu with bigger tabs, MENU goes back without redrawing the page, the
    LOOKS SHOP button is always there. iPad: bigger tabs. The tutorial arrows still point at the right buttons (they aim
    at menu buttons, which have moved).
-3. Computer: trading and menus still look right.
+3. Computer: trading and menus still look right. MY CLUB's 4 tabs don't touch LOOKS SHOP (2 px to spare).
+   Phone: HISTORY moved to the top row in Trade & Sell, check nothing overlaps it.
 Fix small layout slips; write anything bigger here. Do not publish. PR #81 (boots) is NOT merged: don't load it.
 
 SAVE LOCK FIX: MERGE BRANCH fix/session-lock-on-join (phone Claude, 21 Dec ~23:50; Mark: "Add them to jobs").
@@ -76,16 +77,6 @@ ALSO ON THAT BRANCH (phone Claude's second bug hunt, 21 Dec ~midnight). Reload C
 - GROWN PROSPECTS: when a young prospect grew, only his XP moved to his new card. A ban or injury vanished, and he lost his
   shirt number, tiredness, MOTM count and Hall of Fame goals. All move now. Checks in tests/choices.lua (the Hall of Fame
   goals part isn't covered there). In Studio: grow a banned prospect with a shirt number and check SQUAD and TACTICS.
-
-PHONE LAYOUT FIXES, PRs #82 AND #83 (phone Claude, 21 Dec ~23:50; merged, but never put on this list). Reload
-src/StickerBook.lua. All offline suites pass on main; neither has a Studio check noted here. Computer + iPhone 13 sim,
-screenshots to docs/qa/phone-trade-menu/:
-1. #82 TRADES ON A PHONE: bigger trade table, both offers fit, long reviews and the ARE YOU SURE list scroll. Check with
-   1 and 8 different cards a side, HELD and CONFIRM, the trade request pop-up in the middle, MARKET > TRADE & SELL rows,
-   and HISTORY (moved to the top row on phones: nothing overlaps it).
-2. #83 SIDE MENU: on a phone an open section fills the menu with its own tabs and a "MENU" button back; LOOKS SHOP always
-   there above HELP. Check all five sections (MY CLUB has the most tabs), that switching the list doesn't lose a
-   half-finished design or trade, and on the computer that MY CLUB's 4 tabs don't touch LOOKS SHOP (2 px to spare).
 
 TRADE PROMPT ON PURPOSE + SPAM FIXES + FRIENDLIES (phone Claude, 21 Dec late). All 27 suites pass. Reload StickerBook,
 StickerServer, TradeServer, FootballData.
