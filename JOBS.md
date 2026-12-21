@@ -50,23 +50,15 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
-ON HOLD, DON'T START (Mark, 21 Dec: "It's a mistake, hold off"). Wait for Mark. GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
-(README + layout.json give every label, badge spot and tint layer; contact.jpg is a preview only, don't import it).
-Import the 23 runtime images (Asset Manager, Mark's Confirm), ids into docs/art/roblox-asset-ids.md, then wire:
-1 SEASON FINISHED button (playNextFixture's "over" branch in StickerBook, now the NF art in your colours):
-  finished-club-desktop/-phone (big) and finished-season-desktop/-phone (strip), each with its -tint layer at 0,0
-  coloured with your shirt colour, your badge + LOGO_IMAGE in the crest slots, "SEASON n FINISHED" and
-  "START SEASON n+1" as live text in actionPlate.
-2 CLUB HOME backdrop: club-home-desktop.jpg / -phone.jpg behind the Club screen (top 60 px left for the header), the
-  -tint png over it in your shirt colour; replaces the ClubStripe gradient if it clashes.
-3 YOUR SHOT: target.png for each spot, target-picked.png for the picked one (replaces the code Ring frames/Crosshair);
-  power-frame.png round the power bar (fill clipped at 18,18 60x476), ball.png as the marker moving 48,48 -> 48,464.
-  mid-table.png: the mid-table season picture (Round 21 item 2).
-4 FULL TIME: full-time-win/draw/loss-desktop (900x440) and -phone (600x380) as the card, badges/names/score/verdict/coins
-  live in the layout.json spots; MAN OF THE MATCH panel beside it on the computer (900 + 24 gap + 250).
-5 FREE KICK pop-up: free-kick.png (1024x224), headline live in (224,65,640,88).
-Check every one on the computer and the iPhone 13 simulator; screenshots in docs/qa/. Then tick the matching parts of MARK'S
-PLAY-TEST FIXES (season over, club home, your shot, full time, free kick).
+CLUB HOME BACKGROUND ONLY, FROM ROUND 21 (phone Claude, 21 Dec evening; Mark: "Yes add the club home background").
+The rest of Round 21 (season-finished frames, full-time cards, free kick banner, targets, power frame, mid-table) is DROPPED:
+those screens were already fixed another way and are live. Import only these 4 from assets/ui/play-test-gaps/:
+club-home-desktop.jpg, club-home-desktop-tint.png, club-home-phone.jpg, club-home-phone-tint.png (Asset Manager, Mark's
+Confirm). Put the ids in HEADER_ART._clubHome (StickerBook, just above HEADER_ART._cards.kind): desk, deskTint, phone,
+phoneTint; ids into docs/art/roblox-asset-ids.md; reload StickerBook. The code is done: the picture fills the Club screen
+behind the panels (ZIndex 0, Crop) and the tint layer takes your home shirt colour. Check on the computer and iPhone 13 sim:
+it shows round the panels, nothing hard to read. If the navy panels hide almost all of it, try the panels a little
+see-through (BackgroundTransparency ~0.15) and send Mark a before/after screenshot; don't publish without him.
 
 TROPHY PARTY "CAMPEONES" CHANT (phone Claude, 21 Dec ~07:20; GPT's PR #77 merged, Mark: "I say it's fine go ahead",
 "It's fine trust me"). Import assets/audio/review/promotion-celebration/promotion-celebration-campeones.mp3 (Asset

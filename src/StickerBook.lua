@@ -198,6 +198,10 @@ HEADER_ART._cards = { -- ids imported by Mark 21 Dec
 	["Academy-3"] = "rbxassetid://131627401548635", ["Academy-4"] = "rbxassetid://108523130110063", ["Player-Manager"] = "rbxassetid://123946365729377",
 	Shiny = "rbxassetid://106489164255638", ShinyOverlay = "rbxassetid://125452131287690",
 }
+-- CLUB HOME BACKGROUND (GPT Round 21, assets/ui/play-test-gaps/club-home-*; Mark 21 Dec evening: "add the club home
+-- background"; the rest of Round 21 stays out). A dressing room with a trophy cabinet behind the Club screen, and its
+-- -tint layer over it in your shirt colour. "" = not uploaded yet: the plain screen, as before.
+HEADER_ART._clubHome = { desk = "", deskTint = "", phone = "", phoneTint = "" }
 -- the design name for a card (a key of HEADER_ART._cards)
 function HEADER_ART._cards.kind(entry)
 	if entry.me then return "Player-Manager" end
@@ -2279,6 +2283,26 @@ end)()
 -- facts + tiles first, then your card and the results below.
 ------------------------------------------------------------
 screens.CLUB = function()
+	-- CLUB HOME BACKGROUND (HEADER_ART._clubHome): behind everything on this screen
+	pcall(function()
+		local art = HEADER_ART._clubHome
+		local pic, tint = PHONE and art.phone or art.desk, PHONE and art.phoneTint or art.deskTint
+		if pic == "" then return end
+		local st = Data.strip(manager.style, "home")
+		for i, image in ipairs({ pic, tint }) do
+			if image ~= "" then
+				local bg = Instance.new("ImageLabel")
+				bg.Name = i == 1 and "ClubBackdrop" or "ClubBackdropTint"
+				bg.BackgroundTransparency = 1
+				bg.Image = image
+				bg.ScaleType = Enum.ScaleType.Crop
+				bg.Size = UDim2.fromScale(1, 1)
+				bg.ZIndex = 0 -- under the panels
+				if i == 2 then bg.ImageColor3 = st and st.shirt and rgb(st.shirt) or THEME.accent end
+				bg.Parent = content
+			end
+		end
+	end)
 	-- a line of words that shrinks to fit its box (never bigger than max)
 	local function fitText(parent, s, x, y, w, h, max, color, font, align)
 		local t = text(parent, s, x, y, w, h, max, color, font, align)
