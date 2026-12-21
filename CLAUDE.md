@@ -2579,3 +2579,13 @@ Not checked in Studio yet (job at the top of JOBS.md OPEN). Checked offline: lua
 - Club home: your badge big on a club-colour spotlight under the facts, a club-colour stripe on the panel.
 - GPT Round 21 job written (season-over frames, mid-table picture, club home backdrop, your-shot targets, free kick plate).
 - Not done: the flicker (computer only; PC to find what flickers), coin toss phone art (waits for Mark's import).
+
+## Quicker start (21 Dec 2026)
+Mark: "Make the start quicker for new players", then "Add no new features for now". Steps cut only, nothing added.
+- CREATE YOUR CLUB: 2 steps, CLUB NAME then KIT ("Step n of 2"); LET'S PLAY! on the kit step goes straight in.
+  BADGE, STADIUM and the welcome card are skipped (the code is still there): badge and ground stay as they start
+  and MY CLUB changes them. SKIP ALL on the name step goes straight in. Old saves half way (clubStep 2-5) land on KIT.
+- HOW TO PLAY: 4 cards (open a pack, play a match, coins and levels, have fun); YOUR TEAM, MY CLUB and CUPS are gone.
+- Unchanged: the streak card, YOUR PLAYER (position pick) after the wizard.
+- Checked offline only: a scratch copy of tests/runtime.lua drove the wizard (20 checks: 2 dots, NEXT/BACK/SKIP,
+  LET'S PLAY saves clubCreated, SKIP ALL, old steps 2-5 land on KIT and finish). Tutorial not run in a mock.

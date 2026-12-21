@@ -11267,7 +11267,10 @@ end
 
 	screens.NEWCLUB = function()
 		if not wiz then
-			wiz = { step = math.clamp(math.floor(tonumber(manager.clubStep) or 1), 1, STEPS), draft = Data.style(manager.style) }
+			-- QUICKER START (Mark 21 Dec, "make the start quicker for new players"): only CLUB NAME and KIT now; the badge,
+			-- stadium and welcome card are skipped (badge and ground stay as they start: MY CLUB changes them any time)
+			local at = math.clamp(math.floor(tonumber(manager.clubStep) or 1), 1, STEPS)
+			wiz = { step = at <= 1 and 1 or 3, draft = Data.style(manager.style) }
 		end
 		local w, t = wiz, wiz.draft
 		local step = w.step
@@ -11277,15 +11280,16 @@ end
 		local textS = PHONE and 15 or 20
 
 		title(content, "CREATE YOUR CLUB")
-		local progress = text(content, string.format("Step %d of %d: %s", step, STEPS, STEP_WORDS[step]),
+		local progress = text(content, string.format("Step %d of 2: %s", step == 1 and 1 or 2, STEP_WORDS[step]),
 			CW - pad - (PHONE and 260 or 420), PHONE and 0 or 4, PHONE and 260 or 420, PHONE and 26 or 34,
 			PHONE and 15 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
 		progress.Name = "WizardProgress"
 		-- five dots under the step line: done = green, this one = yellow
 		local dotS = PHONE and 7 or 12
-		for i = 1, STEPS do
-			local d = box(content, CW - pad - (STEPS - i + 1) * (dotS + 6) + 6, PHONE and 27 or 40, dotS, dotS,
-				i < step and THEME.good or i == step and THEME.accent or THEME.panel2, "WizardDot" .. i)
+		local here = step == 1 and 1 or 2
+		for i = 1, 2 do
+			local d = box(content, CW - pad - (2 - i + 1) * (dotS + 6) + 6, PHONE and 27 or 40, dotS, dotS,
+				i < here and THEME.good or i == here and THEME.accent or THEME.panel2, "WizardDot" .. i)
 			corner(d, dotS / 2)
 		end
 		local headY = PHONE and 36 or 58
@@ -11316,7 +11320,7 @@ end
 		if step > 1 then
 			footButton("BACK", pad, sideW, "WizardBack", function()
 				w.message = nil
-				w.step = step - 1
+				w.step = 1
 				show("NEWCLUB")
 			end)
 		end
@@ -11339,33 +11343,35 @@ end
 					end
 				end
 				w.nameText = nil
-				goTo(2)
+				goTo(3)
 			elseif step == 2 or step == 4 then
 				if not saveDesign("style") then show("NEWCLUB") return end
 				goTo(step + 1)
 			elseif step == 3 then
 				fixClashes(t)
 				if not saveDesign("kitStyle") then show("NEWCLUB") return end
-				goTo(4)
+				ask("clubSetup", "done") -- the kit is the last step now: straight into the game
+				carryOn()
 			else
 				ask("clubSetup", "done")
 				carryOn()
 			end
 		end
-		footButton(step == STEPS and "LET'S PLAY!" or "NEXT", CW - pad - nextW, nextW, "WizardNext", nextStep, THEME.accent, THEME.header)
-		if step < STEPS then
+		footButton(step >= 3 and "LET'S PLAY!" or "NEXT", CW - pad - nextW, nextW, "WizardNext", nextStep, THEME.accent, THEME.header)
+		if step < 3 then
 			-- SKIP keeps what's there (the starting design and "<name> FC" for a new club)
 			local midX = pad + sideW + gap
 			local skipW = PHONE and 120 or 180
 			footButton("SKIP", midX, skipW, "WizardSkip", function()
 				w.nameText = nil
 				w.draft = Data.style(manager.style)
-				goTo(step + 1)
+				goTo(3)
 			end)
 			footButton(PHONE and "SKIP ALL" or "SKIP ALL, JUST PLAY", midX + skipW + gap, PHONE and 130 or 240, "WizardSkipAll", function()
 				w.nameText = nil
 				w.draft = Data.style(manager.style)
-				goTo(STEPS)
+				ask("clubSetup", "done")
+				carryOn()
 			end)
 		end
 
@@ -11689,36 +11695,7 @@ startTutorial = (function()
 				return { statusLabel }
 			end,
 		},
-		{
-			screen = "TACTICS",
-			art = ART[3],
-			title = "YOUR TEAM",
-			body = "AUTO PICK puts your best players in. ◀ ▶ changes the formation. Styles are like rock, paper, scissors: ATTACK beats NEUTRAL, NEUTRAL beats DEFEND, DEFEND beats ATTACK!",
-			targets = function()
-				return { named(content, "AutoPick"), named(content, "StyleATTACK"), named(content, "StyleNEUTRAL"), named(content, "StyleDEFEND") }
-			end,
-			needed = true,
-		},
-		{
-			screen = "CLUB",
-			art = ART[6],
-			title = "MY CLUB",
-			body = "Change your kit, badge and ground any time in MY CLUB. You wear your kit when you walk about!",
-			targets = function()
-				return { menuButtons.MYCLUB }
-			end,
-			needed = true,
-		},
-		{
-			screen = "HUB",
-			art = ART[7],
-			title = "CUPS",
-			body = "Start a SERVER CUP with your mates. The final is played at League Arch!",
-			targets = function()
-				return { named(content, "Cups") }
-			end,
-			needed = true,
-		},
+		-- (QUICKER START, Mark 21 Dec: the YOUR TEAM, MY CLUB and CUPS cards are gone; those screens explain themselves)
 		{
 			screen = "CLUB",
 			art = ART[8],

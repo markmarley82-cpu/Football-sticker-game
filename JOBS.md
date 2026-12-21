@@ -50,6 +50,11 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+QUICKER START (phone Claude, 21 Dec; Mark: "Make the start quicker for new players", "Add no new features for now").
+Reload src/StickerBook.lua. Club wizard is now 2 steps (name, kit) and the tutorial 4 cards. Check with a brand-new test
+save (test stores, see CLAUDE.md "Everything together"): time from joining to the first match kicking off (write it
+here), the wizard on computer and iPhone 13 simulator, YOUR PLAYER after it, tutorial cards 1-4 with their arrows.
+
 ON HOLD, DON'T START (Mark, 21 Dec: "It's a mistake, hold off"). Wait for Mark. GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
 (README + layout.json give every label, badge spot and tint layer; contact.jpg is a preview only, don't import it).
 Import the 23 runtime images (Asset Manager, Mark's Confirm), ids into docs/art/roblox-asset-ids.md, then wire:
