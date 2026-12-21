@@ -11222,12 +11222,18 @@ end
 	local function carryOn()
 		wiz = nil
 		if manager.me and not manager.me.picked then
-			show("YOURPLAYER")
-		else
-			show("CLUB")
-			if startTutorial and not manager.tutorialDone and not ((manager.record and manager.record.played or 0) > 0) then
-				startTutorial(true)
+			-- QUICKER START (Mark 21 Dec, "streamline it"): no YOUR PLAYER screen for a new club; you start up front
+			-- (ST) and the YOUR PLAYER button on the Club screen changes it (free: changedAt starts at 0)
+			task.wait(0.3) -- the server takes one request at a time
+			local okR, r = pcall(action, "meRole", "ST")
+			if not (okR and r and r.applied) then
+				task.wait(0.5)
+				pcall(action, "meRole", "ST")
 			end
+		end
+		show("CLUB")
+		if startTutorial and not manager.tutorialDone and not ((manager.record and manager.record.played or 0) > 0) then
+			startTutorial(true)
 		end
 	end
 	local function ask(name, value)
@@ -11665,21 +11671,20 @@ startTutorial = (function()
 			art = ART[2],
 			title = "WELCOME, BOSS!",
 			body = function()
-				return packs > 0 and "First, some players! Packs are full of player stickers. Tap OPEN A PACK to open your free one!"
-					or "First, some players! Packs are full of player stickers. You get a free pack for every hour you play."
+				return packs > 0 and "Open your free pack!" or "You get a free pack every hour you play."
 			end,
 			targets = function()
 				return { packs > 0 and named(content, "OpenPack") or menuButtons.CARDS }
 			end,
 			press = "OPENING",
 			doneTitle = "BRILLIANT!",
-			doneBody = "Your new stickers are in CARDS > STICKER BOOK. Shiny ones are rare! Now let's play your first match.",
+			doneBody = "Now play your first match!",
 		},
 		{
 			screen = "PLAY",
 			art = ART[4],
 			title = "PLAY A MATCH",
-			body = "Start with a wee local club at the top. YOUR SHOT: tap a spot, then SHOOT in the green. YOUR SAVE: dive when it says NOW!",
+			body = "Tap the top club to play!",
 			targets = function()
 				return { named(content, "Fixture", function(d) return d.LayoutOrder == 1 end) }
 			end,
@@ -11690,7 +11695,7 @@ startTutorial = (function()
 			screen = "CLUB",
 			art = ART[5],
 			title = "COINS AND LEVELS",
-			body = "Every match earns coins, and a win earns more. Your players level up as they play. Score goals to unlock new celebrations!",
+			body = "Matches earn coins. Coins buy packs!",
 			targets = function()
 				return { statusLabel }
 			end,
@@ -11700,7 +11705,7 @@ startTutorial = (function()
 			screen = "CLUB",
 			art = ART[8],
 			title = "HAVE FUN!",
-			body = "That's it, boss! Press ❓ HELP at the bottom of the menu to see this again.",
+			body = "That's it! ❓ HELP shows this again.",
 			targets = function()
 				return { named(sidebar, "HowToPlay") }
 			end,
@@ -13872,6 +13877,17 @@ end)()
 StreakEvent.OnClientEvent:Connect(function(info)
 	if type(info) ~= "table" then
 		return
+	end
+	-- QUICKER START (Mark 21 Dec): a brand-new player's very first day skips the card (the coins are still given);
+	-- it shows from day 2. Waits up to 10 s for the save to say whether the club is made yet.
+	if (info.count or 1) <= 1 then
+		local waited = 0
+		while manager.clubCreated == nil and waited < 10 do
+			waited += task.wait(0.25)
+		end
+		if manager.clubCreated == false then
+			return
+		end
 	end
 	-- a new day can start mid-match (after midnight): wait until the match or pack is over,
 	-- so the card never covers a choice, a shot or a pack

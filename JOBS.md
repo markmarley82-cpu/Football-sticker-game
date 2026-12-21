@@ -54,6 +54,9 @@ QUICKER START (phone Claude, 21 Dec; Mark: "Make the start quicker for new playe
 Reload src/StickerBook.lua. Club wizard is now 2 steps (name, kit) and the tutorial 4 cards. Check with a brand-new test
 save (test stores, see CLAUDE.md "Everything together"): time from joining to the first match kicking off (write it
 here), the wizard on computer and iPhone 13 simulator, YOUR PLAYER after it, tutorial cards 1-4 with their arrows.
+UPDATE (Mark: "Streamline it"): no YOUR PLAYER screen (a new club starts with you at ST) and no streak card on the
+very first join. Check both with the new save: Club screen straight after LET'S PLAY, you in the team at ST, YOUR PLAYER
+button still changes it; next day (test: change streak day) the card shows.
 
 ON HOLD, DON'T START (Mark, 21 Dec: "It's a mistake, hold off"). Wait for Mark. GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
 (README + layout.json give every label, badge spot and tint layer; contact.jpg is a preview only, don't import it).

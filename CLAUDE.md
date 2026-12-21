@@ -2586,6 +2586,11 @@ Mark: "Make the start quicker for new players", then "Add no new features for no
   BADGE, STADIUM and the welcome card are skipped (the code is still there): badge and ground stay as they start
   and MY CLUB changes them. SKIP ALL on the name step goes straight in. Old saves half way (clubStep 2-5) land on KIT.
 - HOW TO PLAY: 4 cards (open a pack, play a match, coins and levels, have fun); YOUR TEAM, MY CLUB and CUPS are gone.
-- Unchanged: the streak card, YOUR PLAYER (position pick) after the wizard.
+- Then Mark: "Streamline it" (think like an impatient kid): no YOUR PLAYER screen for a new club (carryOn sends
+  meRole "ST": he starts up front, in the team; the Club screen's YOUR PLAYER button changes it, first change free as
+  changedAt starts at 0); no streak card on a brand-new player's very first day (count 1 and clubCreated false; the
+  coins are still given; the card shows from day 2); tutorial words cut to a few each ("Open your free pack!",
+  "Tap the top club to play!", "Matches earn coins. Coins buy packs!"). Checked in the mock: auto ST, in the team,
+  change later allowed, SKIP ALL too (8 checks). The streak skip and tutorial words weren't run in a mock.
 - Checked offline only: a scratch copy of tests/runtime.lua drove the wizard (20 checks: 2 dots, NEXT/BACK/SKIP,
   LET'S PLAY saves clubCreated, SKIP ALL, old steps 2-5 land on KIT and finish). Tutorial not run in a mock.
