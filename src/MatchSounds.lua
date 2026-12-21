@@ -292,6 +292,21 @@ function MatchSounds.banner(parent, lines, art, who, away, phone)
 	local whoL = label("Who", 4, phone and 14 or 18, phone and 13 or 17, Color3.fromRGB(200, 210, 235), "♪ " .. string.upper(who or "") .. " ♪")
 	local words = label("Words", phone and 18 or 24, h - (phone and 22 or 30), phone and 18 or 26, Color3.fromRGB(255, 225, 70), lines[1] or "")
 	f.Parent = parent
+	-- never over a pop-up the player has to press (choice card, shot, save, coin toss, half time): 21 Dec,
+	-- the phone corner card had NEAR POST under the chant
+	if task and task.spawn then
+		task.spawn(function()
+			while f.Parent do
+				local busy = false
+				for _, n in ipairs({ "YourChoice", "YourShot", "YourSave", "CoinToss", "HalfTime" }) do
+					local g = parent:FindFirstChild(n, true)
+					if g and g:IsA("GuiObject") and g.Visible and g.AbsoluteSize.X > 0 then busy = true break end
+				end
+				f.Visible = not busy
+				task.wait(0.2)
+			end
+		end)
+	end
 	local function fade(to, t)
 		local info = TweenInfo.new(t or 0.4)
 		TS:Create(f, info, { BackgroundTransparency = to == 0 and 0.12 or 1 }):Play()

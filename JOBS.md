@@ -70,6 +70,9 @@ screens.COACH_ART (StickerBook, next to screens.coachBoard). Then wire, keeping 
   ZoneDEF/MID/ATT (Verdict attribute), Tip1, HTSubs, HTCoach: keep those names, run tests/check.sh (or the runtime
   suite) before pushing.
 
+>>> ON HOLD (Mark, 21 Dec: "put capture on hold for now move on"). 28 screenshots and NOTES.md are in
+>>> docs/qa/action-screens/ (what is still missing is listed at the bottom of NOTES.md). Chant pop-up over the phone
+>>> corner card fixed on the way (MatchSounds.banner hides during pop-ups; checked in Studio).
 ACTION SCREENS CAPTURE (Mark, 21 Dec: "We need to look at the shots all action screens as well in game. I don't think
 they're quite up to scratch."). Don't change anything yet: capture them so phone Claude and Mark can see what's wrong.
 Into docs/qa/action-screens/ (PNG, commit and push), computer AND iPhone 13 simulator (sideways), 3D view on:
