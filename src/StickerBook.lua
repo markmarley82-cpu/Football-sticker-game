@@ -13020,7 +13020,10 @@ end)()
 			if locked then return end
 			-- already on this group's own first screen: stay put. On one of its tabs, the big button goes back to
 			-- that first screen (PLAY on the Cups tab = the PLAY hub, the only way back to TOUR THE GROUNDS)
-			if currentScreen == g.go then return end
+			if currentScreen == g.go then
+				if PHONE then screens.placeMenu() end
+				return
+			end
 			show(g.go)
 		end)
 		for _, t in ipairs(g.tabs) do
@@ -13048,56 +13051,73 @@ end)()
 	help.MouseButton1Click:Connect(function()
 		if not locked and startTutorial then startTutorial() end
 	end)
-	-- place everything: big buttons, the open group's tabs under its button, then HELP / FEEDBACK
-	screens.placeMenu = function()
+	-- A section replaces the main list on smaller screens. Switching lists never
+	-- rebuilds the game screen, so a draft or a trade stays intact.
+	local back = btn(sidebar, "‹  MENU", 0, 0, 116, 44, THEME.panel2, 16)
+	back.Name = "MenuSections"
+	local shop = btn(sidebar, "LOOKS SHOP", 0, 0, 116, 44, THEME.accent, 15, THEME.header)
+	shop.Name = "MenuLooksShop"
+	shop.Font = Enum.Font.GothamBlack
+	shop.Activated:Connect(function()
+		if not locked and screens.LOOKS and currentScreen ~= "LOOKS" then show("LOOKS") end
+	end)
+	back.Activated:Connect(function()
+		if not locked then screens.placeMenu(true) end
+	end)
+	screens.placeMenu = function(root)
 		local g0, t0 = where(currentScreen)
-		local open = g0 and #g0.tabs > 0 and g0 or nil
+		local open = not root and g0 and #g0.tabs > 0 and g0 or nil
 		local fb = sidebar:FindFirstChild("FeedbackButton")
-		local x, w = PHONE and 6 or 12, PHONE and SIDE_W - 12 or 176
-		local mainH, tabH, gap
-		if PHONE then
-			local avail = APP_H - HEAD_H - 8
-			-- five big buttons, the open tabs (smaller), and one shared HELP / FEEDBACK row
-			mainH = math.floor(avail / (6 + 0.78 * (open and #open.tabs or 0)))
-			tabH, gap = math.floor(mainH * 0.78), 3
-		else
-			mainH, tabH, gap = 46, 34, 6
+		local x, w = PHONE and 6 or 12, SIDE_W - (PHONE and 12 or 24)
+		local hasShop = screens.LOOKS ~= nil
+		local rows = (open and 2 + #open.tabs or #GROUPS) + (hasShop and 2 or 1)
+		local step = PHONE and math.floor((APP_H - HEAD_H - 8) / rows) or 50
+		local y = PHONE and 4 or 10
+		local function place(b, indent, height)
+			b.Position = UDim2.fromOffset(x + indent, y)
+			b.Size = UDim2.fromOffset(w - indent, height - 4)
+			y = y + height
 		end
-		local y = PHONE and 6 or 10
+		back.Visible = PHONE and open ~= nil
+		if back.Visible then place(back, 0, step) end
 		for _, g in ipairs(GROUPS) do
 			local b = menuButtons[g.key]
-			b.Position = UDim2.fromOffset(x, y)
-			b.Size = UDim2.fromOffset(w, mainH - (PHONE and 4 or 0))
-			b.TextSize = PHONE and 15 or 18
-			local on = g == g0
-			b.BackgroundColor3 = on and THEME.accent or THEME.panel2
-			b.TextColor3 = on and THEME.header or THEME.text
-			y += mainH + (PHONE and 0 or 8)
+			b.Visible = not PHONE or not open or g == open
+			if b.Visible then
+				place(b, 0, step)
+				b.TextSize = PHONE and 15 or 18
+				b.BackgroundColor3 = g == g0 and THEME.accent or THEME.panel2
+				b.TextColor3 = g == g0 and THEME.header or THEME.text
+			end
 			for _, t in ipairs(g.tabs) do
 				local tb = tabs[t[2]]
 				tb.Visible = g == open
-				if g == open then
-					local ind = PHONE and 10 or 16
-					tb.Position = UDim2.fromOffset(x + ind, y)
-					tb.Size = UDim2.fromOffset(w - ind, tabH - gap)
-					tb.TextSize = PHONE and 12 or 14
+				if tb.Visible then
+					place(tb, PHONE and 0 or 10, PHONE and step or 46)
+					tb.TextSize = PHONE and 14 or 16
 					local sel = t[2] == t0
 					tb.BackgroundColor3 = sel and Color3.fromRGB(64, 200, 190) or Color3.fromRGB(34, 48, 88)
 					tb.TextColor3 = sel and THEME.header or THEME.text
-					y += tabH
 				end
 			end
 		end
+		shop.Visible = hasShop
+		if hasShop then
+			y = PHONE and APP_H - HEAD_H - 4 - 2 * step or 446
+			place(shop, 0, step)
+			shop.TextSize = PHONE and 15 or 19
+			shop.BackgroundColor3 = currentScreen == "LOOKS" and Color3.fromRGB(64, 200, 190) or THEME.accent
+		end
 		if PHONE then
-			-- HELP and FEEDBACK share the last row
-			local rowY = APP_H - HEAD_H - 4 - mainH
-			help.Position = UDim2.fromOffset(x, rowY)
-			help.Size = UDim2.fromOffset(math.floor(w * 0.34), mainH - 4)
-			help.Text, help.TextSize = "❓", 16
+			local left = math.floor((w - 4) / 2)
+			y = APP_H - HEAD_H - 4 - step
+			help.Position = UDim2.fromOffset(x, y)
+			help.Size = UDim2.fromOffset(left, step - 4)
+			help.Text, help.TextSize = "HELP", 14
 			if fb then
-				fb.Position = UDim2.fromOffset(x + math.floor(w * 0.34) + 4, rowY)
-				fb.Size = UDim2.fromOffset(w - math.floor(w * 0.34) - 4, mainH - 4)
-				fb.Text, fb.TextSize = "💬", 16
+				fb.Position = UDim2.fromOffset(x + left + 4, y)
+				fb.Size = UDim2.fromOffset(w - left - 4, step - 4)
+				fb.Text, fb.TextSize = "💬", 17
 			end
 		else
 			help.Position = UDim2.fromOffset(12, 500)
