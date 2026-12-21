@@ -968,16 +968,25 @@ local function flush(player, profile, force)
 	if clOff or not teamStore then return end
 	if profile.clPointsDirty then
 		local ordered = pointsStore(profile.cl.week)
+		-- marked as sent BEFORE sending (21 Dec): a match that finishes during the send marks it again, so its points
+		-- go next time (they used to be wiped as "sent"). A failed send is put back.
 		local points = profile.cl.points
-		if ordered and storeCall("Saving points", function() ordered:SetAsync(tostring(player.UserId), points) end) then
+		if ordered then
 			profile.clPointsDirty = false
+			if not storeCall("Saving points", function() ordered:SetAsync(tostring(player.UserId), points) end) then
+				profile.clPointsDirty = true
+			end
 		end
 	end
 	if profile.clSnapDirty and (force or now() - (profile.clSnapAt or -math.huge) > 60) then
 		local snap = ctx.snapshot(player)
-		if snap and storeCall("Saving a team", function() teamStore:SetAsync("u" .. player.UserId, snap) end) then
+		if snap then
 			profile.clSnapDirty = false
-			profile.clSnapAt = now()
+			if storeCall("Saving a team", function() teamStore:SetAsync("u" .. player.UserId, snap) end) then
+				profile.clSnapAt = now()
+			else
+				profile.clSnapDirty = true
+			end
 		end
 	end
 end

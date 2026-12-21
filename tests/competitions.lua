@@ -400,5 +400,33 @@ local fn2 for _,o in ipairs(rem:GetChildren()) do if o.Name=="Competition" then 
 local off=fn2.OnServerInvoke(p1,"cl").cl
 ok(off.off and off.off:find("Studio"),"Studio: not available message")
 print("PASS failures and Studio")
+-- a match that finishes while the last points (or team) are still being sent isn't marked as sent
+do
+ local p=join(9001)
+ local q=api.p[p]
+ local wk=C.weekOf(os.time())
+ local st=orderedStore(C.POINTS_STORE,"w"..wk)
+ local teams=namedStore(C.TEAMS_STORE)
+ C.matchPlayed(p,q,2,0)
+ local set,teamSet=st.SetAsync,teams.SetAsync
+ local once,onceTeam=true,true
+ st.SetAsync=function(self,k,v) set(self,k,v) if once and k=="9001" then once=false C.matchPlayed(p,q,3,0) end end
+ teams.SetAsync=function(self,k,v) teamSet(self,k,v) if onceTeam and k=="u9001" then onceTeam=false q.clSnapDirty=true end end
+ C.clTick()
+ ok(q.clSnapDirty==true,"a team changed during the send is sent again")
+ C.clTick()
+ st.SetAsync,teams.SetAsync=set,teamSet
+ ok(q.cl.points==2*C.CL_WIN and st.data["9001"]==q.cl.points,"points won during the send reach the table ("..tostring(st.data["9001"]).." of "..q.cl.points..")")
+ -- and a send that fails is tried again
+ C.matchPlayed(p,q,1,0)
+ st.SetAsync=function() error("simulated write failure") end
+ C.clTick()
+ st.SetAsync=set
+ ok(q.clPointsDirty==true,"a failed send stays waiting")
+ C.clTick()
+ ok(st.data["9001"]==3*C.CL_WIN,"and goes next time")
+ leave(p)
+ print("PASS points sent while matches finish")
+end
 print("ALL PASS: "..checks.." checks; warnings "..#warnings)
 for _,w in ipairs(warnings) do if w:find("Competitions") then print("  warn: "..w) end end
