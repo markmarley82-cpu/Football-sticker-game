@@ -1843,8 +1843,8 @@ screens.ACHIEVEMENTS = function()
 end
 
 -- ACHIEVEMENT POP-UPS: a friendly card for each one earned, one at a time, soft (a gentle
--- grow-in, no flashing). They wait while a match, a pack opening, the full-time card or the
--- streak card is showing. An old save's first join gets one summary card instead.
+-- grow-in, no flashing). They wait while a match, a pack opening, the full-time card, the
+-- streak card or a HOW TO PLAY card is showing. An old save's first join gets one summary card instead.
 -- Own ScreenGui with Sibling ZIndex, so nothing on the notice layer can sit on top of its buttons.
 	local layer = Instance.new("ScreenGui")
 	layer.Name = "AchievementPopups"
@@ -1859,6 +1859,9 @@ end
 		if playerGui.FindFirstChild and playerGui:FindFirstChild("TrophyParty") then return false end
 		local notes = playerGui:FindFirstChild("Notices")
 		if notes and notes:FindFirstChild("StreakCard") then return false end
+		-- the HOW TO PLAY card (21 Dec: pop-ups covered its words on a new player's first match)
+		local tut = app:FindFirstChild("Tutorial")
+		if tut and tut.Visible then return false end
 		return true
 	end
 	-- a DAILY MISSION done (info.mission; info.bonus = all three): a green tick badge, same size and place

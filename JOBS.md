@@ -57,6 +57,17 @@ here), the wizard on computer and iPhone 13 simulator, YOUR PLAYER after it, tut
 UPDATE (Mark: "Streamline it"): no YOUR PLAYER screen (a new club starts with you at ST) and no streak card on the
 very first join. Check both with the new save: Club screen straight after LET'S PLAY, you in the team at ST, YOUR PLAYER
 button still changes it; next day (test: change streak day) the card shows.
+>>> PART CHECKED (builder, 21 Dec, computer, brand-new test save, scripts from main acb63d4):
+>>> No streak card on the first join. Wizard "Step 1 of 2: CLUB NAME" then "Step 2 of 2: KIT" (idea button renamed the
+>>>   club), LET'S PLAY! -> tutorial 1/4 on PACKS (not the Club screen) with the arrow on OPEN (3).
+>>> After the pack the tour stays hidden while OPEN ANOTHER shows (3 free packs), back after DONE: BRILLIANT! "Now play
+>>>   your first match!" (still says 1 / 4), 2/4 on the PLAY list (arrow sits a row low, the glow is on the top club),
+>>>   tap the club -> team talk; 3/4 COINS AND LEVELS on Club after full time, 4/4 with LET'S PLAY!.
+>>> You in the team at ST (slot 11 = ME card, role ST, picked) and your card on Club says ST.
+>>> Time from joining to the kick-off whistle: 2 min 43 s, but my clicks are slow (5-10 s each); a quick kid ~1 min.
+>>> FIXED: achievement / mission pop-ups sat on top of the tutorial card's words (cards 1 and 4); they now wait while
+>>>   a HOW TO PLAY card shows. Not re-tested yet (Mark: test everything together at the end).
+>>> Not checked: iPhone 13 simulator, YOUR PLAYER button changing the position, the streak card next day.
 
 ON HOLD, DON'T START (Mark, 21 Dec: "It's a mistake, hold off"). Wait for Mark. GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
 (README + layout.json give every label, badge spot and tint layer; contact.jpg is a preview only, don't import it).
