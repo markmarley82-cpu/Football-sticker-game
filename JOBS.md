@@ -86,36 +86,6 @@ that looked wrong (cut-off words, things covering the ball/goal, too small on th
 Tip: a test-only copy of MatchEngine with YOUR_SHOT_RATE and the choice rates high gets them quickly; put it back after.
 Mark's names (Markiepoo9009 etc.) don't matter here (not promo), but don't put these in docs/promo.
 
-TROPHY PARTY (Mark, 21 Dec, phone Claude built it; commit after this note). Mark: "if you win the league, you get a big
-celebration, or if you go up the league... the guys lifting the cup, all of them on the pitch. Confetti, flowers, crowds
-cheering... all the players going nuts, dancing about". Also when you win the FCG Cup.
-- Season.finish now RETURNS a party table (kind champions / promoted / cup, title, line) on the match that wins the
-  division (any division), finishes 2nd outside Division 1, or wins the cup final; StickerServer puts it in the full-time
-  answer as out.trophyParty. Load src/Season.lua, src/StickerServer.lua, src/CardPlayer.lua and src/StickerBook.lua
-  (UpdateSourceAsync).
-- What shows: after the full-time card goes, a full-screen ScreenGui "TrophyParty": your eleven as 3D card players in
-  today's kit (CardPlayer.party in a ViewportFrame), the captain (your player-manager if he played, else your best
-  outfield man) lifts the cup (TrophyArt.serverCup until GPT's league trophy arrives), the other ten dance (robot, star
-  jump, air guitar...), out of step; the title (CHAMPIONS! / PROMOTED! / CUP WINNERS!), "<CLUB>: Division 2 champions: up
-  to Division 1!", confetti in club colours and gold plus flowers falling, the crowd cheering (crowd_cheer, applause, a
-  cheer every 4.5 s). CONTINUE closes it (or 30 s). Reduced Motion: everything holds still. Achievement pop-ups wait.
-- To see it without playing a season: in a Studio test, call screens.trophyParty from the command bar is awkward (local
-  script), so instead set the test save's season so the next league match is the last (round = length) with you top, or
-  temporarily return a party from Season.finish for any league match. Check all three titles.
-- Check on computer and the iPhone 13 simulator: the eleven fit in the picture (none cut off at the sides), the cup sits
-  in the captain's raised hands (not floating off, not through his head), the dancers don't walk into each other, the
-  title and line are readable, confetti and flowers fall smoothly, the frame rate is fine with 11 card players, the crowd
-  is heard, CONTINUE works, and the MAN OF THE MATCH panel shows after. Screenshots to docs/qa/. Tune spots in
-  CardPlayer.PARTY_SPOTS and the camera in CardPlayer.party if needed.
-- GPT art: docs/art/GPT-ART-JOBS.md Round 18 (backdrop, title lettering, flowers, confetti, a league title trophy). Ids
-  go in screens.TROPHY_PARTY_ART (StickerBook); the trophy as T.leagueTitle in TrophyArt.lua.
-Checked offline only: luau-compile; tests/fixtures.lua (parties for champions in all 3 divisions with promotion only
-outside Division 1, cup winners, PROMOTED! for 2nd in Division 2, none for losing, and the server hands each party to the
-match screen), tests/cards.lua (11 men built, the cup over the captain's head between his hands, the rest behind him,
-calm and animated, empty team refused), tests/runtime.lua (the screen: title, line, 92 confetti, 18 flowers, the team
-viewport, CONTINUE closes it), full suite. NOT checked: how any of it looks or sounds, the dances in the 3D viewport,
-frame rate, a phone.
-
 >>> PART CHECKED (builder, 21 Dec, see DONE "Half-time coach, team talk pictures"): computer and iPhone 13: header
 >>> hidden, score box top left (phone: top middle, clear of Roblox's buttons), commentary badge + team colour edge,
 >>> phone subtitle bar, controls drawer. FIXED: WATCH ON PITCH sat on the possession numbers (computer). STILL TO
@@ -344,6 +314,53 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: TROPHY PARTY CHECKED IN STUDIO (pushed with this note)
+- Test stores; a test-only switch in Studio's StickerServer (workspace attribute ClaudetestParty, gone when main is
+  reloaded) put a party on any full time, so friendlies could show it.
+- Computer, CHAMPIONS!: the party comes up after full time; title, "HARBOUR TEST FC: Division 2 champions: up to
+  Division 1!", confetti and dots falling, your eleven in today's kit dancing, the keeper in his kit. Problems seen
+  (docs/qa/trophy-party/1): the eleven bunched in a clump with the back row hidden, the cup sat on the captain's head
+  like a hat, CONTINUE's word ran out of its yellow button.
+- CHANGED: CardPlayer.PARTY_SPOTS spread about 1.85x wider (back row between the front row), camera a little further
+  back (z 16 -> 18.5); the cup held 0.6 studs higher (clear above his head, between his raised hands); CONTINUE has
+  padding and a text size cap. Seen after (2, computer at 1.5x spread): cup held up, CONTINUE fits. CONTINUE closes it
+  and the MAN OF THE MATCH panel shows after (3).
+- Phone (iPhone 13), PROMOTED!: "Finished 2nd: up to Division 2!", all 11 inside the picture at the 1.85x spread, cup up,
+  CONTINUE fits (4). Output: no errors.
+- Not checked: CUP WINNERS! (same code, other words), the computer at the final 1.85x spread, sound (can't hear in
+  Studio), Reduced Motion, frame rate numbers (looked smooth). Still plain black behind with a green slab: GPT's party
+  art (Round 18) and art/trophy-party are merged but not uploaded or wired.
+MOVED FROM OPEN (builder, 21 Dec):
+TROPHY PARTY (Mark, 21 Dec, phone Claude built it; commit after this note). Mark: "if you win the league, you get a big
+celebration, or if you go up the league... the guys lifting the cup, all of them on the pitch. Confetti, flowers, crowds
+cheering... all the players going nuts, dancing about". Also when you win the FCG Cup.
+- Season.finish now RETURNS a party table (kind champions / promoted / cup, title, line) on the match that wins the
+  division (any division), finishes 2nd outside Division 1, or wins the cup final; StickerServer puts it in the full-time
+  answer as out.trophyParty. Load src/Season.lua, src/StickerServer.lua, src/CardPlayer.lua and src/StickerBook.lua
+  (UpdateSourceAsync).
+- What shows: after the full-time card goes, a full-screen ScreenGui "TrophyParty": your eleven as 3D card players in
+  today's kit (CardPlayer.party in a ViewportFrame), the captain (your player-manager if he played, else your best
+  outfield man) lifts the cup (TrophyArt.serverCup until GPT's league trophy arrives), the other ten dance (robot, star
+  jump, air guitar...), out of step; the title (CHAMPIONS! / PROMOTED! / CUP WINNERS!), "<CLUB>: Division 2 champions: up
+  to Division 1!", confetti in club colours and gold plus flowers falling, the crowd cheering (crowd_cheer, applause, a
+  cheer every 4.5 s). CONTINUE closes it (or 30 s). Reduced Motion: everything holds still. Achievement pop-ups wait.
+- To see it without playing a season: in a Studio test, call screens.trophyParty from the command bar is awkward (local
+  script), so instead set the test save's season so the next league match is the last (round = length) with you top, or
+  temporarily return a party from Season.finish for any league match. Check all three titles.
+- Check on computer and the iPhone 13 simulator: the eleven fit in the picture (none cut off at the sides), the cup sits
+  in the captain's raised hands (not floating off, not through his head), the dancers don't walk into each other, the
+  title and line are readable, confetti and flowers fall smoothly, the frame rate is fine with 11 card players, the crowd
+  is heard, CONTINUE works, and the MAN OF THE MATCH panel shows after. Screenshots to docs/qa/. Tune spots in
+  CardPlayer.PARTY_SPOTS and the camera in CardPlayer.party if needed.
+- GPT art: docs/art/GPT-ART-JOBS.md Round 18 (backdrop, title lettering, flowers, confetti, a league title trophy). Ids
+  go in screens.TROPHY_PARTY_ART (StickerBook); the trophy as T.leagueTitle in TrophyArt.lua.
+Checked offline only: luau-compile; tests/fixtures.lua (parties for champions in all 3 divisions with promotion only
+outside Division 1, cup winners, PROMOTED! for 2nd in Division 2, none for losing, and the server hands each party to the
+match screen), tests/cards.lua (11 men built, the cup over the captain's head between his hands, the rest behind him,
+calm and animated, empty team refused), tests/runtime.lua (the screen: title, line, 92 confetti, 18 flowers, the team
+viewport, CONTINUE closes it), full suite. NOT checked: how any of it looks or sounds, the dances in the 3D viewport,
+frame rate, a phone.
+
 21 Dec 2026, builder: CLASSIC PACK CHECKED IN STUDIO (pushed with this note)
 - Test stores, Studio scripts from main 0b422fa, the test save given 20,000 coins (a test-only BindableFunction in Studio's
   StickerServer, gone when main is reloaded). Mark's account is a tester, so every pack says FREE (TESTER).

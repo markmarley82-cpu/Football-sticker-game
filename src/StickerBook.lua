@@ -8002,6 +8002,14 @@ screens.trophyParty = function(result, done)
 	go.Text = "CONTINUE"
 	go.ZIndex = 9
 	go.Parent = gui
+	-- the word sits inside the button (21 Dec: it ran out of the yellow at full size)
+	local goPad = Instance.new("UIPadding")
+	goPad.PaddingLeft, goPad.PaddingRight = UDim.new(0, 18), UDim.new(0, 18)
+	goPad.PaddingTop, goPad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+	goPad.Parent = go
+	local goMax = Instance.new("UITextSizeConstraint")
+	goMax.MaxTextSize = PHONE and 22 or 30
+	goMax.Parent = go
 	corner(go, 10)
 	go.Activated:Connect(close)
 	-- confetti in the club's colours and gold, and flowers thrown from the stands

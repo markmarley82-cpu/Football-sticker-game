@@ -399,7 +399,8 @@ Player.LIFT={
 	{root={-8,0,0},arms={{-170,0,-10},{-170,0,10}},legs={{-8,0,-6},{8,0,6}},elbows={-8,-8},knees={14,14},lift=.45,t=1.35,name="Jump"},
 	{root={-6,0,0},arms={{-168,0,-12},{-168,0,12}},legs={{0,0,-5},{0,0,5}},elbows={-12,-12},knees={0,0},lift=0,t=1.8,name="Land"},
 }
-Player.PARTY_SPOTS={{0,0},{-2.7,-2.4},{2.7,-2.4},{-5.4,-2.9},{5.4,-2.9},{-1.4,-5.2},{1.4,-5.2},{-4.1,-5.6},{4.1,-5.6},{-6.8,-6},{6.8,-6}}
+-- 21 Dec (Studio): spread about 1.85x wider so the back row shows between the front row, not bunched behind
+Player.PARTY_SPOTS={{0,0},{-5,-2.4},{5,-2.4},{-10,-2.9},{10,-2.9},{-2.6,-5.2},{2.6,-5.2},{-7.6,-5.6},{7.6,-5.6},{-12.5,-6},{12.5,-6}}
 function Player.party(viewport,team,cup,dances,opts)
 	opts=opts or {}
 	if type(team)~="table" or #team==0 then return false end
@@ -507,7 +508,7 @@ function Player.party(viewport,team,cup,dances,opts)
 	turf.Parent=model
 	local cam=Instance.new("Camera")
 	cam.FieldOfView=42
-	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+4.6,16),Vector3.new(0,ground+3,-3))
+	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+4.8,18.5),Vector3.new(0,ground+3,-3))
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
 	viewport.Ambient=Color3.fromRGB(190,190,215)
@@ -537,7 +538,7 @@ function Player.party(viewport,team,cup,dances,opts)
 		-- between his two hands (the ends of the forearms), standing upright
 		local a=(here*j[1].fore*CFrame.new(0,-1.1,0)).Position
 		local b=(here*j[2].fore*CFrame.new(0,-1.1,0)).Position
-		local at=CFrame.new((a+b)/2+Vector3.new(0,-.1,0))
+		local at=CFrame.new((a+b)/2+Vector3.new(0,.5,0)) -- 21 Dec: held up clear of his head (it sat on it like a hat)
 		for _,c in ipairs(cupParts) do c[1].CFrame=at*c[2] end
 	end
 	-- Reduced Motion: one held pose each (cup up, the rest in their move's second pose), no looping
