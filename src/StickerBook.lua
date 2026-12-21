@@ -12263,10 +12263,10 @@ screens.MARKET = function(tab, response)
 	local buying = marketTab == "BUY"
 	title(content, PHONE and "MARKET" or "TRANSFER MARKET")
 	-- the two tabs, top right
-	local tabY, tabH = PHONE and 3 or 8, PHONE and 30 or 36
+	local tabY, tabH = PHONE and 3 or 8, PHONE and not buying and 44 or PHONE and 30 or 36
 	local function tabButton(caption, which, x, w)
 		local on = marketTab == which
-		local b = btn(content, caption, x, tabY, w, tabH, on and THEME.accent or THEME.panel2, PHONE and 13 or 16, on and THEME.header or THEME.text)
+		local b = btn(content, caption, x, tabY, w, tabH, on and THEME.accent or THEME.panel2, PHONE and not buying and 16 or PHONE and 13 or 16, on and THEME.header or THEME.text)
 		b.Name = "MarketTab" .. which
 		b.Activated:Connect(function()
 			if not locked and not on then show("MARKET", which, r) end
@@ -12387,14 +12387,14 @@ screens.MARKET = function(tab, response)
 	-- TRADE & SELL: swap a spare with someone on this server, or sell spares for coins
 	r.board = r.board or {}
 	local x0 = PHONE and 8 or 24
-	local y0 = PHONE and 36 or 52
+	local y0 = PHONE and 49 or 52
 	local note = text(content, message or "Swap or sell your spares. You always keep one.",
-		x0, y0, CW - x0 * 2, PHONE and 22 or 28, PHONE and 13 or 17, message and THEME.draw or THEME.accent, Enum.Font.GothamBold)
+		x0, y0, CW - x0 * 2, PHONE and 32 or 28, PHONE and 15 or 17, message and THEME.draw or THEME.accent, Enum.Font.GothamBold)
 	note.Name = "MarketNote"
-	local y1 = y0 + (PHONE and 24 or 36)
-	local bh = PHONE and 32 or 40
+	local y1 = y0 + (PHONE and 34 or 36)
+	local bh = PHONE and 46 or 40
 	local function option2(caption, x, w, click, name)
-		local b = btn(content, caption, x, y1, w, bh, THEME.panel2, PHONE and 13 or 16)
+		local b = btn(content, caption, x, y1, w, bh, THEME.panel2, PHONE and 15 or 16)
 		b.Name = name
 		b.Activated:Connect(function() if not locked then click() end end)
 		return b
@@ -12408,7 +12408,7 @@ screens.MARKET = function(tab, response)
 	end
 	local offerX = x0 + (PHONE and 322 or 532)
 	local offering = text(content, r.mine and ("Offering " .. desc(r.mine)) or "Press OFFER on a spare to swap it.", offerX, y1, CW - offerX - x0, bh,
-		PHONE and 12 or 15, THEME.text, Enum.Font.GothamBold)
+		15, THEME.text, Enum.Font.GothamBold)
 	offering.Name = "TradeOffering"
 	-- league art beside it: success only after the server says "Trade complete." (the swap is done),
 	-- review when someone's asked to swap with you, offer while you have a spare on the board
@@ -12433,15 +12433,15 @@ screens.MARKET = function(tab, response)
 	local leftW = PHONE and math.floor((CW - x0 * 3) * 0.58) or (CW - x0 * 3 - 470)
 	local rightX = x0 * 2 + leftW
 	local rightW = CW - rightX - x0
-	text(content, "YOUR SPARES", x0, y2, leftW, PHONE and 20 or 28, PHONE and 14 or 17, THEME.accent, Enum.Font.GothamBold)
-	text(content, PHONE and "MANAGERS HERE" or "MANAGERS IN THIS SERVER", rightX, y2, rightW, PHONE and 20 or 28, PHONE and 14 or 17, THEME.accent, Enum.Font.GothamBold)
-	local y3 = y2 + (PHONE and 22 or 32)
+	text(content, "YOUR SPARES", x0, y2, leftW, PHONE and 25 or 28, PHONE and 16 or 17, THEME.accent, Enum.Font.GothamBold)
+	text(content, PHONE and "MANAGERS HERE" or "MANAGERS IN THIS SERVER", rightX, y2, rightW, PHONE and 25 or 28, PHONE and 16 or 17, THEME.accent, Enum.Font.GothamBold)
+	local y3 = y2 + (PHONE and 26 or 32)
 	local left = scroller(content, x0, y3, leftW, CH - y3 - 4)
 	left.Name = "SpareList"
 	local right = scroller(content, rightX, y3, rightW, CH - y3 - 4)
 	right.Name = "OfferBoard"
-	local rowW, rowH = leftW - 12, PHONE and 40 or 44
-	local offerW, sellW = PHONE and 66 or 130, PHONE and 74 or 150
+	local rowW, rowH = leftW - 12, PHONE and 62 or 44
+	local offerW, sellW = PHONE and 82 or 130, PHONE and 92 or 150
 	local n = 0
 	for _, e in ipairs(ALL) do
 		local rec = collection[e.key]
@@ -12450,17 +12450,25 @@ screens.MARKET = function(tab, response)
 			local k = e.key
 			local row = box(left, 0, 0, rowW, rowH, n % 2 == 1 and THEME.rowA or THEME.rowB, "Spare")
 			row.LayoutOrder = n
-			text(row, desc(k) .. "  x" .. rec.count, 6, 0, rowW - offerW - sellW - 16, rowH, PHONE and 12 or 14, THEME.text, Enum.Font.GothamBold)
+			if PHONE then
+				local width = rowW - offerW - sellW - 16
+				local name = text(row, e.player.name .. "  ×" .. rec.count, 6, 2, width, 30, 17, THEME.text, Enum.Font.GothamBold)
+				name.TextWrapped, name.TextTruncate = false, Enum.TextTruncate.AtEnd
+				local club = text(row, e.edition or e.club.name, 6, 32, width, 26, 15, THEME.dim, Enum.Font.GothamBold)
+				club.TextWrapped, club.TextTruncate = false, Enum.TextTruncate.AtEnd
+			else
+				text(row, desc(k) .. "  x" .. rec.count, 6, 0, rowW - offerW - sellW - 16, rowH, 14, THEME.text, Enum.Font.GothamBold)
+			end
 			-- only a plain spare can be swapped (shiny cards stay yours); the listed one is kept when selling
 			if rec.count > rec.shiny then
 				local mine = r.mine == k
 				local offer = btn(row, mine and "OFFERED" or "OFFER", rowW - offerW - sellW - 6, 3, offerW, rowH - 6, mine and THEME.accent or THEME.panel2,
-					PHONE and 12 or 14, mine and THEME.header or THEME.text)
+					PHONE and 15 or 14, mine and THEME.header or THEME.text)
 				offer.Name = "Offer"
 				offer.Activated:Connect(function() if not locked and not mine then show("MARKET", "TRADE", action("post", k)) end end)
 			end
 			local worth = (sellPrices[e.stars] or 2) * ((rec.count <= rec.shiny) and 2 or 1)
-			local sb = btn(row, (PHONE and "SELL +" or "SELL 1  +") .. worth, rowW - sellW - 2, 3, sellW, rowH - 6, THEME.panel2, PHONE and 12 or 14)
+			local sb = btn(row, (PHONE and "SELL +" or "SELL 1  +") .. worth, rowW - sellW - 2, 3, sellW, rowH - 6, THEME.panel2, PHONE and 15 or 14)
 			sb.Name = "Sell"
 			screens.btnIcon(sb, "market", "sell")
 			sb.Activated:Connect(function() if not locked then show("MARKET", "TRADE", action("sell", k)) end end)
@@ -12480,15 +12488,22 @@ screens.MARKET = function(tab, response)
 			local k = e.key
 			local row = box(left, 0, 0, rowW, rowH, n % 2 == 1 and THEME.rowA or THEME.rowB, "SpareProspect")
 			row.LayoutOrder = n
-			text(row, string.format("%s  (PROSPECT %d, POT %d)", desc(k), e.player.ovr, e.prospect.potential), 6, 0, rowW - offerW - sellW - 16, rowH,
-				PHONE and 12 or 14, THEME.text, Enum.Font.GothamBold)
+			if PHONE then
+				local width = rowW - offerW - sellW - 16
+				local name = text(row, e.player.name, 6, 2, width, 30, 17, THEME.text, Enum.Font.GothamBold)
+				name.TextWrapped, name.TextTruncate = false, Enum.TextTruncate.AtEnd
+				text(row, string.format("PROSPECT %d  POT %d", e.player.ovr, e.prospect.potential), 6, 32, width, 26, 14, THEME.dim, Enum.Font.GothamBold)
+			else
+				text(row, string.format("%s  (PROSPECT %d, POT %d)", desc(k), e.player.ovr, e.prospect.potential), 6, 0, rowW - offerW - sellW - 16, rowH,
+				14, THEME.text, Enum.Font.GothamBold)
+			end
 			local mine = r.mine == k
 			local offer = btn(row, mine and "OFFERED" or "OFFER", rowW - offerW - sellW - 6, 3, offerW, rowH - 6, mine and THEME.accent or THEME.panel2,
-				PHONE and 12 or 14, mine and THEME.header or THEME.text)
+				PHONE and 15 or 14, mine and THEME.header or THEME.text)
 			offer.Name = "Offer"
 			offer.Activated:Connect(function() if not locked and not mine then show("MARKET", "TRADE", action("post", k)) end end)
 			local sb = btn(row, (PHONE and "SELL +" or "SELL  +") .. (Data.prospectValue and Data.prospectValue(e) or 0), rowW - sellW - 2, 3, sellW, rowH - 6, THEME.panel2,
-				PHONE and 12 or 14)
+				PHONE and 15 or 14)
 			sb.Name = "SellProspect"
 			screens.btnIcon(sb, "market", "sell")
 			sb.Activated:Connect(function() if not locked then show("MARKET", "TRADE", action("sellProspect", k)) end end)
@@ -12507,8 +12522,8 @@ screens.MARKET = function(tab, response)
 		end
 	end
 	for i, o in ipairs(r.board) do
-		local caption = (o.incoming and "ACCEPT" or "REQUEST") .. "   " .. o.name .. "   /   " .. desc(o.key)
-		local b = btn(right, caption, 0, 0, rightW - 12, PHONE and 46 or 50, o.incoming and THEME.good or THEME.panel2, PHONE and 12 or 14)
+		local caption = (o.incoming and "ACCEPT" or "REQUEST") .. "   " .. o.name .. (PHONE and "\n" or "   /   ") .. desc(o.key)
+		local b = btn(right, caption, 0, 0, rightW - 12, PHONE and 76 or 50, o.incoming and THEME.good or THEME.panel2, PHONE and 16 or 14)
 		b.Name = "Board" .. i
 		b.TextWrapped = true
 		b.LayoutOrder = i
@@ -13478,12 +13493,17 @@ task.spawn(function()
 		dropRequest()
 		local f = Instance.new("Frame")
 		f.Name = "TradeRequest"
-		f.AnchorPoint = Vector2.new(1, 0)
-		f.Position = UDim2.new(1, -16, 0, 250)
+		f.AnchorPoint = isPhone() and Vector2.new(.5,.5) or Vector2.new(1, 0)
+		f.Position = isPhone() and UDim2.fromScale(.5,.5) or UDim2.new(1, -16, 0, 250)
 		f.Size = UDim2.fromOffset(380, 132)
 		f.BackgroundColor3 = THEME.header
 		f.BorderSizePixel = 0
 		f.Parent = noticeGui
+		if isPhone() then
+			local fitRequest = Instance.new("UIScale")
+			fitRequest.Scale = math.clamp(math.min((noticeGui.AbsoluteSize.X - 12)/380, (noticeGui.AbsoluteSize.Y - 12)/132), .3, 1.15)
+			fitRequest.Parent = f
+		end
 		corner(f, 8)
 		local ring = Instance.new("UIStroke")
 		ring.Color = THEME.good
@@ -13534,14 +13554,31 @@ task.spawn(function()
 	local timerLabel, lockButton
 	local function layout()
 		local phone = isPhone()
-		L = phone and { W = 740, H = 372, head = 34, title = 16, msg = 20, msgSize = 12, panelY = 58, panelH = 138, cw = 36, ch = 54, gap = 40,
-				browseY = 200, browseH = 128, tileW = 120, tileH = 46, tile = 12, barY = 332, barH = 36, btn = 13, small = 12 }
+		L = phone and { head = 50, title = 19, msg = 28, msgSize = 15, panelY = 82, panelH = 134,
+			cw = 46, ch = 69, gap = 50, browseY = 220, tile = 16, barH = 48, btn = 17, small = 15 }
 			or { W = 1000, H = 590, head = 48, title = 22, msg = 28, msgSize = 15, panelY = 84, panelH = 220, cw = 52, ch = 78, gap = 58,
 				browseY = 310, browseH = 214, tileW = 150, tileH = 56, tile = 13, barY = 532, barH = 48, btn = 17, small = 13 }
 		L.phone = phone
 		local cam = workspace.CurrentCamera
 		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-		scale.Scale = math.clamp(math.min((vp.X - 16) / L.W, (vp.Y - (phone and 16 or 60)) / L.H), 0.3, 1.6)
+		if phone then
+			-- Size against the inset GUI, leaving room for both offers and the fixed bottom actions.
+			local area = sg.AbsoluteSize
+			if area.X <= 12 or area.Y <= 12 then area = vp end
+			local zoom = math.min((area.X-12)/680, (area.Y-12)/372, 1.25)
+			scale.Scale = zoom
+			L.W, L.H = math.max(680,math.floor((area.X-12)/zoom)), math.max(372,math.floor((area.Y-12)/zoom))
+			L.barY = L.H - L.barH - 4
+			L.browseH = L.barY - L.browseY - 4
+			local cols = math.max(2, math.floor((L.W-158)/174))
+			L.tileW = math.floor((L.W-158-6*(cols-1))/cols)
+			L.tileH = math.max(45,math.floor((L.browseH-6)/2))
+			local count = math.max(1,#F.view.mine.cards,#F.view.theirs.cards)
+			L.cw = math.min(46, math.floor(((L.W-30)/2-12)/count)-4)
+			L.gap, L.ch = L.cw+4, math.floor(1.5*L.cw)
+		else
+			scale.Scale = math.clamp(math.min((vp.X-16)/L.W, (vp.Y-60)/L.H), 0.3, 1.6)
+		end
 		win.Size = UDim2.fromOffset(L.W, L.H)
 	end
 	win = Instance.new("Frame")
@@ -13594,7 +13631,13 @@ task.spawn(function()
 		ring.Thickness = 3
 		ring.Parent = f
 		text(f, "ARE YOU SURE?", 0, 8, 460, 36, 24, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		text(f, "You're giving away " .. table.concat(rare, ", ") .. ". Rare cards are hard to get back!", 16, 46, 428, 104, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		local warning = text(f, "You're giving away " .. table.concat(rare, ", ") .. ". Rare cards are hard to get back!", 16, 46, 428, 104, 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		if L.phone then
+			local list = scroller(f, 16, 46, 428, 104)
+			warning.Size = UDim2.fromOffset(416, 1)
+			warning.AutomaticSize = Enum.AutomaticSize.Y
+			warning.Parent = list
+		end
 		local yes = btn(f, "YES, CONFIRM", 16, 160, 210, 46, THEME.accent, 17, THEME.header)
 		yes.Name = "SureYes"
 		local no = btn(f, "NO, WAIT", 234, 160, 210, 46, THEME.panel2, 17)
@@ -13608,11 +13651,11 @@ task.spawn(function()
 		corner(panel, 8)
 		local heading = mine and "YOU GIVE" or ("YOU GET (" .. string.upper(v.with.name) .. ")")
 		local tH = L.phone and 22 or 28
-		local h = text(panel, heading, 8, 2, w - 150, tH, L.phone and 13 or 17, THEME.accent, Enum.Font.GothamBlack)
+		local h = text(panel, heading, 8, 2, w - 150, tH, L.phone and 16 or 17, THEME.accent, Enum.Font.GothamBlack)
 		h.TextTruncate = Enum.TextTruncate.AtEnd
 		h.TextWrapped = false
 		local state = side.confirm and "✓ CONFIRMED" or side.ready and "✓ READY" or "not ready"
-		text(panel, state, w - 146, 2, 140, tH, L.phone and 12 or 15, (side.ready or side.confirm) and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		text(panel, state, w - 146, 2, 140, tH, L.phone and 14 or 15, (side.ready or side.confirm) and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		local y = tH + 4
 		for i, c in ipairs(side.cards) do
 			local e = Data.BY_KEY[c.key]
@@ -13622,10 +13665,10 @@ task.spawn(function()
 				card.Position = UDim2.fromOffset(8 + (i - 1) * L.gap, y)
 				card.Parent = panel
 				if c.n > 1 then
-					local tag = text(panel, "x" .. c.n, 8 + (i - 1) * L.gap, y + L.ch - (L.phone and 14 or 18), L.cw, L.phone and 14 or 18, L.phone and 12 or 15, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+					local tag = text(panel, "x" .. c.n, 8 + (i - 1) * L.gap, y + L.ch - (L.phone and 17 or 18), L.cw, L.phone and 17 or 18, 15, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
 					tag.ZIndex = 12
 				end
-				text(panel, tierWords(c.tier), 8 + (i - 1) * L.gap - 3, y + L.ch, L.cw + 6, L.phone and 13 or 16, L.small - 2, TIER_COLOUR[c.tier] or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+				text(panel, L.phone and (c.tier == 6 and "LEG" or tostring(c.tier) .. "★") or tierWords(c.tier), 8 + (i - 1) * L.gap - 3, y + L.ch, L.cw + 6, L.phone and 17 or 16, L.phone and 14 or L.small - 2, TIER_COLOUR[c.tier] or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 				if mine and not v.held then
 					-- tap one of yours on the table to take a copy back off
 					local tap = Instance.new("TextButton")
@@ -13642,11 +13685,11 @@ task.spawn(function()
 			end
 		end
 		if #side.cards == 0 then
-			text(panel, mine and "Tap your spares below to put them on the table." or "Nothing yet.", 8, y, w - 16, L.ch, L.phone and 12 or 15, THEME.dim, Enum.Font.GothamBold)
+			text(panel, mine and "Tap your spares below to put them on the table." or "Nothing yet.", 8, y, w - 16, L.ch, L.phone and 16 or 15, THEME.dim, Enum.Font.GothamBold)
 		end
-		local cy = y + L.ch + (L.phone and 14 or 18)
-		text(panel, side.coins > 0 and ("+ " .. side.coins .. " COINS") or "", 8, cy, w - 16, L.panelH - cy - 2, L.phone and 13 or 17, THEME.accent, Enum.Font.GothamBlack)
-		if v.held then
+		local cy = y + L.ch + (L.phone and 17 or 18)
+		text(panel, side.coins > 0 and ("+ " .. side.coins .. " COINS") or "", 8, cy, w - 16, L.panelH - cy - 2, 17, THEME.accent, Enum.Font.GothamBlack)
+		if v.held and not L.phone then
 			local stamp = text(panel, "HELD", 0, 0, w, L.panelH, L.phone and 40 or 64, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			stamp.Name = "Held"
 			stamp.TextTransparency = 0.35
@@ -13659,9 +13702,23 @@ task.spawn(function()
 
 	local function drawBrowse(body, v)
 		local y = L.browseY
-		local tabH = L.phone and 24 or 30
+		local tabH = L.phone and math.floor((L.browseH-4)/2) or 30
 		if v.held then
-			-- the confirm screen: both sides big and clear
+			-- Keep every line accessible even for eight different stickers per side.
+			if L.phone then
+				local half = (L.W-30)/2
+				local function review(side, x, name)
+					local list = scroller(body, x, y, half, L.browseH)
+					list.Name = name
+					local detail = text(list, lotWords(side.cards, side.coins, true), 0, 0, half-12, 1,
+						16, THEME.text, Enum.Font.GothamBold)
+					detail.AutomaticSize = Enum.AutomaticSize.Y
+					detail.TextYAlignment = Enum.TextYAlignment.Top
+				end
+				review(v.mine, 10, "SummaryGive")
+				review(v.theirs, 20+half, "SummaryGet")
+				return
+			end
 			local half = (L.W - 30) / 2
 			local give = box(body, 10, y, half, L.browseH, THEME.rowA, "SummaryGive")
 			corner(give, 8)
@@ -13675,16 +13732,21 @@ task.spawn(function()
 		end
 		local function tab(caption, which, x, w)
 			local on = F.tab == which
-			local b = btn(body, caption, x, y, w, tabH, on and THEME.accent or THEME.panel2, L.phone and 12 or 15, on and THEME.header or THEME.text)
+			local b = btn(body, caption, x, y + (L.phone and which == "THEIRS" and tabH+4 or 0), w, tabH, on and THEME.accent or THEME.panel2, 15, on and THEME.header or THEME.text)
 			b.Name = "TradeTab" .. which
 			b.MouseButton1Click:Connect(function() if F.tab ~= which then F.tab = which redraw() end end)
 		end
-		tab("YOUR SPARES", "MINE", 10, L.phone and 130 or 190)
-		tab(string.upper(v.with.name) .. "'S ALBUM", "THEIRS", L.phone and 146 or 208, L.phone and 200 or 300)
+		tab("YOUR SPARES", "MINE", 10, L.phone and 124 or 190)
+		tab(L.phone and "THEIR ALBUM" or string.upper(v.with.name) .. "'S ALBUM", "THEIRS", L.phone and 10 or 208, L.phone and 124 or 300)
 		local scroll = Instance.new("ScrollingFrame")
 		scroll.Name = "TradeAlbum"
-		scroll.Position = UDim2.fromOffset(10, y + tabH + 4)
-		scroll.Size = UDim2.fromOffset(L.W - 20, L.browseH - tabH - 4)
+		if L.phone then
+			scroll.Position = UDim2.fromOffset(140, y)
+			scroll.Size = UDim2.fromOffset(L.W-150, L.browseH)
+		else
+			scroll.Position = UDim2.fromOffset(10, y + tabH + 4)
+			scroll.Size = UDim2.fromOffset(L.W - 20, L.browseH - tabH - 4)
+		end
 		scroll.BackgroundColor3 = THEME.rowB
 		scroll.BorderSizePixel = 0
 		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -13720,6 +13782,7 @@ task.spawn(function()
 				n.TextTruncate = Enum.TextTruncate.AtEnd
 				local extra = mine and (free > 0 and (free .. " spare to trade") or "none left") or
 					(item.spare > 0 and ("x" .. item.count .. "  " .. item.spare .. " spare") or ("x" .. item.count))
+				if L.phone and mine then extra = free > 0 and (free .. " spare") or "none left" end
 				text(tile, (item.tier and tierWords(item.tier) or "can't trade") .. "  " .. extra, 9, L.tileH / 2, L.tileW - 12, L.tileH / 2 - 1, L.small - 1,
 					TIER_COLOUR[item.tier] or THEME.dim, Enum.Font.Gotham)
 				if mine and free > 0 then
@@ -13729,6 +13792,7 @@ task.spawn(function()
 			end
 		end
 		if shown == 0 then
+			if L.phone then grid.CellSize = UDim2.fromOffset(L.W-160, L.browseH-2) end
 			text(scroll, mine and "No spares to trade. You always keep one of each, and shiny cards stay yours." or "Nothing to show yet.",
 				8, 4, L.W - 40, 40, L.small + 1, THEME.dim, Enum.Font.GothamBold)
 		end
@@ -13739,6 +13803,8 @@ task.spawn(function()
 		if not v or not F.open then return end
 		layout()
 		local old = win:FindFirstChild("Body")
+		local previous = L.phone and old and old:FindFirstChild("TradeAlbum")
+		local offset = previous and previous:GetAttribute("Tab") == F.tab and previous.CanvasPosition
 		if old then old:Destroy() end
 		local body = box(win, 0, 0, L.W, L.H, THEME.bg, "Body")
 		body.BackgroundTransparency = 1
@@ -13747,7 +13813,7 @@ task.spawn(function()
 		corner(head, 10)
 		text(head, "TRADE WITH " .. string.upper(v.with.name), 14, 0, L.W - 330, L.head, L.title, THEME.accent, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
 		timerLabel = text(head, "", L.W - 310, 0, 150, L.head, L.small + 1, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
-		local cancel = btn(head, "CANCEL", L.W - (L.phone and 118 or 150), 4, L.phone and 110 or 140, L.head - 8, THEME.bad, L.btn)
+		local cancel = btn(head, "CANCEL", L.W - (L.phone and 118 or 150), 4, L.phone and 110 or 140, L.phone and 44 or L.head - 8, THEME.bad, L.btn)
 		cancel.Name = "TradeCancel"
 		cancel.MouseButton1Click:Connect(function() ask("cancel") end)
 		-- what's missing (or that it's fair)
@@ -13772,6 +13838,13 @@ task.spawn(function()
 		drawSide(body, v.mine, true, 10, half, v)
 		drawSide(body, v.theirs, false, 20 + half, half, v)
 		drawBrowse(body, v)
+		if L.phone and not v.held then
+			local album = body:FindFirstChild("TradeAlbum")
+			album:SetAttribute("Tab", F.tab)
+			if offset then
+				task.defer(function() if album.Parent then album.CanvasPosition = offset end end)
+			end
+		end
 		-- the bottom row: USE COINS, READY, CONFIRM
 		local bw = L.phone and 170 or 230
 		if (v.needCoins or 0) > 0 and not v.held then
@@ -13801,8 +13874,11 @@ task.spawn(function()
 			v.held and not v.mine.confirm and THEME.good or THEME.rowB, L.btn, v.held and THEME.text or THEME.dim)
 		confirm.Name = "TradeConfirm"
 		lockButton = v.held and not v.mine.confirm and confirm or nil
-		F.lockUntil = os.clock() + (v.lock or 0)
-		F.endsAt = os.clock() + (v.timeLeft or 60)
+		if F.deadlineView ~= v then
+			F.deadlineView = v
+			F.lockUntil = os.clock() + (v.lock or 0)
+			F.endsAt = os.clock() + (v.timeLeft or 60)
+		end
 		confirm.MouseButton1Click:Connect(function()
 			if not v.held or v.mine.confirm then return end
 			if os.clock() < F.lockUntil then notice("CONFIRM unlocks in a moment: check the table first.") return end
@@ -13843,9 +13919,13 @@ task.spawn(function()
 	local function closeWindow()
 		F.open, F.view = false, nil
 		sg.Enabled = false
+		F.deadlineView = nil
 		local old = win:FindFirstChild("Body")
 		if old then old:Destroy() end
 	end
+	sg:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if F.open and L and (L.phone or isPhone()) then redraw() end
+	end)
 	-- TRADE DONE: the cards fly across, a sound, then the window goes
 	local function flyAcross(info)
 		local body = win:FindFirstChild("Body")
@@ -13966,7 +14046,7 @@ task.spawn(function()
 		local close = screens.backButton(f, "HistoryBack", function() f:Destroy() end)
 		close.ZIndex = 41
 		local y = PHONE and 38 or 50
-		local toggle = btn(f, "TRADE REQUESTS: " .. (r.off and "OFF" or "ON"), 14, y, PHONE and 220 or 300, PHONE and 30 or 38,
+		local toggle = btn(f, "TRADE REQUESTS: " .. (r.off and "OFF" or "ON"), 14, y, PHONE and 220 or 300, PHONE and 44 or 38,
 			r.off and THEME.panel2 or THEME.accent, PHONE and 13 or 16, r.off and THEME.text or THEME.header)
 		toggle.Name = "TradeRequestsToggle"
 		toggle.ZIndex = 41
@@ -13977,7 +14057,7 @@ task.spawn(function()
 			historyPanel()
 		end)
 		if (r.blocks or 0) > 0 then
-			local unblock = btn(f, "UNBLOCK ALL (" .. r.blocks .. ")", (PHONE and 240 or 330), y, PHONE and 180 or 240, PHONE and 30 or 38, THEME.panel2, PHONE and 13 or 16)
+			local unblock = btn(f, "UNBLOCK ALL (" .. r.blocks .. ")", (PHONE and 240 or 330), y, PHONE and 180 or 240, PHONE and 44 or 38, THEME.panel2, PHONE and 13 or 16)
 			unblock.Name = "TradeUnblock"
 			unblock.ZIndex = 41
 			unblock.MouseButton1Click:Connect(function()
@@ -13986,7 +14066,7 @@ task.spawn(function()
 				historyPanel()
 			end)
 		end
-		y += PHONE and 36 or 48
+		y += PHONE and 50 or 48
 		local list = scroller(f, 10, y, w - 20, f.Size.Y.Offset - y - 8)
 		list.Name = "HistoryList"
 		list.ZIndex = 41
@@ -14001,16 +14081,16 @@ task.spawn(function()
 			return #parts > 0 and table.concat(parts, ", ") or "nothing"
 		end
 		for i, e in ipairs(log) do
-			local row = box(list, 0, 0, w - 34, PHONE and 58 or 66, i % 2 == 1 and THEME.rowA or THEME.rowB, "HistoryRow")
+			local row = box(list, 0, 0, w - 34, PHONE and 78 or 66, i % 2 == 1 and THEME.rowA or THEME.rowB, "HistoryRow")
 			row.LayoutOrder = i
 			row.ZIndex = 42
 			local when = os.date("!%d %b %H:%M", e.t or 0)
-			local a = text(row, when .. "   with " .. tostring(e.with), 8, 2, w - 50, PHONE and 18 or 22, PHONE and 12 or 15, THEME.accent, Enum.Font.GothamBold)
+			local a = text(row, when .. "   with " .. tostring(e.with), 8, 2, w - 50, PHONE and 24 or 22, PHONE and 15 or 15, THEME.accent, Enum.Font.GothamBold)
 			a.ZIndex = 43
-			local b = text(row, "GAVE: " .. lot(e.gave), 8, PHONE and 20 or 24, w - 50, PHONE and 18 or 20, PHONE and 12 or 14, THEME.text, Enum.Font.Gotham)
+			local b = text(row, "GAVE: " .. lot(e.gave), 8, PHONE and 27 or 24, w - 50, PHONE and 24 or 20, PHONE and 15 or 14, THEME.text, Enum.Font.Gotham)
 			b.ZIndex = 43
 			b.TextTruncate = Enum.TextTruncate.AtEnd
-			local c = text(row, "GOT: " .. lot(e.got), 8, PHONE and 38 or 44, w - 50, PHONE and 18 or 20, PHONE and 12 or 14, THEME.text, Enum.Font.Gotham)
+			local c = text(row, "GOT: " .. lot(e.got), 8, PHONE and 52 or 44, w - 50, PHONE and 24 or 20, PHONE and 15 or 14, THEME.text, Enum.Font.Gotham)
 			c.ZIndex = 43
 			c.TextTruncate = Enum.TextTruncate.AtEnd
 		end
@@ -14021,10 +14101,8 @@ task.spawn(function()
 		if marketTab ~= "TRADE" or currentScreen ~= "MARKET" then return end
 		local b
 		if PHONE then
-			-- phones: at the right of the note line (the top row is full)
-			local note = content:FindFirstChild("MarketNote")
-			if note then note.Size = UDim2.fromOffset(note.Size.X.Offset - 118, note.Size.Y.Offset) end
-			b = btn(content, "HISTORY", CW - 118, 36, 110, 24, THEME.panel2, 12)
+			-- Keep the entire message line free for offer details.
+			b = btn(content, "HISTORY", CW - 368, 3, 110, 44, THEME.panel2, 15)
 		else
 			b = btn(content, "TRADE HISTORY", CW - 400 - 196, 8, 188, 36, THEME.panel2, 15)
 		end
