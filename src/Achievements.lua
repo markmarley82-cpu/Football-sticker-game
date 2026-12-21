@@ -385,7 +385,7 @@ function Ach.afterMatch(profile, info)
 				b += 1
 			end
 			worst = math.min(worst, a - b)
-		elseif ev.kind == "save" and ev.side == other and info.you and ev.yours then
+		elseif ev.kind == "save" and ev.side == other and info.you and ev.yours and ev.dived ~= false then
 			s.savesMade += 1
 		elseif ev.side == side and (ev.kind == "yellow" or ev.card == "yellow") then
 			yellows += 1 -- cards come with the match-choices branch; nothing to count until then

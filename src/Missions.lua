@@ -204,7 +204,7 @@ function M.afterMatch(profile, userId, info, now)
 		if ev.kind == "goal" and ev.side == side then
 			if info.you and ev.yours then shots += 1 end
 			if info.meName and ev.who == info.meName then meGoals += 1 end
-		elseif ev.kind == "save" and ev.side == other and info.you and ev.yours then
+		elseif ev.kind == "save" and ev.side == other and info.you and ev.yours and ev.dived ~= false then
 			saves += 1
 		end
 	end

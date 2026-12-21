@@ -1414,6 +1414,7 @@ function takeShot(m, aim)
 			local kind = m.events[idx].kind
 			if kind == "goal" or kind == "save" or kind == "miss" then
 				m.events[idx].yours = true
+				m.events[idx].dived = aim ~= nil -- (21 Dec) a YOUR SAVE let go by (SKIP, no tap) doesn't count as your save
 			end
 		end
 	end

@@ -543,6 +543,7 @@ local function putMeIn(profile, slots, formation)
 	local me = profile.meKey and Data.BY_KEY[profile.meKey]
 	local shape = Data.parseFormation(formation)
 	if not me or not shape or table.find(slots, me.key) then return nil end
+	if injured(profile, me.key) then return nil end -- (21 Dec) not while he's hurt or banned
 	local role = Data.roleOf(me.player)
 	local best, bestScore
 	for i, key in ipairs(slots) do
@@ -571,6 +572,16 @@ local function autoTeam(profile, formation, style)
 	for _,e in ipairs(entries) do
 		local name=e.player.name
 		if not injured(profile, e.key) and (not best[name] or levelled(profile, best[name].key, best[name].player).ovr<levelled(profile, e.key, e.player).ovr) then best[name]=e end
+	end
+	-- (21 Dec) fewer than 11 fit men (a wee squad with bans and knocks): fill up with hurt or banned ones rather
+	-- than saving a team of 9 with nobody in goal; kick-off still swaps them for anyone fit who turns up
+	local fit = 0
+	for _ in pairs(best) do fit += 1 end
+	if fit < 11 then
+		for _,e in ipairs(entries) do
+			local name=e.player.name
+			if not best[name] then best[name]=e fit += 1 end
+		end
 	end
 	recover(profile)
 	for _, e in pairs(best) do

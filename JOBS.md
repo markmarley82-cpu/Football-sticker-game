@@ -50,6 +50,27 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+TYPED GROUND NAME + DEEP DIVE FIXES (phone Claude, 21 Dec late; Mark: "Add it, typed ground name", "Get checking
+for issues deep dive"). All 27 test suites pass, plus scratch mock tests (ground name 11 checks, session lock 9, thin squad).
+Reload StickerServer, StickerBook, MatchDay, MatchEngine, Competitions, Missions, Achievements, LooksServer.
+1. TYPED GROUND NAME: Club Studio > GROUND: a "Type a ground name" box + NAME IT (STADIUM/END pickers now share row 2).
+   Same rules as the club name (3-24 letters, Roblox filter, one try a minute); empty + NAME IT = back to the picked
+   name. Shows on the sign, big screen, match and stand chants (venue = groundName or the picked name). Saved as
+   groundText, filtered again every join. Check computer + iPhone 13: box fits, a rename shows on the ground sign and in
+   a home match, refusal messages, rejoin keeps it.
+2. SESSION LOCK (saves): a quick leave-and-rejoin could make the new session stop saving for good (two servers writing
+   the same save). Every save now marks it in use; the leave-save clears it; a server loading a save another server
+   still holds waits (5 s steps, up to ~65 s if that server crashed). Leave-saves are counted so a shutdown waits for
+   them. Check: join, leave, rejoin at once: joins (maybe a few seconds' wait), header doesn't say NOT SAVING.
+3. A cup prize kept while you were away is saved straight away when you get it.
+4. Phone lag: the flat pitch's dots stop moving under the 3D view; WATCH ON PITCH no longer runs the hidden 3D copy.
+   Check a match in 3D and flat (dots still move in flat), and WATCH ON PITCH and back.
+5. YOUR SAVE let go by (SKIP / no tap) no longer counts for the "Make a save in YOUR SAVE" mission or Safe Hands.
+6. AUTO PICK with fewer than 11 fit men saved a team of 9 with no keeper: now fills up with hurt/banned men (kick-off
+   still swaps them). And a banned/injured player-manager isn't put in by ALWAYS PICK ME.
+NOT DONE, for Mark: the 4 old Robux pack/coin products (1 pack 3747419413, 5 packs 3747419455, 500 coins 3747419457,
+1200 coins 3747419463) still hand out packs/coins if bought: please check on the Creator Dashboard they're OFF SALE.
+
 BUG SWEEP FIXES (phone Claude, 21 Dec late; Mark: "Make sure everything works I wanna polish this turd"). Three code
 checks of everything changed in the last 36 h (match, server, menus). Fixed offline, all 27 test suites pass. Reload
 StickerServer, StickerBook, MatchDay. Check in Studio (computer + iPhone 13 sim), screenshots to docs/qa/bug-sweep/:
