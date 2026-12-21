@@ -1004,6 +1004,9 @@ local function claimWaiting(player, profile)
 			serverCups = math.max(0, math.floor(tonumber(got.serverCups) or 0)),
 			championsLeagues = math.max(0, math.floor(tonumber(got.championsLeagues) or 0)),
 		})
+		-- saved at once (21 Dec): the store's copy is already emptied, so waiting for the autosave risked losing it.
+		-- (If this save fails the change stays unsaved-yet and the autosave keeps trying, as for anything else.)
+		if ctx.saveNow then pcall(ctx.saveNow, player, profile) end
 		ctx.pushState(player)
 		notice(player, string.format("Prizes from while you were away: +%d coins.", math.floor(tonumber(got.coins) or 0)))
 	end

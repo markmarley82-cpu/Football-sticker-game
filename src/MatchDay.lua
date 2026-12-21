@@ -541,6 +541,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not view.Parent then liveConn:Disconnect() return end
 		-- live.held: the match screen is waiting for you (a quick choice, your shot or save): everyone stands still
 		if busy>0 or not live.on or live.held or (not world and not view.Visible) then return end
+		-- (21 Dec) WATCH ON PITCH hides the window, not the view: the world copy plays, so this one rests
+		if not world then local sg=view:FindFirstAncestorOfClass("ScreenGui") if sg and not sg.Enabled then return end end
 		if live.setUntil and os.clock()<live.setUntil then return end -- a corner / free kick is set up: hold it
 		if hz then -- LIVE PITCH on a phone: fewer updates a second
 			live.acc=(live.acc or 0)+dt

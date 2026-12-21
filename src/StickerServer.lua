@@ -1062,6 +1062,10 @@ local function derbyState(profile)
 	return { records = records, rival = profile.lastRival and records[profile.lastRival] or nil }
 end
 
+-- SESSION LOCK (21 Dec): every save marks the save as in use by this server; the leave-save clears it. A server
+-- loading a save another server still has (a quick rejoin) waits for that server's leave-save first, so the two
+-- never save over each other (that used to switch saving off for the whole new session).
+local SESSION={job=tostring(game.JobId or ""),leaving={},pending=0,LOCK_SECONDS=60}
 local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),shirtNumbers={},
@@ -1117,9 +1121,18 @@ local function loadProfile(player)
 	}
 	refreshMe(profile)
 	if store then
-		local ok, saved = tryStore("Loading " .. player.Name, function()
-			return store:GetAsync(saveKey(player))
-		end)
+		local waitUntil = os.clock() + 30
+		while SESSION.leaving[player.UserId] and os.clock() < waitUntil do task.wait(0.25) end -- left and back on this server
+		local ok, saved
+		for _ = 1, 13 do
+			ok, saved = tryStore("Loading " .. player.Name, function()
+				return store:GetAsync(saveKey(player))
+			end)
+			local lock = ok and type(saved) == "table" and type(saved.lock) == "table" and saved.lock or nil
+			local busy = lock and tostring(lock.job) ~= SESSION.job and os.time() - (tonumber(lock.t) or 0) < SESSION.LOCK_SECONDS
+			if not busy or not player.Parent then break end
+			task.wait(5) -- another server is still saving this player (a quick rejoin): give it a moment
+		end
 		if ok and type(saved)=="table" and saved.pendingTrade then
 			local tx=saved.pendingTrade
 			local resolved,outcome=decision(tx.id,"cancel")
@@ -1310,7 +1323,7 @@ end
 
 -- Only one writer per local profile. A revision check also stops a delayed
 -- save from another server overwriting a newer collection or pending trade.
-local function writeProfile(player,p,pending)
+local function writeProfile(player,p,pending,release)
 	local revision=uniqueId()
 	local ok,result=tryStore("Saving "..player.Name,function()
 		return store:UpdateAsync(saveKey(player),function(old)
@@ -1318,6 +1331,7 @@ local function writeProfile(player,p,pending)
 			if (old and old.revision)~=p.revision then return nil end
 			return {
 				version=3,revision=revision,pendingTrade=pending,
+				lock=not release and {job=SESSION.job,t=os.time()} or nil,
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
@@ -1339,7 +1353,7 @@ local function writeProfile(player,p,pending)
 	return false
 end
 
-local function saveProfile(player,p,always)
+local function saveProfile(player,p,always,release)
 	while p.writing do task.wait(.1) end
 	if not p.canSave or not (p.dirty or always) then return end
 	-- a button that saves straight away (shirt number, kit...): at most one such save every 10 s per player,
@@ -1348,7 +1362,7 @@ local function saveProfile(player,p,always)
 	p.savedAt=os.clock()
 	p.writing=true
 	p.dirty=false
-	local saved=writeProfile(player,p)
+	local saved=writeProfile(player,p,nil,release)
 	if not saved then p.dirty=true end
 	p.writing=false
 	return saved
@@ -3682,6 +3696,7 @@ if Comp then
 		teamFor = teamFor, snapshot = snapshot, teamFromSnapshot = teamFromSnapshot,
 		giveXP = giveXP, sheet = sheet, strength = strength, stateFor = stateFor,
 		clubsByStrength = clubsByStrength, arch = archShow,
+		saveNow = function(player, p) return saveProfile(player, p, true) end, -- a prize kept while away: saved at once
 		notice = function(player, msg) NoticeEvent:FireClient(player, msg) end,
 		pushState = function(player)
 			local p = profiles[player]
@@ -3770,6 +3785,8 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	local profile = profiles[player]
+	SESSION.leaving[player.UserId] = true
+	SESSION.pending += 1
 	if profile and profile.live then
 		-- left at half time: the match is finished as it stands, so it still counts
 		pcall(fullTime, player, profile)
@@ -3781,7 +3798,7 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	if profile then
 		profiles[player] = nil
-		saveProfile(player, profile, true)
+		pcall(saveProfile, player, profile, true, true) -- true, true = save now and let go of the lock
 		if HALL then pcall(HALL.submit, player.UserId, profile, Data, true) end -- the hall's boards, one last time
 	end
 	-- his card goes with him (snapshots carry their own copy), unless he's already back on
@@ -3790,6 +3807,8 @@ Players.PlayerRemoving:Connect(function(player)
 		if other.me and other.me.id == player.UserId then back = true end
 	end
 	if not back then Data.forgetMe(player.UserId) end
+	SESSION.leaving[player.UserId] = nil
+	SESSION.pending -= 1
 end)
 
 game:BindToClose(function()
@@ -3797,12 +3816,12 @@ game:BindToClose(function()
 	for player, profile in pairs(profiles) do
 		waiting += 1
 		task.spawn(function()
-			saveProfile(player, profile, true)
+			pcall(saveProfile, player, profile, true, true)
 			waiting -= 1
 		end)
 	end
 	local started = os.clock()
-	while waiting > 0 and os.clock() - started < 25 do
+	while (waiting > 0 or SESSION.pending > 0) and os.clock() - started < 25 do -- (a player's leave-save still going)
 		task.wait(0.2)
 	end
 end)

@@ -4912,6 +4912,10 @@ screens.MATCH = function(result)
 			moving:Disconnect()
 			return
 		end
+		-- (21 Dec, phones) the flat pitch is hidden under the 3D view, or the window is closed (WATCH ON PITCH):
+		-- don't move 25 dots every frame for nobody; they catch up when it shows again
+		local v3 = content:FindFirstChild("MatchDay")
+		if not gui.Enabled or (v3 and v3.Visible) then return end
 		movePlayers(dt)
 	end)
 
