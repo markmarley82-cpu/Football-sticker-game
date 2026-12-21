@@ -2559,3 +2559,23 @@ there's a graphic involved with it so they learn through seeing." Looks only.
   runtime mock on the computer board and a phone board (all inside, no overlaps, buttons work).
 - Fixed on the way: the match declutter had deleted `local bw`, so phone matches crashed before kick off. The runtime
   mock now plays a whole phone match.
+
+## Play-test fixes (21 Dec 2026, ~05:30, phone Claude)
+Mark watched the PC's Studio play test and gave 12 notes, then "start working on the code for all that stuff".
+Not checked in Studio yet (job at the top of JOBS.md OPEN). Checked offline: luau-compile, tests/check.sh rc=0.
+- Packs 150 / 400 / 1,000 / 2,500 / 6,000 (Data.PACK_TIERS; Mark: "balance it out a bit more", Classic "Six").
+- Full time: the FULL TIME card stays until tapped / CONTINUE, sized left of the MAN OF THE MATCH panel (right edge,
+  shown 1 s after the whistle); the commentary caption bar hides while the card is up; trophy party once (6 s or card gone).
+- Goal in 3D: GoalBanner only (burst + name) while scene.celebrate plays; flat view keeps CelebrationPopup.
+- FOUL! FREE KICK pop-up (cardPopup kind "freekick"). Red card picture = league-art red card 106061610708270.
+- Keeper catches on saves (MatchDay: engine saves, your shot, your save), gets up holding the ball.
+- Your shot: pulsing bullseye targets, PICK YOUR SPOT!, gold crosshair, gradient power bar.
+- SEASON FINISHED: the next-fixture frame in your colours, your badge + FCG logo, START SEASON n+1.
+- Trophy party: full-screen viewport; CardPlayer.party opts.stadium (striped lined pitch, stand of fans with dot faces,
+  a third bouncing, roof, floodlights, ad board) and opts.fov (60); five-petal flowers, one bit in four.
+- Crowd faces: near fans' eye cubes 0.17 and black; far fans a face Decal (rbxasset://textures/face.png).
+- screens.COACH_ART (GPT Round 20 slots, "" = drawn stand-in), screens.coachPic, screens.managerStand (your own
+  player-manager instead of the cartoon coach in the team talk).
+- Club home: your badge big on a club-colour spotlight under the facts, a club-colour stripe on the panel.
+- GPT Round 21 job written (season-over frames, mid-table picture, club home backdrop, your-shot targets, free kick plate).
+- Not done: the flicker (computer only; PC to find what flickers), coin toss phone art (waits for Mark's import).

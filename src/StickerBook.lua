@@ -2304,6 +2304,30 @@ screens.CLUB = function()
 				l.Size = UDim2.fromOffset(w - 12 - 2 * cw - 20, rowH - 2)
 			end
 		end
+		-- Mark's play test 21 Dec: "the club home screen is very plain". The empty space under the facts now shows your
+		-- badge big on a soft spotlight in your club colour (like a crest on the clubhouse wall), and the panel gets a
+		-- strip of your colours along the top.
+		pcall(function()
+			local st = Data.strip(manager.style, "home")
+			local shirt, trim = st and st.shirt and rgb(st.shirt) or THEME.accent, st and st.trim and rgb(st.trim) or Color3.new(1, 1, 1)
+			local stripe = box(info, 0, 0, w, 5, Color3.new(1, 1, 1), "ClubStripe")
+			local g = Instance.new("UIGradient")
+			g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, shirt), ColorSequenceKeypoint.new(0.5, trim), ColorSequenceKeypoint.new(1, shirt) })
+			g.Parent = stripe
+			local freeTop = top + #facts * rowH + 6
+			local freeH = h - moreH - 6 - freeTop
+			local size = math.min(freeH - 10, w - 40, PHONE and 120 or 200)
+			if size >= 70 then
+				local cx, cy = math.floor(w / 2), freeTop + math.floor(freeH / 2)
+				local glow = box(info, cx - size, cy - math.floor(size * 0.6), size * 2, math.floor(size * 1.2), shirt, "BadgeGlow")
+				glow.BackgroundTransparency = 0.55
+				corner(glow, size)
+				local gg = Instance.new("UIGradient")
+				gg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) })
+				gg.Parent = glow
+				Badge.mount(info, Data.style(manager.style), cx - math.floor(size / 2), cy - math.floor(size / 2), size)
+			end
+		end)
 		local more = fitText(info, string.format("Squad %d  ·  Stickers %d/%d  ·  Packs %d", #ownedEntries(), collectedCount(), #ALL, packs),
 			10, h - moreH - 2, w - 20, moreH, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
 		more.Name = "ClubMore"
