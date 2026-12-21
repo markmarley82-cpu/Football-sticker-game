@@ -318,7 +318,8 @@ ok(string.find(md, 'if type(soundIds.play)=="function" then pcall(soundIds.play,
 local _, kicks = string.gsub(md, 'sound%("kick"%)', "")
 local _, nets = string.gsub(md, 'sound%("net"%)', "")
 local _, posts = string.gsub(md, 'sound%("post"%)', "")
-ok(kicks == 3 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
+-- 4 kicks: shot, your shot, your save, and the keeper's long ball (21 Dec)
+ok(kicks == 4 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save/keeper long ball (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
 print(string.format("PASS wiring: match screen calls goal/kick off/half time/second half/booking/coin/choice/full time/MOTM/save-miss/SKIP; MatchDay kick/net/post (%d checks)", checks))
 
 ------------------------------------------------------------
@@ -353,7 +354,7 @@ after("local function swapDot(side, off, on)", "pcall(scene.sub, side, off, on, 
 after("local function regroup(r)", "r.subs3D = dots.subs3D", 80)
 after('sounds.on("goal", { mine = mine })', "if not in3D() and not ev.celebPopped then", 600)
 after('sounds.on("goal", { mine = mine })', 'panel.Name = "FlatGoalCard"', 1800)
-after('panel.Name = "FlatGoalCard"', "local entry = ev.who and findSticker(ev.who, ev.side)", 1600)
+after('panel.Name = "FlatGoalCard"', "local entry = ev.who and screens.matchStrip(findSticker(ev.who, ev.side), ev.side)", 1600)
 after('panel.Name = "FlatGoalCard"', "pcall(makeCard, entry, false, UDim2.fromOffset(cardW, cardH))", 2000)
 after('panel.Name = "FlatGoalCard"', '{ "GOAL!", 0.46,', 2600)
 after('panel.Name = "FlatGoalCard"', 'string.format("%d - %d", score.home, score.away)', 3000)
