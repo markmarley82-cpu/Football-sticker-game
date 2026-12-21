@@ -442,6 +442,27 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: BUG CHECK (Mark: "check make sure theres no bugs"), computer board + iPhone 13 simulator, new test saves
+FIXED:
+- Cup final at League Arch was still set to a NIGHT match (Competitions weather = "NIGHT"): now SUN (Mark: no night).
+  "Look the business at night" (Floodlights upgrade) and "Looks the business at night." (Extra Floodlights) reworded.
+- GOAL CELEBRATIONS cards: GPT's pictures have their own name plate at the bottom; the crop cut it in half under the
+  game's own name. Now only the picture above the plate shows (ImageRectOffset 0,68 / size 512x328). Seen: clean.
+- Tutorial last card (HAVE FUN): its arrow sat ON the HELP button ("H◀P"), from yesterday's row-arrow change catching
+  side-menu buttons. Side-menu buttons are left out of that rule: the arrow is beside HELP again. Seen.
+- Match opening line said "4-4-2 NEUTRAL ... 4-3-3 DEFEND" under a team talk saying PASSING / DEFENDING: now the same
+  words. Seen.
+- YOUR SAVE: the six dive boxes had big target pictures (60% of each box) right in the middle, hiding their striker
+  and the ball. Now small, in each box's top right corner. Seen: striker and ball clear.
+CHECKED, fine: Sticker Book (empty), Market (12 cards, BUY greyed when short), My Club > Ground, Kits & Badge,
+Celebrations; a FREE KICK choice (SHOOT) to the shot: wall, keeper, dive; a PENALTY shot screen; YOUR SAVE to the end;
+half time panel and 2ND HALF; full-time card with MAN OF THE MATCH; a friendly paying gate money only (13 v Dungannon,
+as decided 21 Dec); YOUR SHOT on the phone (striker left, ball, defenders right, goal clear). Output: no errors in 6 games.
+Left as is: NEUTRAL (Team, half time buttons) and PASSING (team talk) are both used for the middle style; "10 TIRED" after
+one match is the 19 Dec fitness rule. Not checked: YOUR SAVE on the phone, a penalty taken to the end, Market buying,
+Squad screen, CUPS. Test-only changes in Studio (more shots, more penalties/free kicks, new saves) were put back.
+Screenshots in docs/qa/quicker-start/ (10 more).
+
 21 Dec 2026, builder: MORE CHECKS after QUICKER START (Mark: "keep checking"), computer board, brand-new test saves
 - Card 3 (COINS AND LEVELS): its arrow still points at the coins line (the PLAY-list arrow change didn't touch it).
 - YOUR SHOT on the computer: the goal was clear after yesterday's fix, but their chasing defender stood right on top of

@@ -3095,7 +3095,7 @@ Data.LOOKS={
 		{key="adBoards",tab="STADIUM",slot="ads",words="ads",name="YOUR OWN AD BOARDS",price=75,id=3747985344,icon="",art="assets/robux-looks/icons/ad-board.png",about="Your own words on the boards round the pitch."},
 		{key="nameSign",tab="STADIUM",slot="sign",name="BIG NAME SIGN",price=49,id=3747985427,icon="",art="assets/robux-looks/icons/banner.png",about="Your club's name in lights over the entrance."},
 		{key="flags",tab="STADIUM",slot="flags",name="FLAGS & BANNERS",price=49,id=3747985429,icon="",art="assets/robux-looks/icons/flag.png",about="Flags on the roofs and banners on the stands."},
-		{key="extraLights",tab="STADIUM",slot="towers",name="EXTRA FLOODLIGHTS",price=75,id=3747985435,icon="",art="assets/ui/match-shop/floodlights.png",about="Two more floodlight towers. Looks the business at night."},
+		{key="extraLights",tab="STADIUM",slot="towers",name="EXTRA FLOODLIGHTS",price=75,id=3747985435,icon="",art="assets/ui/match-shop/floodlights.png",about="Two more floodlight towers. Looks the business."},
 		{key="colourLights",tab="STADIUM",slot="lightColour",name="COLOURED FLOODLIGHTS",price=99,id=3747985512,icon="",art="assets/robux-looks/icons/laser.png",about="Floodlights that shine in your club colours."},
 		{key="lightShow",tab="STADIUM",slot="lightShow",name="KICK-OFF LIGHT SHOW",price=125,id=3747985517,icon="",art="assets/robux-looks/icons/pulse.png",about="Lights sweep the stands at kick-off and after your goals."},
 		{key="ledRoof",tab="STADIUM",slot="led",name="LED ROOF STRIP",price=49,id=3747985524,icon="",art="assets/robux-looks/icons/circuit.png",about="A glowing strip in your colours round the roofs."},

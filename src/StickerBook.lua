@@ -5653,15 +5653,16 @@ screens.MATCH = function(result)
 			local col, row = (n - 1) % 3 + 1, n <= 3 and 2 or 1
 			local b = btn(area, (row == 2 and "HIGH " or "LOW ") .. SIDE_WORDS[col], (col - 1) * thirdW + 3, titleH + 4 + (row == 2 and 0 or rowH), thirdW - 6, rowH - 4, THEME.accent, PHONE and 13 or 22, THEME.header)
 			b.Name = "Dive" .. col .. (row == 2 and "High" or "Low")
-			do -- target picture behind the words, the dive icon in the corner
+			do -- a small target picture in the top right corner, the dive icon top left
+				-- (21 Dec: the targets were 60% of each box, right in the middle, and hid their striker)
 				local tw, th = thirdW - 6, rowH - 4
-				local ts = math.floor(math.min(tw, th) * 0.6)
-				local target = screens.mdsPic(b, "controls", (row == 2 and "high-" or "low-") .. string.lower(SIDE_WORDS[col]), math.floor((tw - ts) / 2), math.floor((th - ts) / 2) - 6, ts, ts, "Target")
+				local ts = math.floor(math.min(tw, th) * 0.34)
+				local target = screens.mdsPic(b, "controls", (row == 2 and "high-" or "low-") .. string.lower(SIDE_WORDS[col]), tw - ts - 4, 4, ts, ts, "Target")
 				if target then
 					target.ZIndex = -6
-					target.ImageTransparency = 0.35
+					target.ImageTransparency = 0.3
 				end
-				screens.mdsPic(b, "controls", "dive", 4, 4, math.floor(ts * 0.4), math.floor(ts * 0.4), "DiveIcon")
+				screens.mdsPic(b, "controls", "dive", 4, 4, math.floor(ts * 0.6), math.floor(ts * 0.6), "DiveIcon")
 			end
 			b:SetAttribute("Col", col)
 			b:SetAttribute("Row", row)
@@ -6954,7 +6955,10 @@ screens.MATCH = function(result)
 	lineUp()
 	local styles = result.styles or {}
 	caption(result.derby and result.derby.title or string.format("%s v %s. Here we go!", result.home, result.away),
-		string.format("You play %s %s, they play %s %s. You attack to the right.", result.homeFormation or "", styles.home or "", result.awayFormation or "", styles.away or ""), nil, homeColor)
+		string.format("You play %s %s, they play %s %s. You attack to the right.", result.homeFormation or "",
+			-- the same words as the team talk panel (21 Dec: it said PASSING above and NEUTRAL here)
+			({ ATTACK = "ATTACKING", NEUTRAL = "PASSING", DEFEND = "DEFENDING" })[styles.home] or styles.home or "", result.awayFormation or "",
+			({ ATTACK = "ATTACKING", NEUTRAL = "PASSING", DEFEND = "DEFENDING" })[styles.away] or styles.away or ""), nil, homeColor)
 	if result.matchLabel and not result.derby then -- SEASON FIXTURES: a fixture, or a FRIENDLY (the server says which)
 		say("", result.matchLabel, nil, result.friendly and THEME.dim or THEME.accent)
 	end
@@ -10731,6 +10735,10 @@ screens.CELEBS=function(message)
 			art.Size = UDim2.fromScale(1, 1)
 			art.Image = "rbxassetid://" .. image
 			art.ScaleType = Enum.ScaleType.Crop
+			-- GPT's cards are 512 square with their own name plate along the bottom (y 400+); the name is written under
+			-- the picture already, so show the part above the plate (21 Dec: the plate was cut in half by the crop)
+			art.ImageRectOffset = Vector2.new(0, 68)
+			art.ImageRectSize = Vector2.new(512, 328)
 			art.ImageColor3 = owned and Color3.new(1, 1, 1) or Color3.fromRGB(95, 100, 115)
 			art.Parent = pic
 		else
@@ -12128,7 +12136,10 @@ startTutorial = (function()
 			local bob = calm and 0 or math.abs(math.sin(t * 3)) * 10
 			local S = PHONE and 44 or 60
 			local cx, cy = fx + fw / 2, fy + fh / 2
-			local row = fw > fh * 3 and fy > HEAD_H -- a list row under the header (not the coins line in it)
+			-- a list row under the header (not the coins line in it, and not a side-menu button: those get the arrow
+			-- on their right, below; 21 Dec: HELP had the arrow sitting on its word)
+			local inSide = sidebar.Visible and fx + fw <= SIDE_W + 2
+			local row = fw > fh * 3 and fy > HEAD_H and not inSide
 			if row and fx - S - 6 >= areaX then
 				-- a wide row (the PLAY list): point at it from the left, so the arrow can't sit on the next row
 				arrow.Text = "▶"

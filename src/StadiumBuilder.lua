@@ -78,7 +78,7 @@ Builder.UPGRADES = {
 		about = { "A covered terrace down one side", "A second stand and practice pitch", "Goal stands, suites and trophy display", "Five rows with glowing roof edges" },
 		perk = "Bigger crowds and a bigger ground (looks only)" },
 	{ id = "lights", name = "Floodlights", max = 2, costs = { 200, 500 },
-		about = { "Two floodlight towers", "Four floodlight towers" }, perk = "Look the business at night" },
+		about = { "Two floodlight towers", "Four floodlight towers" }, perk = "Big lights round the pitch" },
 	{ id = "screen", name = "Big Screen", max = 1, costs = { 400 },
 		about = { "Live match feed and last result" }, perk = "Your matches live on the big screen" },
 	{ id = "shop", name = "Tea Hut & Club Shop", max = 2, costs = { 150, 350 },
