@@ -29,6 +29,7 @@ local RunService = game:GetService("RunService")
 Streets.RANGE = 160 -- studs from the camera: grounds further away are left still
 Streets.PHONE_RANGE = 110
 Streets.FPS = 30 -- how often the loops are stepped
+Streets.PHONE_FPS = 15 -- phones (Mark 21 Dec: "phone is getting a bit choppy")
 Streets.QUEUE_MIN, Streets.QUEUE_MAX = 2, 6 -- fans in each queue (by attendance)
 Streets.WALK_SPEED = 4.6 -- studs a second
 Streets.ARRIVE = 20 -- seconds of fans walking in when a match starts at the ground
@@ -691,7 +692,7 @@ function Streets.startClient()
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
 		settle += dt
-		if acc < 1 / Streets.FPS then return end
+		if acc < 1 / (phone and Streets.PHONE_FPS or Streets.FPS) then return end
 		acc = 0
 		if settle > 0.5 then -- new or changed street models: pick them up (after their parts have arrived)
 			settle = 0

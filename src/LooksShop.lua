@@ -273,9 +273,11 @@ function LooksShop.startWorld()
 	grounds.DescendantRemoving:Connect(gone)
 	for _, d in ipairs(grounds:GetDescendants()) do add(d) end
 	local acc = 0
+	local UIS = game:GetService("UserInputService")
+	local phone = UIS.TouchEnabled and not UIS.KeyboardEnabled -- phones: mascots stepped 15 times a second, not 30
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		if acc < 1 / 30 then return end
+		if acc < 1 / (phone and 15 or 30) then return end
 		acc = 0
 		local cam = workspace.CurrentCamera
 		if not cam then return end

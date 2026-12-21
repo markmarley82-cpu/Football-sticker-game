@@ -23,6 +23,7 @@ end
 -- instead of plain blocks. true = always, false = never (plain men, cheapest), "auto" = plain on phones
 -- (StickerBook passes layout.phone; without it, a screen under 500 points high counts as a phone).
 MatchDay.CARD_MEN="auto"
+MatchDay.PHONE_VIEW_HZ=30 -- phones: the 3D match view's live play moves the men at most this often (computers: every frame)
 -- SMOOTH: how the drawn men follow the play, every frame, in one loop. follow = how fast the drawn man
 -- catches up with where the live play puts him (per second; higher = tighter, lower = floatier); turn = how
 -- fast he turns to face where he's going; gait = how fast his legs go from standing to running; walk = the
@@ -56,7 +57,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 	layout=layout or {340,120,716,316}
 	local world=layout.world or nil
 	local simple=world and layout.simple==true
-	local hz=world and tonumber(layout.hz) or nil
+	-- PERFORMANCE (Mark 21 Dec: "phone is getting a bit choppy"): on a phone the 3D match view's live play also
+	-- moves the men at most MatchDay.PHONE_VIEW_HZ times a second (a ViewportFrame redraws everything when anything moves)
+	local hz=world and tonumber(layout.hz) or (not world and layout.phone==true and MatchDay.PHONE_VIEW_HZ) or nil
 	local view=Instance.new(world and "Folder" or "ViewportFrame")
 	view.Name=world and "LivePitchMatch" or "MatchDay"
 	local cam=Instance.new("Camera")
@@ -132,7 +135,7 @@ function MatchDay.start(parent,result,soundIds,layout)
  local fine=design and Data.style(design)
  if fine then fine.lettering=1 end
  stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
-  rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,viewport=true,
+  rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,viewport=true,lite=layout.phone==true,
   crestRects=fine and Badge.rects(fine,24),crestSamples=24,
   awayClub=not result.challenge and result.away or nil, -- their flags and banner in the away bay
   matchAway=(result.challenge and result.homeKit or result.awayKit).shirt,
@@ -143,7 +146,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if p.Name=="Coach" then table.insert(coach,{p,p.CFrame}) end
 		if p.Name=="Board" then table.insert(ads,p) end
 		if p.Name:sub(1,5)=="Cheer" or p.Name=="AwayFlag" or p.Name=="Scarf" then
-			table.insert(fans,{p,p.CFrame,p:GetAttribute("Visitors")})
+			table.insert(fans,{p,p.CFrame,p:GetAttribute("Visitors"),p:GetAttribute("Seat") or p.Position,
+				p.Name=="AwayFlag" or p.Name=="Scarf"}) -- seat read once here, not every frame
 		end
 	end
 	local banner=Instance.new("TextLabel")
@@ -488,18 +492,21 @@ function MatchDay.start(parent,result,soundIds,layout)
 		until not view.Parent
 		busy-=1
 	end
+	local fansAt
 	local function atmosphere(t,side)
 		for i,p in ipairs(ads) do p.Color=Color3.fromHSV((t*.12+i/6)%1,.83,.93) end
 		for i,p in ipairs(sky) do
 			p.CFrame=CF((i*23+t*4)%108-54,36-(i*17+t*(result.weather=="RAIN" and 45 or 8))%34,i*19%65-32)
 		end
+		-- phones: the fans move at most 15 times a second (each move makes the view redraw)
+		if layout.phone==true and fansAt and t-fansAt<1/15 and t>=fansAt then return end
+		fansAt=t
+		local visitorScored=side==(result.challenge and 1 or -1)
 		for _,f in ipairs(fans) do
-			local visitorScored=side==(result.challenge and 1 or -1)
 			local happy=side and ((f[3]==true)==visitorScored)
-			local seat=f[1]:GetAttribute("Seat") or f[2].Position
-			local wave=math.max(0,math.sin(t*9+seat.X))*(happy and 1.6 or side and 0 or .32)
+			local wave=math.max(0,math.sin(t*9+f[4].X))*(happy and 1.6 or side and 0 or .32)
 			local cf=f[2]+V(0,wave,0)
-			if f[1].Name=="AwayFlag" or f[1].Name=="Scarf" then
+			if f[5] then
 				cf=cf*CFrame.Angles(0,math.sin(t*7)*.32,math.cos(t*6)*.15)
 			end
 			f[1].CFrame=cf

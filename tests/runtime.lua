@@ -740,7 +740,8 @@ do
  assert(pg and pg.Name=="TrophyParty" and pg.Parent and pg.DisplayOrder>6,"the party has its own ScreenGui on top")
  local function inParty(n) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==n and alive(o) then local q=o while q and q~=pg do q=q.Parent end if q==pg then return o end end end end
  local tl,ln,tv,btn=inParty("Title"),inParty("Line"),inParty("Team"),inParty("PartyContinue")
- assert(tl and tl.Text=="CHAMPIONS!","title CHAMPIONS!")
+ -- GPT's CHAMPIONS! lettering (Round 18, wired 21 Dec) is a picture; the drawn stand-in is text
+ assert(tl and (tl.Text=="CHAMPIONS!" or (tl.kind=="ImageLabel" and tostring(tl.Image or "")~="")),"title CHAMPIONS!")
  assert(ln and ln.Text:find("TEST FC") and ln.Text:find("Division 1"),"the line: "..tostring(ln and ln.Text))
  assert(tv and tv.kind=="ViewportFrame","the team viewport")
  local conf,flow=0,0

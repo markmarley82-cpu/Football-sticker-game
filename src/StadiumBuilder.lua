@@ -532,7 +532,8 @@ function Builder.build(parent, origin, levels, info)
 						if FanArt then
 							-- Near (full pose) on the front two rows of the side stands, the light
 							-- Far look everywhere else. Cheering poses are kept to one fan in five.
-							local set=(not ends and row<=2) and FanArt.NEAR or FanArt.FAR
+							-- info.lite (phones' 3D match view): the light Far look everywhere, ~3 parts a fan, not 15-21
+							local set=(not ends and row<=2 and not info.lite) and FanArt.NEAR or FanArt.FAR
 							local flag=visitors and slot==2
 							local pick=flag and 6 or cheer and (id%2==0 and 3 or 6) or ({1,2,4,5,7,8})[1+(id*7+variant)%6]
 							cheer=cheer or flag
@@ -563,7 +564,7 @@ function Builder.build(parent, origin, levels, info)
 								-- fans (3 parts) get a face picture on the front of the head (a Decal, no extra parts)
 								local eye=role=="Fixed" and d[2][1]<.1 and d[2][2]<.1 and d[3][2]>2.5
 								if eye then p.Size=V(.17,.17,.04) end
-								if role=="Skin" and d[2][1]>1 and set==FanArt.FAR then
+								if role=="Skin" and d[2][1]>1 and set==FanArt.FAR and not info.viewport then -- (too small to see in the match view)
 									local face=Instance.new("Decal")
 									face.Name="FanFace"
 									face.Texture="rbxasset://textures/face.png"

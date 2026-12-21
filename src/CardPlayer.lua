@@ -545,17 +545,18 @@ function Player.party(viewport,team,cup,dances,opts)
 		local skins={Color3.fromRGB(255,214,170),Color3.fromRGB(226,172,120),Color3.fromRGB(170,112,70),Color3.fromRGB(110,70,45)}
 		local seed=7
 		local function rnd() seed=(seed*16807)%2147483647 return seed/2147483647 end
-		local rows=opts.calm and 4 or 6
+		-- opts.lite (phones): 4 rows, a fan every 3 studs, faces on the front 2 rows only (about a third of the parts)
+		local rows=(opts.calm or opts.lite) and 4 or 6
 		for r=1,rows do
 			local y,z=g0+r*1.7,-22-r*2.2
 			part("Step",Vector3.new(110,1.7,2.2),CFrame.new(0,y-.85,z),Color3.fromRGB(70,76,92),Enum.Material.Concrete)
-			for x=-40,40,2 do
+			for x=-40,40,opts.lite and 3 or 2 do
 				local fx=x+(r%2)*1
 				local col=rnd()<.6 and shirt or (rnd()<.5 and trim or Color3.fromRGB(40,50,80))
 				local body=part("Fan",Vector3.new(1.3,1.5,.8),CFrame.new(fx,y+.75,z+.3),col)
 				local head=part("FanHead",Vector3.new(.9,.9,.9),CFrame.new(fx,y+1.95,z+.3),skins[1+math.floor(rnd()*#skins)])
 				local eyes={}
-				if r<=3 then -- the dot faces (Mark: "just stick a couple of dots on their face")
+				if r<=(opts.lite and 2 or 3) then -- the dot faces (Mark: "just stick a couple of dots on their face")
 					for e=-1,1,2 do
 						table.insert(eyes,part("FanEye",Vector3.new(.14,.14,.05),CFrame.new(fx+e*.2,y+2.05,z+.3+.47),Color3.fromRGB(20,20,20)))
 					end
@@ -617,6 +618,7 @@ function Player.party(viewport,team,cup,dances,opts)
 		end
 		return true
 	end
+	local fansAt
 	local seconds=tonumber(opts.seconds) or math.huge
 	local start=os.clock()
 	while viewport.Parent and not (opts.stop and opts.stop()) do
@@ -633,9 +635,12 @@ function Player.party(viewport,team,cup,dances,opts)
 			local here,j=place(m,poseAt(m,t))
 			if i==1 then carryCup(here,j) end
 		end
-		for _,f in ipairs(fans) do -- a gentle bounce, out of step (no flashing)
-			local up=CFrame.new(0,math.abs(math.sin(s*5+f.phase))*.45,0)
-			for k,p in pairs(f.parts) do p.CFrame=up*f.base[k] end
+		if not (opts.lite and fansAt and s-fansAt<1/15) then -- phones: 15 bounces a second is plenty
+			fansAt=s
+			for _,f in ipairs(fans) do -- a gentle bounce, out of step (no flashing)
+				local up=CFrame.new(0,math.abs(math.sin(s*5+f.phase))*.45,0)
+				for k,p in pairs(f.parts) do p.CFrame=up*f.base[k] end
+			end
 		end
 		game:GetService("RunService").RenderStepped:Wait()
 	end

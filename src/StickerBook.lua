@@ -4337,7 +4337,10 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 			local ring = art(b, A.ring[r], math.floor((d - rs) / 2), math.floor((d - rs) / 2), rs, rs, "Ring" .. r)
 			ring.ZIndex = med.ZIndex + k
 		end
-		local words = text(b, name .. (#tag > 0 and ("\n" .. table.concat(tag, " · ")) or ""), -20, d + math.floor(d * 0.08) - 2, d + 40, labH, PHONE and 11 or 13,
+		-- the label is 40 wider than the medallion: keep it inside the board at the edges (NEUTRAL sat 3 px out)
+		local bx = at[1] - math.floor(d / 2)
+		local lx = math.clamp(-20, -bx, w - bx - (d + 40))
+		local words = text(b, name .. (#tag > 0 and ("\n" .. table.concat(tag, " · ")) or ""), lx, d + math.floor(d * 0.08) - 2, d + 40, labH, PHONE and 11 or 13,
 			name == coach.best and THEME.accent or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		words.Name = "Words"
 		words.ZIndex = med.ZIndex + 4
@@ -8480,7 +8483,7 @@ screens.trophyParty = function(result, done)
 	task.spawn(function()
 		local ok, err = pcall(CardPlayer.party, view, team, cup, dances,
 			{ calm = calm, stop = function() return closed or not gui.Parent end,
-				stadium = { shirt = colours[1], trim = colours[2] }, fov = 60 })
+				stadium = { shirt = colours[1], trim = colours[2] }, fov = 60, lite = PHONE })
 		if not ok then warn("[TrophyParty] " .. tostring(err)) end
 	end)
 	task.delay(30, close)
@@ -14119,7 +14122,7 @@ local function track(p)
 		return
 	end
 	if p.Name=="Scarf" or p.Name=="AwayFlag" or p.Name:sub(1,5)=="Cheer" then -- a cheering fan moves as one
-		crowd[p]=p.CFrame
+		crowd[p]={p.CFrame,p:GetAttribute("Seat") or p.Position} -- seat read once, not every update
 		local g=p
 		while g.Parent and g.Parent.Name~="Grounds" do g=g.Parent end
 		groundOf[p]=g.Parent and g or nil -- DERBY: that ground's "Derby" attribute makes him cheer harder
@@ -14148,18 +14151,31 @@ RunService.RenderStepped:Connect(function()
  local d=o.distance
  o.camera.CFrame=CFrame.lookAt(o.focus+Vector3.new(math.sin(a)*d,d*.035,math.cos(a)*d),o.focus)
 end)
+-- PERFORMANCE (Mark 21 Dec, "phone is getting a bit choppy... in game"): the seat is read once when the fan
+-- arrives; phones step it less often and only near the camera; nothing moves while the manager window covers
+-- the world (it can't be seen), and the lists are reused instead of made new every step.
+local crowdParts,crowdFrames,derbyOf={},{},{}
 RunService.Heartbeat:Connect(function(dt)
 	elapsed=elapsed+dt
-	if elapsed<.08 or not workspace.CurrentCamera or GuiService.ReducedMotionEnabled then return end
+	if elapsed<(PHONE and .14 or .08) or not workspace.CurrentCamera or GuiService.ReducedMotionEnabled then return end
 	elapsed=0
+	if gui.Enabled then return end
 	local eye=workspace.CurrentCamera.CFrame.Position
 	local t=os.clock()*5
-	local parts,frames={},{}
-	for p,rest in pairs(crowd) do
-		local pos=p:GetAttribute("Seat") or rest.Position -- one timing per fan, so he moves as one
-		if (pos-eye).Magnitude<190 then
+	local parts,frames=crowdParts,crowdFrames
+	table.clear(parts)
+	table.clear(frames)
+	table.clear(derbyOf)
+	local reach=PHONE and 130 or 190
+	for p,r in pairs(crowd) do
+		local rest,pos=r[1],r[2] -- one timing per fan, so he moves as one
+		if (pos-eye).Magnitude<reach then
 			local g=groundOf[p]
-			local derby=g and g:GetAttribute("Derby")
+			local derby=false
+			if g then
+				derby=derbyOf[g]
+				if derby==nil then derby=g:GetAttribute("Derby")==true derbyOf[g]=derby end
+			end
 			-- a derby: up more often and higher (same slow wave, so no flashing)
 			local rise=math.max(0,math.sin(t+pos.X*.16+pos.Z*.21))^(derby and 2 or 4)
 			table.insert(parts,p)

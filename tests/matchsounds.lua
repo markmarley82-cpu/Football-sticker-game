@@ -6,6 +6,13 @@
 -- Part 3: the match screen (StickerBook) and the 3D view (MatchDay) call each moment where it happens (source check;
 --         the real screen is played in a scratch copy of tests/runtime.lua, see CLAUDE.md "Match sounds").
 local checks = 0
+-- your goals take turns at random between crowd_cheer and crowd_cheer2 (PC, 21 Dec): pin the coin so the
+-- checks below always see crowd_cheer (math.random() with no arguments only; ranges still random)
+local realRandom = math.random
+math.random = function(a, b)
+	if a == nil then return 0.99 end
+	return realRandom(a, b)
+end
 local function ok(c, m)
 	checks += 1
 	if not c then
@@ -134,6 +141,8 @@ for _, info in ipairs({ { mine = true }, { mine = false }, { post = true } }) do
 	for _, c in ipairs(MS.cues(info.post and "save" or "goal", info)) do everyKey[c[1]] = true end
 end
 everyKey.crowd_loop = true
+-- PC's 21 Dec sounds: the quiet beds (sounds.bed, not cues) and the second goal roar (picked at random; pinned above)
+everyKey.warmup, everyKey.crowd_murmur, everyKey.crowd_cheer2 = true, true, true
 local n = 0
 for k in pairs(everyKey) do
 	n += 1
@@ -146,7 +155,7 @@ for k, id in pairs(MS.SOUNDS) do
 	ok(everyKey[k], "sound " .. k .. " is used by some moment")
 	ok(id == "" or string.find(id, "^rbxassetid://%d+$"), k .. " id is \"\" or an rbxassetid")
 end
-ok(n == 20 and inTable == 19, "19 sounds + the away chant, all used: " .. n .. "/" .. inTable)
+ok(n == inTable + 1 and inTable >= 22, "every sound + the away chant, all used: " .. n .. "/" .. inTable)
 -- a substitution: the stadium announcer (cut from the who-are-ya recording, 21 Dec), not on FAST or SKIP
 ok(keys(MS.cues("sub")) == "sub_announce", "a sub = the announcer")
 ok(#MS.cues("sub", { fast = true }) == 0 and #MS.cues("sub", { skipping = true }) == 0, "no announcer on FAST or SKIP")
@@ -164,6 +173,8 @@ print(string.format("PASS cue table: goal yours/theirs, save/miss/post, booking,
 local savedIds, savedChants = table.clone(MS.SOUNDS), table.clone(MS.CHANTS)
 for k in pairs(MS.SOUNDS) do MS.SOUNDS[k] = "" end
 for i in ipairs(MS.CHANTS) do MS.CHANTS[i] = "" end
+local savedLoops = MS.CROWD_LOOPS
+MS.CROWD_LOOPS = {} -- the PC's three crowds (21 Dec): each match picks one; blank here too
 local screen = newInst("Frame")
 local before = #made
 local p = MS.new(screen, { tween = Tween, delay = delay })
@@ -179,6 +190,7 @@ ok(#p.played == 0 and #p.cued == 12, "\"\" ids: 12 moments asked for, none playe
 
 -- ids filled in
 for k in pairs(MS.SOUNDS) do MS.SOUNDS[k] = "rbxassetid://" .. k end
+MS.CROWD_LOOPS = savedLoops
 local function soundsMade(from)
 	local list = {}
 	for i = from + 1, #made do
@@ -242,7 +254,9 @@ MS.SOUNDS.card = "rbxassetid://card"
 before = #made
 p.crowd("flat")
 local loop = soundsMade(before)[1]
-ok(loop and loop.Looped and loop.playing and loop.SoundId == "rbxassetid://crowd_loop", "crowd loop starts, looped")
+local crowdIds = { ["rbxassetid://crowd_loop"] = true }
+for _, id in ipairs(MS.CROWD_LOOPS or {}) do crowdIds[id] = true end -- one of the three crowds (PC, 21 Dec)
+ok(loop and loop.Looped and loop.playing and crowdIds[loop.SoundId], "crowd loop starts, looped")
 local flatVol = loop.Volume
 ok(math.abs(flatVol - MS.CROWD.flat * MS.VOLUMES.crowd_loop) < 1e-9, "flat level")
 p.crowd("flat")
@@ -285,7 +299,7 @@ q.cue("goal", { mine = false })
 q.stop()
 runDelayed()
 local after = soundsMade(before)
-ok(#after == 2 and after[1].SoundId == "rbxassetid://crowd_loop" and after[2].SoundId == "rbxassetid://crowd_groan",
+ok(#after == 2 and crowdIds[after[1].SoundId] and after[2].SoundId == "rbxassetid://crowd_groan",
 	"stopped: loop + groan only, the delayed away cheer doesn't play (" .. #after .. ")")
 ok(after[1].dead, "stopped: crowd loop gone")
 q.crowd("flat")
