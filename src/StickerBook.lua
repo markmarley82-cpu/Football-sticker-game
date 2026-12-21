@@ -8508,9 +8508,11 @@ screens.trophyParty = function(result, done)
 		-- GPT's "Campeones, olé olé" (PR #77, Mark: "go ahead") once as it opens, then the fans sing on;
 		-- until it's uploaded (id "") the big roar and applause as before
 		-- the match's own songs and crowd stop first, so two chants never clash (big test, 21 Dec)
-		for _, s in ipairs(playerGui:GetDescendants()) do
-			if s:IsA("Sound") and s.IsPlaying and not s:IsDescendantOf(gui) then pcall(function() s:Stop() end) end
-		end
+		pcall(function() -- (a failure here mustn't stop the party's own sounds)
+			for _, s in ipairs(playerGui:GetDescendants()) do
+				if s:IsA("Sound") and s.IsPlaying and not s:IsDescendantOf(gui) then pcall(function() s:Stop() end) end
+			end
+		end)
 		local okP, camp = pcall(snd.play, "party_campeones")
 		if okP and camp then
 			task.wait(9.3)
