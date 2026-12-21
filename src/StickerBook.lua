@@ -14069,10 +14069,31 @@ task.spawn(function()
 		p.ActionText = "TRADE"
 		p.ObjectText = other.DisplayName
 		p.KeyboardKeyCode = Enum.KeyCode.T
-		p.HoldDuration = 0
-		p.MaxActivationDistance = 12
-		p.RequiresLineOfSight = false
+		-- Mark 21 Dec: "I kept doing it by mistake by just running near a player". Now on purpose only: HOLD for
+		-- 1.5 s (the ring fills), close up (7 studs), and the prompt only shows while you're standing still.
+		p.HoldDuration = 1.5
+		p.MaxActivationDistance = 7
+		p.RequiresLineOfSight = true
 		p.Parent = root
+		F.tradePrompts = F.tradePrompts or setmetatable({}, { __mode = "k" })
+		F.tradePrompts[p] = true
+		if not F.stillWatch then
+			F.stillWatch = true
+			task.spawn(function() -- one loop for all prompts: off while you're moving, back on a moment after you stop
+				local stillSince = os.clock()
+				while true do
+					task.wait(0.2)
+					local me = localPlayer.Character
+					local hrp = me and me:FindFirstChild("HumanoidRootPart")
+					local moving = hrp and hrp.AssemblyLinearVelocity.Magnitude > 2
+					if moving then stillSince = os.clock() end
+					local on = not moving and os.clock() - stillSince >= 0.6
+					for prompt in pairs(F.tradePrompts) do
+						if prompt.Parent then prompt.Enabled = on else F.tradePrompts[prompt] = nil end
+					end
+				end
+			end)
+		end
 		p.Triggered:Connect(function()
 			if F.open then notice("Finish this trade first.") return end
 			local r = ask("request", other.UserId)

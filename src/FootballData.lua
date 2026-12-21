@@ -2618,9 +2618,12 @@ function Data.prospectValue(e)
 	-- at most 10+36+22 = 68; grown to his potential he's worth up to 143 (a low-potential lad less)
 	return 10+math.max(0,e.player.ovr-55)*3+math.max(0,pr.potential-70)
 end
+-- (21 Dec) at most 3000 kept: made-up prospect keys sent by a cheat client can't fill the server's memory
+-- (any key past that is still worked out, just not kept)
+local prospectsKept=0
 setmetatable(Data.BY_KEY,{__index=function(t,k)
 	local e=Data.prospectEntry(k)
-	if e then rawset(t,k,e) end
+	if e and prospectsKept<3000 then rawset(t,k,e) prospectsKept+=1 end
 	return e
 end})
 

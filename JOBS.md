@@ -50,6 +50,19 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+TRADE PROMPT ON PURPOSE + SPAM FIXES + FRIENDLIES (phone Claude, 21 Dec late). All 27 suites pass. Reload StickerBook,
+StickerServer, TradeServer, FootballData.
+1. TRADE PROMPT (Mark: "I kept doing it by mistake by just running near a player... make sure it needs to be done on
+   purpose"): the TRADE prompt over other players is now HOLD 1.5 s (T or hold the button), 7 studs (was 12, tap,
+   instant), needs line of sight, and only shows once you've stood still 0.6 s (hidden while running). Check with two
+   players (or a test dummy with a HumanoidRootPart): running past shows nothing, standing next to them shows the
+   prompt, holding sends the request, the other side gets ACCEPT/DECLINE/BLOCK. Phone too (hold the button).
+2. FRIENDLIES (Mark: "fix that"): a friendly now pays gate money only: no achievements, no daily missions (also no
+   WHAT A SAVE/CHEEKY CHIP or great-call mission from one). Record and history still count.
+3. SPAM: YOUR PLAYER changes refill the seats at most every 3 s (like SetTeam); the club wizard's quick 1.5 s design
+   saves only for the first 4 (then 5 s); a face-to-face trade can hold (and save) at most every 5 s; made-up prospect
+   card keys can't fill the server's memory (3000 kept at most).
+
 TYPED GROUND NAME + DEEP DIVE FIXES (phone Claude, 21 Dec late; Mark: "Add it, typed ground name", "Get checking
 for issues deep dive"). All 27 test suites pass, plus scratch mock tests (ground name 11 checks, session lock 9, thin squad).
 Reload StickerServer, StickerBook, MatchDay, MatchEngine, Competitions, Missions, Achievements, LooksServer.

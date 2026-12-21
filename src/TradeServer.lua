@@ -254,6 +254,13 @@ end
 
 -- Both READY: check everything again on the server, then hold it all and save
 local function tryHold(t)
+	-- (21 Dec) each hold saves both players: at most one every 5 s, or two players looping READY could use up
+	-- the server's saves for everyone
+	if t.lastHold and now() - t.lastHold < 5 then
+		for _, side in pairs(t.sides) do side.ready, side.confirm = false, false end
+		push(t, "Wait a moment, then press READY again.")
+		return
+	end
 	local r = checkFor(t, t.a)
 	local problem = not r.ok and "NOT A FAIR SWAP" or nil
 	for _, pl in ipairs({ t.a, t.b }) do
@@ -270,6 +277,7 @@ local function tryHold(t)
 		return
 	end
 	hold(t)
+	t.lastHold = now()
 	t.changed = now() -- CONFIRM locked for 3 s from here too
 	if ctx.saving then
 		t.busy = true

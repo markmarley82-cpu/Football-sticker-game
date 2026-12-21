@@ -1658,6 +1658,21 @@ end
 ------------------------------------------------------------
 -- Pick a team. Send slots to set it by hand, or leave them out
 -- to have the best team picked for that formation.
+-- refill a ground's seats at most every 3 s (each refill makes or removes hundreds of fans): SetTeam, YOUR PLAYER
+-- changes. Kept on fillSeats (a field, not a new local: StickerServer is near Luau's local limit). 21 Dec: meRole /
+-- meAlways called it straight away, so a cheat client could spam it.
+function fillSeats.later(player, profile)
+	if not fillSeats[player] or profile.seatsPending then return end
+	local wait = math.max(0, (profile.seatsAt or -math.huge) + 3 - os.clock())
+	profile.seatsPending = true
+	task.delay(wait, function()
+		profile.seatsPending = nil
+		profile.seatsAt = os.clock()
+		if profiles[player] == profile and fillSeats[player] then
+			fillSeats[player](strength(myTeamForMatch(profile).lineup))
+		end
+	end)
+end
 SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 	local profile = profiles[player]
 	-- only the game's own formations (a made-up string was saved and shown to other players unfiltered)
@@ -1681,17 +1696,7 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 	end
 	profile.team = team
 	-- the crowd follows the team, but at most every 3 s (each change makes or removes hundreds of fans)
-	if fillSeats[player] and not profile.seatsPending then
-		local wait = math.max(0, (profile.seatsAt or -math.huge) + 3 - os.clock())
-		profile.seatsPending = true
-		task.delay(wait, function()
-			profile.seatsPending = nil
-			profile.seatsAt = os.clock()
-			if profiles[player] == profile and fillSeats[player] then
-				fillSeats[player](strength(myTeamForMatch(profile).lineup))
-			end
-		end)
-	end
+	fillSeats.later(player, profile)
 	profile.dirty = true
 	return stateFor(profile)
 end
@@ -3122,7 +3127,10 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			applied=true
 			-- 5 s between design changes; 1.5 s while CREATE YOUR CLUB is still going, so a new
 			-- player tapping NEXT quickly through badge, kit and stadium isn't kept waiting
-			p.styleTime=os.clock()+(p.clubCreated and 5 or 1.5)
+			-- (21 Dec) only the first 4 while setting up: a client that never finishes the wizard can't rebuild the ground every 1.5 s
+			local quick=not p.clubCreated and (p.quickStyles or 0)<4
+			p.quickStyles=(p.quickStyles or 0)+1
+			p.styleTime=os.clock()+(quick and 1.5 or 5)
 			p.dirty=true
 			updateGround(player,true)
 			dressKit(player) -- new kit or badge: put it on
@@ -3268,7 +3276,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			local line=placeMe(p)
 			p.dirty=true
 			applied=true
-			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
+			fillSeats.later(player,p)
 			message="You play "..string.upper(Data.ROLE_NAMES[value]).." ("..value..")!"..(line and ("  "..line) or "")
 		end
 	elseif action=="meAlways" then
@@ -3279,7 +3287,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			p.dirty=true
 			applied=true
 			local line=value and placeMe(p) or nil
-			if line and fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
+			if line then fillSeats.later(player,p) end
 			message=(value and "AUTO PICK will always pick you." or "AUTO PICK only picks you when you're one of the best.")..(line and ("  "..line) or "")
 		end
 	elseif action=="meHair" then
@@ -3314,7 +3322,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				end
 			end
 			award(p,e.key)
-			if fillSeats[player] then fillSeats[player](strength(myTeamForMatch(p).lineup)) end
+			fillSeats.later(player,p)
 			message=e.player.name.." trained to "..e.player.ovr
 		end
 	elseif action=="scout" then
