@@ -279,3 +279,17 @@ Wired in StickerBook: TIER_LOOK.classic art, PACK_ART.classicWrapper / classicSt
 | result-won.png | 85758443703513 |
 | result-lost.png | 128769471790461 |
 Wired in StickerBook coinToss (TOSS table).
+
+## Mark's 21 Dec sounds (Pixabay, cut by tools/make_sounds_21dec.py, imported from upload-sounds-21dec)
+| File | Id |
+|---|---|
+| fcg_whistle_short.ogg | 96366702563952 |
+| fcg_whistle_kickoff.ogg | 112281143446357 |
+| fcg_whistle_half.ogg | 123510251982587 |
+| fcg_whistle_full.ogg | 102342590174388 |
+| fcg_goal_roar2.ogg | 139057915577702 |
+| fcg_crowd_poznan.ogg | 87314384589531 |
+| fcg_crowd_gaelic.ogg | 133845699804259 |
+| fcg_crowd_murmur.ogg | 78439947851697 |
+| fcg_warmup.ogg | 98264883228606 |
+Wired in MatchSounds (SOUNDS, CROWD_LOOPS).

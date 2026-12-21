@@ -27,10 +27,16 @@ MatchSounds.SOUNDS = {
 	-- Pixabay chant (118734098046450, St. Pauli fans) "sounds foreign".
 	crowd_chant = "rbxassetid://99139892594217",     -- fans singing: after your goal, and now and then
 	sub_announce = "rbxassetid://92724227993171",    -- the announcer's substitution, cut from the who-are-ya recording (CLIPS)
-	whistle_short = "rbxassetid://103277743860960",   -- whistle_short.ogg: a booking
-	whistle_kickoff = "rbxassetid://129076248919314", -- whistle_kickoff.ogg: kick off (both halves)
-	whistle_half = "rbxassetid://134902170960140",    -- whistle_half.ogg: half time (two blasts)
-	whistle_full = "rbxassetid://83349205285576",    -- whistle_full.ogg: full time (three blasts)
+	-- 21 Dec 2026: a REAL metal whistle (Mark's Pixabay download, cut by tools/make_sounds_21dec.py). The made-up
+	-- ones were 103277743860960 / 129076248919314 / 134902170960140 / 83349205285576.
+	whistle_short = "rbxassetid://96366702563952",    -- one short blast: a booking, a penalty
+	whistle_kickoff = "rbxassetid://112281143446357", -- one long blast: kick off (both halves)
+	whistle_half = "rbxassetid://123510251982587",    -- two blasts: half time
+	whistle_full = "rbxassetid://102342590174388",    -- three blasts: full time
+	-- Mark's 21 Dec sounds (Pixabay, tools/make_sounds_21dec.py)
+	crowd_cheer2 = "rbxassetid://139057915577702",    -- a second goal roar (crowd-cheering): your goals take turns at random
+	crowd_murmur = "rbxassetid://78439947851697",     -- a quiet crowd (football-crowd-3, 36 s loop): half time
+	warmup = "rbxassetid://98264883228606",           -- the warm-up (entrainement-football, 40 s loop): team talk and coin toss
 	kick = "rbxassetid://77358446163130",            -- kick.ogg: the ball struck (3D view)
 	net = "rbxassetid://74353874561327",             -- net.ogg: the ball in the net (3D view)
 	post = "rbxassetid://98479314067062",            -- post.ogg: off the post
@@ -54,14 +60,20 @@ MatchSounds.CREDITS = {
 		"https://freesound.org/people/Dan_AudioFile/sounds/654085/" },
 }
 MatchSounds.CREDITS_NOTE = "Recordings cut and levelled for the game. Licences: creativecommons.org/licenses/by/3.0 and /by/4.0. "
-	.. "Other crowd sounds: Pixabay (Pixabay Content Licence). Whistles, kicks and pack sounds: made for the game."
+	.. "Other crowd sounds and the whistle: Pixabay (Pixabay Content Licence). Kicks and pack sounds: made for the game."
+-- THE CROWD UNDER THE MATCH: one of these per match, picked at random (Mark's 21 Dec sounds added two)
+MatchSounds.CROWD_LOOPS = {
+	"rbxassetid://114667084710089", -- St. Pauli v Bochum terraces (45 s)
+	"rbxassetid://87314384589531",  -- Lech Poznan fans singing (45 s)
+	"rbxassetid://133845699804259", -- a Gaelic football crowd with roars (60 s)
+}
 MatchSounds.BIG_WIN = 3 -- a win by this many or more gets the big full-time roar (finals always do)
 
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.
 MatchSounds.VOLUMES = {
 	sub_announce = 0.8,
 	crowd_loop = 0.5, crowd_cheer = 1, crowd_ooh = 0.7, crowd_groan = 0.7, crowd_applause = 0.7, crowd_chant = 0.6, away_chant = 0.6,
-	crowd_miss = 0.7, crowd_final_roar = 0.9,
+	crowd_miss = 0.7, crowd_final_roar = 0.9, crowd_cheer2 = 0.8, crowd_murmur = 0.7, warmup = 0.45,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
 	kick = 0.6, net = 0.6, post = 0.6, card = 0.55, choice = 0.45, coin = 0.5,
 }
@@ -172,7 +184,7 @@ function MatchSounds.cues(moment, info)
 		add("whistle_full")
 	elseif moment == "goal" then
 		if info.mine then
-			add("crowd_cheer")
+			add(math.random() < 0.5 and "crowd_cheer2" or "crowd_cheer")
 			if not fast then
 				add("crowd_chant", 1, MatchSounds.CHANT_AFTER_GOAL)
 			end
@@ -338,6 +350,8 @@ function MatchSounds.new(parent, env)
 	env = env or {}
 	-- played = keys that really played (ids filled in), cued = every moment asked for (for the tests)
 	local self = { played = {}, cued = {}, crowdMode = nil, stopped = false }
+	local loops = MatchSounds.CROWD_LOOPS or {}
+	self.loopId = #loops > 0 and loops[math.random(1, #loops)] or nil -- this match's crowd
 	local folder
 	local function holder()
 		if not folder or folder.Parent == nil then
@@ -349,7 +363,9 @@ function MatchSounds.new(parent, env)
 	end
 	local function id(key)
 		local v = MatchSounds.SOUNDS[key]
-		if key == "crowd_chant" then
+		if key == "crowd_loop" and self.loopId then
+			v = self.loopId
+		elseif key == "crowd_chant" then
 			v = MatchSounds.nextChant() or v
 			if v == self.awayTune then v = MatchSounds.nextChant() or v end -- not their song from our end
 		elseif key == "away_chant" then
@@ -512,7 +528,47 @@ function MatchSounds.new(parent, env)
 			end
 		end
 	end
+	-- a second, quiet loop under it all: "warmup" (team talk, coin toss), "crowd_murmur" (half time), nil = fade out
+	local bed
+	function self.bed(key, fade)
+		if bed and bed.Name == key then
+			return
+		end
+		local old = bed
+		bed = nil
+		if old then
+			if env.tween and env.delay then
+				env.tween:Create(old, TweenInfo.new(fade or 1), { Volume = 0 }):Play()
+				env.delay(fade or 1, function() old:Destroy() end)
+			else
+				old:Destroy()
+			end
+		end
+		if not key or self.stopped then
+			return
+		end
+		local sid = id(key)
+		if not sid then
+			return
+		end
+		local s = Instance.new("Sound")
+		s.Name = key
+		s.SoundId = sid
+		s.Looped = true
+		s.Volume = 0
+		s.Parent = holder()
+		s:Play()
+		table.insert(self.played, key)
+		local target = (MatchSounds.VOLUMES[key] or 0.5) * MatchSounds.VOLUME
+		if env.tween then
+			env.tween:Create(s, TweenInfo.new(1), { Volume = target }):Play()
+		else
+			s.Volume = target
+		end
+		bed = s
+	end
 	function self.stop()
+		self.bed(nil, 0)
 		self.crowd(nil, 0)
 		self.stopped = true
 		if folder then

@@ -363,6 +363,20 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: NEW MATCH SOUNDS IN; PARTY EFFECTS TAKEN OUT (pushed with this note)
+- Mark on the trophy party effects: "those last graphics added to the promotion screen are fucking shit". All 8 fx
+  sheets taken out again (code gone; the ids stay in docs/art/roblox-asset-ids.md). GPT's stadium, title, flowers and
+  confetti stay.
+- Mark imported upload-sounds-21dec; ids read from his Creator Dashboard (read only), in docs/art/roblox-asset-ids.md.
+  MatchSounds: the 4 whistles are now the real metal whistle (short = booking/penalty, long = kick off, two = half time,
+  three = full time); your goals play the old roar or the new one at random; the crowd under each match is picked at
+  random from St. Pauli, Lech Poznan and the Gaelic crowd; the warm-up sound plays under the team talk and coin toss and
+  stops at kick off; at half time the crowd fades to a quiet murmur and comes back for the second half.
+- Checked in Studio (computer, test save, one whole friendly): every new sound loaded and played at its moment (warmup
+  under the team talk, Poznan crowd, kick-off/short/half/full whistles, murmur at half time with the crowd down, crowd
+  back at the second half, new roar on both goals); the Gaelic crowd loads (60 s) but wasn't the one picked. Nobody
+  has listened to how they sound together (I can't hear): Mark, tell me if anything is too loud or quiet.
+
 21 Dec 2026, builder: TROPHY PARTY, CLASSIC PACK AND COIN TOSS ART WIRED IN; No. 8 FLICKER FIX (pushed with this note)
 - Mark imported upload-party-classic (21) and upload-cointoss (9); ids read from his Creator Dashboard (read only), all in
   docs/art/roblox-asset-ids.md.

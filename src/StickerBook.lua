@@ -4027,6 +4027,7 @@ function MatchSnd.player(parent)
 	function quiet.cue() return {} end
 	function quiet.play() end
 	function quiet.crowd() end
+	function quiet.bed() end
 	function quiet.stop() end
 	return quiet
 end
@@ -6842,6 +6843,8 @@ screens.MATCH = function(result)
 		clockT.Text = "DERBY DAY"
 		say("", string.format("It's derby day! %s v %s, bragging rights in the house and double coins for the winner!", result.home, result.away), nil, THEME.accent)
 	end
+	-- the warm-up sound under the team talk and coin toss (Mark's 21 Dec sounds); off at kick off
+	if not skipping and sounds.bed then sounds.bed("warmup") end
 	-- TEAM TALK: the tactics battle, before kick off
 	local notes = result.notes or {}
 	if (#notes > 0 or (result.styles and result.styles.away and not result.watch)) and not skipping then
@@ -7119,6 +7122,7 @@ screens.MATCH = function(result)
 	end
 	sync3D(true)
 	say("", "Kick off!", nil, THEME.accent)
+	if sounds.bed then sounds.bed(nil) end
 	if not skipping then
 		sounds.crowd(in3D() and "3D" or "flat")
 	end
@@ -7264,6 +7268,11 @@ screens.MATCH = function(result)
 				mclock.at = math.max(mclock.at, 45)
 				say("", string.format("HALF TIME  %d - %d", score.home, score.away), nil, THEME.accent)
 				sounds.on("halftime")
+				if not skipping and sounds.bed then
+					-- half time: the singing dies down to a murmur, back up for the second half
+					sounds.crowd(nil)
+					sounds.bed("crowd_murmur", 2.5)
+				end
 				if not skipping and in3D() and scene and scene.whistle then
 					local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
 					if not ok then warn("[Whistle] " .. tostring(err)) end
@@ -7296,7 +7305,9 @@ screens.MATCH = function(result)
 				end
 				mclock.go()
 				sync3D()
+				if sounds.bed then sounds.bed(nil) end
 				if not skipping then
+					sounds.crowd(in3D() and "3D" or "flat")
 					sounds.on("kickoff")
 					playOn("away")
 				end
@@ -8201,9 +8212,8 @@ screens.TROPHY_PARTY_ART = {
 	champions = 80983152081737, promoted = 127192719034978, cup = 132652445497428, -- title lettering, see-through
 	petals = { 89842081772491, 130536555296136, 121487274647539 },  -- pink, yellow, rose flower heads
 	confetti = 83220225490797,                                      -- one paper strip, white (tinted in code)
-	-- GPT's effects (assets/ui/trophy-party/README): 4x4 sheets of 256 px frames, and 512 px corner overlays
-	fx = { burst = 114890344275740, fountain = 132603117945117, halo = 108108669777159, shine = 116403396469624,
-		goldSky = 123999549447358, blueSky = 123042698826875, goldStreamers = 119621463414140, tealStreamers = 111000460785584 },
+	-- GPT's fx sheets (fireworks, streamers, burst, halo, shine; ids in docs/art/roblox-asset-ids.md) were tried 21 Dec
+	-- and taken out: Mark didn't like them.
 }
 screens.trophyParty = function(result, done)
 	local party = type(result) == "table" and result.trophyParty
@@ -8284,58 +8294,6 @@ screens.trophyParty = function(result, done)
 	title.Size = UDim2.fromScale(0.7, PHONE and 0.17 or 0.15)
 	title.ZIndex = 5
 	title.Parent = gui
-	-- GPT's effects round the edges and the title (not over the team in the middle). Reduced Motion: the still corners only.
-	local FX = ART.fx or {}
-	local function fxPic(id, name, z, ax, ay, x, y, h)
-		if not img(id) then return nil end
-		local i = Instance.new("ImageLabel")
-		i.Name = name
-		i.BackgroundTransparency = 1
-		i.Image = img(id)
-		i.ScaleType = Enum.ScaleType.Fit
-		i.AnchorPoint = Vector2.new(ax, ay)
-		i.Position = UDim2.fromScale(x, y)
-		i.Size = UDim2.fromScale(h, h)
-		i.ZIndex = z
-		local sq = Instance.new("UIAspectRatioConstraint")
-		sq.AspectRatio = 1
-		sq.DominantAxis = Enum.DominantAxis.Height
-		sq.Parent = i
-		i.Parent = gui
-		return i
-	end
-	fxPic(FX.goldSky, "FxGoldSky", 3, 0, 0, 0, 0, 0.42)
-	fxPic(FX.blueSky, "FxBlueSky", 3, 1, 0, 1, 0, 0.42)
-	fxPic(FX.goldStreamers, "FxGoldStreamers", 3, 0, 1, 0, 1, 0.4)
-	fxPic(FX.tealStreamers, "FxTealStreamers", 3, 1, 1, 1, 1, 0.4)
-	if not calm then
-		local sheets = {}
-		local function sheet(id, name, fps, delay, z, ax, ay, x, y, h)
-			local i = fxPic(id, name, z, ax, ay, x, y, h)
-			if not i then return end
-			i.ImageRectSize = Vector2.new(256, 256)
-			i.Visible = false
-			table.insert(sheets, { img = i, fps = fps, t0 = os.clock() + delay })
-		end
-		sheet(FX.burst, "FxBurst", 12, 0, 4, 0.5, 0.5, 0.5, PHONE and 0.12 or 0.1, PHONE and 0.5 or 0.42)
-		sheet(FX.fountain, "FxFountainL", 24, 0, 3, 0, 1, 0.04, 1, 0.5)
-		sheet(FX.fountain, "FxFountainR", 24, 0.3, 3, 1, 1, 0.96, 1, 0.5)
-		sheet(FX.halo, "FxHalo", 8, 0, 3, 0.5, 0.5, 0.5, 0.33, PHONE and 0.24 or 0.2)
-		sheet(FX.shine, "FxShineL", 16, 0, 6, 0.5, 0.5, 0.333, PHONE and 0.1 or 0.09, 0.11)
-		sheet(FX.shine, "FxShineR", 16, 0.3, 6, 0.5, 0.5, 0.667, PHONE and 0.1 or 0.09, 0.11)
-		local fxConn
-		fxConn = RunService.RenderStepped:Connect(function()
-			if not gui.Parent then fxConn:Disconnect() return end
-			local now = os.clock()
-			for _, sh in ipairs(sheets) do
-				if now >= sh.t0 then
-					local f = math.floor((now - sh.t0) * sh.fps) % 16
-					sh.img.ImageRectOffset = Vector2.new(256 * (f % 4), 256 * math.floor(f / 4))
-					sh.img.Visible = true
-				end
-			end
-		end)
-	end
 	local line = Instance.new("TextLabel")
 	line.Name = "Line"
 	line.BackgroundColor3 = THEME.header
