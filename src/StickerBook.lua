@@ -8201,6 +8201,9 @@ screens.TROPHY_PARTY_ART = {
 	champions = 80983152081737, promoted = 127192719034978, cup = 132652445497428, -- title lettering, see-through
 	petals = { 89842081772491, 130536555296136, 121487274647539 },  -- pink, yellow, rose flower heads
 	confetti = 83220225490797,                                      -- one paper strip, white (tinted in code)
+	-- GPT's effects (assets/ui/trophy-party/README): 4x4 sheets of 256 px frames, and 512 px corner overlays
+	fx = { burst = 114890344275740, fountain = 132603117945117, halo = 108108669777159, shine = 116403396469624,
+		goldSky = 123999549447358, blueSky = 123042698826875, goldStreamers = 119621463414140, tealStreamers = 111000460785584 },
 }
 screens.trophyParty = function(result, done)
 	local party = type(result) == "table" and result.trophyParty
@@ -8281,6 +8284,58 @@ screens.trophyParty = function(result, done)
 	title.Size = UDim2.fromScale(0.7, PHONE and 0.17 or 0.15)
 	title.ZIndex = 5
 	title.Parent = gui
+	-- GPT's effects round the edges and the title (not over the team in the middle). Reduced Motion: the still corners only.
+	local FX = ART.fx or {}
+	local function fxPic(id, name, z, ax, ay, x, y, h)
+		if not img(id) then return nil end
+		local i = Instance.new("ImageLabel")
+		i.Name = name
+		i.BackgroundTransparency = 1
+		i.Image = img(id)
+		i.ScaleType = Enum.ScaleType.Fit
+		i.AnchorPoint = Vector2.new(ax, ay)
+		i.Position = UDim2.fromScale(x, y)
+		i.Size = UDim2.fromScale(h, h)
+		i.ZIndex = z
+		local sq = Instance.new("UIAspectRatioConstraint")
+		sq.AspectRatio = 1
+		sq.DominantAxis = Enum.DominantAxis.Height
+		sq.Parent = i
+		i.Parent = gui
+		return i
+	end
+	fxPic(FX.goldSky, "FxGoldSky", 3, 0, 0, 0, 0, 0.42)
+	fxPic(FX.blueSky, "FxBlueSky", 3, 1, 0, 1, 0, 0.42)
+	fxPic(FX.goldStreamers, "FxGoldStreamers", 3, 0, 1, 0, 1, 0.4)
+	fxPic(FX.tealStreamers, "FxTealStreamers", 3, 1, 1, 1, 1, 0.4)
+	if not calm then
+		local sheets = {}
+		local function sheet(id, name, fps, delay, z, ax, ay, x, y, h)
+			local i = fxPic(id, name, z, ax, ay, x, y, h)
+			if not i then return end
+			i.ImageRectSize = Vector2.new(256, 256)
+			i.Visible = false
+			table.insert(sheets, { img = i, fps = fps, t0 = os.clock() + delay })
+		end
+		sheet(FX.burst, "FxBurst", 12, 0, 4, 0.5, 0.5, 0.5, PHONE and 0.12 or 0.1, PHONE and 0.5 or 0.42)
+		sheet(FX.fountain, "FxFountainL", 24, 0, 3, 0, 1, 0.04, 1, 0.5)
+		sheet(FX.fountain, "FxFountainR", 24, 0.3, 3, 1, 1, 0.96, 1, 0.5)
+		sheet(FX.halo, "FxHalo", 8, 0, 3, 0.5, 0.5, 0.5, 0.33, PHONE and 0.24 or 0.2)
+		sheet(FX.shine, "FxShineL", 16, 0, 6, 0.5, 0.5, 0.333, PHONE and 0.1 or 0.09, 0.11)
+		sheet(FX.shine, "FxShineR", 16, 0.3, 6, 0.5, 0.5, 0.667, PHONE and 0.1 or 0.09, 0.11)
+		local fxConn
+		fxConn = RunService.RenderStepped:Connect(function()
+			if not gui.Parent then fxConn:Disconnect() return end
+			local now = os.clock()
+			for _, sh in ipairs(sheets) do
+				if now >= sh.t0 then
+					local f = math.floor((now - sh.t0) * sh.fps) % 16
+					sh.img.ImageRectOffset = Vector2.new(256 * (f % 4), 256 * math.floor(f / 4))
+					sh.img.Visible = true
+				end
+			end
+		end)
+	end
 	local line = Instance.new("TextLabel")
 	line.Name = "Line"
 	line.BackgroundColor3 = THEME.header

@@ -368,7 +368,10 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
   docs/art/roblox-asset-ids.md.
 - Trophy party: GPT's stadium (computer/phone), CHAMPIONS! / PROMOTED! / CUP WINNERS! lettering, the three flowers and
   the confetti strip. Seen in Studio on the computer: CHAMPIONS (docs/qa/gpt-art-21dec/trophy-party-champions-computer.png).
-  NOT wired yet: the 8 fx sheets (bursts, fountains, halo, shine, sky corners, streamers): next job.
+  GPT's 8 effects added after: gold/blue sky fireworks (top corners), gold/teal streamer fountains (bottom corners),
+  the burst behind the title, halo on the cup and shine on the title stars (4x4 sheets played at GPT's frame rates,
+  right side 0.3 s behind). Reduced Motion: the still corners only. Seen on the computer, all 10 showing
+  (trophy-party-effects-computer.png). NOT seen on the phone.
 - Classic Pack: GPT's pack on PACKS (seen, computer), the open wrapper and tear strip for the opening (set, opening ran,
   but the screenshot came after the wrapper had burst, so the wrapper itself NOT seen). classics-badge not used.
 - Coin toss: GPT's centre-circle stadium, COIN TOSS ribbon, mystery coin, HEADS/TAILS plates, the 24-frame spin sheet,
