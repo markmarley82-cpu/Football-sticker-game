@@ -50,6 +50,19 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+GPT's PHONE TRADING (#82) + PHONE MENUS (#83), BOTH MERGED, NOT YET SEEN IN STUDIO (phone Claude, 21 Dec late; Mark:
+"Yea"). All 27 suites pass on main cd40016 with both in; GPT only tried them with mock screens. Take main, reload
+StickerBook (and any other src file that differs in Studio). Do this together with TRADE PROMPT ON PURPOSE below.
+1. #82 TRADING: iPhone 13 and a smaller landscape phone, two players. Trade & Sell rows (player and club on separate
+   lines), face-to-face trade: both sides fit, cards and buttons easy to tap, long names, held offers with coins, the
+   rare card warning, scrolling a long review, the countdown keeps going when the view redraws, cancel, accept, history.
+   Trade requests now show in the middle of the screen: ACCEPT / DECLINE / BLOCK all work and cover nothing important.
+2. #83 MENUS: phone: a section opens in the side menu with bigger tabs, MENU goes back without redrawing the page, the
+   LOOKS SHOP button is always there. iPad: bigger tabs. The tutorial arrows still point at the right buttons (they aim
+   at menu buttons, which have moved).
+3. Computer: trading and menus still look right.
+Fix small layout slips; write anything bigger here. Do not publish. PR #81 (boots) is NOT merged: don't load it.
+
 SAVE LOCK FIX: MERGE BRANCH fix/session-lock-on-join (phone Claude, 21 Dec ~23:50; Mark: "Add them to jobs").
 BUG: the session lock was only written by the first autosave, 30 s after joining. Hop servers before that and the new
 server loaded the old save, then the old server's leave-save made the new session's saves fail (saving off all session).
