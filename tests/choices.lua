@@ -94,7 +94,8 @@ local function sim(chooser, interactive, seed)
    local p=m.pending
    if p then
     st.stops+=1
-    if p.minute-last<5 then st.b2b+=1 end
+    -- a free kick SHOOT goes straight into YOUR SHOT the same minute: one moment, not two stops back to back
+    if p.minute-last<5 and not p.freekick then st.b2b+=1 end
     last=p.minute
     if p.choice then
      st.choices+=1 st.kinds[p.choice]=(st.kinds[p.choice] or 0)+1
