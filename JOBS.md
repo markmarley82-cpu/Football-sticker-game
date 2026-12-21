@@ -50,6 +50,16 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+PHONE LAYOUT FIXES, PRs #82 AND #83 (phone Claude, 21 Dec ~23:50; merged, but never put on this list). Reload
+src/StickerBook.lua. All offline suites pass on main; neither has a Studio check noted here. Computer + iPhone 13 sim,
+screenshots to docs/qa/phone-trade-menu/:
+1. #82 TRADES ON A PHONE: bigger trade table, both offers fit, long reviews and the ARE YOU SURE list scroll. Check with
+   1 and 8 different cards a side, HELD and CONFIRM, the trade request pop-up in the middle, MARKET > TRADE & SELL rows,
+   and HISTORY (moved to the top row on phones: nothing overlaps it).
+2. #83 SIDE MENU: on a phone an open section fills the menu with its own tabs and a "MENU" button back; LOOKS SHOP always
+   there above HELP. Check all five sections (MY CLUB has the most tabs), that switching the list doesn't lose a
+   half-finished design or trade, and on the computer that MY CLUB's 4 tabs don't touch LOOKS SHOP (2 px to spare).
+
 TRADE PROMPT ON PURPOSE + SPAM FIXES + FRIENDLIES (phone Claude, 21 Dec late). All 27 suites pass. Reload StickerBook,
 StickerServer, TradeServer, FootballData.
 1. TRADE PROMPT (Mark: "I kept doing it by mistake by just running near a player... make sure it needs to be done on
