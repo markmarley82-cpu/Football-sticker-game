@@ -70,6 +70,12 @@ FIX: onJoin saves straight away, which takes the lock. New suite tests/sessionlo
 Merge the branch into main, run tests/check.sh (28 suites), reload StickerServer. Check in Studio: Output is clean on
 join, no DataStore queue warnings, and a leave and rejoin inside 30 s keeps coins and doesn't say NOT SAVING.
 A real two-server hop can only be tried on the published game: say so if it wasn't.
+ALSO ON THAT BRANCH (phone Claude's second bug hunt, 21 Dec ~midnight). Reload Competitions too:
+- CHAMPIONS LEAGUE POINTS: a match finishing while the last points were being sent was marked as sent, so its points
+  never reached the table (old code 3 of 6, now 6 of 6). New checks in tests/competitions.lua.
+- GROWN PROSPECTS: when a young prospect grew, only his XP moved to his new card. A ban or injury vanished, and he lost his
+  shirt number, tiredness, MOTM count and Hall of Fame goals. All move now. Checks in tests/choices.lua (the Hall of Fame
+  goals part isn't covered there). In Studio: grow a banned prospect with a shirt number and check SQUAD and TACTICS.
 
 PHONE LAYOUT FIXES, PRs #82 AND #83 (phone Claude, 21 Dec ~23:50; merged, but never put on this list). Reload
 src/StickerBook.lua. All offline suites pass on main; neither has a Studio check noted here. Computer + iPhone 13 sim,
