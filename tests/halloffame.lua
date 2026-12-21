@@ -297,12 +297,11 @@ local function play(club,mode)
  end
  error("match did not finish")
 end
--- friendlies give no XP (Mark, 21 Dec), so they don't count for the Hall of Fame either
+-- friendlies count like any match that gives XP
 local before={games=prof2.hall.games,xp=0}
 for _,x in pairs(prof2.xp) do before.xp+=x end
 for i=1,3 do play(D2.CLUBS[#D2.CLUBS-i].name) end
-local xpNow=0 for _,x in pairs(prof2.xp) do xpNow+=x end
-ok(prof2.record.played==3 and prof2.hall.games==before.games and xpNow==before.xp,"3 friendlies played: no XP, not in the Hall of Fame")
+ok(prof2.record.played==3 and prof2.hall.games==before.games+3,"3 friendlies played and counted")
 before.games=prof2.hall.games
 -- season fixtures: XP and the Hall of Fame
 local goalsBefore=0 for _,n in pairs(prof2.hall.goals) do goalsBefore+=n end

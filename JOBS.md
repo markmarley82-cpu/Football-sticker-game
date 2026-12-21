@@ -27,27 +27,8 @@ MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still op
   furthest-forward team-mates). Played a match in 3D with it, no errors, but nobody watched a keeper get the ball.
 - [ ] "subs option at half time missing": the half-time panel with SUBS (both lists, 3 subs) came up on the computer
   in Studio (docs/qa/half-time/1-subs-panel-computer.png). Not seen what Mark saw: phone? SKIP? Ask Mark.
-- [ ] "opposing team should see the goal celebration and any other effects purchased etc": ask Mark what he means
-  (the computer team's scorer celebrating too, or the other boy in a challenge seeing your celebration/fireworks).
 - [ ] Coin toss: GPT's art/coin-toss (9 PNGs: pitch, ribbon, mystery coin, button plates, 24-frame spin, rays,
   won/lost plates) waits for Mark to import (folder upload-cointoss), then wire it in.
-
-FRIENDLIES: GATE ONLY, NO XP (Mark, 21 Dec: "No xp for friendly games for players or team gate only", then "Scaled by
-the the popularity of the 2 clubs"). Code done on main by phone Claude; nothing new to place in Studio beyond loading
-StickerServer and StickerBook. Please check in Studio:
-- A friendly = any club picked from PLAY MATCH / FRIENDLY (no mode). League/cup fixtures, challenges, cups, CL unchanged.
-- Friendlies give NO XP: stickers, player-manager and Man of the Match XP (giveXP isn't called), so they don't count for
-  the Hall of Fame either. Record, history, missions, achievements, celebration goals still count.
-- Friendlies pay GATE MONEY ONLY, win or lose: FAIR_PAY.friendlyGate(your kick-off rating, their rating). Each rating
-  maps 55 -> 0, 86 -> 1; gate = 5 + 25 x the average (5 to 30, top of StickerServer FAIR_PAY.gateMin/gateMax/popLow/popHigh).
-  Popularity comes from playing only (team rating), never ground upgrades (Robux can buy those). Starting lads (73.5):
-  Dungannon 13, Celtick 20, Not So Real Madrid 25. Fair pay (the WIN +N cut/bonus) no longer applies to anything.
-- Screens: PLAY MATCH list column "A WIN PAYS" is now "GATE" showing "GATE +N" (GOOD MATCH kept); hint "Friendly: gate
-  money only (bigger clubs, bigger crowd), no XP."; hub card "Gate money only, no XP"; match label "FRIENDLY - no XP or
-  league points, gate money only"; full time "+N coins gate money" and "FRIENDLY: gate money only (bigger clubs, bigger
-  crowd), no XP or Champions League points."
-- Look at: the GATE column on computer and phone (fits?), a friendly to full time (coins line, no level-up line, no MOTM
-  XP line), a league fixture still paying as before with XP.
 
 HALL OF FAME (Mark, 21 Dec: "hall of fame for top goal scorer, best team, best etc with lights and frame photos and a
 statue for the best player"; whole game; "make it in the arch stadium's grounds"; not a screen). Done offline and tested
@@ -756,6 +737,16 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+21 Dec 2026, "opposing team should see the goal celebration" -> Mark: "Computer team too" (builder). Their scorer now
+gets the celebration pop-up and the 3D celebration like ours: a move from Celebrations.MOVES (no finale), the same one
+every time for the same man (picked from his name), in their kit and badge, words in light red. Ours = your picked move
+as before. Not when skipping or watching a final. Checked in Studio (test stores) v Not So Real Madrid on FAST and
+NORMAL: Mbappay STAR JUMP, Valverdish HOPSCOTCH in the white kit (docs/qa/away-celebration/1-computer-team-celebrates.png),
+no errors. Not checked: phone, challenges (the other player's own pick is not sent, so they get a name-picked move too).
+Also seen in Studio: the HALL OF FAME builds at League Arch (all 5 boards, plinth, lights, "BE THE FIRST!"; nothing
+overlapping it; no errors). NOT seen how it looks: Studio's 3D view drew nothing at the time (blank screen), so the
+lights, photos and statue still need a look, and the boards fill only from real matches.
+
 21 Dec 2026, Mark's play-test notes (builder). Checked in Studio (test stores, computer board):
 - Coin toss "needs a proper graphic": the real FCG/football coin from the start (was a plain "?" disc), coin faces on
   HEADS / TAILS, gold edge, navy fade, sized so it all fits in the panel (docs/qa/coin-toss/1-coin-toss-computer.png).
