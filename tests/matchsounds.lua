@@ -126,7 +126,7 @@ end
 ok(#MS.cues("nonsense") == 0, "unknown moment = nothing")
 -- every cue names a sound in SOUNDS and VOLUMES (so a filled id always plays)
 local everyKey = {}
-for _, m in ipairs({ "kickoff", "halftime", "fulltime", "booking", "coin", "choice", "motm", "win", "kick", "net", "post", "chant", "miss" }) do
+for _, m in ipairs({ "kickoff", "halftime", "fulltime", "booking", "coin", "choice", "motm", "win", "kick", "net", "post", "chant", "miss", "sub" }) do
 	for _, c in ipairs(MS.cues(m, { spin = 2 })) do everyKey[c[1]] = true end
 end
 for _, c in ipairs(MS.cues("win", { big = true })) do everyKey[c[1]] = true end
@@ -146,7 +146,10 @@ for k, id in pairs(MS.SOUNDS) do
 	ok(everyKey[k], "sound " .. k .. " is used by some moment")
 	ok(id == "" or string.find(id, "^rbxassetid://%d+$"), k .. " id is \"\" or an rbxassetid")
 end
-ok(n == 19 and inTable == 18, "18 sounds + the away chant, all used: " .. n .. "/" .. inTable)
+ok(n == 20 and inTable == 19, "19 sounds + the away chant, all used: " .. n .. "/" .. inTable)
+-- a substitution: the stadium announcer (cut from the who-are-ya recording, 21 Dec), not on FAST or SKIP
+ok(keys(MS.cues("sub")) == "sub_announce", "a sub = the announcer")
+ok(#MS.cues("sub", { fast = true }) == 0 and #MS.cues("sub", { skipping = true }) == 0, "no announcer on FAST or SKIP")
 -- the UK recordings (branch looks-crests)
 ok(MS.SOUNDS.crowd_chant == "rbxassetid://99139892594217", "chant = St Mary's When the Saints")
 ok(MS.SOUNDS.crowd_cheer == "rbxassetid://117061136188916" and MS.SOUNDS.crowd_ooh == "rbxassetid://107351855816718"
@@ -318,8 +321,8 @@ ok(string.find(md, 'if type(soundIds.play)=="function" then pcall(soundIds.play,
 local _, kicks = string.gsub(md, 'sound%("kick"%)', "")
 local _, nets = string.gsub(md, 'sound%("net"%)', "")
 local _, posts = string.gsub(md, 'sound%("post"%)', "")
--- 4 kicks: shot, your shot, your save, and the keeper's long ball (21 Dec)
-ok(kicks == 4 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save/keeper long ball (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
+-- 5 kicks: shot, your shot, your save, the keeper's long ball and a corner/free kick delivery (21 Dec)
+ok(kicks == 5 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save/keeper long ball/set piece (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
 print(string.format("PASS wiring: match screen calls goal/kick off/half time/second half/booking/coin/choice/full time/MOTM/save-miss/SKIP; MatchDay kick/net/post (%d checks)", checks))
 
 ------------------------------------------------------------
@@ -364,7 +367,7 @@ after("panel.Activated:Connect", "local secs = speed == MATCH_PACE.FAST and 1.2 
 after("local secs = speed == MATCH_PACE.FAST and 1.2 or 2.5", "while not done and not skipping and content.Parent and os.clock() - shownAt < secs do", 200)
 local card = match:match('panel.Name = "FlatGoalCard"(.-)panel:Destroy%(%)')
 ok(card and not string.find(card, "Flash", 1, true) and not string.find(card, "RepeatCount", 1, true), "goal card: no flashing")
-after("if ev.side == \"home\" and in3D() and scene.celebrate and not result.watch then", "pcall(scene.celebrate, ev, pick, speed == MATCH_PACE.FAST, speed.celebrate)", 300)
+after("if in3D() and scene.celebrate and not result.watch then", "pcall(scene.celebrate, ev, pick, speed == MATCH_PACE.FAST, speed.celebrate)", 300) -- both sides celebrate (21 Dec)
 print(string.format("PASS match view: smooth men, card men switch, celebration camera, subs in 3D, flat goal card (%d checks)", checks))
 ------------------------------------------------------------
 -- PART 5: match fixes (branch match-4g; source checks, like parts 3 and 4)
