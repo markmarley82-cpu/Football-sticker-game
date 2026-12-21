@@ -32,6 +32,31 @@ MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still op
 - [ ] Coin toss: GPT's art/coin-toss (9 PNGs: pitch, ribbon, mystery coin, button plates, 24-frame spin, rays,
   won/lost plates) waits for Mark to import (folder upload-cointoss), then wire it in.
 
+HALL OF FAME (Mark, 21 Dec: "hall of fame for top goal scorer, best team, best etc with lights and frame photos and a
+statue for the best player"; whole game; "make it in the arch stadium's grounds"; not a screen). Done offline and tested
+(tests/halloffame.lua, 137 checks, in check.sh); NOT seen in Studio.
+- NEW ModuleScript src/HallOfFame.lua -> ServerScriptService, named exactly `HallOfFame` (missing = no hall, the rest
+  runs). StickerServer finds it (global HALL), builds workspace.HallOfFame once and redraws it every 5 minutes.
+- Where: HallOfFame.AT = (850, 0, -112): north of League Arch's concourse (its edge is Z -82), open side facing the
+  stadium (+Z). PLEASE CHECK: it doesn't sit in the stands/terrain/the road, you can walk in from the concourse, and
+  move AT (one line) if somewhere nicer. The whole hall is 68 x 44 studs, 22 high.
+- The hall: marble floor, walls and roof, gold trim, four front columns, a navy "HALL OF FAME" sign, a red carpet,
+  three warm ceiling lights. Five boards (three on the back wall: TOP GOALSCORER, BEST TEAM, MOST TROPHIES; left wall
+  MOST GAMES; right wall CLEAN SHEETS), each with a title banner, a big gold frame for number 1 and two small ones for
+  2 and 3 (their Roblox avatar headshots, rbxthumb://type=AvatarHeadShot...), a gold plaque with the three lines
+  ("1. Name (Club) - 54 GOALS (Zak Zoom)") and a spotlight on it. In the middle: BEST PLAYER (most wins), number 1's
+  Roblox avatar as a gold statue (Players:CreateHumanoidModelFromUserId, all parts gold Foil, clothes off, x2.2) on a
+  marble plinth with two spotlights and a plaque. Empty places say "BE THE FIRST!" with a "?" in the frame.
+- Whole game: OrderedDataStore "HallOfFame_v1" scoped per board (scorer, team, trophies, games, cleansheets, wins),
+  key UserId; DataStore "HallOfFameInfo_v1" "u<UserId>" = { club, scorer } (club names are already filtered).
+  Written at most once a minute per player, only numbers that changed, and on leaving. Read: top 3 per board.
+- Counted (profile.hall, saved): career goals per sticker, clean sheets, games, wins, strongest XI ever: only REAL
+  matches that give XP (season fixtures, friendlies, challenges both sides, cups, CL). Trophies = season trophies +
+  Server Cups + Champions Leagues.
+- In Studio: needs API access on for the boards (else it shows the empty hall and warns in Output every 5 min). Please
+  check: how it looks day and night, the photos load, the statue (R15 and R6 avatars, its size on the plinth, which
+  way it faces: should face the open front), text readable, frame rate. Save; publishing waits for Mark.
+
 SCOUT (Mark, 20 Dec: "a scout needs added under club" -> "Both"; "make it cost coins to scout the opposite team";
 "the other scout option gives you young prospects that have potential"; "the player trading option should include them,
 the better they are the more they are worth, maybe work on a random name generator for prospects"). Done offline and

@@ -481,3 +481,13 @@ phone, no words (the game writes them), our navy/yellow look:
 3. GROWTH bar pieces: a 512x48 empty track and a matching green fill (9-slice friendly), for "grows in ~N matches".
 4. A SCOUT header bar 960x128, same style as the other bars.
 Branch art/scout, one PR.
+
+# Round 17 (from Claude, 21 Dec 2026): HALL OF FAME (Mark: "hall of fame ... lights and frame photos and a statue")
+A Hall of Fame building now stands beside League Arch (built in code: marble, gold trim, spotlit gold frames with
+players' avatar photos, a gold statue of the best player). It works without art, but please draw, transparent PNGs:
+1. HALL OF FAME sign 1024x128: gold lettering with laurels on navy, for the sign over the entrance.
+2. Six board banners 512x64, gold on navy, each with a small icon: TOP GOALSCORER (boot + ball), BEST TEAM (shirt),
+   MOST TROPHIES (cup), MOST GAMES (pitch), CLEAN SHEETS (gloves), BEST PLAYER (star).
+3. An ornate gold picture-frame border 512x512 (9-slice friendly, transparent middle) to sit over the avatar photos.
+4. A brass plaque background 512x128.
+Branch art/hall-of-fame, one PR.

@@ -794,6 +794,17 @@ local function giveXP(profile, r, side)
 			goals[ev.who] = (goals[ev.who] or 0) + 1
 		end
 	end
+	-- HALL OF FAME: career goals per player (by key), clean sheets, the best XI ever; then send the boards
+	if HALL then
+		local byKey = {}
+		for _, x in ipairs(r.played and r.played[side] or {}) do
+			local e = x.key and Data.BY_KEY[x.key]
+			if e and goals[e.player.name] then byKey[x.key] = goals[e.player.name] end
+		end
+		local okRating, rating = pcall(function() return strength(myTeamForMatch(profile).lineup) end)
+		HALL.record(profile, byKey, theirs, okRating and rating or nil, ours)
+		if profile.userId then task.spawn(HALL.submit, profile.userId, profile, Data) end
+	end
 	local news = {}
 	-- Man of the Match: if he's yours, +MOTM_XP and one more on his count (profile.motm)
 	local motm = r.motm and r.motm.side == side and r.motm.key and Data.BY_KEY[r.motm.key] and r.motm or nil
@@ -1085,6 +1096,7 @@ local function loadProfile(player)
 		achievements = {}, -- ACHIEVEMENTS: id -> unix time earned
 		stats = Ach and Ach.cleanStats(nil) or {}, -- counters for achievements (goals, clean sheets, streaks...)
 		userId = player.UserId, -- daily missions are picked by user id and day (not saved)
+		hall = HALL and HALL.clean(nil) or nil, -- HALL OF FAME counts (career goals per player, clean sheets, best XI)
 		missions = nil, -- DAILY MISSIONS: today's { day, list, progress, done, bonus, form } (made on join / a new day)
 		market = nil, -- PLAYER MARKET: this period's transfer list { period, refreshes, keys, bought } (made when first looked at)
 		f2f = nil, -- FACE-TO-FACE TRADING: { held (escrow), log, blocks, off } (TradeServer cleans it on join)
@@ -1108,6 +1120,7 @@ local function loadProfile(player)
 			profile.canSave = true
 			if type(saved) == "table" then
 				profile.revision=saved.revision
+				if HALL then profile.hall = HALL.clean(saved.hall) end
 				profile.me=cleanMe(saved.me,player)
 				refreshMe(profile) -- before the team is checked, so a team with you in it is kept
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
@@ -1291,7 +1304,7 @@ local function writeProfile(player,p,pending)
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
-				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,
+				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,hall=p.hall,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
 				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,looks=p.looks,
@@ -1637,6 +1650,17 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 	return stateFor(profile)
 end
 
+-- HALL OF FAME (src/HallOfFame.lua, ServerScriptService or ReplicatedStorage): whole-game boards and the hall at League Arch.
+-- A global like FRIENDLY_LABEL (local limit). Missing module = no hall, everything else runs.
+HALL = (function()
+	local ok, mod = pcall(function()
+		local sss = game:GetService("ServerScriptService")
+		local m = (sss and sss:FindFirstChild("HallOfFame")) or ReplicatedStorage:FindFirstChild("HallOfFame")
+		return m and require(m)
+	end)
+	if ok and mod then mod.init({ DataStoreService = DataStoreService, Players = Players, warn = warn, now = os.time }) end
+	return ok and mod or nil
+end)()
 FRIENDLY_LABEL = "FRIENDLY - doesn't count for the league" -- a global (StickerServer is near Luau's local limit too)
 -- SCOUT (Mark, 20 Dec): "make it cost coins to scout the opposite team"; the scout also finds young prospects.
 -- Globals for the same reason as FRIENDLY_LABEL. SCOUT_KEY = the next fixture (season, round, opponent).
@@ -2165,6 +2189,10 @@ do
 	if module and ok and not workspace:FindFirstChild("LeagueArch") then
 		task.spawn(WorldArt.buildAll, workspace)
 	end
+end
+-- HALL OF FAME beside League Arch: built once, boards read every 5 minutes
+if HALL and not workspace:FindFirstChild("HallOfFame") then
+	task.spawn(HALL.start, workspace)
 end
 local plotOwner = {} -- plot number -> player
 local plotOf = {} -- player -> plot number
@@ -3696,6 +3724,7 @@ Players.PlayerRemoving:Connect(function(player)
 	if profile then
 		profiles[player] = nil
 		saveProfile(player, profile, true)
+		if HALL then pcall(HALL.submit, player.UserId, profile, Data, true) end -- the hall's boards, one last time
 	end
 	-- his card goes with him (snapshots carry their own copy), unless he's already back on
 	local back = false
