@@ -33,6 +33,7 @@ Full audit: docs/AUDIT-21-DEC.md. Builder, the OPEN list below is now only what'
    FCG_Boot.obj imported as a mesh first. (Item 7, the sticker gull, was wired in batch D.)
 7. MATCHDAY STREETS: part checked; the "STILL TO CHECK" list in it.
 8. GPT STADIUM MODELS (#64): optional, last.
+9. GPT ROUNDS 14-17 ARRIVED (PRs #69-#72, merged 21 Dec ~02:30): upload and wire in. Full job under OPEN.
 Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; saved up to v166 and beyond since).
 GPT pull requests #35, #38-#46 (19 Dec) are still open on GitHub: every picture in them already has an upload id
 (the builder took them from GPT's branches), #38 is a text note and #45/#46 are already in main. Nothing to wire;
@@ -136,6 +137,29 @@ Wire after the keeper-kit and streets Studio checks above. Save as you go; publi
   5. transfer/: Mark, 20 Dec: "Yes leave the countdown out". Do NOT use the deadline-day countdown art at all
      (fair play rule: no countdowns or pressure). Breaking-news / unveiling art for a real market buy is fine.
 - PR #53 NEXT FIXTURE alternates: reference only. Keep #51's team-colour version; do NOT import these.
+GPT ROUNDS 14-17 ARRIVED (Mark, 21 Dec: "Yes merge them"; PRs #69-#72 merged, pictures only, nothing wired yet).
+Each folder has a README with GPT's slice numbers; read it first. Upload everything in one Asset Manager batch (tell
+Mark the import is waiting), then wire it, keeping every live caption, button name and callback (tutorial and tests find
+buttons by name). Check computer and the phone simulator; screenshots to docs/qa/<job>/.
+- Round 14, assets/ui/round14 + assets/matchday-supporters/chants/benficka.png (REDRAWN: the old one failed to upload
+  twice; when it uploads, add its id to Data.CHANT_ART so all 95 clubs have a chant picture). create-club-header,
+  credits-header, feedback-header = header bars (slice 140,10 to 720,118; title left of x680) for CREATE YOUR CLUB, the
+  credits screen and FEEDBACK. name-club / club-ready = wizard step 1 and step 5 pictures. cl-winners = the Champions
+  League winners card (club name live in x164-860 y335-430): ARTWORK GAPS item 4. season-complete = the mid-table season
+  end. notice-final/kickoff/news/prize/signup/trade = icons on the notices of that kind.
+- Round 15, assets/ui/play-hub: friendly / cups / tour replace the stand-in pictures on the hub's three cards (CARDS in
+  screens.HUB: pic = ...); the big next-match card keeps GPT's existing fixture picture. play-header = the PLAY header bar.
+- Round 16, assets/ui/scout: scout-header = SCOUT header bar; scout.png on the OPPONENT tab (locked page / report);
+  prospect.png on the PROSPECTS tab (send-a-scout panel and empty grid); growth-track + growth-fill = the prospect growth
+  bar (same bounds, slice 25,12 to 487,36, fill clipped to progress, hidden at 0).
+- Round 17, assets/ui/hall-of-fame (src/HallOfFame.lua, built in code): hall-of-fame.png = the entrance sign (in place of
+  the navy HALL OF FAME sign words; text baked in); top-goalscorer / best-team / most-trophies / most-games /
+  clean-sheets / best-player = the six board banners (text baked in: drop the live banner words when the picture shows);
+  avatar-frame = the photo frame round each Picture (slice 96,96 to 416,416, transparent centre); brass-plaque = behind
+  each plaque's live text (keep text in x50-462 y24-104). Put the ids in a table at the top of HallOfFame.lua (id 0 / ""
+  = today's code-drawn look), so it still works before the upload. Then the look Mark is waiting for: walk in, lights on,
+  photos, statue.
+
 MATCHDAY STREETS (Mark, 20 Dec ~05:30: "Get the matchday streets wired in"; then to the phone Claude: "You do it").
 >>> PART CHECKED (builder, 20 Dec, v155): scripts loaded (see keeper fix above). Mark's ground (stands as saved) has
 >>> MatchdayStreets with 810 parts: burger stall, half-time tea stand, AWAY turnstile, fans in our kit, away coach
