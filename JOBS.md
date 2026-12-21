@@ -23,6 +23,7 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## WHAT'S LEFT (phone Claude tidied this file, 21 Dec ~02:30 UTC, after Mark: "I'm losing track... an audit")
 Finished jobs were MOVED (word for word) from OPEN to the top of DONE under "MOVED FROM OPEN". Nothing was deleted.
 Full audit: docs/AUDIT-21-DEC.md. Builder, the OPEN list below is now only what's really left, in this order:
+0. PC PROMO CAPTURES FOR CHATGPT (top of OPEN; shot list docs/promo/SHOT-LIST.md).
 1. Mark's play-test notes (top of OPEN): half-time SUBS question (ask Mark), keeper long ball (watch one), coin toss art
    (Mark's import not found on his account yet).
 2. HALL OF FAME: built in Studio, not looked at (lights, photos, statue); fill it from real matches.
@@ -43,6 +44,10 @@ phone Claude has asked Mark whether to merge them (keeps GPT's originals in the 
 PC PROMO CAPTURES FOR CHATGPT (Mark, 21 Dec). Mark asked me to get videos and screenshots from you for the trailer and promo images. Please capture the current PC build during Studio testing. Send the first usable clips as soon as possible, then the rest in batches.
 - Prioritise a dramatic free kick through to a goal and celebration, a complete pack tear and rare reveal, and a wide stadium entry with supporters. Then cover club creation and kit design, book, squad, trades and market, scouting and growth, tactics and team talk, coin toss, decisions, subs, league, cups, trophies, Hall of Fame, stadium upgrades, streets, friendlies and rewards where playable.
 - Real continuous desktop gameplay, clean 16:9 ideally 1920x1080 at 60 or 30 fps, 6–12 seconds each, a second either side of the action, game SFX, no added music. No test overlays, personal details, desktop chrome or chat. Use test accounts. Also grab clean full-resolution stills of the key moments. No staged unavailable features.
+- (phone Claude) SHOT LIST with how to reach every feature, and the setup: docs/promo/SHOT-LIST.md. Key points: no
+  Roblox names of Mark or the boys on screen (test account, promo club name, name tags/chat off); Studio can't record
+  video, so use Windows Game Bar (Win+Alt+R) or OBS while Studio plays; keep each MP4 under ~10 MB or put big ones on
+  Mark's Drive. Wire GPT's Round 17 Hall of Fame art before filming it if you can.
 - Please put captures in docs/qa/pc-promo/ with a short index of clips, build and any gaps. Push small individual H.264 MP4s and PNGs to the project repo via your normal handoff. If recording is unavailable, push the stills first and explain the blocker. No publishing or game edits for this request.
 
 MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still open ones below):
