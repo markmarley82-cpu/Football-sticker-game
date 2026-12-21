@@ -37,11 +37,33 @@ Full audit: docs/AUDIT-21-DEC.md. Builder, the OPEN list below is now only what'
 9. GPT ROUNDS 14-17 ARRIVED (PRs #69-#72, merged 21 Dec ~02:30): upload and wire in. Full job under OPEN.
 10. GPT MENU TABS + ACTION BUTTONS (PR #73, merged 21 Dec ~02:40): upload and wire. Full job under OPEN.
 Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; saved up to v166 and beyond since).
-GPT pull requests #35, #38-#46 (19 Dec) are still open on GitHub: every picture in them already has an upload id
-(the builder took them from GPT's branches), #38 is a text note and #45/#46 are already in main. Nothing to wire;
-phone Claude has asked Mark whether to merge them (keeps GPT's originals in the repo) or close them.
+11. MATCH SCREEN DECLUTTER (Mark, 21 Dec): load StickerBook + LivePitch, check on computer and phone. Job under OPEN.
+GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+MATCH SCREEN DECLUTTER (Mark, 21 Dec, phone Claude built it; commit after this note). Mark: "the match screen on the
+phone is a little bit too cluttered", "the big banner at the top is too much", put it "on screen elements instead,
+like the clock and score and the team names", and the commentary "a bit neater... show their team badge beside it...
+or separate it by color". Then: "move that onto the PC [computer layout] as well". Load src/StickerBook.lua (with
+UpdateSourceAsync) and src/LivePitch.lua, then check in Studio, computer AND the iPhone 13 simulator sideways:
+- The header bar (club name, coins, title bar) is HIDDEN during a match (setWide(wide, full) in show()), and comes
+  back on every other screen (check CLUB after CONTINUE).
+- No scoreboard row any more: a TV score box ("Scoreboard") sits on the pitch, top left: home badge, 3-letter name,
+  yellow score plate, 3-letter name, away badge, dark clock box. On the phone it must clear Roblox's own top-left
+  buttons (it uses GuiService.TopbarInset). Check the score pops on a goal and the clock ticks; HT/FT show.
+- Commentary: phone = a subtitle bar along the bottom of the pitch; computer = its own strip under the pitch as
+  before. Both show the team's badge on the left and a coloured edge/stripe in that team's colour for a team's line
+  (none for neutral lines). Long lines must fit (TextScaled, 11-16 px phone).
+- WATCH ON PITCH (LivePitch's own top-right button is gone): it's now a button in the controls after SUBS
+  (computer "WATCH ON PITCH", phone "ON PITCH" in the MATCH CONTROLS drawer). Shown only when the live pitch can be
+  watched. Press it: the live pitch view opens; back to the match screen works.
+- Phone drawer opens BELOW Roblox's top bar, every button pressable.
+- Play one whole match each way (NORMAL to FULL TIME, plus a goal, a booking pop-up, half time, a choice card,
+  your shot) and look for anything covering the score box or the caption. Screenshots of each to docs/qa/.
+Checked offline only: luau-compile; tests/runtime.lua (new: header hidden, score box inside the pitch's top left and
+drawn over it, two different 3-letter names, at most one commentary badge at once), matchsounds, livepitch and the
+full suite. NOT checked: how any of it looks, the phone top-bar gap, real fonts.
+
 PC PROMO CAPTURES FOR CHATGPT (Mark, 21 Dec). Mark asked me to get videos and screenshots from you for the trailer and promo images. Please capture the current PC build during Studio testing. Send the first usable clips as soon as possible, then the rest in batches.
 - Prioritise a dramatic free kick through to a goal and celebration, a complete pack tear and rare reveal, and a wide stadium entry with supporters. Then cover club creation and kit design, book, squad, trades and market, scouting and growth, tactics and team talk, coin toss, decisions, subs, league, cups, trophies, Hall of Fame, stadium upgrades, streets, friendlies and rewards where playable.
 - Real continuous desktop gameplay, clean 16:9 ideally 1920x1080 at 60 or 30 fps, 6–12 seconds each, a second either side of the action, game SFX, no added music. No test overlays, personal details, desktop chrome or chat. Use test accounts. Also grab clean full-resolution stills of the key moments. No staged unavailable features.

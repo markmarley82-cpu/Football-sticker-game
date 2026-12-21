@@ -478,6 +478,10 @@ function LivePitch.start(opts)
 		st.Parent = bug
 	end
 	local camConn
+	-- the match screen's own WATCH ON PITCH button asks this (the same rule as the old top-right button)
+	function handle.canWatch()
+		return handle.ready == true
+	end
 	function handle.watch(on)
 		local g = games[me.UserId]
 		if on and (watching or not g or g.ended) then return end
@@ -582,7 +586,10 @@ function LivePitch.start(opts)
 				end
 				-- not while his screen is stopped for his shot, save or a choice (it needs him there)
 				local stopped = g ~= nil and g.stopAt ~= nil and latest ~= nil and latest >= g.stopAt
-				watchB.Visible = g ~= nil and not g.ended and not stopped and not watching and opts.matchShowing() == true
+				-- Mark, 21 Dec: the top-right button moved into the match screen's controls (opts.watchInMenu):
+				-- handle.canWatch() says when that one may show; this one stays hidden then
+				handle.ready = g ~= nil and not g.ended and not stopped and not watching
+				watchB.Visible = handle.ready and opts.matchShowing() == true and not opts.watchInMenu
 				backB.Visible = watching ~= nil
 				-- score bug: what the stand shows (the pitch's own minute), else the server's
 				bug.Visible = watching ~= nil and g ~= nil

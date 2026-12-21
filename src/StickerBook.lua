@@ -1532,12 +1532,16 @@ local function measure()
 end
 
 -- The match gets the whole width, and so do opening packs on a phone
-local function setWide(wide)
+-- full (Mark 21 Dec, the match: "the big banner at the top is too much"): no header bar either, the screen
+-- starts at the very top (the match has its own TV score box on the pitch instead)
+local function setWide(wide, full)
 	sidebar.Visible = not wide
 	closeB.Visible = not wide -- it does nothing during a match, and CONTINUE is the way out after
+	header.Visible = not full
 	local x = wide and 0 or SIDE_W
-	CW, CH = APP_W - x, APP_H - HEAD_H
-	content.Position = UDim2.fromOffset(x, HEAD_H)
+	local y = full and 0 or HEAD_H
+	CW, CH = APP_W - x, APP_H - y
+	content.Position = UDim2.fromOffset(x, y)
 	content.Size = UDim2.fromOffset(CW, CH)
 end
 
@@ -1626,7 +1630,7 @@ local function show(name, ...)
 		room.ImageColor3 = Color3.fromRGB(105, 110, 130)
 	end
 	currentScreen = name
-	setWide(name == "MATCH" or name == "NEWCLUB" or (PHONE and (name == "OPENING" or name == "KITS")))
+	setWide(name == "MATCH" or name == "NEWCLUB" or (PHONE and (name == "OPENING" or name == "KITS")), name == "MATCH")
 	if screens.placeMenu then screens.placeMenu() end -- lights the group, opens its tabs
 	screens[name](...)
 end
@@ -4154,61 +4158,108 @@ screens.MATCH = function(result)
 	end
 
 	--------------------------------------------------------
-	-- The scoreboard, with the scorers under each team
+	-- THE SCORE BOX (Mark, 21 Dec: "the big banner at the top is too much... put it on screen elements instead, like
+	-- the clock and score and the team names"): no scoreboard row any more. A small TV-style box sits on the pitch,
+	-- top left: badge, short name, score, short name, badge, then the clock. Phone and computer alike.
 	--------------------------------------------------------
-	local boardH = PHONE and 44 or 108
-	local bw = W - pad * 2
-	local board = box(content, pad, PHONE and 4 or 12, bw, boardH, THEME.header, "Scoreboard")
-	corner(board, 6)
-	local badgeS = PHONE and 34 or 76
-	local mid = PHONE and 192 or 220
-	local nameW = (bw - mid) / 2 - badgeS - 26
-	local nameH = PHONE and 40 or 52
-	-- a player's club wears its own designed badge; the computer clubs have their crests
+	local bug = {} -- the score box's sizes (a table: screens.MATCH is near Luau's local limit)
+	bug.h = PHONE and 30 or 40
+	bug.badge = PHONE and 22 or 30
+	bug.code = PHONE and 46 or 66
+	bug.score = PHONE and 58 or 84
+	bug.clock = PHONE and 76 or 104
+	bug.w = 6 + bug.badge + 4 + bug.code + bug.score + bug.code + 4 + bug.badge + 6 + bug.clock
+	-- short TV names: one word = its first 3 letters (CELTICK = CEL); more = the first letter and the start of the
+	-- last word (NOT SO REAL MADRID = NMA, DUNGANNON SWIFTLETS = DSW). FC / AFC / THE don't count.
+	bug.short = function(name)
+		local words = {}
+		for w in string.gmatch(string.upper(tostring(name or "")), "[%a%d]+") do
+			if w ~= "FC" and w ~= "AFC" and w ~= "CF" and w ~= "SC" and w ~= "THE" then table.insert(words, w) end
+		end
+		if #words == 0 then return "???" end
+		if #words == 1 then return string.sub(words[1], 1, 3) end
+		return string.sub(words[1], 1, 1) .. string.sub(words[#words], 1, 2)
+	end
+	bug.home, bug.away = bug.short(result.home), bug.short(result.away)
+	if bug.home == bug.away then -- a derby of two similar names: their own first three letters
+		bug.away = string.sub(string.gsub(string.upper(tostring(result.away or "")), "[^%a]", ""), 1, 3)
+	end
+	-- on a phone the top left is Roblox's own buttons: start where the header used to (headL), clear of them
+	bug.ok, bug.left = pcall(function()
+		local top = GuiService.TopbarInset -- the free part of the top bar (same sum as the header's headL)
+		return top.Width > 0 and math.ceil((top.Min.X - safeArea.AbsolutePosition.X) / math.max(fit.Scale, .01)) + 6 or 0
+	end)
+	bug.x = PHONE and math.max(pad + 6, bug.ok and tonumber(bug.left) or 0) or pad + 8
+	local board = box(content, bug.x, (PHONE and 4 or 12) + 6, bug.w, bug.h, THEME.header, "Scoreboard")
+	board.BackgroundTransparency = 0.12
+	board.ZIndex = 9
+	corner(board, 8)
+	do
+		local st = Instance.new("UIStroke")
+		st.Color = THEME.accent
+		st.Thickness = PHONE and 1.5 or 2
+		st.Transparency = 0.3
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		st.Parent = board
+	end
 	local function badgeFor(crest, club, x)
 		if crest and type(crest) == "table" and not crest.name then
-			Badge.mount(board, Data.style(crest), x, (boardH - badgeS) / 2, badgeS)
+			Badge.mount(board, Data.style(crest), x, (bug.h - bug.badge) / 2, bug.badge)
 		else
-			clubBadge(board, club.club or club, x, (boardH - badgeS) / 2, badgeS)
+			clubBadge(board, club.club or club, x, (bug.h - bug.badge) / 2, bug.badge)
 		end
 	end
-	badgeFor(result.homeCrest, myClub, 10)
-	badgeFor(result.awayCrest, theirClub, bw - badgeS - 10)
-	local homeX, awayX = badgeS + 20, (bw + mid) / 2 + 6
-	local right, left = Enum.TextXAlignment.Right, Enum.TextXAlignment.Left
-	local nameSize, scorerSize = PHONE and 17 or 28, PHONE and 12 or 16
+	badgeFor(result.homeCrest, myClub, 6)
+	local nameSize = PHONE and 15 or 20
+	local x = 6 + bug.badge + 4
 	for _, t in ipairs({
-		text(board, string.upper(result.home), homeX, 2, nameW, nameH, nameSize, THEME.text, Enum.Font.GothamBlack, right),
-		text(board, string.upper(result.away), awayX, 2, nameW, nameH, nameSize, THEME.text, Enum.Font.GothamBlack, left),
+		text(board, bug.home, x, 0, bug.code, bug.h, nameSize, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center),
+		text(board, bug.away, x + bug.code + bug.score, 0, bug.code, bug.h, nameSize, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center),
 	}) do
+		t.Name = "ShortName"
 		t.TextWrapped = false
-		t.TextTruncate = Enum.TextTruncate.AtEnd
+		t.TextScaled = true
+		local c = Instance.new("UITextSizeConstraint")
+		c.MaxTextSize = nameSize
+		c.Parent = t
 	end
-	local scorerT = {
-		home = text(board, "", homeX, nameH, nameW, boardH - nameH - 4, scorerSize, THEME.accent, Enum.Font.GothamBold, right),
-		away = text(board, "", awayX, nameH, nameW, boardH - nameH - 4, scorerSize, THEME.accent, Enum.Font.GothamBold, left),
-	}
-	for _, t in pairs(scorerT) do
-		t.TextYAlignment = Enum.TextYAlignment.Top
-		t.Visible = not PHONE -- score events on phone are in Match Details
-		t.TextTruncate = Enum.TextTruncate.AtEnd
-	end
-	local scoreT = text(board, "0 - 0", PHONE and bw / 2 - 43 or bw / 2, PHONE and 22 or 36, PHONE and 98 or mid, PHONE and 40 or 64, PHONE and 27 or 58, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	badgeFor(result.awayCrest, theirClub, x + bug.code * 2 + bug.score + 4)
+	-- the score on a yellow plate in the middle
+	local plate = box(board, x + bug.code, 3, bug.score, bug.h - 6, THEME.accent, "ScorePlate")
+	corner(plate, 6)
+	local scoreT = text(plate, "0 - 0", bug.score / 2, (bug.h - 6) / 2, bug.score, bug.h - 6, PHONE and 18 or 26, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	scoreT.Name = "Score"
 	scoreT.AnchorPoint = Vector2.new(0.5, 0.5)
 	local scorePop = Instance.new("UIScale")
 	scorePop.Parent = scoreT
-	local clockT = text(board, "KICK OFF", PHONE and bw / 2 + 10 or bw / 2 - mid / 2, PHONE and 3 or 72, PHONE and 82 or mid, PHONE and 38 or 30, PHONE and 14 or 22, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	-- the clock: its own darker end of the box
+	local clockBox = box(board, bug.w - bug.clock, 0, bug.clock, bug.h, Color3.fromRGB(8, 16, 34), "ClockBox")
+	corner(clockBox, 8)
+	local clockT = text(clockBox, "KICK OFF", 4, 0, bug.clock - 8, bug.h, PHONE and 14 or 18, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	clockT.Name = "Clock"
+	clockT.TextWrapped = false
+	clockT.TextScaled = true
+	do
+		local c = Instance.new("UITextSizeConstraint")
+		c.MaxTextSize = PHONE and 14 or 18
+		c.Parent = clockT
+	end
+	-- who scored (the old scoreboard listed them): kept, hidden; the key moments list has every goal
+	local scorerT = {
+		home = text(board, "", 0, 0, 1, 1, 12, THEME.accent, Enum.Font.GothamBold),
+		away = text(board, "", 0, 0, 1, 1, 12, THEME.accent, Enum.Font.GothamBold),
+	}
+	scorerT.home.Visible, scorerT.away.Visible = false, false
 
 	--------------------------------------------------------
 	-- Where everything else goes
 	--------------------------------------------------------
 	local btnH = PHONE and math.max(46, math.ceil(44 / math.max(fit.Scale,.01))) or 46
 	local controlsY = H - btnH - (PHONE and 4 or 12)
-	local capH = PHONE and 34 or 92
-	local capY = controlsY - capH - gap
-	local midY = board.Position.Y.Offset + boardH + gap
+	local capH = PHONE and 30 or 92
+	-- phone: the commentary sits ON the pitch like TV subtitles, so the pitch runs down to the buttons
+	local capY = PHONE and controlsY or controlsY - capH - gap
+	local midY = PHONE and 4 or 12 -- the pitch starts at the top: the score box sits on it
 	local midH = capY - midY - gap
 	local pitchW = math.floor(PHONE and bw or 540)
 	local spotW = PHONE and 118 or 230
@@ -4219,12 +4270,14 @@ screens.MATCH = function(result)
  local sceneW = PHONE and pitchW or W - pad * 2
  local phoneHud
  if PHONE then
-  local drawer = box(content, W-pad-feedW-18, midY, feedW+18, midH, THEME.header, "MatchDetailsDrawer")
+  -- the pitch now starts at the very top: the drawer starts below Roblox's own top-bar buttons
+  local dTop = math.max(0, HEAD_H - midY)
+  local drawer = box(content, W-pad-feedW-18, midY + dTop, feedW+18, midH - dTop, THEME.header, "MatchDetailsDrawer")
   drawer.ClipsDescendants = true
   drawer.ZIndex = 10
   drawer.Visible = false
   corner(drawer, 10)
-  phoneHud={drawer=drawer,open=false,blocked=false,finished=false,abandoned=false,subsAlert=false}
+  phoneHud={drawer=drawer,open=false,blocked=false,finished=false,abandoned=false,subsAlert=false,h=midH-dTop}
  end
 
 	--------------------------------------------------------
@@ -4533,29 +4586,79 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- The big caption: what just happened, and why
 	--------------------------------------------------------
-	local cap = box(content, pad, capY, W - pad * 2, capH, THEME.panel, "Caption")
-	corner(cap, 6)
+	-- Mark, 21 Dec: "the running commentary could be a bit neater... show the team badge of the team who has the ball
+	-- beside it... or separate it by colour". One tidy line with the badge of the team it's about and that team's
+	-- colour (stripe and edge). Phone: ON the pitch at the bottom, like TV subtitles. Computer: its own strip as before.
+	local capW = PHONE and pitchW - 12 or W - pad * 2
+	local cap = box(content, PHONE and pad + 6 or pad, PHONE and midY + midH - capH - 6 or capY, capW, capH, THEME.panel, "Caption")
+	if PHONE then
+		cap.BackgroundColor3 = Color3.fromRGB(8, 16, 34)
+		cap.BackgroundTransparency = 0.2
+		cap.ZIndex = 8
+	end
+	corner(cap, PHONE and 8 or 6)
+	local capEdge = Instance.new("UIStroke")
+	capEdge.Thickness = PHONE and 1.5 or 2
+	capEdge.Transparency = 0.35
+	capEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	capEdge.Color = THEME.accent
+	capEdge.Parent = cap
 	local capStripe = box(cap, 0, 0, PHONE and 6 or 10, capH, THEME.accent)
-	local capMain = text(cap, "", PHONE and 14 or 26, PHONE and 0 or 4, W - pad * 2 - 40, PHONE and capH or capH * 0.6, PHONE and 16 or 28, THEME.text, Enum.Font.GothamBlack)
- if PHONE then
-  capMain.TextWrapped = false
-  capMain.TextTruncate = Enum.TextTruncate.AtEnd
- end
-	local capWhy = text(PHONE and phoneHud.drawer or cap, "", PHONE and 10 or 26,
-  PHONE and midH - 36 or capH * 0.62, PHONE and feedW - 2 or W - pad * 2 - 40,
+	corner(capStripe, 4)
+	-- the two badges, one shown at a time (none for a neutral line)
+	local capBadgeS = PHONE and capH - 8 or 44
+	local capBadges = { home = Instance.new("Frame"), away = Instance.new("Frame") }
+	for side, f in pairs(capBadges) do
+		f.Name = side == "home" and "HomeBadge" or "AwayBadge"
+		f.BackgroundTransparency = 1
+		f.Size = UDim2.fromOffset(capBadgeS, capBadgeS)
+		f.Position = UDim2.fromOffset(PHONE and 12 or 20, PHONE and 4 or 8)
+		f.Visible = false
+		f.Parent = cap
+		local crest = side == "home" and result.homeCrest or result.awayCrest
+		local club = side == "home" and myClub or theirClub
+		pcall(function()
+			if crest and type(crest) == "table" and not crest.name then
+				Badge.mount(f, Data.style(crest), 0, 0, capBadgeS)
+			else
+				clubBadge(f, club.club or club, 0, 0, capBadgeS)
+			end
+		end)
+	end
+	local capTextX = (PHONE and 12 or 20) + capBadgeS + (PHONE and 8 or 12)
+	local capMain = text(cap, "", capTextX, PHONE and 0 or 4, capW - capTextX - 12, PHONE and capH or capH * 0.6, PHONE and 16 or 28, THEME.text, Enum.Font.GothamBlack)
+	capMain.Name = "CaptionText"
+	capMain.TextWrapped = false
+	-- shrinks to fit on one line instead of running over (never below 11 on a phone)
+	capMain.TextScaled = true
+	do
+		local c = Instance.new("UITextSizeConstraint")
+		c.MaxTextSize = PHONE and 16 or 28
+		c.MinTextSize = PHONE and 11 or 16
+		c.Parent = capMain
+	end
+	capMain.TextTruncate = Enum.TextTruncate.AtEnd
+	capMain.ClipsDescendants = true
+	local capWhy = text(PHONE and phoneHud.drawer or cap, "", PHONE and 10 or capTextX,
+  PHONE and phoneHud.h - 36 or capH * 0.62, PHONE and feedW - 2 or capW - capTextX - 12,
   PHONE and 34 or capH * 0.32, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBold)
 	local function caption(main, why, color, stripe)
 		capMain.Text = main
 		capMain.TextColor3 = color or THEME.text
 		capWhy.Text = why or ""
 		capStripe.BackgroundColor3 = stripe or THEME.accent
+		capEdge.Color = stripe or THEME.accent
+		-- whose line is it: the stripe is that team's colour (stripes[ev.side]), so show that team's badge
+		local side = stripe ~= nil and (stripe == homeColor and "home" or stripe == awayColor and "away") or nil
+		capBadges.home.Visible = side == "home"
+		capBadges.away.Visible = side == "away"
 	end
 
 	--------------------------------------------------------
 	-- Key moments, newest at the top
 	--------------------------------------------------------
 	local feedTop = PHONE and btnH + 51 or 0
- local feedH = PHONE and math.max(22, midH - feedTop - 42) or midH
+ local feedH = PHONE and math.max(22, phoneHud.h - feedTop - 42) or midH
  local feedBox = box(PHONE and phoneHud.drawer or content, PHONE and 9 or feedX,
   PHONE and feedTop or midY, feedW, feedH, THEME.panel, "KeyMoments")
 	corner(feedBox, 6)
@@ -4666,6 +4769,26 @@ screens.MATCH = function(result)
 	local subsB = btn(controls, "SUBS", normalW + skipW * 2 + viewW + 32, 0, subsW, btnH, nil, PHONE and 15 or 18)
 	subsB.Name = "Subs"
 	screens.btnIcon(subsB, "controls", "tactics")
+	-- WATCH ON PITCH (Mark, 21 Dec): was a yellow button in the top corner; now with the other controls (on a phone,
+	-- in the MATCH CONTROLS drawer). Shown only when LivePitch says your match can be watched out on your pitch.
+	local pitchB = btn(controls, PHONE and "ON PITCH" or "WATCH ON PITCH", normalW + skipW * 2 + viewW + subsW + 40, 0,
+		PHONE and 76 or 190, btnH, nil, PHONE and 13 or 18)
+	pitchB.Name = "WatchOnPitch"
+	pitchB.Visible = false
+	pitchB.Activated:Connect(function()
+		local lp = screens.livePitch
+		if lp and lp.watch and pitchB.Visible then
+			if PHONE and phoneHud then phoneHud.open = false; phoneHud.refresh() end
+			pcall(lp.watch, true)
+		end
+	end)
+	task.spawn(function()
+		while content.Parent and pitchB.Parent do
+			local lp = screens.livePitch
+			pitchB.Visible = lp ~= nil and type(lp.canWatch) == "function" and lp.canWatch() == true and currentScreen == "MATCH"
+			task.wait(0.5)
+		end
+	end)
 	local wantChanges = false
 	local queued -- changes made, waiting to go to the server
 	local warned = {} -- tired or hurt men we've already told you about
@@ -4698,7 +4821,7 @@ screens.MATCH = function(result)
   local toggler=btn(controls,"MATCH CONTROLS",0,0,173,btnH,THEME.panel2,15)
   toggler.Name="MatchControls"
   phoneHud.toggle=toggler
-  local keys={normalB,fastB,skipB,viewB,subsB}
+  local keys={normalB,fastB,skipB,viewB,subsB,pitchB}
   local w=math.floor((feedW-gap*(#keys-1))/#keys)
   for i,b in ipairs(keys) do
    b.Parent=phoneHud.drawer
@@ -8294,7 +8417,7 @@ end
 		local ok, LP = pcall(function() return mod and require(mod) end)
 		if not ok or type(LP) ~= "table" or not LP.start then return end
 		local okStart, h = pcall(LP.start, { playerGui = playerGui, phone = function() return PHONE end,
-			setWindowOpen = setWindowOpen, openGui = openGui,
+			setWindowOpen = setWindowOpen, openGui = openGui, watchInMenu = true,
 			matchShowing = function() return currentScreen == "MATCH" and gui.Enabled end })
 		if okStart and type(h) == "table" then
 			screens.livePitch = h

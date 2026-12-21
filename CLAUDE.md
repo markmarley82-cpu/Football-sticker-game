@@ -2515,3 +2515,16 @@ Card levels: +1 overall/ATT/DEF/PAS per level after LV1 (Data.LEVEL_BOOST), so L
   (55 -> 0, 86 -> 1 each, averaged). Never from ground upgrades (Robux). Fair pay's WIN cut/bonus no longer applies
   (it was friendlies only); FAIR_PAY.state sends `gate` per club for the PLAY MATCH "GATE +N" column.
 - Checked offline only (fairpay, fixtures, looksshop, playermanager, halloffame tests). Not checked in Studio.
+
+## Match screen declutter (21 Dec 2026, phone Claude)
+Not checked in Studio yet (builder job at the top of JOBS.md OPEN). Mark: phone match screen "too cluttered", "the
+big banner at the top is too much", score/clock/team names as on-screen elements, commentary neater with the team's
+badge or colour. Then "move that onto the PC as well", so both layouts:
+- During MATCH the header bar is hidden (setWide(wide, full)); the pitch starts at the top.
+- The scoreboard row is gone: a TV score box "Scoreboard" sits on the pitch top left (badges, 3-letter names from
+  bug.short, yellow ScorePlate, ClockBox). On phones it starts right of Roblox's top-left buttons (TopbarInset).
+- Commentary: phone = subtitle bar on the bottom of the pitch; computer = its own strip as before. Both show the
+  team's badge (HomeBadge/AwayBadge) and a coloured edge in that team's colour for a team's line.
+- WATCH ON PITCH moved from LivePitch's own button into the controls (opts.watchInMenu, handle.canWatch); phone
+  "ON PITCH" in the drawer. The phone drawer starts below the top bar.
+- Checked offline only: full tests/check.sh passes; runtime.lua checks header hidden, score box on the pitch.

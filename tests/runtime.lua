@@ -717,6 +717,21 @@ do
  local h=me.history[1]
  assert(named("Score").Text==h.scored.."-"..h.conceded)
  assert(named("Continue").Text=="CONTINUE")
+ -- Mark 21 Dec: no banners in a match. The header bar is hidden, the score box sits on the pitch's top left
+ local header,board,pitch=named("Header"),named("Scoreboard"),nil
+ for i=#nodes,1,-1 do local o=nodes[i] if o.Name=="Pitch" and o.kind=="Frame" and alive(o) then pitch=o break end end
+ assert(header and header.Visible==false,"header hidden in a match")
+ local bx,by=board.Position.X.Offset,board.Position.Y.Offset
+ local px,py=pitch.Position.X.Offset,pitch.Position.Y.Offset
+ assert(bx>=px and by>=py and bx+board.Size.X.Offset<=px+pitch.Size.X.Offset and by+board.Size.Y.Offset<=py+pitch.Size.Y.Offset*0.3,
+  "score box on the pitch, top left")
+ assert(board.ZIndex>pitch.ZIndex,"score box drawn over the pitch")
+ local names={} for i=#nodes,1,-1 do local o=nodes[i] if o.Name=="ShortName" and alive(o) then table.insert(names,o.Text) end end
+ assert(#names==2 and #names[1]<=3 and #names[2]<=3 and names[1]~=names[2],"short TV names: "..table.concat(names,","))
+ -- commentary: one badge at most, shown for a team's line
+ local hb,ab=named("HomeBadge"),named("AwayBadge")
+ assert(hb and ab and not (hb.Visible and ab.Visible),"one commentary badge at a time")
+ print("PASS match screen: no header, score box ("..table.concat(names," v ")..") on the pitch, commentary badge")
  print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
 
  -- half time: press DEFEND, take off the number 11 and bring on the first sub, then SECOND HALF
