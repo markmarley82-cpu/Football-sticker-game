@@ -1190,6 +1190,17 @@ local function drawLeagueTV()
 	if not tv then return end
 	local s = manager.season
 	local rows = manager.ranking
+	-- only when the table has changed (Mark 21 Dec, "make sure nothing is slowing the game down"): the state comes
+	-- after every coin, pack and match, and this rebuilds both faces with six badges
+	local sig = { tostring(s and s.division), tostring(s and s.number), tostring(manager.clubName), manager.style and Badge.key(Data.style(manager.style)) or "" }
+	for i, r in ipairs(rows or {}) do
+		if i > 6 then break end
+		sig[#sig + 1] = table.concat({ tostring(r.name), tostring(r.played), tostring(r.diff), tostring(r.points) }, "|")
+	end
+	sig = table.concat(sig, ";")
+	local live = tvFaces["Display -Z"]
+	if sig == tvFaces.sig and live and live.Parent and live.Adornee and live.Adornee.Parent then return end
+	tvFaces.sig = sig
 	for _, side in ipairs({ { "Display -Z", Enum.NormalId.Front }, { "Display +Z", Enum.NormalId.Back } }) do
 		local screen = tv:FindFirstChild(side[1])
 		if screen then

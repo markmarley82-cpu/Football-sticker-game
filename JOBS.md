@@ -69,6 +69,10 @@ standing at League Square looking across all six grounds, computer and iPhone 13
 after; write both here; (3) a goal cheer at your own ground still bobs whole fans. (4) Try workspace.StreamingEnabled ON
 in a copy of the place (not the live one): does the 3D world, LivePitch, the streets, signs and League Arch still work?
 Write what breaks; don't publish it without Mark.
+ALSO (same check, Mark: "make sure nothing is slowing the game down"; reload src/MatchdayStreets.lua too): the league TV in
+the world is only rebuilt when the table changes (it was rebuilt, both faces and six badges, after every coin/pack/match
+update): check it still updates after a match and a rename. A far ground's matchday street crowd is moved twice a second
+instead of 15-30 times (it was never animated out there): check the streets near you still walk smoothly.
 
 PHONE SPEED-UPS (phone Claude, 21 Dec ~06:45; Mark: "phone is getting a bit choppy... in game"). Commit 430d386.
 Reload: src/MatchDay.lua, src/StadiumBuilder.lua (+ GroundPreview copy), src/StickerBook.lua, src/CardPlayer.lua,

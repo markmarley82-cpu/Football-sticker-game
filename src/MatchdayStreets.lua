@@ -30,6 +30,7 @@ Streets.RANGE = 160 -- studs from the camera: grounds further away are left stil
 Streets.PHONE_RANGE = 110
 Streets.FPS = 30 -- how often the loops are stepped
 Streets.PHONE_FPS = 15 -- phones (Mark 21 Dec: "phone is getting a bit choppy")
+Streets.FAR_STEP = 0.5 -- seconds between updates of a far ground's matchday street (it isn't animated out there)
 Streets.QUEUE_MIN, Streets.QUEUE_MAX = 2, 6 -- fans in each queue (by attendance)
 Streets.WALK_SPEED = 4.6 -- studs a second
 Streets.ARRIVE = 20 -- seconds of fans walking in when a match starts at the ground
@@ -688,7 +689,7 @@ function Streets.startClient()
 	grounds.DescendantAdded:Connect(add)
 	for _, d in ipairs(grounds:GetDescendants()) do add(d) end
 	local acc, settle = 0, 0
-	local parts, cfs = {}, {}
+	local parts, cfs, farAt = {}, {}, {}
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
 		settle += dt
@@ -713,8 +714,11 @@ function Streets.startClient()
 			else
 				local origin = folder:GetAttribute("Origin")
 				local near = origin ~= nil and (origin - eye).Magnitude < range
-				-- far away and nothing happening: leave it as the server built it
-				if near or folder:GetAttribute("Mode") ~= "idle" or folder:FindFirstChild("Parade") then
+				-- far away and nothing happening: leave it as the server built it. Far away on a matchday: put
+				-- everyone in place twice a second, not every step (Mark 21 Dec: "make sure nothing is slowing the game down")
+				local farStep = not near and (farAt[folder] or 0) <= os.clock()
+				if farStep then farAt[folder] = os.clock() + Streets.FAR_STEP end
+				if near or (farStep and (folder:GetAttribute("Mode") ~= "idle" or folder:FindFirstChild("Parade"))) then
 					for _, e in ipairs(list) do
 						local model = e.model
 						if model.Parent then
