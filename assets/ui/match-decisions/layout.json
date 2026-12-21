@@ -1,0 +1,110 @@
+{
+  "choices": {
+    "freekick": [
+      "SHOOT",
+      "CROSS",
+      "SHORT"
+    ],
+    "corner": [
+      "NEAR",
+      "FAR",
+      "SHORT"
+    ],
+    "counter": [
+      "RUN",
+      "WIDE",
+      "WAIT"
+    ],
+    "pressure": [
+      "PLAYOUT",
+      "HOOF"
+    ],
+    "allout": [
+      "ALLOUT",
+      "CALM"
+    ],
+    "tenmen": [
+      "ATTACK",
+      "TIGHT"
+    ]
+  },
+  "coin": {
+    "HEADS": "coin/heads.png",
+    "TAILS": "coin/tails.png"
+  },
+  "outcomes": {
+    "post": "outcomes/off-the-post.png",
+    "shotMiss": "outcomes/over-the-bar.png",
+    "otherMiss": "outcomes/missed.png"
+  },
+  "award": {
+    "image": "award/man-of-the-match.png",
+    "canvas": [
+      640,
+      960
+    ],
+    "cardRect": [
+      124,
+      194,
+      392,
+      566
+    ]
+  },
+  "subs": {
+    "image": "subs/subs-status.png",
+    "cell": [
+      192,
+      192
+    ],
+    "entries": {
+      "on": {
+        "source": "subs/on",
+        "assetId": "118147249487837",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "off": {
+        "source": "subs/off",
+        "assetId": "85022047696623",
+        "offset": [
+          192,
+          0
+        ]
+      },
+      "injury": {
+        "source": "health/injury",
+        "assetId": "92442675040383",
+        "offset": [
+          384,
+          0
+        ]
+      },
+      "fresh": {
+        "source": "health/fresh",
+        "assetId": "109734893705776",
+        "offset": [
+          0,
+          192
+        ]
+      },
+      "tired": {
+        "source": "health/tired",
+        "assetId": "78558210767503",
+        "offset": [
+          192,
+          192
+        ]
+      },
+      "exhausted": {
+        "source": "health/exhausted",
+        "assetId": "99098223587590",
+        "offset": [
+          384,
+          192
+        ]
+      }
+    }
+  }
+}
