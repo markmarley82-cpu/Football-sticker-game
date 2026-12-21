@@ -3549,6 +3549,12 @@ local function onJoin(player)
 	checkShop(player, profile)
 	if player.Parent then
 		profiles[player] = profile
+		-- take the SESSION LOCK now: before this the first save came 30 s in (autosave), so a server hop in the first
+		-- 30 s wasn't covered: lost progress, and saving off for the whole next session (tests/sessionlock.lua)
+		task.spawn(function()
+			saveProfile(player, profile, true)
+			profile.savedAt = nil -- this one doesn't use up the player's own "save now" (one per 10 s)
+		end)
 		StateChanged:FireClient(player, stateFor(profile))
 		for _, line in ipairs(profile.goldNews or {}) do
 			NoticeEvent:FireClient(player, line)
