@@ -2594,3 +2594,8 @@ Mark: "Make the start quicker for new players", then "Add no new features for no
   change later allowed, SKIP ALL too (8 checks). The streak skip and tutorial words weren't run in a mock.
 - Checked offline only: a scratch copy of tests/runtime.lua drove the wizard (20 checks: 2 dots, NEXT/BACK/SKIP,
   LET'S PLAY saves clubCreated, SKIP ALL, old steps 2-5 land on KIT and finish). Tutorial not run in a mock.
+
+## Live game (21 Dec 2026, evening)
+- Mark: "It's been published". Live includes main up to 5f54f53/5aa454e: new card types (GPT's 17 designs), quicker
+  start (2-step club wizard, start at ST, 4 short tutorial cards), far-ground fan detail and other speed-ups, trophy
+  party with the Campeones chant. Version number not given. Round 21 art still on hold; no new features for now.
