@@ -26,6 +26,7 @@ MatchSounds.SOUNDS = {
 	-- fcg_chant_saints: a real UK crowd at St Mary's singing When the Saints (freesound, CC BY 3.0). Mark: the old
 	-- Pixabay chant (118734098046450, St. Pauli fans) "sounds foreign".
 	crowd_chant = "rbxassetid://99139892594217",     -- fans singing: after your goal, and now and then
+	sub_announce = "rbxassetid://92724227993171",    -- the announcer's substitution, cut from the who-are-ya recording (CLIPS)
 	whistle_short = "rbxassetid://103277743860960",   -- whistle_short.ogg: a booking
 	whistle_kickoff = "rbxassetid://129076248919314", -- whistle_kickoff.ogg: kick off (both halves)
 	whistle_half = "rbxassetid://134902170960140",    -- whistle_half.ogg: half time (two blasts)
@@ -58,6 +59,7 @@ MatchSounds.BIG_WIN = 3 -- a win by this many or more gets the big full-time roa
 
 -- how loud each one plays (Roblox Sound.Volume, before VOLUME). The files are levelled by the generator.
 MatchSounds.VOLUMES = {
+	sub_announce = 0.8,
 	crowd_loop = 0.5, crowd_cheer = 1, crowd_ooh = 0.7, crowd_groan = 0.7, crowd_applause = 0.7, crowd_chant = 0.6, away_chant = 0.6,
 	crowd_miss = 0.7, crowd_final_roar = 0.9,
 	whistle_short = 0.45, whistle_kickoff = 0.5, whistle_half = 0.5, whistle_full = 0.5,
@@ -65,7 +67,9 @@ MatchSounds.VOLUMES = {
 }
 -- The piece of a long recording to play: from (seconds in), len (seconds), fade (seconds at the end).
 -- Picked from a loudness map of each file (AudioAnalyzer, 19 Dec 2026), not by ear.
-MatchSounds.CLIPS = {} -- the crowd files are already cut to length (nothing to trim now)
+MatchSounds.CLIPS = { -- only a piece of a recording: from (seconds in), len (seconds), fade (seconds at the end)
+	sub_announce = { from = 4.3, len = 10.4, fade = 0.4 }, -- the announcer in the middle of chant_who_are_ya.ogg
+}
 MatchSounds.VOLUME = 1 -- all match sounds (like PackShow.VOLUME; 0 = off; the game has no sound setting yet)
 MatchSounds.CROWD = { flat = 0.45, ["3D"] = 1 } -- the crowd bed: x its volume in the flat and 3D views
 MatchSounds.AWAY_CHEER = 0.35 -- their goal: the away end's cheer, this much of the full roar (under the groan)
@@ -97,7 +101,10 @@ MatchSounds.TUNES = {
 	{ key = "seven_nation", id = "rbxassetid://77017128035461", line = "OH-OH-OH-OH-OH, %s!" },
 	{ key = "stand_up", id = "rbxassetid://85097287561010", line = "STAND UP IF YOU LOVE %s!" },
 	{ key = "we_love_you", id = "rbxassetid://96571570686933", line = "WE LOVE YOU %s, WE DO!" },
-	{ key = "who_are_ya", id = "rbxassetid://92724227993171", line = "WHO ARE YA? WE'RE %s!" },
+	-- skip: the recording has the stadium announcer reading out a substitution in the middle (Mark, 21 Dec: "the
+	-- who are you chants have sub announcments in the middle trim them and use them for subs"): the chant jumps
+	-- from 4.3 s to 14.7 s, and that middle bit is the sub_announce sound (CLIPS below)
+	{ key = "who_are_ya", id = "rbxassetid://92724227993171", line = "WHO ARE YA? WE'RE %s!", skip = { 4.3, 14.7 } },
 	{ key = "ynwa", id = "rbxassetid://116496111966004", line = "%s WILL NEVER WALK ALONE!" },
 }
 MatchSounds.CHANTS = {} -- the ids in TUNES order (nextChant's rotation)
@@ -193,6 +200,11 @@ function MatchSounds.cues(moment, info)
 	elseif moment == "coin" then
 		-- the flick at once (the coin goes up), timed so the landing clink comes as the coin lands
 		add("coin", 1, math.max(0, (info.spin or 0) - MatchSounds.COIN_LAND))
+	elseif moment == "sub" then
+		-- the stadium announcer reads out a substitution (not on FAST: it's 10 s long)
+		if not fast then
+			add("sub_announce")
+		end
 	elseif moment == "choice" then
 		add("choice")
 	elseif moment == "chant" then
@@ -371,6 +383,19 @@ function MatchSounds.new(parent, env)
 			end
 		end
 		s:Play()
+		local tune = (key == "crowd_chant" or key == "away_chant") and MatchSounds.tuneById(sid)
+		if tune and tune.skip and env.delay then
+			-- jump over the piece of the recording that isn't singing (a quick dip so the cut isn't a click)
+			local a, b = tune.skip[1], tune.skip[2]
+			local full = s.Volume
+			env.delay(math.max(0, a - 0.08), function()
+				if s.Parent then s.Volume = full * 0.3 end
+			end)
+			env.delay(a, function()
+				if s.Parent and s.TimePosition < b then s.TimePosition = b end
+				env.delay(0.08, function() if s.Parent then s.Volume = full end end)
+			end)
+		end
 		table.insert(self.played, key)
 		if key == "crowd_chant" or key == "away_chant" then
 			-- the words flash up while they sing (self.board = the match screen)

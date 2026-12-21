@@ -754,6 +754,28 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+21 Dec 2026, Mark's notes (builder): set pieces, keeper kits, cards, chants.
+- "after you select the selection does not play out on the pitch": a corner / free kick call (NEAR POST, FAR POST,
+  CROSS, SHORT) is now acted out in 3D (MatchDay scene.deliver): the taker kicks it, the ball is lofted to that post /
+  the middle (or rolled short), the named man runs onto it, then play goes on from him. SHOOT is YOUR SHOT as before.
+  The choice card now sits at the bottom of the pitch so the set-up shows above it. Checked in Studio: a corner, FAR
+  then NEAR: the ball went from the flag (49.6, 31.2) up to 9 studs and down at the near post (46, 3), no errors.
+  Not seen: a free kick CROSS/SHORT delivery on screen (same code), phone.
+- "keepers kits are inconsistent": (1) a keeper dressed as his card self (your save, shots, celebrations) was put in
+  CardPlayer's default green: now his real keeper kit. (2) Match cards (goal card, booking, MOTM...) wore your HOME kit
+  even on an away day, and the away club's own players their club kit, not today's strip: every match card now wears
+  exactly what the 3D men wear (home/away/keeper, clash colours sorted). Not checked on screen: a keeper close-up.
+- "the red and yellow cards are hard to make out": in 3D the ref's card is bigger, and GPT's BOOKED! / RED CARD headline
+  drops in at the top of the pitch with the man's name on a yellow/red plate and the hand-with-card picture swinging in
+  (one pop, no flashing; Reduced Motion: still). Checked in Studio: Josh Juddery booked (docs/qa/cards/1-booked-banner-3d.png).
+  Not seen: a red card, phone.
+- "the who are you chants have sub announcments in the middle trim them and use them for subs": the recording is
+  singing 0-4.3 s, the announcer 4.3-14.7 s, singing 14.7-19.5 s. No new upload needed: the chant jumps over the
+  middle (TUNES skip), and a substitution plays just that middle bit (sound sub_announce, not on FAST). Checked in
+  Studio: chant played 0 -> 3.8 then 15.0 -> 19.5; announcement 4.5 -> 14.2 then stopped. Not heard by a person.
+- Coin toss art: Mark says it's imported, but no cointoss images are on his account's Images list yet (newest 20 Dec),
+  and none in the place. Still waiting for the ids.
+
 21 Dec 2026, "opposing team should see the goal celebration" -> Mark: "Computer team too" (builder). Their scorer now
 gets the celebration pop-up and the 3D celebration like ours: a move from Celebrations.MOVES (no finale), the same one
 every time for the same man (picked from his name), in their kit and badge, words in light red. Ours = your picked move

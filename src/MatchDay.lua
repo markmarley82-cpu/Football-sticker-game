@@ -801,6 +801,51 @@ function MatchDay.start(parent,result,soundIds,layout)
 		cam.CFrame=CFrame.lookAt(camFrom,camAt)
 		live.setUntil=os.clock()+9
 		live.on=true
+		live.set={kind=kind,d=d,gx=gx,ballP=ballP,goalC=goalC,taker=taker}
+	end
+	-- YOUR CALL PLAYED OUT (Mark, 21 Dec: "after you select the selection does not play out on the pitch"): the set
+	-- piece's delivery. NEAR / FAR = lofted to that post, CROSS = into the middle of the box, SHORT = a short pass to a
+	-- team-mate. The man named on the call line runs onto it, then live play carries on from him. SHOOT is YOUR SHOT.
+	function scene.deliver(call,side,who,fast)
+		local s=live.set
+		local d=side=="home" and 1 or -1
+		if not s or s.d~=d or not (live.setUntil and os.clock()<live.setUntil) then return end
+		local gx,ballP=s.gx,s.ballP
+		local near=ballP.Z>=0 and 1 or -1
+		local target
+		if call=="NEAR" then target=pose(d*(gx-4.5),near*3.2)
+		elseif call=="FAR" then target=pose(d*(gx-5.5),-near*4.5)
+		elseif call=="CROSS" then target=pose(d*(gx-8),(math.random()-.5)*6)
+		elseif call=="SHORT" then
+			target=s.kind=="corner" and pose(d*(gx-7),ballP.Z*.72) or pose(ballP.X-d*3,math.clamp(ballP.Z+(ballP.Z>0 and -7 or 7),-26,26))
+		else return end
+		local man,best
+		for _,a in ipairs(actors) do
+			if a.side==d and a.line~="BENCH" and a.line~="REF" and a.line~="GK" and a~=s.taker then
+				if who and a.name==who then man=a best=-1 end
+				local dd=(a.p-target).Magnitude
+				if best~=-1 and (not best or dd<best) then man,best=a,dd end
+			end
+		end
+		local lob=call~="SHORT"
+		local secs=(fast and .7 or 1.15)*(lob and 1 or .7)
+		local from=ballP
+		local manFrom=man and man.p
+		sound("kick")
+		live.setUntil=os.clock()+secs+2 -- live play keeps out of the way while it flies
+		frame(secs,function(f,t)
+			local u=f*f*(3-2*f)
+			pos=from:Lerp(target,u)
+			ball.CFrame=CF(at(pos,0,.7+(lob and math.sin(u*math.pi)*7 or 0),0))*CFrame.Angles(t*6,0,t*3)
+			if s.taker then move(s.taker,s.taker.p,t,false,f<.25 and 1.08*math.sin(f/.25*math.pi) or nil) end
+			if man then move(man,manFrom:Lerp(target-V(d*.8,0,0),math.min(1,f*1.2)),t) end
+		end)
+		live.set=nil
+		live.setUntil=nil
+		if man then
+			live.focus,live.against,live.side=man,nil,d
+			live.focusUntil=os.clock()+2
+		end
 	end
 	function scene.shot(e,fast,replay)
 		live.setUntil=nil
@@ -926,7 +971,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if a.star then a.star:Destroy() end
 		local kit=a.kit or {shirt={210,210,210},trim={40,40,40},shorts={40,40,40}}
 		local who=as and as.name or a.name
-		local entry={key=tostring(who),player={name=tostring(who),look=as and as.look or a.look or "",pos="MID"},club={kit=kit}}
+		local entry={key=tostring(who),player={name=tostring(who),look=as and as.look or a.look or "",pos="MID"},club={kit=kit,keeperKit=kit}} -- keeper: his own keeper kit, not CardPlayer's green (Mark 21 Dec: "keepers kits are inconsistent")
 		local ok,look=pcall(CardPlayer.resolve,entry,{pose=poseName,ball=false,keeper=a.line=="GK",
 			side=side or 1,crest=a.crest,crestSamples=a.crest and 6 or nil})
 		if not ok then return end
@@ -1745,7 +1790,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		card.CanCollide=false
 		card.CastShadow=false
 		card.Material=Enum.Material.Neon -- bright and steady (no flashing), readable from the TV camera
-		card.Size=V(1.3,1.8,.1)
+		card.Size=V(1.9,2.6,.12) -- bigger (Mark 21 Dec: "hard to make out")
 		card.Color=(red and not second) and C(226,38,38) or C(255,214,40)
 		card.Transparency=1
 		card.Parent=view
@@ -1756,7 +1801,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if not l or not ref.cf then return end
 			local shoulder=base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*up)
 			l[1].CFrame=shoulder*CF(0,-.68,0)
-			card.CFrame=shoulder*CF(0,-2.5,0)*CFrame.Angles(0,0,-2.95*up)
+			card.CFrame=shoulder*CF(0,-2.8,0)*CFrame.Angles(0,0,-2.95*up)
 			card.Transparency=up>.35 and 0 or 1
 		end
 		local jog=math.min(total*.3,.9)

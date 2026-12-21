@@ -258,6 +258,9 @@ local function buildAvatar(viewport, entry, options)
 		local o = {}
 		for k, v in pairs(options or {}) do o[k] = v end
 		o.kit, o.keeper = entry.wearStrip, entry.player.pos == "GK"
+		if isOurs(entry) and manager.style then
+			o.crest, o.crestSamples = Badge.rects(Data.style(manager.style), 12), 12
+		end
 		options = o
 	elseif not (options and options.kit) and isOurs(entry) and manager.style then
 		local strip, keeper, style = ourStrip(entry)
@@ -4121,22 +4124,23 @@ screens.MATCH = function(result)
 	-- man isn't in team.slots, and another manager's men (challenges, cups) are stickers from any club: dress the
 	-- goal card's man in today's strip for his side (home = yours: your kit, badge and name)
 	screens.matchStrip = function(entry, side)
-		if not entry or isOurs(entry) or entry.wearStrip then return entry end
+		-- Mark 21 Dec: "keepers kits are inconsistent": every match card now wears exactly the strip the 3D men
+		-- wear today (home/away kit, the keeper kit for a GK, colour clashes already sorted by the server),
+		-- ours included (an away day = our away kit) and the away club's own players too
+		if not entry or entry.wearStrip then return entry end
 		local keeper = entry.player.pos == "GK"
-		if side == "home" and not result.watch then
-			local e = table.clone(entry)
-			e.teamKit = true
-			return e
-		end
 		local strip = side == "home" and (keeper and result.homeKeeperKit or result.homeKit)
 			or side == "away" and (keeper and result.awayKeeperKit or result.awayKit) or nil
-		local own = side == "away" and entry.club and entry.club.name == result.away
-		if strip and not own then
-			local e = table.clone(entry)
-			e.wearStrip = strip
-			return e
+		local e = entry
+		if side == "home" and not result.watch and not isOurs(entry) then
+			e = table.clone(entry)
+			e.teamKit = true
 		end
-		return entry
+		if strip then
+			if e == entry then e = table.clone(entry) end
+			e.wearStrip = strip
+		end
+		return e
 	end
 	for _, c in ipairs(Data.CLUBS) do
 		if c.name == result.away and not result.challenge then
@@ -5391,7 +5395,9 @@ screens.MATCH = function(result)
 		local headH = PHONE and 26 or 44
 		local subH = PHONE and 18 or 26
 		local ch = (PHONE and 6 or 12) + headH + subH + bh + (PHONE and 18 or 26)
-		local card = box(content, (W - cw) / 2, midY + math.max(0, math.floor((midH - ch) / 2)), cw, ch, THEME.panel, "YourChoice")
+		-- Mark, 21 Dec: "the free kicks are not shown on the pitch": the card sat over the middle, right on top of the
+		-- free kick / corner set up in 3D. It now sits at the bottom of the pitch, so the set piece shows above it.
+		local card = box(content, (W - cw) / 2, midY + math.max(0, midH - ch - (PHONE and 2 or 6)), cw, ch, THEME.panel, "YourChoice")
 		card.ZIndex = 50
 		corner(card, 10)
 		local edge = Instance.new("UIStroke")
@@ -6682,6 +6688,10 @@ screens.MATCH = function(result)
 					if ev.step == "setup" and (ev.call == "corner" or ev.call == "freekick") and scene.setPiece then
 						local ok, err = pcall(scene.setPiece, ev.call, ev.side, ev.who)
 						if not ok then warn("[SetPiece] " .. tostring(err)) end
+					elseif ev.step == "call" and scene.deliver and (ev.call == "NEAR" or ev.call == "FAR" or ev.call == "CROSS" or ev.call == "SHORT") then
+						-- your call played out: the corner / free kick is delivered where you picked
+						local ok, err = pcall(scene.deliver, ev.call, ev.side, ev.who, speed == MATCH_PACE.FAST)
+						if not ok then warn("[Deliver] " .. tostring(err)) end
 					elseif ev.who and scene.onBall then
 						pcall(scene.onBall, ev.who, ev.side, nil, 3, ev.step == "end")
 					end
@@ -6721,7 +6731,78 @@ screens.MATCH = function(result)
 					local live3D = in3D() and scene and scene.booking
 					local pop, wasClosed
 					if live3D then
-						pop, wasClosed = nil, function() return false end
+						-- Mark 21 Dec: "the red and yellow cards are hard to make out needs more of a impact": over the
+						-- ref's card, GPT's YELLOW / RED CARD headline drops in at the top of the pitch, the hand
+						-- holding the card swings in at the side and the man's name sits on a card-coloured plate.
+						-- One pop (no flashing); Reduced Motion: no movement.
+						wasClosed = function() return false end
+						local redArt = red and not ev.second
+						local art = redArt and { head = "rbxassetid://72537194764231", hand = "rbxassetid://93165447676464" }
+							or { head = "rbxassetid://75587782282554", hand = "rbxassetid://131357492106300" }
+						local calm = GuiService.ReducedMotionEnabled
+						pop = Instance.new("Frame")
+						pop.Name = "CardBanner"
+						pop.BackgroundTransparency = 1
+						pop.Position = UDim2.fromOffset(0, midY)
+						pop.Size = UDim2.fromOffset(W, midH)
+						pop.ZIndex = 49
+						pop.ClipsDescendants = true
+						pop.Parent = content
+						local hw, hh = math.floor(W * (PHONE and 0.62 or 0.5)), math.floor(midH * 0.34)
+						local head = Instance.new("ImageLabel")
+						head.Name = "Head"
+						head.BackgroundTransparency = 1
+						head.Image = art.head
+						head.ScaleType = Enum.ScaleType.Fit
+						head.AnchorPoint = Vector2.new(0.5, 0)
+						head.Size = UDim2.fromOffset(hw, hh)
+						head.Position = UDim2.new(0.5, 0, 0, calm and 4 or -hh)
+						head.ZIndex = 51
+						head.Parent = pop
+						local plate = Instance.new("TextLabel")
+						plate.Name = "Who"
+						plate.AnchorPoint = Vector2.new(0.5, 0)
+						plate.Size = UDim2.fromOffset(math.floor(hw * 0.8), PHONE and 30 or 40)
+						plate.Position = UDim2.new(0.5, 0, 0, hh + 2)
+						plate.BackgroundColor3 = redArt and Color3.fromRGB(210, 30, 30) or Color3.fromRGB(255, 214, 40)
+						plate.TextColor3 = redArt and Color3.new(1, 1, 1) or Color3.fromRGB(20, 24, 40)
+						plate.Font = Enum.Font.GothamBlack
+						plate.TextScaled = true
+						plate.Text = string.upper(ev.who or "") .. (redArt and "  SENT OFF!" or "")
+						plate.ZIndex = 51
+						plate.BackgroundTransparency = calm and 0 or 1
+						plate.TextTransparency = calm and 0 or 1
+						plate.Parent = pop
+						Instance.new("UICorner", plate).CornerRadius = UDim.new(0, 8)
+						local stroke = Instance.new("UIStroke", plate)
+						stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+						stroke.Color = Color3.fromRGB(20, 24, 40)
+						stroke.Thickness = 3
+						local pad = Instance.new("UIPadding", plate)
+						pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+						pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+						local hs = math.floor(midH * 0.55)
+						local hand = Instance.new("ImageLabel")
+						hand.Name = "Hand"
+						hand.BackgroundTransparency = 1
+						hand.Image = art.hand
+						hand.ScaleType = Enum.ScaleType.Fit
+						hand.AnchorPoint = Vector2.new(1, 1)
+						hand.Size = UDim2.fromOffset(hs, hs)
+						hand.Position = UDim2.new(1, calm and -8 or hs, 1, -6)
+						hand.Rotation = calm and -8 or 25
+						hand.ZIndex = 51
+						hand.Parent = pop
+						if not calm then
+							local quick = speed == MATCH_PACE.FAST and 0.22 or 0.35
+							TweenService:Create(head, TweenInfo.new(quick, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 4) }):Play()
+							TweenService:Create(hand, TweenInfo.new(quick * 1.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -8, 1, -6), Rotation = -8 }):Play()
+							task.delay(quick * 0.6, function()
+								if plate.Parent then
+									TweenService:Create(plate, TweenInfo.new(0.2), { BackgroundTransparency = 0, TextTransparency = 0 }):Play()
+								end
+							end)
+						end
 					else
 						pop, wasClosed = cardPopup(ev, secs)
 					end
@@ -6772,6 +6853,7 @@ screens.MATCH = function(result)
 							end
 						end
 						local mine = ev.side == "home"
+						if ev.kind == "sub" then sounds.on("sub") end -- the stadium announcer (Mark 21 Dec)
 						local secs = (speed.card or 2.5) * ((ev.kind == "sub" and not mine) and 0.6 or 1)
 						mclock.stop()
 						local pop, wasClosed = cardPopup(show, secs)
