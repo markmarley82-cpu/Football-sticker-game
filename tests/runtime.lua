@@ -663,7 +663,7 @@ do
   if inSpawned() then pause(1/20) return 1/20 end
   step(1/20)
  end
- local show2,applyState2=assert(load(scriptSrc.."\n return show,applyState"))()
+ local show2,applyState2,screens2=assert(load(scriptSrc.."\n return show,applyState,screens"))()
  local function named(name)
   for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end
  end
@@ -732,6 +732,24 @@ do
  local hb,ab=named("HomeBadge"),named("AwayBadge")
  assert(hb and ab and not (hb.Visible and ab.Visible),"one commentary badge at a time")
  print("PASS match screen: no header, score box ("..table.concat(names," v ")..") on the pitch, commentary badge")
+ -- TROPHY PARTY: its own ScreenGui over everything, the title, the line, confetti and flowers, the team viewport, CONTINUE
+ local partyResult={home="Test FC",homeKit=result.homeKit,homeKeeperKit=result.homeKeeperKit,homeCrest=result.homeCrest,
+  homeXI=result.homeXI,trophyParty={kind="champions",title="CHAMPIONS!",line="Division 2 champions: up to Division 1!",promoted=true}}
+ local closedParty=false
+ local pg=screens2.trophyParty(partyResult,function() closedParty=true end)
+ assert(pg and pg.Name=="TrophyParty" and pg.Parent and pg.DisplayOrder>6,"the party has its own ScreenGui on top")
+ local function inParty(n) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==n and alive(o) then local q=o while q and q~=pg do q=q.Parent end if q==pg then return o end end end end
+ local tl,ln,tv,btn=inParty("Title"),inParty("Line"),inParty("Team"),inParty("PartyContinue")
+ assert(tl and tl.Text=="CHAMPIONS!","title CHAMPIONS!")
+ assert(ln and ln.Text:find("TEST FC") and ln.Text:find("Division 1"),"the line: "..tostring(ln and ln.Text))
+ assert(tv and tv.kind=="ViewportFrame","the team viewport")
+ local conf,flow=0,0
+ for _,o in ipairs(nodes) do if alive(o) and o.Parent==pg then if o.Name=="Confetti" then conf+=1 elseif o.Name=="Flower" then flow+=1 end end end
+ assert(conf>=30 and flow>=5,"confetti "..conf.." and flowers "..flow)
+ assert(screens2.trophyParty({homeXI={}},function() end)==nil,"no trophyParty = no party")
+ btn.Activated.cb()
+ assert(closedParty and not alive(pg) or pg.dead,"CONTINUE closes it")
+ print("PASS trophy party: title, line, "..conf.." confetti, "..flow.." flowers, team view, CONTINUE closes it")
  print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
 
  -- half time: press DEFEND, take off the number 11 and bring on the first sub, then SECOND HALF

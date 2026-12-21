@@ -491,3 +491,21 @@ players' avatar photos, a gold statue of the best player). It works without art,
 3. An ornate gold picture-frame border 512x512 (9-slice friendly, transparent middle) to sit over the avatar photos.
 4. A brass plaque background 512x128.
 Branch art/hall-of-fame, one PR.
+
+# Round 18 (from Claude, 21 Dec 2026): TROPHY PARTY (Mark: "if you win the league, you get a big celebration, or if you
+# go up the league... the guys lifting the cup, all of them on the pitch. Confetti, flowers, crowds cheering")
+When you win your division, get promoted or win the FCG Cup, a full-screen party plays after the full-time card. Your
+own eleven are drawn by the game as 3D card players in your kit (the captain lifts the cup, the rest dance), so DON'T
+draw players. It works now with stand-ins; please draw, our navy/yellow look, bold, kid-friendly:
+1. BACKDROP, two sizes, 1920x1080 (computer) and 1600x740 (phone, sideways): a stadium at night from pitch level,
+   packed stands with waving flags and scarves (no club crests, no words), fireworks and spotlights in the sky, gold
+   light. Leave the bottom two-thirds of the middle calm (grass and stands) because the team stands there. JPG/PNG.
+2. TITLE lettering, three transparent PNGs 1600x320: CHAMPIONS!  /  PROMOTED!  /  CUP WINNERS!  big gold 3D letters
+   with a dark outline, a laurel or star or two, readable at 60 px high on a phone.
+3. FLOWERS: three transparent PNGs 128x128, a single flower head each, seen from above (red rose, yellow, pink).
+4. CONFETTI: one transparent PNG 64x128, a white curled paper strip (the game tints it in club colours).
+5. A LEAGUE TITLE TROPHY model, the same way as the Server Cup and CL trophy (art/round2-trophies-cabinet): a big
+   league shield-and-cup on a plinth, gold parts named Gold_*, trim parts Trim_* (take club colours), under about
+   3 studs wide and 3.5 tall, its origin at the BOTTOM centre (the captain holds it by the base). Send it as .rbxmx.
+Branch art/trophy-party, one PR. (Ids go in screens.TROPHY_PARTY_ART in StickerBook; the trophy as T.leagueTitle in
+TrophyArt.lua, which the party uses in place of the Server Cup once it's there.)

@@ -1836,6 +1836,7 @@ end
 	local function free()
 		if locked or currentScreen == "OPENING" then return false end
 		if content:FindFirstChild("FullTimeCard", true) then return false end
+		if playerGui.FindFirstChild and playerGui:FindFirstChild("TrophyParty") then return false end
 		local notes = playerGui:FindFirstChild("Notices")
 		if notes and notes:FindFirstChild("StreakCard") then return false end
 		return true
@@ -7587,6 +7588,12 @@ screens.MATCH = function(result)
 		well(result.homeCrest, myClub, 0.1845, "HomeCrest")
 		well(result.awayCrest, theirClub, 0.8155, "AwayCrest")
 	end
+	-- TROPHY PARTY: the league won, promotion or the FCG Cup: the big celebration once the full-time card goes
+	if result.trophyParty and not result.watch then
+		f.Destroying:Connect(function()
+			pcall(screens.trophyParty, result)
+		end)
+	end
 	-- the MAN OF THE MATCH panel waits until the full-time card has gone, so it doesn't cover the badges
 	if motmPanel then
 		motmPanel.Visible = false
@@ -7612,6 +7619,262 @@ screens.MATCH = function(result)
 			f:Destroy()
 		end
 	end)
+end
+
+------------------------------------------------------------
+-- TROPHY PARTY (Mark, 21 Dec: "if you win the league... or go up the league, you get a big celebration...
+-- the guys lifting the cup... on the pitch. Confetti, flowers, crowds cheering... all the players going nuts,
+-- dancing about"). After the full-time card of the match that wins the league, goes up or wins the FCG Cup
+-- (result.trophyParty from Season.finish). Its own ScreenGui over everything: your eleven as their card selves
+-- in today's kit (CardPlayer.party: the captain lifts the cup, the rest dance), the title, confetti and flowers
+-- falling, the crowd cheering. CONTINUE (or about 30 s) closes it. Reduced Motion: everything holds still.
+-- GPT art (docs/art/GPT-ART-JOBS.md, TROPHY PARTY round): the ids below are 0 until uploaded, and the code
+-- draws its own stand-ins (navy-to-gold sky, lettered title, coloured paper and round flowers). Looks only.
+------------------------------------------------------------
+screens.TROPHY_PARTY_ART = {
+	backdrop = { desk = 0, phone = 0 },  -- night stadium, packed stands, flags, fireworks (no players: ours go on top)
+	champions = 0, promoted = 0, cup = 0, -- the title lettering (CHAMPIONS! / PROMOTED! / CUP WINNERS!), see-through PNG
+	petals = { 0, 0, 0 },                 -- three flower heads, see-through PNGs
+	confetti = 0,                         -- one paper strip, white (tinted in code)
+}
+screens.trophyParty = function(result, done)
+	local party = type(result) == "table" and result.trophyParty
+	if type(party) ~= "table" then
+		if done then done() end
+		return
+	end
+	local ART = screens.TROPHY_PARTY_ART
+	local function img(id) return (tonumber(id) or 0) > 0 and ("rbxassetid://" .. tostring(id)) or nil end
+	local calm = GuiService.ReducedMotionEnabled
+	local old = playerGui.FindFirstChild and playerGui:FindFirstChild("TrophyParty")
+	if old then old:Destroy() end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TrophyParty"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 8
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = playerGui
+	local closed = false
+	local function close()
+		if closed then return end
+		closed = true
+		gui:Destroy()
+		if done then done() end
+	end
+	-- the sky: GPT's stadium at night, or navy fading to gold
+	local sky = Instance.new("ImageLabel")
+	sky.Name = "Backdrop"
+	sky.Size = UDim2.fromScale(1, 1)
+	sky.BackgroundColor3 = Color3.fromRGB(12, 22, 52)
+	sky.BorderSizePixel = 0
+	sky.ScaleType = Enum.ScaleType.Crop
+	sky.Image = img(ART.backdrop[PHONE and "phone" or "desk"]) or ""
+	sky.Parent = gui
+	if sky.Image == "" then
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new(Color3.fromRGB(10, 18, 46), Color3.fromRGB(120, 86, 20))
+		g.Parent = sky
+	end
+	-- the team on the pitch
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Team"
+	view.BackgroundTransparency = 1
+	view.AnchorPoint = Vector2.new(0.5, 1)
+	view.Position = UDim2.fromScale(0.5, PHONE and 0.86 or 0.88)
+	view.Size = UDim2.fromScale(PHONE and 0.9 or 0.8, PHONE and 0.62 or 0.66)
+	view.ZIndex = 2
+	view.Parent = gui
+	-- the title and who won what
+	local kind = party.kind == "cup" and "cup" or party.kind == "promoted" and "promoted" or "champions"
+	local titleArt = img(ART[kind])
+	local title
+	if titleArt then
+		title = Instance.new("ImageLabel")
+		title.Image = titleArt
+		title.ScaleType = Enum.ScaleType.Fit
+		title.BackgroundTransparency = 1
+	else
+		title = Instance.new("TextLabel")
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.GothamBlack
+		title.TextScaled = true
+		title.Text = tostring(party.title or "CHAMPIONS!")
+		title.TextColor3 = THEME.accent
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromRGB(60, 30, 0)
+		st.Thickness = PHONE and 3 or 5
+		st.Parent = title
+	end
+	title.Name = "Title"
+	title.AnchorPoint = Vector2.new(0.5, 0)
+	title.Position = UDim2.fromScale(0.5, 0.03)
+	title.Size = UDim2.fromScale(0.7, PHONE and 0.17 or 0.15)
+	title.ZIndex = 5
+	title.Parent = gui
+	local line = Instance.new("TextLabel")
+	line.Name = "Line"
+	line.BackgroundColor3 = THEME.header
+	line.BackgroundTransparency = 0.25
+	line.BorderSizePixel = 0
+	line.AnchorPoint = Vector2.new(0.5, 0)
+	line.Position = UDim2.fromScale(0.5, PHONE and 0.205 or 0.19)
+	line.Size = UDim2.fromScale(PHONE and 0.8 or 0.6, PHONE and 0.08 or 0.065)
+	line.Font = Enum.Font.GothamBold
+	line.TextScaled = true
+	line.TextColor3 = Color3.new(1, 1, 1)
+	line.Text = string.upper(tostring(result.home or "")) .. ":  " .. tostring(party.line or "")
+	line.ZIndex = 5
+	line.Parent = gui
+	corner(line, 8)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	pad.Parent = line
+	local go = Instance.new("TextButton")
+	go.Name = "PartyContinue"
+	go.AnchorPoint = Vector2.new(0.5, 1)
+	go.Position = UDim2.fromScale(0.5, 0.97)
+	go.Size = UDim2.fromOffset(PHONE and 180 or 240, PHONE and 40 or 52)
+	go.BackgroundColor3 = THEME.accent
+	go.Font = Enum.Font.GothamBlack
+	go.TextScaled = true
+	go.TextColor3 = THEME.header
+	go.Text = "CONTINUE"
+	go.ZIndex = 9
+	go.Parent = gui
+	corner(go, 10)
+	go.Activated:Connect(close)
+	-- confetti in the club's colours and gold, and flowers thrown from the stands
+	local kit = type(result.homeKit) == "table" and result.homeKit or {}
+	local function col(v, d)
+		if typeof(v) == "Color3" then return v end
+		if type(v) == "table" and #v >= 3 then return Color3.fromRGB(v[1], v[2], v[3]) end
+		return d
+	end
+	local colours = { col(kit.shirt, THEME.accent), col(kit.trim, Color3.new(1, 1, 1)), THEME.accent, Color3.new(1, 1, 1),
+		Color3.fromRGB(255, 208, 74) }
+	local flowerCols = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 70, 80), Color3.fromRGB(255, 220, 80), Color3.new(1, 1, 1) }
+	local bits = {}
+	local function rnd(a, b) a, b = a or 0, b or 1 return a + math.random() * (b - a) end
+	local count = calm and 40 or (PHONE and 70 or 110)
+	for i = 1, count do
+		local flower = i % 6 == 0
+		local b
+		local petal = flower and img(ART.petals[(i // 6) % 3 + 1])
+		if petal or (not flower and img(ART.confetti)) then
+			b = Instance.new("ImageLabel")
+			b.BackgroundTransparency = 1
+			b.Image = petal or img(ART.confetti)
+			if not petal then b.ImageColor3 = colours[i % #colours + 1] end
+		else
+			b = Instance.new("Frame")
+			b.BorderSizePixel = 0
+			b.BackgroundColor3 = flower and flowerCols[i % #flowerCols + 1] or colours[i % #colours + 1]
+			if flower then
+				corner(b, 99)
+				local middle = Instance.new("Frame")
+				middle.BorderSizePixel = 0
+				middle.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
+				middle.AnchorPoint = Vector2.new(0.5, 0.5)
+				middle.Position = UDim2.fromScale(0.5, 0.5)
+				middle.Size = UDim2.fromScale(0.38, 0.38)
+				middle.ZIndex = 4
+				middle.Parent = b
+				corner(middle, 99)
+			end
+		end
+		b.Name = flower and "Flower" or "Confetti"
+		local s = flower and math.random(14, 22) or math.random(6, 11)
+		b.Size = UDim2.fromOffset(s, flower and s or s * 1.8)
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.ZIndex = 3
+		b.Parent = gui
+		local bit = { b = b, x = rnd(), y = calm and rnd() or -rnd() * 1.2,
+			speed = rnd(0.08, 0.16) * (flower and 0.7 or 1), sway = rnd(0.01, 0.03),
+			spin = rnd(-180, 180), phase = rnd(0, 6) }
+		b.Position = UDim2.fromScale(bit.x, bit.y)
+		b.Rotation = rnd(0, 360)
+		table.insert(bits, bit)
+	end
+	if not calm then
+		task.spawn(function()
+			local last = os.clock()
+			while gui.Parent do
+				local now = os.clock()
+				local dt = math.min(0.1, now - last)
+				last = now
+				for _, bit in ipairs(bits) do
+					bit.y = bit.y + bit.speed * dt
+					if bit.y > 1.08 then bit.y = -0.08 bit.x = rnd() end
+					bit.b.Position = UDim2.fromScale(bit.x + math.sin(now * 2 + bit.phase) * bit.sway, bit.y)
+					bit.b.Rotation = bit.b.Rotation + bit.spin * dt
+				end
+				-- the title breathes gently (no flashing)
+				title.Rotation = math.sin(now * 1.6) * 2
+				RunService.RenderStepped:Wait()
+			end
+		end)
+	end
+	-- the crowd: a roar, applause, then a cheer every few seconds while it's up
+	task.spawn(function()
+		local okS, snd = pcall(MatchSnd.player, gui)
+		if not okS or not snd then return end
+		pcall(snd.play, "crowd_cheer")
+		task.wait(1.4)
+		pcall(snd.play, "crowd_applause")
+		while gui.Parent do
+			task.wait(4.5)
+			if gui.Parent then pcall(snd.play, "crowd_cheer", 0.7) end
+		end
+	end)
+	-- your eleven, captain first: you (the player-manager) if you played, else the best player
+	local team = {}
+	local xi = type(result.homeXI) == "table" and result.homeXI or {}
+	local crest = type(result.homeCrest) == "table" and not result.homeCrest.name
+		and Badge.rects(Data.style(result.homeCrest), 12) or nil
+	local captainAt
+	for i, x in ipairs(xi) do
+		if meEntry and x.name == meEntry.player.name then captainAt = i end
+	end
+	if not captainAt then
+		local best = -1
+		for i, x in ipairs(xi) do
+			if (tonumber(x.ovr) or 0) > best and x.line ~= "GK" then best, captainAt = tonumber(x.ovr) or 0, i end
+		end
+	end
+	local order = {}
+	if captainAt then table.insert(order, xi[captainAt]) end
+	for i, x in ipairs(xi) do if i ~= captainAt then table.insert(order, x) end end
+	for _, x in ipairs(order) do
+		local entry = type(x) == "table" and x.name and findSticker(x.name, "home")
+		if entry then
+			local keeper = entry.player.pos == "GK"
+			table.insert(team, { entry = entry, custom = { kit = keeper and result.homeKeeperKit or result.homeKit, keeper = keeper,
+				crest = crest, crestSamples = crest and 12 or nil } })
+		end
+	end
+	local dances = {}
+	for _, key in ipairs({ "robot-dance", "star-jump", "air-guitar", "disco-point", "raise-the-roof", "fist-pump",
+		"penguin-waddle", "heel-click", "muscle-flex", "dab" }) do
+		for _, m in ipairs(Celebs and Celebs.MOVES or {}) do
+			if m.key == key then table.insert(dances, m) end
+		end
+	end
+	local cup
+	pcall(function()
+		local mod = ReplicatedStorage:FindFirstChild("TrophyArt")
+		local art = mod and require(mod)
+		cup = type(art) == "table" and (art.leagueTitle or art.serverCup) or nil
+	end)
+	task.spawn(function()
+		local ok, err = pcall(CardPlayer.party, view, team, cup, dances,
+			{ calm = calm, stop = function() return closed or not gui.Parent end })
+		if not ok then warn("[TrophyParty] " .. tostring(err)) end
+	end)
+	task.delay(30, close)
+	return gui
 end
 
 ------------------------------------------------------------

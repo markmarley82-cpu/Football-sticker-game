@@ -387,4 +387,186 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	if viewport.Parent then place(keys[#keys]) end
 	return true
 end
+-- TROPHY PARTY (Mark, 21 Dec: "the guys lifting the cup, all of them on the pitch... all the players going nuts,
+-- dancing about"). The whole team as their card selves in one viewport: the captain at the front lifts the cup
+-- (cup = a part list like TrophyArt's: {name,{size},{x,y,z,r00..r22},{r,g,b},material,transparency,shape}), the
+-- rest stand round him in two rows doing celebration moves (dances = Celebrations.MOVES entries), each a bit out
+-- of step. team = { {entry=, custom=}, ... } (first = captain). opts: stop(), seconds, calm (Reduced Motion: they
+-- hold one pose, nobody jumps). Looks only. Returns false if it couldn't build.
+Player.LIFT={
+	{root={0,0,0},arms={{-55,0,-14},{-55,0,14}},legs={{0,0,-4},{0,0,4}},elbows={-75,-75},knees={0,0},lift=0,t=0,name="Hold"},
+	{root={-6,0,0},arms={{-168,0,-12},{-168,0,12}},legs={{0,0,-5},{0,0,5}},elbows={-12,-12},knees={0,0},lift=0,t=.9,name="Lift"},
+	{root={-8,0,0},arms={{-170,0,-10},{-170,0,10}},legs={{-8,0,-6},{8,0,6}},elbows={-8,-8},knees={14,14},lift=.45,t=1.35,name="Jump"},
+	{root={-6,0,0},arms={{-168,0,-12},{-168,0,12}},legs={{0,0,-5},{0,0,5}},elbows={-12,-12},knees={0,0},lift=0,t=1.8,name="Land"},
+}
+Player.PARTY_SPOTS={{0,0},{-2.7,-2.4},{2.7,-2.4},{-5.4,-2.9},{5.4,-2.9},{-1.4,-5.2},{1.4,-5.2},{-4.1,-5.6},{4.1,-5.6},{-6.8,-6},{6.8,-6}}
+function Player.party(viewport,team,cup,dances,opts)
+	opts=opts or {}
+	if type(team)~="table" or #team==0 then return false end
+	local model=Instance.new("Model")
+	model.Name="TrophyParty"
+	local men={}
+	for i,m in ipairs(team) do
+		if i>#Player.PARTY_SPOTS then break end
+		local c={}
+		for k,v in pairs(m.custom or {}) do c[k]=v end
+		c.pose,c.ball,c.side="stand",false,1
+		local okA,a=pcall(Player.resolve,m.entry,c)
+		if okA and type(a)=="table" then
+			local parts={}
+			local okG=pcall(geometry,a,function(name,cf,size,col,round)
+				local p=Instance.new("Part")
+				p.Name=name
+				p.Anchored=true
+				p.CanCollide=false
+				p.CanQuery=false
+				p.CanTouch=false
+				p.CastShadow=false
+				p.Material=Enum.Material.SmoothPlastic
+				if round then p.Shape=Enum.PartType.Ball end
+				p.Size=size
+				p.CFrame=cf
+				p.Color=Color3.fromRGB(col[1],col[2],col[3])
+				p.Parent=model
+				table.insert(parts,{p,name,cf})
+			end)
+			if okG and #parts>0 then
+				local w,L=1.62,1.04
+				for _,r in ipairs(parts) do
+					if r[2]=="Jersey" then w=r[1].Size.X end
+					if r[2]=="Sock" then L=r[1].Size.Y end
+				end
+				local rest=joints(REST,w)
+				local limb=0
+				for _,r in ipairs(parts) do
+					if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
+					local group=CREST[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
+					r.limb=(group=="head" or group=="body") and 0 or limb
+					r.group=group
+					local from=r.limb==0 and rest[group] or rest[r.limb][group]
+					r.rel=from:Inverse()*r[3]
+				end
+				local spot=Player.PARTY_SPOTS[#men+1]
+				-- the captain lifts the cup; everyone else dances (a different move each, out of step)
+				local poses=#men==0 and Player.LIFT or nil
+				if not poses and type(dances)=="table" and #dances>0 then
+					local mv=dances[(#men-1)%#dances+1]
+					poses=type(mv)=="table" and type(mv.poses)=="table" and #mv.poses>0 and mv.poses or nil
+				end
+				poses=poses or Player.LIFT
+				local keys,times={tidy(REST)},{0}
+				local slow=#men==0 and 1 or 1.6
+				for _,q0 in ipairs(poses) do
+					local q=tidy(q0)
+					table.insert(keys,q)
+					table.insert(times,math.max(times[#times]+.05,.3+q.t*slow))
+				end
+				local hold=.45
+				table.insert(men,{parts=parts,w=w,L=L,ground=lowest(rest,L),keys=keys,times=times,hold=hold,
+					cycle=times[#times]+hold,phase=#men==0 and 0 or (#men*.37)%1,
+					base=CFrame.new(spot[1],0,spot[2])*CFrame.Angles(0,#men==0 and 0 or -spot[1]*.04,0)})
+			end
+		end
+	end
+	if #men==0 then model:Destroy() return false end
+	-- the cup: built once, carried over the captain's hands every frame
+	local cupParts={}
+	if type(cup)=="table" then
+		for _,d in ipairs(cup) do
+			local ok=pcall(function()
+				local p=Instance.new("Part")
+				p.Name=tostring(d[1])
+				p.Anchored=true
+				p.CanCollide=false
+				p.CanQuery=false
+				p.CanTouch=false
+				p.CastShadow=false
+				p.Size=Vector3.new(d[2][1],d[2][2],d[2][3])
+				local t=d[3]
+				p.Color=Color3.fromRGB(d[4][1],d[4][2],d[4][3])
+				p.Material=Enum.Material.SmoothPlastic
+				if string.sub(p.Name,1,4)=="Gold" then p.Material=Enum.Material.Metal p.Reflectance=.15 end
+				p.Transparency=tonumber(d[6]) or 0
+				if d[7]==0 then p.Shape=Enum.PartType.Ball elseif d[7]==2 then p.Shape=Enum.PartType.Cylinder end
+				p.Parent=model
+				table.insert(cupParts,{p,CFrame.new(t[1],t[2],t[3],t[4],t[5],t[6],t[7],t[8],t[9],t[10],t[11],t[12])})
+			end)
+			if not ok then break end
+		end
+	end
+	-- turf for them all to stand on, and a wide camera with the captain big in the middle
+	local ground=men[1].ground
+	local turf=Instance.new("Part")
+	turf.Name="Turf"
+	turf.Anchored=true
+	turf.Size=Vector3.new(40,.2,24)
+	turf.CFrame=CFrame.new(0,ground-.1,-4)
+	turf.Color=Color3.fromRGB(58,138,64)
+	turf.Material=Enum.Material.SmoothPlastic
+	turf.Transparency=opts.noTurf and 1 or 0
+	turf.Parent=model
+	local cam=Instance.new("Camera")
+	cam.FieldOfView=42
+	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+4.6,16),Vector3.new(0,ground+3,-3))
+	cam.Parent=viewport
+	viewport.CurrentCamera=cam
+	viewport.Ambient=Color3.fromRGB(190,190,215)
+	viewport.LightColor=Color3.fromRGB(255,240,205)
+	viewport.LightDirection=Vector3.new(.4,-.8,-1)
+	model.Parent=viewport
+	local function poseAt(m,s)
+		if s>m.times[#m.times] then
+			return blend(m.keys[#m.keys],m.keys[1],smooth(math.min(1,(s-m.times[#m.times])/m.hold)))
+		end
+		for k=2,#m.keys do
+			if s<m.times[k] then return blend(m.keys[k-1],m.keys[k],smooth((s-m.times[k-1])/(m.times[k]-m.times[k-1]))) end
+		end
+		return m.keys[#m.keys]
+	end
+	local function place(m,q)
+		local j=joints(q,m.w)
+		local here=m.base*CFrame.new(0,m.ground-lowest(j,m.L)+q.lift,0)
+		for _,r in ipairs(m.parts) do
+			local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
+			r[1].CFrame=here*joint*r.rel
+		end
+		return here,j
+	end
+	local function carryCup(here,j)
+		if #cupParts==0 then return end
+		-- between his two hands (the ends of the forearms), standing upright
+		local a=(here*j[1].fore*CFrame.new(0,-1.1,0)).Position
+		local b=(here*j[2].fore*CFrame.new(0,-1.1,0)).Position
+		local at=CFrame.new((a+b)/2+Vector3.new(0,-.1,0))
+		for _,c in ipairs(cupParts) do c[1].CFrame=at*c[2] end
+	end
+	-- Reduced Motion: one held pose each (cup up, the rest in their move's second pose), no looping
+	if opts.calm then
+		for i,m in ipairs(men) do
+			local here,j=place(m,m.keys[math.min(#m.keys,i==1 and 3 or 3)])
+			if i==1 then carryCup(here,j) end
+		end
+		return true
+	end
+	local seconds=tonumber(opts.seconds) or math.huge
+	local start=os.clock()
+	while viewport.Parent and not (opts.stop and opts.stop()) do
+		local s=os.clock()-start
+		if s>=seconds then break end
+		for i,m in ipairs(men) do
+			-- the captain: hold, lift, then jump with it over and over (from the "Lift" pose on)
+			local t
+			if i==1 then
+				t=s<m.times[3] and s or m.times[3]+(s-m.times[3])%(m.times[#m.times]-m.times[3])
+			else
+				t=(s+m.phase*m.cycle)%m.cycle
+			end
+			local here,j=place(m,poseAt(m,t))
+			if i==1 then carryCup(here,j) end
+		end
+		game:GetService("RunService").RenderStepped:Wait()
+	end
+	return true
+end
+
 return Player

@@ -120,13 +120,15 @@ print("PASS fixture list: each club twice home and away, 30 pairings, cup after 
 
 -- 2. playing it through in order: league, cup draw = replay, cup win, cup loss = later rounds OUT
 local order={}
+local parties={}
 local function playNext(gf,ga)
 	local m,opp=S.nextFixture(s,D.CLUBS)
 	ok(m,"a next fixture")
 	ok(opp==S.fixture(s,m,D.CLUBS),"next fixture's opponent = the season's "..m.." fixture")
 	table.insert(order,m)
-	S.finish(s,m,{homeGoals=gf,awayGoals=ga},lookup,E.simulateMatch)
-	return m
+	local party=S.finish(s,m,{homeGoals=gf,awayGoals=ga},lookup,E.simulateMatch)
+	table.insert(parties,party or false)
+	return m,party
 end
 for _=1,3 do playNext(2,0) end
 ok(S.nextFixture(s,D.CLUBS)=="cup","after league round 3: the cup quarter-final")
@@ -159,7 +161,51 @@ local d0=s.division
 wholeSeason(5,0) ok(s.division==math.max(1,d0-1),"champions go up ("..d0.." -> "..s.division..")")
 d0=s.division
 wholeSeason(0,5) ok(s.division==math.min(3,d0+1),"bottom goes down ("..d0.." -> "..s.division..")")
-print("PASS playing order, cup replay/out, 10 played each, promotion and relegation")
+-- TROPHY PARTY (21 Dec): Season.finish says when to celebrate: league champions (any division), promoted (2nd outside
+-- Division 1), FCG Cup winners; nothing for any other result, a relegation or a mid-table finish
+local function seasonParties(gf,ga,div,cupToo)
+	parties={}
+	s.division=div S.setup(s,D.CLUBS,"Home FC")
+	while S.nextFixture(s,D.CLUBS) do
+		local m=S.nextFixture(s,D.CLUBS)
+		if m=="cup" and not cupToo then playNext(0,1) else playNext(gf,ga) end
+	end
+	local got={}
+	for _,p in ipairs(parties) do if p then table.insert(got,p) end end
+	ok(S.advance(s),"advance")
+	return got
+end
+for div=1,3 do
+	local got=seasonParties(5,0,div,true)
+	ok(#got==2,"win everything in Division "..div..": two parties (cup + league), got "..#got)
+	ok(got[1].kind=="cup" and got[1].title=="CUP WINNERS!","the cup final win throws the cup party")
+	ok(got[2].kind=="champions" and got[2].title=="CHAMPIONS!" and got[2].division==div,"the last league match throws the champions party")
+	ok((div>1)==(got[2].promoted==true),"champions of Division "..div..(div>1 and " go up" or " stay top").." ("..got[2].line..")")
+	ok(#got[2].line>0 and #got[1].line>0,"each has a line to show")
+	local lost=seasonParties(0,5,div,false)
+	ok(#lost==0,"lose everything in Division "..div..": no party")
+end
+-- 2nd place outside Division 1 = PROMOTED!: play the season, then put us 2nd before the last round
+do
+	s.division=2 S.setup(s,D.CLUBS,"Home FC")
+	parties={}
+	local length=s.length or S.ROUNDS
+	while s.round<length do
+		local m=S.nextFixture(s,D.CLUBS)
+		if not m then break end
+		playNext(m=="cup" and 0 or 1,m=="cup" and 1 or 0)
+	end
+	-- a rival so far ahead we can only finish 2nd, and everyone else far behind
+	for i,row in ipairs(s.tableRows) do if i>1 then row.points=i==2 and 999 or -999 end end
+	local party
+	while S.nextFixture(s,D.CLUBS) do
+		local m,p=playNext(1,0)
+		party=party or p
+	end
+	ok(party and party.kind=="promoted" and party.title=="PROMOTED!" and party.promoted and s.nextDivision==1,
+		"2nd in Division 2 = PROMOTED! ("..tostring(party and party.line)..")")
+end
+print("PASS playing order, cup replay/out, 10 played each, promotion and relegation, trophy parties")
 
 -- 3. old saves and bad saves (Season.clean)
 local old={division=3,number=2,round=3,cup=2,youth=1,trophies={"x"},news="hi",tableRows={}}
@@ -271,7 +317,23 @@ if not mode then api.act(kid,"next") t+=1 end
 finish(api.match(kid,"","next"))
 ok(pr.cl.today==1 and pr.cl.day==math.floor(T/86400),"a new day: fixtures count again")
 -- PLAY NEXT FIXTURE when the season's over: noFixture, then START NEXT SEASON
-while S.nextFixture(pr.season,D.CLUBS) do t+=46 finish(api.match(kid,"","next")) end
+-- (and the server hands Season.finish's TROPHY PARTY to the match screen as trophyParty, exactly as given)
+do
+	local real=S.finish
+	local said,handed=0,0
+	S.finish=function(...) local p=real(...) S.lastParty=p return p end
+	while S.nextFixture(pr.season,D.CLUBS) do
+		t+=46
+		S.lastParty="none"
+		local _,o=finish(api.match(kid,"","next"))
+		ok(S.lastParty~="none","the fixture went through Season.finish")
+		ok(o.trophyParty==S.lastParty or (o.trophyParty==nil and S.lastParty==nil),"full time carries Season.finish's party")
+		if S.lastParty then said+=1 end
+		if o.trophyParty then handed+=1 end
+	end
+	S.finish=real
+	ok(said==handed,"every party handed over ("..said..")")
+end
 t+=46 -- MATCH_COOLDOWN is 45 s
 local none=api.match(kid,"","next")
 ok(none and none.noFixture,"season over: PLAY NEXT FIXTURE says so")

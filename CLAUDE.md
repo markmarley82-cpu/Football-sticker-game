@@ -2528,3 +2528,10 @@ badge or colour. Then "move that onto the PC as well", so both layouts:
 - WATCH ON PITCH moved from LivePitch's own button into the controls (opts.watchInMenu, handle.canWatch); phone
   "ON PITCH" in the drawer. The phone drawer starts below the top bar.
 - Checked offline only: full tests/check.sh passes; runtime.lua checks header hidden, score box on the pitch.
+
+## Trophy party (21 Dec 2026, phone Claude)
+Not checked in Studio yet (JOBS.md OPEN). Win your division, go up (2nd outside Division 1) or win the FCG Cup: after the
+full-time card, a full-screen TrophyParty ScreenGui: your eleven as 3D card players (CardPlayer.party: captain lifts the
+cup, ten dance), title, line, confetti and flowers, crowd cheering, CONTINUE. Season.finish returns the party table;
+StickerServer sends it as out.trophyParty. GPT art Round 18; ids in screens.TROPHY_PARTY_ART (0 = code stand-ins).
+Looks only, nothing paid.

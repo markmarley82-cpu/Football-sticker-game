@@ -1934,7 +1934,7 @@ local function fullTime(player, profile)
 	out.fairPay = live.fair and not live.friendly and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
 	out.fairPayNews = fairNews
 	if live.mode then
-		Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)
+		out.trophyParty = Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)
 		out.competition=profile.season.news
 	end
 	out.state = stateFor(profile)

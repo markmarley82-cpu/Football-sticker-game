@@ -38,9 +38,40 @@ Full audit: docs/AUDIT-21-DEC.md. Builder, the OPEN list below is now only what'
 10. GPT MENU TABS + ACTION BUTTONS (PR #73, merged 21 Dec ~02:40): upload and wire. Full job under OPEN.
 Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; saved up to v166 and beyond since).
 11. MATCH SCREEN DECLUTTER (Mark, 21 Dec): load StickerBook + LivePitch, check on computer and phone. Job under OPEN.
+12. TROPHY PARTY (Mark, 21 Dec): load Season, StickerServer, StickerBook, CardPlayer; force a party and check it. Job under OPEN.
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+TROPHY PARTY (Mark, 21 Dec, phone Claude built it; commit after this note). Mark: "if you win the league, you get a big
+celebration, or if you go up the league... the guys lifting the cup, all of them on the pitch. Confetti, flowers, crowds
+cheering... all the players going nuts, dancing about". Also when you win the FCG Cup.
+- Season.finish now RETURNS a party table (kind champions / promoted / cup, title, line) on the match that wins the
+  division (any division), finishes 2nd outside Division 1, or wins the cup final; StickerServer puts it in the full-time
+  answer as out.trophyParty. Load src/Season.lua, src/StickerServer.lua, src/CardPlayer.lua and src/StickerBook.lua
+  (UpdateSourceAsync).
+- What shows: after the full-time card goes, a full-screen ScreenGui "TrophyParty": your eleven as 3D card players in
+  today's kit (CardPlayer.party in a ViewportFrame), the captain (your player-manager if he played, else your best
+  outfield man) lifts the cup (TrophyArt.serverCup until GPT's league trophy arrives), the other ten dance (robot, star
+  jump, air guitar...), out of step; the title (CHAMPIONS! / PROMOTED! / CUP WINNERS!), "<CLUB>: Division 2 champions: up
+  to Division 1!", confetti in club colours and gold plus flowers falling, the crowd cheering (crowd_cheer, applause, a
+  cheer every 4.5 s). CONTINUE closes it (or 30 s). Reduced Motion: everything holds still. Achievement pop-ups wait.
+- To see it without playing a season: in a Studio test, call screens.trophyParty from the command bar is awkward (local
+  script), so instead set the test save's season so the next league match is the last (round = length) with you top, or
+  temporarily return a party from Season.finish for any league match. Check all three titles.
+- Check on computer and the iPhone 13 simulator: the eleven fit in the picture (none cut off at the sides), the cup sits
+  in the captain's raised hands (not floating off, not through his head), the dancers don't walk into each other, the
+  title and line are readable, confetti and flowers fall smoothly, the frame rate is fine with 11 card players, the crowd
+  is heard, CONTINUE works, and the MAN OF THE MATCH panel shows after. Screenshots to docs/qa/. Tune spots in
+  CardPlayer.PARTY_SPOTS and the camera in CardPlayer.party if needed.
+- GPT art: docs/art/GPT-ART-JOBS.md Round 18 (backdrop, title lettering, flowers, confetti, a league title trophy). Ids
+  go in screens.TROPHY_PARTY_ART (StickerBook); the trophy as T.leagueTitle in TrophyArt.lua.
+Checked offline only: luau-compile; tests/fixtures.lua (parties for champions in all 3 divisions with promotion only
+outside Division 1, cup winners, PROMOTED! for 2nd in Division 2, none for losing, and the server hands each party to the
+match screen), tests/cards.lua (11 men built, the cup over the captain's head between his hands, the rest behind him,
+calm and animated, empty team refused), tests/runtime.lua (the screen: title, line, 92 confetti, 18 flowers, the team
+viewport, CONTINUE closes it), full suite. NOT checked: how any of it looks or sounds, the dances in the 3D viewport,
+frame rate, a phone.
+
 MATCH SCREEN DECLUTTER (Mark, 21 Dec, phone Claude built it; commit after this note). Mark: "the match screen on the
 phone is a little bit too cluttered", "the big banner at the top is too much", put it "on screen elements instead,
 like the clock and score and the team names", and the commentary "a bit neater... show their team badge beside it...

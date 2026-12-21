@@ -139,7 +139,12 @@ function Season.finish(s,mode,r,lookup,simulate)
 		if x==y then s.news="Cup draw. Replay the tie." return end
 		if x<y then s.cupOut=s.cup s.cup=4 s.news="Out of the cup. Try again next season." return end
 		s.cup=s.cup+1
-		if s.cup==4 then trophy(s,"FCG Cup") s.news="FCG Cup winners!" else s.news="Through to the next round!" end
+		if s.cup==4 then
+			trophy(s,"FCG Cup") s.news="FCG Cup winners!"
+			-- TROPHY PARTY (Mark, 21 Dec): the match screen throws the big celebration for this
+			return {kind="cup",season=s.number,division=s.division,title="CUP WINNERS!",line="FCG Cup winners, season "..s.number}
+		end
+		s.news="Through to the next round!"
 		return
 	end
 	local length=s.length or Season.ROUNDS
@@ -162,15 +167,27 @@ function Season.finish(s,mode,r,lookup,simulate)
 	end
 	s.round=s.round+1
 	s.news="League table updated."
+	local party
 	if s.round==length+1 then
 		for place,row in ipairs(Season.ranking(s)) do
 			if row==rows[1] then
 				if place==1 then trophy(s,"Division "..s.division.." champions") end
 				s.nextDivision=math.clamp(s.division+(place<=2 and -1 or place==6 and 1 or 0),1,3)
 				s.news="Finished #"..place..". Next season: Division "..s.nextDivision
+				-- TROPHY PARTY (Mark, 21 Dec: "if you win the league... or if you go up the league, you get a big
+				-- celebration"): champions of any division, or promoted (2nd outside Division 1)
+				local up=s.nextDivision<s.division
+				if place==1 then
+					party={kind="champions",season=s.number,division=s.division,promoted=up or nil,title="CHAMPIONS!",
+						line="Division "..s.division.." champions"..(up and ": up to Division "..s.nextDivision.."!" or "!")}
+				elseif up then
+					party={kind="promoted",season=s.number,division=s.division,promoted=true,title="PROMOTED!",
+						line="Finished 2nd: up to Division "..s.nextDivision.."!"}
+				end
 			end
 		end
 	end
+	return party
 end
 function Season.advance(s)
 	if s.round~=(s.length or Season.ROUNDS)+1 or s.cup<=3 then return false end
