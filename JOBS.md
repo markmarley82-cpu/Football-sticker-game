@@ -100,6 +100,8 @@ src/StickerServer.lua. Then check each on the computer AND the iPhone 13 simulat
    (a 3D card man and the plain match man both showing? the GoalBanner? the coach board?). Write what you find here.
 14. COIN TOSS on phones: Mark thinks it looks plain. The coin toss art waits for Mark's import (upload-cointoss folder):
    do it in the same import as step 1 if the files are there.
+15. CLUB HOME (Mark: "very plain"): your badge big on a club-colour spotlight in the empty space under the facts,
+   and a stripe of your colours along the top of the club panel. Check it on both boards (the phone page scrolls).
 Checked offline only (phone Claude): luau-compile of every changed file; the test suite (results in the commit message).
 NOT checked: how any of it looks.
 
