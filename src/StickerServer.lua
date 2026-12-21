@@ -1146,6 +1146,7 @@ local function loadProfile(player)
 				profile.collection = cleanCollection(saved.collection)
 				profile.style=Data.style(saved.style)
 				if type(saved.nameText)=="string" and cleanName(saved.nameText) then profile.nameText=saved.nameText end
+				if type(saved.groundText)=="string" and cleanName(saved.groundText) then profile.groundText=saved.groundText end
 				if type(saved.receipts)=="table" then
 					for _,id in ipairs(saved.receipts) do
 						if type(id)=="string" and #profile.receipts<50 then table.insert(profile.receipts,id) end
@@ -1286,6 +1287,8 @@ local function loadProfile(player)
 	if type(profile.nameText) == "string" then
 		profile.clubName = filterName(profile.nameText, player) or profile.clubName
 	end
+	-- your typed ground name (Mark 21 Dec): filtered again every join like the club name; refused = the picked name
+	if type(profile.groundText) == "string" then profile.groundName = filterName(profile.groundText, player) end
 	Season.setup(profile.season,Data.CLUBS,profile.clubName)
 	refreshMe(profile) -- the club name may have changed
 	if not profile.team then
@@ -1318,7 +1321,7 @@ local function writeProfile(player,p,pending)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
-				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
+				nameText=p.nameText,groundText=p.groundText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,hall=p.hall,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
@@ -1426,6 +1429,7 @@ local function stateFor(profile)
 		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
 		fixtures=Season.fixtures(s,Data.CLUBS), -- the season's fixture list, next one marked (SEASON screen, PLAY NEXT FIXTURE)
 		clubName = profile.clubName,
+		groundName = profile.groundName, -- typed ground name (filtered); nil = Data.venue(style)
 		wearKit = profile.wearKit,
 		matchView = profile.matchView,
 		tutorialDone = profile.tutorialDone or profile.record.played > 0, -- old saves with matches played count as done
@@ -1723,7 +1727,7 @@ end
 local function venueFor(profile,owner,rating)
  return {levels=profile.ground,clubName=profile.clubName,ownerName=owner,
   kit=Data.strip(profile.style,"home"),seats=Data.colours[profile.style.seats],
-  pitch=pitchFor(profile),venue=Data.venue(profile.style),crest=Badge.key(profile.style),
+  pitch=pitchFor(profile),venue=profile.groundName or Data.venue(profile.style),crest=Badge.key(profile.style),
   record=profile.record,rating=rating}
 end
 -- After a match: players who played use up fitness, the rest get some back
@@ -2254,7 +2258,7 @@ local function buildGround(player)
 		record = profile.record,
 		lastResult = lastResultText(profile),
 		trophies = profile.trophies, -- GPT's trophy cabinet in the Honours room (stands 3+)
-		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=pitchFor(profile),venue=Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
+		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=pitchFor(profile),venue=profile.groundName or Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
 		rating = strength(myTeamForMatch(profile).lineup),
 		turn = plot >= 4 and ReplicatedStorage:FindFirstChild("TownArt") ~= nil, -- south row faces the road
 		streets = true, -- GPT's matchday streets on the forecourt (MatchdayStreets module)
@@ -3180,6 +3184,29 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				updateGround(player,true)
 				if p.canSave then message=saveProfile(player,p) and "Club renamed and saved." or "Club renamed. Save not confirmed."
 				else message="Club renamed for this session only. Saving is off." end
+			end
+		end
+	elseif action=="groundName" then
+		-- your own ground name, typed (Mark 21 Dec): same rules, filter and one try a minute as the club name.
+		-- Empty = back to the name picked from the list (STADIUM + ENDING).
+		local blank=type(value)=="string" and value:match("^%s*$")~=nil
+		local text,why=cleanName(value)
+		if not blank and not text then message=why or "Type a name for your ground."
+		elseif os.clock()<(p.groundTime or 0) then
+			message=string.format("You can rename the ground again in %d seconds.",math.ceil(p.groundTime-os.clock()))
+		else
+			p.groundTime=os.clock()+NAME_WAIT
+			local shown=not blank and filterName(text,player) or nil
+			if not blank and not shown then message="Roblox didn't allow that name. Try another."
+			else
+				p.groundName=shown
+				p.groundText=not blank and text or nil
+				p.dirty=true
+				applied=true
+				updateGround(player,true)
+				local what=blank and "Ground name back to "..Data.venue(p.style).."." or "Ground renamed."
+				if p.canSave then message=what..(saveProfile(player,p) and " Saved." or " Save not confirmed.")
+				else message=what.." (This session only: saving is off.)" end
 			end
 		end
 	elseif action=="celebPick" then

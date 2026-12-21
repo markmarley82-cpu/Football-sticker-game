@@ -10549,8 +10549,38 @@ screens.DESIGN=function(t,msg)
 	local function ground(parent,x,y,w)
 		local s,h=section(parent,"GroundSection","GROUND",x,y,w,4)
 		local bw=w-24
-		cycle(s,"place","STADIUM",12,row(1),bw,Data.places)
-		cycle(s,"suffix","ENDING",12,row(2),bw,Data.ends)
+		-- Mark 21 Dec: type your own ground name (Roblox's filter checks it on the server, one try a minute).
+		-- Empty + NAME IT = back to the picked name below. The two pickers share the second row.
+		local nameW=PHONE and 96 or 104
+		local gBox=Instance.new("TextBox")
+		gBox.Name="GroundNameInput"
+		gBox.Position=UDim2.fromOffset(12,row(1))
+		gBox.Size=UDim2.fromOffset(bw-nameW-8,BH)
+		gBox.BackgroundColor3=THEME.panel2
+		gBox.TextColor3=THEME.text
+		gBox.PlaceholderText="Type a ground name"
+		gBox.PlaceholderColor3=THEME.dim
+		gBox.Font=Enum.Font.GothamBold
+		gBox.TextSize=PHONE and 15 or 16
+		gBox.ClearTextOnFocus=false
+		gBox.TextTruncate=Enum.TextTruncate.AtEnd
+		gBox.Text=manager.groundName or ""
+		gBox.Parent=s
+		local gEdge=Instance.new("UIStroke")
+		gEdge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+		gEdge.Color=THEME.accent
+		gEdge.Thickness=1.5
+		gEdge.Parent=gBox
+		gBox:GetPropertyChangedSignal("Text"):Connect(function()
+			if #gBox.Text>24 then gBox.Text=gBox.Text:sub(1,24) end
+		end)
+		yellow(opt(s,"NAME IT",12+bw-nameW,row(1),nameW,function()
+			local r=action("groundName",gBox.Text)
+			show("DESIGN",t,r.message)
+		end)).Name="RenameGround"
+		local half=math.floor((bw-8)/2)
+		cycle(s,"place",PHONE and "PLACE" or "STADIUM",12,row(2),half,Data.places)
+		cycle(s,"suffix","END",12+half+8,row(2),bw-half-8,Data.ends)
 		cycle(s,"pitch","PITCH",12,row(3),bw,{"BANDS","CHECKS","CROSSWISE","★ DIAGONAL","★ RINGS","★ DIAMONDS"})
 		cycle(s,"seats","SEATS",12,row(4),bw)
 		return h
@@ -10570,7 +10600,7 @@ screens.DESIGN=function(t,msg)
 		Badge.mount(p,t,math.floor((w-size)/2),HEAD,size)
 		local head=fitText(p,"YOUR BADGE",12,4,w-24,HEAD-6,PHONE and 15 or 17,THEME.accent,Enum.Font.GothamBlack)
 		head.TextWrapped=false
-		local venue=fitText(p,Data.venue(t),12,HEAD+size+4,w-24,24,PHONE and 15 or 17,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		local venue=fitText(p,manager.groundName or Data.venue(t),12,HEAD+size+4,w-24,24,PHONE and 15 or 17,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		venue.Name="VenueName"
 		venue.TextWrapped=false
 		yellow(opt(p,"APPLY DESIGN",12,h-BH-12,w-24,function()
