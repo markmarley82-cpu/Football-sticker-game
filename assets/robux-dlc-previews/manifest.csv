@@ -1,0 +1,62 @@
+key,tab,name,preview,comingSoon
+paintClub,STADIUM,CLUB COLOUR PAINT,paintClub.png,false
+paintStripes,STADIUM,STRIPED STANDS,paintStripes.png,false
+paintChequers,STADIUM,CHEQUERED STANDS,paintChequers.png,false
+finishMetallic,STADIUM,METALLIC FINISH,finishMetallic.png,false
+finishNeon,STADIUM,NEON FINISH,finishNeon.png,false
+mosaic,STADIUM,SEAT MOSAIC,mosaic.png,false
+adBoards,STADIUM,YOUR OWN AD BOARDS,adBoards.png,false
+nameSign,STADIUM,BIG NAME SIGN,nameSign.png,false
+flags,STADIUM,FLAGS & BANNERS,flags.png,false
+extraLights,STADIUM,EXTRA FLOODLIGHTS,extraLights.png,false
+colourLights,STADIUM,COLOURED FLOODLIGHTS,colourLights.png,false
+lightShow,STADIUM,KICK-OFF LIGHT SHOW,lightShow.png,false
+ledRoof,STADIUM,LED ROOF STRIP,ledRoof.png,false
+preFireworks,STADIUM,PRE-MATCH FIREWORKS,preFireworks.png,false
+flares,STADIUM,SMOKE FLARES,flares.png,false
+tifo,STADIUM,TIFO,tifo.png,false
+statue,STADIUM,LEGEND STATUE,statue.png,false
+arch,STADIUM,ENTRANCE ARCH,arch.png,false
+standName,STADIUM,NAME A STAND,standName.png,false
+scarfWall,STADIUM,SCARF WALL,scarfWall.png,true
+tunnel,STADIUM,SMOKE-CANNON TUNNEL,tunnel.png,true
+mascotBear,STADIUM,BEAR MASCOT,mascotBear.png,false
+mascotSeagull,STADIUM,SEAGULL MASCOT,mascotSeagull.png,false
+mascotBulldog,STADIUM,BULLDOG MASCOT,mascotBulldog.png,false
+mascotSheep,STADIUM,SHEEP MASCOT,mascotSheep.png,false
+mascotBadger,STADIUM,BADGER MASCOT,mascotBadger.png,false
+mascotFox,STADIUM,FOX MASCOT,mascotFox.png,false
+kitGold,KITS,GOLD KIT COLOURS,kitGold.png,false
+kitPitch,KITS,PITCH PATTERNS,kitPitch.png,false
+kitFlash,KITS,FLASH KIT PACK,kitFlash.png,true
+kitNeon,KITS,NEON KIT PACK,kitNeon.png,true
+kitRetro,KITS,RETRO KIT PACK,kitRetro.png,true
+frameGold,CARDS,GOLD FRAME,frameGold.png,false
+frameFlaming,CARDS,FLAMING FRAME,frameFlaming.png,false
+frameIce,CARDS,ICE FRAME,frameIce.png,false
+frameLightning,CARDS,LIGHTNING FRAME,frameLightning.png,false
+frameDiamond,CARDS,DIAMOND FRAME,frameDiamond.png,false
+frameRainbow,CARDS,RAINBOW FRAME,frameRainbow.png,false
+bootsCherry,PLAYER,CHERRY BOOTS,bootsCherry.png,false
+bootsCitrus,PLAYER,CITRUS BOOTS,bootsCitrus.png,false
+bootsCobalt,PLAYER,COBALT BOOTS,bootsCobalt.png,false
+bootsOnyx,PLAYER,ONYX BOOTS,bootsOnyx.png,false
+bootsOrchid,PLAYER,ORCHID BOOTS,bootsOrchid.png,false
+bootsPearl,PLAYER,PEARL BOOTS,bootsPearl.png,false
+bootsGlowAqua,PLAYER,GLOW AQUA BOOTS,bootsGlowAqua.png,false
+bootsGlowLime,PLAYER,GLOW LIME BOOTS,bootsGlowLime.png,false
+hairCrew,PLAYER,CREW CUT,hairCrew.png,true
+hairQuiff,PLAYER,QUIFF,hairQuiff.png,true
+hairMohawk,PLAYER,MOHAWK,hairMohawk.png,true
+hairBuns,PLAYER,DOUBLE BUNS,hairBuns.png,true
+goalSmoke,GOALS,GOAL SMOKE,goalSmoke.png,false
+goalLightning,GOALS,GOAL LIGHTNING,goalLightning.png,false
+goalConfetti,GOALS,GOAL CONFETTI,goalConfetti.png,false
+goalFireworks,GOALS,GOAL FIREWORKS,goalFireworks.png,false
+goalCeleb,GOALS,UNLOCK A CELEBRATION,goalCeleb.png,false
+bundleMatchday,BUNDLES,MATCHDAY BUNDLE,bundleMatchday.png,false
+bundleMakeover,BUNDLES,STADIUM MAKEOVER,bundleMakeover.png,false
+bundleGoalParty,BUNDLES,GOAL PARTY,bundleGoalParty.png,false
+bundleFrames,BUNDLES,FRAME COLLECTION,bundleFrames.png,false
+bundleBoots,BUNDLES,BOOT ROOM,bundleBoots.png,false
+bundleMascots,BUNDLES,MASCOT SQUAD,bundleMascots.png,false
