@@ -27,19 +27,10 @@ local L = Data.LOOKS
 -- one per Data.LOOKS key, shown big on every tile and on the FEATURED strip. Not Studio captures: check
 -- them against the real look. item.preview in Data.LOOKS (if ever set) wins over this table.
 -- GPT's 20 Dec shop pictures (PRs #59-#63, docs/art/import-20dec-c-ids.csv) replace 43 of these: stadium,
--- goals, frames, kits, mascots. Boots, hair and the other kits keep the earlier pictures.
+-- goals, frames, kits, mascots. Boots use the avatar model below.
 LooksShop.PREVIEWS = {
 	adBoards = "rbxassetid://100719323007653",
 	arch = "rbxassetid://96632401244039",
-	bootsCherry = "rbxassetid://77342981926828",
-	bootsCitrus = "rbxassetid://116568150678404",
-	bootsCobalt = "rbxassetid://90437618567931",
-	bootsGlowAqua = "rbxassetid://93720817094741",
-	bootsGlowLime = "rbxassetid://121032495494629",
-	bootsOnyx = "rbxassetid://88462319345125",
-	bootsOrchid = "rbxassetid://121239341218356",
-	bootsPearl = "rbxassetid://75112335576272",
-	bundleBoots = "rbxassetid://71992543449746",
 	bundleFrames = "rbxassetid://75610330481823",
 	bundleGoalParty = "rbxassetid://104310360618475",
 	bundleMakeover = "rbxassetid://80758402240547",
@@ -325,7 +316,44 @@ local function short(name)
 end
 
 -- The preview picture for an item ("" / nil = none): item.preview, else ChatGPT's diagram for its key.
+local BootArt = require(ReplicatedStorage:WaitForChild("Looks"))
+local function bootPreview(parent, item, x, y, w, h)
+	local keys = item.items or {item.key}
+	local bundle = #keys > 1
+	local view = Instance.new("ViewportFrame")
+	view.Name = "BootRoomPreview"
+	view.Position, view.Size = UDim2.fromOffset(x,y), UDim2.fromOffset(w,h)
+	view.BackgroundColor3 = Color3.fromRGB(14,36,56)
+	view.Ambient = Color3.fromRGB(172,186,208)
+	view.LightColor = Color3.fromRGB(255,248,228)
+	view.LightDirection = Vector3.new(-1,-1,.5)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.CFrame = CFrame.new(0,0,1.16/math.tan(math.rad(15))*math.max(1,1.56*h/w))
+	camera.Parent, view.CurrentCamera = view, camera
+	for index,key in ipairs(keys) do
+		local entry = L.BY_KEY[key]
+		local scale = bundle and .24 or 1
+		local dx = bundle and ((index-1)%4-1.5)*.84 or 0
+		local dy = bundle and (.45-math.floor((index-1)/4)*.90) or 0
+		local frame = CFrame.new(dx,dy,0) * CFrame.Angles(math.rad(16),math.rad(66),0)
+		BootArt.boot(entry, view, frame, Vector3.new(1.38,1.318,3.099)*scale)
+	end
+	view.Parent = parent
+	return view
+end
+
 function LooksShop.previewOf(item)
+	if item and (item.boots or item.key == "bundleBoots") then
+		-- Use the original studio renders only when matching textures are installed.
+		for _,key in ipairs(item.items or {item.key}) do
+			if not BootArt.bootMesh(L.BY_KEY[key]) then return nil end
+		end
+		local mesh = ReplicatedStorage:FindFirstChild("FCG_Boot")
+		local image = mesh:GetAttribute("preview_" .. item.key)
+		if type(image) == "string" and image:match("^rbxassetid://[1-9]%d*$") then return image end
+		return nil
+	end
 	local p = item and (item.preview ~= "" and item.preview or LooksShop.PREVIEWS[item.key])
 	if type(p) == "string" and p ~= "" then return p end
 end
@@ -348,6 +376,10 @@ local function picture(ui, tile, item, x, y, w, h, kit)
 		i.Position, i.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
 		i.Parent = tile
 		ui.corner(i, 6)
+		return
+	end
+	if item.boots or item.key == "bundleBoots" then
+		ui.corner(bootPreview(tile, item, x, y, w, h), 6)
 		return
 	end
 	local icon = iconOf(item)
@@ -453,7 +485,12 @@ function LooksShop.screen(ui, tab, message)
 		ui.corner(strip, 6)
 		local picW = 0
 		local preview = LooksShop.previewOf(featured)
-		if preview then
+		if not preview and (featured.boots or featured.key == "bundleBoots") then
+			local ph = stripH - 6
+			picW = math.floor(ph * 3 / 2)
+			ui.corner(bootPreview(strip, featured, 3, 3, picW, ph), 5)
+			picW += 6
+		elseif preview then
 			local ph = stripH - 6
 			picW = math.floor(ph * 3 / 2)
 			local p = Instance.new("ImageLabel")
