@@ -2535,3 +2535,10 @@ full-time card, a full-screen TrophyParty ScreenGui: your eleven as 3D card play
 cup, ten dance), title, line, confetti and flowers, crowd cheering, CONTINUE. Season.finish returns the party table;
 StickerServer sends it as out.trophyParty. GPT art Round 18; ids in screens.TROPHY_PARTY_ART (0 = code stand-ins).
 Looks only, nothing paid.
+
+## Classic Pack (21 Dec 2026, phone Claude; James's idea)
+Not checked in Studio yet (JOBS.md OPEN). A fifth pack level above the Legendary: CLASSIC PACK, 6000 coins, coins only,
+at least one of the 40 CLASSIC cards (Data.classics, made-up pun legends, all 4-5 stars, retro CLASSICS kit) every
+pack. Mark's names: George Worst, Peter Schumacher, Thierry Hond, Zinedine Zi-DONK (the headbutt), Jurgen Klinsdive
+(the dive); the rest are Claude's. Keys "CLASSIC|CLASSICS|<name>": never rename. Odds in Data.PACK_TIERS (promiseKind
+"CLASSIC"); saved as profile.classicPacks. GPT art Round 19.

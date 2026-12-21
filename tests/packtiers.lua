@@ -69,15 +69,16 @@ local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
 -- PACK LEVELS (branch pack-tiers): MATCHDAY 150, SILVER 600, GOLD 1500, LEGENDARY 3500, all coins only.
 -- 1. the table
 local T=D.PACK_TIERS
-ok(#T==4,"four pack levels")
-local want={{"normal",150,"packs","MATCHDAY PACK"},{"silver",600,"silverPacks","SILVER PACK"},{"gold",1500,"goldPacks","GOLD PACK"},{"legend",3500,"legendPacks","LEGENDARY PACK"}}
+ok(#T==5,"five pack levels")
+local want={{"normal",150,"packs","MATCHDAY PACK"},{"silver",600,"silverPacks","SILVER PACK"},{"gold",1500,"goldPacks","GOLD PACK"},{"legend",3500,"legendPacks","LEGENDARY PACK"},{"classic",6000,"classicPacks","CLASSIC PACK"}}
 for i,w in ipairs(want) do
 	ok(T[i].id==w[1] and T[i].price==w[2] and T[i].save==w[3] and T[i].name==w[4],"tier "..i.." "..w[1])
 	ok(D.PACK_TIER[w[1]]==T[i] and D.packTier(w[1])==T[i],"lookup "..w[1])
 	if i>1 then ok(T[i].price>T[i-1].price,"dearer than the last") end
 end
 ok(D.packTier(nil).id=="normal" and D.packTier("rubbish").id=="normal" and D.packTier(5).id=="normal","anything else = MATCHDAY")
-ok(T[1].shiny==0.10 and T[2].shiny==0.12 and T[3].shiny==0.15 and T[4].shiny==0.20,"shiny 10/12/15/20%")
+ok(T[1].shiny==0.10 and T[2].shiny==0.12 and T[3].shiny==0.15 and T[4].shiny==0.20 and T[5].shiny==0.25,"shiny 10/12/15/20/25%")
+ok(T[5].promiseKind=="CLASSIC" and #D.classics==40,"CLASSIC PACK: one of the 40 CLASSICs every pack")
 ok(T[2].promise==3 and T[3].promise==4 and T[4].promise==4 and not T[1].promise,"promises")
 
 -- 2. the Legendary Pack is exactly as before (5/15/15/30/35, swap 5-star 1 in 3, 4-star 2 in 3)
@@ -100,7 +101,7 @@ end
 local base={}
 for _,e in ipairs(D.ALL) do if not e.edition then base[e.key]=e end end
 local function kindOf(e)
-	ok(e.edition==nil or e.edition=="LEGEND" or e.edition=="TEAM OF THE WEEK","pack card "..e.key)
+	ok(e.edition==nil or e.edition=="LEGEND" or e.edition=="TEAM OF THE WEEK" or e.edition=="CLASSIC","pack card "..e.key)
 	if not e.edition then ok(base[e.key]~=nil,"not a pack card "..e.key) end
 	return e.edition or (e.stars.." STAR PLAYER")
 end
@@ -141,6 +142,13 @@ for _,tier in ipairs(T) do
 			local top=0
 			for _,e in ipairs(cards) do kindOf(e) top=math.max(top,e.stars) end
 			if tier.promise then ok(top>=tier.promise,tier.id.." pack without a "..tier.promise.."-star or better") end
+			if tier.promiseKind then
+				local has=false
+				for _,e in ipairs(cards) do if e.edition==tier.promiseKind then has=true end end
+				ok(has,tier.id.." pack without a "..tier.promiseKind)
+			else
+				for _,e in ipairs(cards) do ok(e.edition~="CLASSIC","CLASSICs only come from the CLASSIC PACK ("..tier.id..")") end
+			end
 			best[top]=(best[top] or 0)+1
 			if swapped then
 				ok(tier.promise~=nil,"only promise packs swap")
@@ -168,7 +176,8 @@ for _,week in ipairs({3,7}) do
 		local stars,four,three,one=0,0,0,0
 		local function addCard(chance,s) stars+=chance*s if s>=4 then four+=chance end if s>=3 then three+=chance end if s<=1 then one+=chance end end
 		for _,r in ipairs(rows) do
-			if r.name=="LEGEND" then for _,e in ipairs(D.editions) do addCard(r.chance/#D.editions,e.stars) end
+			if r.name=="CLASSIC" then for _,e in ipairs(D.classics) do addCard(r.chance/#D.classics,e.stars) end
+			elseif r.name=="LEGEND" then for _,e in ipairs(D.editions) do addCard(r.chance/#D.editions,e.stars) end
 			elseif r.name=="TEAM OF THE WEEK" then for _,e in ipairs(D.featured(week)) do addCard(r.chance/11,e.stars) end
 			else addCard(r.chance,tonumber(r.name:match("^(%d)"))) end
 		end
@@ -220,6 +229,20 @@ pr.coins=1500
 ok(api.buy(p,"gold",1)~=nil and pr.coins==0 and pr.goldPacks==1,"gold 1500: 1500 -> 0 (sent price ignored)")
 pr.coins=3500
 ok(api.buy(p,"legend")~=nil and pr.coins==0 and pr.legendPacks==1,"legendary 3500")
+pr.coins=5999
+ok(api.buy(p,"classic")==nil and pr.coins==5999 and pr.classicPacks==0,"5999: no classic")
+pr.coins=6000
+ok(api.buy(p,"classic")~=nil and pr.coins==0 and pr.classicPacks==1,"classic 6000")
+ok(api.state(pr).tiers.classic.owned==1 and api.state(pr).tiers.classic.price==6000 and api.state(pr).classicPacks==1,"state: classic")
+do
+	local r=api.pack(p,"classic")
+	ok(r and #r.cards==5 and r.tier=="classic" and pr.classicPacks==0,"classic opened")
+	local has=false
+	for _,c in ipairs(r.cards) do if D.BY_KEY[c.key].edition=="CLASSIC" then has=true ok(pr.collection[c.key],"the CLASSIC is in the collection") end end
+	ok(has,"a CLASSIC in the opened pack")
+	ok(api.pack(p,"classic")==nil,"no classic left: refused")
+end
+pr.classicPacks=1 -- one to save and load below
 pr.coins=150 n0=pr.packs
 ok(api.buy(p,"rubbish")~=nil and pr.coins==0 and pr.packs==n0+1,"rubbish kind = a MATCHDAY PACK at 150")
 ok(api.buy(p,{})==nil and api.buy(p,"silver")==nil,"0 coins: nothing")
@@ -236,7 +259,7 @@ ok(st.tiers.silver.owned==2 and st.tiers.gold.owned==1 and st.tiers.legend.owned
 -- saved and loaded
 ok(api.save(p,pr)~=false,"saved")
 local again=api.load(p)
-ok(again.silverPacks==2 and again.goldPacks==1 and again.legendPacks==1 and again.packs==pr.packs,"counts come back after loading")
+ok(again.silverPacks==2 and again.goldPacks==1 and again.legendPacks==1 and again.classicPacks==1 and again.packs==pr.packs,"counts come back after loading")
 api.p[p]=again pr=again
 store["player_41"].silverPacks=nil store["player_41"].goldPacks=nil
 local old=api.load(p)
@@ -244,6 +267,8 @@ ok(old.silverPacks==0 and old.goldPacks==0 and old.legendPacks==1,"old save with
 store["player_41"].silverPacks=-2 store["player_41"].goldPacks="lots"
 old=api.load(p)
 ok(old.silverPacks==0 and old.goldPacks==0,"bad save: 0")
+store["player_41"].classicPacks="lots"
+ok(api.load(p).classicPacks==0,"bad save: 0 classic")
 -- opening: each level only uses its own count; opening needs no randomOk
 pr.randomOk=false
 local counts=function() return pr.packs,pr.silverPacks,pr.goldPacks,pr.legendPacks end

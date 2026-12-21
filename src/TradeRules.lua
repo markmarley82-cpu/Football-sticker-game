@@ -32,7 +32,7 @@ Rules.NAMES = { [1] = "1-STAR", [2] = "2-STAR", [3] = "3-STAR", [4] = "4-STAR", 
 -- gold stars).
 function Rules.tierOf(entry)
 	if type(entry) ~= "table" or entry.me or entry.starter or entry.youth or entry.gold then return nil end
-	if entry.edition == "LEGEND" then return 6 end
+	if entry.edition == "LEGEND" or entry.edition == "CLASSIC" then return 6 end -- CLASSICs (21 Dec) count as LEGENDs
 	if entry.edition == "TEAM OF THE WEEK" then return 5 end
 	local s = tonumber(entry.stars)
 	if not s then return nil end

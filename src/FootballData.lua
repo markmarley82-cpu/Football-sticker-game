@@ -2461,6 +2461,65 @@ for _,r in ipairs(LEGENDS) do
 		end
 	end
 end
+-- CLASSIC PACK cards (James's idea, Mark 21 Dec: "a new pack above legendary, and it's all time greats, like a
+-- classic player pack", 40 of them "ranging across all the positions... goalkeepers and stuff included", pun names,
+-- "at least 4 to 5 stars"). Mark's own: George Worst, Peter Schumacher, Thierry Hond, Zidane (his headbutt) and
+-- Klinsmann (his dive). Made-up parody legends in a retro CLASSICS kit, never in normal packs: only the CLASSIC
+-- PACK (Data.PACK_TIERS) gives them. Key "CLASSIC|CLASSICS|<name>": never rename these.
+Data.CLASSIC_CLUB={name="CLASSICS",kit={shirt={240,232,205},trim={128,22,34},shorts={28,28,32},pattern="band"},
+	formation="4-4-2",style="ATTACK"}
+local CLASSICS={
+	-- keepers
+	{"Peter Schumacher","GK",92,"light skin, short fair hair"},
+	{"Lev Yawnshin","GK",93,"light skin, short dark hair"},
+	{"Gordon Banksy","GK",91,"light skin, short brown hair"},
+	{"Dino Scoff","GK",90,"light skin, short dark hair"},
+	{"Iker Casi-yes","GK",89,"light skin, short dark hair"},
+	-- defenders
+	{"Franz Backenbauer","DEF",95,"light skin, short brown hair","CB"},
+	{"Paolo Mal-dinner","DEF",95,"light skin, long dark hair","LB"},
+	{"Bobby More","DEF",93,"light skin, short fair hair","CB"},
+	{"Fabio Canna-vroom","DEF",91,"light skin, short dark hair","CB"},
+	{"Ca-flu","DEF",90,"dark skin, shaved head","RB"},
+	{"Roberto Carlorry","DEF",90,"brown skin, shaved head","LB"},
+	{"Carles Pu-yo-yo","DEF",89,"light skin, long curly brown hair","CB"},
+	{"Lilian Thrum","DEF",88,"dark skin, shaved head","RB"},
+	{"Jaap Stamp","DEF",85,"light skin, shaved head","CB"},
+	{"Paul McGraph","DEF",85,"dark skin, short black hair","CB"},
+	-- midfielders
+	{"Zinedine Zi-DONK","MID",96,"light skin, shaved head","CM"}, -- the headbutt (Mark: "work that in somehow")
+	{"Johan Cruise-off","MID",96,"light skin, long brown hair","CM"},
+	{"Ronald-dino","MID",94,"brown skin, long curly dark hair","CM"},
+	{"Bobby Chartoon","MID",93,"light skin, short fair hair","CM"},
+	{"Lothar Mattress","MID",92,"light skin, short fair hair","CM"},
+	{"Andres Inny-ester","MID",92,"light skin, short brown hair","CM"},
+	{"Andrea Pearl-o","MID",91,"light skin, long dark hair","CM"},
+	{"Luka Mod-trick","MID",91,"light skin, long brown hair","CM"},
+	{"Ryan Giggles","MID",90,"light skin, short dark hair","LM"},
+	{"Steven Ger-hard","MID",90,"light skin, short brown hair","CM"},
+	{"Roy Keeno","MID",86,"light skin, short dark hair","CM"},
+	{"Jay-Jay Okey-cokey","MID",85,"dark skin, short black hair","CM"},
+	-- forwards
+	{"Pele-brate","FWD",98,"dark skin, short black hair","ST"},
+	{"Diego Mara-donut","FWD",98,"light brown skin, long curly dark hair","ST"},
+	{"George Worst","FWD",94,"light skin, long dark hair","RW"},
+	{"Thierry Hond","FWD",94,"dark skin, shaved head","ST"},
+	{"Euse-beano","FWD",94,"dark skin, short black hair","ST"},
+	{"Marco van Bathtub","FWD",94,"light skin, short brown hair","ST"},
+	{"Ferenc Pushcart","FWD",94,"light skin, short dark hair","ST"},
+	{"Gerd Mullet","FWD",93,"light skin, long dark hair","ST"},
+	{"Roberto Baggy-o","FWD",93,"light skin, long dark hair in a bun","ST"},
+	{"Jurgen Klinsdive","FWD",90,"light skin, short blond hair","ST"}, -- the dive
+	{"Didier Drog-bah","FWD",90,"dark skin, shaved head","ST"},
+	{"Kenny Dog-lish","FWD",86,"light skin, short ginger hair","ST"},
+	{"Gary Crisp-ker","FWD",85,"light skin, short dark hair","ST"},
+}
+Data.classics={}
+for _,r in ipairs(CLASSICS) do
+	local e=special(r[1],r[2],r[3],"CLASSIC",r[4],Data.CLASSIC_CLUB,r[5])
+	e.classic=true
+	table.insert(Data.classics,e)
+end
 Data.weekly={}
 -- Lower-league clubs (65-71) aren't in the rotation: their best lads would be 2-3 star Team of the
 -- Week cards and drag down the Legendary/Gold packs (tests/packtiers.lua). Leaving them out also keeps
@@ -2766,6 +2825,13 @@ Data.PACK_TIERS={
 		promise=4,top={{5,1},{4,3}}}, -- swapped-in card: 5-star 1 in 4, 4-star 3 in 4
 	{id="legend",name="LEGENDARY PACK",short="LEGENDARY",price=3500,save="legendPacks",shiny=Data.LEGEND_SHINY_CHANCE,
 		kinds=legendKinds,promise=4,top=Data.LEGEND_TOP},
+	-- CLASSIC PACK (James's idea, 21 Dec): above the Legendary, the only way to get the 40 all-time greats
+	-- (Data.classics). Coins only. A CLASSIC is 1 card in 4, and every pack has at least one (promiseKind: if none
+	-- of the 5 is a CLASSIC, the last card is swapped for one). Everything else is 4-star or better.
+	-- About 6000 coins = 6-12 hours of playing, the same as one 5-star on the market.
+	{id="classic",name="CLASSIC PACK",short="CLASSIC",price=6000,save="classicPacks",shiny=0.25,
+		kinds={{"CLASSIC",250},{"LEGEND",50},{"TEAM OF THE WEEK",150},{5,200},{4,350}},
+		promise=4,promiseKind="CLASSIC",about="All-time greats. One CLASSIC every pack."},
 }
 Data.PACK_TIER={}
 for i,t in ipairs(Data.PACK_TIERS) do t.order=i Data.PACK_TIER[t.id]=t end
@@ -2804,6 +2870,7 @@ function Data.tierDraw(id,week)
 		roll-=t[2]
 		if roll<=0 then
 			if t[1]=="LEGEND" then return Data.editions[math.random(#Data.editions)] end
+			if t[1]=="CLASSIC" then return Data.classics[math.random(#Data.classics)] end
 			if t[1]=="TEAM OF THE WEEK" then return Data.featured(week)[math.random(11)] end
 			return fromStars(t[1])
 		end
@@ -2813,6 +2880,7 @@ end
 -- the card swapped in when a pack misses its promise
 function Data.tierTopDraw(id)
 	local tier=Data.packTier(id)
+	if tier.promiseKind=="CLASSIC" then return Data.classics[math.random(#Data.classics)] end
 	local top=tier.top or Data.LEGEND_TOP
 	local roll=math.random(totalOf(top))
 	for _,t in ipairs(top) do
@@ -2828,6 +2896,11 @@ function Data.tierPack(id,week,size)
 	for i=1,size or 5 do
 		cards[i]=Data.tierDraw(tier.id,week)
 		best=math.max(best,cards[i].stars)
+	end
+	if tier.promiseKind then
+		for _,e in ipairs(cards) do if e.edition==tier.promiseKind then return cards,false end end
+		cards[#cards]=Data.tierTopDraw(tier.id)
+		return cards,true
 	end
 	if tier.promise and best<tier.promise then
 		cards[#cards]=Data.tierTopDraw(tier.id)
@@ -2851,7 +2924,10 @@ function Data.tierOdds(id,week)
 	local promise=tier.promise or 0
 	for _,t in ipairs(tier.kinds) do
 		local chance=t[2]/total
-		if t[1]=="LEGEND" then
+		if t[1]=="CLASSIC" then
+			table.insert(rows,row("CLASSIC",chance,#Data.classics))
+			for _,e in ipairs(Data.classics) do if e.stars<promise then low+=chance/#Data.classics end end
+		elseif t[1]=="LEGEND" then
 			table.insert(rows,row("LEGEND",chance,#Data.editions))
 			for _,e in ipairs(Data.editions) do if e.stars<promise then low+=chance/#Data.editions end end
 		elseif t[1]=="TEAM OF THE WEEK" then
@@ -2862,7 +2938,15 @@ function Data.tierOdds(id,week)
 			if t[1]<promise then low+=chance end
 		end
 	end
-	if tier.promise then
+	if tier.promiseKind=="CLASSIC" then
+		-- the promise is a CLASSIC, not a star level: the swap happens when none of the 5 is one
+		local pc=0
+		for _,t in ipairs(tier.kinds) do if t[1]=="CLASSIC" then pc=t[2]/total end end
+		rows.top={row("CLASSIC",1,#Data.classics)}
+		rows.swap=(1-pc)^5
+		rows.promise=tier.promise
+		rows.promiseKind="CLASSIC"
+	elseif tier.promise then
 		local top=tier.top
 		local tt=totalOf(top)
 		rows.top={}

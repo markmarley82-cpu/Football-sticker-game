@@ -50,6 +50,7 @@ PackShow.LOOK = {
 	silver = { name = "SILVER PACK", main = rgb(205, 216, 235), second = rgb(255, 255, 255), beams = 8, tint = rgb(200, 212, 232), tear = { 0.95, 1.1 } },
 	gold = { name = "GOLD PACK", main = rgb(255, 190, 50), second = rgb(255, 236, 150), beams = 10, tint = rgb(255, 200, 70), tear = { 0.9, 1.2 } },
 	legend = { name = "LEGENDARY PACK", main = rgb(150, 80, 220), second = rgb(255, 205, 40), beams = 14, tear = { 0.84, 1.3 } },
+	classic = { name = "CLASSIC PACK", main = rgb(240, 222, 172), second = rgb(180, 40, 55), beams = 16, tint = rgb(232, 205, 150), tear = { 0.8, 1.35 } },
 }
 -- effects for each card grade
 PackShow.GRADE = {
@@ -68,7 +69,7 @@ PackShow.FAST = 3         -- tap to speed up: this many times quicker
 -- How good a pulled card is (entry = Data.BY_KEY[pull.key])
 function PackShow.grade(pull, entry)
 	if not entry then return pull.shiny and 2 or pull.isNew and 1 or 0 end
-	if entry.edition == "LEGEND" then return 4 end
+	if entry.edition == "LEGEND" or entry.edition == "CLASSIC" then return 4 end
 	if entry.edition or (entry.stars or 0) >= 5 then return 3 end
 	if pull.shiny then return 2 end
 	return pull.isNew and 1 or 0
@@ -81,7 +82,7 @@ end
 --   3  a 3-star
 --   4  a 4-star, or any SHINY
 --   5  a 5-star or TEAM OF THE WEEK (any special edition but LEGEND)
---   6  a LEGEND
+--   6  a LEGEND or a CLASSIC
 function PackShow.level(pull, entry)
 	local g = PackShow.grade(pull, entry)
 	if g == 4 then return 6 end
@@ -162,7 +163,7 @@ function PackShow.tag(pull)
 end
 -- The big line over a special card (nil = none)
 function PackShow.headline(pull, entry)
-	if pull.grade == 4 then return "LEGEND!" end
+	if pull.grade == 4 then return entry and entry.edition == "CLASSIC" and "CLASSIC!" or "LEGEND!" end
 	if entry and entry.edition then return entry.edition .. "!" end
 	if pull.grade == 3 then return "5 STAR!" end
 	if pull.shiny then return "SHINY!" end

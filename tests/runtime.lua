@@ -750,6 +750,28 @@ do
  btn.Activated.cb()
  assert(closedParty and not alive(pg) or pg.dead,"CONTINUE closes it")
  print("PASS trophy party: title, line, "..conf.." confetti, "..flow.." flowers, team view, CONTINUE closes it")
+ -- PACKS: five pack levels in a row now (CLASSIC PACK, 21 Dec), each column inside the screen, none overlapping
+ show2("PACKS")
+ local cols={}
+ for _,id in ipairs({"normal","silver","gold","legend","classic"}) do
+  local c=named("Pack_"..id)
+  assert(c,"column "..id)
+  table.insert(cols,c)
+ end
+ for i,c in ipairs(cols) do
+  local x,w=c.Position.X.Offset,c.Size.X.Offset
+  assert(x>=0 and x+w<=1280 and w>=120,"column "..i.." inside ("..x.."+"..w..")")
+  if i>1 then assert(x>=cols[i-1].Position.X.Offset+cols[i-1].Size.X.Offset,"columns "..(i-1).." and "..i.." overlap") end
+ end
+ assert(named("BuyClassic") or named("NotSold"),"classic BUY (or not sold)")
+ assert(named("OpenClassic") and named("ClassicOdds"),"classic OPEN and ODDS")
+ local about
+ for i=#nodes,1,-1 do local o=nodes[i] if o.Name=="PackAbout" and alive(o) and o.Text:find("CLASSIC") then about=o end end
+ assert(about,"the classic column says what's in it")
+ show2("ODDS","PACKS","classic")
+ local pro=named("OddsPromise")
+ assert(pro and pro.Text:find("CLASSIC PROMISE") and pro.Text:find("40"),"classic odds promise: "..tostring(pro and pro.Text))
+ print("PASS PACKS: five columns side by side, CLASSIC PACK buttons, classic odds promise")
  print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
 
  -- half time: press DEFEND, take off the number 11 and bring on the first sub, then SECOND HALF

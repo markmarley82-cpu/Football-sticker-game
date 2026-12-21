@@ -93,7 +93,7 @@ local S=dofile('PackShow.lua')
 local legendKey,totwKey,fiveKey,plainKey,plainKey2
 for _,e in ipairs(D.ALL) do
 	if e.edition=="LEGEND" and not legendKey then legendKey=e.key end
-	if e.edition and e.edition~="LEGEND" and not totwKey then totwKey=e.key end
+	if e.edition=="TEAM OF THE WEEK" and not totwKey then totwKey=e.key end
 	if not e.edition and e.stars==5 and not fiveKey then fiveKey=e.key end
 	if not e.edition and e.stars<=2 then if not plainKey then plainKey=e.key elseif not plainKey2 then plainKey2=e.key end end
 end
@@ -101,12 +101,14 @@ end
 if not legendKey or not totwKey then
 	for k,e in pairs(D.BY_KEY) do
 		if e.edition=="LEGEND" and not legendKey then legendKey=k end
-		if e.edition and e.edition~="LEGEND" and not totwKey then totwKey=k end
+		if e.edition=="TEAM OF THE WEEK" and not totwKey then totwKey=k end
 	end
 end
 ok(legendKey and totwKey and fiveKey and plainKey and plainKey2,"found test cards")
 local B=D.BY_KEY
 ok(S.grade({key=legendKey},B[legendKey])==4,"LEGEND = 4")
+ok(S.grade({key=D.classics[1].key},D.classics[1])==4 and S.level({key=D.classics[1].key},D.classics[1])==6,"CLASSIC = 4, level 6")
+ok(S.headline({key=D.classics[1].key,grade=4},D.classics[1])=="CLASSIC!","CLASSIC! headline")
 ok(S.grade({key=totwKey},B[totwKey])==3,"Team of the Week = 3")
 ok(S.grade({key=fiveKey},B[fiveKey])==3,"5-star = 3")
 ok(S.grade({key=plainKey,shiny=true},B[plainKey])==2,"shiny = 2")

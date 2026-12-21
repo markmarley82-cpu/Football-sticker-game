@@ -147,6 +147,11 @@ local TIER_LOOK = {
 		colour = Color3.fromRGB(255, 190, 50), glow = { Color3.fromRGB(255, 190, 50), Color3.fromRGB(255, 236, 150) },
 		wrapper = PACK_ART.goldWrapper, strip = PACK_ART.goldStrip },
 	legend = { art = LEGEND_PACK_IMAGE, colour = Color3.fromRGB(255, 205, 40), edge = Color3.fromRGB(150, 80, 220) },
+	-- CLASSIC PACK (21 Dec): the Matchday picture tinted old-gold until GPT's art (Round 19) is uploaded:
+	-- set CLASSIC art/wrapper/strip here and the tint goes
+	classic = { art = PACK_IMAGE, tint = Color3.fromRGB(232, 205, 150), colour = Color3.fromRGB(240, 222, 172),
+		edge = Color3.fromRGB(150, 30, 45), glow = { Color3.fromRGB(240, 222, 172), Color3.fromRGB(180, 40, 55) },
+		wrapper = PACK_ART.classicWrapper, strip = PACK_ART.classicStrip },
 }
 local BOOK_IMAGE = "rbxassetid://108974985117711"       -- sticker book, on the STICKER BOOK screen
 local CARD_BACK_IMAGE = "rbxassetid://109347148470237"  -- back of a card, before it flips over
@@ -1116,7 +1121,7 @@ local packPrice = 150
 local legendPacks = 0 -- LEGENDARY PACKS bought with coins, not opened yet
 local legendPrice = 3500
 -- every pack level: packs bought and not opened yet, and its price (the server sends both)
-local tierPacks = { normal = 0, silver = 0, gold = 0, legend = 0 }
+local tierPacks = { normal = 0, silver = 0, gold = 0, legend = 0, classic = 0 }
 local tierPrices = {}
 for _, t in ipairs(Data.PACK_TIERS) do tierPrices[t.id] = t.price end
 local record = { played = 0, won = 0, drawn = 0, lost = 0 }
@@ -1321,6 +1326,7 @@ local function applyState(state)
 	legendPrice = state.legendPrice or legendPrice
 	tierPacks.normal, tierPacks.legend = packs or 0, legendPacks
 	tierPacks.silver, tierPacks.gold = state.silverPacks or 0, state.goldPacks or 0
+	tierPacks.classic = state.classicPacks or 0
 	tierPrices.normal, tierPrices.legend = packPrice, legendPrice
 	for id, info in pairs(type(state.tiers) == "table" and state.tiers or {}) do
 		if type(info) == "table" and tierPrices[id] then tierPrices[id] = tonumber(info.price) or tierPrices[id] end
@@ -7905,7 +7911,7 @@ screens.PACKS = function()
 	local gap = PHONE and 6 or 16
 	local y0 = infoY + infoH + (PHONE and 4 or 8)
 	local colH = CH - y0 - (PHONE and 4 or 10)
-	local colW = math.floor((CW - x0 * 2 - gap * 3) / #Data.PACK_TIERS)
+	local colW = math.floor((CW - x0 * 2 - gap * (#Data.PACK_TIERS - 1)) / #Data.PACK_TIERS)
 	local pad = PHONE and 4 or 10
 	local nameH, oddsH, buyH = PHONE and 18 or 30, PHONE and 24 or 34, PHONE and 34 or 46
 	local priceH, ownH, aboutH = PHONE and 15 or 26, PHONE and 15 or 22, PHONE and 0 or 34
@@ -7937,7 +7943,7 @@ screens.PACKS = function()
 		if aboutH > 0 then
 			local low = 5
 			for _, k in ipairs(tier.kinds or {}) do if type(k[1]) == "number" then low = math.min(low, k[1]) end end
-			local about = tier.kinds and string.format("%d★ and up. One %d★+ every pack.", low, tier.promise)
+			local about = tier.about or tier.kinds and string.format("%d★ and up. One %d★+ every pack.", low, tier.promise)
 				or "Free every hour you play."
 			text(col, about, pad, aboutY, inner, aboutH, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
 		end
@@ -7979,7 +7985,7 @@ screens.PACKS = function()
 		odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS", id) end end)
 	end
 	if not canSell then
-		msg.Text = "Silver, Gold and Legendary packs aren't sold where you live."
+		msg.Text = "Silver, Gold, Legendary and Classic packs aren't sold where you live."
 	end
 end
 
@@ -8153,10 +8159,10 @@ screens.ODDS = function(back, which)
 	local rows = Data.tierOdds(tier.id, week)
 	local price = tier.price -- the real price (a tester's 0 isn't shown here)
 	local introWords = PHONE and string.format("%s, %d coins (coins only): 5 cards, each drawn on its own; %s cards come out SHINY.%s",
-			tier.name, price, shinyWords(tier.shiny, true), rows.promise and string.format(" At least one %d-star+ (below).", rows.promise) or "")
+			tier.name, price, shinyWords(tier.shiny, true), rows.promiseKind and " At least one CLASSIC (below)." or rows.promise and string.format(" At least one %d-star+ (below).", rows.promise) or "")
 		or string.format("%s: %d coins (coins only%s). 5 cards, each drawn on its own with these chances, then %s cards come out SHINY.%s",
 			tier.name, price, tier.id == "normal" and "; a free one every hour you play" or "", shinyWords(tier.shiny, true),
-			rows.promise and string.format(" At least one card is %d-star or better (see below).", rows.promise) or "")
+			rows.promiseKind and " At least one card is a CLASSIC (see below)." or rows.promise and string.format(" At least one card is %d-star or better (see below).", rows.promise) or "")
 	local intro = text(content, introWords, x0, top, w, PHONE and 30 or 44, size, THEME.text, Enum.Font.GothamBold)
 	intro.Name = "OddsIntro"
 	intro.TextWrapped = true
@@ -8182,7 +8188,17 @@ screens.ODDS = function(back, which)
 		total += r.plain + r.shiny
 	end
 	y += rowH + 4
-	if rows.promise then
+	if rows.promiseKind == "CLASSIC" then
+		local promiseWords = PHONE and string.format("CLASSIC PROMISE: no CLASSIC in the 5 (%s of packs)? The last card is swapped for one of the %d CLASSICs.",
+				percent(rows.swap), #Data.classics)
+			or string.format("CLASSIC PROMISE: if none of the 5 cards is a CLASSIC (%s of packs), the last card is swapped for one of the %d CLASSICs (each as likely), plain or %s SHINY.",
+				percent(rows.swap), #Data.classics, shinyWords(tier.shiny))
+		local promise = text(content, promiseWords,
+			x0, y, w, promiseH - 2, PHONE and 11 or 15, (TIER_LOOK[tier.id] or TIER_LOOK.normal).colour, Enum.Font.GothamBold)
+		promise.Name = "OddsPromise"
+		promise.TextWrapped = true
+		y += promiseH
+	elseif rows.promise then
 		-- the promise, told honestly: when it happens and what the swapped-in card can be
 		local parts = {}
 		for _, t in ipairs(rows.top) do table.insert(parts, string.format("a %s (%s)", t.name, percent(t.chance))) end
@@ -8448,14 +8464,14 @@ local function revealPack(cards,kind)
 		wrapper.ImageColor3=look.tint
 		strip.ImageColor3=look.tint
 	end
-	if tier.id=="silver" or tier.id=="gold" then
-		-- SILVER / GOLD: a matching glow behind the pack and a label under the pedestal
+	if tier.id=="silver" or tier.id=="gold" or tier.id=="classic" then
+		-- SILVER / GOLD / CLASSIC: a matching glow behind the pack and a label under the pedestal
 		local label=text(stage,"★  "..tier.name.."  ★",SW/2-220,512,440,44,34,look.colour,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 		label.Name="TierLabel"
 		label.ZIndex=12
 		local edge=Instance.new("UIStroke")
 		edge.Thickness=2
-		edge.Color=tier.id=="gold" and Color3.fromRGB(60,35,0) or Color3.fromRGB(30,36,60)
+		edge.Color=tier.id=="gold" and Color3.fromRGB(60,35,0) or tier.id=="classic" and Color3.fromRGB(90,15,25) or Color3.fromRGB(30,36,60)
 		edge.Parent=label
 		gradeShow(tier.id,SW/2,324,false)
 	end
@@ -8495,7 +8511,7 @@ local function revealPack(cards,kind)
 	-- effects grade (same as PackShow.grade): 4 LEGEND, 3 special edition or 5-star, 2 shiny, 1 new, 0 duplicate
 	local function priority(pull)
 		local e=Data.BY_KEY[pull.key]
-		return e.edition=="LEGEND" and 4 or (e.edition or (e.stars or 0)>=5) and 3 or pull.shiny and 2 or pull.isNew and 1 or 0
+		return (e.edition=="LEGEND" or e.edition=="CLASSIC") and 4 or (e.edition or (e.stars or 0)>=5) and 3 or pull.shiny and 2 or pull.isNew and 1 or 0
 	end
 	-- card level, lowest to highest (same as PackShow.level): 1 a 1-star duplicate, 2 a 2-star or NEW 1-star,
 	-- 3 a 3-star, 4 a 4-star or shiny, 5 a 5-star / Team of the Week, 6 a LEGEND. Picks the order and the sound.

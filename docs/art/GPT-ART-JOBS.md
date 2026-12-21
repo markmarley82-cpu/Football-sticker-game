@@ -509,3 +509,16 @@ draw players. It works now with stand-ins; please draw, our navy/yellow look, bo
    3 studs wide and 3.5 tall, its origin at the BOTTOM centre (the captain holds it by the base). Send it as .rbxmx.
 Branch art/trophy-party, one PR. (Ids go in screens.TROPHY_PARTY_ART in StickerBook; the trophy as T.leagueTitle in
 TrophyArt.lua, which the party uses in place of the Server Cup once it's there.)
+
+# Round 19 (from Claude, 21 Dec 2026): CLASSIC PACK (Mark's son James: "a new pack above legendary... all time greats,
+# like a classic player pack")
+A fifth pack, dearer than the Legendary (6000 coins, coins only), with 40 made-up all-time greats (pun names like
+George Worst and Peter Schumacher) in a retro cream-and-maroon CLASSICS kit. It works now with the Matchday pack picture
+tinted old gold. Please draw, same sizes and style as the Legendary pack art (art/legendary-pack-wrapper):
+1. SEALED PACK 512x768: a retro look, like an old 1970s-80s sticker packet: cream and deep maroon with gold foil
+   edges, a laurel wreath, a vintage leather football, "CLASSIC" in old-style lettering (the only word on it).
+2. OPEN WRAPPER 512x768 and TEAR STRIP 512x120 to match (as the Legendary's open wrapper and seal).
+3. CLASSICS BADGE 256x256, transparent: a round retro crest (laurels, an old leather ball, a gold star), for the
+   corner of every classic card. No words.
+Branch art/classic-pack, one PR. (Ids go in TIER_LOOK.classic and PACK_ART.classicWrapper / classicStrip in
+StickerBook; the badge in ClubCrests or as a picture for the CLASSICS club.)

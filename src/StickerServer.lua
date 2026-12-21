@@ -1067,6 +1067,7 @@ local function loadProfile(player)
 		legendPacks = 0, -- legendary packs bought with coins, not opened yet
 		silverPacks = 0, -- silver packs bought with coins, not opened yet
 		goldPacks = 0, -- gold packs bought with coins, not opened yet
+		classicPacks = 0, -- CLASSIC packs (all-time greats, 21 Dec) bought with coins, not opened yet
 		playSeconds = 0,
 		collection = {},
 		coins = STARTING_COINS,
@@ -1138,6 +1139,7 @@ local function loadProfile(player)
 				profile.legendPacks = math.max(0, math.floor(tonumber(saved.legendPacks) or 0))
 				profile.silverPacks = math.max(0, math.floor(tonumber(saved.silverPacks) or 0))
 				profile.goldPacks = math.max(0, math.floor(tonumber(saved.goldPacks) or 0))
+				profile.classicPacks = math.max(0, math.floor(tonumber(saved.classicPacks) or 0))
 				profile.playSeconds = math.max(0, math.floor(tonumber(saved.playSeconds) or 0))
 				profile.collection = cleanCollection(saved.collection)
 				profile.style=Data.style(saved.style)
@@ -1311,7 +1313,7 @@ local function writeProfile(player,p,pending)
 			if (old and old.revision)~=p.revision then return nil end
 			return {
 				version=3,revision=revision,pendingTrade=pending,
-				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,playSeconds=p.playSeconds,
+				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
@@ -1441,6 +1443,7 @@ local function stateFor(profile)
 		legendPrice = profile.tester and 0 or LEGEND_PACK_PRICE,
 		silverPacks = profile.silverPacks,
 		goldPacks = profile.goldPacks,
+		classicPacks = profile.classicPacks,
 		-- every pack level: { id = { owned, price } } (prices from Data.PACK_TIERS)
 		tiers = (function()
 			local out = {}
