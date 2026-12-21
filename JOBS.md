@@ -50,6 +50,17 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+LOOKS SHOP FIX, GPT's PR #80 MERGED (phone Claude, 21 Dec late; Mark: "Aye"). Reload src/Looks.lua, src/LooksShop.lua
+(ReplicatedStorage), src/LooksServer.lua, src/StickerServer.lua (ServerScriptService), src/StickerBook.lua. What changed:
+bought goal effects (confetti, lightning, smoke, light show, pre-match flares/fireworks) now play over the match screen
+(flat and 3D) for YOUR goals and at kick-off, ~2 s, Reduced Motion = no movement; shop prices come from Roblox (CHECK
+until they load; SOON for items with no id); a goal effect is switched on when bought; REMOVE takes it off; bundles say
+what's in them (no "save R$"). No product ids, prices or receipt rules changed. All 27 test suites pass on the merge.
+Check in Studio, computer and iPhone 13 sim: shop prices show for a non-tester (Player Emulator or a test account if you
+can; testers see FREE); a goal effect in flat and 3D (yours, not theirs), kick-off flares/fireworks, SKIP shows nothing,
+WATCH (cup final) shows nothing, Reduced Motion; owned looks still there after rejoin. NO real purchases, don't publish
+without Mark. Screenshots to docs/qa/looks-shop-fix/.
+
 CLUB HOME BACKGROUND ONLY, FROM ROUND 21 (phone Claude, 21 Dec evening; Mark: "Yes add the club home background").
 The rest of Round 21 (season-finished frames, full-time cards, free kick banner, targets, power frame, mid-table) is DROPPED:
 those screens were already fixed another way and are live. Import only these 4 from assets/ui/play-test-gaps/:
