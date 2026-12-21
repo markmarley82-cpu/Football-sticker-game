@@ -222,6 +222,17 @@ function FAIR_PAY.multiplier(mine, theirs)
 	end
 	return math.max(FAIR_PAY.floor, 1 - beyond * FAIR_PAY.cutPerPoint)
 end
+-- FRIENDLY GATE (Mark, 21 Dec: friendlies pay "gate only", "scaled by the popularity of the 2 clubs"): the only
+-- coins a friendly pays, win or lose. Popularity comes from playing, never Robux (stands can be bought): a league
+-- club's is its rating (FAIR_PAY.ratings: Dungannon ~56 to Not So Real Madrid ~86), yours is your eleven's rating
+-- at kick-off. Each mapped 55 -> 0, 86 -> 1; gate = MIN + (MAX - MIN) x the average. Kept under a league win.
+FAIR_PAY.gateMin, FAIR_PAY.gateMax, FAIR_PAY.popLow, FAIR_PAY.popHigh = 5, 30, 55, 86
+function FAIR_PAY.friendlyGate(mine, theirs)
+	local function pop(r)
+		return math.clamp(((tonumber(r) or FAIR_PAY.popLow) - FAIR_PAY.popLow) / (FAIR_PAY.popHigh - FAIR_PAY.popLow), 0, 1)
+	end
+	return math.floor(FAIR_PAY.gateMin + (FAIR_PAY.gateMax - FAIR_PAY.gateMin) * (pop(mine) + pop(theirs)) / 2 + 0.5)
+end
 -- the coins a match pays (playing + draw/win + goals; gate money is added separately).
 -- fair = FAIR_PAY.multiplier (1 for anything that isn't a normal match against a league club)
 function FAIR_PAY.coins(goalsFor, goalsAgainst, fair)
@@ -1395,6 +1406,7 @@ function FAIR_PAY.state(profile)
 		local fair = FAIR_PAY.multiplier(mine, theirs)
 		clubs[c.name] = {
 			win = FAIR_PAY.coins(1, 0, fair) + gate,
+			gate = FAIR_PAY.friendlyGate(mine, theirs), -- what a friendly v them pays (all a friendly pays, 21 Dec)
 			pct = math.floor(fair * 100 + 0.5),
 			good = theirs ~= nil and math.abs(theirs - mine) <= FAIR_PAY.goodMatch or nil,
 		}
@@ -1661,7 +1673,7 @@ HALL = (function()
 	if ok and mod then mod.init({ DataStoreService = DataStoreService, Players = Players, warn = warn, now = os.time }) end
 	return ok and mod or nil
 end)()
-FRIENDLY_LABEL = "FRIENDLY - doesn't count for the league" -- a global (StickerServer is near Luau's local limit too)
+FRIENDLY_LABEL = "FRIENDLY - no XP or league points, gate money only" -- a global (StickerServer is near Luau's local limit too)
 -- SCOUT (Mark, 20 Dec): "make it cost coins to scout the opposite team"; the scout also finds young prospects.
 -- Globals for the same reason as FRIENDLY_LABEL. SCOUT_KEY = the next fixture (season, round, opponent).
 SCOUT_PRICE = 25
@@ -1842,13 +1854,24 @@ local function fullTime(player, profile)
 		table.insert(injuryNews, line)
 	end
 	useFitness(profile, r, "home")
-	local levelNews, motmNews = giveXP(profile, r, "home")
+	-- FRIENDLIES (Mark, 21 Dec: "No xp for friendly games for players or team gate only"): a match picked from
+	-- PLAY MATCH gives no XP (stickers, player-manager, MOTM; so no Hall of Fame either) and pays gate money only
+	-- (0 since looks-shop). Season fixtures, challenges, cups and CL ties are unchanged.
+	local levelNews, motmNews
+	if not live.friendly then
+		levelNews, motmNews = giveXP(profile, r, "home")
+	end
 	local celebNews = celebGoals(profile, r.homeGoals) -- every few goals: a new celebration
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	-- FAIR PAY: the win bonus and goal coins scaled by the kick-off ratings (normal matches v league clubs only)
 	local fair = live.fair and live.ratings and FAIR_PAY.multiplier(live.ratings.home, live.ratings.away) or 1
 	local coins, fullScaled = FAIR_PAY.coins(r.homeGoals, r.awayGoals, fair)
 	local gate = atHome and gateMoney(profile) or 0
+	if live.friendly then
+		coins, fullScaled = 0, 0
+		gate = FAIR_PAY.friendlyGate(live.ratings and live.ratings.home,
+			FAIR_PAY.ratings[live.opponent.name] or (live.ratings and live.ratings.away))
+	end
 	coins += gate
 	profile.record.played += 1
 	if r.homeGoals > r.awayGoals then
@@ -1876,7 +1899,7 @@ local function fullTime(player, profile)
 	if live.mode then
 		clNews = Comp and profile.cl and Comp.matchPlayed(player, profile, r.homeGoals, r.awayGoals) or nil
 	elseif not opponent.isPlayer then
-		clNews = FRIENDLY_LABEL .. ": no Champions League points."
+		clNews = "FRIENDLY: gate money only (bigger clubs, bigger crowd), no XP or Champions League points."
 	end
 	table.insert(profile.history, 1, { opponent = opponent.name, scored = r.homeGoals, conceded = r.awayGoals })
 	while #profile.history > 8 do
@@ -1908,7 +1931,7 @@ local function fullTime(player, profile)
 	out.missionNews = #missionNews > 0 and missionNews or nil
 	out.coinsEarned = coins
 	out.gateMoney = gate
-	out.fairPay = live.fair and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
+	out.fairPay = live.fair and not live.friendly and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
 	out.fairPayNews = fairNews
 	if live.mode then
 		Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)

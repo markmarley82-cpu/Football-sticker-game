@@ -2507,3 +2507,11 @@ saved). YOUNG PROSPECTS: SEND THE SCOUT (PROSPECT_PRICE 75, max 12) finds a gene
 Data.prospect(seed) makes name/position/rating/potential, Data.BY_KEY builds his entry on demand (metatable). He grows
 4 stages by XP (Data.PROSPECT_GROW) in giveXP; sellable (Data.prospectValue, stage 1 always < 75) and swappable.
 Card levels: +1 overall/ATT/DEF/PAS per level after LV1 (Data.LEVEL_BOOST), so LV5 = +4.
+
+## Friendlies: gate only, no XP (21 Dec 2026)
+- Mark: "No xp for friendly games for players or team gate only", "scaled by the popularity of the 2 clubs".
+  A friendly (PLAY MATCH, no season mode) gives no XP (giveXP skipped: stickers, player-manager, MOTM, so no Hall of
+  Fame either) and pays only FAIR_PAY.friendlyGate(your kick-off rating, their rating): 5-30 coins, win or lose
+  (55 -> 0, 86 -> 1 each, averaged). Never from ground upgrades (Robux). Fair pay's WIN cut/bonus no longer applies
+  (it was friendlies only); FAIR_PAY.state sends `gate` per club for the PLAY MATCH "GATE +N" column.
+- Checked offline only (fairpay, fixtures, looksshop, playermanager, halloffame tests). Not checked in Studio.

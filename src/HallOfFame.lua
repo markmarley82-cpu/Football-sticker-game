@@ -4,7 +4,7 @@
 --
 -- What's counted (on each profile, profile.hall, saved): goals per player key (career, for your club),
 -- clean sheets, games, wins, your strongest XI ever; plus the trophies already saved. Counted wherever a match
--- gives XP (StickerServer giveXP), so if friendlies ever stop giving XP they stop counting here too.
+-- gives XP (StickerServer giveXP), so friendlies (no XP since 21 Dec) don't count here.
 -- Six whole-game boards, each an OrderedDataStore "HallOfFame_v1" scoped by board id, key = UserId:
 --   scorer     TOP GOALSCORER   most goals by one player for one club (the plaque names the player)
 --   team       BEST TEAM        strongest starting XI ever picked
