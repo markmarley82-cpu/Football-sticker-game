@@ -538,4 +538,11 @@ Supporters.BANNERS={
 }
 -- GPT's eight parody pitchside boards (assets/parody-boards, 1024 x 256), Mark's go-ahead 20 Dec 2026.
 Supporters.BOARDS={116198280611342,131237863235121,103029247067658,78099064372379,81081086552301,83941645352673,97844878669750,104707290087353}
+-- FAR-GROUND DETAIL (Mark 21 Dec, "optimised so everyone can play"): each player's own screen takes a far ground's
+-- fans down to body and head (StickerBook's ground watcher). A fan's wee pieces (eyes, mouth, hands, scarves, caps,
+-- hair, shoes) are the parts thinner than 1 stud across or high; the body, head and flag cloth stay.
+function Supporters.isDetail(name,size)
+	if name~="Supporter" and name~="Cap" and string.sub(name,1,5)~="Cheer" then return false end
+	return size.X<1 or size.Y<1
+end
 return Supporters

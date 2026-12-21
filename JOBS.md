@@ -58,6 +58,18 @@ docs/art/roblox-asset-ids.md. Reload src/MatchSounds.lua and src/StickerBook.lua
 Force a party (your test switch) and let Mark listen. If Roblox's audio check refuses the upload, say so here and
 leave the id "".
 
+FAR GROUNDS LIGHTER, EVERY DEVICE (phone Claude, 21 Dec ~08:00; Mark: "Just needs to be optimised so everyone can
+play"). Reload src/Supporters.lua (ModuleScript, ReplicatedStorage) and src/StickerBook.lua. On each player's own
+screen, a ground more than 280 studs away (200 on a phone or graphics quality 1-3) has its fans' wee pieces (eyes, hands,
+scarves, caps, hair: Supporters.isDetail) taken out of the world; bodies, heads and flags stay. Back as soon as you walk
+near. A full ground goes from 2972 parts to 1498 (tests/testgrounds.lua). Server grounds untouched.
+Check: (1) walk from your ground to the far end of the town and back: far grounds still look full of fans, near ones keep
+eyes/scarves, nothing pops in front of you, no errors in Output; (2) frame time (View > Performance or MicroProfiler)
+standing at League Square looking across all six grounds, computer and iPhone 13 simulator, before (old StickerBook) and
+after; write both here; (3) a goal cheer at your own ground still bobs whole fans. (4) Try workspace.StreamingEnabled ON
+in a copy of the place (not the live one): does the 3D world, LivePitch, the streets, signs and League Arch still work?
+Write what breaks; don't publish it without Mark.
+
 PHONE SPEED-UPS (phone Claude, 21 Dec ~06:45; Mark: "phone is getting a bit choppy... in game"). Commit 430d386.
 Reload: src/MatchDay.lua, src/StadiumBuilder.lua (+ GroundPreview copy), src/StickerBook.lua, src/CardPlayer.lua,
 src/MatchdayStreets.lua, src/LooksShop.lua. What changed (phones only, computers as before except the last two):

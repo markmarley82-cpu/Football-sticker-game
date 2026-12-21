@@ -155,3 +155,25 @@ for _,part in ipairs(parts) do
  if part.Name=="CentreCrest" then assert(part.Size.X<=11.001 and part.Size.Z<=11.001 and math.abs(part.CFrame.X)<5.6 and math.abs(part.CFrame.Z)<5.6) end
 end
 print("PASS badge surfaces: "..surfaces.." BadgeGuis over 5 levels with key "..key.."; viewport "..#rects.." blocks a crest")
+
+-- far-ground detail (each player's screen keeps only fans' bodies and heads at a far ground)
+do
+ local S=modules.Supporters
+ parts={}
+ local mm,ff=B.build({},v(),{stands=4,lights=2,screen=1,shop=2},{rating=90,clubName="FCG",ownerName="Mark",record={played=0,won=0,drawn=0,lost=0},kit=D.MY_KIT})
+ ff(90)
+ local total,fans,detail,heads=0,0,0,0
+ for _,p in ipairs(parts) do if not p.dead then
+  total=total+1
+  local n=p.Name
+  if n=="Supporter" or n=="Fan" or n=="Cap" or n:sub(1,5)=="Cheer" then fans=fans+1 end
+  if S.isDetail(n,p.Size) then detail=detail+1
+   assert(n~="Fan" and n~="CheerHead")
+  end
+ end end
+ -- every fan keeps at least two parts (body and head)
+ assert(fans-detail>=2*mm.Attendance, (fans-detail).." "..mm.Attendance)
+ assert(detail>fans/2)
+ assert(not S.isDetail("Terrace",v(.5,.5,.5)) and not S.isDetail("Seat",v(.2,.2,.2)))
+ print(("PASS far-ground detail: full ground %d parts, %d fan parts, %d hidden far away -> %d (%d fans)"):format(total,fans,detail,total-detail,mm.Attendance))
+end

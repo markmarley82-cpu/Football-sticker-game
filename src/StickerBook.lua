@@ -14146,6 +14146,67 @@ local grounds=workspace:WaitForChild("Grounds")
 grounds.DescendantAdded:Connect(track)
 grounds.DescendantRemoving:Connect(function(p) crowd[p]=nil groundOf[p]=nil end)
 for _,p in ipairs(grounds:GetDescendants()) do track(p) end
+-- FAR-GROUND DETAIL (Mark 21 Dec, "just needs to be optimised so everyone can play"): on this screen only, a ground
+-- far from the camera keeps its fans' bodies and heads; their wee pieces (eyes, hands, scarves, caps: Supporters.isDetail)
+-- are taken out of the world until you come back near. A full ground goes from about 2970 parts to 1500. Phones and
+-- low graphics settings switch nearer. The server's grounds aren't touched, so nobody else is affected.
+task.spawn(function()
+	local mod=ReplicatedStorage:FindFirstChild("Supporters") or ReplicatedStorage:WaitForChild("Supporters",10)
+	local ok,S=pcall(require,mod)
+	if not (mod and ok and type(S)=="table" and S.isDetail) then return end
+	local function reach() -- from the ground's centre; fans within the cheering reach always keep everything
+		local low=PHONE
+		pcall(function()
+			local q=UserSettings():GetService("UserGameSettings").SavedQualityLevel
+			if q~=Enum.SavedQualitySetting.Automatic and q.Value<=3 then low=true end
+		end)
+		return low and 200 or 280
+	end
+	local state={} -- ground -> { far, dirty, centre, hidden = {part -> parent} }
+	local function watch(g)
+		if state[g] or not g:IsA("Model") then return end
+		local st={far=false,dirty=false,hidden={}}
+		state[g]=st
+		g.ChildAdded:Connect(function() st.dirty=true end)
+		g.Destroying:Connect(function() state[g]=nil end)
+	end
+	for _,g in ipairs(grounds:GetChildren()) do watch(g) end
+	grounds.ChildAdded:Connect(function(g) task.wait(1) watch(g) end)
+	while true do
+		task.wait(1)
+		local cam=workspace.CurrentCamera
+		if cam then
+			local eye=cam.CFrame.Position
+			local FAR=reach()
+			for g,st in pairs(state) do
+				if not st.centre then local okB,box=pcall(g.GetBoundingBox,g) st.centre=okB and box.Position or nil end
+				local d=st.centre and (st.centre-eye).Magnitude or 0
+				local far=d>(st.far and FAR-20 or FAR) -- a little give, so standing on the line doesn't flip it
+				if far and (not st.far or st.dirty) then
+					st.far,st.dirty=true,false
+					local n=0
+					for _,p in ipairs(g:GetChildren()) do
+						if p:IsA("BasePart") and S.isDetail(p.Name,p.Size) then
+							st.hidden[p]=g
+							p.Parent=nil
+							n=n+1
+							if n%400==0 then task.wait() end -- spread a big ground over a few frames
+						end
+					end
+				elseif not far and st.far then
+					st.far,st.dirty=false,false
+					local n=0
+					for p,parent in pairs(st.hidden) do
+						pcall(function() p.Parent=parent end) -- (a fan the server has since removed stays gone)
+						n=n+1
+						if n%400==0 then task.wait() end
+					end
+					table.clear(st.hidden)
+				end
+			end
+		end
+	end
+end)
 -- GPT's matchday streets: the fans' loops, walking in and out, coaches and the cup parade, on this
 -- screen only (MatchdayStreets.startClient; missing module = the forecourt just stands still)
 task.spawn(function()
