@@ -222,6 +222,8 @@ return revealPack,function(enabled)
  CARD_IMAGE=enabled and "normal" or ""
  RARE_IMAGE=enabled and "rare" or ""
  for k in pairs(CREST_IMAGES) do CREST_IMAGES[k]=enabled and "test" or "" end
+ -- the old frames (the new card types have their own test, tests/cardtypes.lua)
+ for k,v in pairs(HEADER_ART._cards) do if type(v)=="string" then HEADER_ART._cards[k]="" end end
 end]]))()
 for i=1,2 do
  images(i==2)

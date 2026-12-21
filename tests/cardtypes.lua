@@ -13,7 +13,12 @@ chunk(HEADER_ART)
 local art=HEADER_ART._cards
 local checks=0
 local function ok(c,m) assert(c,m) checks+=1 end
+-- all 17 designs uploaded (Mark imported them 21 Dec)
+local count=0
+for k,v in pairs(art) do if type(v)=="string" then ok(v:match("^rbxassetid://%d+$"),"id for "..k) count+=1 end end
+ok(count==17,"17 designs, got "..count)
 -- with nothing uploaded: nil everywhere (old frames)
+for k,v in pairs(art) do if type(v)=="string" then art[k]="" end end
 for _,e in ipairs(D.ALL) do ok(art.pick(e,false)==nil and art.pick(e,true)==nil,"old frames "..e.key) end
 -- fill every design with its own name
 for k,v in pairs(art) do if v=="" then art[k]="id:"..k end end
