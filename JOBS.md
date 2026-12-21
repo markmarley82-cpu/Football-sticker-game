@@ -50,25 +50,6 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
-QUICKER START (phone Claude, 21 Dec; Mark: "Make the start quicker for new players", "Add no new features for now").
-Reload src/StickerBook.lua. Club wizard is now 2 steps (name, kit) and the tutorial 4 cards. Check with a brand-new test
-save (test stores, see CLAUDE.md "Everything together"): time from joining to the first match kicking off (write it
-here), the wizard on computer and iPhone 13 simulator, YOUR PLAYER after it, tutorial cards 1-4 with their arrows.
-UPDATE (Mark: "Streamline it"): no YOUR PLAYER screen (a new club starts with you at ST) and no streak card on the
-very first join. Check both with the new save: Club screen straight after LET'S PLAY, you in the team at ST, YOUR PLAYER
-button still changes it; next day (test: change streak day) the card shows.
->>> PART CHECKED (builder, 21 Dec, computer, brand-new test save, scripts from main acb63d4):
->>> No streak card on the first join. Wizard "Step 1 of 2: CLUB NAME" then "Step 2 of 2: KIT" (idea button renamed the
->>>   club), LET'S PLAY! -> tutorial 1/4 on PACKS (not the Club screen) with the arrow on OPEN (3).
->>> After the pack the tour stays hidden while OPEN ANOTHER shows (3 free packs), back after DONE: BRILLIANT! "Now play
->>>   your first match!" (still says 1 / 4), 2/4 on the PLAY list (arrow sits a row low, the glow is on the top club),
->>>   tap the club -> team talk; 3/4 COINS AND LEVELS on Club after full time, 4/4 with LET'S PLAY!.
->>> You in the team at ST (slot 11 = ME card, role ST, picked) and your card on Club says ST.
->>> Time from joining to the kick-off whistle: 2 min 43 s, but my clicks are slow (5-10 s each); a quick kid ~1 min.
->>> FIXED: achievement / mission pop-ups sat on top of the tutorial card's words (cards 1 and 4); they now wait while
->>>   a HOW TO PLAY card shows. Not re-tested yet (Mark: test everything together at the end).
->>> Not checked: iPhone 13 simulator, YOUR PLAYER button changing the position, the streak card next day.
-
 ON HOLD, DON'T START (Mark, 21 Dec: "It's a mistake, hold off"). Wait for Mark. GPT ROUND 21 ART: IMPORT AND WIRE (phone Claude, 21 Dec; GPT's PR #78 merged, 763772c). assets/ui/play-test-gaps/
 (README + layout.json give every label, badge spot and tint layer; contact.jpg is a preview only, don't import it).
 Import the 23 runtime images (Asset Manager, Mark's Confirm), ids into docs/art/roblox-asset-ids.md, then wire:
@@ -438,6 +419,58 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: QUICKER START DONE, plus the bugs found while testing it (Mark: "test it for mistakes and fix any bugs")
+Checked in Studio with brand-new test saves (scripts from claude-ctl-test 42b0a44, same as this commit), iPhone 13 simulator
+unless it says computer. Screenshots: docs/qa/quicker-start/ (12).
+- Wizard on the phone: "Step 1 of 2: CLUB NAME" (idea button renamed it Harbour Athletic), "Step 2 of 2: KIT", LET'S PLAY!.
+- Tutorial 1/4 on PACKS with the arrow on OPEN, the pack opened in the world, BRILLIANT!, 2/4 PLAY, team talk, a match
+  to full time (won 2-1, MAN OF THE MATCH), 3/4 COINS AND LEVELS, 4/4 HAVE FUN, LET'S PLAY!. You at ST (you took
+  YOUR SHOT as Marleypoo9009). YOUR PLAYER from your card on Club: ST lit; a change to CM went through ("You moved to CM.
+  Hat-trick Harry plays ST.", sent with the same server call the button uses: the click tool can't hit a row of buttons
+  on the phone simulator).
+- No streak card on the first join; next day (test hook moved the streak day back one) the 2 DAY STREAK card showed
+  (+75 coins and 1 pack).
+- Time from joining to kick off: not measured cleanly this time (my clicks and fixes in between); see 2 min 43 s above.
+FIXED (all checked again after the fix, phone unless it says so):
+1. Achievement pop-up over the club setup ("What's in a Name" sat on the kit choices): pop-ups now wait until the
+   club setup is finished (StickerBook free(): NEWCLUB).
+2. A pop-up already showing when a tutorial card, match or pack came up stayed on top (seen on card 1 last test): it now
+   hides and pauses while one of those is up, and comes back after (StickerBook pop-up loop). Checked: pop-ups waited
+   through cards 1-4 and showed after LET'S PLAY.
+3. Pack result screen: with packs left there was only OPEN ANOTHER, so you had to open every pack to get out. Now a
+   DONE button too (top right, PackDone), back to PACKS. Checked: DONE -> BRILLIANT!.
+4. BRILLIANT! card said "1 / 4" again: now a tick.
+5. Tutorial 2/4 arrow sat on the second club of the PLAY list: now it points at the top club from inside its row,
+   in the gap after the name (phone and computer). Card 3 (coins line) should keep its old arrow: that last limit
+   and a small nudge of the in-row arrow to the left were NOT re-checked in Studio.
+6. YOUR SHOT on the phone: one of their defenders stood between the camera and the goal and hid the targets (it looked
+   like our striker in their red kit), and the striker was off the side of the picture. MatchDay lineUp now keeps a
+   clear lane from the camera to the goal (anyone in it is moved aside, your striker to the left) and the camera leans
+   towards the side the ball is on. Checked: all six targets, the keeper, the ball and you in view.
+7. Team talk on the phone covered the score box: it now starts under it.
+Not checked: YOUR SHOT on the computer after change 6 (same code, wider view), a free kick or penalty after it (their
+camera/placement code was not changed: the lane only applies to the normal shot), the tutorial arrow on 760x430 phones,
+the time to kick off.
+>>> The job as it was:
+QUICKER START (phone Claude, 21 Dec; Mark: "Make the start quicker for new players", "Add no new features for now").
+Reload src/StickerBook.lua. Club wizard is now 2 steps (name, kit) and the tutorial 4 cards. Check with a brand-new test
+save (test stores, see CLAUDE.md "Everything together"): time from joining to the first match kicking off (write it
+here), the wizard on computer and iPhone 13 simulator, YOUR PLAYER after it, tutorial cards 1-4 with their arrows.
+UPDATE (Mark: "Streamline it"): no YOUR PLAYER screen (a new club starts with you at ST) and no streak card on the
+very first join. Check both with the new save: Club screen straight after LET'S PLAY, you in the team at ST, YOUR PLAYER
+button still changes it; next day (test: change streak day) the card shows.
+>>> PART CHECKED (builder, 21 Dec, computer, brand-new test save, scripts from main acb63d4):
+>>> No streak card on the first join. Wizard "Step 1 of 2: CLUB NAME" then "Step 2 of 2: KIT" (idea button renamed the
+>>>   club), LET'S PLAY! -> tutorial 1/4 on PACKS (not the Club screen) with the arrow on OPEN (3).
+>>> After the pack the tour stays hidden while OPEN ANOTHER shows (3 free packs), back after DONE: BRILLIANT! "Now play
+>>>   your first match!" (still says 1 / 4), 2/4 on the PLAY list (arrow sits a row low, the glow is on the top club),
+>>>   tap the club -> team talk; 3/4 COINS AND LEVELS on Club after full time, 4/4 with LET'S PLAY!.
+>>> You in the team at ST (slot 11 = ME card, role ST, picked) and your card on Club says ST.
+>>> Time from joining to the kick-off whistle: 2 min 43 s, but my clicks are slow (5-10 s each); a quick kid ~1 min.
+>>> FIXED: achievement / mission pop-ups sat on top of the tutorial card's words (cards 1 and 4); they now wait while
+>>>   a HOW TO PLAY card shows. Not re-tested yet (Mark: test everything together at the end).
+>>> Not checked: iPhone 13 simulator, YOUR PLAYER button changing the position, the streak card next day.
+
 21 Dec 2026, builder: NEW CARD TYPES DONE (GPT's 17 card designs from PR #79; Mark imported them)
 - Ids read from Mark's account and put in HEADER_ART._cards (StickerBook) and docs/art/roblox-asset-ids.md.
 - Studio, test save (one of each kind given by a test-only server hook, put back after). Screenshots in docs/qa/card-types/.

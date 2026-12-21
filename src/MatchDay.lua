@@ -1040,6 +1040,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local spot=V(gx-(penalty and 15 or 13.5+math.random()*2.5),1.5,zOff)
 		local n=0
 		local wall
+		-- the camera looks from V(gx-34,8,4.2) at the goal (below): keep a clear lane along that line, so nobody
+		-- stands between the camera and the goal (21 Dec phone test: a defender filled the view and hid the targets)
+		-- the camera leans the ball's way, so the ball and your striker stay in the picture (it was fixed at z 4.2)
+		local camZ=penalty and 4.2 or zOff*.55+1
+		local function clear(p,left)
+			if freekick or p.X<gx-34 or p.X>gx-2 then return p end
+			local lineZ=camZ+(p.X-(gx-34))*((-.4-camZ)/34)
+			local gap=4.5
+			if left then return math.abs(p.Z-lineZ)<gap and V(p.X,p.Y,lineZ-gap) or p end
+			if math.abs(p.Z-lineZ)<gap then return V(p.X,p.Y,lineZ+(p.Z>=lineZ and gap or -gap)) end
+			return p
+		end
 		if freekick then
 			-- FREE KICK: 22 studs out (the setPiece spot), a wall of four 7 studs off the ball between it and the
 			-- goal, attackers lurking on the edge of the box, everyone else back; the keeper on his line
@@ -1084,19 +1096,19 @@ function MatchDay.start(parent,result,soundIds,layout)
 					n+=1
 					if a.side==-1 and a.line=="DEF" and chasers<2 then
 						chasers+=1
-						move(a,at(spot,chasers==1 and -2.2 or -5,0,(zOff>0 and -1 or 1)*(chasers==1 and 3.6 or -4.8)),0,false,nil,nil,-math.pi/2)
+						move(a,clear(at(spot,chasers==1 and -2.2 or -5,0,(zOff>0 and -1 or 1)*(chasers==1 and 3.6 or -4.8))),0,false,nil,nil,-math.pi/2)
 					elseif a.side==1 and a.line~="GK" and mates<2 then
 						mates+=1
-						move(a,at(spot,-10-mates*4,0,mates==1 and -8 or 9),0,false,nil,nil,-math.pi/2)
+						move(a,clear(at(spot,-10-mates*4,0,mates==1 and -8 or 9)),0,false,nil,nil,-math.pi/2)
 					else
 						local zSide=n%2==0 and 1 or -1
-						move(a,pose(gx-36-(n%5)*4,zSide*(4+(n%4)*5)),0,false,nil,nil,-math.pi/2)
+						move(a,clear(pose(gx-36-(n%5)*4,zSide*(4+(n%4)*5))),0,false,nil,nil,-math.pi/2)
 					end
 				end
 			end
 		end
 		-- the shooter stands off to the left so he doesn't hide the goal
-		move(shooter,at(spot,-2.6,0,-2.2),0,false,nil,nil,-math.pi/2)
+		move(shooter,clear(at(spot,-2.6,0,-2.2),true),0,false,nil,nil,-math.pi/2)
 		local keeperX=gx-((penalty or freekick) and 1 or 3.2)
 		move(keeper,pose(keeperX,zOff*.25),0,false,nil,nil,math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
@@ -1107,7 +1119,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		else
 			-- low behind the ball and zoomed in, so the goal fills the view
 			cam.FieldOfView=21
-			cam.CFrame=CFrame.lookAt(V(gx-34,8,4.2),V(gx,3.3,-.4))
+			cam.CFrame=CFrame.lookAt(V(gx-34,8,camZ),V(gx,3.3,-.4))
 		end
 		banner.Visible=false
 		star(shooter,"stand")

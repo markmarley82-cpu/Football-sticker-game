@@ -1918,7 +1918,8 @@ end
 	layer.Parent = playerGui
 	local queue, running = {}, false
 	local function free()
-		if locked or currentScreen == "OPENING" then return false end
+		-- NEWCLUB: the club setup (21 Dec: "What's in a Name" sat over the kit choices)
+		if locked or currentScreen == "OPENING" or currentScreen == "NEWCLUB" then return false end
 		if content:FindFirstChild("FullTimeCard", true) then return false end
 		if playerGui.FindFirstChild and playerGui:FindFirstChild("TrophyParty") then return false end
 		local notes = playerGui:FindFirstChild("Notices")
@@ -2087,9 +2088,16 @@ end
 						end
 					end)
 				end
-				local started = os.clock()
+				-- a tutorial card, match or pack that comes up while this shows hides it (paused), and it
+				-- comes back after: it used to sit over HOW TO PLAY card 1 on a brand-new save (21 Dec)
+				local shown = 0
 				local life = info.summary and 12 or 4.5
-				while not done and os.clock() - started < life do task.wait(0.1) end
+				while not done and shown < life and f.Parent do
+					task.wait(0.1)
+					local now = free()
+					f.Visible = now
+					if now then shown += 0.1 end
+				end
 				f:Destroy()
 				task.wait(0.35) -- a breath between cards
 			end
@@ -6929,7 +6937,11 @@ screens.MATCH = function(result)
 		local tunnel = scenePlate(content, "kickoff", 8, pad, midY, areaW, areaH)
 		corner(tunnel, 10)
 		local insetX, insetY = math.floor(areaW * (PHONE and 0.1 or 0.17)), math.floor(areaH * (PHONE and 0.06 or 0.1))
-		local talk = box(content, pad + insetX, midY + insetY, areaW - insetX * 2, areaH - insetY * 2, THEME.panel, "TeamTalk")
+		-- the talk starts under the scoreboard (phone 21 Dec: TEAM TALK sat over the score box)
+		local talkY = midY + insetY
+		if board and board.Parent then talkY = math.max(talkY, board.Position.Y.Offset + board.Size.Y.Offset + 4) end
+		local talkH = midY + areaH - insetY - talkY
+		local talk = box(content, pad + insetX, talkY, areaW - insetX * 2, talkH, THEME.panel, "TeamTalk")
 		talk.ZIndex = 9
 		talk.BackgroundTransparency = 0.08
 		corner(talk, 10)
@@ -6941,7 +6953,7 @@ screens.MATCH = function(result)
 		end
 		-- the COUNTER THEM strip (below) takes the bottom of the talk, so the notes stop above it and shrink to fit
 		-- (21 Dec: six notes ran under the strip on the computer)
-		local body = text(talk, table.concat(shown, "\n"), 24, PHONE and 38 or 52, tw - 48, areaH - insetY * 2 - (PHONE and 44 or 60) - (PHONE and 72 or 100), PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold)
+		local body = text(talk, table.concat(shown, "\n"), 24, PHONE and 38 or 52, tw - 48, talkH - (PHONE and 44 or 60) - (PHONE and 72 or 100), PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold)
 		body.TextYAlignment = Enum.TextYAlignment.Top
 		body.TextScaled = true
 		local fit = Instance.new("UITextSizeConstraint")
@@ -9335,6 +9347,15 @@ screens.OPENING = function(kind)
 	again.MouseButton1Click:Connect(function()
 		if left > 0 then show("OPENING", kind) else show("PACKS") end
 	end)
+	-- with packs left there was only OPEN ANOTHER, so you had to open every pack to get out (21 Dec): DONE too
+	if left > 0 then
+		local done = btn(content, "DONE", CW - (PHONE and 112 or 150), PHONE and 6 or 10, PHONE and 100 or 130, PHONE and 36 or 44, THEME.panel2, PHONE and 16 or 18)
+		done.Name = "PackDone"
+		done.ZIndex = 5
+		done.MouseButton1Click:Connect(function()
+			if not locked then show("PACKS") end
+		end)
+	end
 	-- DUPLICATES (Mark, 20 Dec: "duplicate cards should be tradeable or sellable"): right here after the pack, SELL
 	-- the plain duplicates this pack gave you (one "sell" each, the server's usual rules: it always keeps one, shiny
 	-- and gold cards stay) or TRADE them (the Market's TRADE & SELL tab). Nothing new on the server.
@@ -11914,7 +11935,8 @@ startTutorial = (function()
 			logo.Parent = card
 			left = logoS + 22
 		end
-		local count = text(card, string.format("%d / %d", stepIndex, #STEPS), W - 84, 6, 72, 24, PHONE and 13 or 15, INK, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		local count = text(card, doneShown and "✓" or string.format("%d / %d", stepIndex, #STEPS), -- the BRILLIANT! card: a tick, not 1 / 4 again
+			 W - 84, 6, 72, 24, PHONE and 13 or 15, INK, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 		count.Name = "TutorialCount"
 		local titleH = PHONE and 30 or 44
 		local head = text(card, heading, left, PHONE and 4 or 8, W - left - 90, titleH, PHONE and 22 or 32, INK, Enum.Font.GothamBlack)
@@ -12053,7 +12075,16 @@ startTutorial = (function()
 			local bob = calm and 0 or math.abs(math.sin(t * 3)) * 10
 			local S = PHONE and 44 or 60
 			local cx, cy = fx + fw / 2, fy + fh / 2
-			if sidebar.Visible and fx + fw <= SIDE_W + 2 then
+			local row = fw > fh * 3 and fy > HEAD_H -- a list row under the header (not the coins line in it)
+			if row and fx - S - 6 >= areaX then
+				-- a wide row (the PLAY list): point at it from the left, so the arrow can't sit on the next row
+				arrow.Text = "▶"
+				arrow.Position = UDim2.fromOffset(fx - S - 4 - bob, cy - S / 2)
+			elseif row then
+				-- no room on the left (phone): inside the row, in the gap after the club's name, pointing at it
+				arrow.Text = "◀"
+				arrow.Position = UDim2.fromOffset(fx + fw * 0.36 + bob, cy - S / 2)
+			elseif sidebar.Visible and fx + fw <= SIDE_W + 2 then
 				arrow.Text = "◀"
 				arrow.Position = UDim2.fromOffset(fx + fw + 4 + bob, cy - S / 2)
 			elseif cardY > fy and fy + fh + S + 4 <= cardY then
