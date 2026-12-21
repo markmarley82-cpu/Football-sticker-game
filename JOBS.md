@@ -49,7 +49,7 @@ included", pun names ("George Worst", "Peter Schumacher", "Thierry Hond", Zidane
 least 4 to 5 stars", "more expensive".
 - FootballData: Data.classics = 40 CLASSIC cards (5 GK, 10 DEF, 12 MID, 13 FWD; 85-98, so all 4 or 5 stars) in a retro
   CLASSICS kit (Data.CLASSIC_CLUB). Keys "CLASSIC|CLASSICS|<name>": never rename. Only the CLASSIC PACK gives them.
-- Data.PACK_TIERS gets a fifth level: CLASSIC PACK, 6000 coins (coins only, randomOk like Silver/Gold/Legendary), 25%
+- Data.PACK_TIERS gets a fifth level: CLASSIC PACK, 8000 coins (Mark: "like 8,000 coins per pack") (coins only, randomOk like Silver/Gold/Legendary), 25%
   shiny, a card is CLASSIC 25% / LEGEND 5% / TEAM OF THE WEEK 15% / 5-star 20% / 4-star 35%, and every pack has at least
   one CLASSIC (promiseKind: the last card is swapped for one; about 24% of packs). Saved as profile.classicPacks.
 - PACKS shows five columns (was four). ODDS has a CLASSIC tab and a CLASSIC PROMISE line. Opening: tinted old-gold
@@ -58,12 +58,15 @@ least 4 to 5 stars", "more expensive".
 - Load src/FootballData.lua, src/StickerServer.lua, src/StickerBook.lua (UpdateSourceAsync), src/PackShow.lua,
   src/TradeRules.lua. Check in Studio, computer AND iPhone 13 simulator: PACKS with five columns (phone: the columns are
   narrow, check BUY/OPEN/ODDS are tappable and the words fit; if not, shrink the art or stack two rows), buy and open a
-  Classic Pack (test save with 6000+ coins), the reveal (CLASSIC! on the classic card), the classic card itself (retro
+  Classic Pack (test save with 8000+ coins), the reveal (CLASSIC! on the classic card), the classic card itself (retro
   kit, the name fits, e.g. "Jay-Jay Okey-cokey", "Zinedine Zi-DONK"), the CLASSIC odds tab. Screenshots to docs/qa/.
+- PRIZES (Mark: "you win the weekly cup or the weekly league, you'll get a pack... leave the pack in too"): the weekly
+  Champions League winner gets a CLASSIC PACK, and so does a Server Cup winner for his FIRST cup win of the week
+  (profile.cl.classicCup; two accounts could otherwise farm cups every 10 minutes). Competitions.lua; tests/competitions.lua.
 - GPT art: docs/art/GPT-ART-JOBS.md Round 19 (sealed pack, wrapper, strip, CLASSICS badge).
 Checked offline only: luau-compile; tests/packtiers.lua (five levels, classic odds match 200,000 draws, every one of
 40,000 classic packs has a CLASSIC and the swap rate matches the screen, CLASSICs never come from the other four packs,
-classic better a card than the Legendary, 5999 refused / 6000 bought, opened with a CLASSIC in the collection, saved,
+classic better a card than the Legendary, 7999 refused / 8000 bought, opened with a CLASSIC in the collection, saved,
 loaded, bad save = 0), tests/packshow.lua (CLASSIC = top grade, CLASSIC! headline), tests/runtime.lua (PACKS five
 columns side by side on the computer board, classic buttons, the classic odds promise), roster, trading, market, full
 suite. NOT checked: anything in Studio, the phone PACKS layout with five columns, how the cards look.

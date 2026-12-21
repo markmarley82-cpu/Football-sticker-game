@@ -29,6 +29,10 @@ Comp.MIN_HUMANS, Comp.MAX_HUMANS = 2, 8
 Comp.CUP_ENTRY_COINS = 30    -- everyone who entered
 Comp.CUP_RUNNER_UP_COINS = 100 -- on top of the entry coins
 Comp.CUP_WIN_COINS, Comp.CUP_WIN_PACKS = 300, 1 -- on top of the entry coins, plus a trophy
+-- CLASSIC PACK prizes (Mark, 21 Dec: "you win the weekly cup or the weekly league, you'll get a pack"): the
+-- Champions League winner gets one, and a Server Cup winner gets one, but only for his FIRST Server Cup win
+-- of the week (cl.classicCup = that week), so two accounts can't farm cups every 10 minutes for them.
+Comp.CUP_WIN_CLASSIC, Comp.CL_WIN_CLASSIC = 1, 1
 
 Comp.CL_WIN, Comp.CL_DRAW = 3, 1 -- weekly points
 Comp.CL_DAILY_CAP = 10       -- matches a day that count (so it isn't just hours played)
@@ -145,9 +149,10 @@ end
 
 -- a clean profile.cl from a save (old saves: nothing yet)
 function Comp.cleanCL(saved)
-	local cl = { week = -1, points = 0, day = -1, today = 0, prized = {} }
+	local cl = { week = -1, points = 0, day = -1, today = 0, prized = {}, classicCup = -1 }
 	if type(saved) ~= "table" then return cl end
 	local function int(x, lo) return math.max(lo, math.floor(tonumber(x) or lo)) end
+	cl.classicCup = int(saved.classicCup, -1)
 	cl.week, cl.points = int(saved.week, -1), int(saved.points, 0)
 	cl.day, cl.today = int(saved.day, -1), int(saved.today, 0)
 	if type(saved.prized) == "table" then
@@ -235,10 +240,20 @@ local mainStore, teamStore -- DataStores (nil = not available)
 local function addPrize(profile, what)
 	profile.coins += what.coins or 0
 	profile.packs += what.packs or 0
+	profile.classicPacks = (profile.classicPacks or 0) + (what.classicPacks or 0)
+	-- a Server Cup's CLASSIC PACK: once a week (cl.classicCup); a second cup win that week gets the rest only
+	if (what.cupClassic or 0) > 0 and profile.cl then
+		local wk = Comp.weekOf(os.time())
+		if profile.cl.classicCup ~= wk then
+			profile.cl.classicCup = wk
+			profile.classicPacks += what.cupClassic
+		end
+	end
 	profile.trophies.serverCups += what.serverCups or 0
 	profile.trophies.championsLeagues += what.championsLeagues or 0
 	profile.dirty = true
 end
+Comp._addPrize = addPrize -- for tests/competitions.lua
 local function givePrize(userId, what, line)
 	local player = Players:GetPlayerByUserId(userId)
 	local profile = player and ctx.profiles[player]
@@ -515,7 +530,8 @@ local function playFinal(c)
 				what.coins += Comp.CUP_WIN_COINS
 				what.packs = Comp.CUP_WIN_PACKS
 				what.serverCups = 1
-				line = string.format("YOU WON THE SERVER CUP! +%d coins, %d pack and the trophy for your Club.", what.coins, Comp.CUP_WIN_PACKS)
+				what.cupClassic = Comp.CUP_WIN_CLASSIC
+				line = string.format("YOU WON THE SERVER CUP! +%d coins, %d pack and the trophy for your Club (and a CLASSIC PACK for your first cup win this week).", what.coins, Comp.CUP_WIN_PACKS)
 			elseif e == loser then
 				what.coins += Comp.CUP_RUNNER_UP_COINS
 				line = string.format("Server Cup runners-up! +%d coins.", what.coins)
@@ -789,8 +805,8 @@ local function checkPrizes(player, profile, week)
 	local what = { coins = Comp.CL_PRIZES[finish] }
 	local line
 	if finish == "W" then
-		what.packs, what.championsLeagues = Comp.CL_WIN_PACKS, 1
-		line = string.format("CHAMPIONS LEAGUE WINNERS! +%d coins, %d packs and the trophy.", what.coins, what.packs)
+		what.packs, what.championsLeagues, what.classicPacks = Comp.CL_WIN_PACKS, 1, Comp.CL_WIN_CLASSIC
+		line = string.format("CHAMPIONS LEAGUE WINNERS! +%d coins, %d packs, a CLASSIC PACK and the trophy.", what.coins, what.packs)
 	else
 		line = string.format("Champions League: out in the %s. +%d coins for getting there.",
 			finish == "QF" and "quarter finals" or finish == "SF" and "semi finals" or "final", what.coins)
@@ -882,7 +898,7 @@ end
 
 local function clView(player)
 	local profile = ctx.profiles[player]
-	local v = { rules = string.format("Season fixtures (league and cup) earn points: %d a win, %d a draw (%d fixtures a day count; friendlies and challenges don't). Each Monday last week's top 8 (top 4 if fewer) play a knockout: quarter finals open Monday, semis Wednesday, final Friday. Play your tie whenever you like; one left unplayed is simulated. Prizes: quarter finals %d, semis %d, final %d, winners %d coins + %d packs + trophy.",
+	local v = { rules = string.format("Season fixtures (league and cup) earn points: %d a win, %d a draw (%d fixtures a day count; friendlies and challenges don't). Each Monday last week's top 8 (top 4 if fewer) play a knockout: quarter finals open Monday, semis Wednesday, final Friday. Play your tie whenever you like; one left unplayed is simulated. Prizes: quarter finals %d, semis %d, final %d, winners %d coins + %d packs + a CLASSIC PACK + trophy.",
 		Comp.CL_WIN, Comp.CL_DRAW, Comp.CL_DAILY_CAP, Comp.CL_PRIZES.QF, Comp.CL_PRIZES.SF, Comp.CL_PRIZES.F, Comp.CL_PRIZES.W, Comp.CL_WIN_PACKS) }
 	if clOff or not mainStore then
 		v.off = clOff or "The Champions League is resting just now. Try again later."
@@ -983,6 +999,8 @@ local function claimWaiting(player, profile)
 	if ok and got then
 		addPrize(profile, {
 			coins = math.max(0, math.floor(tonumber(got.coins) or 0)), packs = math.max(0, math.floor(tonumber(got.packs) or 0)),
+			classicPacks = math.max(0, math.floor(tonumber(got.classicPacks) or 0)),
+			cupClassic = math.max(0, math.floor(tonumber(got.cupClassic) or 0)),
 			serverCups = math.max(0, math.floor(tonumber(got.serverCups) or 0)),
 			championsLeagues = math.max(0, math.floor(tonumber(got.championsLeagues) or 0)),
 		})

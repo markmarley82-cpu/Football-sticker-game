@@ -2828,8 +2828,9 @@ Data.PACK_TIERS={
 	-- CLASSIC PACK (James's idea, 21 Dec): above the Legendary, the only way to get the 40 all-time greats
 	-- (Data.classics). Coins only. A CLASSIC is 1 card in 4, and every pack has at least one (promiseKind: if none
 	-- of the 5 is a CLASSIC, the last card is swapped for one). Everything else is 4-star or better.
-	-- About 6000 coins = 6-12 hours of playing, the same as one 5-star on the market.
-	{id="classic",name="CLASSIC PACK",short="CLASSIC",price=6000,save="classicPacks",shiny=0.25,
+	-- 8000 coins (Mark, 21 Dec: "like 8,000 coins per pack") = about 8-16 hours of playing. Also a prize:
+	-- Champions League winners and a first Server Cup win of the week (Competitions.lua).
+	{id="classic",name="CLASSIC PACK",short="CLASSIC",price=8000,save="classicPacks",shiny=0.25,
 		kinds={{"CLASSIC",250},{"LEGEND",50},{"TEAM OF THE WEEK",150},{5,200},{4,350}},
 		promise=4,promiseKind="CLASSIC",about="All-time greats. One CLASSIC every pack."},
 }

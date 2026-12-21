@@ -219,13 +219,14 @@ for _,p in ipairs({p1,p2}) do
  local got=api.p[p].coins-coins[p.UserId]
  ok(got==30 or got==130 or got==330,"cup prize "..got)
  if api.p[p].clubName==champ then ok(got==330 and api.p[p].trophies.serverCups==1,"winner's trophy") end
+ ok(api.p[p].classicPacks==(api.p[p].clubName==champ and 1 or 0),"a CLASSIC PACK for the cup winner only")
  total+=got
 end
 local waiting=stores["Competitions_v2"].data["prize_3"]
 ok(waiting and waiting.coins>=30,"left mid-cup: prize waits in the DataStore")
 p3=join(3)
 ok(api.p[p3].coins>=30 and not next(stores["Competitions_v2"].data["prize_3"]),"prize claimed on rejoin")
-if api.p[p3].clubName==champ then ok(api.p[p3].trophies.serverCups==1,"trophy given on rejoin") end
+if api.p[p3].clubName==champ then ok(api.p[p3].trophies.serverCups==1 and api.p[p3].classicPacks==1,"trophy and CLASSIC PACK given on rejoin") end
 -- straight after a cup: refused (CUP_GAP, so two accounts can't farm cup prizes); after the gap it opens
 r=ask(p1,"start") ok(r.message:find("Next Server Cup in"),"no new cup straight after one")
 clock+=C.CUP_GAP+1
@@ -243,6 +244,26 @@ for _=1,400 do clock+=0.5 C.cupTick() end
 view=ask(p1,"cup").cup
 ok(view.phase=="done","8-team cup finished by the clock")
 local trophies=0 for _,p in ipairs({p1,p2,p3,p4,p5}) do trophies+=api.p[p].trophies.serverCups end
+-- CLASSIC PACK: one per player for his first Server Cup win of the week, never a second that week
+for _,p in ipairs({p1,p2,p3,p4,p5}) do
+ local pr=api.p[p]
+ ok(pr.classicPacks==math.min(1,pr.trophies.serverCups),"classic packs "..pr.classicPacks.." for "..pr.trophies.serverCups.." cup wins this week")
+end
+do
+ -- the weekly cap itself: two cup wins in one week = one CLASSIC PACK; a new week = another
+ local pr=api.p[p1]
+ local saved,savedWeek=pr.classicPacks,pr.cl.classicCup
+ pr.cl.classicCup=-1 pr.classicPacks=0
+ C._addPrize(pr,{coins=0,cupClassic=1}) C._addPrize(pr,{coins=0,cupClassic=1})
+ ok(pr.classicPacks==1,"two cup wins in a week: one CLASSIC PACK ("..pr.classicPacks..")")
+ pr.cl.classicCup-=1
+ C._addPrize(pr,{coins=0,cupClassic=1})
+ ok(pr.classicPacks==2,"next week's first cup win: another")
+ C._addPrize(pr,{coins=0,classicPacks=1})
+ ok(pr.classicPacks==3,"a Champions League CLASSIC PACK isn't capped by the cup rule")
+ pr.classicPacks,pr.cl.classicCup=saved,savedWeek
+ ok(C.cleanCL({classicCup=2900}).classicCup==2900 and C.cleanCL({classicCup="x"}).classicCup==-1,"cl.classicCup saved and cleaned")
+end
 print("PASS server cups ("..trophies.." trophies so far)")
 
 -- SAVING trophies and cl
@@ -357,6 +378,12 @@ p7=join(7)
 ok(table.find(api.p[p7].cl.prized,week1),"seed who was away gets his prize on joining")
 cups+=api.p[p7].trophies.championsLeagues
 ok(cups==1,"one Champions League trophy")
+local classicCL=0
+for _,p in ipairs(ps) do
+ local pr=api.p[p]
+ if pr and p.UserId<=8 and pr.trophies.championsLeagues==1 then classicCL+=1 ok(pr.classicPacks>=1,"CL winner gets a CLASSIC PACK") end
+end
+ok(classicCL==1,"one CL winner with a CLASSIC PACK")
 local str="" for k,n in pairs(prizeSeen) do str..=k.."x"..n.." " end
 print("PASS Champions League ("..str..")")
 

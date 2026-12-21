@@ -70,7 +70,7 @@ local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
 -- 1. the table
 local T=D.PACK_TIERS
 ok(#T==5,"five pack levels")
-local want={{"normal",150,"packs","MATCHDAY PACK"},{"silver",600,"silverPacks","SILVER PACK"},{"gold",1500,"goldPacks","GOLD PACK"},{"legend",3500,"legendPacks","LEGENDARY PACK"},{"classic",6000,"classicPacks","CLASSIC PACK"}}
+local want={{"normal",150,"packs","MATCHDAY PACK"},{"silver",600,"silverPacks","SILVER PACK"},{"gold",1500,"goldPacks","GOLD PACK"},{"legend",3500,"legendPacks","LEGENDARY PACK"},{"classic",8000,"classicPacks","CLASSIC PACK"}}
 for i,w in ipairs(want) do
 	ok(T[i].id==w[1] and T[i].price==w[2] and T[i].save==w[3] and T[i].name==w[4],"tier "..i.." "..w[1])
 	ok(D.PACK_TIER[w[1]]==T[i] and D.packTier(w[1])==T[i],"lookup "..w[1])
@@ -229,11 +229,11 @@ pr.coins=1500
 ok(api.buy(p,"gold",1)~=nil and pr.coins==0 and pr.goldPacks==1,"gold 1500: 1500 -> 0 (sent price ignored)")
 pr.coins=3500
 ok(api.buy(p,"legend")~=nil and pr.coins==0 and pr.legendPacks==1,"legendary 3500")
-pr.coins=5999
-ok(api.buy(p,"classic")==nil and pr.coins==5999 and pr.classicPacks==0,"5999: no classic")
-pr.coins=6000
-ok(api.buy(p,"classic")~=nil and pr.coins==0 and pr.classicPacks==1,"classic 6000")
-ok(api.state(pr).tiers.classic.owned==1 and api.state(pr).tiers.classic.price==6000 and api.state(pr).classicPacks==1,"state: classic")
+pr.coins=7999
+ok(api.buy(p,"classic")==nil and pr.coins==7999 and pr.classicPacks==0,"7999: no classic")
+pr.coins=8000
+ok(api.buy(p,"classic")~=nil and pr.coins==0 and pr.classicPacks==1,"classic 8000")
+ok(api.state(pr).tiers.classic.owned==1 and api.state(pr).tiers.classic.price==8000 and api.state(pr).classicPacks==1,"state: classic")
 do
 	local r=api.pack(p,"classic")
 	ok(r and #r.cards==5 and r.tier=="classic" and pr.classicPacks==0,"classic opened")

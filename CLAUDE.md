@@ -2537,8 +2537,10 @@ StickerServer sends it as out.trophyParty. GPT art Round 18; ids in screens.TROP
 Looks only, nothing paid.
 
 ## Classic Pack (21 Dec 2026, phone Claude; James's idea)
-Not checked in Studio yet (JOBS.md OPEN). A fifth pack level above the Legendary: CLASSIC PACK, 6000 coins, coins only,
+Not checked in Studio yet (JOBS.md OPEN). A fifth pack level above the Legendary: CLASSIC PACK, 8000 coins, coins only,
 at least one of the 40 CLASSIC cards (Data.classics, made-up pun legends, all 4-5 stars, retro CLASSICS kit) every
 pack. Mark's names: George Worst, Peter Schumacher, Thierry Hond, Zinedine Zi-DONK (the headbutt), Jurgen Klinsdive
 (the dive); the rest are Claude's. Keys "CLASSIC|CLASSICS|<name>": never rename. Odds in Data.PACK_TIERS (promiseKind
 "CLASSIC"); saved as profile.classicPacks. GPT art Round 19.
+Also a prize: the weekly Champions League winner, and a Server Cup winner's first cup win of the week
+(profile.cl.classicCup), get a Classic Pack (Comp.CL_WIN_CLASSIC / CUP_WIN_CLASSIC).
