@@ -50,18 +50,6 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
-NEW CARD TYPES (phone Claude, 21 Dec; Mark: "it has new card types, programme them in"). GPT's PR #79 is NOT merged
-(it also carries the on-hold Round 21 files). Take only these 17 from it: git fetch origin +refs/pull/79/head:refs/remotes/origin/pr79,
-then assets/art-integration/Import/07-Cards/card-*.png (16) and Import/08-Finish/card-Shiny-Overlay.png. Import them
-(Asset Manager, Mark's Confirm), put each id in HEADER_ART._cards near the top of src/StickerBook.lua (Common, Uncommon,
-Rare, Epic, Elite, Legend, Classic-Legend, Team-of-the-Week, Gold, Prospect, Academy-1..4, Player-Manager, Shiny,
-ShinyOverlay = card-Shiny-Overlay), ids into docs/art/roblox-asset-ids.md, reload StickerBook. The code is done: cards pick
-their design by edition first, then stars (1 Common ... 5 Elite); shiny = the foil overlay over any design (tag now says
-SHINY, as RARE is the 3-star design); your own card loses the old gold-red outline. tests/cardtypes.lua checks every card.
-Check on computer and iPhone 13 sim: Sticker Book pages, a pack opening (world show and the summary), Squad, Tactics team
-sheet, market, a LEGEND with autograph, a shiny card (foil UNDER the player and words, not over), your player-manager card,
-an academy and a prospect card. Screenshots to docs/qa/.
-
 QUICKER START (phone Claude, 21 Dec; Mark: "Make the start quicker for new players", "Add no new features for now").
 Reload src/StickerBook.lua. Club wizard is now 2 steps (name, kit) and the tutorial 4 cards. Check with a brand-new test
 save (test stores, see CLAUDE.md "Everything together"): time from joining to the first match kicking off (write it
@@ -450,6 +438,27 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: BIG TEST OF TONIGHT'S WORK (Mark: "add all the work from tonight then test"; pushed with this note)
+Studio, test saves only (a brand-new save, party forced by the test switch, more reds and your shots in a test-only
+MatchEngine, all put back after). Screenshots in docs/qa/big-test-21dec/.
+- New player start (computer): 2-step club setup, tutorial 1-4, you at ST. The pop-up fix works: achievements and the
+  mission tick waited while each tutorial card showed (0 seen on top of a card, they used to cover its words).
+- Your shot (computer): the bullseyes sat over the goal, but each had an old square target picture showing round it.
+  FIXED (the old picture under the bullseye is gone). Not seen again after the fix.
+- Full time (computer and phone): card on the left, MAN OF THE MATCH on the right, no overlap. The YOUR FANS chant
+  banner landed on top of the score card on the computer: FIXED (it hides while the full-time card is up); on the phone
+  after the fix nothing covered the card.
+- Trophy party (computer and phone): stadium, CHAMPIONS, flowers, confetti; no old effects. The Campeones chant plays
+  (9.25 s). The match's own fan song was still singing under it: FIXED (the match sounds stop when the party starts);
+  on the phone after the fix only the Campeones chant played.
+- Red card: one came up on the phone ("CORMAC CORNER SENT OFF!"), not seen on screen (missed the screenshot).
+- Far grounds: your ground's fans' wee pieces 138 -> 0 at 380 studs away, all back at the gate. Only one ground in Studio
+  (one player), so six grounds together wasn't measurable.
+- Frame time (Studio on this PC, so not a real phone's speed): computer 16.7 ms (60 fps) at home, 380 studs away and at
+  League Square; iPhone 13 simulator 16.7 ms in 25 s of 3D live play (0 frames over 25 ms) and at the trophy party.
+- Not checked: keeper catches, a real phone, two players. Small things seen: on the phone the TEAM TALK panel covers the
+  top of the score box; the trophy cup in the party hides behind the title band; tutorial card 2's arrow sits a row low.
+
 21 Dec 2026, builder: NEW MATCH SOUNDS IN; PARTY EFFECTS TAKEN OUT (pushed with this note)
 - Mark on the trophy party effects: "those last graphics added to the promotion screen are fucking shit". All 8 fx
   sheets taken out again (code gone; the ids stay in docs/art/roblox-asset-ids.md). GPT's stadium, title, flowers and
