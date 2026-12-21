@@ -522,3 +522,26 @@ tinted old gold. Please draw, same sizes and style as the Legendary pack art (ar
    corner of every classic card. No words.
 Branch art/classic-pack, one PR. (Ids go in TIER_LOOK.classic and PACK_ART.classicWrapper / classicStrip in
 StickerBook; the badge in ClubCrests or as a picture for the CLASSICS club.)
+
+# Round 20 (from Claude, 21 Dec 2026): HALF-TIME COACH + TEAM TALK CHIPS (Mark: "this needs new art too", looking at the
+# half-time coach screen; and "still too much text on the team talk screen replace with images")
+Screenshot of the current half-time coach (all drawn in code, flat circles): docs/qa/coach/computer.png. It shows the
+pitch in three zones (YOUR DEFENCE, MIDFIELD, YOUR ATTACK) each marked STRONG / EVEN / WEAK, and a style triangle
+(ATTACK -> NEUTRAL -> DEFEND -> ATTACK, "beats" on each arrow) with YOU / THEM / BEST on the circles. Kids should learn it
+by LOOKING, so please draw, our navy/yellow look, bold, cartoony, transparent PNGs, NO words baked in (the game writes
+the words, they change):
+1. ZONE MARKERS 256x256, three: STRONG (green shield with a big tick), EVEN (amber shield with an equals sign),
+   WEAK (red cracked shield with a cross). Replace the flat ✓ / = / ✗ circles on the zones.
+2. ZONE ICONS 128x128, three, to sit beside each zone's title: YOUR DEFENCE (a wall of bricks / gloves), MIDFIELD
+   (two arrows passing a ball), YOUR ATTACK (a boot striking a ball at a goal).
+3. STYLE MEDALLIONS 384x384, three big round ones for the triangle, matching GPT's Round 13 style icons
+   (ATTACK sword/flame, NEUTRAL scales, DEFEND shield) but as full coins with a thick rim; plus three RING overlays
+   384x384 (transparent middle): YOU (teal ring), THEM (red ring), BEST (gold ring with a star at the top).
+4. A curved "BEATS" ARROW 256x128 (gold, chunky, transparent), the game turns it to point round the triangle.
+5. THE COACH at half time 512x768: the same coach as the team talk (tracksuit, clipboard) in the dressing room,
+   pointing at a tactics board, mouth open mid-talk. And a second pose: arms folded, nodding (for "you're doing well").
+6. TEAM TALK CHIPS (the team talk now shows pictures, not a list of sentences), 128x128 icons: TIRED LEGS (a sweaty
+   player sitting down / empty battery), OUT OF POSITION (a player in the wrong spot with a red arrow), INJURY COVER
+   (a stretcher / plaster with a swap arrow), SUSPENDED (a red card with a swap arrow).
+Branch art/half-time-coach, one PR, with a README listing each file and its exact size. Ids go in
+screens.COACH_ART (StickerBook, next to screens.coachBoard) and the team talk chips in the TalkChip code.
