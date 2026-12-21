@@ -670,13 +670,24 @@ local function startMatch(home, away)
 	}
 	refresh(m, 1, m.notes)
 	for _, side in ipairs(m.sides) do
+		-- tired men: one line a side (21 Dec: four separate lines ran off the bottom of the TEAM TALK panel)
+		local tired = {}
 		for _, e in ipairs(side.xi) do
 			if e.outOfPosition then
 				table.insert(m.notes, string.format("%s: %s is out of position at %s, so he's 25%% worse.", side.team.name, e.player.name, e.role))
 			end
 			if (e.fit or 100) < FIT_FULL then
-				table.insert(m.notes, string.format("%s: %s is tired (%d%% fit) and won't be at his best.", side.team.name, e.player.name, math.floor(e.fit)))
+				table.insert(tired, e)
 			end
+		end
+		if #tired == 1 then
+			local e = tired[1]
+			table.insert(m.notes, string.format("%s: %s is tired (%d%% fit) and won't be at his best.", side.team.name, e.player.name, math.floor(e.fit)))
+		elseif #tired > 1 then
+			table.sort(tired, function(x, y) return x.fit < y.fit end)
+			local more = #tired - 2
+			table.insert(m.notes, string.format("%s: %s and %s%s are tired (down to %d%% fit).", side.team.name,
+				tired[1].player.name, tired[2].player.name, more > 0 and (" + " .. more .. " more") or "", math.floor(tired[1].fit)))
 		end
 		-- Form on the day: the luck that lets underdogs win
 		side.form = (1 + (math.random() * 2 - 1) * LUCK) * (side.team.edge or 1)

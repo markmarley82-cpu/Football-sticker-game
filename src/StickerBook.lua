@@ -4903,7 +4903,7 @@ screens.MATCH = function(result)
 		end
 	end or nil
 	local controls = box(content, pad, controlsY, W - pad * 2, btnH, THEME.bg, "Controls")
-	local normalW, skipW, goW = PHONE and 84 or 120, PHONE and 66 or 100, PHONE and 150 or 220
+	local normalW, skipW, goW = PHONE and 84 or 120, PHONE and 66 or 100, PHONE and 150 or 200
 	local normalB = btn(controls, "NORMAL", 0, 0, normalW, btnH, THEME.accent, PHONE and 15 or 18, THEME.header)
 	local fastB = btn(controls, "FAST", normalW + 8, 0, skipW, btnH, nil, PHONE and 15 or 18)
 	local skipB = btn(controls, "SKIP", normalW + skipW + 16, 0, skipW, btnH, nil, PHONE and 15 or 18)
@@ -4926,8 +4926,10 @@ screens.MATCH = function(result)
 	screens.btnIcon(subsB, "controls", "tactics")
 	-- WATCH ON PITCH (Mark, 21 Dec): was a yellow button in the top corner; now with the other controls (on a phone,
 	-- in the MATCH CONTROLS drawer). Shown only when LivePitch says your match can be watched out on your pitch.
-	local pitchB = btn(controls, PHONE and "ON PITCH" or "WATCH ON PITCH", normalW + skipW * 2 + viewW + subsW + 40, 0,
-		PHONE and 76 or 190, btnH, nil, PHONE and 13 or 18)
+	-- computer: 120 wide "ON PITCH" so the BALL / SHOTS / ON TARGET numbers after it have room (21 Dec: the old
+	-- 190-wide "WATCH ON PITCH" sat on top of the possession numbers)
+	local pitchB = btn(controls, "ON PITCH", normalW + skipW * 2 + viewW + subsW + 40, 0,
+		PHONE and 76 or 120, btnH, nil, PHONE and 13 or 18)
 	pitchB.Name = "WatchOnPitch"
 	pitchB.Visible = false
 	pitchB.Activated:Connect(function()
@@ -5479,15 +5481,15 @@ screens.MATCH = function(result)
 		return aim, acts
 	end
 
- local statsX = PHONE and 9 or normalW + skipW * 2 + viewW + subsW + 62
+ local statsX = PHONE and 9 or normalW + skipW * 2 + viewW + subsW + 40 + 120 + 8
  local statW = math.floor((PHONE and feedW or W - pad * 2 - goW - 10 - statsX) / 3)
  local statsY = PHONE and btnH+10 or 0
  local statRows = {}
  for i, stat in ipairs({ { "BALL", "POSSESSION" }, { "SHOTS", "SHOTS" }, { "ON TARGET", "ON TARGET" } }) do
   local x = statsX + (i - 1) * statW
   local parent = PHONE and phoneHud.drawer or controls
-  text(parent, PHONE and stat[1] or stat[2], x, statsY, statW, btnH * 0.42, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-  statRows[stat[2]]=text(parent, "0 - 0", x, statsY+btnH * 0.42, statW, btnH * 0.58, PHONE and 15 or 21, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+  text(parent, stat[1], x, statsY, statW, btnH * 0.42, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+  statRows[stat[2]]=text(parent, "0 - 0", x, statsY+btnH * 0.42, statW, btnH * 0.58, PHONE and 15 or 19, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
  end
 
 	local score = { home = 0, away = 0 }
@@ -6610,17 +6612,17 @@ screens.MATCH = function(result)
 		local tw = areaW - insetX * 2
 		text(talk, "TEAM TALK", 0, 6, tw, PHONE and 30 or 40, PHONE and 22 or 30, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		local shown = {}
-		for i = 1, math.min(PHONE and 4 or 6, #notes) do
+		for i = 1, math.min(PHONE and 4 or 5, #notes) do
 			table.insert(shown, "• " .. notes[i])
 		end
-		local body = text(talk, table.concat(shown, "\n"), 24, PHONE and 38 or 52, tw - 48, areaH - insetY * 2 - (PHONE and 44 or 60), PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold)
+		-- the COUNTER THEM strip (below) takes the bottom of the talk, so the notes stop above it and shrink to fit
+		-- (21 Dec: six notes ran under the strip on the computer)
+		local body = text(talk, table.concat(shown, "\n"), 24, PHONE and 38 or 52, tw - 48, areaH - insetY * 2 - (PHONE and 44 or 60) - (PHONE and 72 or 100), PHONE and 15 or 20, THEME.text, Enum.Font.GothamBold)
 		body.TextYAlignment = Enum.TextYAlignment.Top
-		if PHONE then -- less room inside the tunnel on a phone, so shrink to fit if needed
-			body.TextScaled = true
-			local fit = Instance.new("UITextSizeConstraint")
-			fit.MaxTextSize = 15
-			fit.Parent = body
-		end
+		body.TextScaled = true
+		local fit = Instance.new("UITextSizeConstraint")
+		fit.MaxTextSize = PHONE and 15 or 20
+		fit.Parent = body
 		-- COUNTER THEM (Mark, 20 Dec: "make it as easy to play for the kids as possible... if they're defensive,
 		-- you get the option to counteract it"): a strip along the bottom of the talk, THEM v YOU (formation and
 		-- style), and one big button that sets the style that beats theirs (rock, paper, scissors: ATTACK beats
@@ -6730,37 +6732,107 @@ screens.MATCH = function(result)
 					cb:Destroy()
 				end)
 			end)
-			-- a picture of the first tip (manifest tip_by_note_subject: "you" = your club's note, "them" = theirs;
-			-- the coach pointing if it's neither), to the right of the notes on a computer
-			if not PHONE then
-				local TIPS = {
-					{ "overrun them", 100153187092443, 96608072761425 },
-					{ "lone striker", 96493903945239, 125064301137268 },
-					{ "packing the midfield", 79754224729754, 77421153098807 },
-					{ "back five should soak", 75331294350227, 86202259977285 },
-					{ "front two can pin back", 102587577984392, 98760601991871 },
-					{ "left wing has acres of space", 122490509824648, 86978319811114 },
-					{ "right wing has acres of space", 81497795977458, 89930679024173 },
-				}
-				local tipId
-				for _, n in ipairs(notes) do
-					for _, t in ipairs(TIPS) do
-						if not tipId and string.find(n, t[1], 1, true) then
-							if string.sub(n, 1, #(result.home or "~")) == result.home then tipId = t[2]
-							elseif string.sub(n, 1, #(result.away or "~")) == result.away then tipId = t[3] end
+			-- PICTURES, NOT WORDS (Mark, 21 Dec: "still too much text on the team talk screen replace with images"):
+			-- the notes are no longer listed. Each tactics tip with a GPT picture becomes a tile (picture + a few
+			-- words; "you" = your club's tip, "them" = theirs), and your team's problems become small chips
+			-- (tired legs with a fitness bar, out of position, injury/ban cover). Nothing to show = the coach.
+			body.Visible = false
+			local TIPS = {
+				{ "overrun them", 100153187092443, 96608072761425, "YOU OUTNUMBER THEIR DEFENCE", "THEY OUTNUMBER YOUR DEFENCE" },
+				{ "lone striker", 96493903945239, 125064301137268, "YOUR STRIKER IS OUTNUMBERED", "THEIR STRIKER IS OUTNUMBERED" },
+				{ "packing the midfield", 79754224729754, 77421153098807, "YOU BOSS THE MIDFIELD", "THEY BOSS THE MIDFIELD" },
+				{ "back five should soak", 75331294350227, 86202259977285, "YOUR BACK FIVE IS SOLID", "THEIR BACK FIVE IS SOLID" },
+				{ "front two can pin back", 102587577984392, 98760601991871, "PIN BACK THEIR WING-BACKS", "THEY PIN BACK YOUR WING-BACKS" },
+				{ "left wing has acres of space", 122490509824648, 86978319811114, "SPACE DOWN YOUR LEFT WING", "SPACE DOWN THEIR LEFT WING" },
+				{ "right wing has acres of space", 81497795977458, 89930679024173, "SPACE DOWN YOUR RIGHT WING", "SPACE DOWN THEIR RIGHT WING" },
+			}
+			local function ours(n)
+				return result.home ~= nil and string.sub(n, 1, #result.home) == result.home
+			end
+			local tiles, tired, lowFit, wrong, cover = {}, 0, 100, 0, 0
+			for _, n in ipairs(notes) do
+				local matched = false
+				for _, t in ipairs(TIPS) do
+					if not matched and string.find(n, t[1], 1, true) then
+						matched = true
+						local mineTip = ours(n)
+						if mineTip or (result.away and string.sub(n, 1, #result.away) == result.away) then
+							table.insert(tiles, { id = mineTip and t[2] or t[3], say = mineTip and t[4] or t[5], good = mineTip })
 						end
 					end
 				end
-				local roomH = th - stripH - 18 - 52
-				local pw2 = math.floor(math.min(tw * 0.32, roomH * 1.5))
-				if pw2 > 120 then
-					local ph2 = tipId and math.floor(pw2 / 1.5) or math.min(roomH, math.floor(pw2 * 4 / 3))
-					local tip = pic(talk, tipId or 81175865963891, tw - pw2 - 16, 52 + math.floor((roomH - ph2) / 2), pw2, ph2, 10, tipId and "TipPicture" or "Coach")
-					body.Size = UDim2.fromOffset(tw - 48 - pw2 - 12, body.Size.Y.Offset)
+				if not matched and ours(n) then
+					if string.find(n, "are tired", 1, true) then
+						local c = string.match(n, "%+ (%d+) more")
+						tired += 2 + (tonumber(c) or 0)
+						lowFit = math.min(lowFit, tonumber(string.match(n, "down to (%d+)%%")) or 100)
+					elseif string.find(n, "is tired", 1, true) then
+						tired += 1
+						lowFit = math.min(lowFit, tonumber(string.match(n, "%((%d+)%% fit%)")) or 100)
+					elseif string.find(n, "out of position", 1, true) then
+						wrong += 1
+					elseif string.find(n, "is injured, so", 1, true) or string.find(n, "is suspended, so", 1, true) then
+						cover += 1
+					end
 				end
 			end
-			-- the notes make room for the strip
-			body.Size = UDim2.fromOffset(body.Size.X.Offset, math.max(20, body.Size.Y.Offset - stripH - 10))
+			local maxTiles = PHONE and 2 or 3
+			while #tiles > maxTiles do table.remove(tiles) end
+			local chips = {}
+			if wrong > 0 then table.insert(chips, { text = "⚠ " .. wrong .. " OUT OF POSITION", col = THEME.bad or Color3.fromRGB(200, 60, 60) }) end
+			if tired > 0 then table.insert(chips, { text = tired .. " TIRED", col = Color3.fromRGB(235, 140, 40), fit = lowFit }) end
+			if cover > 0 then table.insert(chips, { text = "✚ " .. cover .. " OUT: COVERED", col = Color3.fromRGB(90, 110, 150) }) end
+			local areaY, areaB = PHONE and 40 or 52, th - stripH - (PHONE and 12 or 16)
+			local chipH = #chips > 0 and (PHONE and 26 or 34) or 0
+			local tileB = areaB - (chipH > 0 and chipH + 8 or 0)
+			local tileH = tileB - areaY
+			if #tiles == 0 then
+				-- nothing tactical to say: the coach, big and friendly
+				local cw = math.floor(math.min(tw * 0.4, tileH * 0.75))
+				if cw > 40 then pic(talk, 81175865963891, math.floor((tw - cw) / 2), areaY, cw, tileH, 10, "Coach") end
+			else
+				local capH = PHONE and 22 or 30
+				local gapT = PHONE and 8 or 14
+				local tw3 = math.floor(math.min((tw - 32 - gapT * (#tiles - 1)) / #tiles, (tileH - capH) * 1.5))
+				local x0 = math.floor((tw - (tw3 * #tiles + gapT * (#tiles - 1))) / 2)
+				for i, t in ipairs(tiles) do
+					local x = x0 + (i - 1) * (tw3 + gapT)
+					local ph = math.min(tileH - capH, math.floor(tw3 / 1.5))
+					local y = areaY + math.floor((tileH - capH - ph) / 2)
+					pic(talk, t.id, x, y, tw3, ph, 10, "TipPicture" .. i)
+					local cap = text(talk, t.say, x, y + ph + 2, tw3, capH, PHONE and 12 or 17, t.good and THEME.good or THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					cap.Name = "TipWords" .. i
+					cap.ZIndex = 10
+					cap.TextScaled = true
+					local fc = Instance.new("UITextSizeConstraint")
+					fc.MaxTextSize = PHONE and 13 or 18
+					fc.Parent = cap
+				end
+			end
+			if #chips > 0 then
+				local cw2 = math.floor(math.min(PHONE and 170 or 250, (tw - 32 - 10 * (#chips - 1)) / #chips))
+				local cx = math.floor((tw - (cw2 * #chips + 10 * (#chips - 1))) / 2)
+				for i, c in ipairs(chips) do
+					local chip = box(talk, cx + (i - 1) * (cw2 + 10), areaB - chipH, cw2, chipH, c.col, "TalkChip" .. i)
+					chip.ZIndex = 10
+					corner(chip, 8)
+					local words = text(chip, c.text, 8, 0, cw2 - 16 - (c.fit and 54 or 0), chipH, PHONE and 12 or 16, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					words.ZIndex = 11
+					words.TextScaled = true
+					local fc = Instance.new("UITextSizeConstraint")
+					fc.MaxTextSize = PHONE and 13 or 17
+					fc.Parent = words
+					if c.fit then
+						-- a wee fitness bar: how fit the most tired man is
+						local bar = box(chip, cw2 - 58, math.floor(chipH / 2) - 5, 48, 10, Color3.fromRGB(40, 30, 20), "FitBar")
+						bar.ZIndex = 11
+						corner(bar, 4)
+						local fill = box(bar, 0, 0, math.max(4, math.floor(48 * c.fit / 100)), 10, Color3.new(1, 1, 1), "Fill")
+						fill.ZIndex = 12
+						corner(fill, 4)
+					end
+				end
+			end
 		end)()
 		waitForGo("KICK OFF", MATCH_PACE.teamTalk)
 		talk:Destroy()

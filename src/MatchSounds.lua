@@ -246,7 +246,8 @@ function MatchSounds.banner(parent, lines, art, who, away, phone)
 		y = (view.AbsolutePosition.Y + view.AbsoluteSize.Y - 8 - parent.AbsolutePosition.Y) / parent.AbsoluteSize.Y
 		x = (view.AbsolutePosition.X + 10 - parent.AbsolutePosition.X) / parent.AbsoluteSize.X
 	end
-	f.Position = UDim2.new(x, 0, y, 0)
+	-- phone: the commentary is a subtitle bar along the bottom of the pitch (21 Dec declutter), so sit above it
+	f.Position = UDim2.new(x, 0, y, phone and -46 or 0)
 	f.Size = UDim2.new(phone and 0.42 or 0.34, 0, 0, h)
 	f.BackgroundColor3 = away and Color3.fromRGB(70, 20, 30) or Color3.fromRGB(14, 28, 64)
 	f.BackgroundTransparency = 1

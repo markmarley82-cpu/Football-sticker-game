@@ -46,38 +46,6 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
-URGENT, DO FIRST: PHONE MATCH SCREEN CRASH (phone Claude's bug, 21 Dec). The match screen declutter (commit 4056762)
-deleted `local bw` in screens.MATCH, so on a PHONE the match screen errored ("arithmetic on nil", feedW) before kick
-off. Fixed in the commit after this note (pitchW / feedW use W - pad * 2). If you already loaded 4056762 into Studio,
-reload StickerBook (UpdateSourceAsync) before any phone check. The runtime mock now plays a whole phone match.
-
-HALF-TIME COACH (Mark, 21 Dec: "work at it. So maybe half time... A text only it doesn't work though, so make sure
-there's a graphic involved with it so they learn through seeing"). Phone Claude built it (commit after this note). Looks
-only: never changes a match.
-- MatchEngine.coach(m, "home", theyChange): three zones (YOUR DEFENCE v their attack, MIDFIELD v theirs, YOUR ATTACK v
-  their defence), each STRONG / EVEN / WEAK (8% band, measured against the usual club v club match-up, COACH_PAR 0.84);
-  their style for the second half (a computer club ATTACKs when losing, DEFENDs when 2 up: same rule as
-  managerChanges); the style that beats it (BEST); 1-2 tips (hurt man, the style battle, weakest zone, tired legs, out of
-  position). The server sends it as result.coach at half time only.
-- Half Time panel (normal matches) now opens on the COACH picture: a little pitch in three coloured zones with ✓ / = / ✗
-  and STRONG / EVEN / WEAK, "◀ YOUR GOAL ... THEIR GOAL ▶", Ball % and shots; a style triangle (ATTACK → NEUTRAL →
-  DEFEND → ATTACK, "beats" on each arrow) with YOU / THEM / BEST ★ on the circles (BEST has a thick yellow ring); tips
-  along the bottom with an icon each; MAKE SUBS → opens the old subs lists, ← COACH goes back. Tapping a circle picks
-  that style (same as the HT buttons at the top). Half time waits 6 s longer while the coach is up (MATCH_PACE
-  coachRead: 10 + 6 s NORMAL, 6 + 2 s FAST), unless touched (then it waits for 2ND HALF as before).
-- Checked offline: tests/coach.lua (new, in check.sh): over 3000 club v club matches the zones are honest (ATTACK zone
-  STRONG scored 1.07 second-half goals, EVEN 0.91, WEAK 0.52; DEFENCE STRONG let in 0.52, WEAK 1.11; MIDFIELD STRONG
-  had 60% of the ball, WEAK 41%) and following the style tip did better (+0.28 goal difference v -0.24 for the style it
-  beats). Runtime mock: the panel on the computer board and a phone board (844x390 screen, panel 744x367): 55 pieces,
-  all inside the panel, nothing overlapping, zone colours match the server, tapping BEST makes it YOU, MAKE SUBS and
-  back, then the sub/style test as before. Full suite rc=0.
-- In Studio, computer AND iPhone 13 simulator: play a normal match to half time (no SKIP). Screenshot the coach panel
-  on both into docs/qa/coach/ (computer.png, phone.png). Check: the arrows point the right way round the triangle
-  (ATTACK→NEUTRAL→DEFEND→ATTACK) and the words "beats" sit beside them, not on a circle; the ✓ / ✗ symbols draw in
-  Gotham (if they show as boxes, use "Y" / "N" or the GPT icons); tip words readable on the phone (they shrink to 10 px
-  at most); tap a circle, MAKE SUBS, ← COACH, 2ND HALF. Note anything that looks off rather than redesigning it.
-- Optional GPT art later (Round 20, not asked yet): zone icons and a coach character.
-
 ACTION SCREENS CAPTURE (Mark, 21 Dec: "We need to look at the shots all action screens as well in game. I don't think
 they're quite up to scratch."). Don't change anything yet: capture them so phone Claude and Mark can see what's wrong.
 Into docs/qa/action-screens/ (PNG, commit and push), computer AND iPhone 13 simulator (sideways), 3D view on:
@@ -149,6 +117,10 @@ calm and animated, empty team refused), tests/runtime.lua (the screen: title, li
 viewport, CONTINUE closes it), full suite. NOT checked: how any of it looks or sounds, the dances in the 3D viewport,
 frame rate, a phone.
 
+>>> PART CHECKED (builder, 21 Dec, see DONE "Half-time coach, team talk pictures"): computer and iPhone 13: header
+>>> hidden, score box top left (phone: top middle, clear of Roblox's buttons), commentary badge + team colour edge,
+>>> phone subtitle bar, controls drawer. FIXED: WATCH ON PITCH sat on the possession numbers (computer). STILL TO
+>>> CHECK: pressing ON PITCH and back, header back on CLUB after CONTINUE, a goal pop on the score box.
 MATCH SCREEN DECLUTTER (Mark, 21 Dec, phone Claude built it; commit after this note). Mark: "the match screen on the
 phone is a little bit too cluttered", "the big banner at the top is too much", put it "on screen elements instead,
 like the clock and score and the team names", and the commentary "a bit neater... show their team badge beside it...
@@ -373,6 +345,69 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: HALF-TIME COACH, PHONE CRASH FIX, TEAM TALK PICTURES, MATCH CONTROLS (pushed with this note)
+- Loaded main f71faa9 (CardPlayer, Competitions, FootballData, LivePitch, MatchEngine, PackShow, Season, StickerBook,
+  StickerServer, TradeRules, HallOfFame, FeedbackServer) on the test stores.
+- PHONE CRASH: a whole friendly on the iPhone 13 simulator (sideways) to half time and on: no error, Output clean.
+- HALF-TIME COACH, checked on computer and iPhone 13: the panel comes up at half time (docs/qa/coach/computer.png,
+  phone.png). Arrows go ATTACK->NEUTRAL->DEFEND->ATTACK with "beats" beside each arrow, not on a circle; ✓ and = draw
+  fine in Gotham; phone tip line readable. Tapped the DEFEND circle: it became "YOU · BEST ★" and the top DEFEND button
+  lit (computer-tapped-defend.png). MAKE SUBS opened the subs lists, ← COACH came back (its button is small, 100x24:
+  my first click missed). Note: the half-time panel covers the score plate of the score box (the panel title shows the
+  score anyway). Not seen: a WEAK (✗) zone, 2ND HALF pressed by hand (it carried on by itself).
+- FIX: computer match controls: the new 190-wide WATCH ON PITCH sat on top of the POSSESSION numbers. Now "ON PITCH",
+  120 wide; stats titled BALL / SHOTS / ON TARGET start after it (goW 220 -> 200, numbers 21 -> 19 px). Checked
+  (docs/qa/match-declutter/5-computer-controls-fixed.png). The phone drawer was unchanged.
+- TEAM TALK (Mark: "still too much text on the team talk screen replace with images or something"): the list of
+  sentences is gone. Now: tactics tips with a GPT picture become picture tiles with 3-5 words (PIN BACK THEIR
+  WING-BACKS, YOU BOSS THE MIDFIELD, SPACE DOWN THEIR LEFT WING...; up to 3, phone 2), your team's problems become chips
+  (orange "11 TIRED" with a fitness bar, red "⚠ 2 OUT OF POSITION", "✚ 1 OUT: COVERED"), nothing to show = the coach.
+  The COUNTER THEM strip is unchanged. MatchEngine: tired men are one note a side ("X and Y + 9 more are tired (down to
+  76% fit)"), was one line each. Checked: computer (coach + 11 TIRED) and phone (wing-backs tile + 11 TIRED):
+  docs/qa/team-talk/1-pictures-computer.png, 2-pictures-phone.png; before: 0-before-too-much-text.png. Not seen: an
+  out-of-position chip, three tiles at once.
+- GPT art Round 20 written (Mark: "this needs new art too make a job for gpt"): zone markers, zone icons, style
+  medallions + YOU/THEM/BEST rings, beats arrow, coach poses, team talk chip icons (docs/art/GPT-ART-JOBS.md).
+- FIX: chant pop-up on the phone sat on top of the new commentary subtitle bar
+  (docs/qa/match-declutter/4-phone-booked-chant-overlap.png): lifted 46 px on phones (MatchSounds.banner). Not seen
+  after the fix (no chant came up in the next match).
+- Also seen on the phone: the free kick choice card, the 3D BOOKED! banner with the name plate and hand card (from my
+  earlier card job), FRIENDLY list "GATE +18" column fits (docs/qa/friendlies/1-gate-column-phone.png).
+- Not done from OPEN yet: ACTION SCREENS CAPTURE, CLASSIC PACK, TROPHY PARTY checks, PC PROMO captures, the rest.
+
+MOVED FROM OPEN (builder, 21 Dec): the two jobs below, word for word.
+URGENT, DO FIRST: PHONE MATCH SCREEN CRASH (phone Claude's bug, 21 Dec). The match screen declutter (commit 4056762)
+deleted `local bw` in screens.MATCH, so on a PHONE the match screen errored ("arithmetic on nil", feedW) before kick
+off. Fixed in the commit after this note (pitchW / feedW use W - pad * 2). If you already loaded 4056762 into Studio,
+reload StickerBook (UpdateSourceAsync) before any phone check. The runtime mock now plays a whole phone match.
+
+HALF-TIME COACH (Mark, 21 Dec: "work at it. So maybe half time... A text only it doesn't work though, so make sure
+there's a graphic involved with it so they learn through seeing"). Phone Claude built it (commit after this note). Looks
+only: never changes a match.
+- MatchEngine.coach(m, "home", theyChange): three zones (YOUR DEFENCE v their attack, MIDFIELD v theirs, YOUR ATTACK v
+  their defence), each STRONG / EVEN / WEAK (8% band, measured against the usual club v club match-up, COACH_PAR 0.84);
+  their style for the second half (a computer club ATTACKs when losing, DEFENDs when 2 up: same rule as
+  managerChanges); the style that beats it (BEST); 1-2 tips (hurt man, the style battle, weakest zone, tired legs, out of
+  position). The server sends it as result.coach at half time only.
+- Half Time panel (normal matches) now opens on the COACH picture: a little pitch in three coloured zones with ✓ / = / ✗
+  and STRONG / EVEN / WEAK, "◀ YOUR GOAL ... THEIR GOAL ▶", Ball % and shots; a style triangle (ATTACK → NEUTRAL →
+  DEFEND → ATTACK, "beats" on each arrow) with YOU / THEM / BEST ★ on the circles (BEST has a thick yellow ring); tips
+  along the bottom with an icon each; MAKE SUBS → opens the old subs lists, ← COACH goes back. Tapping a circle picks
+  that style (same as the HT buttons at the top). Half time waits 6 s longer while the coach is up (MATCH_PACE
+  coachRead: 10 + 6 s NORMAL, 6 + 2 s FAST), unless touched (then it waits for 2ND HALF as before).
+- Checked offline: tests/coach.lua (new, in check.sh): over 3000 club v club matches the zones are honest (ATTACK zone
+  STRONG scored 1.07 second-half goals, EVEN 0.91, WEAK 0.52; DEFENCE STRONG let in 0.52, WEAK 1.11; MIDFIELD STRONG
+  had 60% of the ball, WEAK 41%) and following the style tip did better (+0.28 goal difference v -0.24 for the style it
+  beats). Runtime mock: the panel on the computer board and a phone board (844x390 screen, panel 744x367): 55 pieces,
+  all inside the panel, nothing overlapping, zone colours match the server, tapping BEST makes it YOU, MAKE SUBS and
+  back, then the sub/style test as before. Full suite rc=0.
+- In Studio, computer AND iPhone 13 simulator: play a normal match to half time (no SKIP). Screenshot the coach panel
+  on both into docs/qa/coach/ (computer.png, phone.png). Check: the arrows point the right way round the triangle
+  (ATTACK→NEUTRAL→DEFEND→ATTACK) and the words "beats" sit beside them, not on a circle; the ✓ / ✗ symbols draw in
+  Gotham (if they show as boxes, use "Y" / "N" or the GPT icons); tip words readable on the phone (they shrink to 10 px
+  at most); tap a circle, MAKE SUBS, ← COACH, 2ND HALF. Note anything that looks off rather than redesigning it.
+- Optional GPT art later (Round 20, not asked yet): zone icons and a coach character.
+
 MOVED FROM OPEN (phone Claude, 21 Dec ~02:30 UTC): finished jobs, old 19 Dec notes and the stale 19 Dec IN PROGRESS
 list, word for word. Status at the move: SCOUT, PLAY HUB, DUPLICATES, COUNTER ICON loaded and fixed by the builder in
 df80e16 (screenshots docs/qa/scout, docs/qa/play-hub; phone not checked). 20 DEC BATCH, EXPLOIT FIXES, TOP DEFENDERS,
