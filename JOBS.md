@@ -43,9 +43,33 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 14. URGENT PHONE MATCH FIX + HALF-TIME COACH (Mark, 21 Dec): load MatchEngine, StickerServer, StickerBook. Job at the top of OPEN.
 15. ACTION SCREENS CAPTURE (Mark: "not quite up to scratch"): screenshots of your shot, your save, free kick, corner,
     choices, on computer and phone, into docs/qa/action-screens/. Job under OPEN (after 14).
+16. GPT ROUND 20 ARRIVED (PR #76, merged 21 Dec ~04:05): half-time coach + team talk art. Upload and wire. Job at the top of OPEN.
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+GPT ROUND 20: HALF-TIME COACH + TEAM TALK ART (PR #76, merged into main by phone Claude 21 Dec ~04:05; Mark: "New art
+from gpt"). 19 PNGs in assets/ui/half-time-coach/ (README there, sizes listed; contact.jpg = preview, not for upload).
+Upload them all (Asset Manager import, Mark's Confirm box if it asks), ids into docs/art/roblox-asset-ids.md and
+screens.COACH_ART (StickerBook, next to screens.coachBoard). Then wire, keeping every word live (no words in the art):
+- Zones (screens.coachBoard): marker-strong / marker-even / marker-weak (shields) replace the flat ✓ / = / ✗ circles
+  (verdict good / even / bad); zone-defence / zone-midfield / zone-attack icons beside each zone title (DEF/MID/ATT).
+- Triangle: style-attack / style-neutral / style-defend medallions replace the flat coloured circles (keep them
+  tappable, keep YOU / THEM / BEST as live words under or on them); ring-you / ring-them / ring-best laid over the
+  medallion it applies to (stacked if a circle is two of them, e.g. YOU + BEST: check that looks right); beats.png on
+  each edge, turned to point round ATTACK → NEUTRAL → DEFEND → ATTACK (it replaces the tiny "→" arrows, which were too
+  small in docs/qa/coach/computer.png).
+- Team talk chips: chip-tired-legs / chip-out-of-position / chip-injury-cover / chip-suspended in the TalkChip code.
+- GPT's backdrops (manager-tactics-backdrop, manager-approval-backdrop, 512x768): Mark wants the REAL player-manager in
+  them, not a stock coach (README: meEntry via buildAvatar / CardPlayer in a see-through ViewportFrame over the
+  backdrop; tactics pose: centred x=144 of 512, feet y=694, arm towards the board at x=364 y=380; approval: x=256,
+  arms folded, small nod; static for Reduced Motion). Use tactics in the Team Talk (replacing the generic Coach
+  picture) and approval at half time when the style tip says "Keep it!" (tactics otherwise). If there's no room on the
+  phone half-time panel, leave the manager out there (computer only) and say so.
+- Check computer AND iPhone 13: screenshots into docs/qa/coach/ (computer-art.png, phone-art.png, team-talk-art.png).
+  The runtime mock (tests/runtime.lua coachCheck) looks for CoachPitch, CoachATTACK/NEUTRAL/DEFEND (Tags attribute),
+  ZoneDEF/MID/ATT (Verdict attribute), Tip1, HTSubs, HTCoach: keep those names, run tests/check.sh (or the runtime
+  suite) before pushing.
+
 ACTION SCREENS CAPTURE (Mark, 21 Dec: "We need to look at the shots all action screens as well in game. I don't think
 they're quite up to scratch."). Don't change anything yet: capture them so phone Claude and Mark can see what's wrong.
 Into docs/qa/action-screens/ (PNG, commit and push), computer AND iPhone 13 simulator (sideways), 3D view on:
