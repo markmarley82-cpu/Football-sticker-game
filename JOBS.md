@@ -419,6 +419,20 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+21 Dec 2026, builder: MORE CHECKS after QUICKER START (Mark: "keep checking"), computer board, brand-new test saves
+- Card 3 (COINS AND LEVELS): its arrow still points at the coins line (the PLAY-list arrow change didn't touch it).
+- YOUR SHOT on the computer: the goal was clear after yesterday's fix, but their chasing defender stood right on top of
+  our striker and the ball. Cause: anyone in the camera lane was pushed to the NEARER side, sometimes onto him. FIXED in
+  MatchDay lineUp: their two chasers start on the far side of the ball and step right out of the lane, your striker
+  steps left. Checked: striker left, ball in the middle, defender right, all six targets clear; picked a spot, SHOOT,
+  the kick and the keeper's dive played out.
+- A corner (FAR POST picked) played out on the pitch: men in the box, the shot, the keeper's save.
+- Club, Team (Tactics), Packs, a pack opening to its end screen (DONE and OPEN ANOTHER): no problems seen.
+  Output: no errors in 4 test games.
+- Screenshots added to docs/qa/quicker-start/ (6, "-computer").
+Not checked: the new chaser placement on the phone simulator, a penalty and a free kick in YOUR SHOT, Sticker Book,
+Market, My Club.
+
 21 Dec 2026, builder: QUICKER START DONE, plus the bugs found while testing it (Mark: "test it for mistakes and fix any bugs")
 Checked in Studio with brand-new test saves (scripts from claude-ctl-test 42b0a44, same as this commit), iPhone 13 simulator
 unless it says computer. Screenshots: docs/qa/quicker-start/ (12).

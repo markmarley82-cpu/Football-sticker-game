@@ -1044,13 +1044,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- stands between the camera and the goal (21 Dec phone test: a defender filled the view and hid the targets)
 		-- the camera leans the ball's way, so the ball and your striker stay in the picture (it was fixed at z 4.2)
 		local camZ=penalty and 4.2 or zOff*.55+1
-		local function clear(p,left)
+		-- side: -1 = always step left (your striker), 1 = always right (their chasers, so they never land on him)
+		local function clear(p,side)
 			if freekick or p.X<gx-34 or p.X>gx-2 then return p end
 			local lineZ=camZ+(p.X-(gx-34))*((-.4-camZ)/34)
 			local gap=4.5
-			if left then return math.abs(p.Z-lineZ)<gap and V(p.X,p.Y,lineZ-gap) or p end
-			if math.abs(p.Z-lineZ)<gap then return V(p.X,p.Y,lineZ+(p.Z>=lineZ and gap or -gap)) end
-			return p
+			if math.abs(p.Z-lineZ)>=gap then return p end
+			if side==nil then side=p.Z>=lineZ and 1 or -1 end
+			return V(p.X,p.Y,lineZ+side*gap)
 		end
 		if freekick then
 			-- FREE KICK: 22 studs out (the setPiece spot), a wall of four 7 studs off the ball between it and the
@@ -1096,7 +1097,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					n+=1
 					if a.side==-1 and a.line=="DEF" and chasers<2 then
 						chasers+=1
-						move(a,clear(at(spot,chasers==1 and -2.2 or -5,0,(zOff>0 and -1 or 1)*(chasers==1 and 3.6 or -4.8))),0,false,nil,nil,-math.pi/2)
+						move(a,clear(at(spot,chasers==1 and -2.2 or -5,0,chasers==1 and 3.8 or 6.4),1),0,false,nil,nil,-math.pi/2) -- the far side of the ball from your striker (he's on the left), so they don't stand in front of him
 					elseif a.side==1 and a.line~="GK" and mates<2 then
 						mates+=1
 						move(a,clear(at(spot,-10-mates*4,0,mates==1 and -8 or 9)),0,false,nil,nil,-math.pi/2)
@@ -1108,7 +1109,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 		end
 		-- the shooter stands off to the left so he doesn't hide the goal
-		move(shooter,clear(at(spot,-2.6,0,-2.2),true),0,false,nil,nil,-math.pi/2)
+		move(shooter,clear(at(spot,-2.6,0,-2.2),-1),0,false,nil,nil,-math.pi/2)
 		local keeperX=gx-((penalty or freekick) and 1 or 3.2)
 		move(keeper,pose(keeperX,zOff*.25),0,false,nil,nil,math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
