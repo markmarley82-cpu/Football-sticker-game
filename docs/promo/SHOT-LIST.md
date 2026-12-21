@@ -13,9 +13,11 @@ Every shot is real gameplay of something that exists in the game today. How to r
 - **A good-looking save:** a team with a few shiny 4-5 star cards and a LEGEND (open Legendary packs on the test
   account), stands upgraded to level 4, a designed kit and badge, some matches played so the Hall of Fame, league table
   and achievements have something in them. All earned by playing in the test store: nothing faked or drawn in.
-- **Video:** Studio's MCP can screenshot but can't record video. Record with Windows Game Bar (Win + Alt + R) on the PC
-  while Studio plays, or OBS. Mark can also record on his phone (built-in screen recording) while playing the published
-  game: phone clips are fine for social posts, the PC ones for the trailer.
+- **Video: the PC does it all, nothing for Mark.** Studio's MCP screenshots but doesn't record video, so record the
+  screen from the PC's own shell with ffmpeg (install with winget install Gyan.FFmpeg if missing), e.g. while Studio
+  plays full screen: `ffmpeg -f gdigrab -framerate 30 -i desktop -f dshow -i audio="Stereo Mix" -t 12 -c:v libx264
+  -crf 26 -preset fast -pix_fmt yuv420p clip.mp4` (or `-i title="Roblox Studio"` to grab just that window; if there is
+  no Stereo Mix device, record without sound and say so in the index). Trim with ffmpeg -ss/-t.
 - **Files:** stills as PNG in docs/qa/pc-promo/. Video clips 6-12 s, H.264 MP4, keep each under ~10 MB (1080p, 30 fps,
   medium quality) so the repo doesn't get huge; anything bigger goes to Mark's Google Drive instead and the index
   says where. Index: docs/qa/pc-promo/INDEX.md (file, what it shows, build/version, anything not captured and why).
@@ -51,7 +53,7 @@ Every shot is real gameplay of something that exists in the game today. How to r
 | 22 | Challenge / derby | Needs 2 players: walk to the other player's ground, Challenge: DERBY DAY |
 | 23 | Rewards | Daily streak card, MISSIONS, ACHIEVEMENTS (a pop-up unlocking), GOAL CELEBRATIONS collection |
 | 24 | The town | Wide shots of the town, the streets on a match day, the league TV |
-| 25 | Phone | A few of the above on the phone (Mark's phone recording or the Device Simulator) to show it works on phones |
+| 25 | Phone | A few of the above in Studio's Device Simulator (iPhone, sideways) to show it works on phones |
 
 ## Not to show
 - Anything not in the game (no mock-ups as gameplay), the Robux shop as a big feature (it's looks only; a brief look

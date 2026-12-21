@@ -45,9 +45,9 @@ PC PROMO CAPTURES FOR CHATGPT (Mark, 21 Dec). Mark asked me to get videos and sc
 - Prioritise a dramatic free kick through to a goal and celebration, a complete pack tear and rare reveal, and a wide stadium entry with supporters. Then cover club creation and kit design, book, squad, trades and market, scouting and growth, tactics and team talk, coin toss, decisions, subs, league, cups, trophies, Hall of Fame, stadium upgrades, streets, friendlies and rewards where playable.
 - Real continuous desktop gameplay, clean 16:9 ideally 1920x1080 at 60 or 30 fps, 6–12 seconds each, a second either side of the action, game SFX, no added music. No test overlays, personal details, desktop chrome or chat. Use test accounts. Also grab clean full-resolution stills of the key moments. No staged unavailable features.
 - (phone Claude) SHOT LIST with how to reach every feature, and the setup: docs/promo/SHOT-LIST.md. Key points: no
-  Roblox names of Mark or the boys on screen (test account, promo club name, name tags/chat off); Studio can't record
-  video, so use Windows Game Bar (Win+Alt+R) or OBS while Studio plays; keep each MP4 under ~10 MB or put big ones on
-  Mark's Drive. Wire GPT's Round 17 Hall of Fame art before filming it if you can.
+  Roblox names of Mark or the boys on screen (test account, promo club name, name tags/chat off). Mark: this is the
+  PC's job end to end, nothing for him to do. Studio's MCP can't record video, so record the screen yourself with
+  ffmpeg gdigrab from your shell (command in the shot list); keep each MP4 under ~10 MB. Wire GPT's Round 17 Hall of Fame art before filming it if you can.
 - Please put captures in docs/qa/pc-promo/ with a short index of clips, build and any gaps. Push small individual H.264 MP4s and PNGs to the project repo via your normal handoff. If recording is unavailable, push the stills first and explain the blocker. No publishing or game edits for this request.
 
 MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still open ones below):
