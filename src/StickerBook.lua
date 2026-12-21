@@ -253,7 +253,13 @@ local function clubNameOf(entry)
 	return entry.club.name
 end
 local function buildAvatar(viewport, entry, options)
-	if not (options and options.kit) and isOurs(entry) and manager.style then
+	if not (options and options.kit) and entry and entry.wearStrip then
+		-- a match card: he wears today's strip for his side (screens.matchStrip), not his sticker's club kit
+		local o = {}
+		for k, v in pairs(options or {}) do o[k] = v end
+		o.kit, o.keeper = entry.wearStrip, entry.player.pos == "GK"
+		options = o
+	elseif not (options and options.kit) and isOurs(entry) and manager.style then
 		local strip, keeper, style = ourStrip(entry)
 		local o = {}
 		for k, v in pairs(options or {}) do o[k] = v end
@@ -4111,6 +4117,27 @@ screens.MATCH = function(result)
 
 	local myClub = { name = result.home, kit = result.homeKit or Data.MY_KIT }
 	local theirClub = { name = result.away, kit = result.awayKit or { shirt = { 215, 60, 60 }, trim = { 255, 255, 255 } } }
+	-- Mark, 21 Dec: "some old club kits are sneaking through on the player goal card". A sub or a kick-off cover
+	-- man isn't in team.slots, and another manager's men (challenges, cups) are stickers from any club: dress the
+	-- goal card's man in today's strip for his side (home = yours: your kit, badge and name)
+	screens.matchStrip = function(entry, side)
+		if not entry or isOurs(entry) or entry.wearStrip then return entry end
+		local keeper = entry.player.pos == "GK"
+		if side == "home" and not result.watch then
+			local e = table.clone(entry)
+			e.teamKit = true
+			return e
+		end
+		local strip = side == "home" and (keeper and result.homeKeeperKit or result.homeKit)
+			or side == "away" and (keeper and result.awayKeeperKit or result.awayKit) or nil
+		local own = side == "away" and entry.club and entry.club.name == result.away
+		if strip and not own then
+			local e = table.clone(entry)
+			e.wearStrip = strip
+			return e
+		end
+		return entry
+	end
 	for _, c in ipairs(Data.CLUBS) do
 		if c.name == result.away and not result.challenge then
 			theirClub = { name = c.name, kit = result.awayKit or c.kit, club = c }
@@ -4652,9 +4679,13 @@ screens.MATCH = function(result)
 	end
 	local function subsAlert(on)
   if PHONE then phoneHud.subsAlert=on;phoneHud.refresh() end
-		subsB.BackgroundColor3 = on and THEME.bad or THEME.panel2
-		subsB.TextColor3 = on and THEME.header or THEME.text
-		subsB.Text = on and "SUBS !" or "SUBS"
+		-- Mark, 21 Dec: "sub button is wrong when its red". A plain red colour has no button skin, so the skin and its
+		-- words hid and the button's own centred text sat over the icon. Keep a skin (the yellow one) and tint it red.
+		subsB.BackgroundColor3 = on and THEME.accent or THEME.panel2
+		subsB.TextColor3 = on and Color3.new(1, 1, 1) or THEME.text
+		subsB.Text = on and "SUBS!" or "SUBS"
+		local sk = subsB:FindFirstChild("Skin")
+		if sk then sk.ImageColor3 = on and Color3.fromRGB(255, 70, 70) or Color3.new(1, 1, 1) end
 	end
 	local goB = btn(controls, "2ND HALF", W - pad * 2 - goW, 0, goW, btnH, THEME.accent, PHONE and 17 or 20, THEME.header)
 	goB.Name = "Continue"
@@ -4677,7 +4708,11 @@ screens.MATCH = function(result)
    toggler.Visible=not blocked and not phoneHud.abandoned
    toggler.Text=phoneHud.open and "CLOSE CONTROLS" or phoneHud.finished and "MATCH DETAILS"
     or phoneHud.subsAlert and "CONTROLS  /  SUBS !" or "MATCH CONTROLS"
-   toggler.BackgroundColor3=phoneHud.subsAlert and not phoneHud.finished and THEME.bad or THEME.panel2
+   local red=phoneHud.subsAlert and not phoneHud.finished
+   toggler.BackgroundColor3=red and THEME.accent or THEME.panel2 -- keep a skin, tinted red (a plain red hid the words)
+   toggler.TextColor3=red and Color3.new(1,1,1) or THEME.text
+   local tsk=toggler:FindFirstChild("Skin")
+   if tsk then tsk.ImageColor3=red and Color3.fromRGB(255,70,70) or Color3.new(1,1,1) end
   end
   phoneHud.setBlocked=function(on)
    phoneHud.blocked=on
@@ -4756,8 +4791,9 @@ screens.MATCH = function(result)
 		if skipping then
 			return nil, nil
 		end
-		spotlight(info.penalty and "PENALTY!" or "YOUR SHOT!", info.who, "home", THEME.accent)
-		caption(string.format(info.penalty and "%s steps up to take the penalty! Tap where you want to shoot." or "%s is through on goal! Tap where you want to shoot.", info.who),
+		spotlight(info.penalty and "PENALTY!" or info.freekick and "FREE KICK!" or "YOUR SHOT!", info.who, "home", THEME.accent)
+		caption(string.format(info.penalty and "%s steps up to take the penalty! Tap where you want to shoot."
+			or info.freekick and "%s stands over the free kick! Tap where you want to bend it." or "%s is through on goal! Tap where you want to shoot.", info.who),
 			string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
 		-- the 3D stadium, made big for the shot
 		if not scene then
@@ -4786,7 +4822,7 @@ screens.MATCH = function(result)
    if PHONE then phoneHud.setBlocked(false) end
 		end
 		task.wait() -- let the view take its new size before working out where the goal is
-		local goalOnScreen = scene.lineUp(info.who, info.penalty)
+		local goalOnScreen = scene.lineUp(info.who, info.penalty, info.freekick)
 		if not goalOnScreen then
 			restoreView()
 			return nil, nil
@@ -4796,7 +4832,8 @@ screens.MATCH = function(result)
 		stage.BackgroundTransparency = 1
 		stage.ZIndex = 50
 		local titleH = PHONE and 26 or 40
-		local title = text(stage, string.format("%s  %s v %s", info.penalty and "PENALTY!" or "YOUR SHOT!", string.upper(info.who), string.upper(info.keeper)),
+		local title = text(stage, string.format("%s  %s v %s", info.penalty and "PENALTY!" or info.freekick and "FREE KICK!" or "YOUR SHOT!",
+			string.upper(info.who), string.upper(info.keeper)),
 			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		title.BackgroundColor3 = THEME.bg
 		title.BackgroundTransparency = 0.25
@@ -4925,16 +4962,18 @@ screens.MATCH = function(result)
 		local acts = {}
 		function acts.play(out)
 			area:Destroy()
+			-- the result picture stays up long enough to see (Mark, 21 Dec: "only show for a fraction of a second")
+			local hold = speed == MATCH_PACE.FAST and 1.3 or 2.2
 			if out then
 				scene.kick(out)
-				local words = ({ goal = "GOAL!", save = "SAVED!", miss = "OVER THE BAR!", post = "OFF THE POST!" })[out.outcome]
+				local words = ({ goal = "GOAL!", save = "SAVED!", miss = "OVER THE BAR!", post = "OFF THE POST!", wall = "BLOCKED BY THE WALL!" })[out.outcome]
 				-- PENALTY: goal / saved / miss picture (saved only when the server says save; miss and post = miss)
 				local penArt = info.penalty and ({ goal = "goal", save = "saved", miss = "miss" })[out.outcome] -- a post gets the post burst only
 				if penArt then
 					local s = math.floor(oh * 0.28)
 					screens.mdsPic(stage, "penalty", penArt, math.floor((viewW - s) / 2), math.floor(oh * 0.04) + titleH, s, s, "PenaltyResult")
 					if out.outcome == "goal" then
-						task.wait(0.9)
+						task.wait(hold)
 					end
 				end
 				-- GPT's result bursts (art/match-decisions outcomes/, 768 x 256) in place of the big words
@@ -4951,11 +4990,11 @@ screens.MATCH = function(result)
 					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
 					pic.ZIndex = 20
 					pic.Parent = stage
-					task.wait(0.9)
+					task.wait(hold)
 				elseif words and out.outcome ~= "goal" then
 					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					big.TextStrokeTransparency = 0.2
-					task.wait(0.9)
+					task.wait(hold)
 				end
 			else
 				scene.endShot()
@@ -5136,11 +5175,11 @@ screens.MATCH = function(result)
 					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
 					pic.ZIndex = 20
 					pic.Parent = stage
-					task.wait(0.9)
+					task.wait(speed == MATCH_PACE.FAST and 1.3 or 2.2) -- long enough to see
 				elseif words then
 					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, out.outcome == "save" and THEME.good or THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 					big.TextStrokeTransparency = 0.2
-					task.wait(0.9)
+					task.wait(speed == MATCH_PACE.FAST and 1.3 or 2.2) -- long enough to see
 				end
 			else
 				scene.endShot()
@@ -5217,11 +5256,24 @@ screens.MATCH = function(result)
 		local areaW, areaH = W - pad * 2, capY - gap - midY
 		local f = box(content, pad, midY, areaW, areaH, THEME.bg, "CoinToss")
 		f.ZIndex = 30
-		f.BackgroundTransparency = 0.12
+		f.BackgroundTransparency = 0.04
 		corner(f, 10)
+		-- a proper match-day panel (Mark, 21 Dec: "the coin toss select screen needs a proper graphic"): a gold edge,
+		-- a deep navy fade with a spotlight behind the coin, and the real coin faces on the coin and on both buttons
+		local fEdge = Instance.new("UIStroke")
+		fEdge.Color = THEME.accent
+		fEdge.Thickness = PHONE and 2 or 3
+		fEdge.Parent = f
+		local fGrad = Instance.new("UIGradient")
+		fGrad.Color = ColorSequence.new(Color3.fromRGB(40, 62, 120), Color3.fromRGB(10, 16, 36))
+		fGrad.Rotation = 90
+		fGrad.Parent = f
 		local titleH = PHONE and 30 or 50
 		text(f, "COIN TOSS", 0, PHONE and 4 or 14, areaW, titleH, PHONE and 24 or 40, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		local coinS = math.floor(math.min(areaH * (PHONE and 0.36 or 0.42), PHONE and 96 or 170))
+		-- everything (title, coin, question, buttons) fits inside the panel: the coin takes what's left
+		local bw2, bh2 = PHONE and 150 or 240, PHONE and 44 or 64
+		local fixedH = (PHONE and 4 or 14) + (PHONE and 30 or 50) + 6 + (PHONE and 4 or 10) + (PHONE and 28 or 42) + bh2 + (PHONE and 6 or 14)
+		local coinS = math.floor(math.max(PHONE and 40 or 60, math.min(areaH - fixedH, PHONE and 96 or 170)))
 		local coinY = (PHONE and 4 or 14) + titleH + 6
 		local holder = box(f, (areaW - coinS) / 2, coinY, coinS, coinS, nil, "CoinHolder")
 		holder.BackgroundTransparency = 1
@@ -5252,15 +5304,30 @@ screens.MATCH = function(result)
 			coin.BackgroundTransparency = 1
 			rim.Enabled = false
 		end
+		showFace("H") -- the real coin from the start (it was a plain gold "?" disc)
 		local askY = coinY + coinS + (PHONE and 4 or 10)
 		local ask = text(f, "Call it! Heads or tails?", 0, askY, areaW, PHONE and 24 or 34, PHONE and 16 or 24, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		ask.Name = "Ask"
-		local bw2, bh2 = PHONE and 130 or 200, PHONE and 44 or 64
 		local call
 		local buttons = {}
 		for n, word in ipairs({ "HEADS", "TAILS" }) do
 			local b = btn(f, word, areaW / 2 + (n == 1 and -bw2 - 10 or 10), askY + (PHONE and 28 or 42), bw2, bh2, THEME.accent, PHONE and 20 or 28, THEME.header)
 			b.Name = "Call" .. word
+			-- the coin face on the button, the word beside it
+			local iconS = bh2 - (PHONE and 10 or 14)
+			local bLabel = b:FindFirstChild("Label")
+			local bPad = Instance.new("UIPadding")
+			bPad.PaddingLeft = UDim.new(0, iconS + (PHONE and 8 or 12))
+			bPad.Parent = bLabel or b -- the skin's words (a child), or the button's own words
+			local icon = Instance.new("ImageLabel")
+			icon.Name = "CoinFace"
+			icon.BackgroundTransparency = 1
+			icon.Image = COIN_ART[n == 1 and "H" or "T"]
+			icon.ScaleType = Enum.ScaleType.Fit
+			icon.Size = UDim2.fromOffset(iconS, iconS)
+			icon.Position = UDim2.fromOffset(bLabel and (PHONE and 5 or 7) or -iconS - (PHONE and 3 or 5), math.floor((bh2 - iconS) / 2))
+			icon.ZIndex = b.ZIndex + 2
+			icon.Parent = b
 			b.MouseButton1Click:Connect(function()
 				call = call or word
 			end)
@@ -5484,7 +5551,7 @@ screens.MATCH = function(result)
 			holder.Size = UDim2.fromOffset(cw, ch)
 			holder.ZIndex = 32
 			holder.Parent = pop
-			local entry = name and name ~= "" and findSticker(name, side)
+			local entry = name and name ~= "" and screens.matchStrip(findSticker(name, side), side)
 			local okCard, card = false, nil
 			if entry then okCard, card = pcall(makeCard, entry, false, UDim2.fromOffset(cw, ch)) end
 			if okCard and card then card.Parent = holder end
@@ -5940,7 +6007,7 @@ screens.MATCH = function(result)
 				local cardW = math.floor(math.min(winW, winH * 0.692))
 				local cardH = math.floor(cardW / 0.692)
 				local top = math.floor(h * 32 / 560 + (winH - cardH) / 2)
-				local entry = ev.who and findSticker(ev.who, ev.side)
+				local entry = ev.who and screens.matchStrip(findSticker(ev.who, ev.side), ev.side)
 				local burst = picture(panel, art[2], math.floor(w * 0.02), math.floor(h * 0.66 - w * 0.24), math.floor(w * 0.96), math.floor(w * 0.48), "GoalBurst")
 				burst.ZIndex = 10
 				if entry then
@@ -5998,7 +6065,7 @@ screens.MATCH = function(result)
 			color = mine and THEME.accent or Color3.fromRGB(255, 120, 120),
 			flash = mine and Color3.fromRGB(255, 240, 170) or THEME.bad,
 			party = mine and { homeColor, rgb(myClub.kit.trim), Color3.new(1, 1, 1), THEME.good } or nil,
-			entry = ev.who and findSticker(ev.who, ev.side),
+			entry = ev.who and screens.matchStrip(findSticker(ev.who, ev.side), ev.side),
 			lines = {
 				{ string.format("%s  %d'", ev.who or clubNames[ev.side], minute), PHONE and 22 or 36 },
 				{ string.format("%s %d - %d %s", result.home, score.home, score.away, result.away), PHONE and 16 or 26, THEME.accent },
@@ -6313,8 +6380,10 @@ screens.MATCH = function(result)
 			local goPad = Instance.new("UIPadding")
 			goPad.PaddingLeft = UDim.new(0, goIconS + 12)
 			goPad.PaddingRight = UDim.new(0, 6)
-			goPad.Parent = goLabel or go
-			local goIcon = pic(go, STYLE_ART[counter] or STYLE_ART.NEUTRAL, goLabel and 6 or -(goIconS + 6), 6, goIconS, goIconS, 12, "CounterIcon")
+			-- on the button itself: its own words (shown when the skin is off) AND the skin's Label (a child,
+			-- so inside the padding) both start right of the icon. The icon sits back in the padding.
+			goPad.Parent = go
+			local goIcon = pic(go, STYLE_ART[counter] or STYLE_ART.NEUTRAL, -(goIconS + 6), 6, goIconS, goIconS, 12, "CounterIcon")
 			local function refresh()
 				mineT.Text = string.format("YOU  %s\n%s", result.homeFormation or "", SAY[mine] or mine)
 				mineIcon.Image = "rbxassetid://" .. (STYLE_ART[mine] or STYLE_ART.NEUTRAL)
@@ -6488,7 +6557,8 @@ screens.MATCH = function(result)
 					end
 					caption("The match was finished without you.", "Check your results on the CLUB screen.", THEME.bad, THEME.bad)
 					abandoned = true
-				elseif p and p.minute == minute and shotsHere == 0 then
+				elseif p and p.minute == minute and (shotsHere == 0 or (p.freekick and shotsHere == 1)) then
+					-- (a free kick you chose to SHOOT is a second stop in the same minute: the shot itself)
 					shotsHere += 1
 					i -= 1
 					local aim, stage
@@ -7158,7 +7228,7 @@ screens.MATCH = function(result)
 		local holder = box(motmPanel, (pw - cardW) / 2, top + (room - cardH) / 2 + (motmCardDY or 0), cardW, cardH, nil, "Card")
 		holder.BackgroundTransparency = 1
 		holder.ZIndex = 2
-		local entry = findSticker(motm.name, motm.side)
+		local entry = screens.matchStrip(findSticker(motm.name, motm.side), motm.side)
 		if entry then
 			makeCard(entry, false).Parent = holder
 		end
@@ -8100,11 +8170,13 @@ screens.OPENING = function(kind)
 			local sold, got = 0, 0
 			for i, key in ipairs(dupes) do
 				if i > 1 then task.wait(0.3) end -- the server takes one request a quarter of a second
-				local before = coins
+				-- the server's answer says what it paid ("Sold 1 spare sticker for 4 coins."); the coins
+				-- shown in the header update a moment later, so they can't be used to tell
 				local r = action("sell", key)
-				if r and r.applied ~= false and coins > before then
+				local paid = r and type(r.message) == "string" and tonumber(r.message:match("^Sold %d+ spare stickers? for (%d+) coins"))
+				if paid then
 					sold += 1
-					got += coins - before
+					got += paid
 				end
 			end
 			sellB.Text = sold > 0 and string.format("SOLD %d  +%d COINS", sold, got) or "KEPT (NOTHING TO SELL)"
@@ -11307,7 +11379,8 @@ end)()
 				local r = action("scout")
 				if r and r.scout and r.scout.seen then show("SCOUT") return end
 				show("SCOUT")
-				if r and r.message and r.message ~= "" then
+				-- only a refusal is shown here: once the report is in, the page above already shows it
+				if r and r.message and r.message ~= "" and not (manager.scout and manager.scout.seen) then
 					text(content, r.message, pad, y0 + (PHONE and 140 or 186), CW - pad * 2, 30, PHONE and 14 or 17, THEME.bad, Enum.Font.GothamBold,
 						Enum.TextXAlignment.Center).Name = "ScoutMessage"
 				end
@@ -11457,7 +11530,7 @@ end)()
 				Enum.TextXAlignment.Center)
 			return
 		end
-		local L = PHONE and { w = 104, h = 196, cw = 80, ch = 116 } or { w = 150, h = 252, cw = 112, ch = 162 }
+		local L = PHONE and { w = 104, h = 196, cw = 80, ch = 116 } or { w = 150, h = 262, cw = 112, ch = 162 }
 		local grid = Instance.new("UIGridLayout")
 		grid.CellSize = UDim2.fromOffset(L.w, L.h)
 		grid.CellPadding = UDim2.fromOffset(PHONE and 6 or 10, PHONE and 8 or 12)
@@ -11583,8 +11656,9 @@ end)()
 		menuOrder[i] = b
 		b.MouseButton1Click:Connect(function()
 			if locked then return end
-			-- already in this group: stay put (so tapping PLAY on the Cups tab doesn't jump away)
-			if where(currentScreen) == g then return end
+			-- already on this group's own first screen: stay put. On one of its tabs, the big button goes back to
+			-- that first screen (PLAY on the Cups tab = the PLAY hub, the only way back to TOUR THE GROUNDS)
+			if currentScreen == g.go then return end
 			show(g.go)
 		end)
 		for _, t in ipairs(g.tabs) do

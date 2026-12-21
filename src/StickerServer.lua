@@ -2005,8 +2005,11 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 		missionStep(player, profile, "good-call") -- pressed the best button (the server's own numbers)
 	end
 	Engine.takeShot(live.m, clean)
-	if Ach and clean then Ach.shotTaken(profile, live.m.lastShot) end -- WHAT A SAVE! / CHEEKY CHIP
-	Engine.playTo(live.m, nextStop(live))
+	if Ach and clean and not clean.choice then Ach.shotTaken(profile, live.m.lastShot) end -- WHAT A SAVE! / CHEEKY CHIP
+	-- SHOOT on a free kick leaves its own YOUR SHOT stop waiting: send it to the screen (playTo would take it for you)
+	if not live.m.pending then
+		Engine.playTo(live.m, nextStop(live))
+	end
 	return respond(player, profile)
 end
 

@@ -21,6 +21,17 @@ straight away: no questions, no "shall I?", no waiting for "go".
   file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
 
 ## OPEN
+MARK'S PLAY-TEST NOTES (21 Dec, builder writing them down as they come; still open ones below):
+- [ ] "the keeper runs out of the box with the ball instead of a long ball from the box": FIXED IN CODE (MatchDay: a
+  keeper on the ball stays in his box 0.8 s, then a lofted long ball (1.2 s, MatchDay.LONG_BALL) to one of his three
+  furthest-forward team-mates). Played a match in 3D with it, no errors, but nobody watched a keeper get the ball.
+- [ ] "subs option at half time missing": the half-time panel with SUBS (both lists, 3 subs) came up on the computer
+  in Studio (docs/qa/half-time/1-subs-panel-computer.png). Not seen what Mark saw: phone? SKIP? Ask Mark.
+- [ ] "opposing team should see the goal celebration and any other effects purchased etc": ask Mark what he means
+  (the computer team's scorer celebrating too, or the other boy in a challenge seeing your celebration/fireworks).
+- [ ] Coin toss: GPT's art/coin-toss (9 PNGs: pitch, ribbon, mystery coin, button plates, 24-frame spin, rays,
+  won/lost plates) waits for Mark to import (folder upload-cointoss), then wire it in.
+
 SCOUT (Mark, 20 Dec: "a scout needs added under club" -> "Both"; "make it cost coins to scout the opposite team";
 "the other scout option gives you young prospects that have potential"; "the player trading option should include them,
 the better they are the more they are worth, maybe work on a random name generator for prospects"). Done offline and
@@ -703,6 +714,24 @@ Studio checks and uploads stay with the main session (one Studio).
   See docs/AUDIO-SOURCES.md.
 
 ## DONE
+21 Dec 2026, Mark's play-test notes (builder). Checked in Studio (test stores, computer board):
+- Coin toss "needs a proper graphic": the real FCG/football coin from the start (was a plain "?" disc), coin faces on
+  HEADS / TAILS, gold edge, navy fade, sized so it all fits in the panel (docs/qa/coin-toss/1-coin-toss-computer.png).
+  GPT's full coin-toss art still to come (see OPEN).
+- Ref "just plain blocks": a card man in charcoal and white trim with the face/hair/skin of a random player in the
+  match (docs/qa/ref/1-ref-card-man.png, and seen in the background of other shots).
+- Over the bar / off the post pictures "only a fraction of a second": YOUR SHOT and YOUR SAVE result pictures now stay
+  2.2 s (FAST 1.3 s). Code only: no miss came up while watching.
+- "Old club kits sneaking through on the player goal card": goal card, booking card and MAN OF THE MATCH card dress
+  the man in today's strip for his side (screens.matchStrip: home = your kit, badge and name, even for subs/cover men;
+  away = today's away strip unless he plays for that club). Seen: MOTM card in our kit (docs/qa/goal-card-kits/).
+  Not seen: a sub scoring, a challenge.
+- "Sub button is wrong when it's red": keeps the button picture, tinted red, "SUBS!" in white beside the icon (phone
+  MATCH CONTROLS toggle the same) (docs/qa/subs-button/1-red-subs-computer.png). Phone not seen.
+- Free kicks: picking SHOOT opens a FREE KICK! your-shot screen with the wall in 3D; a curled shot went in
+  (docs/qa/free-kicks/2-your-shot-free-kick.png). Not seen: the wall-block outcome, phone.
+- No errors in Output over 4 matches.
+
 
 - 20 Dec: GPT ART BATCH D (74 pictures imported by Mark; ids in docs/art/import-20dec-d-ids.csv). Wired in:
   quick-choice buttons show GPT's diagram on the left (all 14 keys); coin toss turns into GPT's FCG (heads) / ball

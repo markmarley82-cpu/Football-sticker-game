@@ -1044,6 +1044,24 @@ local function resolveChoice(m, c, pick)
 	local base = CHANCE_RATE * 2 * edge(att.r.attack * att.form, def.r.defence * def.form)
 	local p = math.max(0.02, math.min(0.95, base * (1 + CHOICE_EDGE * q)))
 	local defender = pickWeighted(def.xi, DEFENDERS, "def")
+	if c.choice == "freekick" and pick == "SHOOT" and people.taker then
+		-- FREE KICKS (Mark, 20 Dec: "make SHOOT playable"): the match stops again for YOUR SHOT from 25 yards with the
+		-- wall in place. What happens is settled HERE with exactly the old odds (over the wall at all: p; then in:
+		-- goalOdds); the tap and the power bar only choose where it goes and how it looks, so no new advantage.
+		local taker = people.taker
+		local ch = { minute = minute, att = att, def = def, shooter = taker, passer = taker, defender = defender,
+			keeperE = keeperOf(def.xi), shot = taker.s.att * att.form, keeper = def.r.keeper * def.form, freekick = true }
+		if math.random() >= p then
+			ch.fkOutcome = "wall"
+		else
+			local goalOdds = math.min(0.9, FINISH_RATE * 2 * edge(ch.shot, ch.keeper) * (1 + CHOICE_FINISH * q))
+			local roll = math.random()
+			ch.fkOutcome = roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss"
+		end
+		ch.firstShotEvent = #m.events + 1
+		m.pending = ch
+		return
+	end
 	if math.random() >= p then
 		local fail = CALL_FAILS[pick]
 		say(m, minute, string.format(fail, defender.player.name), att.side, "choice", { step = "end", call = pick, who = defender.player.name })
@@ -1224,7 +1242,7 @@ local function pendingShot(m)
 	local width = sweetWidth(c.shot)
 	return {
 		minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name, penalty = c.penalty,
-		att = round(c.shot), gk = round(c.keeper),
+		freekick = c.freekick, att = round(c.shot), gk = round(c.keeper),
 		sweet = { SWEET_START, SWEET_START + width }, highCut = HIGH_SHOT,
 	}
 end
@@ -1240,11 +1258,46 @@ function takeShot(m, aim)
 	if c.choice then
 		-- a quick choice: aim = { choice = "SHOOT" } (anything else = the safe default)
 		resolveChoice(m, c, type(aim) == "table" and aim.choice or nil)
+		if m.pending then
+			return -- SHOOT on a free kick: the shot itself is the next stop (same minute)
+		end
 		endOfMinute(m, c.minute)
 		return
 	end
-	local shot = { auto = aim == nil, defend = c.defend, penalty = c.penalty }
-	if c.defend and aim then
+	local shot = { auto = aim == nil, defend = c.defend, penalty = c.penalty, freekick = c.freekick }
+	if c.freekick then
+		local out = c.fkOutcome or "wall"
+		local col, row = math.random(1, 3), math.random(1, 2)
+		local power = 0.7
+		if aim then col, row, power = aim.col, aim.row, aim.power or 0.7 end
+		shot.col, shot.row = col, row
+		local name, keeperName = c.shooter.player.name, c.keeperE.player.name
+		if out ~= "wall" then c.att.shots += 1 end
+		if out == "wall" then
+			shot.outcome, shot.keeperCol = "wall", 2
+			say(m, c.minute, string.format("%s goes for goal... and it's charged down by the wall!", name), c.att.side, "choice",
+				{ step = "end", call = "SHOOT", who = c.defender.player.name })
+		elseif out == "goal" then
+			-- in: the keeper went the wrong way, or it was out of his reach in the top corner
+			shot.outcome = "goal"
+			repeat shot.keeperCol = math.random(1, 3) until shot.keeperCol ~= col or row == 2
+			local ev = finishChance(m, c, "goal", string.format("GOAL! %s curls the free kick over the wall and in!", name),
+				shot.keeperCol ~= col and string.format("%s went the wrong way!", keeperName) or "Right into the top corner: he couldn't reach it!")
+			ev.call = "SHOOT"
+		elseif out == "save" then
+			shot.outcome, shot.keeperCol = "save", col
+			local ev = finishChance(m, c, "save", string.format("%s bends it over the wall... but %s tips it away!", name, keeperName), "Right way, and a great stop")
+			ev.call = "SHOOT"
+		else
+			-- a miss: over the bar if you hit it too hard (or let it go), the post now and then, otherwise just wide
+			shot.keeperCol = col
+			local hard = power > SWEET_START + sweetWidth(c.shot) - (row == 2 and HIGH_SHOT or 0) or power > 0.97
+			shot.outcome = (not hard and math.random() < 0.3) and "post" or "miss"
+			local ev = finishChance(m, c, "miss", shot.outcome == "post" and string.format("%s curls it over the wall... and off the post!", name)
+				or string.format("%s gets it up and over the wall... and over the bar!", name), shot.outcome == "post" and "So close!" or "Just too much on it")
+			ev.call = "SHOOT"
+		end
+	elseif c.defend and aim then
 		-- YOUR SAVE. aim = { col = 1..3, row = 1 (low) or 2 (high), timing = "early" / "good" / "late" }
 		local col, row, timing = aim.col, aim.row or 1, aim.timing
 		local trueTell = TELL_TRUE + 0.4 * (edge(c.keeper, c.shot) - 0.5)
