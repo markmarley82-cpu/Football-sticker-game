@@ -190,11 +190,13 @@ local LAYOUT = {
 -- stars: 1 Common, 2 Uncommon, 3 Rare, 4 Epic, 5 Elite. Shiny is a finish on top of any of them (the overlay), so a
 -- shiny LEGEND still looks like a LEGEND. Same 2:3 shape and the same LAYOUT slots as the old frame (GPT's
 -- 07-Card-layout.csv matches LAYOUT). "" = not uploaded yet: the old card / rare frame, as before.
-HEADER_ART._cards = {
-	Common = "", Uncommon = "", Rare = "", Epic = "", Elite = "",
-	Legend = "", ["Classic-Legend"] = "", ["Team-of-the-Week"] = "", Gold = "", Prospect = "",
-	["Academy-1"] = "", ["Academy-2"] = "", ["Academy-3"] = "", ["Academy-4"] = "",
-	["Player-Manager"] = "", Shiny = "", ShinyOverlay = "",
+HEADER_ART._cards = { -- ids imported by Mark 21 Dec
+	Common = "rbxassetid://104882575558722", Uncommon = "rbxassetid://72330292886062", Rare = "rbxassetid://82087332406876",
+	Epic = "rbxassetid://95999182424300", Elite = "rbxassetid://128198234337463", Legend = "rbxassetid://88685824437354",
+	["Classic-Legend"] = "rbxassetid://97258100281344", ["Team-of-the-Week"] = "rbxassetid://126844699483052", Gold = "rbxassetid://81242116511496",
+	Prospect = "rbxassetid://93489243869266", ["Academy-1"] = "rbxassetid://93834725623632", ["Academy-2"] = "rbxassetid://138513667848315",
+	["Academy-3"] = "rbxassetid://131627401548635", ["Academy-4"] = "rbxassetid://108523130110063", ["Player-Manager"] = "rbxassetid://123946365729377",
+	Shiny = "rbxassetid://106489164255638", ShinyOverlay = "rbxassetid://125452131287690",
 }
 -- the design name for a card (a key of HEADER_ART._cards)
 function HEADER_ART._cards.kind(entry)

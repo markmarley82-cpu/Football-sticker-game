@@ -296,3 +296,25 @@ Wired in MatchSounds (SOUNDS, CROWD_LOOPS).
 
 ## Trophy party chant (GPT PR #77, imported 21 Dec from upload-campeones)
 | promotion-celebration-campeones.mp3 | 140336830116119 | MatchSounds.SOUNDS.party_campeones |
+
+## Card types (GPT PR #79, imported by Mark 21 Dec; HEADER_ART._cards in StickerBook)
+
+| File | Id |
+|---|---|
+| card-Common.png | 104882575558722 |
+| card-Uncommon.png | 72330292886062 |
+| card-Rare.png | 82087332406876 |
+| card-Epic.png | 95999182424300 |
+| card-Elite.png | 128198234337463 |
+| card-Legend.png | 88685824437354 |
+| card-Classic-Legend.png | 97258100281344 |
+| card-Team-of-the-Week.png | 126844699483052 |
+| card-Gold.png | 81242116511496 |
+| card-Prospect.png | 93489243869266 |
+| card-Academy-1.png | 93834725623632 |
+| card-Academy-2.png | 138513667848315 |
+| card-Academy-3.png | 131627401548635 |
+| card-Academy-4.png | 108523130110063 |
+| card-Player-Manager.png | 123946365729377 |
+| card-Shiny.png | 106489164255638 |
+| card-Shiny-Overlay.png | 125452131287690 |
