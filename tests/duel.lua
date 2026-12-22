@@ -202,6 +202,9 @@ local function mirrored(A,B)
  ok(ga==x.homeGoals and gb==x.awayGoals,"goals match the score")
  ok(x.homeXI[1].name==y.awayXI[1].name and x.stats.home.shots==y.stats.away.shots,"teams and stats turned round")
  ok(x.motm and y.motm and x.motm.name==y.motm.name and x.motm.side~=y.motm.side,"man of the match, right side each")
+ -- 22 Dec: each gets his own reason, a tip unless he won, and careers count for both teams
+ ok(x.why and y.why and x.why.text and y.why.text,"both are told why")
+ ok((x.why.tip==nil)==(x.homeGoals>x.awayGoals) and (y.why.tip==nil)==(y.homeGoals>y.awayGoals),"a tip unless he won")
 end
 
 -- 1. a hundred matches: everyone at his own speed

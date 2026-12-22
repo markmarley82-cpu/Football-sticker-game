@@ -258,7 +258,7 @@ local src=io.open('StickerServer.lua'):read('*a')
 local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local api=assert(load(server..[[
 return {load=loadProfile,save=saveProfile,p=profiles,match=PlayMatchRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,
- on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,giveXP=giveXP,hall=HALL}
+ on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,giveXP=giveXP,hall=HALL,state=stateFor,act=ClubAction.OnServerInvoke}
 ]]))()
 ok(api.hall==H2,"the server found the HallOfFame module")
 local function player(id,name)
@@ -314,13 +314,38 @@ ok(prof2.hall.games==before.games+3,"fixtures counted in the hall")
 local sum=0 for _,n in pairs(prof2.hall.goals) do sum+=n end
 local goalsFor=0 for i=1,3 do goalsFor+=prof2.history[i].scored end
 ok(sum==goalsBefore+goalsFor,"career goals counted from real fixtures: "..sum.." (scored "..goalsFor..")")
+-- PLAYER CAREERS (22 Dec): games for everyone who played, trophies for the eleven that won it, moved when he grows
+do
+ local games=0 for _,n in pairs(prof2.hall.apps) do games+=n end
+ ok(games>=33 and games<=34+3*5,"3 fixtures: 11 or more men each: "..games)
+ for k in pairs(prof2.hall.apps) do ok(D2.BY_KEY[k]~=nil,"a real player") end
+ local st=api.state(prof2) ok(st.careers.apps==prof2.hall.apps and st.careers.goals==prof2.hall.goals,"sent to the screen")
+ -- play the season out until a title or cup comes: only those who played in it get a trophy
+ local won,seen
+ for _=1,400 do
+  local n0=#prof2.season.trophies
+  for k in pairs(prof2.collection) do prof2.xp[k]=500 end
+  prof2.fitness={} prof2.injuries={} prof2.suspended={}
+  local h0=0 for _,n in pairs(prof2.hall.honours) do h0+=n end
+  local r=play(nil,"next")
+  if r.noFixture then t+=1 api.act(pa,"next") else
+   local h1=0 for _,n in pairs(prof2.hall.honours) do h1+=n end
+   if #prof2.season.trophies>n0 then won=h1-h0 break end
+   ok(h1==h0,"no trophy, no honour")
+  end
+ end
+ ok(won and won>=11 and won<=14,"a trophy for each man who played: "..tostring(won))
+ H2.move(prof2,key,"Test|Grown") ok(prof2.hall.goals[key]==nil and prof2.hall.goals["Test|Grown"]>=2,"career moves with him")
+ H2.move(prof2,"Test|Grown",key)
+end
 -- save and load keep it
 api.save(pa,prof2,true)
 local back=api.load(pa)
 ok(back.hall.cleanSheets==prof2.hall.cleanSheets and back.hall.goals[key]==prof2.hall.goals[key] and back.hall.bestTeam==prof2.hall.bestTeam,"saved and loaded")
+for _,f in ipairs({"apps","honours"}) do for k,n in pairs(prof2.hall[f]) do ok(back.hall[f][k]==n,"saved "..f) end end
 -- a bad saved hall is cleaned
-store["player_21"].hall={goals={x=-3},cleanSheets="lots",bestTeam=-1}
+store["player_21"].hall={goals={x=-3},apps={y="lots",z=2},honours=7,cleanSheets="lots",bestTeam=-1}
 local cleaned=api.load(pa)
-ok(cleaned.hall.cleanSheets==0 and cleaned.hall.goals.x==nil and cleaned.hall.bestTeam==0,"bad saved hall cleaned")
+ok(cleaned.hall.cleanSheets==0 and cleaned.hall.goals.x==nil and cleaned.hall.apps.y==nil and cleaned.hall.apps.z==2 and next(cleaned.hall.honours)==nil and cleaned.hall.bestTeam==0,"bad saved hall cleaned")
 print("PASS hall of fame in the server: counted in matches (both sides), sent to the boards, saved, loaded, bad saves")
 print("ALL PASS: "..checks.." checks")

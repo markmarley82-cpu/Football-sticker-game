@@ -658,7 +658,7 @@ function PackShow.play(opts)
 			local entry = opts.byKey and opts.byKey[pull.key]
 			for _, c in ipairs(cardBB:GetChildren()) do c:Destroy() end
 			-- the glow/burst picture behind the card, then the card, its tag, a headline
-			local cw, ch = 1 / 1.9, 1 / 1.45 * 0.86
+			local cw, ch = 0.86 / 1.9, 0.86 / 1.45 -- preserve the 2:3 card ratio on both sides
 			if g.ring and opts.burstImage then
 				local halo = Instance.new("ImageLabel")
 				halo.Name = "Halo"

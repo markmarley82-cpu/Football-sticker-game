@@ -2762,10 +2762,13 @@ function Data.featured(week)
 	for i=0,10 do set[i+1]=Data.weekly[1+(week*11+i)%#Data.weekly] end
 	return set
 end
+-- MATCHDAY PACK specials, out of 1000 cards (22 Dec: were 10 and 50, which made cheap packs the best way to get
+-- LEGENDs: 3 times as many for the same coins as the Legendary Pack)
+Data.MATCHDAY_LEGEND,Data.MATCHDAY_TOTW=5,20
 function Data.packDraw(week)
-	local roll=math.random(100)
-	if roll==1 then return Data.editions[math.random(#Data.editions)] end
-	if roll<=6 then return Data.featured(week)[math.random(11)] end
+	local roll=math.random(1000)
+	if roll<=Data.MATCHDAY_LEGEND then return Data.editions[math.random(#Data.editions)] end
+	if roll<=Data.MATCHDAY_LEGEND+Data.MATCHDAY_TOTW then return Data.featured(week)[math.random(11)] end
 	return Data.drawSticker()
 end
 
@@ -2777,8 +2780,9 @@ function Data.packOdds()
 	local function add(name,chance,count)
 		table.insert(rows,{name=name,count=count,chance=chance,plain=chance*(1-shiny),shiny=chance*shiny,each=chance/count})
 	end
-	add("LEGEND",0.01,#Data.editions)
-	add("TEAM OF THE WEEK",0.05,11)
+	add("LEGEND",Data.MATCHDAY_LEGEND/1000,#Data.editions)
+	add("TEAM OF THE WEEK",Data.MATCHDAY_TOTW/1000,11)
+	local rest=(1000-Data.MATCHDAY_LEGEND-Data.MATCHDAY_TOTW)/1000
 	local weight,count={},{}
 	for i=1,baseCount do
 		local e=Data.ALL[i]
@@ -2786,7 +2790,7 @@ function Data.packOdds()
 		count[e.stars]=(count[e.stars] or 0)+1
 	end
 	for s=5,1,-1 do
-		if count[s] then add(s.." STAR PLAYER",0.94*weight[s]/totalWeight,count[s]) end
+		if count[s] then add(s.." STAR PLAYER",rest*weight[s]/totalWeight,count[s]) end
 	end
 	return rows
 end
@@ -2803,28 +2807,28 @@ end
 -- The MATCHDAY PACK (id "normal") is the old normal pack: its odds are Data.packDraw/packOdds
 -- below (unchanged), and free hourly and streak packs are this one.
 -- Data.tierOdds must match Data.tierDraw/tierPack: both read the same table, so change the table only.
--- Why these numbers (per card; "4-star+" counts LEGENDs and 4-5 star Team of the Week too):
---   MATCHDAY  150: about 2.6 stars a card on average, 17% 4-star+, 53% 3-star+, 19% 1-star
---   SILVER    600: about 3.05 stars, 27% 4-star+, 72% 3-star+, no 1-star players, at least one 3-star+ a pack
---   GOLD     1500: about 3.65 stars, 50% 4-star+, all players 3-star+, at least one 4-star+ a pack
---   LEGENDARY 3500: about 3.95 stars, 65% 4-star+, 5% LEGEND, 15% Team of the Week, 1 in 5 shiny (the special one)
+-- Why these numbers (22 Dec, measured by playing whole careers through the real server: about 1000 coins an hour, so
+-- SILVER ~25 min, GOLD ~1 hour, LEGENDARY ~2.5 hours, CLASSIC ~6 hours). Before, a dearer pack was worse value than
+-- the same coins in MATCHDAY PACKS, for LEGENDs and 5-stars alike. Now each has its job: MATCHDAY = most cards, fills
+-- the album; dearer = more stars for the same coins, builds the team. Each step up gives at least as many LEGENDs and
+-- CLASSICs for the same coins, and every bought pack up to the LEGENDARY beats MATCHDAY for 5-stars (tests/packtiers.lua).
 -- (Team of the Week is each week's 11 best-of-club players: some weeks a few are from wee clubs and
 -- have fewer stars, so "no 1-star players" means the player cards, not Team of the Week.)
 -- tests/packtiers.lua checks each level is clearly better a card than the one before.
 Data.SHINY_CHANCE=0.10 -- 1 in 10 cards comes out RARE and shiny (MATCHDAY PACK)
 Data.LEGEND_SHINY_CHANCE=0.20
 -- the Legendary Pack's numbers out of 100 (kept from the legendary-pack branch)
-Data.LEGEND_TIERS={{"LEGEND",5},{"TEAM OF THE WEEK",15},{5,15},{4,30},{3,35}} -- out of 100
+Data.LEGEND_TIERS={{"LEGEND",12},{"TEAM OF THE WEEK",22},{5,33},{4,18},{3,15}} -- out of 100
 Data.LEGEND_TOP={{5,1},{4,2}} -- the swapped-in card: 5-star 1 in 3, 4-star 2 in 3
 local legendKinds={}
 for i,t in ipairs(Data.LEGEND_TIERS) do legendKinds[i]={t[1],t[2]*10} end
 Data.PACK_TIERS={
 	{id="normal",name="MATCHDAY PACK",short="MATCHDAY",price=150,save="packs",shiny=Data.SHINY_CHANCE},
 	{id="silver",name="SILVER PACK",short="SILVER",price=400,save="silverPacks",shiny=0.12,
-		kinds={{"LEGEND",5},{"TEAM OF THE WEEK",20},{5,45},{4,200},{3,450},{2,280}},
+		kinds={{"LEGEND",14},{"TEAM OF THE WEEK",40},{5,85},{4,240},{3,410},{2,211}},
 		promise=3,top={{4,1},{3,4}}}, -- swapped-in card: 4-star 1 in 5, 3-star 4 in 5
 	{id="gold",name="GOLD PACK",short="GOLD",price=1000,save="goldPacks",shiny=0.15,
-		kinds={{"LEGEND",20},{"TEAM OF THE WEEK",80},{5,80},{4,320},{3,500}},
+		kinds={{"LEGEND",36},{"TEAM OF THE WEEK",120},{5,200},{4,320},{3,324}},
 		promise=4,top={{5,1},{4,3}}}, -- swapped-in card: 5-star 1 in 4, 4-star 3 in 4
 	{id="legend",name="LEGENDARY PACK",short="LEGENDARY",price=2500,save="legendPacks",shiny=Data.LEGEND_SHINY_CHANCE,
 		kinds=legendKinds,promise=4,top=Data.LEGEND_TOP},
@@ -2835,7 +2839,7 @@ Data.PACK_TIERS={
 	-- -> 6000: the ladder is now about x2.5 a step, 150 / 400 / 1000 / 2500 / 6000) = about 6-12 hours. Also a prize:
 	-- Champions League winners and a first Server Cup win of the week (Competitions.lua).
 	{id="classic",name="CLASSIC PACK",short="CLASSIC",price=6000,save="classicPacks",shiny=0.25,
-		kinds={{"CLASSIC",250},{"LEGEND",50},{"TEAM OF THE WEEK",150},{5,200},{4,350}},
+		kinds={{"CLASSIC",400},{"LEGEND",150},{"TEAM OF THE WEEK",150},{5,250},{4,50}},
 		promise=4,promiseKind="CLASSIC",about="All-time greats. One CLASSIC every pack."},
 }
 Data.PACK_TIER={}
@@ -2981,7 +2985,7 @@ Data.MARKET_PERIOD=6*3600 -- a new list every 6 hours (00:00, 06:00, 12:00, 18:0
 -- 500-1000 coins an hour. A pack (150) is about 10-15 minutes of playing.
 -- 1-star 75, 2-star 150 (a pack's price), 3-star 400, 4-star 1200 (about 1.5 hours),
 -- 5-star 6000 (about 6-12 hours: a rare player costs more than a 3500-coin Legendary Pack).
--- Selling spares pays far less (StickerServer SELL_PRICES 2-20), so buy-to-sell never pays.
+-- Selling spares pays far less (StickerServer SELL_PRICES 3-100), so buy-to-sell never pays.
 Data.MARKET_PRICES={[1]=75,[2]=150,[3]=400,[4]=1200,[5]=6000}
 Data.MARKET_REFRESH_PRICE=150 -- REFRESH NOW: a new list straight away...
 Data.MARKET_REFRESHES=1 -- ...at most this many times a period

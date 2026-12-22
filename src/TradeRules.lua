@@ -17,10 +17,12 @@ local Rules = {}
 ------------------------------------------------------------
 -- PRICES: coins that stand in for one missing card of each tier.
 -- Tiers 1-5 = the market BUY price for that many stars (Data.MARKET_PRICES in FootballData:
--- change one, change the other; tests/trading.lua checks they match). A LEGEND is never on the
--- market, so it's priced by the trading-up rule: three 5-stars.
+-- change one, change the other; tests/trading.lua checks they match). A LEGEND or CLASSIC is never on
+-- the market: 6000, the price of a CLASSIC PACK, which always has a CLASSIC in it (22 Dec; was 18000,
+-- three 5-stars, far more than just buying the pack). Three 5-stars still swap for one, and each
+-- 5-star put in takes a third off the coins.
 ------------------------------------------------------------
-Rules.PRICES = { [1] = 75, [2] = 150, [3] = 400, [4] = 1200, [5] = 6000, [6] = 18000 }
+Rules.PRICES = { [1] = 75, [2] = 150, [3] = 400, [4] = 1200, [5] = 6000, [6] = 6000 }
 Rules.TOP = 6 -- the highest tier (LEGEND)
 Rules.UP = 3 -- this many of a tier stand in for one of the tier above
 Rules.TABLE_MAX = 8 -- most cards one side can put on the table
@@ -68,7 +70,8 @@ Rules.total = total
 -- Worked top tier first. A side with spare cards at a tier makes the other side short there;
 -- a shortfall can be met with three cards of the tier below (one step only, so a shortfall met
 -- that way can't step down again) or coins. A missing card costs its tier's price, or for a
--- trading-up unit the price of the missing lower cards, whichever is less.
+-- trading-up unit the price of the missing lower cards, whichever is less (towards a LEGEND: a third
+-- of his price for each 5-star still missing).
 function Rules.balance(countsA, countsB)
 	local P = Rules.PRICES
 	local short = { a = { units = {}, coins = 0, cards = 0 }, b = { units = {}, coins = 0, cards = 0 } }
@@ -87,7 +90,9 @@ function Rules.balance(countsA, countsB)
 				have[side] -= pay
 				u.left -= pay
 				if u.left > 0 then
-					add(side, { tier = t, count = u.left, up = u.up, coins = math.min(P[u.up], u.left * P[t]) })
+					local coins = math.min(P[u.up], u.left * P[t])
+					if u.up == Rules.TOP then coins = math.min(coins, math.ceil(P[u.up] * u.left / Rules.UP)) end
+					add(side, { tier = t, count = u.left, up = u.up, coins = coins })
 				end
 			end
 		end

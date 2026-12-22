@@ -50,6 +50,72 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+SAVE FIX MERGED + 3 FIXES FROM YOUR 01:49 CHECK (phone Claude, 22 Dec; Mark: "Just fix it upload it"). The branch
+fix/session-lock-on-join is IN main now: don't merge it again. Reload StickerServer, Competitions, StickerBook. Check:
+1. SAVES: Output is clean on join, no DataStore queue warnings; leave and rejoin inside 30 s keeps coins and doesn't say
+   NOT SAVING. A real two-server hop can only be tried on the published game: say so if it wasn't.
+2. MAN OF THE MATCH card at full time: it now waits (up to 6 s) for its pictures. Is the frame there and the name easy to
+   read? If it's still plain navy after that, the pictures aren't the cause: check frame id 85766680874984 and say so.
+3. SQUAD: a man in your team shows his games and goals straight away under his kit (computer and phone).
+4. TUTORIAL card 2 on a computer: a big arrow now points at the next-fixture panel from the left.
+5. Grow a banned prospect with a shirt number: ban, number and career go with him (SQUAD and TACTICS).
+Still to see from last time: the green bar on a phone, NEXT TIME after a loss or draw.
+
+THEN PUBLISH (Mark, 22 Dec: "Yea" to "tell the PC to publish the game to Roblox once those checks pass"). This is his OK for
+ONE publish of main, after this job only; it overrides "Do not publish" in the jobs below. In this order:
+a. Checks 1 to 5 above pass, with no errors in Output. If 1 (SAVES) fails or you can't check it: DON'T publish, say why here.
+   If 2, 3 or 4 only looks a bit off, write it down and publish anyway. If anything stops play, don't publish.
+b. Every script in Studio is the same as git main (compare them all, not just the ones above). Leave out the
+   feature/player-v-player-live branch: it isn't merged.
+c. The stores are the REAL ones, not test names: StickerBook_v2, CLPoints_v2, CLTeams_v2, Competitions_v2. No test-only
+   code, forced results or test saves left in the place.
+d. Play one whole match from a fresh Play with those real settings: Output clean.
+e. Write down the version that is live now (so it can be put back), then publish to the same place. Don't change who can
+   play it, prices or any other setting.
+f. Join the live game if you can: coins and team still there, one pack or match, leave, rejoin inside 30 s.
+g. Write the new version number, the time, the old version and what wasn't checked in DONE, and push.
+If saves go wrong on the live game, put the old version back straight away and say so at the top of this file.
+
+AFTER GPT'S REVIEW, WHAT'S LEFT (builder 22 Dec: items 1, 2, 4, 5 and the phone Badge Studio checked, see DONE). Still to
+check: 3 TRADES with two players (6000 coins to make up a LEGEND/CLASSIC, -2000 a 5-star, USE COINS); 5 the new ad
+boards in the 3D match view (seen round the ground only). The 8 old lookalike board pictures can be deleted from
+Mark's Roblox account only if Mark says so. Do not publish.
+
+LIVE PLAYER V PLAYER MATCHES: BUILT, ON BRANCH feature/player-v-player-live (phone Claude, 22 Dec ~00:30). DON'T BUILD
+IT AGAIN. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
+should both get choices. And have to watch the game... the skip button available but only if both players agree."
+What it does: a challenge asks the ground's owner first (PLAY! / NOT NOW, 20 s). Then one match for both, each on his own
+match screen as the home side, each with his own shots, saves, quick choices, subs and half-time talk. The match waits at
+every stop until both are there (or 75 s). SKIP needs both. FAST is off. If one leaves, it's finished as it stands, both
+are paid and the other can watch the rest. Derby pay and records are unchanged.
+Files: NEW src/DuelServer.lua (ModuleScript named DuelServer, ServerScriptService); StickerServer, MatchEngine, TradeServer,
+StickerBook. 28 suites pass (new tests/duel.lua; tests/runtime.lua plays 6 on the real match screen). Nothing seen in Studio.
+Merge it, then check with TWO players (Test > Clients: 2), one on computer size and one on iPhone 13 size:
+1. The PLAY! card, NOT NOW, no answer, and the owner busy in a match or opening a pack.
+2. A whole match: both start together, "X is lining up a shot..." shows on the other screen, nobody stuck, same score.
+3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
+4. Half time with subs on both sides. One player closing the game mid-match.
+5. The 3D view while waiting: men stand still, then carry on.
+6. ONE AGAINST ONE (added ~00:50, Mark: "Yea"; same branch): on a big chance or a penalty one player picks a target and
+   SHOOTs while the other picks a dive, at the same time, with no hint. About 3 a match. Check: both screens come up
+   together, "Locked in! Waiting for X..." after picking, then both see the same result; the shooter's left is the
+   keeper's RIGHT (a shot to the shooter's left must go to the keeper's right on the keeper's screen); a player who
+   doesn't pick (23 s) doesn't hold it up; the DIVE buttons and PICK A DIVE! fit on the phone.
+Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
+
+ART AUDIT FOLLOW-UP (Mark, 22 Dec). PRs #84 and #85 are now MERGED (phone Claude, 22 Dec): only the Studio checks
+below are left. Record build, screenshots and failures in
+docs/qa/art-audit-22dec/ and update the existing OPEN entries below. No publish or real purchases.
+- #84 reload StickerBook, PackShow and LooksShop together. On desktop and iPhone landscape open a normal and
+  Classic pack, flat and in-world. Check the back at full width, drumroll and edge-on, centred logo and stripes,
+  same 2:3 face-on shape on both sides. Check phone pass icons, all six Looks tabs, prices, scrolling and Back
+  from Ground and Robux Shop. Check Badge Studio, Album, Scout, sticker selling and trade navigation.
+- #85 reload MatchdayStreets and StickerBook. Verify both signs on each of the four stalls, readable at street
+  level. Check four and eight-team brackets with long club names, empty draw, playable tie, and both winners.
+  Expect the CL trophy on the knockout panel and CL winner card, the Server Cup trophy for the server winner.
+- Use existing jobs below for boots (#81), effects (#80), Club Home (four imports) and artwork gaps item 1.
+  If a Roblox import needs confirmation, queue the exact files and report which ones are waiting.
+
 NEW BOOTS ON YOUR PLAYER, GPT's PR #81 MERGED WITH CHANGES (phone Claude, 22 Dec; Mark: "Ok go"). Reload Looks and
 LooksServer together. The walking player's boots are now studded boots (sole, laces, stripes, collar) instead of blocks.
 Changed from GPT's version: the toe is a stretched sphere mesh (a Ball part would be a small perfect ball), and the
@@ -57,7 +123,8 @@ shop keeps its current pictures (LooksShop unchanged). Not seen in Studio.
 1. TRY / USE all 8 colours: on both feet, right way round, toe wide and rounded, nothing poking through the foot or
    sinking in the grass, standing and running. R15 and R6.
 2. Try running out, taking them off, changing colour and respawning: no old boots left behind. Only the glow pairs light.
-3. Do the shop pictures match the new boots closely enough? Write it here with screenshots if not.
+3. Compare all eight preview pictures with the equipped boots, including both glow pairs. Save side-by-side
+   screenshots for mismatches and list the affected LooksShop.PREVIEWS keys for replacement.
 4. Phone: 46 small parts a pair (was 2). Check it's still smooth with a few players wearing them; say so if not.
 Do not publish.
 
@@ -74,20 +141,6 @@ StickerBook (and any other src file that differs in Studio). Do this together wi
 3. Computer: trading and menus still look right. MY CLUB's 4 tabs don't touch LOOKS SHOP (2 px to spare).
    Phone: HISTORY moved to the top row in Trade & Sell, check nothing overlaps it.
 Fix small layout slips; write anything bigger here. Do not publish.
-
-SAVE LOCK FIX: MERGE BRANCH fix/session-lock-on-join (phone Claude, 21 Dec ~23:50; Mark: "Add them to jobs").
-BUG: the session lock was only written by the first autosave, 30 s after joining. Hop servers before that and the new
-server loaded the old save, then the old server's leave-save made the new session's saves fail (saving off all session).
-FIX: onJoin saves straight away, which takes the lock. New suite tests/sessionlock.lua (fails on the old code).
-Merge the branch into main, run tests/check.sh (28 suites), reload StickerServer. Check in Studio: Output is clean on
-join, no DataStore queue warnings, and a leave and rejoin inside 30 s keeps coins and doesn't say NOT SAVING.
-A real two-server hop can only be tried on the published game: say so if it wasn't.
-ALSO ON THAT BRANCH (phone Claude's second bug hunt, 21 Dec ~midnight). Reload Competitions too:
-- CHAMPIONS LEAGUE POINTS: a match finishing while the last points were being sent was marked as sent, so its points
-  never reached the table (old code 3 of 6, now 6 of 6). New checks in tests/competitions.lua.
-- GROWN PROSPECTS: when a young prospect grew, only his XP moved to his new card. A ban or injury vanished, and he lost his
-  shirt number, tiredness, MOTM count and Hall of Fame goals. All move now. Checks in tests/choices.lua (the Hall of Fame
-  goals part isn't covered there). In Studio: grow a banned prospect with a shirt number and check SQUAD and TACTICS.
 
 TRADE PROMPT ON PURPOSE + SPAM FIXES + FRIENDLIES (phone Claude, 21 Dec late). All 27 suites pass. Reload StickerBook,
 StickerServer, TradeServer, FootballData.
@@ -336,19 +389,15 @@ statue for the best player"; whole game; "make it in the arch stadium's grounds"
 ARTWORK GAPS (Mark, 20 Dec: "make sure the artwork is all there for everything"). An audit of every picture table
 found all crests, flags, banners, chants (94/95), medals, celebrations, missions, shop previews, packs, tutorial,
 streak, match moments and team talk tips complete. Builder work left that ISN'T queued elsewhere:
-1. Re-upload: Benficka's chant picture (assets/matchday-supporters/chants/benficka.png; failed twice: if it fails
-   again, say so, GPT Round 14 item 6 redraws it), the Ballymeanies flag and banner (Supporters.lua ~361, ~458), and
-   button_gold-disabled.
-2. Matchday streets stall signs are words only (MatchdayStreets.lua ~150): use the uploaded stall icons st_burger,
-   st_chips, st_hot-dog, st_club-shop.
-3. Cup brackets are a plain panel: upload ui/competition-screens/bracket-desktop.png and bracket-phone.png and put them
-   behind the Server Cup and Champions League brackets.
-4. The Champions League screen: show the CL trophy (HEADER_ART._comp.cl) on it, and use the CUP WINNERS card style when
-   you win it (GPT Round 14 brings a proper CL winners card; use the server cup one until then).
+1. Retry assets/matchday-supporters/chants/benficka.png (present in git, blob 485b16ba). On success add the
+   approved ID under ["Benficka"] in Data.CHANT_ART in src/FootballData.lua, verify 95/95 in Studio and check
+   the stadium screen. If rejected, record Roblox's reason for the redraw. Retry button_gold-disabled.
+   Ballymeanies flag and banner have IDs in Supporters.lua. Verify they load, replacing only failed IDs.
+2–4. Stall signs, bracket styling and CL trophy are in PR #85. See ART AUDIT FOLLOW-UP for checks.
+   The bracket PNGs contain fixed eight-team labels and slots. Keep the live round headers and connectors.
 5. Team talk: the 10 formation boards, coach-fist-pump / coach-thinking and the counter wheel are uploaded but unused:
    THEM / YOU formation boards in the strip (computer; phone if it fits), fist pump on COUNTER, the wheel behind a "?".
-6. Robux SHOP pass icons only show on the computer (StickerBook ~7484 "not PHONE and"): show them on phones too if
-   they fit.
+6. Phone Robux pass icons are in PR #84. See ART AUDIT FOLLOW-UP for checks.
 7. League extras (PR #48: collection 3, moments 13, stadium 10) and matchday show (PR #50) are uploaded and still
    unused: wire them as their earlier jobs say (never the deadline-day countdown picture).
 GPT has Round 14 for the art that doesn't exist yet (3 header bars, wizard pictures, mid-table season end, CL winners
@@ -474,6 +523,68 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+22 Dec 2026, builder: AFTER GPT'S REVIEW, items 1, 2, 4, 5 (main 892e9ce, brand-new test saves; computer + iPhone 13 sim)
+- 1 FIRST MATCH: card 2 of 4 opens PLAY with the glow round the next-fixture panel; the card sits below it and doesn't
+  cover it (computer and phone). Phone: the arrow points at it from the left. Computer: the arrow sits under the panel
+  pointing up, small, and it's on the yellow tile below, so it's easy to miss (not changed). Tapping the panel kicked
+  off LEAGUE FIXTURE 1 of 10 (HOME); after it: coins 50 -> 260, XP 0 -> 14, next fixture LEAGUE 2/10; the tour went on
+  to card 3 (COINS AND LEVELS). HELP after a finished season: not checked.
+- 2 LOOKS SHOP from an opened pack, then BACK: back on PACKS, pack count unchanged (1), no pack opened. Badge Studio on
+  the phone: it scrolls both ways, but the big badge scrolls out of view when you reach the options on the right or
+  APPLY DESIGN. FIXED: a small live copy of the badge (BadgeMini, 98 x 98, top right) shows once the canvas is scrolled
+  past 150 across or 200 down (seen in the sim, before/after screenshots). Not seen: it changing as you pick (the sim
+  mouse can't press the option tiles inside the scroll).
+- 4 SPARES: SELL 1 shows +12 on a 3-star and +30 on a TEAM OF THE WEEK spare (new prices). 1, 2, 5-star not seen.
+- 5 AD BOARDS: the four sponsor panels round a ground show Top Bins, Crossbar Cola, Extra Thyme, Knee Slide; all four
+  pictures load; none of the 8 old ids anywhere in the world. 3D match view not checked.
+- 3 TRADES: not checked (needs two players). Output: no errors. Screenshots: docs/qa/review-22dec/ (9).
+>>> The job as it was:
+AFTER GPT'S REVIEW: 5 CHANGES, ALL ON MAIN (phone Claude, 22 Dec; Mark: "Do all"). 27 suites pass; nothing seen in Studio.
+Reload StickerBook, StickerServer, TradeRules, FootballData, Supporters, StadiumBuilder, PackShow, LooksShop, MatchdayStreets.
+Do this one first, with a brand-new test save, computer and iPhone 13 sim. Screenshots to docs/qa/review-22dec/.
+1. FIRST MATCH IS A LEAGUE MATCH: tutorial card 2 opens the PLAY hub (was the friendly list) and points at PLAY NEXT
+   FIXTURE. Check the glow and arrow sit on that button, the card doesn't cover it, it kicks off LEAGUE FIXTURE 1 at home,
+   and afterwards coins, XP and the table have changed. HELP pressed after a finished season skips that card.
+2. #84 MERGED WITH A FIX: LOOKS SHOP then BACK from an opened pack used to open the next pack; now it goes to PACKS.
+   Check on a computer with 2+ packs: open one, LOOKS SHOP, BACK, pack count unchanged. Badge Studio on the phone now
+   scrolls both ways: can you still see the badge while changing it? The rest of #84 and #85: ART AUDIT FOLLOW-UP below.
+3. TRADES: a missing LEGEND or CLASSIC costs 6000 coins to make up (was 18000); each 5-star put in takes 2000 off.
+   Three 5-stars still swap for one. Check the words and USE COINS with two players.
+4. SPARES: sell for 3/6/12/30/100 by stars (was 2/4/7/12/20; shiny still double). Check the SELL buttons show it.
+5. AD BOARDS: the 8 lookalike boards (Copa-Cola, McGoals, adidash...) are gone from the grounds; 8 made-up ones already
+   uploaded instead (Crossbar Cola, Top Bins, Extra Thyme...). Check they load round a ground and in the 3D match.
+   Then, if Mark agrees, the 8 old pictures can be deleted from his Roblox account. Don't delete them without asking.
+Do not publish.
+
+22 Dec 2026, builder: NEW PACK CONTENTS CHECKED (main 892e9ce, test save)
+- ODDS for all five packs: each says PLAIN and SHINY together 100%, every item inside the window on the computer
+  (checked by position); MATCHDAY (longest) and CLASSIC seen on the iPhone 13 sim: fit, small but readable.
+  MATCHDAY: LEGEND 0.45% + 0.05% shiny = 0.5% a card, TEAM OF THE WEEK 1.8% + 0.2% = 2%. CLASSIC rows add to 100%.
+- Opened one of each (tester FREE buys, through the server): MATCHDAY, SILVER, GOLD, LEGENDARY, CLASSIC all gave 5 cards;
+  the CLASSIC had Gordon Banksy. Not judged: whether the contents feel right over many packs.
+>>> The job as it was:
+NEW PACK CONTENTS (phone Claude, 22 Dec; Mark: "Yea"). Reload FootballData. Prices unchanged; dearer packs now hold more
+LEGENDs, CLASSICs and 5-stars, MATCHDAY fewer (LEGEND 0.5% a card, TEAM OF THE WEEK 2%). Check the ODDS screen of all five
+packs adds to 100% and fits on computer and phone, and open one of each. Do not publish.
+
+22 Dec 2026, builder: WHO GETS IN, WHY YOU WON, CAREERS CHECKED (main 892e9ce, test save; computer, phone part not seen)
+- (1) After a MATCHDAY pack: "Mauro Juniorette gets in your team at RB for Kevin Clearance: +4!  TEAM 73.4 > 73.7" bar
+  between the NEW tags and OPEN ANOTHER, covering nothing. PUT HIM IN -> "IN YOUR TEAM!", and TACTICS shows him at RB.
+  Phone: not seen (the sim mouse couldn't press OPEN in the phone pack list; nothing covers the button, so it's the
+  tool, not the game).
+- (2) Season match won 4-0: "Better players: you're rated 17 higher!" under the score, clear of names and coins. A loss
+  or draw (NEXT TIME line) not seen. Seen in passing: the MAN OF THE MATCH card on the right of the full-time screen
+  was a plain navy card with the name in dark red (hard to read); not looked into.
+- (3) SQUAD: Rocket Ronnie (played and scored) shows "1 GAME · 1 GOAL" above "LV 1 19 XP ... MOTM x1", but only after
+  VIEW ORIGINAL STICKER: a starter opens on his kit view first. No trophies yet to see.
+- Output: no errors. Screenshots: docs/qa/who-gets-in/ (4).
+>>> The job as it was:
+WHO GETS IN, WHY YOU WON, CAREERS (phone Claude, 22 Dec; Mark: "Yee"). Reload MatchEngine, HallOfFame, StickerServer,
+StickerBook. On the computer and a phone board: (1) open packs till the green bar says someone gets in your team: does it
+cover any card, tag or button? Press PUT HIM IN and check TACTICS. (2) Play a season match: is the reason on the full-time
+card easy to read, clear of the names and coins? A loss or draw also has a NEXT TIME line. (3) SQUAD, tap a player who has
+played: games, goals and trophies above his level. Screenshots of each. Do not publish.
+
 22 Dec 2026, builder: BUG SWEEP FIXES CHECKED IN STUDIO (main 6d60f51, test save store; computer only)
 - 1 REF CARDS IN 3D: bookings turned up for the test. Two bookings in the 3D view: the ref's yellow RefCard part showed
   about 1 s after "Booked!" and stayed up about 1.5 s (sampled every 0.15 s), with the BOOKED! pop-up and name. Whistle

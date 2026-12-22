@@ -536,8 +536,10 @@ Supporters.BANNERS={
 	["Woolves"]=72728771811795,
 	["Wrecksham"]=88576511194285,
 }
--- GPT's eight parody pitchside boards (assets/parody-boards, 1024 x 256), Mark's go-ahead 20 Dec 2026.
-Supporters.BOARDS={116198280611342,131237863235121,103029247067658,78099064372379,81081086552301,83941645352673,97844878669750,104707290087353}
+-- Eight made-up sponsors for the pitchside boards (assets/matchday-show/boards, 1024 x 256, uploaded 20 Dec). 22 Dec: these
+-- replaced assets/parody-boards, whose logos copied real brands too closely for a public game. Don't put those back.
+-- crossbar-cola, top-bins, extra-thyme, knee-slide, nutmeg-sports, offside-airlines, clean-sheet, var-burgers
+Supporters.BOARDS={101775052469389,100565739350715,127595008777380,89967269419095,123475622474626,92471723186442,120161163624826,112561152656746}
 -- FAR-GROUND DETAIL (Mark 21 Dec, "optimised so everyone can play"): each player's own screen takes a far ground's
 -- fans down to body and head (StickerBook's ground watcher). A fan's wee pieces (eyes, mouth, hands, scarves, caps,
 -- hair, shoes) are the parts thinner than 1 stud across or high; the body, head and flag cloth stay.

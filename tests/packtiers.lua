@@ -61,7 +61,8 @@ workspace={SetAttribute=function(self,k,x) self["@"..k]=x end,GetAttribute=funct
 local src=io.open('StickerServer.lua'):read('*a')
 local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local api=assert(load(server..[[
-return {load=loadProfile,save=saveProfile,p=profiles,pack=OpenPackRemote.OnServerInvoke,buy=BuyPackRemote.OnServerInvoke,state=stateFor}
+return {load=loadProfile,save=saveProfile,p=profiles,pack=OpenPackRemote.OnServerInvoke,buy=BuyPackRemote.OnServerInvoke,state=stateFor,team=SetTeamRemote.OnServerInvoke,
+ rate=function(p) local sh,xi=Data.parseFormation(p.team.formation),{} for i,k in ipairs(p.team.slots) do xi[i]={player=levelled(p,k,Data.BY_KEY[k].player),role=Data.roleFor(sh,i)} end return strength(xi) end}
 ]]))()
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
@@ -81,20 +82,20 @@ ok(T[1].shiny==0.10 and T[2].shiny==0.12 and T[3].shiny==0.15 and T[4].shiny==0.
 ok(T[5].promiseKind=="CLASSIC" and #D.classics==40,"CLASSIC PACK: one of the 40 CLASSICs every pack")
 ok(T[2].promise==3 and T[3].promise==4 and T[4].promise==4 and not T[1].promise,"promises")
 
--- 2. the Legendary Pack is exactly as before (5/15/15/30/35, swap 5-star 1 in 3, 4-star 2 in 3)
+-- 2. the Legendary Pack (12/22/33/18/15 since 22 Dec, was 5/15/15/30/35; swap 5-star 1 in 3, 4-star 2 in 3)
 do
 	local rows=D.tierOdds("legend",3)
-	local old={LEGEND=0.05,["TEAM OF THE WEEK"]=0.15,["5 STAR PLAYER"]=0.15,["4 STAR PLAYER"]=0.30,["3 STAR PLAYER"]=0.35}
+	local old={LEGEND=0.12,["TEAM OF THE WEEK"]=0.22,["5 STAR PLAYER"]=0.33,["4 STAR PLAYER"]=0.18,["3 STAR PLAYER"]=0.15}
 	ok(#rows==5,"legend 5 rows")
 	for _,r in ipairs(rows) do ok(math.abs(r.chance-old[r.name])<1e-12,"legend "..r.name) ok(math.abs(r.shiny-r.chance*0.2)<1e-12,"legend shiny") end
 	ok(math.abs(rows.top[1].chance-1/3)<1e-12 and rows.top[1].name=="5 STAR PLAYER" and math.abs(rows.top[2].chance-2/3)<1e-12,"legend swap 1/3 2/3")
 	local l2=D.legendOdds(3)
 	ok(l2.swap==rows.swap and #l2==5,"legendOdds = tierOdds('legend')")
-	-- MATCHDAY = the old packOdds, unchanged
+	-- MATCHDAY = packOdds
 	local a,b=D.tierOdds("normal",3),D.packOdds()
 	ok(#a==#b,"matchday rows")
 	for i=1,#a do ok(a[i].name==b[i].name and a[i].chance==b[i].chance and a[i].shiny==b[i].shiny,"matchday "..a[i].name) end
-	ok(a[1].name=="LEGEND" and a[1].chance==0.01 and a[2].chance==0.05,"matchday LEGEND 1% TOTW 5%")
+	ok(a[1].name=="LEGEND" and a[1].chance==0.005 and a[2].chance==0.02,"matchday LEGEND 0.5% TOTW 2%")
 end
 
 -- 3. every pack level: odds add to 100% and match 200,000 cards drawn; 40,000 whole packs keep the promise
@@ -306,5 +307,68 @@ for _,id in ipairs({"silver","gold"}) do
 	end
 	ok(math.abs(shiny/cards-tier.shiny)<0.008,id.." shiny "..shiny/cards)
 	print(string.format("PASS server %s: 8000 packs, every one %d-star+, shiny %.3f (odds %.2f)",id,tier.promise,shiny/cards,tier.shiny))
+end
+-- VALUE FOR COINS (22 Dec): what 1000 coins buy, drawn for real. A dearer pack must be worth saving for.
+do
+	local last=0
+	local fives={}
+	for _,tier in ipairs(D.PACK_TIERS) do
+		local top,five,n=0,0,30000
+		for i=1,n do
+			local cards
+			if tier.kinds then cards=D.tierPack(tier.id,3) else cards={} for c=1,5 do cards[c]=D.packDraw(3) end end
+			for _,e in ipairs(cards) do
+				if e.edition=="LEGEND" or e.edition=="CLASSIC" then top+=1 end
+				if e.stars>=5 then five+=1 end
+			end
+		end
+		top,five=top/n*1000/tier.price,five/n*1000/tier.price
+		fives[tier.id]=five
+		ok(top>last*0.95,tier.id.." LEGENDs/CLASSICs for 1000 coins "..top.." after "..last)
+		last=top
+		print(string.format("PASS value %s: 1000 coins = %.2f LEGENDs or CLASSICs, %.2f 5-stars or better",tier.id,top,five))
+	end
+	for _,id in ipairs({"silver","gold","legend"}) do ok(fives[id]>fives.normal,id.." beats MATCHDAY for 5-stars") end
+end
+-- selling every single card of a pack never pays for the pack (as if they were all spares)
+for _,tier in ipairs(D.PACK_TIERS) do
+	local got,sell=0,nil
+	for i=1,1500 do
+		pr[tier.save]=1
+		local res=api.pack(p,tier.id~="normal" and tier.id or nil)
+		sell=res.state.sellPrices
+		for _,c in ipairs(res.cards) do got+=sell[D.BY_KEY[c.key].stars]*(c.shiny and 2 or 1) end
+	end
+	got/=1500
+	ok(got<tier.price*0.6,tier.id.." resale "..got)
+	print(string.format("PASS resale %s: %.0f coins of a %d pack",tier.id,got,tier.price))
+end
+-- WHO GETS INTO YOUR TEAM (22 Dec): what the pack says is true, and PUT HIM IN is a team the server takes
+do
+	local kid={Name="Fits",DisplayName="Fits",UserId=77} people[77]=kid
+	local prof=api.load(kid) api.p[kid]=prof
+	local offered,none,most=0,0,0
+	for i=1,400 do
+		prof.packs=1
+		local old=api.rate(prof)
+		local r=api.pack(kid)
+		if r.fits then
+			offered+=1 most=math.max(most,#r.fits.ins)
+			local inPack,used={},{} for _,c in ipairs(r.cards) do inPack[c.key]=true end
+			for n,x in ipairs(r.fits.ins) do
+				ok(inPack[x.key] and table.find(r.fits.slots,x.key) and not table.find(prof.team.slots,x.key),"from this pack, and not in already")
+				ok(table.find(prof.team.slots,x.out) and not table.find(r.fits.slots,x.out) and not used[x.out],"takes a man's place") used[x.out]=true
+				ok(x.gain>=1 and (n==1 or x.gain<=r.fits.ins[n-1].gain),"best first")
+			end
+			ok(math.abs(r.fits.before-old)<0.06,"rating now "..r.fits.before.." "..old)
+			ok(#r.fits.slots==11 and (not prof.me or not prof.me.always or not table.find(prof.team.slots,prof.meKey) or table.find(r.fits.slots,prof.meKey)),"you stay in")
+			if i%2==0 or i<20 then
+				ok(api.team(kid,r.fits.formation,r.fits.slots)~=nil,"the server takes the new team")
+				ok(math.abs(api.rate(prof)-r.fits.after)<0.06 and r.fits.after>=r.fits.before,"and it's as good as it said")
+			end
+		else none+=1 end
+	end
+	ok(offered>20 and none>100,"offered "..offered.." of 400, nobody in "..none)
+	print("PASS who gets into your team: offered after "..offered.." of 400 packs, up to "..most.." at once, ratings as promised")
 end
 print(string.format("PASS pack levels: %d checks",checks))
