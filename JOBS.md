@@ -124,6 +124,24 @@ docs/qa/art-audit-22dec/ and update the existing OPEN entries below. No publish 
 - Use existing jobs below for boots (#81), effects (#80), Club Home (four imports) and artwork gaps item 1.
   If a Roblox import needs confirmation, queue the exact files and report which ones are waiting.
 
+BOOT GRAPHICS: GET GPT'S REAL 3D BOOT IN (Mark, 22 Dec: "Boots still not implemented", "The graphics I mean"). DO THIS AS SOON
+AS v233 IS PUBLISHED OR MARK SAYS SO; don't hold that publish up for it. Nothing has ever been imported: the walking player wears a
+stand-in made of parts, and the shop shows the old pictures. The code for the real boot is already in (Looks.bootMesh).
+1. IMPORT everything in upload-boots/ (18 files, unique names): FCG_Boot.obj (one mesh, keep it as ONE object), 8 skin-*.png (its
+   colours, 128 x 32) and 9 shop-*.png (shop pictures). Get it ready and tell Mark exactly what to click (Asset Manager > Import,
+   as with the sounds), then find the ids the usual way and list them in docs/art/roblox-asset-ids.md.
+2. In ReplicatedStorage put ONE MeshPart named exactly FCG_Boot (no children, TextureID empty, white, toe towards -Z, studs down,
+   not rotated). Give it 8 STRING attributes: bootsCherry, bootsCitrus, bootsCobalt, bootsOnyx, bootsOrchid, bootsPearl,
+   bootsGlowAqua, bootsGlowLime, each = "rbxassetid://<id of skin-<that name>.png>". Must be IMAGE ids, not Decal ids. A missing
+   or wrong attribute = that pair quietly goes back to the stand-in, so check all 8. Save the place.
+3. CHECK all 8 on the walking player: LooksBoot holds one MeshPart a foot (not ~23 parts), right colours, toe forward, studs on
+   the grass, foot not poking through, standing and running, after a respawn, R15 and R6. Only the glow pairs light. If the fit is
+   off, change the numbers in LooksServer.dressBoots and push it.
+4. Only once 3 is right: LooksShop.PREVIEWS bootsCherry ... bootsPearl and bundleBoots = the shop-*.png ids. Look at the PLAYER
+   tab and the BOOT ROOM bundle on computer and phone; run tests/looksshop.lua if you can, or say it wasn't run.
+5. Screenshots of all 8 pairs on the feet plus the shop to docs/qa/boots/. This replaces check 3 of the job below. Push, then
+   tell Mark it's ready. Don't publish without him.
+
 NEW BOOTS ON YOUR PLAYER, GPT's PR #81 MERGED WITH CHANGES (phone Claude, 22 Dec; Mark: "Ok go"). Reload Looks and
 LooksServer together. The walking player's boots are now studded boots (sole, laces, stripes, collar) instead of blocks.
 Changed from GPT's version: the toe is a stretched sphere mesh (a Ball part would be a small perfect ball), and the
