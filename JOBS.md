@@ -127,6 +127,9 @@ docs/qa/art-audit-22dec/ and update the existing OPEN entries below. No publish 
 BOOT GRAPHICS: GET GPT'S REAL 3D BOOT IN (Mark, 22 Dec: "Boots still not implemented", "The graphics I mean"). DO THIS AS SOON
 AS v233 IS PUBLISHED OR MARK SAYS SO; don't hold that publish up for it. Nothing has ever been imported: the walking player wears a
 stand-in made of parts, and the shop shows the old pictures. The code for the real boot is already in (Looks.bootMesh).
+>>> MARK, 22 Dec 03:24: "They are imported". Skip the import: find the 18 ids first (mesh + 17 pictures) and carry on from step 2.
+    If he used assets/boot-room/ instead, the skins and shop pictures share names: tell them apart by size (skins 128 x 32,
+    shop 480 x 320). Ask him to import only what's really missing, by file name.
 1. IMPORT everything in upload-boots/ (18 files, unique names): FCG_Boot.obj (one mesh, keep it as ONE object), 8 skin-*.png (its
    colours, 128 x 32) and 9 shop-*.png (shop pictures). Get it ready and tell Mark exactly what to click (Asset Manager > Import,
    as with the sounds), then find the ids the usual way and list them in docs/art/roblox-asset-ids.md.
