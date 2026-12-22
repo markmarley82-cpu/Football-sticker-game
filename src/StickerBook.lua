@@ -3829,19 +3829,39 @@ local function compAsk(what)
 end
 
 -- A knockout drawn as columns: one per round, each tie two names and the score
-local function drawBracket(parent, x, y, w, h, rounds)
+local function drawBracket(parent, x, y, w, h, rounds, trophy)
 	local cols = #rounds
-	if cols == 0 then
-		return
-	end
-	local gap = 10
+	if cols == 0 then return end
+	-- Mirror the bracket artwork with live labels and connections for each draw size.
+	local gap = 18
 	local colW = math.floor((w - gap * (cols - 1)) / cols)
+	local function center(k, count)
+		return y + 28 + math.floor((h - 28) * (k - 0.5) / count)
+	end
 	for c, round in ipairs(rounds) do
 		local cx = x + (c - 1) * (colW + gap)
-		text(parent, round.name, cx, y, colW, 24, 14, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		local m = #round.ties
+		local ink = c == cols and THEME.accent or (m == 4 and Color3.fromRGB(62,235,211) or Color3.fromRGB(132,194,255))
+		local bar = box(parent, cx, y, colW, 24, THEME.panel2, "RoundHeader")
+		corner(bar, 6)
+		local label = text(bar, round.name, 2, 0, colW - 4, 24, 14, ink, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		label.TextWrapped = false
+		label.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 14
+		limit.Parent = label
+		if c < cols and m == 2 * #rounds[c+1].ties then
+			local x0, half = cx + colW, gap / 2
+			for i = 1, m / 2 do
+				local first, last = center(2*i-1,m), center(2*i,m)
+				box(parent,x0,first-1,half,2,ink,"Feeder")
+				box(parent,x0,last-1,half,2,ink,"Feeder")
+				box(parent,x0+half-1,first-1,2,last-first+2,ink,"Join")
+				box(parent,x0+half,center(i,m/2)-1,half,2,ink,"Advance")
+			end
+		end
 		for k, tie in ipairs(round.ties) do
-			local cy = y + 28 + math.floor((h - 28) * (k - 0.5) / m) - 33
+			local cy = center(k,m) - 33
 			local b = box(parent, cx, cy, colW, 66, tie.you and THEME.panel2 or THEME.rowA, "Tie")
 			corner(b, 6)
 			if tie.you then
@@ -3876,7 +3896,7 @@ local function drawBracket(parent, x, y, w, h, rounds)
 				local cup = Instance.new("ImageLabel")
 				cup.Name = "Trophy"
 				cup.BackgroundTransparency = 1
-				cup.Image = HEADER_ART._comp.cup
+				cup.Image = trophy or HEADER_ART._comp.cup
 				cup.Position = UDim2.fromOffset(math.floor(443 * s), math.floor(172 * s))
 				cup.Size = UDim2.fromOffset(math.floor(138 * s), math.floor(138 * s))
 				cup.Parent = card
@@ -4071,9 +4091,17 @@ screens.CL = function(message)
 	local right = box(content, 480, 56, CW - 504, CH - 76, THEME.panel, "Knockout")
 	corner(right, 8)
 	local rw = CW - 504
-	text(right, "THIS WEEK'S CHAMPIONS LEAGUE", 16, 6, rw - 32, 28, 20, THEME.accent, Enum.Font.GothamBlack)
+	local trophy = Instance.new("ImageLabel")
+	trophy.Name = "ChampionsLeagueTrophy"
+	trophy.BackgroundTransparency = 1
+	trophy.Image = HEADER_ART._comp.cl
+	trophy.ScaleType = Enum.ScaleType.Fit
+	trophy.Position = UDim2.fromOffset(8, 4)
+	trophy.Size = UDim2.fromOffset(50, 50)
+	trophy.Parent = right
+	text(right, "THIS WEEK'S CHAMPIONS LEAGUE", 64, 6, rw - 80, 28, 20, THEME.accent, Enum.Font.GothamBlack)
 	if message then
-		text(right, message, 16, 34, rw - 32, 22, 14, THEME.draw, Enum.Font.GothamBold)
+		text(right, message, 64, 34, rw - 80, 22, 14, THEME.draw, Enum.Font.GothamBold)
 	end
 	if not v.size or v.size == 0 then
 		text(right, v.size == 0 and "Not enough teams had points last week (it needs 4). Get playing: this week's top 8 go in next week!"
@@ -4109,7 +4137,7 @@ screens.CL = function(message)
 		text(right, said[v.finish] or "", 16, top, rw - 32, 30, 16, THEME.good, Enum.Font.GothamBold)
 		top += 36
 	end
-	drawBracket(right, 12, top, rw - 24, CH - 76 - top - 12, v.bracket or {})
+	drawBracket(right, 12, top, rw - 24, CH - 76 - top - 12, v.bracket or {}, HEADER_ART._comp.cl)
 end
 
 ------------------------------------------------------------
