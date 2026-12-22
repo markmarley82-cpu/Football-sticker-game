@@ -102,26 +102,6 @@ StickerServer, TradeServer, FootballData.
    saves only for the first 4 (then 5 s); a face-to-face trade can hold (and save) at most every 5 s; made-up prospect
    card keys can't fill the server's memory (3000 kept at most).
 
-BUG SWEEP FIXES (phone Claude, 21 Dec late; Mark: "Make sure everything works I wanna polish this turd"). Three code
-checks of everything changed in the last 36 h (match, server, menus). Fixed offline, all 27 test suites pass. Reload
-StickerServer, StickerBook, MatchDay. Check in Studio (computer + iPhone 13 sim), screenshots to docs/qa/bug-sweep/:
-1. REF CARDS IN 3D ON A COMPUTER: since the ref got a face (card man, 21 Dec) his yellow/red card never showed and his
-   arm never went up for the whistle (the card code moves plain-man arms; a card man has none). He's a plain block man
-   again (MatchDay actor: line~="REF"). Check: a booking in 3D on the computer shows the card held up; whistle arm.
-2. PROSPECT COPY EXPLOIT (server): a young prospect grew a new card even if you'd swapped him away mid-match, so two
-   accounts could make free copies. Now he only grows if you still own him (giveXP).
-3. TROPHY PARTY: taps went through the party to the screen underneath (could start a match behind it). Backdrop and
-   team view now take the taps. Check: tap around the party, nothing behind reacts; CONTINUE still works.
-4. FANS' SCARVES/HANDS CREEPING UP: walking far from a ground and back left cheering fans' pieces higher each time
-   (far-ground detail hid them mid-bob). Now put back at rest first. Check: walk far and back a few times, fans whole.
-5. POP-UPS STUCK FOR THE SESSION if a new player closed the window mid-tutorial: now only held while the window's open.
-6. ROBUX PRICES: a failed Roblox price look-up left buttons saying CHECK; now shows the price in the code. A good
-   answer is kept 5 minutes (LOOKS asked again on every tap).
-7. CLUB HOME BACKGROUND (when its ids go in): replaces the old room picture instead of sitting on it, dimmed the same,
-   tint layer darkened a little.
-Left as they are, for Mark: friendlies still pay mission/achievement coins (written that way on purpose 21 Dec);
-testers can scout free and sell prospects for coins (testers only); tutorial step 2 sends a new player into a friendly.
-
 LOOKS SHOP FIX, GPT's PR #80 MERGED (phone Claude, 21 Dec late; Mark: "Aye"). Reload src/Looks.lua, src/LooksShop.lua
 (ReplicatedStorage), src/LooksServer.lua, src/StickerServer.lua (ServerScriptService), src/StickerBook.lua. What changed:
 bought goal effects (confetti, lightning, smoke, light show, pre-match flares/fireworks) now play over the match screen
@@ -494,6 +474,38 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+22 Dec 2026, builder: BUG SWEEP FIXES CHECKED IN STUDIO (main 6d60f51, test save store; computer only)
+- 1 REF CARDS IN 3D: bookings turned up for the test. Two bookings in the 3D view: the ref's yellow RefCard part showed
+  about 1 s after "Booked!" and stayed up about 1.5 s (sampled every 0.15 s), with the BOOKED! pop-up and name. Whistle
+  arm not looked at on its own. Red card not seen.
+- 3 TROPHY PARTY (forced to show at full time for the test): taps on the match CONTINUE, MAN OF THE MATCH, PLAY and
+  MY CLUB buttons under it did nothing (party stayed, match screen unchanged); its own CONTINUE closed it.
+- 4 FANS: 309 cheering fan pieces; moved my player 700 studs away and back 4 times: the far grounds drop to 86 pieces
+  and come back, none rose (max 0.00 studs). Not tried mid-cheer (after a goal), which is when it used to creep.
+- 6 PRICES: not checked. Mark's account owns every look, so the shop shows USE; needs a non-owner account.
+- 2 (prospect copies), 5 (pop-ups after a closed tutorial), 7 (club home picture, ids not in yet): not checked in Studio.
+- Not checked: the iPhone 13 sim for this job. Output: no errors. Screenshots: docs/qa/bug-sweep/ (3).
+>>> The job as it was:
+BUG SWEEP FIXES (phone Claude, 21 Dec late; Mark: "Make sure everything works I wanna polish this turd"). Three code
+checks of everything changed in the last 36 h (match, server, menus). Fixed offline, all 27 test suites pass. Reload
+StickerServer, StickerBook, MatchDay. Check in Studio (computer + iPhone 13 sim), screenshots to docs/qa/bug-sweep/:
+1. REF CARDS IN 3D ON A COMPUTER: since the ref got a face (card man, 21 Dec) his yellow/red card never showed and his
+   arm never went up for the whistle (the card code moves plain-man arms; a card man has none). He's a plain block man
+   again (MatchDay actor: line~="REF"). Check: a booking in 3D on the computer shows the card held up; whistle arm.
+2. PROSPECT COPY EXPLOIT (server): a young prospect grew a new card even if you'd swapped him away mid-match, so two
+   accounts could make free copies. Now he only grows if you still own him (giveXP).
+3. TROPHY PARTY: taps went through the party to the screen underneath (could start a match behind it). Backdrop and
+   team view now take the taps. Check: tap around the party, nothing behind reacts; CONTINUE still works.
+4. FANS' SCARVES/HANDS CREEPING UP: walking far from a ground and back left cheering fans' pieces higher each time
+   (far-ground detail hid them mid-bob). Now put back at rest first. Check: walk far and back a few times, fans whole.
+5. POP-UPS STUCK FOR THE SESSION if a new player closed the window mid-tutorial: now only held while the window's open.
+6. ROBUX PRICES: a failed Roblox price look-up left buttons saying CHECK; now shows the price in the code. A good
+   answer is kept 5 minutes (LOOKS asked again on every tap).
+7. CLUB HOME BACKGROUND (when its ids go in): replaces the old room picture instead of sitting on it, dimmed the same,
+   tint layer darkened a little.
+Left as they are, for Mark: friendlies still pay mission/achievement coins (written that way on purpose 21 Dec);
+testers can scout free and sell prospects for coins (testers only); tutorial step 2 sends a new player into a friendly.
+
 21 Dec 2026, builder: TYPED GROUND NAME + DEEP DIVE CHECKED IN STUDIO (8 scripts from main c88eecb, test save store)
 - 1 TYPED GROUND NAME: computer: box + NAME IT fit beside STADIUM/END; "The Chippy Stadium" -> "Ground renamed. Saved.",
   the big sign over the ground changed at once; "ab" -> "Use 3 to 24 letters."; after leaving and rejoining the name is
