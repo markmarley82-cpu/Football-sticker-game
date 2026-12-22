@@ -82,6 +82,11 @@ Merge it, then check with TWO players (Test > Clients: 2), one on computer size 
 3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
 4. Half time with subs on both sides. One player closing the game mid-match.
 5. The 3D view while waiting: men stand still, then carry on.
+6. ONE AGAINST ONE (added ~00:50, Mark: "Yea"; same branch): on a big chance or a penalty one player picks a target and
+   SHOOTs while the other picks a dive, at the same time, with no hint. About 3 a match. Check: both screens come up
+   together, "Locked in! Waiting for X..." after picking, then both see the same result; the shooter's left is the
+   keeper's RIGHT (a shot to the shooter's left must go to the keeper's right on the keeper's screen); a player who
+   doesn't pick (23 s) doesn't hold it up; the DIVE buttons and PICK A DIVE! fit on the phone.
 Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
 
 ART AUDIT FOLLOW-UP (Mark, 22 Dec). PRs #84 and #85 are now MERGED (phone Claude, 22 Dec): only the Studio checks
