@@ -658,6 +658,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
 		end
 		if t==0 then a.fall,a.appeal=nil,nil end -- a cut: he's on his feet
+		if a.fall and not a.falling and not snap then -- getting up (whatever the play does next: a shot can follow a foul)
+			a.fall=a.fall-dt/(speed>1 and .3 or .7)
+			if a.fall<=0 then a.fall=nil end
+		end
 		if a.fall then -- brought down: over his toes and on to his front
 			local u=math.min(1,a.fall)
 			cf=cf*CF(0,.62*u,0)*CFrame.Angles(math.rad(-87)*u,0,0)*CF(0,-1.1*u,0)
@@ -1064,8 +1068,6 @@ function MatchDay.start(parent,result,soundIds,layout)
 					end
 				end
 				if a.fall then -- brought down: he gets up before he does anything else
-					a.fall=a.fall-dt/.7
-					if a.fall<=0 then a.fall=nil end
 					goal,top=a.p,0
 				end
 				if not top then
@@ -2633,7 +2635,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 			atmosphere(os.clock())
 		end
 		local total=run+trip+down
+		man.falling=true
 		frame(total,function(f,t) draw(f*total,t) end,stop)
+		man.falling=nil
 		for _,q in ipairs(plan) do q.a.appeal=nil end
 		if stop and stop() then man.fall=nil end
 		live.fly,live.chase=nil,nil

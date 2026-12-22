@@ -387,6 +387,14 @@ for _,phone in ipairs({false,true}) do
 		end
 	end
 	scene.minute(1,"home",.01) go(1)
+	-- a shot straight after a foul: he's up on his feet for it, he doesn't take it lying down
+	do
+		local man for _,a in ipairs(scene._actors) do if a.name=="Red10" then man=a end end
+		scene.foul({side="home",who="Red10",by="Blue3"},false) scene.booking({side="away",who="Blue3",card="yellow"},false,2)
+		local flat,t1=0,clock onFrame=function() if man.fall and clock-t1>.4 then flat+=1 end end
+		scene.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)
+		onFrame=nil ok(flat==0 and not man.fall,"up on his feet to shoot: "..flat) scene.minute(4,"home",.01) go(1)
+	end
 	local t0,n=clock,0
 	scene.foul({side="home",who="Red10",by="Blue3",spot="penalty"},false,function() n+=1 return n>5 end)
 	ok(clock-t0<.3,"SKIP ends it") go(1)

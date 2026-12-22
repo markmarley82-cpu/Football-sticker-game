@@ -87,6 +87,10 @@ docs/qa/match-movement/.
 notes below say "on the branch" or "merge to main", that's done). Changed scripts to load into Studio: MatchDay, StickerBook,
 StadiumBuilder, MatchEngine. It has STILL NOT BEEN SEEN IN STUDIO: do checks 1 to 12 BEFORE it is published, and don't publish
 without Mark's OK. If something is badly wrong, the version before it is commit 46a1441.
+BUG HUNT (phone Claude, 22 Dec, offline only): random matches with every kind of moment in random orders. Fixed in main, reload MatchDay and
+StickerBook: a fouled man could take a shot lying down; losing the server during a quiet spell hid "The match was finished
+without you". WATCH ON A PHONE: the new match moves about two thirds more pieces than the live one (9,500 a second against
+5,600), so compare the frame rate with the live game's and write both numbers here.
 TEST GAME (Mark, 22 Dec: "check for updates and add them to the game test"): from main run
 `python tools/build_place.py`. It makes FCG-League-TEST.rbxlx with all 38 scripts, these updates in. Open it, press Play and
 do checks 1 to 12 there: it can't touch the live game or its saves. Never publish it over the live game. (No FCG_Boot mesh

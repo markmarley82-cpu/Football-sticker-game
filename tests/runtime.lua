@@ -887,6 +887,21 @@ do
   assert((FOULS.booking or 0)>=1 and not FOULS.broke and not FOULS.noname,"fouls play without a fault: "..tostring(FOULS.broke))
   assert(shots2>=1 and saves2>=1,"your shot and your save played")
   assert(w0==0 and w1>=1 and l1<2.5,"quiet spells skipped")
+  -- the server stops answering while the wipe is up: the last thing said is that the match was finished without you
+  do
+   SAID={} local src,k=scriptSrc:gsub("(local function caption%(([%w_]+)[^\n]*%)\n)","%1\t\ttable.insert(SAID, %2)\n",1) assert(k==1)
+   local make,real,wipe,cut=Instance.new,mocks.PlayOn.InvokeServer,nil,false
+   Instance.new=function(kind) local o=make(kind) if kind=="CanvasGroup" then wipe=o end return o end
+   mocks.PlayOn.InvokeServer=function(...) if wipe and wipe.Name=="QuietWipe" and alive(wipe) then cut=true return nil end return real(...) end
+   local show4=assert(load(src.."\nreturn show"))()
+   for m=1,15 do
+    if cut then break end
+    t=t+100 SAID={} show4("MATCH",api.match(a,D.CLUBS[3+m%5].name))
+   end
+   Instance.new=make mocks.PlayOn.InvokeServer=real
+   assert(cut,"cut off under the wipe") assert(tostring(SAID[#SAID]):find("finished without you"),"last said: "..tostring(SAID[#SAID])) assert(not alive(wipe),"no wipe left up")
+   print("PASS cut off in a quiet spell: the message stays, the wipe goes")
+  end
   for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end -- (these screens are done with)
  end
  -- PACKS: five pack levels in a row now (CLASSIC PACK, 21 Dec), each column inside the screen, none overlapping

@@ -7452,7 +7452,7 @@ screens.MATCH = function(result)
 		local c = mclock.wipe
 		mclock.wipe = nil
 		if not c then return end
-		if not skipping and content.Parent then
+		if not skipping and not abandoned and content.Parent then -- (cut off by the server: that message stays up)
 			local names = { home = clubNames.home, away = clubNames.away }
 			local lines = side and {
 				"Not much in it for a while. Now here come %s...",
