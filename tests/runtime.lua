@@ -11,9 +11,14 @@ mt.__index=function(a,k)
  if k=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z)end
  if k=='Lerp' then return function(o,b,f)local r=v(o.X*(1-f)+f*b.X,o.Y*(1-f)+f*b.Y,o.Z*(1-f)+f*b.Z);r.target=b.target or o.target;return r end end -- a smoothed camera keeps looking at something
  if k=='Position' then return a end
+ if k=='Unit' then return a/a.Magnitude end
+ if k=='Dot' then return function(o,b)return o.X*b.X+o.Y*b.Y+o.Z*b.Z end end
+ if k=='PointToObjectSpace' then return function(o,b)return b-o end end
 end
 local function cf(x,y,z)if type(x)=='table' then return x end;return v(x,y,z)end
+mt.__div=function(a,n)return v(a.X/n,a.Y/n,a.Z/n)end
 mt.__mul=function(a,b)
+ if type(b)=='number' then return v(a.X*b,a.Y*b,a.Z*b) end
  local f,g=a.yaw or 0,a.tilt or 0
  local y=b.Y*math.cos(g)-b.Z*math.sin(g)
  local z=b.Z*math.cos(g)+b.Y*math.sin(g)
@@ -27,10 +32,11 @@ local umt={}
 local function udim2(xs,xo,ys,yo) return setmetatable({X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}},umt) end
 function umt.__add(a,b) return udim2(a.X.Scale+b.X.Scale,a.X.Offset+b.X.Offset,a.Y.Scale+b.Y.Scale,a.Y.Offset+b.Y.Offset) end
 UDim2={new=udim2,fromScale=function(x,y)return udim2(x,0,y,0)end,fromOffset=function(x,y)return udim2(0,x,0,y)end}
+UDim={new=function(s,o) return {Scale=s,Offset=o} end}
 Enum=setmetatable({},{__index=function()return {}end})
 local all,parts,cam={},{}
 local function new(kind)
- local o={SetAttribute=function(self,k,val)self[k]=val end,GetAttribute=function(self,k)return self[k]end,Destroy=function(o)o.dead=true end,WaitForChild=function(self,k)return k end,FireClient=function()end,Connect=function()end}
+ local o={GetDescendants=function()return {} end,SetAttribute=function(self,k,val)self[k]=val end,GetAttribute=function(self,k)return self[k]end,Destroy=function(o)o.dead=true end,WaitForChild=function(self,k)return k end,FireClient=function()end,Connect=function()end}
  o.PivotTo=function(self,cf) self.CFrame=cf end
  o.GetPivot=function(self) return self.CFrame or v() end
  all[#all+1]=o
@@ -191,6 +197,10 @@ print('PASS weather playback, replay',frame,goal.shooter,goal.minute)
 
 -- Run the client pack animation with synchronous tweens, both with and without IDs.
 modules.MatchDay=md
+FOULS={}
+do local start0=md.start md.start=function(...) local sc=start0(...) if type(sc)=="table" and sc.foul then local f0=sc.foul sc.foul=function(foul,...) FOULS[foul.spot or "booking"]=(FOULS[foul.spot or "booking"] or 0)+1 if not (foul.who and (foul.by or foul.spot=="freekick")) then FOULS.noname=(FOULS.noname or 0)+1 end return f0(foul,...) end end return sc end end
+local warn0=warn
+warn=function(...) if tostring((...)):find("Foul3D",1,true) then FOULS.broke=tostring((...)) end return warn0(...) end
 modules.CardPlayer=dofile('CardPlayer.lua')
 modules.ClubCrests=dofile('ClubCrests.lua')
 services.Players.LocalPlayer=new()
@@ -819,6 +829,65 @@ do
   me.hall=hall
   applyState2(api.team(a,me.team.formation,table.clone(me.team.slots)))
   print("PASS player careers: "..cl.Text.." in the squad details")
+ end
+ -- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet): whole matches with and without it. the wipe always goes
+ -- away again, is never up for long, and the score comes out right (the length is printed: chance decides each match)
+ do
+  local before=#nodes
+  local played={shot={},save={}}
+  local function watch(src,n)
+   local secs,wipes,longest,up,shut=0,0,0,nil,0
+   local make,opened,btns=Instance.new,{},{}
+   local views={}
+   Instance.new=function(kind) local o=make(kind)
+    if kind=="ViewportFrame" then table.insert(views,o) end
+    -- (the mock finds nothing by name: let the match screen find its 3D view, or your shot never opens)
+    o.FindFirstChild=function(self,n) if n=="MatchDay" then for i=#views,1,-1 do if views[i].Name==n and views[i].Parent==self and not views[i].dead then return views[i] end end end end
+    if kind=="CanvasGroup" then table.insert(opened,o) elseif kind=="TextButton" or kind=="TextLabel" then table.insert(btns,o) end return o end
+   local show3=assert(load(src.."\nreturn show,applyState,screens"))()
+   -- somebody playing YOUR SHOT and YOUR SAVE: picks a spot, shoots when the marker is gold, dives on NOW!
+   local wait2,frames2=0,0
+   local function on(name) for i=#btns,math.max(1,#btns-400),-1 do local o=btns[i] if o.Name==name and alive(o) then return o end end end
+   local beat=services.RunService.Heartbeat:Connect(function(dt)
+    frames2+=1
+    if frames2%3==0 then
+     local shootNow=on("Shoot")
+     if shootNow and shootNow.Text=="SHOOT!" and shootNow.Active~=false then
+      wait2+=dt*3
+      if wait2>.5 then shootNow.MouseButton1Click.cb() end
+     elseif shootNow and shootNow.Text=="PICK A SPOT" then wait2=0 on("Spot31").MouseButton1Click.cb()
+     elseif shootNow and (shootNow.Text=="SWEET!" or shootNow.Text=="TOO HARD!" or shootNow.Text=="TOO SOFT!") then played.shot[shootNow]=true end
+     local cue=on("BigCue")
+     if cue and cue.Text=="NOW!" then on("Dive1High").MouseButton1Click.cb() end
+     local small=cue and on("Cue")
+     if small and small.Text=="GREAT TIMING!" then played.save[small]=true end
+    end
+    local w=opened[#opened]
+    if w and w.Name=="QuietWipe" and alive(w) then if w~=up then wipes+=1 up=w shut=0 end shut+=dt longest=math.max(longest,shut) end
+   end)
+   for m=1,n do
+    t=t+100
+    local r=api.match(a,D.CLUBS[3+m%5].name)
+    local from=t show3("MATCH",r) secs+=t-from
+    assert(named("Clock").Text:find("FULL TIME"),"full time")
+    assert(named("Score").Text==me.history[1].scored.."-"..me.history[1].conceded,"the right score")
+    for _,o in ipairs(opened) do if o.Name=="QuietWipe" then assert(not alive(o),"the wipe is gone at full time") end end
+   end
+   beat.Disconnect() Instance.new=make
+   return secs/n,wipes/n,longest
+  end
+  local n=4
+  local off=(scriptSrc:gsub("skipQuiet = 5,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
+  local s1,w1,l1=watch(scriptSrc,n)
+  local s0,w0=watch(off,n)
+  print(string.format("PASS quiet spells: 4 matches with it averaged %.0f s, 4 others without it %.0f s (chance decides each one), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
+  local shots2,saves2=0,0 for _ in pairs(played.shot) do shots2+=1 end for _ in pairs(played.save) do saves2+=1 end
+  print("PASS played by hand: "..shots2.." of your shots, "..saves2.." of your saves, from the first tap to the result")
+  print("PASS fouls seen in 3D: "..(FOULS.booking or 0).." for bookings, "..(FOULS.freekick or 0).." for free kicks, "..(FOULS.penalty or 0).." for penalties")
+  assert((FOULS.booking or 0)>=1 and not FOULS.broke and not FOULS.noname,"fouls play without a fault: "..tostring(FOULS.broke))
+  assert(shots2>=1 and saves2>=1,"your shot and your save played")
+  assert(w0==0 and w1>=1 and l1<2.5,"quiet spells skipped")
+  for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end -- (these screens are done with)
  end
  -- PACKS: five pack levels in a row now (CLASSIC PACK, 21 Dec), each column inside the screen, none overlapping
  show2("PACKS")

@@ -882,7 +882,7 @@ local function attackChoice(m, minute, att, def)
 		}
 		local fouled = c.defender
 		say(m, minute, string.format("PENALTY! %s is brought down in the box by %s!", taker.player.name, fouled.player.name), att.side, "choice",
-			{ who = taker.player.name, step = "setup", call = "penalty" })
+			{ who = taker.player.name, step = "setup", call = "penalty", fouled = taker.player.name, by = fouled.player.name })
 		c.firstShotEvent = #m.events + 1
 		att.shots += 1
 		m.choicesLeft -= 1
@@ -901,6 +901,7 @@ local function attackChoice(m, minute, att, def)
 		local fouled = header or taker
 		local c = makeChoice(m, minute, "freekick", att, def,
 			string.format("Foul on %s, 25 yards out! A free kick in a shooting spot.", fouled.player.name), { who = taker, taker = taker, header = header })
+		c.setup.fouled = fouled.player.name -- (the 3D view shows him brought down)
 		local a, h = round(taker.s.att), round(header.s.att)
 		c.q.SHOOT = clampQ((a - gk) / 10 + (def.style == "DEFEND" and 0.2 or 0))
 		c.q.CROSS = clampQ((h - theirDef) / 10 + (def.r.n.DEF <= 3 and 0.3 or def.r.n.DEF >= 5 and -0.3 or 0))

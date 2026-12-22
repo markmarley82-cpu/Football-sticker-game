@@ -26,11 +26,28 @@ MatchDay.CARD_MEN="auto"
 MatchDay.PHONE_VIEW_HZ=30 -- phones: the 3D match view's live play moves the men at most this often (computers: every frame)
 -- SMOOTH: how the drawn men follow the play, every frame, in one loop. follow = how fast the drawn man
 -- catches up with where the live play puts him (per second; higher = tighter, lower = floatier); turn = how
--- fast he turns to face where he's going; gait = how fast his legs go from standing to running; walk = the
--- speed (studs a second) of a full stride; stride = leg swing per stud covered; maxStep = fastest leg swing
--- (radians a second); snap = a jump bigger than this (studs) is a cut, not a run (new scene, replay);
+-- fast he turns to face where he's going; gait = how fast his legs go from standing to running; snap = a jump bigger than this (studs) is a cut, not a run (new scene, replay);
 -- stale = not drawn for this long (seconds) = put straight there; camera = how fast the TV camera eases.
-MatchDay.SMOOTH={follow=14,turn=9,gait=7,walk=5,stride=2.4,maxStep=15,snap=7,stale=.3,camera=5}
+MatchDay.SMOOTH={follow=14,turn=9,gait=7,snap=7,stale=.3,camera=5}
+-- MOVE (branch feature/match-movement, 22 Dec): how the men run and how the ball goes from man to man. Looks only.
+-- speeds in studs a second: walk, jog, run, sprint; accel / brake = how fast he picks up and loses speed (a turn at
+-- pace comes out as a curve). GAIT = his stride at each speed: { speed, reach (how far in front his foot lands),
+-- down (share of a stride each foot is on the grass), knee (most bend, degrees), high (how far the thigh lifts),
+-- arm (swing), elbow (bend), lean, crouch, bob }. maxSteps = most strides a second.
+-- hold = how long a man keeps the ball (seconds); pass = its speed on the grass; lob = in the air; reach = near enough to
+-- take it; press = how close the nearest opponent gets; runners = how many of his side make runs. A foot on the grass stays put: the leg is worked out from where
+-- the foot is, so nobody skates. shadow = how dark (0 none) and how wide the shadows are.
+MatchDay.MOVE={walk=4,jog=8,run=12,sprint=16,accel=22,brake=30,maxSteps=3,
+	shadow=.45,manShadow=2.6,ballShadow=1.3,
+	-- cut = the least time between camera cuts; attack / runner = how far up the pitch the ball is (0 halfway, 51 the goal)
+	cut=3,attack=30,runner=6,
+	-- leave = back to the TV camera once the ball is this near halfway (or has gone the other way), after at least cutBack seconds
+	leave=20,cutBack=1.2,
+	-- room = nobody but the man on the ball stands nearer a keeper than this; mark = how far goal side a marker stands
+	room=4.6,mark=2.7,
+	hold={.6,1.8},pass={30,40},lob=24,reach=1.9,dribble=11,press=2.7,runners=3,
+	GAIT={{0,.42,.62,28,4,10,-14,0,.02,.02},{4,.6,.6,42,10,20,-26,2,.05,.04},{8,.78,.36,70,24,32,-66,5,.09,.1},
+		{12,.84,.28,92,36,42,-80,9,.11,.13},{16,.86,.22,106,46,52,-88,13,.13,.16}}}
 MatchDay.SPACE=2.4 -- live play: men keep this far apart (studs, centre to centre), so bodies never overlap
 MatchDay.LONG_BALL=1.2 -- seconds a keeper's long ball is in the air
 -- CELEB_CAM: the goal celebration close-up. height = camera height, fov = zoom, closest = nearest it comes
@@ -38,12 +55,14 @@ MatchDay.LONG_BALL=1.2 -- seconds a keeper's long ball is in the air
 -- glide = how fast it moves to a new clear spot.
 MatchDay.CELEB_CAM={height=7,fov=34,closest=6,recheck=.25,glide=4}
 -- Shared with offline trajectory tests.
-function MatchDay.shot(e)
+-- x, z: how much bigger the pitch is than the town's 100 by 64 (added to each half; nil = that size)
+function MatchDay.shot(e,x,z)
+	x,z=x or 0,z or 0
 	local d=e.side=="home" and 1 or -1
 	local flank=e.minute%2==1 and 1 or -1
-	local from=pose(d*17,-flank*11)
-	local boot=pose(d*35,flank*7)
-	local target=V(d*(e.kind=="save" and 47 or 52),e.kind=="goal" and 4.8 or 3,flank*(e.kind=="miss" and 10 or e.kind=="goal" and 4.7 or 3.35))
+	local from=pose(d*(17+x),-flank*(11+z*.5))
+	local boot=pose(d*(35+x),flank*7)
+	local target=V(d*((e.kind=="save" and 47 or 52)+x),e.kind=="goal" and 4.8 or 3,flank*(e.kind=="miss" and 10 or e.kind=="goal" and 4.7 or 3.35))
 	return from,boot,target,d
 end
 -- layout is optional: { x, y, w, h } in pixels inside parent
@@ -125,6 +144,11 @@ function MatchDay.start(parent,result,soundIds,layout)
  end
  cardMen=cardMen==true and cardOk
  local stadium
+ -- GX, GZ: how much further out the goal line and the touchline are than on the town's pitch (50 and 32). KX, KZ: the same
+ -- as a scale, for places in between. The real ground (WATCH ON PITCH) is still the town's size.
+ local GX=not world and builder.MATCH_LENGTH and builder.MATCH_LENGTH/2-50 or 0
+ local GZ=not world and builder.MATCH_WIDTH and builder.MATCH_WIDTH/2-32 or 0
+ local KX,KZ=1+GX/50,1+GZ/32
  if world then stadium=Instance.new("Model") else
  local s=result.state
  local v=result.stadium or {levels=s.ground,clubName=result.home,kit=result.homeKit,record=s.record,
@@ -135,7 +159,7 @@ function MatchDay.start(parent,result,soundIds,layout)
  local fine=design and Data.style(design)
  if fine then fine.lettering=1 end
  stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
-  rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,viewport=true,lite=layout.phone==true,
+  rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,viewport=true,big=true,lite=layout.phone==true,
   crestRects=fine and Badge.rects(fine,24),crestSamples=24,
   awayClub=not result.challenge and result.away or nil, -- their flags and banner in the away bay
   matchAway=(result.challenge and result.homeKit or result.awayKit).shirt,
@@ -229,12 +253,16 @@ function MatchDay.start(parent,result,soundIds,layout)
 			m.Parent=root
 			return m
 		end
-		local rig={root=root,w=w,parts={},body=seg("Body"),arms={seg("Arm"),seg("Arm")},legs={seg("Leg"),seg("Leg")}}
+		local rig={root=root,w=w,L=1.04,parts={},body=seg("Body"),arms={seg("Arm"),seg("Arm")},fores={seg("Forearm"),seg("Forearm")},
+			legs={seg("Thigh"),seg("Thigh")},calves={seg("Calf"),seg("Calf")},boots={}}
 		local limb=0
 		for _,r in ipairs(made) do
 			if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
 			local group=HEAD[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
-			r[1].Parent=(group=="arm" or group=="fore") and rig.arms[limb] or (group=="hip" or group=="calf") and rig.legs[limb] or rig.body
+			local seat=({arm=rig.arms,fore=rig.fores,hip=rig.legs,calf=rig.calves})[group]
+			r[1].Parent=seat and seat[limb] or rig.body
+			if r[2]=="Sock" then rig.L=r[1].Size.Y end
+			if r[2]=="Boot" then rig.boots[limb]=r[1] r[1].Parent=root end -- (his foot stays flat on the grass while the leg goes over it)
 			table.insert(rig.parts,r[1])
 			if r[2]=="Jersey" then rig.jersey=r[1] end
 		end
@@ -260,7 +288,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		rig.body.WorldPivot=rest.body
 		for k=1,2 do
 			rig.arms[k].WorldPivot=rest[k].arm
+			rig.fores[k].WorldPivot=rest[k].fore
 			rig.legs[k].WorldPivot=rest[k].hip
+			rig.calves[k].WorldPivot=rest[k].calf
 		end
 		root.Parent=view
 		return rig
@@ -272,8 +302,29 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if a.shirtNumber then a.body:SetAttribute("ShirtNumber",a.shirtNumber) end
 	end
 	local actors={}
+	-- SHADOWS: a flat dark disc under every man and the ball. Most of what makes them look planted on the grass.
+	local MV=MatchDay.MOVE
+	local function shadow(size)
+		if MV.shadow<=0 then return nil end
+		local p=part("Shadow",.03,size,size,C(8,20,14))
+		p.Shape=Enum.PartType.Cylinder
+		p.CastShadow=false
+		p.Transparency=1-MV.shadow
+		return {part=p,size=size,k=1}
+	end
+	-- x, z = where he is; up = how far off the grass: the shadow stays down and shrinks a little
+	local function placeShadow(o,p,up)
+		if not o then return end
+		local k=math.clamp(math.floor((1-up*.055)*20+.5)/20,.45,1)
+		if k~=o.k then o.k=k o.part.Size=V(.03,o.size*k,o.size*k) end
+		local cf=CF(p.X,1.525+(o.high or 0),p.Z)*CFrame.Angles(0,0,math.pi/2)
+		o.part.CFrame=world and world*cf or cf
+	end
 	local function actor(name,shirt,shorts,look,start,base,side,line,kit,crest,shirtNumber)
 		local a={name=name,p=start,base=base,kick=base,side=side,line=line,limbs={},look=look,kit=kit,crest=crest,shirtNumber=shirtNumber}
+		a.phase,a.v=math.random(),V() -- where he is in his stride (0 to 1), and how fast he's going
+		a.shadow=shadow(MV.manShadow)
+		if a.shadow then a.shadow.high=(#actors%8)*.004 end -- (two shadows that cross never share a plane: that flickers)
 		-- the ref stays a plain block man (21 Dec): a card-man ref has no arm parts, so his yellow/red card and whistle arm never showed
 		if cardMen and kit and line~="BENCH" and line~="REF" then a.card=cardMan(a,kit,crest,shirtNumber) end
 		if a.card then
@@ -290,7 +341,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		a.short=part("Shorts",1.73,.65,1.05,shorts)
 		if not look:find("shaved") then a.hair=part("Hair",1.43,look:find("curly") and .72 or .43,1.38,hair) end
 		for _,d in ipairs({-1,1}) do
-			a.limbs[d]={part("Sleeve",.55,1.65,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.65,1.34,.8,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,C(26,29,43))}
+			local bare=line=="REF" or line=="BENCH" -- (long sleeves and trousers)
+			a.limbs[d]={part("Sleeve",.55,.92,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.62,.8,.76,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,C(26,29,43)),
+				part("Forearm",.5,.86,.66,bare and shirt or skin),part("Thigh",.68,.82,.82,shorts)}
 		end
   if kit and not simple then
    a.decals={}
@@ -344,6 +397,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		table.insert(actors,a)
 		return a
 	end
+ local function spread(p,line)
+  if line=="GK" then return pose(p.X+(p.X>0 and GX or -GX),p.Z) end
+  return pose(line=="KO" and p.X or p.X*KX,p.Z*KZ)
+ end
  local function team(xi,dir,kit,keeperKit,style)
   local totals,counts={},{}
   local crest=style and Badge.rects(style,6)
@@ -352,9 +409,9 @@ function MatchDay.start(parent,result,soundIds,layout)
   for i,p in ipairs(xi) do
    counts[p.line]=(counts[p.line] or 0)+1
    local selected=p.line=="GK" and (keeperKit or defaultKeeper) or kit
-   actor(p.name,rgb(selected.shirt),rgb(selected.shorts),p.look or "",pose(-dir*2,34+(i-1)*2.5),
-    field(dir,p.line,totals[p.line],counts[p.line]),dir,p.line,selected,crest,p.shirtNumber)
-   actors[#actors].kick=kickSpot(dir,p.line,totals[p.line],counts[p.line])
+   actor(p.name,rgb(selected.shirt),rgb(selected.shorts),p.look or "",pose(-dir*2,34+GZ+(i-1)*2.5),
+    spread(field(dir,p.line,totals[p.line],counts[p.line]),p.line),dir,p.line,selected,crest,p.shirtNumber)
+   actors[#actors].kick=spread(kickSpot(dir,p.line,totals[p.line],counts[p.line]),p.line=='FWD' and 'KO' or p.line)
   end
  end
  team(result.homeXI,1,result.homeKit,result.homeKeeperKit,result.homeCrest)
@@ -370,10 +427,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		refLook=#looks>0 and looks[math.random(#looks)] or "dark brown hair, tan skin, short"
 	end
 	local REF_KIT={shirt={38,40,46},sleeves={38,40,46},trim={240,240,240},shorts={16,17,22},socks={16,17,22},pattern="plain"}
-	local ref=actor("Referee",C(38,40,46),C(16,17,22),refLook,pose(0,31),pose(-3,-9),0,"REF",REF_KIT) -- charcoal (GPT's ref look), so a yellow card shows
+	local ref=actor("Referee",C(38,40,46),C(16,17,22),refLook,pose(0,31+GZ),pose(-3,-9),0,"REF",REF_KIT) -- charcoal (GPT's ref look), so a yellow card shows
 	for _,d in ipairs(simple and {} or {-1,1}) do
 		for i=0,3 do
-			local spot=pose(d*(16+i*3),i==0 and 32 or 33.6)
+			local spot=pose(d*(16+i*3),(i==0 and 32 or 33.6)+GZ)
 			local kit=d==1 and result.homeKit or result.awayKit
    local crest=d==1 and result.homeCrest or result.awayCrest
    if i==0 then actor("Manager",C(36,38,55),C(32,38,60),"",spot,spot,d,"BENCH")
@@ -382,11 +439,30 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	local ball=part("MatchBall",1.42,1.42,1.42,C(255,251,219))
 	ball.Shape=Enum.PartType.Ball
-	if world then
-		-- the ball's spot is kept on the pitch (as everywhere below); the part itself is put at world * spot
+	do
+		-- the ball's spot is kept on the pitch (as everywhere below); on the real pitch (world) the part itself is put at
+		-- world * spot. Its shadow goes with it wherever it's put.
 		local real,here=ball,CF()
-		ball=setmetatable({},{__index=function(_,k) if k=="CFrame" then return here end return real[k] end,
-			__newindex=function(_,k,x) if k=="CFrame" then here=x real.CFrame=world*x else real[k]=x end end})
+		local under=shadow(MV.ballShadow)
+		if under then under.high=.036 end
+		-- dark panels, so you can see it roll
+		local panels={}
+		do
+			for _,v in ipairs({{0,0},{180,0},{63,0},{63,72},{63,144},{63,216},{63,288},{117,36},{117,108},{117,180},{117,252},{117,324}}) do
+				local p=part("BallPanel",.42,.1,.42,C(24,28,40))
+				p.CastShadow=false
+				table.insert(panels,{p,CFrame.Angles(0,math.rad(v[2]),0)*CFrame.Angles(math.rad(v[1]),0,0)*CF(0,.655,0)*CFrame.Angles(0,math.rad(45),0)})
+			end
+		end
+		ball=setmetatable({},{__index=function(_,k) if k=="CFrame" then return here end if k=="Position" then return here.Position end return real[k] end,
+			__newindex=function(_,k,x)
+				if k=="CFrame" then
+					here=x
+					if world then real.CFrame=world*x else real.CFrame=x end
+					for _,b in ipairs(panels) do b[1].CFrame=real.CFrame*b[2] end
+					if under then local p=x.Position placeShadow(under,p,math.max(0,p.Y-2.2)) end
+				else real[k]=x end
+			end})
 	end
 	-- busy > 0 while a scripted moment (walk-out, a shot, your save) is being acted out;
 	-- the live TV play below waits for it to finish
@@ -397,26 +473,139 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local d=(to-from+math.pi)%(2*math.pi)-math.pi
 		return from+d*u
 	end
-	-- a card man's pieces on CardPlayer's joints: legs and arms swing with his stride, arms up to celebrate,
-	-- the kicking leg (match man's d = 1 side = the card's first leg) follows swing
-	local function poseCard(a,cf,stride,celebrate,swing)
+	-- HIS STRIDE. The leg is a thigh (T) and a shin (S) on a hip; the ankle is .225 above the sole. While a foot is on
+	-- the grass its place is exact (it goes back under him as fast as he goes forward) and the knee is worked out from
+	-- it; in the air the thigh comes through with the knee bent. Angles in degrees: thigh forward +, knee bent +.
+	local ANKLE=.225
+	local function gaitAt(speed)
+		local G=MV.GAIT
+		for i=2,#G do
+			if speed<=G[i][1] or i==#G then
+				local a,b=G[i-1],G[i]
+				local u=math.clamp((speed-a[1])/(b[1]-a[1]),0,1)
+				local o={} for k=1,#a do o[k]=a[k]+(b[k]-a[k])*u end
+				return o
+			end
+		end
+	end
+	local function plant(x,up,h,T,S) -- hip h above the grass, ankle x in front of it and up off the grass
+		-- a leg too short to reach: the heel comes up, the foot doesn't slide
+		local down=math.min(h-ANKLE-up,math.sqrt(math.max(.01,((T+S)*.999)^2-x*x)))
+		local d=math.clamp(math.sqrt(x*x+down*down),math.abs(T-S)+.05,(T+S)*.9995)
+		local knee=math.pi-math.acos(math.clamp((T*T+S*S-d*d)/(2*T*S),-1,1))
+		local thigh=math.atan2(x,down)+math.acos(math.clamp((T*T+d*d-S*S)/(2*T*d),-1,1))
+		return math.deg(thigh),math.deg(knee)
+	end
+	-- how far he goes in one whole stride at this speed
+	local function reachOf(a,g) return g[2]*math.max(a.gait or 0,.2)*(a.card and 1 or .76) end -- (plain men have shorter legs)
+	local function strideLength(a,g) return 2*reachOf(a,g)/g[3] end
+	-- T, S: thigh and shin. Returns { hip = height, lean, legs = {{thigh, knee, foot}, ...}, arms = {{swing}, ...}, elbow }
+	local function strideOf(a,T,S)
+		local g=gaitAt(a.speed or 0)
+		local w=a.gait or 0 -- 0 standing, 1 moving
+		local reach,down=w>.02 and reachOf(a,g) or 0,g[3]
+		local stand=T+S+ANKLE-.012
+		local o={legs={},arms={},lean=g[8]*w,elbow=-18+(g[7]+18)*w}
+		local mid=a.phase-down/2
+		o.hip=stand-w*(g[9]+g[10]*math.cos(4*math.pi*mid)*.5) -- lowest with a foot under him, highest between steps
+		for k=1,2 do
+			local f=(a.phase+(k==2 and .5 or 0))%1
+			local thigh,knee,foot
+			if f<down then
+				thigh,knee=plant(reach*(1-2*f/down),0,o.hip,T,S)
+				foot=0
+			else
+				local u=(f-down)/(1-down)
+				local t0,k0=plant(-reach,0,o.hip,T,S)
+				local t1,k1=plant(reach,0,o.hip,T,S)
+				local e=u*u*(3-2*u)
+				thigh=t0+(t1-t0)*e+w*g[5]*math.sin(math.pi*u^1.25)
+				knee=k0+(k1-k0)*u+w*g[4]*math.sin(math.pi*u^.82)
+				foot=math.min(1,u*5,(1-u)*4) -- the boot goes with the shin in the air, flat to land
+			end
+			o.legs[k]={thigh,knee,foot*w}
+			o.arms[k]=g[6]*math.cos(2*math.pi*(f-down*.5+.12))*w -- against his own leg
+		end
+		return o
+	end
+	-- the kicking leg (match man's d = 1 side = leg 1): swing > 0 forward. The knee is cocked on the way back, then snaps straight
+	local function kickLeg(o,swing)
+		if not swing then return end
+		o.legs[1]={math.deg(swing),swing<0 and 28+math.deg(-swing)*1.7 or 8,1}
+		o.lean=o.lean+(swing<0 and -5 or 4+7*swing) -- he leans back to hit it, then over it
+	end
+	-- a card man's pieces on CardPlayer's joints
+	-- tripped: one leg caught behind him, the knees bent as he lands
+	local function tripLegs(a,o)
+		if not a.fall then return end
+		local u=math.min(1,a.fall)
+		o.lean=o.lean*(1-u)
+		for k,want in ipairs({{-14,46},{12,24}}) do
+			local l=o.legs[k]
+			local v=math.sin(u*math.pi)*.6+u*.55
+			l[1]+=(want[1]-l[1])*math.min(1,v) l[2]+=(want[2]-l[2])*math.min(1,v) l[3]=1
+		end
+	end
+	local function poseCard(a,cf,celebrate,swing,dive)
 		local c=a.card
-		local arms,legs={},{}
-		local s=math.deg(stride)
-		for k=1,2 do
-			local ra,rl=REST.arms[k],REST.legs[k]
-			local sk=k==1 and s or -s
-			legs[k]={rl[1]+sk*.8,rl[2],rl[3]}
-			arms[k]=celebrate and {0,0,(k==1 and -1 or 1)*150} or {ra[1]-sk*.7,ra[2],ra[3]}
+		local o=strideOf(a,.84,c.L)
+		kickLeg(o,swing)
+		tripLegs(a,o)
+		local w=a.gait or 0
+		local reachUp=dive and math.min(1,math.abs(dive)*1.6) or 0
+		local here=cf*CF(0,o.hip,0)*CFrame.Angles(0,math.pi,0)
+		local body=here*deg(o.lean,0,0)*CF(0,.76,0)
+		c.body:PivotTo(body)
+		for k,i in ipairs({-1,1}) do
+			local ra=REST.arms[k]
+			local rx,rz=ra[1]*(1-w)+o.arms[k],ra[3]
+			local elbow=o.elbow
+			if celebrate then rx,rz,elbow=0,i*150,-18
+			elseif reachUp>0 then rx,rz,elbow=rx*(1-reachUp),rz+(i*168-rz)*reachUp,elbow*(1-reachUp)
+			elseif a.hold then rx,rz,elbow=-30,i*-6,-62
+			elseif a.appeal and k==1 then rx,rz,elbow=-8,i*160,-10
+			elseif a.fall then local u=math.sin(math.min(1,a.fall)*math.pi/2) rx,rz,elbow=rx-105*u,rz+i*14*u,elbow-34*u end
+			local arm=body*CF(i*(c.w/2+.21),.47,0)*deg(rx,ra[2],rz)
+			c.arms[k]:PivotTo(arm)
+			c.fores[k]:PivotTo(arm*CF(0,-.61,0)*deg(elbow,0,0))
+			local l=o.legs[k]
+			local hip=here*CF(i*.392,0,0)*deg(-l[1],0,REST.legs[k][3])
+			local calf=hip*CF(0,-.84,0)*deg(l[2],0,0)
+			c.legs[k]:PivotTo(hip)
+			c.calves[k]:PivotTo(calf)
+			if c.boots[k] then c.boots[k].CFrame=calf*CF(0,-c.L,0)*deg((l[1]-l[2])*(1-l[3]),0,0)*CF(0,0,.16) end
 		end
-		if swing then legs[1][1]=-math.deg(swing) end
-		local j=joints({root=REST.root,arms=arms,legs=legs,elbows=REST.elbows,knees=REST.knees},c.w)
-		local here=cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)
-		c.body:PivotTo(here*j.body)
-		for k=1,2 do
-			c.arms[k]:PivotTo(here*j[k].arm)
-			c.legs[k]:PivotTo(here*j[k].hip)
+	end
+	-- a plain man (phones, the referee, the bench): the same stride on his own blocks
+	local function posePlain(a,cf,celebrate,swing,dive)
+		local T,S=.72,.665
+		local o=strideOf(a,T,S)
+		kickLeg(o,swing)
+		tripLegs(a,o)
+		local lean=CF(0,o.hip,0)*CFrame.Angles(math.rad(-o.lean),0,0)*CF(0,-1.61,0)
+		if a.rig and a.rig.PivotTo then
+			a.rig:PivotTo(cf*lean)
 		end
+		local here=cf*CF(0,o.hip,0)*CFrame.Angles(0,math.pi,0)
+		local body=here*deg(o.lean,0,0)
+		for d,l in pairs(a.limbs) do
+			local k=d==1 and 1 or 2
+			local up=celebrate and 2.65 or dive and math.abs(dive)*2.02 or a.appeal and d==1 and 2.8 or 0
+			local arm=body*CF(-d*1.12,1.87,0)*CFrame.Angles(up>0 and 0 or a.hold and -.52 or a.fall and -1.8*math.min(1,a.fall) or math.rad(o.arms[k]),0,-d*up)
+			l[1].CFrame=arm*CF(0,-.4,0)
+			l[4].CFrame=arm*CF(0,-.8,0)*deg(up>0 and 0 or a.hold and -62 or o.elbow,0,0)*CF(0,-.4,0)
+			local g=o.legs[k]
+			local hip=here*CF(-d*.44,0,0)*deg(-g[1],0,0)
+			local calf=hip*CF(0,-T,0)*deg(g[2],0,0)
+			l[5].CFrame=hip*CF(0,-T/2,0)
+			l[2].CFrame=calf*CF(0,-S/2+.04,0)
+			l[3].CFrame=calf*CF(0,-S,0)*deg((g[1]-g[2])*(1-g[3]),0,0)*CF(0,0,.15)
+		end
+	end
+	-- the referee's arm straight up (a card, the whistle): shoulder = its frame
+	local function straightArm(l,shoulder)
+		l[1].CFrame=shoulder*CF(0,-.4,0)
+		if l[4] then l[4].CFrame=shoulder*CF(0,-1.2,0) end
 	end
 	-- Draw a man heading for p. SMOOTHING (MatchDay.SMOOTH): in live play the drawn man (a.shown) eases
 	-- towards p every frame, so a change of plan (a new chaser, a new attack) never makes him jump; in a
@@ -437,10 +626,17 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local step=snap and 0 or (drawn-shown).Magnitude
 		local speed=(not snap and dt>1e-4) and step/dt or 0
 		local gait=a.gait or 0
-		if not snap then gait+=(math.clamp(speed/SM.walk,0,1)-gait)*(1-math.exp(-SM.gait*dt)) end
+		if not snap then
+			gait+=(math.clamp((speed-.4)/1.8,0,1)-gait)*(1-math.exp(-SM.gait*2*dt))
+			a.speed=(a.speed or 0)+(speed-(a.speed or 0))*(1-math.exp(-SM.gait*1.6*dt))
+			-- one stride = the ground a stride covers, so his feet keep up with him (backwards when he backs off)
+			local back=a.yaw and (drawn.X-shown.X)*-math.sin(a.yaw)+(drawn.Z-shown.Z)*-math.cos(a.yaw)<-.5*step
+			a.gait=gait
+			local go=math.min(step/strideLength(a,gaitAt(a.speed)),MV.maxSteps*dt)
+			a.phase=((a.phase or 0)+(back and -go or go))%1
+		elseif t==0 then gait,a.speed=0,0 end
+		if dive then gait=0 end
 		a.gait=gait
-		a.phase=(a.phase or 0)+(snap and 0 or math.min(step*SM.stride,SM.maxStep*dt))
-		local stride=math.sin(a.phase)*.68*gait
 		-- which way he faces: told (face), where he's going, or (standing about) the ball
 		local want,rate=face,face and SM.turn*1.6 or SM.turn
 		if not want then
@@ -461,40 +657,64 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- Roll around the hips so the boots leave the turf and the hands lead.
 			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
 		end
+		if t==0 then a.fall,a.appeal=nil,nil end -- a cut: he's on his feet
+		if a.fall then -- brought down: over his toes and on to his front
+			local u=math.min(1,a.fall)
+			cf=cf*CF(0,.62*u,0)*CFrame.Angles(math.rad(-87)*u,0,0)*CF(0,-1.1*u,0)
+		end
 		a.shown,a.cf,a.p=drawn,cf,p
+		if snap then a.v=V() elseif busy>0 and dt>1e-4 then -- the live play carries on from the speed a scripted moment left him at
+			local go=(drawn-shown)/dt
+			a.v=V(go.X,0,go.Z)*math.min(1,MV.sprint/math.max(go.Magnitude,.01))
+		end
 		if world then cf=world*cf end -- LIVE PITCH: drawn on the real pitch
 		-- the sticker-card version of him (your shot / your save) stands where he is, facing the same way
 		if a.star then a.star:PivotTo(cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
-		if a.card then poseCard(a,cf,stride,celebrate,swing) return end
-		if a.rig and a.rig.PivotTo then
-			a.rig:PivotTo(cf)
-		else
-			a.body.CFrame=cf*CF(0,2.8,0)
-			for _,decal in ipairs(a.decals or {}) do decal[1].CFrame=a.body.CFrame*decal[2] end
-			a.short.CFrame=cf*CF(0,1.72,0)
-			a.head.CFrame=cf*CF(0,4.3,0)
-			if a.hair then a.hair.CFrame=cf*CF(0,4.93,0) end
-		end
-		for d,l in pairs(a.limbs) do
-			l[1].CFrame=cf*CF(d*1.12,3.48,0)*CFrame.Angles(-d*stride,0,celebrate and d*2.65 or dive and d*math.abs(dive)*2.02 or 0)*CF(0,-.68,0)
-			local leg=cf*CF(.44*d,1.61,0)*CFrame.Angles(swing and d==1 and swing or stride*d,0,0)
-			l[2].CFrame=leg*CF(0,-.61,0)
-			l[3].CFrame=leg*CF(0,-1.36,-.15)
-		end
+		placeShadow(a.shadow,drawn,math.max(0,drawn.Y-1.5))
+		if a.card then poseCard(a,cf,celebrate,swing,dive) return end
+		posePlain(a,cf,celebrate,swing,dive)
 	end
-	local function frame(seconds,draw)
+	local function frame(seconds,draw,stop)
 		busy+=1
 		local now=os.clock()
 		repeat
 			local f=math.min(1,(os.clock()-now)/seconds)
 			draw(f,os.clock())
-			if f>=1 then break end
+			if f>=1 or stop and stop() then break end
 			game:GetService("RunService").RenderStepped:Wait()
 		until not view.Parent
 		busy-=1
 	end
+	-- THE NET gives where the ball hits it and swings back. goal = 1 or -1, p = where. (The real pitch has its own.)
+	local net={}
+	function net.hit(goal,p)
+		net.rest()
+		net.list,net.at={},os.clock()
+		for _,m in ipairs(stadium:GetDescendants()) do
+			if m.Name=="Mesh" and m:IsA("BasePart") and m.CFrame.X*goal>0 then
+				local c,z=m.CFrame.Position,m.Size
+				-- the nearest bit of the string to the ball
+				local dx,dy,dz=0,math.max(0,math.abs(c.Y-p.Y)-z.Y/2),math.max(0,math.abs(c.Z-p.Z)-z.Z/2)
+				if c.X*goal<53+GX then dx=1.5 end -- the roof and sides only shiver
+				local far=math.sqrt(dx*dx+dy*dy+dz*dz)
+				if far<4.5 then table.insert(net.list,{m,m.CFrame,goal*1.3*(1-far/4.5)}) end
+			end
+		end
+	end
+	function net.rest()
+		for _,n in ipairs(net.list or {}) do n[1].CFrame=n[2] end
+		net.list=nil
+	end
+	function net.step()
+		if not net.list then return end
+		local s=os.clock()-net.at
+		if s>1.4 then net.rest() return end
+		local give=s<.12 and s/.12 or math.exp(-3.2*(s-.12))*math.cos((s-.12)*11)
+		for _,n in ipairs(net.list) do n[1].CFrame=n[2]+V(n[3]*give,0,0) end
+	end
 	local fansAt
 	local function atmosphere(t,side)
+		net.step()
 		for i,p in ipairs(ads) do p.Color=Color3.fromHSV((t*.12+i/6)%1,.83,.93) end
 		for i,p in ipairs(sky) do
 			p.CFrame=CF((i*23+t*4)%108-54,36-(i*17+t*(result.weather=="RAIN" and 45 or 8))%34,i*19%65-32)
@@ -513,14 +733,22 @@ function MatchDay.start(parent,result,soundIds,layout)
 			f[1].CFrame=cf
 		end
 	end
-	local TV_HEIGHT,TV_BACK,TV_FOV=22,40,40
+	local TV_HEIGHT,TV_BACK,TV_FOV=25+GZ*.45,45+GZ*1.1,40
 	local camClock=0
 	-- ease = glide there (SMOOTH.camera) instead of cutting; the first call after a while still cuts
+	-- THREE LIVE CAMERAS: TV (up on the touchline), ATTACK (behind the goal, looking back at the box) and RUNNER (low
+	-- behind a man clean through). Clean cuts between them, never a swoop, always from the near touchline's side so left
+	-- stays left. Reduced Motion and the real pitch: TV only.
+	local cut={view="TV",at=0}
+	local okCalm,calmNow=pcall(function() return game:GetService("GuiService").ReducedMotionEnabled end)
+	cut.calm=okCalm and calmNow==true
+	cut.off=world~=nil or cut.calm
 	local function camera(p,close,ease)
+		if cut.view~="TV" then cut.view,cut.at,ease="TV",os.clock(),false end
 		local want
 		if close then
 			local x=p.X*.78
-			want=CFrame.lookAt(V(x,21,34),V(x,1,p.Z*.54))
+			want=CFrame.lookAt(V(x,21,34+GZ*.5),V(x,1,p.Z*.54))
 		else
 			-- the same TV angle as live play, so nothing jumps to a high wide shot
 			want=CFrame.lookAt(V(p.X*.72,TV_HEIGHT,TV_BACK),V(p.X*.8,0,p.Z*.4))
@@ -531,14 +759,126 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if ease and dt<.3 then cam.CFrame=cam.CFrame:Lerp(want,1-math.exp(-SM.camera*dt)) else cam.CFrame=want end
 	end
 
-	-- LIVE TV PLAY: between the big moments the players never freeze. Every frame they
-	-- ease towards where the play is, the nearest man chases the ball, the ball is
-	-- knocked about near where the attack is heading, and a TV camera high up on the
-	-- touchline glides after it.
-	local live={on=false,target=pose(0,0),side=nil,ballGoal=pose(0,0),next=0}
+	-- LIVE TV PLAY: between the big moments the players never freeze. The ball is always at somebody's feet
+	-- (live.owner) or on its way to somebody (live.fly): he carries it, then finds a team-mate. Two or three of his
+	-- side make runs, the nearest opponent closes him down, everyone else keeps his shape and watches.
+	-- A TV camera high up on the touchline glides after it.
+	local live={on=false,target=pose(0,0),side=nil,holdUntil=0,runs={},runsAt=0}
+	local function onPitch(p,x,z) return pose(math.clamp(p.X,-(x or 44)-GX,(x or 44)+GX),math.clamp(p.Z,-(z or 27)-GZ,(z or 27)+GZ)) end
+	local function plays(a) return a.line~="BENCH" and a.line~="REF" end
+	local function flat(p) return V(p.X,0,p.Z).Magnitude end
+	-- the man (side 1/-1, or nil for either) nearest to p; never a keeper unless there's nobody else
+	local function nearestTo(p,side,skip)
+		local best,bd
+		for _,a in ipairs(actors) do
+			if a.line~="BENCH" and a.line~="GK" and a.line~="REF" and a~=skip and (not side or a.side==side) then
+				local d=flat(a.p-p)
+				if not bd or d<bd then best,bd=a,d end
+			end
+		end
+		return best,bd
+	end
+	local function hasIt(a,t)
+		live.owner,live.fly=a,nil
+		live.holdUntil=t+MV.hold[1]+math.random()*(MV.hold[2]-MV.hold[1])
+		if a.line=="GK" then live.holdUntil=t+.9 end
+	end
+	-- the ball leaves for a man: to where he WILL be, and he goes to meet it
+	local function passTo(man,t,lob)
+		local from=pos
+		local far=flat(man.p-from)
+		lob=lob or far>30
+		local speed=lob and math.clamp(far/1.5,MV.lob,52) or MV.pass[1]+(MV.pass[2]-MV.pass[1])*math.min(1,far/30)
+		local to=man.p
+		for _=1,2 do to=onPitch(man.p+man.v*(flat(to-from)/speed)*.8,46,29) end
+		local kicker=live.owner
+		if kicker and kicker~=man then
+			kicker.kickAt=t
+			if kicker.line=="GK" then sound("kick") end
+		end
+		live.fly={man=man,from=from,to=to,at=t+(kicker and .13 or 0),secs=math.max(.18,flat(to-from)/speed),h=lob and math.clamp(far*.24,4,9) or 0}
+		live.owner,live.side=nil,man.side
+		live.runsAt=0
+	end
+	-- who he picks out: near enough, not closely marked, more often forwards and towards where this attack is going
+	local function pickOut(o)
+		local best,bs
+		local keeper=o.line=="GK"
+		for _,a in ipairs(actors) do
+			if plays(a) and a.side==o.side and a~=o and a.line~="GK" then
+				local d=flat(a.p-o.p)
+				if d>5 and d<(keeper and 60+GX or 34+GX*.5) then
+					local _,mark=nearestTo(a.p,-o.side)
+					local on=(a.p.X-o.p.X)*o.side
+					local v=on*(keeper and .3 or .32)+math.min(mark or 9,8)*1.1-math.abs(d-13)*(keeper and 0 or .3)
+						-flat(a.p-live.target)*.22+math.random()*9
+					if a==live.last then v-=6 end -- not straight back, most of the time
+					if live.runs[a] then v+=3 end
+					if not bs or v>bs then best,bs=a,v end
+				end
+			end
+		end
+		return best
+	end
+	-- a man on his way to goal: he picks up speed, brakes in time and turns in a curve. Returns where he is next.
+	local function steer(a,goal,top,dt)
+		local to=V(goal.X-a.p.X,0,goal.Z-a.p.Z)
+		local d=to.Magnitude
+		local want=d>.05 and to/d*math.min(top,math.sqrt(2*MV.brake*.55*d)) or V()
+		local change=want-a.v
+		local most=(want.Magnitude<a.v.Magnitude and MV.brake or MV.accel)*dt
+		if change.Magnitude>most then change=change.Unit*most end
+		a.v+=change
+		return a.p+a.v*dt
+	end
+	-- THE NAME of the man on the ball, over his head (not on the real pitch). A label placed from the camera:
+	-- BillboardGuis don't draw in a ViewportFrame.
+	local tag
+	if not world then
+		tag=Instance.new("TextLabel")
+		tag.Name="OnTheBall"
+		tag.AnchorPoint=Vector2.new(.5,1)
+		tag.BackgroundColor3=C(11,25,48)
+		tag.BorderSizePixel=0
+		tag.TextColor3=C(255,255,255)
+		tag.Font=Enum.Font.GothamBold
+		tag.TextSize=layout.phone and 13 or 14
+		tag.Size=UDim2.fromOffset(80,20)
+		tag.Visible=false
+		tag.Parent=view
+		local round=Instance.new("UICorner")
+		round.CornerRadius=UDim.new(0,6)
+		round.Parent=tag
+	end
+	local tagMan,tagFade=nil,0
+	local function nameTag(a,dt)
+		if not tag then return end
+		if a~=tagMan then -- fade out over the last man, then in over this one
+			tagFade=math.max(0,tagFade-dt*6)
+			if tagFade==0 then
+				tagMan=a
+				if a then
+					local name=string.match(tostring(a.name),"(%S+)%s*$") or tostring(a.name)
+					tag.Text=name
+					tag.Size=UDim2.fromOffset(#name*(layout.phone and 8 or 9)+16,20)
+				end
+			end
+		else tagFade=math.min(1,tagFade+dt*6) end
+		local m=tagMan
+		local p=m and m.shown and cam.CFrame:PointToObjectSpace(at(m.shown,0,6.3,0))
+		if not p or p.Z>-2 or tagFade<=0 then tag.Visible=false return end
+		local size=view.AbsoluteSize
+		local half=math.tan(math.rad(cam.FieldOfView/2))*-p.Z*2
+		local x,y=.5+p.X/half*(size.Y/math.max(size.X,1)),.5-p.Y/half
+		tag.Visible=x>.04 and x<.96 and y>.1 and y<.97
+		tag.Position=UDim2.fromScale(x,y)
+		tag.BackgroundTransparency=1-tagFade*.7
+		tag.TextTransparency=1-tagFade
+	end
 	local liveConn
 	liveConn=game:GetService("RunService").RenderStepped:Connect(function(dt)
 		if not view.Parent then liveConn:Disconnect() return end
+		if tag and (busy>0 or not live.on or live.held or live.setUntil) and tag.Visible then tag.Visible=false tagMan,tagFade=nil,0 end
 		-- live.held: the match screen is waiting for you (a quick choice, your shot or save): everyone stands still
 		if busy>0 or not live.on or live.held or (not world and not view.Visible) then return end
 		-- (21 Dec) WATCH ON PITCH hides the window, not the view: the world copy plays, so this one rests
@@ -554,92 +894,275 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- the man the commentary is talking about (scene.onBall) has the ball and carries it forward
 		local f=live.focus
 		if f and (t>live.focusUntil or f.line=="BENCH") then live.focus,live.against,f=nil,nil,nil end
+		local o=live.owner
+		if o and not plays(o) then live.owner,o=nil,nil end
+		if live.fly and not plays(live.fly.man) then live.fly=nil end
 		-- THE KEEPER'S LONG BALL (Mark, 21 Dec: "the keeper runs out of the box with the ball instead of a long ball"):
 		-- a keeper on the ball holds it in his box a moment, then kicks it long to a team-mate up the pitch
 		if f and f.line=="GK" and live.gkKickAt and t>=live.gkKickAt then
 			live.gkKickAt=nil
-			local r=live.gkReceiver
-			if r and r.line~="BENCH" then
-				live.focus,live.against,f=r,nil,r
+			local far=live.gkReceiver
+			if far and far.line~="BENCH" then
+				live.owner=f
+				live.focus,live.against,f=far,nil,far
 				live.focusUntil=math.max(live.focusUntil,t+2)
-				live.lobFrom=t
-				live.target=pose(math.clamp(r.p.X+r.side*8,-40,40),r.p.Z)
-				sound("kick")
+				passTo(far,t,true)
+				live.fly.secs=MatchDay.LONG_BALL
+				live.target=pose(math.clamp(far.p.X+far.side*8,-40-GX,40+GX),far.p.Z)
 			end
 		end
-		if f then
-			live.ballGoal=at(f.p,f.side*1.4,0,-.6)
-			live.next=t+.5
+		o=live.owner
+		if f and o~=f and not (live.fly and live.fly.man==f) then
+			-- the named man gets it: he takes it off the man on the ball if he's there, or it's played to him
+			if flat(pos-f.p)<MV.press+.4 then hasIt(f,t) else passTo(f,t) end
+		elseif o and not f and live.side and o.side~=live.side then
+			-- the other side's attack now: the nearest of them nicks it, or cuts out the pass
+			local thief,d=nearestTo(pos,live.side)
+			if thief then if d<MV.press+.4 then hasIt(thief,t) else passTo(thief,t) end end
+		elseif o and not f and t>=live.holdUntil then
+			local mate=pickOut(o)
+			if mate then live.last=o passTo(mate,t,o.line=="GK") else live.holdUntil=t+.4 end
 		end
-		-- the ball: a new short pass or dribble every second or so, around the attack
-		if t>=live.next then
-			live.next=t+.7+math.random()*.9
-			live.ballGoal=at(live.target,(math.random()-.5)*16,0,(math.random()-.5)*20)
-			live.ballGoal=pose(math.clamp(live.ballGoal.X,-44,44),math.clamp(live.ballGoal.Z,-26,26))
-		end
-		local lift=0
-		if live.lobFrom then
-			local u=(t-live.lobFrom)/MatchDay.LONG_BALL
-			if u>=1 then live.lobFrom=nil else lift=math.sin(u*math.pi)*9 end
-		end
-		pos=pos:Lerp(live.ballGoal,1-math.exp((live.lobFrom and -2.8 or f and -7 or -3.6)*dt))
-		ball.CFrame=CF(at(pos,0,.7+lift,0))*CFrame.Angles(t*5,0,t*3)
-		-- the chaser: whoever on the side with the ball is nearest to it (never the referee: he never touches it)
-		local chaser,best=f,f and 0 or nil
-		if not f then for _,a in ipairs(actors) do
-			if a.line~="BENCH" and a.line~="GK" and a.line~="REF" and (not live.side or a.side==live.side) then
-				local d=(a.p-pos).Magnitude
-				if not best or d<best then chaser,best=a,d end
+		o=live.owner
+		-- the ball itself
+		local lift,was=0,pos
+		-- a keeper with the ball has it in his arms
+		local held=o and o.line=="GK"
+		live.hands=(live.hands or 0)+((held and 1 or 0)-(live.hands or 0))*(1-math.exp(-10*dt))
+		for _,a in ipairs(actors) do if a.line=="GK" then a.hold=held and a==o or nil end end
+		local fly=live.fly
+		local chaser
+		if fly then
+			chaser=fly.man
+			local u=math.clamp((t-fly.at)/fly.secs,0,1)
+			local e=fly.h>0 and u or u*(1.16-.16*u) -- a ball on the grass slows a little
+			local meet=chaser.shown or chaser.p
+			if u>.6 and flat(meet-fly.to)<3.4 then fly.to=fly.to:Lerp(pose(meet.X,meet.Z),1-math.exp(-4.5*dt)) end
+			pos=fly.from:Lerp(fly.to,e)
+			lift=math.sin(u*math.pi)*fly.h
+			if u>=1 then
+				live.fly=nil
+				if flat(chaser.p-pos)<MV.reach+1 then hasIt(chaser,t) else live.chase=chaser end
 			end
-		end end
+		elseif o then
+			-- at his feet: a small touch ahead each stride, taken back up as he catches it
+			local yaw=o.yaw or 0
+			local m=o.shown or o.p
+			local touch=held and .8 or 1.25+.5*(o.gait or 0)*(1+math.sin((o.phase or 0)*4*math.pi))
+			local to=pose(m.X-math.sin(yaw)*touch,m.Z-math.cos(yaw)*touch)-pos
+			to=to*(1-math.exp(-15*dt))
+			if to.Magnitude>42*dt then to=to.Unit*42*dt end -- (won off somebody a few studs away: it runs to him, it doesn't jump)
+			pos+=to
+		elseif not live.restart then
+			-- loose: whoever's nearest goes and gets it
+			chaser=live.chase
+			if not chaser or not plays(chaser) then chaser=nearestTo(pos,live.side) live.chase=chaser end
+			if chaser and flat(chaser.p-pos)<MV.reach then live.chase=nil hasIt(chaser,t) end
+		end
+		local rolled=V(pos.X-was.X,0,pos.Z-was.Z)
+		live.roll=(live.roll or 0)+rolled.Magnitude/.71
+		if rolled.Magnitude>.02 then live.rollTo=math.atan2(-rolled.X,-rolled.Z) end
+		ball.CFrame=CF(at(pos,0,.7+lift+1.2*live.hands,0))*CFrame.Angles(0,live.rollTo or 0,0)*CFrame.Angles(-live.roll%(2*math.pi),0,0)
+		local withIt=(o or chaser) and (o or chaser).side or live.side
+		-- runs into space for the side on the ball, picked again every few seconds
+		if t>=live.runsAt then
+			live.runsAt=t+2.2+math.random()*1.4
+			live.runs={}
+			local list={}
+			for _,a in ipairs(actors) do
+				if withIt and plays(a) and a.side==withIt and a.line~="GK" and a~=o and a~=chaser then
+					table.insert(list,{a,a.p.X*a.side+math.random()*30-flat(a.p-pos)*.4})
+				end
+			end
+			table.sort(list,function(x,y) return x[2]>y[2] end)
+			for i=1,math.min(MV.runners,#list) do
+				local a=list[i][1]
+				-- a man already deep doesn't stand on the keeper: he drops out for it, or spins away wide
+				if a.p.X*a.side>30+GX then
+					live.runs[a]=math.random()<.5 and onPitch(pose(a.side*(20+GX+math.random()*7),a.p.Z*.6+(math.random()-.5)*12),42)
+						or onPitch(pose(a.side*(30+GX+math.random()*8),(a.p.Z>=0 and 1 or -1)*(12+math.random()*9)*KZ),42)
+				else live.runs[a]=onPitch(pose(math.max(a.p.X*a.side,pos.X*a.side)*a.side+a.side*(6+math.random()*12),a.p.Z*.7+(math.random()-.5)*22),42) end
+			end
+		end
+		-- MARKING: with the ball in their half the defenders take a man each and go with him; when it goes back out they
+		-- let go and step up together (their shape follows the ball)
+		if t>=(live.marksAt or 0) then
+			live.marksAt=t+1.1
+			live.marks={}
+			if withIt and pos.X*withIt>8+GX*.4 then
+				local taken={}
+				for _,a in ipairs(actors) do
+					if plays(a) and a.side==-withIt and a.line=="DEF" then
+						local best,bs
+						for _,b in ipairs(actors) do
+							if plays(b) and b.side==withIt and b.line~="GK" and b~=o and not taken[b] and b.p.X*withIt>6 then
+								local far=flat(b.p-a.p)-(a.marking==b and 5 or 0)
+								if far<20 and (not bs or far<bs) then best,bs=b,far end
+							end
+						end
+						a.marking=best
+						if best then taken[best]=true live.marks[a]=best end
+					end
+				end
+			end
+		end
+		-- the nearest opponent closes the man on the ball down (the same one for a moment, so two don't swap about)
+		if withIt and (not live.presser or t>=live.pressUntil or live.presser.side==withIt or not plays(live.presser)) then
+			live.presser,live.pressUntil=nearestTo(pos,-withIt),t+1.2
+		end
+		local presser=f and live.against or withIt and live.presser or nil
 		for i,a in ipairs(actors) do
 			if a.line~="BENCH" then
-				local goal
-				if a==f and a.line=="GK" then
+				local goal,top
+				if a==o and a.line=="GK" then
 					-- a keeper with the ball stays in his box (the long ball is coming)
-					goal=pose(a.base.X+a.side*2,a.p.Z*.6)
-				elseif a==f then
-					-- on the ball: carry it towards their goal
-					goal=pose(math.clamp(a.p.X+a.side*9,-40,40),a.p.Z*.85)
-				elseif a==live.against and f then
-					-- the man named against him closes him down
-					goal=at(f.p,f.side*3,0,0)
+					goal,top=pose(a.base.X+a.side*2,a.p.Z*.6),MV.walk
+				elseif a==o then
+					-- on the ball: carry it towards their goal, inside when he runs out of pitch
+					local x=a.p.X*a.side
+					goal,top=pose(math.min(x+9,37+GX)*a.side,x>30+GX and a.p.Z*.3 or a.p.Z*.85),MV.dribble
 				elseif a==chaser then
-					goal=at(pos,-a.side*1.4,0,.6)
+					goal,top=fly and fly.to or pose(pos.X,pos.Z),MV.sprint
+				elseif a==presser and a.line~="GK" then
+					-- goal side of him, close enough to bother him
+					local m=o and o.p or pos
+					goal=pose(m.X-a.side*MV.press,m.Z*.97)
+					top=flat(goal-a.p)>5 and MV.sprint or MV.dribble
 				elseif a.line=="GK" then
-					goal=pose(a.base.X,pos.Z*.18)
+					goal,top=pose(a.base.X,pos.Z*.18),MV.walk
 				elseif a.line=="REF" then
 					-- the referee follows play from about 9 studs across from the ball, never on it
-					goal=pose(math.clamp(pos.X*.8-4,-40,40),math.clamp(pos.Z+(pos.Z>0 and -9 or 9),-26,26))
+					goal=pose(math.clamp(pos.X*.8-4,-40-GX,40+GX),math.clamp(pos.Z+(pos.Z>0 and -9 or 9),-26-GZ,26+GZ))
+				elseif live.marks[a] and plays(live.marks[a]) then
+					-- goal side of his man, a step towards the ball
+					local m=live.marks[a]
+					local to=V(-a.side*(51+GX)-m.p.X,0,-m.p.Z*.6)
+					goal=m.p+to.Unit*MV.mark
+					local dg=flat(goal-a.p)
+					top=dg>5 and MV.sprint or dg>1.6 and MV.run or MV.jog
+				elseif live.runs[a] then
+					goal,top=live.runs[a],MV.sprint
 				else
-					-- hold the shape, shift with the ball, and never stand still
-					goal=at(a.base,pos.X*.43+math.sin(t*.8+i)*1.6,0,pos.Z*.23+math.cos(t*.7+i*1.7)*1.6)
+					-- hold the shape and shift with the ball; each man looks about and drifts in his own time
+					if not a.driftAt or t>=a.driftAt then
+						a.driftAt=t+2+math.random()*4
+						a.drift=V((math.random()-.5)*5,0,(math.random()-.5)*5)
+					end
+					goal=onPitch(at(a.base,pos.X*.43+(a.side==withIt and 4 or -2)*a.side,0,pos.Z*.23)+a.drift,46,29)
 				end
-				-- quicker men (Mark, 20 Dec: "it's the movement" that's slow): was 1.1 / 2.6 / 3.2 / 1.4
-				local speed=a==f and 1.7 or a==live.against and 4 or a==chaser and 5 or 2.6
-				local nextP=a.p:Lerp(goal,1-math.exp(-speed*dt))
+				if a.line~="GK" and a.line~="REF" and a~=o and a~=chaser and a~=presser then
+					-- room for the keepers
+					for _,b in ipairs(actors) do
+						if b.line=="GK" then
+							local off=V(goal.X-b.p.X,0,goal.Z-b.p.Z)
+							if off.Magnitude<MV.room+.6 then
+								off=off.Magnitude>.1 and off.Unit or V(b.side,0,0)
+								if off.X*b.side<.35 then off=V(b.side*.7,0,off.Z>=0 and .7 or -.7).Unit end
+								goal=pose(b.p.X+off.X*(MV.room+.6),b.p.Z+off.Z*(MV.room+.6))
+							end
+						end
+					end
+				end
+				if a.fall then -- brought down: he gets up before he does anything else
+					a.fall=a.fall-dt/.7
+					if a.fall<=0 then a.fall=nil end
+					goal,top=a.p,0
+				end
+				if not top then
+					-- off the ball: stand and watch until he's out of place, then as fast as it needs
+					local d=flat(goal-a.p)
+					if d>2.8 then a.moving=true elseif d<.7 then a.moving=nil end
+					if not a.moving then goal,top=a.p,0
+					else top=d>15 and MV.run or d>5.5 and MV.jog or MV.walk end
+				end
+				local nextP=steer(a,goal,top,dt)
 				-- KEEP APART (Mark, 20 Dec: "player tearing"): quicker men ran into each other and two bodies drew
 				-- through one another. Nobody steps inside another man's space (SPACE studs, centre to centre).
 				for _,b in ipairs(actors) do
 					if b~=a and b.line~="BENCH" and b.p then
 						local d=V(nextP.X-b.p.X,0,nextP.Z-b.p.Z)
 						local m=d.Magnitude
-						if m<MatchDay.SPACE then
+						local space=(b.line=="GK" and b.side==a.side and a~=o and a.line~="REF" and MV.room-.4) or MatchDay.SPACE
+						if m<space then
 							local away=m>.05 and d/m or V(a.side or 1,0,(i%2==0) and 1 or -1).Unit
-							nextP=V(b.p.X,nextP.Y,b.p.Z)+away*MatchDay.SPACE
+							nextP=V(b.p.X,nextP.Y,b.p.Z)+away*(m>MatchDay.SPACE and math.min(space,m+6*dt) or MatchDay.SPACE)
+							-- he can't run through him: what's left of his speed goes round
+							local into=a.v:Dot(away)
+							if into<0 then a.v-=away*into end
 						end
 					end
 				end
-				move(a,nextP,t)
+				local swing
+				if a.kickAt then
+					local u=(t-a.kickAt-.13)/.17
+					if u>1 then a.kickAt=nil elseif u>-1 then
+						swing=u<-.25 and -.58*math.sin((u+1)*math.pi/.75) or 1.08*math.sin((u+.25)*math.pi/1.25)
+					end
+				end
+				move(a,nextP,t,false,swing)
 			end
 		end
 		-- the TV camera: up on the touchline, gliding after the ball
-		local want=CFrame.lookAt(V(pos.X*.72,TV_HEIGHT,TV_BACK),V(pos.X*.8,0,pos.Z*.4))
-		cam.FieldOfView=cam.FieldOfView+(TV_FOV-cam.FieldOfView)*(1-math.exp(-2*dt))
-		cam.CFrame=cam.CFrame:Lerp(want,1-math.exp(-2.4*dt))
+		local d=withIt or 1
+		local up=pos.X*d
+		local man=o and (o.shown or o.p) or cut.view=="RUNNER" and pos or nil -- (he's lost it: the camera stays on the ball a moment, no quick cut)
+		local function viewOf(name)
+			if name=="ATTACK" then
+				return CFrame.lookAt(V(cut.d*(62+GX),26+GZ*.3,25+GZ*1.5),V(cut.d*(39+GX),1.5,-1):Lerp(V(pos.X,1.5,pos.Z),.5)),40
+			elseif name=="RUNNER" and man then
+				return CFrame.lookAt(V(man.X-cut.d*13,9.5,man.Z+6),V(man.X+cut.d*9,1.5,man.Z*.8)),48
+			end
+			return CFrame.lookAt(V(pos.X*.72,TV_HEIGHT,TV_BACK),V(pos.X*.8,0,pos.Z*.4)),TV_FOV
+		end
+		local view3="TV"
+		if not cut.off then
+			view3=cut.view
+			-- (never while a pass is on its way; a runner's camera has nobody to follow once he's let it go)
+			if cut.view=="ATTACK" and pos.X*cut.d<MV.leave+GX and t-cut.at>=MV.cutBack then view3="TV" -- (even while a clearance is in the air)
+			elseif not fly and o and t-cut.at>=MV.cut then
+				local through=o.line~="GK" and up>MV.runner and up<MV.attack+GX+6 and (o.gait or 0)>.6
+				if through then
+					for _,a in ipairs(actors) do
+						if a.side==-d and plays(a) and a.line~="GK" and a.p.X*d>up-1.5 and math.abs(a.p.Z-pos.Z)<13 then through=false break end
+					end
+				end
+				local wantView=through and "RUNNER" or (up>MV.attack+GX or cut.view=="ATTACK" and pos.X*cut.d>=MV.leave+GX) and "ATTACK" or "TV"
+				if wantView~=cut.view then
+					local was=cut.d
+					if wantView~="ATTACK" or cut.view~="ATTACK" then cut.d=d end
+					-- nothing in front of the lens, or he stays on the camera he's on
+					if wantView=="TV" or not live.clear or live.clear(viewOf(wantView).Position,V(pos.X,3,pos.Z),o) then view3=wantView else cut.d=was end
+				end
+			elseif cut.view=="RUNNER" and not o and t-cut.at>=MV.cut then view3="TV"
+			end
+		end
+		local want,fov=viewOf(view3)
+		if view3~=cut.view then
+			cut.view,cut.at=view3,t
+			cam.CFrame,cam.FieldOfView=want,fov
+		else
+			cam.FieldOfView=cam.FieldOfView+(fov-cam.FieldOfView)*(1-math.exp(-2*dt))
+			cam.CFrame=cam.CFrame:Lerp(want,1-math.exp(-(view3=="RUNNER" and 6 or 2.4)*dt))
+		end
+		live.view=view3
 		camClock=t
+		nameTag(o or (chaser and fly and chaser) or nil,dt)
 		atmosphere(t)
 	end)
+	-- KICK OFF AGAIN after a goal: a cut to both sides on their kick-off spots, the side that let it in on the ball.
+	-- (On the real pitch nobody is moved: they run back.)
+	local function restart(t)
+		local side=live.restart
+		live.restart,live.owner,live.fly,live.focus,live.against,live.chase=nil,nil,nil,nil,nil,nil
+		live.runs,live.runsAt={},t+1
+		pos=pose(0,0)
+		if not world then
+			for _,a in ipairs(actors) do if a.line~="BENCH" then move(a,a.kick or a.base,0) end end
+		end
+		local first=nearestTo(pos,side)
+		if first and not world then move(first,pose(-side*1.3,0),0) hasIt(first,t) end
+		ball.CFrame=CF(at(pos,0,.7,0))
+	end
 	function scene.enter()
 		for _,a in ipairs(actors) do move(a,a.p,0) end
 		ball.CFrame=CF(0,2.2,0)
@@ -647,14 +1170,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 		frame(1.6,function(f,t)
 			local x=48*(1-f)^2
 			for _,c in ipairs(coach) do c[1].CFrame=c[2]+V(x,0,0) end
-			cam.CFrame=CFrame.lookAt(V(17+x*.4,17,105),V(35+x*.65,6,73))
+			cam.CFrame=CFrame.lookAt(V(17+x*.4,17,105+GZ),V(35+x*.65,6,73+GZ))
 		end)
 		sound("chant")
 		local starts={}
 		for i,a in ipairs(actors) do starts[i]=a.p end
 		frame(2.3,function(f,t)
 			for i,a in ipairs(actors) do move(a,starts[i]:Lerp(a.kick or a.base,f),t) end
-			camera(pose(0,22*(1-f)))
+			camera(pose(0,(22+GZ)*(1-f)))
 			ball.CFrame=CF(0,2.2,0)
 			atmosphere(t)
 		end)
@@ -664,9 +1187,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- a minute of the match: point the live play at where this attack is going, and let it run
 	function scene.minute(minute,side,duration)
 		local dir=side=="home" and 1 or -1
-		live.target=side and pose(dir*(12+minute%16),math.sin(minute)*14) or pose(pos.X*.89,math.cos(minute*.43)*12)
+		live.target=side and pose(dir*(12+minute%16)*KX,math.sin(minute)*14*KZ) or pose(pos.X*.89,math.cos(minute*.43)*12)
 		live.side=side=="home" and 1 or side=="away" and -1 or nil
 		live.on=true
+		if live.restart and busy==0 then restart(os.clock()) end
 		local untilT=os.clock()+duration
 		while os.clock()<untilT and view.Parent do
 			game:GetService("RunService").RenderStepped:Wait()
@@ -722,7 +1246,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		live.focus,live.against,live.side=man,opp,d
 		live.focusUntil=os.clock()+math.clamp(seconds or 2.5,.8,5)
-		live.target=pose(math.clamp(man.p.X+d*8,-40,40),man.p.Z)
+		live.target=pose(math.clamp(man.p.X+d*8,-40-GX,40+GX),man.p.Z)
 		live.on=true
 	end
 	-- CORNERS AND FREE KICKS (Mark, 20 Dec: "corners don't show up"): the ball on the corner spot / free kick spot,
@@ -731,7 +1255,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local function faceTo(from,to) local dv=to-from return math.atan2(-dv.X,-dv.Z) end
 	function scene.setPiece(kind,side,who)
 		local d=side=="home" and 1 or -1
-		local gx=50
+		local gx=50+GX
 		for _,p in ipairs(stadium:GetDescendants()) do
 			if p:IsA("BasePart") and p.Name=="Crossbar" and p.Position.X>0 then gx=p.Position.X break end
 		end
@@ -755,7 +1279,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			move(a,p,0,false,nil,nil,faceTo(p,goalC))
 		end
 		if kind=="corner" then
-			local cz=(math.random()<.5 and -1 or 1)*31.2
+			local cz=(math.random()<.5 and -1 or 1)*(31.2+GZ)
 			ballP=V(d*(gx-.8),1.5,cz)
 			local box={}
 			for k=1,math.min(5,#att) do
@@ -774,7 +1298,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			move(taker,at(ballP,d*.6,0,cz>0 and 1.6 or -1.6),0,false,nil,nil,faceTo(ballP,goalC))
 			camFrom=V(d*(gx-30),19,-cz*.85) camAt=V(d*(gx-7),1,cz*.3) fov=42
 		else
-			ballP=V(d*(gx-22),1.5,(math.random()-.5)*16)
+			ballP=V(d*(gx-22),1.5,live.foulZ or (math.random()-.5)*16)
 			local toGoal=(goalC-ballP).Unit
 			local side=Vector3.new(-toGoal.Z,0,toGoal.X)
 			for k=1,#def do
@@ -810,6 +1334,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		cam.FieldOfView=fov
 		cam.CFrame=CFrame.lookAt(camFrom,camAt)
 		live.setUntil=os.clock()+9
+		live.owner,live.fly,live.chase,live.restart=taker,nil,nil,nil
 		live.on=true
 		live.set={kind=kind,d=d,gx=gx,ballP=ballP,goalC=goalC,taker=taker}
 	end
@@ -827,7 +1352,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif call=="FAR" then target=pose(d*(gx-5.5),-near*4.5)
 		elseif call=="CROSS" then target=pose(d*(gx-8),(math.random()-.5)*6)
 		elseif call=="SHORT" then
-			target=s.kind=="corner" and pose(d*(gx-7),ballP.Z*.72) or pose(ballP.X-d*3,math.clamp(ballP.Z+(ballP.Z>0 and -7 or 7),-26,26))
+			target=s.kind=="corner" and pose(d*(gx-7),ballP.Z*.72) or pose(ballP.X-d*3,math.clamp(ballP.Z+(ballP.Z>0 and -7 or 7),-26-GZ,26+GZ))
 		else return end
 		local man,best
 		for _,a in ipairs(actors) do
@@ -855,11 +1380,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if man then
 			live.focus,live.against,live.side=man,nil,d
 			live.focusUntil=os.clock()+2
+			hasIt(man,os.clock())
 		end
 	end
 	function scene.shot(e,fast,replay)
 		live.setUntil=nil
-		local pass,boot,finish,d=MatchDay.shot(e)
+		local pass,boot,finish,d=MatchDay.shot(e,GX,GZ)
 		local scorer,passer,keeper
 		for _,a in ipairs(actors) do
 			if a.side==d and a.name==e.shooter and a.line~="BENCH" then scorer=a end
@@ -908,11 +1434,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 					local leap=math.max(0,(shot-.12)/.88)
 					local reach=math.sin(leap*math.pi/2)
 					dive=d*flank*reach*1.39
-					local ready=initial[i]:Lerp(pose(d*47,0),run)
+					local ready=initial[i]:Lerp(pose(d*(47+GX),0),run)
 					target=at(ready,0,.58*math.sin(leap*math.pi)-.48*leap,flank*reach*(e.kind=="save" and 1.3 or .72))
 				elseif a.line=="REF" then
 					-- the referee keeps out of the move: off to the far side of it, never near the pass or the shot
-					target=initial[i]:Lerp(pose(d*14,flank*16),f)
+					target=initial[i]:Lerp(pose(d*(14+GX),flank*16),f)
 				elseif a.line~="BENCH" and a.line~="GK" then target=initial[i]:Lerp(at(a.base,19*d,0,boot.Z*.36),f) end
 				move(a,target,t,false,swing,dive,face)
 			end
@@ -922,7 +1448,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end)
 		local landing=keeper.p
 		local function recover(f,t)
-			move(keeper,landing:Lerp(pose(d*47,0),f),t,false,nil,d*flank*(1-f)*1.39,d*math.pi/2)
+			move(keeper,landing:Lerp(pose(d*(47+GX),0),f),t,false,nil,d*flank*(1-f)*1.39,d*math.pi/2)
 		end
 		if (e.kind=="save" or e.kind=="miss") and string.find(e.text or "","post") then sound("post") end
 		if e.kind=="save" then
@@ -930,6 +1456,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- the first quarter and stays there, held to his chest, while he gets up (a moment longer, so it reads)
 			frame(fast and .2 or .8,function(f,t)
 				recover(math.min(1,f*1.25),t)
+				keeper.hold=true
 				local hands=at(keeper.p,-d*.75,1.9,0)
 				pos=f<.25 and finish:Lerp(hands,f/.25) or hands
 				ball.CFrame=CF(pos)
@@ -939,6 +1466,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			frame(fast and .1 or .3,recover)
 		elseif e.kind=="goal" then
 			sound("net")
+			net.hit(d,ball.Position)
 			if not replay then sound("cheer") end
 			frame(fast and .18 or .82,function(f,t)
 				recover(f,t)
@@ -949,6 +1477,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 				atmosphere(t,d)
 			end)
 		end
+		-- who has it now: their keeper, or (a goal) the side that let it in kicks off
+		live.focus,live.against,live.fly,live.chase=nil,nil,nil,nil
+		if e.kind=="goal" then live.owner,live.restart=nil,-d
+		else
+			hasIt(keeper,os.clock())
+			live.side=-d
+			if e.kind=="miss" then pos=pose(d*(45+GX),keeper.p.Z*.5) end
+		end
 		banner.Text="LIVE"
 	end
 	-- YOUR SHOT: the shooter lines up in front of the goal you attack (home attacks +X)
@@ -957,11 +1493,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local shotSet,saveSet,backTo
 	local SPOT_Z={-3.9,0,3.9} -- left, middle, right as the shooter sees it
 	local SPOT_Y={2.8,5.9} -- low, high
+	local function smooth(u) return u*u*(3-2*u) end
 	local function goalX()
 		for _,p in ipairs(stadium:GetDescendants()) do
 			if p:IsA("BasePart") and p.Name=="Crossbar" and p.Position.X>0 then return p.Position.X end
 		end
-		return 50.9
+		return 50.9+GX
 	end
 	-- hide or show a player (the keeper, while you see through his eyes)
 	local function showActor(a,on)
@@ -1017,12 +1554,44 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	local dressed={}
 	local function undressAll()
-		for _,a in ipairs(dressed) do undress(a) end
+		for _,a in ipairs(dressed) do
+			undress(a)
+			if a.lent then
+				a.card.root:Destroy()
+				a.card,a.lent=nil,nil
+				showActor(a,a.line~="BENCH" or a.sentOff~=true)
+			end
+		end
 		dressed={}
 	end
-	local function star(a,poseName,side)
-		if not a.star then table.insert(dressed,a) end
-		dress(a,poseName,side)
+	-- YOUR SHOT / YOUR SAVE: he's his sticker-card self and he moves like one: the card men run, kick and dive on their own
+	-- knees and elbows. A plain man (phones) is lent a card body until it's over. (Frozen poses used to slide about.)
+	local function star(a)
+		if a.card then showActor(a,true) return end
+		if a.star or not cardOk then return end
+		local lent=cardMan(a,a.kit or {shirt={210,210,210},trim={40,40,40},shorts={40,40,40}},a.crest,a.shirtNumber)
+		if not lent then dress(a,"stand") table.insert(dressed,a) return end
+		showActor(a,false)
+		a.card,a.lent=lent,true
+		table.insert(dressed,a)
+		if a.cf then poseCard(a,a.cf) end
+	end
+	-- SLOW MOTION as the ball flies: x = real time (0 to 1), gives how much of the move has gone. The run up and strike take
+	-- the first `first` of the time and the first `upTo` of the move; the ball leaves fast, then hangs on its way in.
+	local function hang(x,first,upTo)
+		if x<first then return upTo*x/first end
+		local u=(x-first)/(1-first)
+		u=u<.35 and u*1.6 or .56+(u-.35)*.44/.65
+		return upTo+(1-upTo)*u
+	end
+	-- the camera leans in after the ball (Reduced Motion: it stays put)
+	local function leanIn(from,look,fov,near)
+		return function(u)
+			if cut.calm or world then return end
+			local e=u*u*(3-2*u)
+			cam.FieldOfView=fov+(near-fov)*e
+			cam.CFrame=CFrame.lookAt(from,look:Lerp(ball.Position,.3*e))
+		end
 	end
 	function scene.lineUp(shooterName,penalty,freekick)
 		live.on=false -- your shot has the camera now
@@ -1046,7 +1615,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- the camera looks from V(gx-34,8,4.2) at the goal (below): keep a clear lane along that line, so nobody
 		-- stands between the camera and the goal (21 Dec phone test: a defender filled the view and hid the targets)
 		-- the camera leans the ball's way, so the ball and your striker stay in the picture (it was fixed at z 4.2)
-		local camZ=penalty and 4.2 or zOff*.55+1
+		local camZ=penalty and 3.2 or zOff*.55+1
 		-- side: -1 = always step left (your striker), 1 = always right (their chasers, so they never land on him)
 		local function clear(p,side)
 			if freekick or p.X<gx-34 or p.X>gx-2 then return p end
@@ -1059,7 +1628,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if freekick then
 			-- FREE KICK: 22 studs out (the setPiece spot), a wall of four 7 studs off the ball between it and the
 			-- goal, attackers lurking on the edge of the box, everyone else back; the keeper on his line
-			zOff=(math.random()-.5)*10
+			zOff=live.foulZ or (math.random()-.5)*10
+			live.foulZ=nil
 			spot=V(gx-22,1.5,zOff)
 			local toGoal=(V(gx,1.5,0)-spot).Unit
 			local across=Vector3.new(-toGoal.Z,0,toGoal.X)
@@ -1112,7 +1682,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 		end
 		-- the shooter stands off to the left so he doesn't hide the goal
-		move(shooter,clear(at(spot,-2.6,0,-2.2),-1),0,false,nil,nil,-math.pi/2)
+		-- (a penalty: he walks up to it from further back, so there are two or three strides in his run)
+		local walkTo=penalty and at(spot,-5.4,0,-2.6) or nil
+		local walkFrom=penalty and at(spot,-10,0,-4.4) or nil
+		move(shooter,walkFrom or clear(at(spot,-2.6,0,-2.2),-1),0,false,nil,nil,-math.pi/2)
 		local keeperX=gx-((penalty or freekick) and 1 or 3.2)
 		move(keeper,pose(keeperX,zOff*.25),0,false,nil,nil,math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
@@ -1121,20 +1694,21 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cam.FieldOfView=30
 			cam.CFrame=CFrame.lookAt(spot+V(-14,7.5,-zOff*.15),V(gx,3.6,0))
 		else
-			-- low behind the ball and zoomed in, so the goal fills the view
+			-- low behind the ball and zoomed in, so the goal fills the view (a penalty: lower still, right behind him)
 			cam.FieldOfView=21
-			cam.CFrame=CFrame.lookAt(V(gx-34,8,camZ),V(gx,3.3,-.4))
+			cam.CFrame=CFrame.lookAt(V(gx-34,penalty and 5.6 or 8,camZ),V(gx,3.3,-.4))
 		end
 		banner.Visible=false
-		star(shooter,"stand")
-		star(keeper,"stand")
-		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true,name=shooterName,freekick=freekick,wall=wall}
+		star(shooter)
+		star(keeper)
+		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true,name=shooterName,freekick=freekick,penalty=penalty,walkTo=walkTo,wall=wall}
 		-- the keeper bounces on his line while you choose
 		task.spawn(function()
 			local t0=os.clock()
 			while shotSet and shotSet.swaying and view.Parent do
 				local t=os.clock()-t0
-				move(keeper,pose(keeperX,zOff*.25+math.sin(t*2.6)*1.1),t,false,nil,nil,math.pi/2)
+				move(keeper,pose(keeperX,zOff*.25+math.sin(t*2.6)*1.1)+V(0,penalty and math.abs(math.sin(t*7))*.22 or 0,0),t,false,nil,nil,math.pi/2)
+				if walkTo then move(shooter,walkFrom:Lerp(walkTo,smooth(math.min(1,t/1.3))),t,false,nil,nil,-math.pi/2) end
 				atmosphere(os.clock())
 				game:GetService("RunService").RenderStepped:Wait()
 			end
@@ -1159,6 +1733,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if shotSet then shotSet.swaying=false end
 		if saveSet then
 			saveSet.swaying=false
+			for _,g in ipairs(saveSet.gloves or {}) do g[1]:Destroy() end
 			showActor(saveSet.keeper,true)
 		end
 		shotSet,saveSet=nil,nil
@@ -1168,6 +1743,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- Act out the shot the server judged: shot = { col, row, keeperCol, outcome } where
 	-- outcome is "goal", "save", "miss" (over the bar) or "post"
+	-- the ball drops out of the net, bounces once and rolls to a stop. s = seconds since it hit
+	local function drop(from,goal,s)
+		local down=from.Y-2.2
+		local land=math.sqrt(down*2/38)
+		local y=s<land and from.Y-19*s*s or 2.2+math.abs(math.sin((s-land)*8))*down*.22*math.exp(-4*(s-land))
+		ball.CFrame=CF(V(from.X-goal*math.min(s,.8)*1.3,y,from.Z))*CFrame.Angles(s*3,0,s*2)
+	end
 	function scene.kick(shot)
 		local set=shotSet
 		if not set then return end
@@ -1201,20 +1783,22 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		local ballFrom=spot+V(0,.7,0)
 		local struck=false
-		frame(1.05,function(f,t)
+		local base=cam.CFrame.Position
+		local chase=leanIn(base,V(gx,3.3,-.4),cam.FieldOfView,cam.FieldOfView*.78)
+		frame(cut.calm and 1.05 or 1.45,function(x,t)
+			local f=cut.calm and x or hang(x,.33,.45)
 			if not struck and f>=.45 then struck=true sound("kick") end
 			local run=math.min(1,f/.45)
-			star(shooter,f<.4 and "run" or "kick")
 			move(shooter,runFrom:Lerp(kickAt,run),t,false,strike(f,.45),nil,-math.pi/2)
 			local fly=math.max(0,(f-.45)/.55)
 			-- the ball rises then dips into its spot
 			local b=ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*lift,math.sin(fly*math.pi)*bend)
 			ball.CFrame=CF(b)
+			chase(fly)
 			-- the keeper guesses: he goes as the ball is struck
-			local leap=math.max(0,(f-.42)/.5)
-			if leap>0 and diveSign~=0 then star(keeper,"save",-diveSign) end
+			local leap=math.max(0,(f-(set.penalty and .5 or .42))/(set.penalty and .44 or .5)) -- (a penalty: he goes a beat after the kick)
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
-			local up=row==2 and kc==col and 1.4 or .5
+			local up=row==2 and kc==col and 1.4 or set.penalty and .25 or .5
 			move(keeper,keeperFrom:Lerp(pose(gx-1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
 				diveSign~=0 and diveSign*reach*1.39 or nil,math.pi/2)
 			atmosphere(t)
@@ -1226,8 +1810,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local up=pose(gx-1.2,landing.Z)
 			frame(.75,function(f,t)
 				local g=math.min(1,f*1.6)
-				if g>.6 then star(keeper,"stand") end
 				move(keeper,landing:Lerp(up,g),t,false,nil,diveSign~=0 and diveSign*1.39*(1-g) or nil,math.pi/2)
+				keeper.hold=g>.5 or nil
 				local hands=keeper.p+V(-.75,1.9,0)
 				ball.CFrame=CF(f<.2 and last:Lerp(hands,f/.2) or hands)
 				atmosphere(t,-1)
@@ -1243,10 +1827,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif shot.outcome=="goal" then
 			sound("net")
 			sound("cheer")
-			frame(.25,function(f,t)
-				ball.CFrame=CF(last:Lerp(V(gx+2.6,last.Y*.6,last.Z),f))
+			frame(.12,function(f,t)
+				ball.CFrame=CF(last:Lerp(V(gx+2.5,last.Y*.92,last.Z),f))
 			end)
-			frame(1.1,function(f,t)
+			net.hit(1,ball.Position)
+			local inNet=ball.Position
+			frame(1.3,function(f,t)
+				drop(inNet,1,f*1.3)
 				move(shooter,at(kickAt,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true,nil,nil,math.pi)
 				atmosphere(t,1)
 			end)
@@ -1286,15 +1873,44 @@ function MatchDay.start(parent,result,soundIds,layout)
 		move(keeper,pose(-gx+1,0),0,false,nil,nil,-math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
 		showActor(keeper,false) -- you are him
-		star(shooter,"stand")
+		star(shooter)
 		cam.FieldOfView=50
 		cam.CFrame=CFrame.lookAt(V(-gx+.8,5.3,0),V(-gx+16,2.8,0))
 		banner.Visible=false
-		saveSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,start=start,swaying=true}
+		-- YOUR GLOVES at the bottom of the view, in your keeper's own sleeves. They bob while you wait and go the way you dive.
+		local gloves={}
+		local gk=keeper.kit or {shirt={70,200,110},trim={250,250,250}}
+		for _,side in ipairs({-1,1}) do
+			local function piece(name,w,h,d,c,x,y,z)
+				local p=part(name,w,h,d,C(c[1],c[2],c[3]))
+				p.CastShadow=false
+				table.insert(gloves,{p,side,CF(side*x,y,z)})
+			end
+			local white={245,247,250}
+			piece("MyGlove",.36,.34,.17,white,0,0,0)
+			for f=0,3 do piece("MyGlove",.075,.24,.13,white,-.135+f*.09,.27-math.abs(f-1.4)*.025,0) end
+			piece("MyGlove",.1,.22,.13,white,-.235,.06,0)
+			piece("MyGlove",.38,.1,.2,gk.trim or white,0,-.2,0)
+			piece("MySleeve",.34,.6,.24,gk.sleeves or gk.shirt,.03,-.53,.04)
+		end
+		local lean=V()
+		local function gloveStep(t,dt)
+			local want=saveSet and saveSet.reach or V()
+			lean=lean:Lerp(want,1-math.exp(-12*dt))
+			for _,g in ipairs(gloves) do
+				local bob=cut.calm and 0 or math.sin(t*5.2+g[2]*.7)*.025
+				g[1].CFrame=cam.CFrame*CF(g[2]*(.92-math.abs(lean.X)*.35)+lean.X,-.72+bob+lean.Y,-2.5)*CFrame.Angles(-.25,0,-g[2]*.22-lean.X*.4)*g[3]
+			end
+		end
+		saveSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,start=start,swaying=true,gloves=gloves}
+		gloveStep(0,0)
 		task.spawn(function()
 			local t0=os.clock()
+			local before=t0
 			while saveSet and saveSet.swaying and view.Parent do
 				local t=os.clock()-t0
+				gloveStep(t,os.clock()-before)
+				before=os.clock()
 				move(keeper,pose(-gx+1,math.sin(t*2.6)*.9),t,false,nil,nil,-math.pi/2)
 				atmosphere(os.clock())
 				game:GetService("RunService").RenderStepped:Wait()
@@ -1302,12 +1918,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end)
 		return {firstPerson=true}
 	end
+	-- the way you dive (col 1..3 as you see it, row 1 low / 2 high): your hands go first
+	function scene.reach(col,row)
+		if saveSet then saveSet.reach=V((col-2)*.62,row==2 and .5 or -.02,0) end
+	end
+	local function glovesOff(set)
+		for _,g in ipairs(set and set.gloves or {}) do g[1]:Destroy() end
+	end
 	-- His run up to the ball, stopping just before he strikes it
 	function scene.runUp(seconds)
 		local set=saveSet
 		if not set then return end
 		local kickAt=at(set.spot,1.3,0,.5)
-		star(set.shooter,"run")
 		frame(seconds,function(f,t)
 			move(set.shooter,set.start:Lerp(kickAt,f),t,false,f>.8 and -.5*(f-.8)/.2 or nil,nil,math.pi/2)
 			atmosphere(t)
@@ -1321,6 +1943,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not set then return end
 		set.swaying=false
 		saveSet=nil
+		glovesOff(set)
 		local gx,shooter,keeper,spot=set.gx,set.shooter,set.keeper,set.spot
 		local kickAt=set.kickAt or at(spot,1.3,0,.5)
 		local col,row,kc=shot.col or 2,shot.row or 1,shot.keeperCol or 2
@@ -1330,8 +1953,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif shot.outcome=="post" then target=V(-gx,SPOT_Y[row],z>=0 and 5.8 or -5.8)
 		elseif shot.outcome=="miss" then target=V(-gx-4,SPOT_Y[row]*.8,z>=0 and 9 or -9) end
 		-- now watch it from the TV camera, out by the side of the box
-		star(keeper,"stand")
-		star(shooter,"kick")
+		star(keeper)
+		star(shooter)
 		cam.FieldOfView=36
 		cam.CFrame=CFrame.lookAt(V(-gx+19,10,22),V(-gx+4,3,0))
 		local keeperFrom=keeper.p
@@ -1340,14 +1963,16 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local late=shot.timing=="late" and .18 or 0
 		local ballFrom=spot+V(0,.7,0)
 		local struck=false
-		frame(.75,function(f,t)
+		local chase=leanIn(V(-gx+19,10,22),V(-gx+4,3,0),36,28)
+		frame(cut.calm and .75 or 1.1,function(x,t)
+			local f=cut.calm and x or hang(x,.14,.2)
 			if not struck and f>=.2 then struck=true sound("kick") end
 			local swing=f<.25 and 1.08*math.sin(f/.25*math.pi) or nil
 			move(shooter,kickAt,t,false,swing,nil,math.pi/2)
 			local fly=math.max(0,(f-.2)/.8)
 			ball.CFrame=CF(ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*.8,0))
+			chase(fly)
 			local leap=math.max(0,(f-.15-late)/.6)
-			if leap>0 and diveSign~=0 then star(keeper,"save",-diveSign) end
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
 			local up=(shot.keeperRow or (kc==col and row) or 1)==2 and 1.4 or .5
 			move(keeper,keeperFrom:Lerp(pose(-gx+1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
@@ -1361,8 +1986,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local up=pose(-gx+1.2,landing.Z)
 			frame(.75,function(f,t)
 				local g=math.min(1,f*1.6)
-				if g>.6 then star(keeper,"stand") end
 				move(keeper,landing:Lerp(up,g),t,false,nil,diveSign~=0 and diveSign*1.39*(1-g) or nil,-math.pi/2)
+				keeper.hold=g>.5 or nil
 				local hands=keeper.p+V(.75,1.9,0)
 				ball.CFrame=CF(f<.2 and last:Lerp(hands,f/.2) or hands)
 				atmosphere(t,1)
@@ -1377,8 +2002,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif shot.outcome=="goal" then
 			sound("net")
 			sound("cheer")
-			frame(.25,function(f,t) ball.CFrame=CF(last:Lerp(V(-gx-2.6,last.Y*.6,last.Z),f)) end)
-			frame(1,function(f,t)
+			frame(.12,function(f,t) ball.CFrame=CF(last:Lerp(V(-gx-2.5,last.Y*.92,last.Z),f)) end)
+			net.hit(-1,ball.Position)
+			local inNet=ball.Position
+			frame(1.1,function(f,t)
+				drop(inNet,-1,f*1.1)
 				move(shooter,at(kickAt,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true,nil,nil,0)
 				atmosphere(t,-1)
 			end)
@@ -1391,11 +2019,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- After your shot or save has been shown: back to the match camera
 	function scene.backToMatch()
 		undressAll()
+		net.rest()
+		for _,a in ipairs(actors) do a.hold=nil end
 		if not backTo then return end
 		pos=backTo
 		backTo=nil
 		ball.CFrame=CF(at(pos,0,.7,0))
-		live.ballGoal=pos
+		live.owner,live.fly,live.chase,live.focus,live.against=nil,nil,nil,nil,nil
 		cam.FieldOfView=TV_FOV
 		banner.Visible=true
 		camera(pos)
@@ -1449,7 +2079,6 @@ function MatchDay.start(parent,result,soundIds,layout)
 			legs={mix(a.legs[1],b.legs[1]),mix(a.legs[2],b.legs[2])},elbows=mix(a.elbows,b.elbows),
 			knees=mix(a.knees,b.knees),lift=a.lift+(b.lift-a.lift)*u}
 	end
-	local function smooth(u) return u*u*(3-2*u) end
 	-- CELEBRATION CAMERA (like PackShow.view): the ViewportFrame has no raycasts, so the line from the camera
 	-- to the scorer is checked by hand against the stadium's solid parts (see-through and tiny ones don't
 	-- count; listed once) and the other men (as they're drawn).
@@ -1512,11 +2141,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		return best
 	end
+	live.clear=function(from,to,skip)
+		local near={}
+		for _,p in ipairs(solidList()) do
+			if p.Name~="Pitch" and segDist(p.Position,from,to)<=p.Size.Magnitude/2 then table.insert(near,p) end
+		end
+		return clearTo(to,from,near,skip)>=.999
+	end
 	-- the camera spot: the touchline-side close-up if it can see him, else the first clear side (35, 70,
 	-- 110 degrees either way, then the far side), else in closer on the side with the most room.
 	-- Returns the spot, the flat way from him to it, and the parts near enough to matter.
 	local function celebCam(spot,d,skip,near)
-		local pref=V(spot.X-d*6,CC.height,math.min(spot.Z+15,32))
+		local pref=V(spot.X-d*6,CC.height,math.min(spot.Z+15,32+GZ))
 		local flat=V(pref.X-spot.X,0,pref.Z-spot.Z)
 		local dist=math.max(flat.Magnitude,CC.closest+1)
 		local dir=flat.Magnitude>.01 and flat.Unit or V(0,0,1)
@@ -1850,13 +2486,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local l=ref.limbs and ref.limbs[1]
 			if not l or not ref.cf then return end
 			local shoulder=base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*up)
-			l[1].CFrame=shoulder*CF(0,-.68,0)
+			straightArm(l,shoulder)
 			card.CFrame=shoulder*CF(0,-2.8,0)*CFrame.Angles(0,0,-2.95*up)
 			card.Transparency=up>.35 and 0 or 1
 		end
 		local jog=math.min(total*.3,.9)
-		frame(jog,function(f)
-			move(ref,from:Lerp(stand,smooth(f)),0,false,nil,nil,f>.7 and faceRef or nil)
+		frame(jog,function(f,t)
+			move(ref,from:Lerp(stand,smooth(f)),t,false,nil,nil,f>.7 and faceRef or nil)
 			move(man,spot,0,false,nil,nil,faceMan)
 			cam.CFrame=CFrame.lookAt(camPos,look)
 		end)
@@ -1874,16 +2510,136 @@ function MatchDay.start(parent,result,soundIds,layout)
 		card:Destroy()
 		if red then
 			-- off he goes towards the tunnel, then he's gone for the rest of the match
-			local off=pose(spot.X,36)
-			frame(fast and .5 or 1,function(f)
-				move(man,spot:Lerp(off,f),0)
+			local off=pose(spot.X,36+GZ)
+			frame(fast and .5 or 1,function(f,t)
+				move(man,spot:Lerp(off,f),t)
 				cam.CFrame=CFrame.lookAt(camPos,look)
 			end)
 			showActor(man,false)
+			if man.shadow then man.shadow.part.Transparency=1 end
 			man.line="BENCH"
 			man.sentOff=true
 		end
 		move(ref,stand,0)
+		live.held=wasHeld
+	end
+	-- THE FOUL, once, as it happens (Mark, 22 Dec: "I like the penalty animation"). NOT a replay. The man fouled runs
+	-- with the ball, the defender comes across, their legs meet, he goes down and slides, the ball rolls on; his two
+	-- nearest mates put an arm up and the defender turns to the referee. foul = { side = the side fouled, who = the man
+	-- fouled, by = the man who fouls him, spot = "penalty" / "freekick" / nil (where he is) }. stop() ends it early.
+	-- He stays down through the whistle or the card, and gets up when play goes on.
+	function scene.foul(foul,fast,stop)
+		if not view.Parent or type(foul)~="table" then return end
+		local d=(foul.side=="home" or foul.side==1) and 1 or -1
+		local man,by
+		for _,a in ipairs(actors) do
+			if plays(a) and a.side==d and foul.who and a.name==foul.who then man=a end
+			if plays(a) and a.side==-d and foul.by and a.name==foul.by then by=a end
+		end
+		if not man or man.line=="GK" then man=standIn(d) end
+		if not man then return end
+		if not by or by.line=="GK" then by=nearestTo(man.p,-d) end
+		if not by then return end
+		local wasHeld=live.held
+		live.held=true
+		live.on=true
+		local gx=goalX()
+		local z=math.clamp(man.p.Z,-17-GZ,17+GZ)
+		local spot
+		if foul.spot=="penalty" then spot=pose(d*(gx-10.5),z>=0 and 5 or -5)
+		elseif foul.spot=="freekick" then z=math.clamp(z,-7,7) live.foulZ=z spot=pose(d*(gx-22),z)
+		else spot=pose(math.clamp(man.p.X,-34-GX,34+GX),z) end
+		local across=-1 -- he comes from the far side, so he never hides the man he fouls
+		local run=fast and .45 or .85
+		local trip=fast and .35 or .5
+		local down=fast and .4 or 1.25
+		local runFrom=at(spot,-d*run*11,0,0)
+		local byFrom=at(spot,d*2,0,across*run*12.5)
+		local byTo=at(spot,d*.9,0,across*2)
+		local slideTo=at(spot,d*2.6,0,0)
+		local ahead=math.atan2(-d,0) -- the way he's running
+		local toMan=math.atan2(0,across) -- the defender faces him
+		-- everyone else: out of the way, still going the way play was going; his two nearest mates come over
+		local others,mates={},{}
+		for _,a in ipairs(actors) do
+			if a~=man and a~=by and a.line~="BENCH" then
+				if a.side==d and plays(a) and a.line~="GK" then table.insert(mates,a) end
+				table.insert(others,a)
+			end
+		end
+		table.sort(mates,function(x,y) return flat(x.p-spot)<flat(y.p-spot) end)
+		local plan={}
+		for i,a in ipairs(others) do
+			local p=pose(a.p.X,a.p.Z)
+			local go=V(a.line=="GK" and 0 or d*2.5,0,0)
+			if a==mates[1] then p=at(spot,-d*12,0,-8) go=V(d*4.5,0,1.5)
+			elseif a==mates[2] then p=at(spot,-d*17,0,-3) go=V(d*4.5,0,0)
+			elseif a.line=="REF" then p=at(spot,-d*10,0,-15) go=V(d*4,0,4)
+			elseif a.line~="GK" then
+				-- clear of the two of them and of the camera (it looks from the TV side)
+				local off=V(p.X-spot.X,0,p.Z-spot.Z)
+				if off.Magnitude<11 or (math.abs(off.X+d*3)<8 and off.Z>0 and off.Z<20) then
+					p=at(spot,d*(i%2==0 and foul.spot~="penalty" and 13+(i%3)*4 or -20-(i%3)*5),0,-4-(i%4)*5)
+				end
+			end
+			for _,q in ipairs(plan) do -- nobody on top of anybody
+				if flat(p-q.p)<3 then p=at(p,-d*3.2,0,-1) end
+			end
+			table.insert(plan,{a=a,p=onPitch(p,48,30),go=go})
+		end
+		if foul.spot=="penalty" then -- the keeper has come out a step
+			for _,q in ipairs(plan) do if q.a.line=="GK" and q.a.side==-d then q.p=pose(d*(gx-1.5),spot.Z*.2) end end
+		end
+		local camAt=at(spot,-d*2,.8,0)
+		local camPos=at(spot,-d*6,13,13)
+		local first=true
+		local function draw(s,t)
+			if first then -- a cut: everyone in his place
+				first=false
+				t=0
+			end
+			local hit=s-run
+			for _,q in ipairs(plan) do
+				local u=math.min(1,s/(run+trip+.4))
+				if t==0 then q.a.appeal=nil end
+				local mate=q.a==mates[1] or q.a==mates[2]
+				move(q.a,q.p+q.go*(1-(1-u)^2),t,false,nil,nil,(mate or q.a.line=="REF") and math.atan2(-(spot.X-q.p.X),-(spot.Z-q.p.Z)) or nil)
+				if mate and hit>.25 then q.a.appeal=true end
+			end
+			-- the man on the ball, then down he goes with one small slide
+			local p
+			if hit<0 then p=runFrom:Lerp(spot,s/run)
+			else
+				local u=math.min(1,hit/(trip+.25))
+				p=spot:Lerp(slideTo,1-(1-u)^2)
+				local f=math.min(1,hit/trip)
+				man.fall=math.max(.001,f*f*(3-2*f))
+			end
+			move(man,p,t,false,nil,nil,ahead)
+			-- the defender: across him, his leg in, then he stops and turns to the referee
+			local swing
+			if hit>-.16 and hit<.3 then swing=math.sin(math.clamp((hit+.16)/.46,0,1)*math.pi)*.85 end
+			move(by,byFrom:Lerp(byTo,math.min(1,s/run)),t,false,swing,nil,hit>.45 and math.atan2(d,0) or toMan)
+			-- the ball rolls on and slows down
+			local b
+			if hit<0 then b=at(p,d*(1.5+.35*math.sin(s*14)),0,0)
+			else local u=math.min(1,hit/1.3) b=at(spot,d*(1.5+7*(1-(1-u)^2)),0,-across*3.2*(1-(1-u)^2)) end
+			pos=pose(math.clamp(b.X,-gx+1.2,gx-1.2),b.Z)
+			ball.CFrame=CF(at(pos,0,.7,0))*CFrame.Angles(0,0,-d*(b.X-runFrom.X)*d/.71)
+			-- close and above, going with him
+			local with=cut.calm and V() or V((p.X-spot.X)*.55,0,0)
+			cam.FieldOfView=42
+			cam.CFrame=CFrame.lookAt(camPos+with,camAt+with)
+			atmosphere(os.clock())
+		end
+		local total=run+trip+down
+		frame(total,function(f,t) draw(f*total,t) end,stop)
+		for _,q in ipairs(plan) do q.a.appeal=nil end
+		if stop and stop() then man.fall=nil end
+		live.fly,live.chase=nil,nil
+		live.focus,live.against=nil,nil
+		live.side=d
+		hasIt(man,os.clock()+.9) -- play goes on with him, once he's up
 		live.held=wasHeld
 	end
 	-- WHISTLE AT OTHER STOPS (JOBS, 20 Dec): play stops, the ref turns to the TV camera with his arm straight up
@@ -1898,6 +2654,24 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local camPos=celebCam(at,(at.X>=0) and 1 or -1,ref)
 		local look=at+V(0,3.6,0)
 		local face=math.atan2(-(camPos.X-at.X),-(camPos.Z-at.Z))
+		-- nobody's head between the camera and him (it's a cut: they step aside; never on the real pitch)
+		if not world then
+			local line=V(at.X-camPos.X,0,at.Z-camPos.Z)
+			local len=line.Magnitude
+			local way=len>.1 and line/len or V(0,0,-1)
+			local side=V(-way.Z,0,way.X)
+			for _,a in ipairs(actors) do
+				if a~=ref and a.line~="BENCH" and not a.fall and a.p then
+					local rel=V(a.p.X-camPos.X,0,a.p.Z-camPos.Z)
+					local on,off=rel:Dot(way),rel:Dot(side)
+					local clear=on>len-2 and 3 or 2.2+math.max(0,on)*.42 -- (wider the further it sees)
+					if on>-3 and on<len+1 and math.abs(off)<clear+1.5 then
+						local yaw=a.yaw
+						move(a,a.p+side*((off>=0 and 1 or -1)*(clear+1.5)-off),0,false,nil,nil,yaw)
+					end
+				end
+			end
+		end
 		local base=world or CF()
 		local up=fast and .15 or .25
 		frame(total,function(f)
@@ -1907,7 +2681,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if l and ref.cf then
 				local u=math.min(1,s2/up)
 				if s2>total-up then u=math.max(0,(total-s2)/up) end
-				l[1].CFrame=base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*u)*CF(0,-.68,0)
+				straightArm(l,base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*u))
 			end
 			cam.CFrame=CFrame.lookAt(camPos,look)
 		end)
@@ -1940,11 +2714,16 @@ function MatchDay.start(parent,result,soundIds,layout)
 	for _,s in ipairs(type(result.subs3D)=="table" and result.subs3D or {}) do
 		pcall(scene.sub,s[1],s[2],s[3],s[4])
 	end
+	-- everyone in his place from the start (a view opened part way through a match has no walk out, and the benches
+	-- were left standing on the centre spot)
+	for _,a in ipairs(actors) do if not a.cf then move(a,a.p,0) end end
 	-- where the ball is on the pitch (pitch space; LivePitch's stand camera follows it)
 	function scene.ball() return pos end
+	-- for the offline tests and films (tests/matchmovement.lua): the men and who has the ball
+	scene._actors,scene._live,scene._move=actors,live,move
 	function scene.finish(score)
 		live.on=false -- full time: everyone stops where they are
-		live.ballGoal=pos
+		if tag then tag.Visible=false end
 		banner.Text="FULL TIME   "..score
 		sound("whistle")
 		local winner=result.homeGoals==result.awayGoals and 0 or result.homeGoals>result.awayGoals and 1 or -1

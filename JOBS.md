@@ -83,7 +83,11 @@ B. FROM LOOKING AT open-play-new.mp4 (stills over 5 s of it) BESIDE THEIRS:
 DONE NOTE: a clip of one penalty and one free kick from Studio, and 20 s of open play, computer and phone, in
 docs/qa/match-movement/.
 
-TEST GAME (Mark, 22 Dec: "check for updates and add them to the game test"): on branch feature/match-movement run
+>>> NOW IN MAIN (Mark, 22 Dec: "add it to main"). feature/match-movement is merged: just pull main, no branch needed (where the
+notes below say "on the branch" or "merge to main", that's done). Changed scripts to load into Studio: MatchDay, StickerBook,
+StadiumBuilder, MatchEngine. It has STILL NOT BEEN SEEN IN STUDIO: do checks 1 to 12 BEFORE it is published, and don't publish
+without Mark's OK. If something is badly wrong, the version before it is commit 46a1441.
+TEST GAME (Mark, 22 Dec: "check for updates and add them to the game test"): from main run
 `python tools/build_place.py`. It makes FCG-League-TEST.rbxlx with all 38 scripts, these updates in. Open it, press Play and
 do checks 1 to 12 there: it can't touch the live game or its saves. Never publish it over the live game. (No FCG_Boot mesh
 in it. It was read back with a second tool and every script matches, but it has NOT been opened in Studio yet.)
@@ -101,7 +105,7 @@ PC, in this order (load MatchDay, StadiumBuilder and StickerBook from the branch
 5. Phone: same again in the plain-men view, with the FRAME RATE before (main) and after (branch), and on a computer. More
    pieces move now (each man has 5 more, plus a shadow). If a phone drops more than about 5 frames a second, say so here.
 6. WATCH ON PITCH (LivePitch) still works: men, ball and shadows on the real grass.
-Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 12 are fine; NO publish without Mark's OK.
+Numbers to tune are in MatchDay.MOVE. (Already merged to main.) Ready to publish only when 1 to 12 are fine; NO publish without Mark's OK.
 7. QUIET SPELLS (Mark, 22 Dec: "skipping the boring bits would actually cut that down, show more action"): 3 or 4 times a
    match the two club colours close over the play with the badges, the minute and the score, a caption hands over, and
    play is back about a minute before the next thing. Look at it on a computer and a phone, 3D and 2D LITE, NORMAL and

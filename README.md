@@ -75,7 +75,7 @@ MatchDay animates a passing leg, shooting leg and goalkeeper dive with recovery,
 
 ## FCG League matchdays
 
-Use all ten scripts together. Run `python tools/build_place.py` at the repository root to rebuild the place and compare every script with its source. The bundled FCG-League.rbxlx is a separate test place. Open a copy in Studio. Use a separate test experience for DataStore checks to keep live profiles untouched.
+Use all the scripts in src/ together. Run `python tools/build_place.py` at the repository root to build FCG-League-TEST.rbxlx, a separate test place holding every script (it is not kept in git). Open it in Studio and press Play. Never publish it over the live game. Use a separate test experience for DataStore checks to keep live profiles untouched.
 
 - Season runs a five-match round robin. The top two move up and the bottom club drops a division within three divisions. Finish the league and cup before advancing. Cup draws require a replay. The museum records division wins and cups.
 - For a daily pack and 25 coins, play twice, score three goals in total and open a pack within one UTC day. The academy charges 30 coins per training step, four steps for each of three players.

@@ -1,0 +1,74 @@
+"""Film MatchDay's 3D play without Studio: runs src/MatchDay.lua in the Luau CLI (tests/matchmovement.lua's real 3D
+maths), draws every part with three.js in Chromium and writes an mp4. A stand-in for looking at movement only: plain
+ground, no Roblox lighting or materials.
+  python3 tools/film_match.py out.mp4 play|run [--src DIR] [--phone]
+Needs LUAU (the luau binary), THREE (folder holding three.module.js), node with playwright, ffmpeg."""
+import json, os, pathlib, subprocess, sys, tempfile
+out, what = sys.argv[1], sys.argv[2]
+src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else "."
+phone = "--phone" in sys.argv
+here = pathlib.Path(__file__).resolve().parent.parent
+luau, three = os.environ["LUAU"], os.environ["THREE"]
+FILMS = {
+    # open play, a few attacks and named men
+    "play": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false go(5) s.onBall("Red7","home","Blue6",3) go(3) s.onBall("Red10","home","Blue3",2.5) go(2.5)
+ s.onBall("Blue4","away",nil,2.5) go(2) s.minute(2,"away",0.01) go(5) end""",
+    # one man from the side: walk, jog, run, sprint
+    "run": """CLOSE=1 function FILM(s) HUSH=true s.enter() HUSH=false
+ local a=s._actors[10] CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2
+ for _,o in ipairs(s._actors) do if o~=a then s._move(o,o.p+Vector3.new(0,0,-60),0) end end
+ for _,v in ipairs({4,8,12,16}) do local x=-v s._move(a,Vector3.new(x,1.5,0),0) for _=1,120 do x+=v/60 s._move(a,Vector3.new(x,1.5,0),os.clock()+1/60) services_step() end end end""",
+    # a goal and a save, as the match screen shows them
+    "shot": """function FILM(s) HUSH=true s.enter() s.minute(1,"home",0.01) for _=1,240 do services_step() end HUSH=false
+ s.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)
+ s.minute(2,"away",0.01) for _=1,180 do services_step() end
+ s.shot({kind="save",side="away",shooter="Blue10",who="Blue10",against="Red1",minute=5},false,false) for _=1,240 do services_step() end end""",
+    # YOUR SHOT (a goal, then one saved) and YOUR SAVE (caught, then beaten)
+    "yours": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false
+ for _,o in ipairs({{3,2,1,"goal"},{1,1,1,"save"}}) do s.lineUp("Red10",false,false) go(1) s.kick({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4]}) s.backToMatch() end
+ for _,o in ipairs({{1,2,1,"save"},{3,1,1,"goal"}}) do s.lineUpSave("Blue10",o[1]) go(.8) s.reach(o[3],o[2]) s.runUp(1.2) s.save({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4],timing="good"}) s.backToMatch() end end""",
+    # A PENALTY from the foul to the net, then a free kick's foul and a booking's
+    "foul": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false go(1)
+ s.foul({side="home",who="Red10",by="Blue3",spot="penalty"},false) s.whistle(false) s.lineUp("Red10",true,false) go(2) s.kick({col=3,row=1,keeperCol=1,outcome="goal"}) s.backToMatch() go(1)
+ s.foul({side="away",who="Blue9",by="Red4"},false) s.booking({side="home",who="Red4",card="yellow"},false,2.5) go(2.5)
+ s.foul({side="home",who="Red9",spot="freekick"},false) s.whistle(false) s.setPiece("freekick","home","Red10") go(1) end""",
+}
+tmp = pathlib.Path(tempfile.mkdtemp())
+suite = (here / "tests/matchmovement.lua").read_text().replace("FILM(scene,", "services_step=function() step(1/HZ) end FILM(scene,")
+(tmp / "suite.lua").write_text(f'DUMP={json.dumps("phone" if phone else "computer")}\n{FILMS[what]}\n' + suite)
+code = subprocess.run([sys.executable, str(here / "tests/bundle.py"), str(tmp / "suite.lua")], cwd=src, capture_output=True, text=True, check=True).stdout
+(tmp / "film.luau").write_text(code)
+run = subprocess.run([luau, str(tmp / "film.luau")], capture_output=True, text=True)
+if run.returncode: sys.exit(run.stdout[-1500:] + run.stderr)
+(tmp / "film.txt").write_text(run.stdout)
+(tmp / "three.module.js").write_bytes(pathlib.Path(three, "three.module.js").read_bytes())
+(tmp / "index.html").write_text("""<body style="margin:0;background:#93c7e2"><script type=module>
+import * as T from './three.module.js'
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1074,474);document.body.append(r.domElement)
+const s=new T.Scene();s.background=new T.Color(0x93c7e2);s.add(new T.AmbientLight(0xffffff,1.7));const l=new T.DirectionalLight(0xffedd2,2.2);l.position.set(-25,100,35);s.add(l)
+const cam=new T.PerspectiveCamera(40,1074/474,.1,500);cam.matrixAutoUpdate=false
+const geo={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,20,14),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2)}
+const m={};const frames=('\\n'+await (await fetch('film.txt')).text()).split('\\nF ').slice(1)
+window.count=frames.length
+window.draw=i=>{for(const line of frames[i].split('\\n')){const a=line.split(' ');if(a[0]=='C'){const n=a.slice(1).map(Number);
+ cam.matrix.set(n[3],n[4],n[5],n[0],n[6],n[7],n[8],n[1],n[9],n[10],n[11],n[2],0,0,0,1);cam.matrixWorldNeedsUpdate=true;cam.fov=n[12];cam.updateProjectionMatrix()}
+ if(a[0]=='P'){const id=a[1];if(a[2]=='gone'){if(m[id])m[id].visible=false;continue}const n=a.slice(2,21).map(Number);let o=m[id];
+ if(!o){o=m[id]=new T.Mesh(geo[a[21]]||geo.Block,new T.MeshLambertMaterial());o.matrixAutoUpdate=false;s.add(o)}
+ o.visible=true;o.geometry=geo[a[21]]||geo.Block;o.material.color.setRGB(n[15]/255,n[16]/255,n[17]/255,T.SRGBColorSpace);o.material.transparent=n[18]>0;o.material.opacity=1-n[18];o.material.depthWrite=n[18]==0
+ const [w,h,d]=[n[12],n[13],n[14]];o.matrix.set(n[3]*w,n[4]*h,n[5]*d,n[0],n[6]*w,n[7]*h,n[8]*d,n[1],n[9]*w,n[10]*h,n[11]*d,n[2],0,0,0,1);o.matrixWorldNeedsUpdate=true}}
+ r.render(s,cam)}
+window.ready=true
+</script>""")
+(tmp / "shoot.js").write_text("""const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),p=require('path');
+(async()=>{const d=process.argv[2];const h=http.createServer((q,a)=>{const f=q.url=='/'?'index.html':q.url.slice(1);if(!fs.existsSync(p.join(d,f))){a.writeHead(404);return a.end()}
+a.setHeader('content-type',f.endsWith('js')?'text/javascript':f.endsWith('html')?'text/html':'text/plain');a.end(fs.readFileSync(p.join(d,f)))}).listen(0);
+const b=await chromium.launch();const g=await b.newPage({viewport:{width:1074,height:474}});g.on('pageerror',e=>console.log(String(e)));
+await g.goto('http://localhost:'+h.address().port);await g.waitForFunction('window.ready');const n=await g.evaluate('window.count');fs.mkdirSync(d+'/f');
+for(let i=0;i<n;i++){const u=await g.evaluate(i=>{draw(i);return document.querySelector('canvas').toDataURL('image/jpeg',.9)},i);fs.writeFileSync(d+'/f/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(u.split(',')[1],'base64'))}
+await b.close();h.close();console.log(n+' frames')})()""")
+print(subprocess.run(["node", str(tmp / "shoot.js"), str(tmp)], capture_output=True, text=True, env={**os.environ}).stdout)
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", str(tmp / "f/%05d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", out], check=True)
+print(out)

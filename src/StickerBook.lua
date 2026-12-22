@@ -56,6 +56,9 @@ local MATCH_PACE = {
 		callHold = 0.75, endHold = 0.6,
 		card = 1.25,
 	},
+	skipQuiet = 5,  -- a quiet spell is skipped, with a wipe to the next bit of commentary, when it jumps this many minutes or more
+	                -- (Mark, 22 Dec: "skipping the boring bits would actually cut that down, show more action"; 0 = never)
+	skipLead = 1,   -- the play is back this many minutes before it happens (3 or 4 wipes a match; 3 above = 8, and hardly shorter)
 	teamTalk = 12,  -- the team talk before kick off carries on by itself after this
 	changes = 20,   -- the SUBS panel mid-match goes back to the match after this, if untouched
 	shotPick = 15,  -- your shot: seconds to tap a spot in the goal before the stats take it for you
@@ -5359,6 +5362,14 @@ screens.MATCH = function(result)
 	-- man lines up in front of goal: tap a spot in the goal, then stop the power
 	-- bar in the green. The server decides if it goes in; the 3D view acts it out.
 	--------------------------------------------------------
+	-- big words and result pictures land with a pop (Reduced Motion: they're just there)
+	function MATCH_PACE.popIn(o, from)
+		if GuiService.ReducedMotionEnabled then return end
+		local sc = Instance.new("UIScale")
+		sc.Scale = from or 1.7
+		sc.Parent = o
+		TweenService:Create(sc, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	local PICK_WAIT, POWER_WAIT = MATCH_PACE.shotPick, MATCH_PACE.shotPower -- seconds before the stats take it for you
 	local function yourShot(info)
 		if skipping then
@@ -5595,6 +5606,8 @@ screens.MATCH = function(result)
 			local t = ((os.clock() - t0) / 0.85) % 2
 			power = t < 1 and t or 2 - t
 			marker.Position = UDim2.fromScale(0.5, 1 - power)
+			local top = hi - (picked.row == 2 and info.highCut or 0)
+			marker.BackgroundColor3 = power >= lo and power <= top and THEME.accent or Color3.new(1, 1, 1) -- gold while it's in the green
 			RunService.RenderStepped:Wait()
 		end
 		shootB.Active = false
@@ -5603,6 +5616,15 @@ screens.MATCH = function(result)
 			return giveUp()
 		end
 		picked.power = power
+		do -- how you hit it (the keeper can still get to a good one, so it never says GOAL)
+			local top = hi - (picked.row == 2 and info.highCut or 0)
+			local sweet = power >= lo and power <= top
+			shootB.Text = sweet and "SWEET!" or power > top and "TOO HARD!" or "TOO SOFT!"
+			shootB.BackgroundColor3 = sweet and THEME.good or THEME.draw
+			tag.Text = sweet and "WHAT A STRIKE!" or power > top and "HE'S LEANT BACK..." or "NOT MUCH ON IT..."
+			tag.TextColor3 = sweet and THEME.good or THEME.draw
+			MATCH_PACE.popIn(tag, 1.4)
+		end
 
 		-- 3. once the server says what happened, the 3D view acts it out
 		local acts = {}
@@ -5636,10 +5658,13 @@ screens.MATCH = function(result)
 					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
 					pic.ZIndex = 20
 					pic.Parent = stage
+					MATCH_PACE.popIn(pic)
 					task.wait(hold)
 				elseif words and out.outcome ~= "goal" then
-					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					local big = text(stage, words, viewW / 2, oh * 0.5, viewW, oh * 0.4, PHONE and 40 or 72, THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					big.AnchorPoint = Vector2.new(0.5, 0.5)
 					big.TextStrokeTransparency = 0.2
+					MATCH_PACE.popIn(big)
 					task.wait(hold)
 				end
 			else
@@ -5754,11 +5779,17 @@ screens.MATCH = function(result)
 		corner(side, 6)
 		local cue = text(side, "GET READY", gap, 0, sideW, oh, PHONE and 20 or 34, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		cue.Name = "Cue"
+		-- the same cue in the middle of the view, where you're looking
+		local bigCue = text(stage, "", viewW / 2, titleH + oh * 0.12, viewW * 0.6, oh * 0.18, PHONE and 30 or 56, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		bigCue.Name = "BigCue"
+		bigCue.AnchorPoint = Vector2.new(0.5, 0.5)
+		bigCue.TextStrokeTransparency = 0.2
 		local started
 		for n, b in ipairs(divers) do
 			b.MouseButton1Click:Connect(function()
 				if not dived and started then
 					dived, divedRow, divedAt = b:GetAttribute("Col"), b:GetAttribute("Row"), os.clock() - started
+					if scene and scene.reach then pcall(scene.reach, dived, divedRow) end -- your gloves go that way
 					for n2, other in ipairs(divers) do
 						other.BackgroundTransparency = n2 == n and 0.55 or 1
 						other.TextTransparency = n2 == n and 0 or 0.8
@@ -5785,10 +5816,19 @@ screens.MATCH = function(result)
 			if t >= DIVE_WAIT or (dived and t >= RUN_UP) then
 				break
 			end
-			if t < NOW_AT then
+			if dived then -- how well you timed it
+				local early, good = divedAt < NOW_AT, divedAt <= LATE_AT
+				cue.Text = early and "TOO EARLY!" or good and "GREAT TIMING!" or "A BIT LATE!"
+				cue.TextColor3 = not early and good and THEME.good or THEME.bad
+				bigCue.Text = ""
+			elseif t < NOW_AT then
 				cue.Text, cue.TextColor3 = "WAIT...", THEME.dim
 			elseif t < LATE_AT then
 				cue.Text, cue.TextColor3 = "NOW!", THEME.good
+				if bigCue.Text == "" then
+					bigCue.Text = "NOW!"
+					MATCH_PACE.popIn(bigCue, 1.6)
+				end
 			else
 				cue.Text, cue.TextColor3 = "QUICK!", THEME.bad
 			end
@@ -5797,7 +5837,8 @@ screens.MATCH = function(result)
 		if skipping then
 			return giveUp()
 		end
-		cue.Text = ""
+		if not dived then cue.Text = "" end
+		bigCue.Text = ""
 		local aim
 		if dived then
 			aim = { col = dived, row = divedRow, timing = divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
@@ -5822,10 +5863,13 @@ screens.MATCH = function(result)
 					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
 					pic.ZIndex = 20
 					pic.Parent = stage
+					MATCH_PACE.popIn(pic)
 					task.wait(speed == MATCH_PACE.FAST and 1.3 or 2.2) -- long enough to see
 				elseif words then
-					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, out.outcome == "save" and THEME.good or THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					local big = text(stage, words, viewW / 2, oh * 0.5, viewW, oh * 0.4, PHONE and 40 or 72, out.outcome == "save" and THEME.good or THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					big.AnchorPoint = Vector2.new(0.5, 0.5)
 					big.TextStrokeTransparency = 0.2
+					MATCH_PACE.popIn(big)
 					task.wait(speed == MATCH_PACE.FAST and 1.3 or 2.2) -- long enough to see
 				end
 			else
@@ -7329,6 +7373,142 @@ screens.MATCH = function(result)
 	playOn(kickOffSide)
 
 	local abandoned, lastGoal = false, nil
+	-- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet). mclock.ahead: the next minute with something in it, and whose it is;
+	-- as far as the server has played if there's nothing yet (then known = false, and the wipe stays up while it asks for more).
+	function mclock.ahead(minute)
+		local p, last = result.pendingShot, math.min(result.minute or 90, 90)
+		for k = minute + 1, last do
+			local list = byMinute[k]
+			if list and list[1] then
+				local kind = list[1].kind -- (only an attack is announced: a sub or a booking isn't one)
+				return k, true, (kind == "buildup" or kind == "goal" or kind == "save" or kind == "miss") and list[1].side or nil
+			end
+			if p and p.minute == k then return k, true, p.defend and "away" or "home" end
+		end
+		return last, last >= 90 or last == 45 and result.halfTime ~= nil, nil
+	end
+	-- The wipe: your colour from the left and theirs from the right meet over the play, with both badges, the minute
+	-- running on and the score. No flash. Reduced Motion: it fades.
+	function mclock.cover(minute)
+		local w, h, calm = in3D() and sceneW or pitchW, midH, GuiService.ReducedMotionEnabled
+		local c = { calm = calm, at = os.clock(), minute = minute, sides = {} }
+		local f = Instance.new("CanvasGroup")
+		f.Name = "QuietWipe"
+		f.BackgroundTransparency = 1
+		f.Size = UDim2.fromOffset(w, h)
+		f.Position = UDim2.fromOffset(pad, midY)
+		f.ClipsDescendants = true
+		f.ZIndex = 6 -- over the play, under the caption
+		f.GroupTransparency = calm and 1 or 0
+		f.Parent = content
+		c.frame = f
+		for i, col in ipairs({ homeColor, awayColor }) do
+			local half = box(f, i == 1 and 0 or math.floor(w / 2), 0, math.ceil(w / 2), h, col:Lerp(THEME.header, 0.25), i == 1 and "WipeHome" or "WipeAway")
+			half.ZIndex = 6
+			local size = math.floor(math.min(h * 0.4, w * 0.16))
+			local holder = box(half, math.floor(w / 4 - size / 2 + (i == 1 and -1 or 1) * w * 0.06), math.floor((h - size) / 2), size, size, col, "WipeBadge")
+			holder.BackgroundTransparency = 1
+			local crest, club = i == 1 and result.homeCrest or result.awayCrest, i == 1 and myClub or theirClub
+			pcall(function()
+				if crest and type(crest) == "table" and not crest.name then
+					Badge.mount(holder, Data.style(crest), 0, 0, size)
+				else
+					clubBadge(holder, club.club or club, 0, 0, size)
+				end
+			end)
+			local home = UDim2.fromOffset(i == 1 and 0 or math.floor(w / 2), 0)
+			local away = UDim2.fromOffset(i == 1 and -math.ceil(w / 2) or w, 0)
+			-- a bright edge where the two meet
+			local edge = box(half, i == 1 and math.ceil(w / 2) - 4 or 0, 0, 4, h, THEME.accent, "WipeEdge")
+			edge.ZIndex = 7
+			c.sides[i] = { half, home, away }
+			if not calm then
+				half.Position = away
+				TweenService:Create(half, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
+			end
+		end
+		local plateW, plateH = PHONE and 120 or 190, PHONE and 70 or 112
+		local mid = box(f, math.floor((w - plateW) / 2), math.floor((h - plateH) / 2), plateW, plateH, THEME.header, "WipePlate")
+		mid.ZIndex = 7
+		corner(mid, 10)
+		c.clock = text(mid, minute .. "'", 0, PHONE and 4 or 8, plateW, math.floor(plateH * 0.52), PHONE and 30 or 48, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		c.clock.Name = "WipeMinute"
+		local sc = text(mid, score.home .. " - " .. score.away, 0, math.floor(plateH * 0.56), plateW, math.floor(plateH * 0.36), PHONE and 18 or 28, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		sc.Name = "WipeScore"
+		c.clock.ZIndex, sc.ZIndex = 8, 8
+		if calm then TweenService:Create(f, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play() end
+		mclock.wipe = c
+	end
+	-- The next bit is ready: the minute runs on to it, the caption hands over, and the two colours part again
+	-- THE FOUL, seen once in 3D before the whistle and the pop-up (scene.foul); the clock stops for it. SKIP ends it.
+	function mclock.foul(foul)
+		if not (in3D() and scene and scene.foul) then return end
+		mclock.stop()
+		local ok, err = pcall(scene.foul, foul, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end)
+		if not ok then warn("[Foul3D] " .. tostring(err)) end
+		mclock.go()
+	end
+	function mclock.uncover(minute, side)
+		local c = mclock.wipe
+		mclock.wipe = nil
+		if not c then return end
+		if not skipping and content.Parent then
+			local names = { home = clubNames.home, away = clubNames.away }
+			local lines = side and {
+				"Not much in it for a while. Now here come %s...",
+				"It's been a scrap in midfield, but %s are pushing on...",
+				"A quiet spell. %s have got the ball now...",
+			} or { "It's settled down. Both sides are being careful." }
+			-- (whose it is, never what comes of it)
+			caption(string.format(lines[(minute + c.minute) % #lines + 1], side and names[side] or ""), nil, nil, side and stripes[side] or nil)
+			if in3D() and scene and scene.minute then pcall(scene.minute, minute, side, 0.03) end
+			while not skipping and content.Parent and os.clock() - c.at < 0.75 do
+				local u = math.clamp((os.clock() - c.at) / 0.65, 0, 1)
+				c.clock.Text = math.floor(c.minute + (minute - c.minute) * u + 0.5) .. "'"
+				task.wait()
+			end
+			c.clock.Text = minute .. "'"
+			if c.calm then
+				TweenService:Create(c.frame, TweenInfo.new(0.25), { GroupTransparency = 1 }):Play()
+			else
+				local plate = c.frame:FindFirstChild("WipePlate")
+				if plate then plate.Visible = false end
+				for _, x in ipairs(c.sides) do
+					TweenService:Create(x[1], TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = x[3] }):Play()
+				end
+			end
+			local t0 = os.clock()
+			while not skipping and content.Parent and os.clock() - t0 < 0.28 do task.wait() end
+		end
+		c.frame:Destroy()
+	end
+	-- After each minute: true = go straight on to the next one (under the wipe)
+	function mclock.quiet(minute)
+		local most = MATCH_PACE.skipQuiet
+		if skipping or abandoned or most <= 0 or minute >= 88 or wantChanges
+			or result.duel then -- two players in one match: both screens must stay together
+			if mclock.wipe then mclock.uncover(minute) end
+			return false
+		end
+		local at, known, side = mclock.ahead(minute)
+		local back = known and at - MATCH_PACE.skipLead or at -- (nothing known yet: up to where the server is, then look again)
+		if mclock.wipe then
+			if minute < back or not known then
+				mclock.at = math.max(mclock.at, minute + 1)
+				return true
+			end
+			mclock.uncover(minute, side)
+			mclock.at = minute - 1 -- the minute it comes back on is played
+			return false
+		end
+		if back - minute >= most then
+			mclock.cover(minute)
+			mclock.at = math.max(mclock.at, minute + 1)
+			return true
+		end
+		return false
+	end
+
 	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
 	mclock.start()
 	for minute = 1, 90 do
@@ -7338,6 +7518,7 @@ screens.MATCH = function(result)
 		clockT.Text = minute .. "'"
 		if screens.livePitch then pcall(screens.livePitch.minute, minute) end -- LIVE PITCH: watchers stay in step
 		if wantChanges then
+			if mclock.wipe then mclock.uncover(minute) end
 			wantChanges = false
 			if not skipping then
 				mclock.stop() -- the SUBS panel: the clock waits
@@ -7358,7 +7539,7 @@ screens.MATCH = function(result)
 			st[side].attacks += 1
 			-- a spell on the ball that comes to nothing: only one in quietEvery gets a line
 			local showIt = false
-			if not byMinute[minute] and not skipping then
+			if not byMinute[minute] and not skipping and not mclock.wipe then
 				playOn(side)
 				route = nil
 				if speed.quietEvery > 0 and quietSkip <= 0 then
@@ -7527,8 +7708,9 @@ screens.MATCH = function(result)
 				end
 				if not skipping and ev.step == "setup" and (ev.call == "freekick" or ev.call == "penalty") then
 					-- WHISTLE AT OTHER STOPS: the foul. The ref blows up in 3D (penalty: its pop-up has the whistle sound)
-					if ev.call == "freekick" then sounds.on("whistle") end
-					if in3D() and scene and scene.whistle then
+					mclock.foul({ side = ev.side, who = ev.fouled or ev.who, by = ev.by, spot = ev.call })
+					if ev.call == "freekick" and not skipping then sounds.on("whistle") end
+					if not skipping and in3D() and scene and scene.whistle then
 						local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
 						if not ok then warn("[Whistle] " .. tostring(err)) end
 					end
@@ -7584,6 +7766,9 @@ screens.MATCH = function(result)
 				local man = red and dots[ev.side][ev.who or ""]
 				if man then
 					man.dot.Visible = false
+				end
+				if not skipping and ev.against then -- the foul he's booked for, then the card
+					mclock.foul({ side = ev.side == "home" and "away" or "home", who = ev.against, by = ev.who })
 				end
 				if not skipping then
 					spotlight(red and "SENT OFF!" or "BOOKED!", ev.who, ev.side, cardColour)
@@ -8044,6 +8229,7 @@ screens.MATCH = function(result)
 		end
 		-- wait for the match clock to reach the next minute (none if a long line has already used the time)
 		local perMinute = (speed.half or 45) / 45
+		if mclock.quiet(minute) then continue end -- a quiet spell: straight on to the next bit of commentary
 		if in3D() then
 			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.clamp((minute - mclock.at) * perMinute, 0.03, perMinute))
 		end
@@ -8052,6 +8238,7 @@ screens.MATCH = function(result)
 		end
 	end
 	if mclock.conn then mclock.conn:Disconnect() end
+	if mclock.wipe then mclock.wipe.frame:Destroy() end
 
 	if abandoned then
 		sounds.crowd(nil)

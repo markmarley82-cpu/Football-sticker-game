@@ -1,0 +1,426 @@
+-- MATCH MOVEMENT (branch feature/match-movement): MatchDay's 3D play on real 3D maths (a proper CFrame, unlike
+-- tests/runtime.lua's flat stand-in), so knees, feet, spacing and the ball can be measured. Looks only.
+-- DUMP=true in front of the bundle prints every part, frame by frame (for a film; see tools/film_match.py).
+local clock=0
+local MAIN=coroutine.running()
+os.clock=function() return clock end
+math.randomseed(77)
+------------------------------------------------------------ real vectors and frames
+local VM={}
+local function vec(x,y,z) return setmetatable({X=x or 0,Y=y or 0,Z=z or 0},VM) end
+VM.__add=function(a,b) return vec(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+VM.__sub=function(a,b) return vec(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
+VM.__unm=function(a) return vec(-a.X,-a.Y,-a.Z) end
+VM.__mul=function(a,b)
+	if type(a)=="number" then return vec(a*b.X,a*b.Y,a*b.Z) elseif type(b)=="number" then return vec(a.X*b,a.Y*b,a.Z*b) end
+	return vec(a.X*b.X,a.Y*b.Y,a.Z*b.Z)
+end
+VM.__div=function(a,b) return vec(a.X/b,a.Y/b,a.Z/b) end
+local VF={
+	Lerp=function(a,b,t) return vec(a.X+(b.X-a.X)*t,a.Y+(b.Y-a.Y)*t,a.Z+(b.Z-a.Z)*t) end,
+	Dot=function(a,b) return a.X*b.X+a.Y*b.Y+a.Z*b.Z end,
+	Cross=function(a,b) return vec(a.Y*b.Z-a.Z*b.Y,a.Z*b.X-a.X*b.Z,a.X*b.Y-a.Y*b.X) end,
+}
+VM.__index=function(a,k)
+	if k=="Magnitude" then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z) end
+	if k=="Unit" then return a/a.Magnitude end
+	return VF[k]
+end
+local CM={}
+local function frame(p,m) return setmetatable({p=p,m=m},CM) end -- m = 9 numbers, row by row
+local ID={1,0,0,0,1,0,0,0,1}
+local function turn(m,v) return vec(m[1]*v.X+m[2]*v.Y+m[3]*v.Z,m[4]*v.X+m[5]*v.Y+m[6]*v.Z,m[7]*v.X+m[8]*v.Y+m[9]*v.Z) end
+local function mul(a,b)
+	local o={}
+	for r=0,2 do for c=1,3 do o[r*3+c]=a[r*3+1]*b[c]+a[r*3+2]*b[3+c]+a[r*3+3]*b[6+c] end end
+	return o
+end
+local CFN={}
+function CFN.Inverse(a)
+	local m=a.m local t={m[1],m[4],m[7],m[2],m[5],m[8],m[3],m[6],m[9]}
+	return frame(-turn(t,a.p),t)
+end
+function CFN.PointToWorldSpace(a,v) return a*v end
+function CFN.PointToObjectSpace(a,v) return a:Inverse()*v end
+function CFN.Lerp(a,b,t) -- good enough for the camera: blend the axes and square them up
+	local m={} for i=1,9 do m[i]=a.m[i]+(b.m[i]-a.m[i])*t end
+	local back=vec(m[3],m[6],m[9]).Unit
+	local right=vec(m[2],m[5],m[8]):Cross(back).Unit
+	local up=back:Cross(right)
+	return frame(a.p:Lerp(b.p,t),{right.X,up.X,back.X,right.Y,up.Y,back.Y,right.Z,up.Z,back.Z})
+end
+CM.__index=function(a,k)
+	if k=="Position" then return a.p elseif k=="X" or k=="Y" or k=="Z" then return a.p[k]
+	elseif k=="LookVector" then return vec(-a.m[3],-a.m[6],-a.m[9])
+	elseif k=="RightVector" then return vec(a.m[1],a.m[4],a.m[7])
+	elseif k=="UpVector" then return vec(a.m[2],a.m[5],a.m[8]) end
+	return CFN[k]
+end
+CM.__mul=function(a,b) if getmetatable(b)==VM then return a.p+turn(a.m,b) end return frame(a.p+turn(a.m,b.p),mul(a.m,b.m)) end
+CM.__add=function(a,b) return frame(a.p+b,a.m) end
+CM.__sub=function(a,b) return frame(a.p-b,a.m) end
+Vector3={new=vec,zero=vec(),one=vec(1,1,1)}
+Vector2={new=function(x,y) return vec(x,y) end}
+local function rot(x,y,z)
+	local a,b,c,d,e,f=math.cos(x),math.sin(x),math.cos(y),math.sin(y),math.cos(z),math.sin(z)
+	return mul(mul({1,0,0,0,a,-b,0,b,a},{c,0,d,0,1,0,-d,0,c}),{e,-f,0,f,e,0,0,0,1})
+end
+CFrame={new=function(x,y,z) if type(x)=="table" then return frame(x,ID) end return frame(vec(x,y,z),ID) end,
+	Angles=function(x,y,z) return frame(vec(),rot(x or 0,y or 0,z or 0)) end,
+	lookAt=function(from,to)
+		local back=(from-to).Unit
+		local right=vec(0,1,0):Cross(back) right=right.Magnitude>1e-6 and right.Unit or vec(1,0,0)
+		local up=back:Cross(right)
+		return frame(from,{right.X,up.X,back.X,right.Y,up.Y,back.Y,right.Z,up.Z,back.Z})
+	end}
+local colourM={__index={Lerp=function(a) return a end}}
+local function colour(r,g,b) return setmetatable({R=r,G=g,B=b},colourM) end
+Color3={fromRGB=function(r,g,b) return colour(r/255,g/255,b/255) end,new=colour,fromHSV=function(h) return colour(.2+.3*h,.3,.6) end}
+local function ud(xs,xo,ys,yo) return {X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}} end
+UDim2={new=ud,fromScale=function(x,y) return ud(x,0,y,0) end,fromOffset=function(x,y) return ud(0,x,0,y) end}
+UDim={new=function(s,o) return {Scale=s,Offset=o} end}
+NumberSequence={new=function() return {} end} ColorSequence={new=function() return {} end}
+NumberRange={new=function() return {} end} Rect={new=function() return {} end}
+local enums={}
+Enum=setmetatable({},{__index=function(t,k)
+	local e=setmetatable({},{__index=function(u,n) local v={Name=n} rawset(u,n,v) return v end}) rawset(t,k,e) return e
+end})
+------------------------------------------------------------ instances
+local ids,partsMade=0,{}
+local METHODS={}
+function METHODS:SetAttribute(k,v) self.attrs[k]=v end
+function METHODS:GetAttribute(k) return self.attrs[k] end
+function METHODS:GetChildren() local o={} for _,c in ipairs(self.kids) do o[#o+1]=c end return o end
+function METHODS:GetDescendants() local o={} local function go(n) for _,c in ipairs(n.kids) do o[#o+1]=c go(c) end end go(self) return o end
+function METHODS:FindFirstChild(n) for _,c in ipairs(self.kids) do if c.Name==n then return c end end end
+METHODS.WaitForChild=METHODS.FindFirstChild
+function METHODS:FindFirstAncestorOfClass() return nil end
+function METHODS:IsA(k) return k==self.ClassName or (k=="BasePart" and self.isPart) or (k=="GuiObject" and self.ClassName:find("Frame") ~= nil) end
+function METHODS:Destroy() self.Parent=nil self.dead=true for _,c in ipairs(self:GetChildren()) do c:Destroy() end end
+function METHODS:GetPropertyChangedSignal() return {Connect=function() return {Disconnect=function() end} end} end
+function METHODS:Play() end
+function METHODS:GetPivot() return self.CFrame or self.WorldPivot or CFrame.new() end
+function METHODS:PivotTo(cf)
+	if self.isPart then self.CFrame=cf return end
+	local by=cf*(self.WorldPivot or CFrame.new()):Inverse()
+	for _,p in ipairs(self:GetDescendants()) do
+		if p.isPart then p.CFrame=by*p.CFrame elseif rawget(p.props,"WorldPivot") then p.WorldPivot=by*p.WorldPivot end
+	end
+	self.WorldPivot=cf
+end
+local IM={}
+IM.__index=function(o,k)
+	if METHODS[k] then return METHODS[k] end
+	if k=="Position" and o.isPart then return o.props.CFrame.Position end
+	return rawget(o,"props")[k]
+end
+IM.__newindex=function(o,k,v)
+	if k=="Parent" then
+		local old=o.props.Parent
+		if old then local i=table.find(old.kids,o) if i then table.remove(old.kids,i) end end
+		if v then table.insert(v.kids,o) end
+	elseif k=="Position" and o.isPart then o.props.CFrame=CFrame.new(v) return end
+	o.props[k]=v
+end
+local cams={}
+local function new(kind)
+	ids+=1
+	local isPart=kind=="Part" or kind=="WedgePart" or kind=="MeshPart" or kind=="CornerWedgePart"
+	local o={ClassName=kind,isPart=isPart,kids={},attrs={},id=ids,props={Name=kind}}
+	if isPart then o.props.CFrame=CFrame.new() o.props.Size=vec(1,1,1) o.props.Transparency=0 partsMade[#partsMade+1]=o end
+	if kind=="ViewportFrame" then o.props.AbsoluteSize=vec(716,316) o.props.Visible=true end
+	setmetatable(o,IM)
+	if kind=="Camera" then o.CFrame=CFrame.lookAt(vec(0,22,40),vec()) o.FieldOfView=42 cams[#cams+1]=o end
+	return o
+end
+Instance={new=function(kind,parent) local o=new(kind) if parent then o.Parent=parent end return o end}
+workspace=new("Workspace") local wc=new("Camera") wc.ViewportSize=vec(1280,720) workspace.CurrentCamera=wc
+warn=function(...) print("WARN",...) end
+local modules={FootballData=dofile("FootballData.lua"),BadgeDesigner=dofile("BadgeDesigner.lua"),CardPlayer=dofile("CardPlayer.lua"),
+	Celebrations=dofile("Celebrations.lua")}
+local storage=setmetatable({},{__index=function(_,k) return nil end})
+function storage:WaitForChild(k) return modules[k] and k or nil end
+storage.FindFirstChild=storage.WaitForChild
+function require(k) return assert(modules[k],"no module "..tostring(k)) end
+local loops,onFrame={},nil
+local HZ=60
+local function step(dt)
+	clock+=dt
+	for _,f in ipairs(table.clone(loops)) do f(dt) end
+	if RESUME then RESUME() end
+	if onFrame then onFrame(dt) end
+end
+local services={ReplicatedStorage=storage,Debris={AddItem=function() end},GuiService={ReducedMotionEnabled=false},
+	RunService={RenderStepped={Wait=function() if coroutine.running()~=MAIN then coroutine.yield() else step(1/HZ) end return 1/HZ end,Connect=function(_,f)
+		table.insert(loops,f) return {Disconnect=function() local i=table.find(loops,f) if i then table.remove(loops,i) end end} end}}}
+game={GetService=function(_,k) return services[k] or new(k) end}
+-- a spawned loop runs beside the test: it stops at each frame's wait and carries on with the next frame
+local side={}
+local function resume(co) local fine,err=coroutine.resume(co) if not fine then error(err,0) end if coroutine.status(co)~="dead" then side[#side+1]=co end end
+task={wait=function(n) return n end,spawn=function(f,...) local a=table.pack(...) resume(coroutine.create(function() f(table.unpack(a,1,a.n)) end)) end,delay=function() end}
+function RESUME() local now=side side={} for _,co in ipairs(now) do resume(co) end end
+script={Parent=storage,FindFirstChild=function() return nil end}
+modules.GroundPreview=dofile("StadiumBuilder.lua")
+local MD=dofile("MatchDay.lua")
+local D=modules.FootballData
+------------------------------------------------------------ two teams
+local LINES={"GK","DEF","DEF","DEF","DEF","MID","MID","MID","MID","FWD","FWD"}
+local LOOKS={"dark hair, tan skin","blond hair, light skin","black hair, dark skin, very tall","shaved, brown skin","ginger, light skin","curly dark hair, tan skin, small"}
+local function eleven(tag) local o={} for i,l in ipairs(LINES) do o[i]={name=tag..i,line=l,look=LOOKS[i%#LOOKS+1],shirtNumber=i} end return o end
+local function kit(s,t,h) return {shirt=s,trim=t,shorts=h,sleeves=s,socks=s,pattern="plain"} end
+local function result() return {home="REDS",away="BLUES",weather="SUN",homeXI=eleven("Red"),awayXI=eleven("Blue"),
+	homeKit=kit({214,40,48},{250,250,250},{250,250,250}),awayKit=kit({36,92,200},{255,225,90},{20,40,110}),
+	homeKeeperKit=kit({255,190,40},{30,30,30},{30,30,30}),awayKeeperKit=kit({70,200,110},{20,40,40},{20,40,40}),
+	homeGoals=0,awayGoals=0,strength=70,stadium={levels={stands=LEVEL or 2},clubName="REDS",ownerName="Boss",kit={shirt={214,40,48},trim={250,250,250}},pitch=1,record={played=0,won=0,drawn=0,lost=0}}} end
+local checks=0
+local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
+local function start(phone)
+	loops={} partsMade={}
+	local parent=new("Frame")
+	local scene=MD.start(parent,result(),{},{0,0,716,316,phone=phone})
+	return scene,parent
+end
+------------------------------------------------------------ film (DUMP)
+if DUMP then
+	local scene=start(DUMP=="phone")
+	local cam=cams[#cams]
+	local last,n,acc={},0,0
+	local function out()
+		n+=1
+		print("F "..n)
+		local c,m=cam.CFrame,cam.CFrame.m
+		if CLOSE then -- a close camera running beside one man
+			local a=scene._actors and scene._actors[CLOSE] or nil
+			local p=CLOSEAT and CLOSEAT(scene) or vec(0,1.5,0)
+			local y=CLOSEYAW or 0
+			c=CFrame.lookAt(p+vec(math.cos(y)*12,2.6,-math.sin(y)*12),p+vec(0,2.2,0)) m=c.m
+		end
+		print(string.format("C %.3f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.2f",c.X,c.Y,c.Z,m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],CLOSE and 34 or cam.FieldOfView))
+		for _,p in ipairs(partsMade) do
+			local gone=p.dead or not p.Parent or (p.Transparency or 0)>=1
+			local s
+			if gone then s="gone" else
+				local q=p.CFrame local r=q.m
+				s=string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %.2f %s",q.X,q.Y,q.Z,r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],
+					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255,p.Color.G*255,p.Color.B*255,p.Transparency or 0,p.Shape and p.Shape.Name or "Block")
+			end
+			if last[p]~=s then last[p]=s print("P "..p.id.." "..s) end
+		end
+	end
+	onFrame=function(dt) acc+=dt if not HUSH and acc>=1/30-1e-6 then acc=0 out() end end
+	FILM(scene,function() return partsMade end,clock)
+	return
+end
+local function go(secs,each) for _=1,math.floor(secs*HZ+.5) do step(1/HZ) if each then each() end end end
+local function boots(scene,a) -- both boots of a man, as parts
+	local o={}
+	if a.card then for k=1,2 do o[k]=a.card.boots[k] end else o[1],o[2]=a.limbs[1][3],a.limbs[-1][3] end
+	return o
+end
+local function planted(a,k) -- is this foot in the "on the grass" part of his stride? (GAIT's third number)
+	local G,s=MD.MOVE.GAIT,a.speed or 0
+	local down=G[#G][3]
+	for i=2,#G do if s<=G[i][1] then down=G[i-1][3]+(G[i][3]-G[i-1][3])*(s-G[i-1][1])/(G[i][1]-G[i-1][1]) break end end
+	return (a.phase+(k==2 and .5 or 0))%1<down
+end
+local function dist(a,b) return math.sqrt((a.X-b.X)^2+(a.Z-b.Z)^2) end
+for _,phone in ipairs({false,true}) do
+	local who=phone and "phone (plain men)" or "computer (card men)"
+	local scene=start(phone)
+	-- nobody left on the centre spot before the walk out
+	local middle=0
+	for _,p in ipairs(partsMade) do if p.Parent and p.Parent.Name=="MatchMan" and p.Position.Magnitude<5 then middle+=1 end end
+	local actors,live=scene._actors,scene._live
+	for _,a in ipairs(actors) do ok(a.cf,"everyone has a place from the start: "..tostring(a.name)) end
+	scene.enter()
+	scene.minute(1,"home",.01)
+	go(2)
+	local hz=phone and 30 or 60 -- phones move the men 30 times a second
+	local slide,slideN,low=0,0,99
+	local close,fastest,balljump,outs,noone,men,frames,strays,changes=0,0,0,0,0,0,0,0,0
+	local prev,prevBall,lastOwner,badKnee,bend={},nil,nil,0,0
+	local views,cuts,lastView,lastCut,quickest={},0,"TV",-9,99
+	local side,named,right,want,wantUntil="home",0,0,nil,0
+	local names={"Red7","Red10","Blue6","Red3","Blue9","Red11","Blue2"}
+	go(60,function()
+		frames+=1
+		if frames%(60*12)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,.0001) end
+		if frames%(60*8)==60 then -- the commentary names a man for 3 s
+			named+=1
+			local n=names[(named-1)%#names+1]
+			want,wantUntil=n,clock+3
+			scene.onBall(n,n:sub(1,3)=="Red" and "home" or "away",nil,3)
+		end
+		if want and clock>=wantUntil-.1 then
+			if live.owner and live.owner.name==want then right+=1 end
+			want=nil
+		end
+		if live.view~=lastView then
+			cuts+=1 quickest=math.min(quickest,clock-lastCut+(lastView=="ATTACK" and MD.MOVE.cut-MD.MOVE.cutBack or 0)) lastView,lastCut=live.view,clock
+		end
+		views[live.view or "TV"]=(views[live.view or "TV"] or 0)+1
+		if live.view~="TV" then ok(cams[#cams].CFrame.RightVector.X>0 or live.view=="RUNNER" and cams[#cams].CFrame.Position.Z>-28,"left stays left") end
+		if frames%(60/hz)~=0 then return end
+		local b=scene.ball()
+		if prevBall then balljump=math.max(balljump,dist(b,prevBall)*hz) end
+		prevBall=b
+		if live.owner and live.owner~=lastOwner then changes+=1 lastOwner=live.owner end
+		if not live.owner and not live.fly then noone+=1 end
+		if math.abs(b.X)>68 or math.abs(b.Z)>43 then outs+=1 end
+		for i,a in ipairs(actors) do
+			if a.line~="BENCH" then
+				local now={p=a.shown,f={}}
+				local v=prev[a] and dist(a.shown,prev[a].p)*hz or 0
+				fastest=math.max(fastest,v)
+				if a.line=="GK" then strays=math.max(strays,math.abs(a.shown.X-a.base.X)) end
+				for j=i+1,#actors do local c=actors[j] if c.line~="BENCH" and dist(a.shown,c.shown)<1.9 then close+=1 end end
+				for k,bt in ipairs(boots(scene,a)) do
+					local cf=bt.CFrame
+					low=math.min(low,(cf*vec(0,-bt.Size.Y/2,0)).Y)
+					now.f[k]={cf.Position,planted(a,k)}
+					local w=prev[a] and prev[a].f[k]
+					if w and w[2] and now.f[k][2] and v>3 then slide+=dist(cf.Position,w[1])*hz/v slideN+=1 end
+					-- his knee bends back: the shin hangs behind the thigh's line, never in front of it
+					local thigh=a.card and a.card.legs[k].WorldPivot or a.limbs[k==1 and 1 or -1][5].CFrame
+					local shin=a.card and a.card.calves[k].WorldPivot or a.limbs[k==1 and 1 or -1][2].CFrame
+					local down=thigh:Inverse()*(shin.Position-shin.UpVector)-thigh:Inverse()*shin.Position
+					bend=math.max(bend,math.deg(math.atan2(-down.Z,-down.Y))) -- (the thigh's own front is +Z)
+					if down.Z>.02 then badKnee+=1 end
+				end
+				prev[a]=now men+=1
+			end
+		end
+	end)
+	print(string.format("%s: planted boot slips %.0f%% of his speed (%d samples), lowest boot %.2f, most knee %.0f, wrong-way knees %d, fastest %.1f, ball fastest %.1f, too close %d of %d, loose ball %.1f%%, off the pitch %d, keeper strays %.1f, %d men had the ball, named man had it %d of %d, cuts %d (quickest %.1f s) TV %d ATTACK %d RUNNER %d",
+		who,slide/math.max(slideN,1)*100,slideN,low,bend,badKnee,fastest,balljump,close,men,noone/frames*100,outs,strays,changes,right,named,cuts,quickest,views.TV or 0,views.ATTACK or 0,views.RUNNER or 0))
+	ok(middle==0,"nobody standing on the centre spot before the walk out")
+	ok(slideN>500 and slide/slideN<.35,"feet stay put on the grass")
+	ok(badKnee==0 and bend>75 and bend<140,"knees bend, and the right way")
+	ok(low>1.2,"no boots under the grass")
+	ok(close==0,"nobody inside anybody else")
+	ok(noone/frames<.02 and changes>15,"the ball always belongs to somebody or is on its way")
+	ok(balljump<75 and outs==0,"the ball never jumps and stays on the pitch")
+	ok(strays<6,"keepers stay home")
+	ok(right==named,"the man the commentary names has the ball")
+	ok(quickest>=2.99,"at least 3 s between cuts (1.2 s when the attack is over)")
+end
+-- a man clean through: the camera drops in behind him
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",.01) go(4)
+	local seen
+	go(4,function()
+		for _,a in ipairs(scene._actors) do if a.side==-1 and a.line~="GK" and a.line~="BENCH" and a.p.X>-20 then scene._move(a,vec(-25,1.5,a.p.Z),0) end end
+		local o=scene._live.owner
+		if o and o.p.X<8 then scene._move(o,vec(9,1.5,0),0) end -- (halfway to the box)
+		scene._live.holdUntil=clock+1
+		if scene._live.view=="RUNNER" then seen=true ok(cams[#cams].CFrame:PointToObjectSpace(scene.ball()).Z<0,"the ball is in front of the runner's camera") end
+	end)
+	ok(seen,"RUNNER camera for a man clean through")
+end
+-- YOUR SHOT and YOUR SAVE: he moves on his own legs (no frozen poses), the net gives and settles, gloves come and go
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter() scene.minute(1,"home",.01) go(1)
+	local function alive(name) local n=0 for _,p in ipairs(partsMade) do if p.Name==name and p.Parent and not p.dead then n+=1 end end return n end
+	local me,gk
+	for _,a in ipairs(scene._actors) do if a.name=="Red10" then me=a elseif a.name=="Red1" then gk=a end end
+	local mesh={} for _,p in ipairs(partsMade) do if p.Name=="Mesh" then mesh[p]=p.CFrame.Position end end
+	local function netOut() local m=0 for p,at in pairs(mesh) do m=math.max(m,(p.CFrame.Position-at).Magnitude) end return m end
+	for _,out in ipairs({"goal","save","miss","post"}) do
+		ok(scene.lineUp("Red10",false,false),"lines up") go(.5)
+		ok(me.card and not me.star,"a moving body, not a frozen pose") ok(alive("Star")==0,"no frozen men")
+		local bend,most=0,0
+		onFrame=function() if me.card then
+			local th,ca=me.card.legs[1].WorldPivot,me.card.calves[1].WorldPivot
+			bend=math.max(bend,math.deg(math.acos(math.clamp(th.UpVector:Dot(ca.UpVector),-1,1)))) end most=math.max(most,netOut()) end
+		local t0=clock
+		scene.kick({col=3,row=2,keeperCol=1,outcome=out})
+		onFrame=nil
+		ok(bend>40,"his knee bends as he runs up and strikes it") ok(clock-t0<3.2,"over in 3 s")
+		ok((most>.5)==(out=="goal"),"the net gives for a goal only")
+		scene.backToMatch() go(1.6)
+		ok(netOut()<.001,"the net is back as it was")
+		ok((me.card~=nil)==not phone,"phones: the lent body goes back")
+	end
+	for _,out in ipairs({"save","goal","miss","post"}) do
+		ok(scene.lineUpSave("Blue10",1),"lines up") ok(alive("MyGlove")==14,"your gloves") go(.4)
+		scene.reach(3,2) scene.runUp(1)
+		scene.save({col=3,row=2,keeperCol=3,outcome=out,timing="good"})
+		ok(alive("MyGlove")+alive("MySleeve")==0,"gloves gone") ok((gk.hold==true)==(out=="save"),"he holds on to a save")
+		scene.backToMatch() go(.5)
+	end
+	scene.lineUpSave("Blue10",1) scene.endShot() ok(alive("MyGlove")==0,"gloves gone when it's skipped")
+	scene.backToMatch() go(1)
+end
+-- FOULS YOU CAN SEE: they meet, he goes down (once), stays down, gets up when play goes on
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter()
+	for _,c in ipairs({{"home","Red10","Blue3","penalty"},{"away","Blue9","Red4",nil},{"home","Red9",nil,"freekick"},{"home","Nobody","Noone","penalty"},{"away","Blue1","Red1",nil}}) do
+		for _,fast in ipairs({false,true}) do
+			scene.minute(1,c[1],.01) go(1)
+			local man,by,low,arms,falls,near,heads,was=nil,nil,99,0,0,99,0,false
+			for _,a in ipairs(scene._actors) do if a.name==c[2] and a.line~="GK" then man=a elseif a.name==c[3] and a.line~="GK" then by=a end end
+			onFrame=function()
+				arms=0
+				for _,a in ipairs(scene._actors) do
+					if a.fall then man=man or a ok(a==man,"only the man fouled goes down") if not was then falls+=1 was=true end end
+					if a.appeal then arms+=1 end
+				end
+				if man and by then near=math.min(near,dist(man.shown,by.shown)) end
+				if man and man.fall then
+					for _,b in ipairs(boots(scene,man)) do low=math.min(low,b.CFrame.Position.Y) end
+				end
+				local cam=cams[#cams] ok(cam.CFrame:PointToObjectSpace(scene.ball()).Z<0,"the ball is in front of the camera")
+				for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.shown then heads=math.max(heads,20-dist(a.shown,cam.CFrame.Position)) end end
+			end
+			local t0=clock
+			scene.foul({side=c[1],who=c[2],by=c[3],spot=c[4]},fast)
+			onFrame=nil
+			local took=clock-t0
+			ok(took<(fast and 1.35 or 2.8) and took>.8,"over in time: "..took)
+			ok(man and falls==1,"down once") ok(man.fall and man.fall>.99,"he stays down for the whistle") ok(arms==2,"two mates appeal")
+			ok(low>1.2,"nobody goes under the grass: "..low)
+			if by then ok(near<2.6 and near>1.6,"their legs meet, not their bodies: "..near) end
+			local x=man.p.X*(c[1]=="home" and 1 or -1)
+			if c[4]=="penalty" then ok(x>50 and x<64,"in the box") elseif c[4]=="freekick" then ok(x>41 and x<50,"in shooting range") end
+			go(2) ok(not man.fall,"up again when play goes on")
+			for _,a in ipairs(scene._actors) do ok(not a.appeal,"arms down again") end
+		end
+	end
+	scene.minute(1,"home",.01) go(1)
+	local t0,n=clock,0
+	scene.foul({side="home",who="Red10",by="Blue3",spot="penalty"},false,function() n+=1 return n>5 end)
+	ok(clock-t0<.3,"SKIP ends it") go(1)
+	-- the penalty: he walks up, keeper goes after the kick and stays down when he's beaten
+	scene.lineUp("Red10",true,false)
+	local me,gk for _,a in ipairs(scene._actors) do if a.name=="Red10" then me=a elseif a.name=="Blue1" then gk=a end end
+	local x0=me.p.X go(1.5) ok(me.p.X-x0>4,"he walks up to it")
+	local still=gk.p local kicked,moved
+	local b0=scene.ball()
+	t0=clock onFrame=function() if not moved and math.abs(gk.shown.Z-still.Z)>.8 then moved=clock-t0 end end
+	scene.kick({col=3,row=1,keeperCol=1,outcome="goal"}) onFrame=nil
+	ok(moved and moved>.6,"the keeper waits for the kick: "..tostring(moved))
+	scene.backToMatch() go(1)
+end
+-- the box: nobody camps on the keeper, defenders take a man each, and the attack camera lets go in time
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",.01) go(2)
+	local near,frames,marks,late,side,f=0,0,0,0,"home",0
+	go(60,function()
+		f+=1
+		if f%(60*12)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,.0001) end
+		frames+=1
+		for _,k in ipairs(scene._actors) do if k.line=="GK" then for _,a in ipairs(scene._actors) do
+			if a~=k and a.line~="BENCH" and a~=scene._live.owner and dist(a.shown,k.shown)<4 then near+=1 end end end end
+		for _ in pairs(scene._live.marks or {}) do marks+=1 end
+		if scene._live.view=="ATTACK" and math.abs(scene.ball().X)<30 then late+=1 end
+	end)
+	print(string.format("the box: %.3f men within 4 of a keeper, %.1f men marked, attack camera on with the ball gone %.1f%%",near/frames,marks/frames,late/frames*100))
+	ok(near/frames<.05,"room for the keepers") ok(marks/frames>.8,"defenders mark") ok(late/frames<.03,"the attack camera lets go")
+end
+-- Reduced Motion: the TV camera only
+services.GuiService.ReducedMotionEnabled=true
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",.01)
+	go(20,function() ok(scene._live.view=="TV" or scene._live.view==nil,"Reduced Motion: TV only") end)
+end
+print("ALL MATCH MOVEMENT CHECKS PASS: "..checks)
