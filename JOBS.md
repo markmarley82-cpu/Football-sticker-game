@@ -53,7 +53,8 @@ GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older on
 CHECKS 1-5 DONE (builder, 22 Dec, main e358dc2, test stores; see DONE). Publish steps b and c done: every one of the 38
 scripts in Studio is now the same as main (Looks and LooksServer were behind, so the new boots weren't in Studio before;
 reloaded), stores are the real _v2 ones, no test code; Studio saved as version 233. Step d (one match on the REAL save) was
-blocked by Claude Code's safety check, so not played and NOT published. Mark: allow it, or press Alt+P yourself.
+then allowed by Mark and PASSED: his real save loaded (Marlee FC, 529 coins, P18), a league match won 7-0,
++75 coins, Output only "[Stickers] Loaded". NOT PUBLISHED YET: Claude can't press Publish. Mark: Alt+P on Studio v233, then step f.
 SAVE FIX MERGED + 3 FIXES FROM YOUR 01:49 CHECK (phone Claude, 22 Dec; Mark: "Just fix it upload it"). The branch
 fix/session-lock-on-join is IN main now: don't merge it again. Reload StickerServer, Competitions, StickerBook. Check:
 1. SAVES: Output is clean on join, no DataStore queue warnings; leave and rejoin inside 30 s keeps coins and doesn't say
