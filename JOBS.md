@@ -50,6 +50,36 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+LIVE PLAYER V PLAYER MATCHES: BUILT, ON BRANCH feature/player-v-player-live (phone Claude, 22 Dec ~00:30). DON'T BUILD
+IT AGAIN. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
+should both get choices. And have to watch the game... the skip button available but only if both players agree."
+What it does: a challenge asks the ground's owner first (PLAY! / NOT NOW, 20 s). Then one match for both, each on his own
+match screen as the home side, each with his own shots, saves, quick choices, subs and half-time talk. The match waits at
+every stop until both are there (or 75 s). SKIP needs both. FAST is off. If one leaves, it's finished as it stands, both
+are paid and the other can watch the rest. Derby pay and records are unchanged.
+Files: NEW src/DuelServer.lua (ModuleScript named DuelServer, ServerScriptService); StickerServer, MatchEngine, TradeServer,
+StickerBook. 28 suites pass (new tests/duel.lua; tests/runtime.lua plays 6 on the real match screen). Nothing seen in Studio.
+Merge it, then check with TWO players (Test > Clients: 2), one on computer size and one on iPhone 13 size:
+1. The PLAY! card, NOT NOW, no answer, and the owner busy in a match or opening a pack.
+2. A whole match: both start together, "X is lining up a shot..." shows on the other screen, nobody stuck, same score.
+3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
+4. Half time with subs on both sides. One player closing the game mid-match.
+5. The 3D view while waiting: men stand still, then carry on.
+Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
+
+ART AUDIT FOLLOW-UP (Mark, 22 Dec). Review PRs #84 and #85 against current main, keeping the latest
+trade, boots and live match changes. Integrate once after checks. Record build, screenshots and failures in
+docs/qa/art-audit-22dec/ and update the existing OPEN entries below. No publish or real purchases.
+- #84 reload StickerBook, PackShow and LooksShop together. On desktop and iPhone landscape open a normal and
+  Classic pack, flat and in-world. Check the back at full width, drumroll and edge-on, centred logo and stripes,
+  same 2:3 face-on shape on both sides. Check phone pass icons, all six Looks tabs, prices, scrolling and Back
+  from Ground and Robux Shop. Check Badge Studio, Album, Scout, sticker selling and trade navigation.
+- #85 reload MatchdayStreets and StickerBook. Verify both signs on each of the four stalls, readable at street
+  level. Check four and eight-team brackets with long club names, empty draw, playable tie, and both winners.
+  Expect the CL trophy on the knockout panel and CL winner card, the Server Cup trophy for the server winner.
+- Use existing jobs below for boots (#81), effects (#80), Club Home (four imports) and artwork gaps item 1.
+  If a Roblox import needs confirmation, queue the exact files and report which ones are waiting.
+
 NEW BOOTS ON YOUR PLAYER, GPT's PR #81 MERGED WITH CHANGES (phone Claude, 22 Dec; Mark: "Ok go"). Reload Looks and
 LooksServer together. The walking player's boots are now studded boots (sole, laces, stripes, collar) instead of blocks.
 Changed from GPT's version: the toe is a stretched sphere mesh (a Ball part would be a small perfect ball), and the
@@ -57,7 +87,8 @@ shop keeps its current pictures (LooksShop unchanged). Not seen in Studio.
 1. TRY / USE all 8 colours: on both feet, right way round, toe wide and rounded, nothing poking through the foot or
    sinking in the grass, standing and running. R15 and R6.
 2. Try running out, taking them off, changing colour and respawning: no old boots left behind. Only the glow pairs light.
-3. Do the shop pictures match the new boots closely enough? Write it here with screenshots if not.
+3. Compare all eight preview pictures with the equipped boots, including both glow pairs. Save side-by-side
+   screenshots for mismatches and list the affected LooksShop.PREVIEWS keys for replacement.
 4. Phone: 46 small parts a pair (was 2). Check it's still smooth with a few players wearing them; say so if not.
 Do not publish.
 
@@ -336,19 +367,15 @@ statue for the best player"; whole game; "make it in the arch stadium's grounds"
 ARTWORK GAPS (Mark, 20 Dec: "make sure the artwork is all there for everything"). An audit of every picture table
 found all crests, flags, banners, chants (94/95), medals, celebrations, missions, shop previews, packs, tutorial,
 streak, match moments and team talk tips complete. Builder work left that ISN'T queued elsewhere:
-1. Re-upload: Benficka's chant picture (assets/matchday-supporters/chants/benficka.png; failed twice: if it fails
-   again, say so, GPT Round 14 item 6 redraws it), the Ballymeanies flag and banner (Supporters.lua ~361, ~458), and
-   button_gold-disabled.
-2. Matchday streets stall signs are words only (MatchdayStreets.lua ~150): use the uploaded stall icons st_burger,
-   st_chips, st_hot-dog, st_club-shop.
-3. Cup brackets are a plain panel: upload ui/competition-screens/bracket-desktop.png and bracket-phone.png and put them
-   behind the Server Cup and Champions League brackets.
-4. The Champions League screen: show the CL trophy (HEADER_ART._comp.cl) on it, and use the CUP WINNERS card style when
-   you win it (GPT Round 14 brings a proper CL winners card; use the server cup one until then).
+1. Retry assets/matchday-supporters/chants/benficka.png (present in git, blob 485b16ba). On success add the
+   approved ID under ["Benficka"] in Data.CHANT_ART in src/FootballData.lua, verify 95/95 in Studio and check
+   the stadium screen. If rejected, record Roblox's reason for the redraw. Retry button_gold-disabled.
+   Ballymeanies flag and banner have IDs in Supporters.lua. Verify they load, replacing only failed IDs.
+2–4. Stall signs, bracket styling and CL trophy are in PR #85. See ART AUDIT FOLLOW-UP for checks.
+   The bracket PNGs contain fixed eight-team labels and slots. Keep the live round headers and connectors.
 5. Team talk: the 10 formation boards, coach-fist-pump / coach-thinking and the counter wheel are uploaded but unused:
    THEM / YOU formation boards in the strip (computer; phone if it fits), fist pump on COUNTER, the wheel behind a "?".
-6. Robux SHOP pass icons only show on the computer (StickerBook ~7484 "not PHONE and"): show them on phones too if
-   they fit.
+6. Phone Robux pass icons are in PR #84. See ART AUDIT FOLLOW-UP for checks.
 7. League extras (PR #48: collection 3, moments 13, stadium 10) and matchday show (PR #50) are uploaded and still
    unused: wire them as their earlier jobs say (never the deadline-day countdown picture).
 GPT has Round 14 for the art that doesn't exist yet (3 header bars, wizard pictures, mid-table season end, CL winners
