@@ -96,6 +96,11 @@ end)()
 
 Builder.PITCH_LENGTH = 100
 Builder.PITCH_WIDTH = 64
+-- THE MATCH VIEW'S PITCH (Mark, 22 Dec: "the pitches need to be bigger"): the men and goals stay the same size, the pitch
+-- round them grows and the stands, boards and forecourt move out with it. Only the 3D match window (info.big); the real
+-- grounds in the town stay PITCH_LENGTH by PITCH_WIDTH (their plots and the street have no room).
+Builder.MATCH_LENGTH = 134
+Builder.MATCH_WIDTH = 86
 
 local WHITE = Color3.fromRGB(245, 245, 245)
 local WOOD = Color3.fromRGB(120, 85, 55)
@@ -225,6 +230,17 @@ function Builder.build(parent, origin, levels, info)
 	local model = Instance.new("Model")
 	model.Name = "Stadium"
 	local L, W = Builder.PITCH_LENGTH, Builder.PITCH_WIDTH
+	-- growX / growZ: how much further out each side is than on the town's pitch (0 there)
+	local growX = info.big and (Builder.MATCH_LENGTH - L) / 2 or 0
+	local growZ = info.big and (Builder.MATCH_WIDTH - W) / 2 or 0
+	local pushing = true -- everything off the pitch is written for the town's size and moved out by that much
+	local function out(v)
+		if not pushing or growX + growZ == 0 then return v end
+		local x, z = v.X, v.Z
+		if math.abs(x) >= 50 then x += growX * math.sign(x) end
+		if math.abs(z) >= 32 then z += growZ * math.sign(z) end
+		return Vector3.new(x, v.Y, z)
+	end
 	local club = rgb(info.kit.shirt)
 	local trim = rgb(info.kit.trim)
 
@@ -233,7 +249,7 @@ function Builder.build(parent, origin, levels, info)
 		p.Name = name
 		p.Anchored = true
 		p.Size = size
-		p.CFrame = CFrame.new(origin + offset)
+		p.CFrame = CFrame.new(origin + out(offset))
 		p.Color = color
 		p.Material = material or Enum.Material.SmoothPlastic
 		p.TopSurface = Enum.SurfaceType.Smooth
@@ -357,11 +373,11 @@ function Builder.build(parent, origin, levels, info)
   return p
  end
 	-- Street edge, gate forecourt and turf apron
-	block("Ground",V(180,1,164),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
-	piece("Street",0,1,76,180,.09,12,steel)
-	piece("Pavement",0,1,68,180,.14,4,CONCRETE)
-	piece("Forecourt",0,1.02,59,104,.12,14,C(175,181,182))
-	piece("Runoff",0,1.07,0,113,.16,76,C(48,134,83))
+	block("Ground",V(180+2*growX,1,164+2*growZ),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
+	piece("Street",0,1,76,180+2*growX,.09,12,steel)
+	piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE)
+	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(175,181,182))
+	piece("Runoff",0,1.07,0,113+2*growX,.16,76+2*growZ,C(48,134,83))
 	piece("EntrancePath",0,1.16,44,11,.1,20,CONCRETE)
 	for x=-84,84,12 do piece("RoadPaint",x,1.07,76,6,.025,.3,WHITE) end
 	for _,x in ipairs({-81,-69,-54,54,69,81}) do
@@ -390,7 +406,7 @@ function Builder.build(parent, origin, levels, info)
 			local holder=Instance.new("Model")
 			holder.Name="Dugout"
 			holder.Parent=model
-			GroundArt.place(GroundArt.DUGOUTS[kind],holder,CFrame.new(origin+V(x,1.2,35.4)),club,trim)
+			GroundArt.place(GroundArt.DUGOUTS[kind],holder,CFrame.new(origin+V(x,1.2,35.4+growZ)),club,trim)
 		else
 			piece("Bench",x,2,35,12,.65,1.5,club)
 			piece("BenchBack",x,3.4,36,12,4.5,.3,steel)
@@ -428,7 +444,9 @@ function Builder.build(parent, origin, levels, info)
 
 	-- pitch with mown stripes. 4-6 are the shop's Pitch Patterns: a fine grid of squares
 	-- coloured by a pattern (diagonal bands, rings out from the centre spot, diamonds).
-	local stripes = 10
+	pushing=false
+	L,W=L+2*growX,W+2*growZ
+	local stripes = growX>0 and 14 or 10
 	local strips=info.pitch==2 and 8 or 1
 	local fancy=({[4]=function(x,z) return math.floor((x+z)/9)%2 end,
 		[5]=function(x,z) return math.floor(math.sqrt(x*x+z*z)/7)%2 end,
@@ -480,14 +498,15 @@ function Builder.build(parent, origin, levels, info)
 			segment.CFrame=segment.CFrame*CFrame.Angles(0,at,0)
 		end
 	end
-	arc(0,0,9,0,2*math.pi,24) -- centre circle
+	local ring,boxD,boxW=growX>0 and 11 or 9,growX>0 and 18 or 16,growX>0 and 38 or 30
+	arc(0,0,ring,0,2*math.pi,24) -- centre circle
 	for _, side in ipairs({ -1, 1 }) do -- penalty boxes
-		line(Vector3.new(T, 0.1, 30), Vector3.new(side * (L / 2 - 16), 0, 0))
-		line(Vector3.new(16, 0.1, T), Vector3.new(side * (L / 2 - 8), 0, -15))
-		line(Vector3.new(16, 0.1, T), Vector3.new(side * (L / 2 - 8), 0, 15))
-		-- the D: 9 studs from the penalty spot (x 39), only the part outside the box
-		local half=math.acos((39-(L/2-16))/9)
-		arc(side*39,0,9,-side*math.pi/2-half,-side*math.pi/2+half,7)
+		line(Vector3.new(T, 0.1, boxW), Vector3.new(side * (L / 2 - boxD), 0, 0))
+		line(Vector3.new(boxD, 0.1, T), Vector3.new(side * (L / 2 - boxD / 2), 0, -boxW / 2))
+		line(Vector3.new(boxD, 0.1, T), Vector3.new(side * (L / 2 - boxD / 2), 0, boxW / 2))
+		-- the D: 9 studs from the penalty spot (11 from the line), only the part outside the box
+		local half=math.acos((boxD-11)/9)
+		arc(side*(L/2-11),0,9,-side*math.pi/2-half,-side*math.pi/2+half,7)
 		-- corner arcs
 		for _,z in ipairs({-1,1}) do
 			local mid=math.atan2(-side,-z)
@@ -506,22 +525,28 @@ function Builder.build(parent, origin, levels, info)
 	-- Net lattice leaves the goal mouth open.
 	for _,side in ipairs({-1,1}) do
 		for i=-6,6,1.5 do -- fine string you can see through
-			piece("Mesh",side*53.5,4.4,i,.05,6,.05,WHITE)
-			piece("Mesh",side*52,7.4,i,3,.05,.05,WHITE)
+			piece("Mesh",side*(L/2+3.5),4.4,i,.05,6,.05,WHITE)
+			piece("Mesh",side*(L/2+2),7.4,i,3,.05,.05,WHITE)
 		end
 		for y=1.4,7.4,1 do
-			piece("Mesh",side*53.5,y,0,.05,.05,12,WHITE)
-			for _,z in ipairs({-6,6}) do piece("Mesh",side*52,y,z,3,.05,.05,WHITE) end
+			piece("Mesh",side*(L/2+3.5),y,0,.05,.05,12,WHITE)
+			for _,z in ipairs({-6,6}) do piece("Mesh",side*(L/2+2),y,z,3,.05,.05,WHITE) end
 		end
-		piece("PenaltySpot",side*39,1.47,0,.8,.09,.8,WHITE)
-		piece("SixYard",side*44,1.46,0,.36,.08,18,WHITE)
-		for _,z in ipairs({-9,9}) do piece("SixYard",side*47,1.46,z,6,.08,.36,WHITE) end
+		piece("PenaltySpot",side*(L/2-11),1.47,0,.8,.09,.8,WHITE)
+		piece("SixYard",side*(L/2-6),1.46,0,.36,.08,18,WHITE)
+		for _,z in ipairs({-9,9}) do piece("SixYard",side*(L/2-3),1.46,z,6,.08,.36,WHITE) end
 	end
 	-- The club badge painted in the centre circle, top towards the main stand
 	badge("CentreCrest",0,1.49,0,11,Enum.NormalId.Top,false,true)
+	L,W=Builder.PITCH_LENGTH,Builder.PITCH_WIDTH -- (off the pitch again: moved out as it is built)
 	local seats={}
 	local function terrace(side,ends,mid,len,rows,covered)
-		local base=ends and 57 or 38
+		local base=ends and 57+growX or 38+growZ
+		local bays=bayCount(len) -- (counted before it grows: the same crowd as the ground's capacity says, a little further apart)
+		if growX+growZ>0 then
+			local k=ends and 1+growZ/32 or 1+growX/50
+			mid,len=mid*k,len*k
+		end
 		local function slab(name,u,y,r,w,h,d,color,material)
 			local a,b=mid+u,side*(base+r)
 			return piece(name,ends and b or a,y,ends and a or b,ends and d or w,h,ends and w or d,color,material)
@@ -534,7 +559,6 @@ function Builder.build(parent, origin, levels, info)
 			local terraceBlock=slab("Terrace",0,1+(y-1)/2,r,len,y-1,2.8,s==0 and WOOD or steel)
 			terraceBlock.CanCollide=true
 			terraceBlock.CanQuery=true
-			local bays=bayCount(len)
 			for j=1,bays do
 				local u=(j-.5)*len/bays-len/2
 				local accent=(row+j+variant)%3==0 or (row==rows and j%2==0)
@@ -660,7 +684,6 @@ function Builder.build(parent, origin, levels, info)
 		-- Stand banners hung over the front: the away club's in front of the away bay (main stand, last bay),
 		-- a league club's own in the middle of the far stand at its ground.
 		if gear and not ends then
-			local bays=bayCount(len)
 			local id,u=nil,0
 			if side<0 then id=info.awayClub and gear.BANNERS[info.awayClub] u=(bays-.5)*len/bays-len/2
 			else id=not info.crestRects and info.clubName and gear.BANNERS[info.clubName] end
@@ -686,7 +709,7 @@ function Builder.build(parent, origin, levels, info)
   end
 		if s>=3 and not ends and side<0 then
 			slab("Suites",0,top-2.9,depth+1,len*.82,5,3,navy)
-			for j=-3,3 do slab("SuiteGlass",j*10,top-2.9,depth-.56,9,3,.15,C(109,206,223)) end
+			for j=-3,3 do slab("SuiteGlass",j*10*len/94,top-2.9,depth-.56,9,3,.15,C(109,206,223)) end
 		end
 		if covered then
 			for _,i in ipairs({-1,1}) do
@@ -705,20 +728,21 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
  for _,stand in ipairs(standLayout(s)) do terrace(table.unpack(stand)) end
+ pushing=true
  for _,i in ipairs({-1,1}) do
 		if s<3 then
-			for y=2,3 do piece("Fence",i*58,y,0,.45,.38,64,WOOD) end
-			for z=-32,32,8 do piece("FencePost",i*58,2.35,z,.6,2.7,.6,WOOD) end
+			for y=2,3 do piece("Fence",i*58,y,0,.45,.38,64+2*growZ,WOOD) end
+			for z=-32,32,8 do piece("FencePost",i*58,2.35,math.abs(z)<32 and z*(1+growZ/32) or z,.6,2.7,.6,WOOD) end
 		end
 		for j=1,3 do
 			-- the two middle boards carry the club's own name in its colours
-			local ad=piece(j==1 and "ClubBoard" or "Board",i*(j*15-7.5),2.38,-35,14.8,2.5,.45,j==1 and club or navy) -- ClubBoard keeps its colours in the match
+			local ad=piece(j==1 and "ClubBoard" or "Board",i*(j*15-7.5)*(1+growX/50),2.38,-35,14.8*(1+growX/50),2.5,.45,j==1 and club or navy) -- ClubBoard keeps its colours in the match
 			-- the other four boards: twelve sponsors in turn (GPT's 8 made-up sponsors as Decals on a 4:1 panel, so
 			-- they show in the 3D match view too, then WorldArt's 4), a different four at each ground
 			local k=((i<0 and 0 or 2)+j-2+variant*4)%12+1
 			local boards=gear and gear.BOARDS
 			if j>1 and boards and k<=#boards then
-				local panel=piece("SponsorPanel",i*(j*15-7.5),2.38,-35+.255,10,2.5,.06,navy)
+				local panel=piece("SponsorPanel",i*(j*15-7.5)*(1+growX/50),2.38,-35+.255,10,2.5,.06,navy)
 				decal(panel,boards[k],Enum.NormalId.Back)
 			elseif j>1 and WorldArt then
 				WorldArt.adBoard(ad,k-(boards and #boards or 0))
@@ -762,7 +786,7 @@ function Builder.build(parent, origin, levels, info)
 			local holder=Instance.new("Model")
 			holder.Name="ScoreboardCasing"
 			holder.Parent=model
-			GroundArt.place(GroundArt.SCOREBOARD,holder,CFrame.new(origin+V(x,24,0)),club,trim)
+			GroundArt.place(GroundArt.SCOREBOARD,holder,CFrame.new(origin+V(x-growX,24,0)),club,trim)
 		else
 			block("ScreenPost", Vector3.new(1.5, 18, 1.5), Vector3.new(x, 10, -8), CONCRETE, Enum.Material.Metal)
 			block("ScreenPost", Vector3.new(1.5, 18, 1.5), Vector3.new(x, 10, 8), CONCRETE, Enum.Material.Metal)
@@ -835,7 +859,7 @@ function Builder.build(parent, origin, levels, info)
 			-- GPT's trophy cabinet in front of the Honours room, facing the street (+Z), with every trophy
 			-- you've won on its shelves: Champions Leagues first, then Server Cups (9 slots; info.trophies).
 			local SC = 0.33
-			local base = CFrame.new(origin + V(-20, 1.05, 63.2)) * CFrame.Angles(0, math.pi, 0)
+			local base = CFrame.new(origin + V(-20, 1.05, 63.2 + growZ)) * CFrame.Angles(0, math.pi, 0)
 			local mats = {}
 			for _, m in ipairs(Enum.Material:GetEnumItems()) do mats[m.Value] = m end
 			local function build(list, at, name, trimColour)
@@ -973,6 +997,7 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
 
+	pushing=false
 	table.sort(seats,function(a,b) return a.rank<b.rank end)
 	local filled=0
 	local function fill(rating)

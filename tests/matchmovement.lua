@@ -266,7 +266,7 @@ for _,phone in ipairs({false,true}) do
 		prevBall=b
 		if live.owner and live.owner~=lastOwner then changes+=1 lastOwner=live.owner end
 		if not live.owner and not live.fly then noone+=1 end
-		if math.abs(b.X)>51 or math.abs(b.Z)>32 then outs+=1 end
+		if math.abs(b.X)>68 or math.abs(b.Z)>43 then outs+=1 end
 		for i,a in ipairs(actors) do
 			if a.line~="BENCH" then
 				local now={p=a.shown,f={}}
@@ -311,7 +311,7 @@ do
 	go(4,function()
 		for _,a in ipairs(scene._actors) do if a.side==-1 and a.line~="GK" and a.line~="BENCH" and a.p.X>-20 then scene._move(a,vec(-25,1.5,a.p.Z),0) end end
 		local o=scene._live.owner
-		if o and o.p.X<8 then scene._move(o,vec(9,1.5,0),0) end
+		if o and o.p.X<8 then scene._move(o,vec(9,1.5,0),0) end -- (halfway to the box)
 		scene._live.holdUntil=clock+1
 		if scene._live.view=="RUNNER" then seen=true ok(cams[#cams].CFrame:PointToObjectSpace(scene.ball()).Z<0,"the ball is in front of the runner's camera") end
 	end)
@@ -353,9 +353,10 @@ for _,phone in ipairs({false,true}) do
 end
 -- FOULS YOU CAN SEE: they meet, he goes down (once), stays down, gets up when play goes on
 for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter()
 	for _,c in ipairs({{"home","Red10","Blue3","penalty"},{"away","Blue9","Red4",nil},{"home","Red9",nil,"freekick"},{"home","Nobody","Noone","penalty"},{"away","Blue1","Red1",nil}}) do
 		for _,fast in ipairs({false,true}) do
-			local scene=start(phone) scene.enter() scene.minute(1,c[1],.01) go(1)
+			scene.minute(1,c[1],.01) go(1)
 			local man,by,low,arms,falls,near,heads,was=nil,nil,99,0,0,99,0,false
 			for _,a in ipairs(scene._actors) do if a.name==c[2] and a.line~="GK" then man=a elseif a.name==c[3] and a.line~="GK" then by=a end end
 			onFrame=function()
@@ -380,12 +381,12 @@ for _,phone in ipairs({false,true}) do
 			ok(low>1.2,"nobody goes under the grass: "..low)
 			if by then ok(near<2.6 and near>1.6,"their legs meet, not their bodies: "..near) end
 			local x=man.p.X*(c[1]=="home" and 1 or -1)
-			if c[4]=="penalty" then ok(x>33 and x<47,"in the box") elseif c[4]=="freekick" then ok(x>24 and x<33,"in shooting range") end
+			if c[4]=="penalty" then ok(x>50 and x<64,"in the box") elseif c[4]=="freekick" then ok(x>41 and x<50,"in shooting range") end
 			go(2) ok(not man.fall,"up again when play goes on")
 			for _,a in ipairs(scene._actors) do ok(not a.appeal,"arms down again") end
 		end
 	end
-	local scene=start(phone) scene.enter() scene.minute(1,"home",.01) go(1)
+	scene.minute(1,"home",.01) go(1)
 	local t0,n=clock,0
 	scene.foul({side="home",who="Red10",by="Blue3",spot="penalty"},false,function() n+=1 return n>5 end)
 	ok(clock-t0<.3,"SKIP ends it") go(1)
@@ -411,7 +412,7 @@ do
 		for _,k in ipairs(scene._actors) do if k.line=="GK" then for _,a in ipairs(scene._actors) do
 			if a~=k and a.line~="BENCH" and a~=scene._live.owner and dist(a.shown,k.shown)<4 then near+=1 end end end end
 		for _ in pairs(scene._live.marks or {}) do marks+=1 end
-		if scene._live.view=="ATTACK" and math.abs(scene.ball().X)<15 then late+=1 end
+		if scene._live.view=="ATTACK" and math.abs(scene.ball().X)<30 then late+=1 end
 	end)
 	print(string.format("the box: %.3f men within 4 of a keeper, %.1f men marked, attack camera on with the ball gone %.1f%%",near/frames,marks/frames,late/frames*100))
 	ok(near/frames<.05,"room for the keepers") ok(marks/frames>.8,"defenders mark") ok(late/frames<.03,"the attack camera lets go")

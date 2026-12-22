@@ -412,6 +412,6 @@ ok(not string.find(match, "scene.shot(ev, false, true)", 1, true) and not string
 -- 4. the referee never chases, carries or touches the ball
 has(md, 'a.line~="BENCH" and a.line~="GK" and a.line~="REF" and a~=skip and (not side or a.side==side)', "the ref is never the chaser")
 has(md, 'elseif a.line=="REF" then', "the ref has his own spot in live play and shots")
-has(md, "target=initial[i]:Lerp(pose(d*14,flank*16),f)", "the ref keeps out of a shot")
+has(md, "target=initial[i]:Lerp(pose(d*(14+GX),flank*16),f)", "the ref keeps out of a shot")
 print(string.format("PASS match fixes: choices freeze the play, celebration window, no replays, ref off the ball (%d checks)", checks))
 print("ALL MATCH SOUNDS CHECKS PASS: " .. checks)
