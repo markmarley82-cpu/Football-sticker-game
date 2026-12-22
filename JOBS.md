@@ -83,6 +83,11 @@ B. FROM LOOKING AT open-play-new.mp4 (stills over 5 s of it) BESIDE THEIRS:
 DONE NOTE: a clip of one penalty and one free kick from Studio, and 20 s of open play, computer and phone, in
 docs/qa/match-movement/.
 
+TEST GAME (Mark, 22 Dec: "check for updates and add them to the game test"): on branch feature/match-movement run
+`python tools/build_place.py`. It makes FCG-League-TEST.rbxlx with all 38 scripts, these updates in. Open it, press Play and
+do checks 1 to 12 there: it can't touch the live game or its saves. Never publish it over the live game. (No FCG_Boot mesh
+in it. It was read back with a second tool and every script matches, but it has NOT been opened in Studio yet.)
+
 >>> WRITTEN ALREADY (phone Claude, 22 Dec, while the PC was off): parts 1, 2, 3a, 3c and 4a are on branch
 feature/match-movement (its newest commit). DON'T write them again. All 29 test files pass, including the new
 tests/matchmovement.lua, but NOBODY HAS SEEN IT IN STUDIO. Films made without Studio: docs/qa/match-movement/ on the branch.
