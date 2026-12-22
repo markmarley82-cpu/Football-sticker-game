@@ -56,6 +56,33 @@ _v2 store names are out of date (now StickerBook_v3, CLPoints_v3, CLTeams_v3, Co
 Still to do from them: step f on the live game. Tests brought up to date with the beta: 28 of 28 pass.
 BOOT GRAPHICS job below: with the shop shut (Data.LOOKS.ALL_SOON) no boots are worn, so check them with it false in a test copy only.
 
+>>> NEXT ON THE MATCH MOVEMENT JOB (phone Claude, 22 Dec ~06:55). NOT WRITTEN YET. Goes on feature/match-movement, after the
+checks 1 to 8 just below. Mark sent a second recording of Club Legacy (99 s) and said "I like the penalty animation" and
+"They still move a lot better too". He has only seen OUR live game, which doesn't have the branch in it.
+A. FOULS AND PENALTIES YOU CAN SEE (now: a whistle, a pop-up, then everyone is already lined up). For a penalty, a free kick
+   and a booking for a foul, once, live. It is NOT a replay (Mark had those taken out):
+   1. The man fouled runs with the ball, the defender comes across, their legs meet, he trips: falls forward over about
+      0.5 s, one small slide, lies there about 1 s. The ball rolls away. Camera close and above, about 45 degrees down.
+   2. The nearest two team-mates throw an arm up. The defender stops and turns to the referee. Whistle, then the pop-up.
+   3. PENALTY: cut to low behind the taker (camera about 4 studs up), goal filling about half the width, keeper in the
+      middle bouncing on his toes, fans behind the goal. Taker walks up, then our shot screen as now.
+   4. After the pick: two or three run-up strides, planted foot, kicking leg right through, body leaning. The keeper goes
+      a beat after the kick, full stretch and low, and STAYS DOWN about 1 s when he's beaten. Hold the camera there while
+      the net moves; then cut to the scorer.
+   Use the men the words name. FAST: only step 1, shorter. SKIP: none. Player v player: same length on both screens.
+   Penalties are rare (PENALTY_SHARE 3%), so force one in a test copy to check it, and take the forcing out again.
+B. FROM LOOKING AT open-play-new.mp4 (stills over 5 s of it) BESIDE THEIRS:
+   1. The ATTACK camera stays behind the goal after the ball has gone back to near the centre circle. Go back to TV as soon
+      as the ball leaves the last third (the cut gap may be shortened for this).
+   2. A defender's head fills the bottom of the picture for most of the shot. Lift the camera or move it off him.
+   3. Too many men stand still in the box, bunched near the keeper. Defenders pick a man each and move with him, step up
+      together when the ball goes back; attackers drop out for it or spin into space. Nobody stands within 4 studs of the
+      keeper in open play.
+   4. Our men look big for the pitch next to theirs, so it looks crowded and runs look short. TRY the attack and TV
+      cameras further back and higher first; don't shrink the men without showing Mark.
+DONE NOTE: a clip of one penalty and one free kick from Studio, and 20 s of open play, computer and phone, in
+docs/qa/match-movement/.
+
 >>> WRITTEN ALREADY (phone Claude, 22 Dec, while the PC was off): parts 1, 2, 3a, 3c and 4a are on branch
 feature/match-movement (its newest commit). DON'T write them again. All 29 test files pass, including the new
 tests/matchmovement.lua, but NOBODY HAS SEEN IT IN STUDIO. Films made without Studio: docs/qa/match-movement/ on the branch.
@@ -69,14 +96,21 @@ PC, in this order (load MatchDay, StadiumBuilder and StickerBook from the branch
 5. Phone: same again in the plain-men view, with the FRAME RATE before (main) and after (branch), and on a computer. More
    pieces move now (each man has 5 more, plus a shadow). If a phone drops more than about 5 frames a second, say so here.
 6. WATCH ON PITCH (LivePitch) still works: men, ball and shadows on the real grass.
-Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 6 are fine; NO publish without Mark's OK.
+Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 9 are fine; NO publish without Mark's OK.
 7. QUIET SPELLS (Mark, 22 Dec: "skipping the boring bits would actually cut that down, show more action"): 3 or 4 times a
    match the two club colours close over the play with the badges, the minute and the score, a caption hands over, and
    play is back about a minute before the next thing. Look at it on a computer and a phone, 3D and 2D LITE, NORMAL and
    FAST: badges and plate centred, caption readable and on top, buttons not covered, SUBS and SKIP pressed during a wipe,
    Reduced Motion fades. Numbers: MATCH_PACE.skipQuiet and skipLead. When player v player is merged, check it NEVER
    shows there (result.duel).
-8. The ball has black panels on a computer (plain on phones): no flicker.
+8. The ball has black panels: no flicker, computer and phone.
+9. YOUR SHOT and YOUR SAVE (Mark OK'd the polish, 22 Dec). Film: docs/qa/match-movement/your-shot-your-save.mp4. Play at
+   least 3 of each on a computer and a phone, plus a penalty and a free kick: he runs up and strikes on his own legs; the
+   ball slows as it nears the goal and the camera leans in; the net gives and settles; the ball drops out of it; the
+   button says SWEET! / TOO HARD! / TOO SOFT!. Your save: your two gloves at the bottom in your keeper's sleeves, not
+   hiding the LOW buttons' words; they go the way you dive; NOW! in the middle of the view; GREAT TIMING! / TOO EARLY! /
+   A BIT LATE!; he holds the ball after a save. A keeper with the ball in open play has it in his arms. SKIP during each.
+   Reduced Motion: no slow motion, no camera move, words don't pop.
 NOT DONE: 3b, the goal replay (Mark had replays taken out: "they just look like you scored 2 goals"). Leave it out unless
 he asks. 4b stays for later.
 
