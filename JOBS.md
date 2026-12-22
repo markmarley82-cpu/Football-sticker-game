@@ -120,7 +120,7 @@ Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 12 are fine; 
    defenders pick a man; nobody stands on the keeper.
 12. A BIGGER PITCH (Mark, 22 Dec: "the pitches need to be bigger"; film: pitch-before-top-after-bottom.mp4). The match
    screen only: 134 by 86 studs (was 100 by 64), same men, goals and number of fans. Load the new StadiumBuilder where
-   it's kept in Studio (just ServerScriptService: the server makes the match screen's copy, GroundPreview, from it).
+   it's kept in Studio (just ServerScriptService: the server makes the match screen's copy, GroundPreview, from it). Check with stands at 0, 2 and 4, on a computer and a phone:
    no gaps or floating pieces (boards, dugouts, roofs, big screen, trophy cabinet, fences), nothing blocking a camera,
    men still easy to see on a phone, corners and the walk out. The grounds in the town and WATCH ON PITCH are NOT changed:
    check they look and play as before. Sizes: Builder.MATCH_LENGTH / MATCH_WIDTH.
