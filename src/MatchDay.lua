@@ -888,6 +888,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- (21 Dec) WATCH ON PITCH hides the window, not the view: the world copy plays, so this one rests
 		if not world then local sg=view:FindFirstAncestorOfClass("ScreenGui") if sg and not sg.Enabled then return end end
 		if live.setUntil and os.clock()<live.setUntil then return end -- a corner / free kick is set up: hold it
+		if live.settle then scene.settle() end
 		if hz then -- LIVE PITCH on a phone: fewer updates a second
 			live.acc=(live.acc or 0)+dt
 			if live.acc<1/hz then return end
@@ -1156,6 +1157,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local function restart(t)
 		local side=live.restart
 		live.restart,live.owner,live.fly,live.focus,live.against,live.chase=nil,nil,nil,nil,nil,nil
+		live.settle=nil
 		live.runs,live.runsAt={},t+1
 		pos=pose(0,0)
 		if not world then
@@ -1167,7 +1169,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- joining a match that's already going (WATCH ON PITCH): everyone straight to his place. They walked on from the
 	-- line-up by the touchline, so the keepers were out of their goals for the first ten seconds
-	function scene.settle()
+	-- idle (2D LITE back to 3D: the live play stands still while it's hidden): if a goal, card or free kick is being
+	-- acted out, wait and do it when the live play carries on
+	function scene.settle(idle)
+		live.settle=idle and (busy>0 or not live.on or live.held or (live.setUntil and os.clock()<live.setUntil)) or nil
+		if live.settle then return end
 		for _,a in ipairs(actors) do if a.line~="BENCH" then move(a,a.base,0) end end
 	end
 	function scene.enter()

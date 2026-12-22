@@ -568,11 +568,12 @@ FIXED ON THE WAY (LivePitch, MatchDay, MatchEngine, StadiumBuilder, StickerBook)
 - Your shot: chasing defenders blocked the goal. They now stay to the side.
 - After a shot or save everyone stood still for a while. Play now goes on straight away.
 - ON PITCH in mid-match: the keepers were walking in from the touchline. Everyone now starts in his place.
+- 2D LITE back to 3D after a penalty: men were left in rows, your keeper at halfway. They now go to their places.
 - Words matched to pictures: "tips it over the bar" while he caught it, "went the wrong way" when he never moved.
 - A foul says who goes in on whom before it happens. YOUR SAVE words are white with a dark edge. The strip behind the goals is grass.
 SEEN WORKING, COMPUTER: whole matches to full time (3-1, 3-2, 4-0); coin toss, bus, walk-on, open play with name tags; goal card and
 celebration; quiet spell; booking; penalty and free kick from card to result; your shot; half time; ON PITCH and back;
-FAST (half a match); SKIP during a shot (straight to the result, coins paid); stands 0 and stands 4 (full crowd).
+FAST (half a match); 2D LITE (half a match) and back to 3D; SKIP during a shot (straight to the result, coins paid); stands 0 and stands 4 (full crowd).
 SEEN WORKING, PHONE (iPhone 13 simulator): foul, appeal, PENALTY card, kick; choice card; half time; a whole match with stands 2 and
 Reduced Motion on; YOUR SAVE with a dive (too early, they scored, "he saw you go").
 No script errors in Output. (One picture id, 81504106, "not found" in one phone match; it isn't in src. Not traced.)
@@ -581,7 +582,7 @@ GPU 0.39 ms. AFTER 60.0 fps, worst 40 ms, 1 slow in 16,130, CPU 4.66 ms, GPU 0.5
 16,828. Computer, stands 4: 59.9, worst 85 ms, 5 slow in 9,908. ("Slow" = over 33 ms.)
 TESTS: all 29 suites pass on this code (run inside Studio).
 Clips and stills: docs/qa/match-movement/studio-*. The computer clips were 20 to 66 MB, so only stills of those are in.
-NOT CHECKED: a real phone; 2D LITE; a GREAT TIMING save; SKIP during a foul; a free kick taken on the phone since the camera fix;
+NOT CHECKED: a real phone; a GREAT TIMING save; SKIP during a foul; a free kick taken on the phone since the camera fix;
 20 s of open play on the phone frame by frame; the town grounds and shop pitch looks by eye (testgrounds passes).
 SMALL THINGS LEFT: a free kick can say TOO HARD! and then hit the wall; a long club name touches COINS on the phone; on the phone "Better
 players..." touches the full-time score box; "Now press SHOOT..." stays up during the kick; men bunch in midfield after a shot.

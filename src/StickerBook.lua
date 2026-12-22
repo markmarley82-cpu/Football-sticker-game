@@ -5338,6 +5338,8 @@ screens.MATCH = function(result)
 			sounds.crowd(want3D and "3D" or "flat")
 		end
 		if view3D then
+			-- back from 2D LITE: they were left where they stood (rows round the box after a penalty)
+			if want3D and scene and scene.settle then pcall(scene.settle, true) end
 			view3D.Visible = want3D
 		end
 	end)
