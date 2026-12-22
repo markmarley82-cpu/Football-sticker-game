@@ -377,7 +377,8 @@ function Builder.build(parent, origin, levels, info)
 	piece("Street",0,1,76,180+2*growX,.09,12,steel)
 	piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE)
 	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(175,181,182))
-	piece("Runoff",0,1.07,0,113+2*growX,.16,76+2*growZ,C(48,134,83))
+	-- (real grass in the pitch's own green: it was a flat bright strip behind the goals)
+	piece("Runoff",0,1.07,0,113+2*growX,.16,76+2*growZ,C(56,128,58),Enum.Material.Grass)
 	piece("EntrancePath",0,1.16,44,11,.1,20,CONCRETE)
 	for x=-84,84,12 do piece("RoadPaint",x,1.07,76,6,.025,.3,WHITE) end
 	for _,x in ipairs({-81,-69,-54,54,69,81}) do

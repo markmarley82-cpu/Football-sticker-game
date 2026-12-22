@@ -396,7 +396,7 @@ local GOALS = {
 }
 local SAVES = {
 	"%s shoots... saved by %s!",
-	"%s lets fly... %s tips it over the bar!",
+	"%s lets fly... %s catches it!",
 	"%s goes for goal... straight at %s.",
 }
 local MISSES = {
@@ -1302,11 +1302,11 @@ function takeShot(m, aim)
 			shot.outcome = "goal"
 			repeat shot.keeperCol = math.random(1, 3) until shot.keeperCol ~= col or row == 2
 			local ev = finishChance(m, c, "goal", string.format("GOAL! %s curls the free kick over the wall and in!", name),
-				shot.keeperCol ~= col and string.format("%s went the wrong way!", keeperName) or "Right into the top corner: he couldn't reach it!")
+				shot.keeperCol ~= col and string.format(shot.keeperCol == 2 and "%s never moved!" or "%s went the wrong way!", keeperName) or "Right into the top corner: he couldn't reach it!")
 			ev.call = "SHOOT"
 		elseif out == "save" then
 			shot.outcome, shot.keeperCol = "save", col
-			local ev = finishChance(m, c, "save", string.format("%s bends it over the wall... but %s tips it away!", name, keeperName), "Right way, and a great stop")
+			local ev = finishChance(m, c, "save", string.format("%s bends it over the wall... but %s gets across and holds it!", name, keeperName), "Right way, and a great stop")
 			ev.call = "SHOOT"
 		else
 			-- a miss: over the bar if you hit it too hard (or let it go), the post now and then, otherwise just wide
@@ -1343,7 +1343,7 @@ function takeShot(m, aim)
 				finishChance(m, c, "goal", nil, ballRow == 2 and "Right side, but he put it over your hands!" or "Right side, but he kept it low under you!")
 			else
 				shot.outcome = "save"
-				finishChance(m, c, "save", string.format("%s gets a fingertip to it!", keeperName), "Right side, and you stretched just enough!")
+				finishChance(m, c, "save", string.format("%s gets both hands to it and hangs on!", keeperName), "Right side, and you stretched just enough!")
 			end
 		elseif right then
 			if roll < (timing == "good" and SAVE_GOOD or SAVE_LATE) then
@@ -1391,13 +1391,14 @@ function takeShot(m, aim)
 			local chance = wrongWay and WRONG_WAY[quality] or RIGHT_WAY[quality][spot]
 			if math.random() < chance then
 				shot.outcome = "goal"
-				finishChance(m, c, "goal", nil, wrongWay and string.format("%s went the wrong way!", c.keeperE.player.name)
+				finishChance(m, c, "goal", nil, wrongWay and string.format(keeperCol == 2 and "%s never moved!" or "%s went the wrong way!", c.keeperE.player.name)
 					or spot == "high" and "Right into the top corner: he couldn't reach it!" or "Too good for him, even though he guessed right!")
 			elseif wrongWay and quality ~= "tame" then
 				shot.outcome = "post"
-				finishChance(m, c, "miss", string.format("%s sends the keeper the wrong way... and hits the post!", name), "So close!")
+				finishChance(m, c, "miss", string.format(keeperCol == 2 and "%s leaves the keeper standing... and hits the post!" or "%s sends the keeper the wrong way... and hits the post!", name), "So close!")
 			else
 				shot.outcome = "save"
+				shot.keeperCol = col -- he's there to catch it (a weak one could be "saved" while he dived the other way)
 				finishChance(m, c, "save", nil, quality == "tame" and "Not enough power on it"
 					or string.format("%s guessed the right way!", c.keeperE.player.name))
 			end

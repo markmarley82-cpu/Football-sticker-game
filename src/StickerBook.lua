@@ -5617,6 +5617,8 @@ screens.MATCH = function(result)
 		end
 		picked.power = power
 		do -- how you hit it (the keeper can still get to a good one, so it never says GOAL)
+			local icon = shootB:FindFirstChild("BtnIcon") -- it sat on top of these longer words
+			if icon then icon:Destroy() end
 			local top = hi - (picked.row == 2 and info.highCut or 0)
 			local sweet = power >= lo and power <= top
 			shootB.Text = sweet and "SWEET!" or power > top and "TOO HARD!" or "TOO SOFT!"
@@ -5764,8 +5766,9 @@ screens.MATCH = function(result)
 			b:SetAttribute("Row", row)
 			b.BackgroundTransparency = 0.88
 			b.TextYAlignment = Enum.TextYAlignment.Bottom
-			b.TextStrokeTransparency = 0.4
-			b.TextStrokeColor3 = Color3.new(1, 1, 1)
+			b.TextColor3 = Color3.new(1, 1, 1) -- white with a dark edge: navy was hard to read on the grass
+			b.TextStrokeTransparency = 0
+			b.TextStrokeColor3 = Color3.fromRGB(10, 16, 34)
 			local ring = Instance.new("UIStroke")
 			ring.Color = THEME.accent
 			ring.Thickness = 2
@@ -7444,6 +7447,10 @@ screens.MATCH = function(result)
 	function mclock.foul(foul)
 		if not (in3D() and scene and scene.foul) then return end
 		mclock.stop()
+		-- (the last line stayed up under it: "Nothing given!" while a man was being brought down)
+		if foul.who and foul.by then
+			caption(string.format("%s goes in on %s...", foul.by, foul.who), nil, nil, stripes[foul.side == "home" and "away" or "home"])
+		end
 		local ok, err = pcall(scene.foul, foul, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end)
 		if not ok then warn("[Foul3D] " .. tostring(err)) end
 		mclock.go()
@@ -7828,6 +7835,7 @@ screens.MATCH = function(result)
 						stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 						stroke.Color = Color3.fromRGB(20, 24, 40)
 						stroke.Thickness = 3
+						stroke.Transparency = calm and 0 or 1 -- comes in with the plate (it was an empty box first)
 						local pad = Instance.new("UIPadding", plate)
 						pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
 						pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
@@ -7850,6 +7858,7 @@ screens.MATCH = function(result)
 							task.delay(quick * 0.6, function()
 								if plate.Parent then
 									TweenService:Create(plate, TweenInfo.new(0.2), { BackgroundTransparency = 0, TextTransparency = 0 }):Play()
+									TweenService:Create(stroke, TweenInfo.new(0.2), { Transparency = 0 }):Play()
 								end
 							end)
 						end

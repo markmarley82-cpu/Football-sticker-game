@@ -1165,6 +1165,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if first and not world then move(first,pose(-side*1.3,0),0) hasIt(first,t) end
 		ball.CFrame=CF(at(pos,0,.7,0))
 	end
+	-- joining a match that's already going (WATCH ON PITCH): everyone straight to his place. They walked on from the
+	-- line-up by the touchline, so the keepers were out of their goals for the first ten seconds
+	function scene.settle()
+		for _,a in ipairs(actors) do if a.line~="BENCH" then move(a,a.base,0) end end
+	end
 	function scene.enter()
 		for _,a in ipairs(actors) do move(a,a.p,0) end
 		ball.CFrame=CF(0,2.2,0)
@@ -1587,14 +1592,17 @@ function MatchDay.start(parent,result,soundIds,layout)
 		return upTo+(1-upTo)*u
 	end
 	-- the camera leans in after the ball (Reduced Motion: it stays put)
-	local function leanIn(from,look,fov,near)
-		return function(u)
+	-- up = how far the camera also climbs (a penalty: over the taker, who ends his run right in front of the lens),
+	-- r = how far through that climb
+	local function leanIn(from,look,fov,near,up)
+		return function(u,r)
 			if cut.calm or world then return end
 			local e=u*u*(3-2*u)
 			cam.FieldOfView=fov+(near-fov)*e
-			cam.CFrame=CFrame.lookAt(from,look:Lerp(ball.Position,.3*e))
+			cam.CFrame=CFrame.lookAt(from+V(0,(up or 0)*(r or 0),0),look:Lerp(ball.Position,.3*e))
 		end
 	end
+	local PEN_RISE=5.6 -- studs: high enough to see the whole goal over the taker (Reduced Motion: up there from the start)
 	function scene.lineUp(shooterName,penalty,freekick)
 		live.on=false -- your shot has the camera now
 		live.setUntil=nil
@@ -1619,10 +1627,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- the camera leans the ball's way, so the ball and your striker stay in the picture (it was fixed at z 4.2)
 		local camZ=penalty and 3.2 or zOff*.55+1
 		-- side: -1 = always step left (your striker), 1 = always right (their chasers, so they never land on him)
-		local function clear(p,side)
+		local function clear(p,side,gap)
 			if freekick or p.X<gx-34 or p.X>gx-2 then return p end
 			local lineZ=camZ+(p.X-(gx-34))*((-.4-camZ)/34)
-			local gap=4.5
+			gap=gap or 4.5
 			if math.abs(p.Z-lineZ)>=gap then return p end
 			if side==nil then side=p.Z>=lineZ and 1 or -1 end
 			return V(p.X,p.Y,lineZ+side*gap)
@@ -1672,7 +1680,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					n+=1
 					if a.side==-1 and a.line=="DEF" and chasers<2 then
 						chasers+=1
-						move(a,clear(at(spot,chasers==1 and -2.2 or -5,0,chasers==1 and 3.8 or 6.4),1),0,false,nil,nil,-math.pi/2) -- the far side of the ball from your striker (he's on the left), so they don't stand in front of him
+						move(a,clear(at(spot,chasers==1 and -2.2 or -5,0,chasers==1 and 3.8 or 6.4),1,6),0,false,nil,nil,-math.pi/2) -- the far side of the ball from your striker (he's on the left), so they don't stand in front of him
 					elseif a.side==1 and a.line~="GK" and mates<2 then
 						mates+=1
 						move(a,clear(at(spot,-10-mates*4,0,mates==1 and -8 or 9)),0,false,nil,nil,-math.pi/2)
@@ -1687,18 +1695,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- (a penalty: he walks up to it from further back, so there are two or three strides in his run)
 		local walkTo=penalty and at(spot,-5.4,0,-2.6) or nil
 		local walkFrom=penalty and at(spot,-10,0,-4.4) or nil
-		move(shooter,walkFrom or clear(at(spot,-2.6,0,-2.2),-1),0,false,nil,nil,-math.pi/2)
+		move(shooter,walkFrom or freekick and at(spot,-3,0,-3.6) or clear(at(spot,-2.6,0,-2.2),-1),0,false,nil,nil,-math.pi/2)
 		local keeperX=gx-((penalty or freekick) and 1 or 3.2)
 		move(keeper,pose(keeperX,zOff*.25),0,false,nil,nil,math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
 		if freekick then
 			-- behind the ball and a bit up, so the goal shows over the wall
 			cam.FieldOfView=30
-			cam.CFrame=CFrame.lookAt(spot+V(-14,7.5,-zOff*.15),V(gx,3.6,0))
+			cam.CFrame=CFrame.lookAt(spot+V(-17,7.5,-zOff*.15),V(gx,2.6,0)) -- (far enough back for the ball to be in the picture: it was cut off at the bottom)
 		else
 			-- low behind the ball and zoomed in, so the goal fills the view (a penalty: lower still, right behind him)
 			cam.FieldOfView=21
-			cam.CFrame=CFrame.lookAt(V(gx-34,penalty and 5.6 or 8,camZ),V(gx,3.3,-.4))
+			cam.CFrame=CFrame.lookAt(V(gx-34,penalty and (cut.calm and 5.6+PEN_RISE or 5.6) or 8,camZ),V(gx,3.3,-.4))
 		end
 		banner.Visible=false
 		star(shooter)
@@ -1786,7 +1794,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local ballFrom=spot+V(0,.7,0)
 		local struck=false
 		local base=cam.CFrame.Position
-		local chase=leanIn(base,V(gx,3.3,-.4),cam.FieldOfView,cam.FieldOfView*.78)
+		local chase=leanIn(base,V(gx,3.3,-.4),cam.FieldOfView,cam.FieldOfView*.78,set.penalty and PEN_RISE or 0)
 		frame(cut.calm and 1.05 or 1.45,function(x,t)
 			local f=cut.calm and x or hang(x,.33,.45)
 			if not struck and f>=.45 then struck=true sound("kick") end
@@ -1796,7 +1804,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- the ball rises then dips into its spot
 			local b=ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*lift,math.sin(fly*math.pi)*bend)
 			ball.CFrame=CF(b)
-			chase(fly)
+			chase(fly,smooth(math.min(1,f/.5)))
 			-- the keeper guesses: he goes as the ball is struck
 			local leap=math.max(0,(f-(set.penalty and .5 or .42))/(set.penalty and .44 or .5)) -- (a penalty: he goes a beat after the kick)
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
@@ -2032,6 +2040,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		banner.Visible=true
 		camera(pos)
 		banner.Text="LIVE"
+		live.on=true -- play goes on straight away (everyone stood frozen in rows until the next minute came)
 	end
 	-- GOAL CELEBRATIONS: after a goal the scorer, as his sticker-card self (his own kit,
 	-- badge, face), does one of GPT's moves from Celebrations.MOVES. Each move has four key

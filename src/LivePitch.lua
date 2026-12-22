@@ -300,6 +300,8 @@ function LivePitch.start(opts)
 		if start <= 0 and not g.ended then
 			cue(b, "kickoff")
 			pcall(scene.enter)
+		elseif scene.settle then
+			pcall(scene.settle)
 		end
 		for _, e in ipairs(g.events) do
 			if e.kind == "sub" and e.minute <= start then pcall(scene.sub, e.side, e.off, e.on) end
