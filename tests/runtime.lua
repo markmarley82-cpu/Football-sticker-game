@@ -826,6 +826,38 @@ do
   applyState2(api.team(a,me.team.formation,table.clone(me.team.slots)))
   print("PASS player careers: "..cl.Text.." in the squad details")
  end
+ -- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet): whole matches with and without it. the wipe always goes
+ -- away again, is never up for long, and the score comes out right (the length is printed: chance decides each match)
+ do
+  local before=#nodes
+  local function watch(src,n)
+   local show3=assert(load(src.."\nreturn show,applyState,screens"))()
+   local secs,wipes,longest,up,shut=0,0,0,nil,0
+   local make,opened=Instance.new,{}
+   Instance.new=function(kind) local o=make(kind) if kind=="CanvasGroup" then table.insert(opened,o) end return o end
+   local beat=services.RunService.Heartbeat:Connect(function(dt)
+    local w=opened[#opened]
+    if w and w.Name=="QuietWipe" and alive(w) then if w~=up then wipes+=1 up=w shut=0 end shut+=dt longest=math.max(longest,shut) end
+   end)
+   for m=1,n do
+    t=t+100
+    local r=api.match(a,D.CLUBS[3+m%5].name)
+    local from=t show3("MATCH",r) secs+=t-from
+    assert(named("Clock").Text:find("FULL TIME"),"full time")
+    assert(named("Score").Text==me.history[1].scored.."-"..me.history[1].conceded,"the right score")
+    for _,o in ipairs(opened) do if o.Name=="QuietWipe" then assert(not alive(o),"the wipe is gone at full time") end end
+   end
+   beat.Disconnect() Instance.new=make
+   return secs/n,wipes/n,longest
+  end
+  local n=4
+  local off=(scriptSrc:gsub("skipQuiet = 5,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
+  local s1,w1,l1=watch(scriptSrc,n)
+  local s0,w0=watch(off,n)
+  print(string.format("PASS quiet spells: a match nobody touches %.0f s (was %.0f s), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
+  assert(w0==0 and w1>=1 and l1<2.5,"quiet spells skipped")
+  for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end -- (these screens are done with)
+ end
  -- PACKS: five pack levels in a row now (CLASSIC PACK, 21 Dec), each column inside the screen, none overlapping
  show2("PACKS")
  local cols={}

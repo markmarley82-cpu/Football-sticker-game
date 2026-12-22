@@ -430,11 +430,21 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local real,here=ball,CF()
 		local under=shadow(MV.ballShadow)
 		if under then under.high=.036 end
+		-- dark panels, so you can see it roll (not on phones: 12 more pieces every frame)
+		local panels={}
+		if not layout.phone then
+			for _,v in ipairs({{0,0},{180,0},{63,0},{63,72},{63,144},{63,216},{63,288},{117,36},{117,108},{117,180},{117,252},{117,324}}) do
+				local p=part("BallPanel",.42,.1,.42,C(24,28,40))
+				p.CastShadow=false
+				table.insert(panels,{p,CFrame.Angles(0,math.rad(v[2]),0)*CFrame.Angles(math.rad(v[1]),0,0)*CF(0,.655,0)*CFrame.Angles(0,math.rad(45),0)})
+			end
+		end
 		ball=setmetatable({},{__index=function(_,k) if k=="CFrame" then return here end if k=="Position" then return here.Position end return real[k] end,
 			__newindex=function(_,k,x)
 				if k=="CFrame" then
 					here=x
 					if world then real.CFrame=world*x else real.CFrame=x end
+					for _,b in ipairs(panels) do b[1].CFrame=real.CFrame*b[2] end
 					if under then local p=x.Position placeShadow(under,p,math.max(0,p.Y-2.2)) end
 				else real[k]=x end
 			end})
