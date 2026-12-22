@@ -146,11 +146,13 @@ local function screen(who,opt)
         ok(p.side=="home","your choice is always 'home' on your screen")
         aim={choice=p.options[math.random(#p.options)].key}
        elseif p.defend then aim={col=math.random(3),row=math.random(2),timing="good"}
-       else aim={col=math.random(3),row=math.random(2),power=0.7} end
+        if p.versus then ok(p.hint==nil and p.hintRow==nil,"no hint in one against one") aim.col=opt.dive and opt.dive(who) or aim.col end
+       else aim={col=math.random(3),row=math.random(2),power=0.65} end
+       if p.versus then S.versus=(S.versus or 0)+1 S.last=aim end
       end
       local rest=call(api.shot,aim)
       if rest then result=rest
-       if not p.choice then ok(result.lastShot~=nil,"the shot's result came back") ok(opt.loose or (result.lastShot.defend==true)==(p.defend==true),"...and it's his own shot") end
+       if not p.choice then ok(result.lastShot~=nil,"the shot's result came back") if p.versus and aim then ok(p.defend and result.lastShot.keeperCol==aim.col or not p.defend and result.lastShot.col==aim.col,"his own pick, his own way round") end ok(opt.loose or (result.lastShot.defend==true)==(p.defend==true),"...and it's his own shot") end
        continue
       end
       S.abandoned=true
@@ -192,11 +194,11 @@ local function mirrored(A,B)
  ok(x.minute==90 and y.minute==90 and x.duelDone and y.duelDone,"both have full time")
  ok(x.homeGoals==y.awayGoals and x.awayGoals==y.homeGoals,"same score, turned round")
  ok(#x.events==#y.events and A.events==#x.events and B.events==#y.events,string.format("every event shown once on both screens (%d, %d of %d)",A.events,B.events,#x.events))
- local ga,gb=0,0
+ local ga,gb,both=0,0,0
  for i,e in ipairs(x.events) do
   local f=y.events[i]
   ok(e.kind==f.kind and e.minute==f.minute and (e.side==nil and f.side==nil or e.side~=f.side),"events turned round")
-  ok(not (e.yours and f.yours),"a shot is acted out on one screen only")
+  if e.yours and f.yours then both+=1 end
   if e.kind=="goal" then if e.side=="home" then ga+=1 else gb+=1 end end
  end
  ok(ga==x.homeGoals and gb==x.awayGoals,"goals match the score")
@@ -264,4 +266,37 @@ ok(api.on(c3,nil)==nil and api.shot(c3,{col=1,row=1,power=.5})==nil and api.half
 Duel.leaving(b)
 ok(pa.duel==nil,"over")
 ok(#warned==0,"no warnings: "..tostring(warned[1]))
+
+-- 7. ONE AGAINST ONE on the engine: same spot is nearly always saved, the wrong side nearly always in, left and right
+-- turned round between the two screens; one who doesn't pick
+local En=modules.MatchEngine
+local function stop(aim,dive)
+ local goals,n=0,0
+ while n<400 do
+  local c=D.CLUBS[3]
+  local m=En.startMatch(c,c)
+  local function b() return {shotsLeft=3,savesLeft=3,choicesLeft=5} end
+  m.duel={home=b(),away=b()}
+  while m.minute<90 or m.pending do
+   local p=m.pending
+   if p and p.versus then
+    ok(En.pendingFor(m,"home") and En.pendingFor(m,"away"),"both are waited for")
+    ok(En.pendingShot(m,p.def.side).defend and not En.pendingShot(m,p.att.side).defend,"one shoots, one dives")
+    En.takeShot(m,aim,dive)
+    local s,k=m.lastShot,m.lastSave
+    ok(s.outcome==k.outcome and s.col==4-k.col and s.keeperCol==4-k.keeperCol and k.defend and not s.defend,"the same shot from both ends")
+    if aim then ok(s.col==aim.col and s.row==aim.row,"the shooter sees his own spot") end
+    if dive then ok(k.keeperCol==dive.col,"the keeper sees his own dive") end
+    n+=1 if s.outcome=="goal" then goals+=1 end
+   elseif p then En.takeShot(m,nil) else En.playTo(m,90) end
+  end
+ end
+ return goals/n
+end
+local L={col=1,row=1,power=.62}
+local spot,wrong,half=stop(L,{col=3,row=1}),stop(L,{col=1,row=1}),stop(L,{col=3,row=2})
+ok(spot<.2 and half>.3 and half<.7 and wrong>.75,string.format("same spot %.2f, wrong height %.2f, wrong side %.2f",spot,half,wrong))
+local noDive,noShot,none=stop(L,nil),stop(nil,{col=2,row=1}),stop(nil,nil)
+ok(noDive>.2 and noDive<.9 and noShot>.1 and noShot<.9 and none>.1 and none<.9,"nobody's stuck when one doesn't pick")
+print(string.format("PASS one against one: goals when he dives to the same spot %.0f%%, right side wrong height %.0f%%, wrong side %.0f%%; no dive %.0f%%, no shot %.0f%%",spot*100,half*100,wrong*100,noDive*100,noShot*100))
 print("PASS duel: "..checks.." checks")

@@ -2067,7 +2067,8 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 	local profile = profiles[player]
 	local live = profile and profile.live
 	local duel = profile and not live and DuelHook or nil -- PLAYER V PLAYER: the same buttons, one match for two
-	local pending = live and live.m.pending or duel and duel.pending(player)
+	local pending, diving = live and live.m.pending or nil, false
+	if duel then pending, diving = duel.pending(player) end -- diving: one against one, and he's the keeper
 	if not pending and not duel then
 		return nil
 	end
@@ -2080,7 +2081,7 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 		if type(pick) == "string" and pending.q[pick] ~= nil then
 			clean = { choice = pick }
 		end
-	elseif type(aim) == "table" and pending.defend then
+	elseif type(aim) == "table" and (pending.defend or diving) then
 		-- your save: which way you dived, and when
 		local col, row = tonumber(aim.col), tonumber(aim.row or 1)
 		local timing = aim.timing

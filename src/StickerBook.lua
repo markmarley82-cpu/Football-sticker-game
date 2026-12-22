@@ -5314,10 +5314,11 @@ screens.MATCH = function(result)
 		if skipping then
 			return nil, nil
 		end
-		spotlight(info.penalty and "PENALTY!" or info.freekick and "FREE KICK!" or "YOUR SHOT!", info.who, "home", THEME.accent)
+		spotlight(info.penalty and "PENALTY!" or info.freekick and "FREE KICK!" or info.versus and "ONE AGAINST ONE!" or "YOUR SHOT!", info.who, "home", THEME.accent)
 		caption(string.format(info.penalty and "%s steps up to take the penalty! Tap where you want to shoot."
 			or info.freekick and "%s stands over the free kick! Tap where you want to bend it." or "%s is through on goal! Tap where you want to shoot.", info.who),
-			string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
+			info.versus and string.format("%s is choosing where to dive right now. Don't be obvious!", result.duel and result.duel.with or "He")
+				or string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
 		-- the 3D stadium, made big for the shot
 		if not scene then
 			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH, phone = PHONE })
@@ -5617,11 +5618,16 @@ screens.MATCH = function(result)
 		if skipping then
 			return nil, nil
 		end
+		local versus = info.versus == true -- one against one: he's picking his spot right now, so no hint and no timing
 		local hint = SIDE_WORDS[info.hint or 2]
 		local hintHeight = info.hintRow == 2 and "TOP" or "BOTTOM"
 		spotlight("SAVE IT!", info.keeper, "home", THEME.accent)
 		caption(string.format("%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
 			"Tap where to dive, high or low, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
+		if versus then
+			caption(string.format(info.penalty and "Penalty! %s v you, one against one!" or "%s is through! One against one!", info.who),
+				string.format("%s is choosing where to shoot right now. Guess where, and tap to dive!", result.duel and result.duel.with or "He"), THEME.accent, homeColor)
+		end
 		if not scene then
 			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH, phone = PHONE })
 			view3D = content:FindFirstChild("MatchDay")
@@ -5723,6 +5729,18 @@ screens.MATCH = function(result)
 			return nil, nil
 		end
 
+		if versus then
+			-- pick any time; the run-up is shown once you've both picked
+			cue.Text, cue.TextColor3 = "PICK A DIVE!", THEME.good
+			started = os.clock()
+			while not dived and not skipping and os.clock() - started < PICK_WAIT do
+				task.wait(0.05)
+			end
+			if skipping then
+				return giveUp()
+			end
+			cue.Text = ""
+		else
 		-- a moment to read the hint, then he runs up
 		task.wait(1.4)
 		if skipping then
@@ -5748,15 +5766,17 @@ screens.MATCH = function(result)
 			return giveUp()
 		end
 		cue.Text = ""
+		end
 		local aim
 		if dived then
-			aim = { col = dived, row = divedRow, timing = divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
+			aim = { col = dived, row = divedRow, timing = versus and "good" or divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
 		end
 
 		local acts = {}
 		function acts.play(out)
 			area:Destroy()
 			if out then
+				if versus then scene.runUp(1) end
 				scene.save(out)
 				local words = ({ save = "SAVED!", miss = "MISSED!", post = "OFF THE POST!" })[out.outcome]
 				local burstId = ({ miss = "118187655615588", post = "81779972206986" })[out.outcome] -- GPT's result bursts
@@ -7410,6 +7430,9 @@ screens.MATCH = function(result)
 						aim, stage = yourSave(p)
 					else
 						aim, stage = yourShot(p)
+					end
+					if p.versus and not skipping then
+						caption(string.format("Locked in! Waiting for %s...", result.duel and result.duel.with or "the other player"), "Then you'll both see it.", THEME.accent)
 					end
 					local ok, rest = pcall(function()
 						return TakeShotRemote:InvokeServer(aim)
