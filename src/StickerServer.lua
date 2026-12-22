@@ -48,7 +48,9 @@ local DERBY_PAY_MULTIPLIER = 2    -- the winner's match coins (playing + win + g
 local DERBY_DOUBLES_PER_DAY = 5   -- double pay at most this many times a UTC day for each pair, then normal pay
 local DERBY_CROWD_RATING = 100    -- the host ground's seats fill right up (90+ is a sellout) while the derby plays
 -- Selling spare stickers (you always keep one): coins by stars, rare shiny ones pay double
-local SELL_PRICES = { [1] = 2, [2] = 4, [3] = 7, [4] = 12, [5] = 20 }
+-- 22 Dec: was 2/4/7/12/20, so a spare 5-star (6000 to buy) sold for 20. Still far below what a pack costs: see
+-- tests/packtiers.lua (selling every card of a pack never pays for the pack)
+local SELL_PRICES = { [1] = 3, [2] = 6, [3] = 12, [4] = 30, [5] = 100 }
 local SELL_PER_LEVEL = 3 -- a levelled copy (if one is ever sold) pays this much more for each level after LV 1
 -- Stamina: playing a full match uses this much fitness (out of 100). Attacking
 -- runs the legs off them, defending is easier. Players get it back over time

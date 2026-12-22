@@ -50,6 +50,23 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+AFTER GPT'S REVIEW: 5 CHANGES, ALL ON MAIN (phone Claude, 22 Dec; Mark: "Do all"). 27 suites pass; nothing seen in Studio.
+Reload StickerBook, StickerServer, TradeRules, FootballData, Supporters, StadiumBuilder, PackShow, LooksShop, MatchdayStreets.
+Do this one first, with a brand-new test save, computer and iPhone 13 sim. Screenshots to docs/qa/review-22dec/.
+1. FIRST MATCH IS A LEAGUE MATCH: tutorial card 2 opens the PLAY hub (was the friendly list) and points at PLAY NEXT
+   FIXTURE. Check the glow and arrow sit on that button, the card doesn't cover it, it kicks off LEAGUE FIXTURE 1 at home,
+   and afterwards coins, XP and the table have changed. HELP pressed after a finished season skips that card.
+2. #84 MERGED WITH A FIX: LOOKS SHOP then BACK from an opened pack used to open the next pack; now it goes to PACKS.
+   Check on a computer with 2+ packs: open one, LOOKS SHOP, BACK, pack count unchanged. Badge Studio on the phone now
+   scrolls both ways: can you still see the badge while changing it? The rest of #84 and #85: ART AUDIT FOLLOW-UP below.
+3. TRADES: a missing LEGEND or CLASSIC costs 6000 coins to make up (was 18000); each 5-star put in takes 2000 off.
+   Three 5-stars still swap for one. Check the words and USE COINS with two players.
+4. SPARES: sell for 3/6/12/30/100 by stars (was 2/4/7/12/20; shiny still double). Check the SELL buttons show it.
+5. AD BOARDS: the 8 lookalike boards (Copa-Cola, McGoals, adidash...) are gone from the grounds; 8 made-up ones already
+   uploaded instead (Crossbar Cola, Top Bins, Extra Thyme...). Check they load round a ground and in the 3D match.
+   Then, if Mark agrees, the 8 old pictures can be deleted from his Roblox account. Don't delete them without asking.
+Do not publish.
+
 LIVE PLAYER V PLAYER MATCHES: BUILT, ON BRANCH feature/player-v-player-live (phone Claude, 22 Dec ~00:30). DON'T BUILD
 IT AGAIN. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
 should both get choices. And have to watch the game... the skip button available but only if both players agree."
@@ -67,8 +84,8 @@ Merge it, then check with TWO players (Test > Clients: 2), one on computer size 
 5. The 3D view while waiting: men stand still, then carry on.
 Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
 
-ART AUDIT FOLLOW-UP (Mark, 22 Dec). Review PRs #84 and #85 against current main, keeping the latest
-trade, boots and live match changes. Integrate once after checks. Record build, screenshots and failures in
+ART AUDIT FOLLOW-UP (Mark, 22 Dec). PRs #84 and #85 are now MERGED (phone Claude, 22 Dec): only the Studio checks
+below are left. Record build, screenshots and failures in
 docs/qa/art-audit-22dec/ and update the existing OPEN entries below. No publish or real purchases.
 - #84 reload StickerBook, PackShow and LooksShop together. On desktop and iPhone landscape open a normal and
   Classic pack, flat and in-world. Check the back at full width, drumroll and edge-on, centred logo and stripes,

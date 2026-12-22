@@ -1211,7 +1211,7 @@ end
 local function fitColour(fit)
 	return fit >= 80 and Color3.fromRGB(80, 200, 110) or fit >= 60 and Color3.fromRGB(230, 170, 60) or Color3.fromRGB(220, 80, 80)
 end
-local sellPrices = { 2, 4, 7, 12, 20 }
+local sellPrices = { 3, 6, 12, 30, 100 }
 
 local function collectedCount()
 	local n = 0
@@ -1713,6 +1713,11 @@ end
 local function show(name, ...)
 	if name == "LOOKS" and currentScreen ~= "LOOKS" then
 		screens.looksReturn = currentScreen or "GROUND"
+		-- never back INTO a pack opening (showing it opens the next pack) or a finished match
+		if currentScreen == "OPENING" or currentScreen == "MATCH" then
+			screens.looksReturn = currentScreen == "OPENING" and "PACKS" or "CLUB"
+			screens.lastArgs = nil
+		end
 	elseif name ~= "LOOKS" then
 		screens.lastArgs = table.pack(...)
 	end
@@ -11938,15 +11943,20 @@ startTutorial = (function()
 			end,
 			press = "OPENING",
 			doneTitle = "BRILLIANT!",
-			doneBody = "Now play your first match!",
+			doneBody = "Now play your first league match!",
 		},
 		{
-			screen = "PLAY",
+			-- 22 Dec: the first match is the next LEAGUE fixture (it was the top friendly, which pays gate money only and
+			-- no XP, points or missions). A new club's first one is at home to one of the weakest clubs.
+			screen = "HUB",
 			art = ART[4],
-			title = "PLAY A MATCH",
-			body = "Tap the top club to play!",
+			title = "YOUR FIRST LEAGUE MATCH",
+			body = "Tap here to kick off! Win to climb the table.",
 			targets = function()
-				return { named(content, "Fixture", function(d) return d.LayoutOrder == 1 end) }
+				for _, f in ipairs(manager.fixtures or {}) do
+					if f.next then return { named(content, "PlayNextFixture") } end
+				end
+				return {} -- season over (HELP pressed later on): that button would start a new season, so skip this card
 			end,
 			needed = true,
 			press = "MATCH",
@@ -11955,7 +11965,7 @@ startTutorial = (function()
 			screen = "CLUB",
 			art = ART[5],
 			title = "COINS AND LEVELS",
-			body = "Matches earn coins. Coins buy packs!",
+			body = "League matches earn coins and XP. Coins buy packs!",
 			targets = function()
 				return { statusLabel }
 			end,

@@ -707,6 +707,17 @@ do
  t=t+1;sellAll.Activated.cb()
  assert(me.collection[k].count==1 and me.coins>before)
  assert(named("SellNote").Text:find("Sold"))
+ -- LOOKS SHOP's BACK never goes back into a pack opening (showing OPENING opens the next pack)
+ do
+  local oldO,oldL,opened=screens2.OPENING,screens2.LOOKS,0
+  screens2.OPENING=function() opened+=1 end
+  screens2.LOOKS=function() end
+  show2("OPENING","silver") show2("LOOKS") show2("LOOKS","STADIUM")
+  assert(opened==1 and screens2.looksReturn=="PACKS" and screens2.lastArgs==nil,"looks back from a pack: "..tostring(screens2.looksReturn))
+  show2("ALBUM",7) show2("LOOKS")
+  assert(screens2.looksReturn=="ALBUM" and screens2.lastArgs[1]==7,"looks back to the same album page")
+  screens2.OPENING,screens2.LOOKS=oldO,oldL
+ end
 
  -- watch a whole match on the new screen with nobody pressing anything
  t=t+100

@@ -850,7 +850,8 @@ Coins only: no Robux anywhere in the market. Testers pay like anyone.
   | normal pack (PACK_PRICE) | 150 | was 100 |
   | Legendary Pack (LEGEND_PACK_PRICE) | 3500 | was 1000, 4-5 hours |
   Wins needed (at ~60-75 a win): 4-star about 16-20 wins, 5-star about 80-100 wins, pack 2-3 wins.
-  Coin rewards themselves are unchanged. Selling spares pays 2-20 (SELL_PRICES), so buying to sell never pays.
+  Coin rewards themselves are unchanged. Selling spares pays 3-100 since 22 Dec (SELL_PRICES 3/6/12/30/100, was 2-20): selling
+  every card of a pack brings back about half a MATCHDAY PACK at most (tests/packtiers.lua), so buying to sell never pays.
 - BUY tab = your own transfer list: 12 normal player stickers (never LEGEND, TEAM OF THE WEEK, GOLD, academy,
   starters or ME cards: Data.marketOk). Slots: 6 x 1-2 star, 4 x 3-star, 2 x 4-star; about 1 list in 4 has a
   5-star in place of the second 4-star (Data.MARKET_FIVE_STAR 0.25; 103 of 400 in the test). Slots 1, 2, 3 and
