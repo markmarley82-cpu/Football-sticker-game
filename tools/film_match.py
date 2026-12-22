@@ -24,6 +24,11 @@ FILMS = {
  s.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)
  s.minute(2,"away",0.01) for _=1,180 do services_step() end
  s.shot({kind="save",side="away",shooter="Blue10",who="Blue10",against="Red1",minute=5},false,false) for _=1,240 do services_step() end end""",
+    # YOUR SHOT (a goal, then one saved) and YOUR SAVE (caught, then beaten)
+    "yours": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false
+ for _,o in ipairs({{3,2,1,"goal"},{1,1,1,"save"}}) do s.lineUp("Red10",false,false) go(1) s.kick({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4]}) s.backToMatch() end
+ for _,o in ipairs({{1,2,1,"save"},{3,1,1,"goal"}}) do s.lineUpSave("Blue10",o[1]) go(.8) s.reach(o[3],o[2]) s.runUp(1.2) s.save({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4],timing="good"}) s.backToMatch() end end""",
 }
 tmp = pathlib.Path(tempfile.mkdtemp())
 suite = (here / "tests/matchmovement.lua").read_text().replace("FILM(scene,", "services_step=function() step(1/HZ) end FILM(scene,")

@@ -36,7 +36,7 @@ UDim={new=function(s,o) return {Scale=s,Offset=o} end}
 Enum=setmetatable({},{__index=function()return {}end})
 local all,parts,cam={},{}
 local function new(kind)
- local o={SetAttribute=function(self,k,val)self[k]=val end,GetAttribute=function(self,k)return self[k]end,Destroy=function(o)o.dead=true end,WaitForChild=function(self,k)return k end,FireClient=function()end,Connect=function()end}
+ local o={GetDescendants=function()return {} end,SetAttribute=function(self,k,val)self[k]=val end,GetAttribute=function(self,k)return self[k]end,Destroy=function(o)o.dead=true end,WaitForChild=function(self,k)return k end,FireClient=function()end,Connect=function()end}
  o.PivotTo=function(self,cf) self.CFrame=cf end
  o.GetPivot=function(self) return self.CFrame or v() end
  all[#all+1]=o
@@ -830,12 +830,34 @@ do
  -- away again, is never up for long, and the score comes out right (the length is printed: chance decides each match)
  do
   local before=#nodes
+  local played={shot={},save={}}
   local function watch(src,n)
-   local show3=assert(load(src.."\nreturn show,applyState,screens"))()
    local secs,wipes,longest,up,shut=0,0,0,nil,0
-   local make,opened=Instance.new,{}
-   Instance.new=function(kind) local o=make(kind) if kind=="CanvasGroup" then table.insert(opened,o) end return o end
+   local make,opened,btns=Instance.new,{},{}
+   local views={}
+   Instance.new=function(kind) local o=make(kind)
+    if kind=="ViewportFrame" then table.insert(views,o) end
+    -- (the mock finds nothing by name: let the match screen find its 3D view, or your shot never opens)
+    o.FindFirstChild=function(self,n) if n=="MatchDay" then for i=#views,1,-1 do if views[i].Name==n and views[i].Parent==self and not views[i].dead then return views[i] end end end end
+    if kind=="CanvasGroup" then table.insert(opened,o) elseif kind=="TextButton" or kind=="TextLabel" then table.insert(btns,o) end return o end
+   local show3=assert(load(src.."\nreturn show,applyState,screens"))()
+   -- somebody playing YOUR SHOT and YOUR SAVE: picks a spot, shoots when the marker is gold, dives on NOW!
+   local wait2,frames2=0,0
+   local function on(name) for i=#btns,math.max(1,#btns-400),-1 do local o=btns[i] if o.Name==name and alive(o) then return o end end end
    local beat=services.RunService.Heartbeat:Connect(function(dt)
+    frames2+=1
+    if frames2%3==0 then
+     local shootNow=on("Shoot")
+     if shootNow and shootNow.Text=="SHOOT!" and shootNow.Active~=false then
+      wait2+=dt*3
+      if wait2>.5 then shootNow.MouseButton1Click.cb() end
+     elseif shootNow and shootNow.Text=="PICK A SPOT" then wait2=0 on("Spot31").MouseButton1Click.cb()
+     elseif shootNow and (shootNow.Text=="SWEET!" or shootNow.Text=="TOO HARD!" or shootNow.Text=="TOO SOFT!") then played.shot[shootNow]=true end
+     local cue=on("BigCue")
+     if cue and cue.Text=="NOW!" then on("Dive1High").MouseButton1Click.cb() end
+     local small=cue and on("Cue")
+     if small and small.Text=="GREAT TIMING!" then played.save[small]=true end
+    end
     local w=opened[#opened]
     if w and w.Name=="QuietWipe" and alive(w) then if w~=up then wipes+=1 up=w shut=0 end shut+=dt longest=math.max(longest,shut) end
    end)
@@ -854,7 +876,10 @@ do
   local off=(scriptSrc:gsub("skipQuiet = 5,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
   local s1,w1,l1=watch(scriptSrc,n)
   local s0,w0=watch(off,n)
-  print(string.format("PASS quiet spells: a match nobody touches %.0f s (was %.0f s), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
+  print(string.format("PASS quiet spells: 4 matches with it averaged %.0f s, 4 others without it %.0f s (chance decides each one), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
+  local shots2,saves2=0,0 for _ in pairs(played.shot) do shots2+=1 end for _ in pairs(played.save) do saves2+=1 end
+  print("PASS played by hand: "..shots2.." of your shots, "..saves2.." of your saves, from the first tap to the result")
+  assert(shots2>=1 and saves2>=1,"your shot and your save played")
   assert(w0==0 and w1>=1 and l1<2.5,"quiet spells skipped")
   for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end -- (these screens are done with)
  end

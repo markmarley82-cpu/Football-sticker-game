@@ -430,9 +430,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local real,here=ball,CF()
 		local under=shadow(MV.ballShadow)
 		if under then under.high=.036 end
-		-- dark panels, so you can see it roll (not on phones: 12 more pieces every frame)
+		-- dark panels, so you can see it roll
 		local panels={}
-		if not layout.phone then
+		do
 			for _,v in ipairs({{0,0},{180,0},{63,0},{63,72},{63,144},{63,216},{63,288},{117,36},{117,108},{117,180},{117,252},{117,324}}) do
 				local p=part("BallPanel",.42,.1,.42,C(24,28,40))
 				p.CastShadow=false
@@ -534,7 +534,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local rx,rz=ra[1]*(1-w)+o.arms[k],ra[3]
 			local elbow=o.elbow
 			if celebrate then rx,rz,elbow=0,i*150,-18
-			elseif reachUp>0 then rx,rz,elbow=rx*(1-reachUp),rz+(i*168-rz)*reachUp,elbow*(1-reachUp) end
+			elseif reachUp>0 then rx,rz,elbow=rx*(1-reachUp),rz+(i*168-rz)*reachUp,elbow*(1-reachUp)
+			elseif a.hold then rx,rz,elbow=-30,i*-6,-62 end
 			local arm=body*CF(i*(c.w/2+.21),.47,0)*deg(rx,ra[2],rz)
 			c.arms[k]:PivotTo(arm)
 			c.fores[k]:PivotTo(arm*CF(0,-.61,0)*deg(elbow,0,0))
@@ -560,9 +561,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for d,l in pairs(a.limbs) do
 			local k=d==1 and 1 or 2
 			local up=celebrate and 2.65 or dive and math.abs(dive)*2.02 or 0
-			local arm=body*CF(-d*1.12,1.87,0)*CFrame.Angles(up>0 and 0 or math.rad(o.arms[k]),0,-d*up)
+			local arm=body*CF(-d*1.12,1.87,0)*CFrame.Angles(up>0 and 0 or a.hold and -.52 or math.rad(o.arms[k]),0,-d*up)
 			l[1].CFrame=arm*CF(0,-.4,0)
-			l[4].CFrame=arm*CF(0,-.8,0)*deg(up>0 and 0 or o.elbow,0,0)*CF(0,-.4,0)
+			l[4].CFrame=arm*CF(0,-.8,0)*deg(up>0 and 0 or a.hold and -62 or o.elbow,0,0)*CF(0,-.4,0)
 			local g=o.legs[k]
 			local hip=here*CF(-d*.44,0,0)*deg(-g[1],0,0)
 			local calf=hip*CF(0,-T,0)*deg(g[2],0,0)
@@ -649,8 +650,36 @@ function MatchDay.start(parent,result,soundIds,layout)
 		until not view.Parent
 		busy-=1
 	end
+	-- THE NET gives where the ball hits it and swings back. goal = 1 or -1, p = where. (The real pitch has its own.)
+	local net={}
+	function net.hit(goal,p)
+		net.rest()
+		net.list,net.at={},os.clock()
+		for _,m in ipairs(stadium:GetDescendants()) do
+			if m.Name=="Mesh" and m:IsA("BasePart") and m.CFrame.X*goal>0 then
+				local c,z=m.CFrame.Position,m.Size
+				-- the nearest bit of the string to the ball
+				local dx,dy,dz=0,math.max(0,math.abs(c.Y-p.Y)-z.Y/2),math.max(0,math.abs(c.Z-p.Z)-z.Z/2)
+				if c.X*goal<53 then dx=1.5 end -- the roof and sides only shiver
+				local far=math.sqrt(dx*dx+dy*dy+dz*dz)
+				if far<4.5 then table.insert(net.list,{m,m.CFrame,goal*1.3*(1-far/4.5)}) end
+			end
+		end
+	end
+	function net.rest()
+		for _,n in ipairs(net.list or {}) do n[1].CFrame=n[2] end
+		net.list=nil
+	end
+	function net.step()
+		if not net.list then return end
+		local s=os.clock()-net.at
+		if s>1.4 then net.rest() return end
+		local give=s<.12 and s/.12 or math.exp(-3.2*(s-.12))*math.cos((s-.12)*11)
+		for _,n in ipairs(net.list) do n[1].CFrame=n[2]+V(n[3]*give,0,0) end
+	end
 	local fansAt
 	local function atmosphere(t,side)
+		net.step()
 		for i,p in ipairs(ads) do p.Color=Color3.fromHSV((t*.12+i/6)%1,.83,.93) end
 		for i,p in ipairs(sky) do
 			p.CFrame=CF((i*23+t*4)%108-54,36-(i*17+t*(result.weather=="RAIN" and 45 or 8))%34,i*19%65-32)
@@ -677,7 +706,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- stays left. Reduced Motion and the real pitch: TV only.
 	local cut={view="TV",at=0}
 	local okCalm,calmNow=pcall(function() return game:GetService("GuiService").ReducedMotionEnabled end)
-	cut.off=world~=nil or (okCalm and calmNow==true)
+	cut.calm=okCalm and calmNow==true
+	cut.off=world~=nil or cut.calm
 	local function camera(p,close,ease)
 		if cut.view~="TV" then cut.view,cut.at,ease="TV",os.clock(),false end
 		local want
@@ -861,6 +891,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		o=live.owner
 		-- the ball itself
 		local lift,was=0,pos
+		-- a keeper with the ball has it in his arms
+		local held=o and o.line=="GK"
+		live.hands=(live.hands or 0)+((held and 1 or 0)-(live.hands or 0))*(1-math.exp(-10*dt))
+		for _,a in ipairs(actors) do if a.line=="GK" then a.hold=held and a==o or nil end end
 		local fly=live.fly
 		local chaser
 		if fly then
@@ -879,7 +913,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- at his feet: a small touch ahead each stride, taken back up as he catches it
 			local yaw=o.yaw or 0
 			local m=o.shown or o.p
-			local touch=1.25+.5*(o.gait or 0)*(1+math.sin((o.phase or 0)*4*math.pi))
+			local touch=held and .8 or 1.25+.5*(o.gait or 0)*(1+math.sin((o.phase or 0)*4*math.pi))
 			pos=pos:Lerp(pose(m.X-math.sin(yaw)*touch,m.Z-math.cos(yaw)*touch),1-math.exp(-15*dt))
 		elseif not live.restart then
 			-- loose: whoever's nearest goes and gets it
@@ -890,7 +924,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local rolled=V(pos.X-was.X,0,pos.Z-was.Z)
 		live.roll=(live.roll or 0)+rolled.Magnitude/.71
 		if rolled.Magnitude>.02 then live.rollTo=math.atan2(-rolled.X,-rolled.Z) end
-		ball.CFrame=CF(at(pos,0,.7+lift,0))*CFrame.Angles(0,live.rollTo or 0,0)*CFrame.Angles(-live.roll%(2*math.pi),0,0)
+		ball.CFrame=CF(at(pos,0,.7+lift+1.2*live.hands,0))*CFrame.Angles(0,live.rollTo or 0,0)*CFrame.Angles(-live.roll%(2*math.pi),0,0)
 		local withIt=(o or chaser) and (o or chaser).side or live.side
 		-- runs into space for the side on the ball, picked again every few seconds
 		if t>=live.runsAt then
@@ -1331,6 +1365,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- the first quarter and stays there, held to his chest, while he gets up (a moment longer, so it reads)
 			frame(fast and .2 or .8,function(f,t)
 				recover(math.min(1,f*1.25),t)
+				keeper.hold=true
 				local hands=at(keeper.p,-d*.75,1.9,0)
 				pos=f<.25 and finish:Lerp(hands,f/.25) or hands
 				ball.CFrame=CF(pos)
@@ -1340,6 +1375,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			frame(fast and .1 or .3,recover)
 		elseif e.kind=="goal" then
 			sound("net")
+			net.hit(d,ball.Position)
 			if not replay then sound("cheer") end
 			frame(fast and .18 or .82,function(f,t)
 				recover(f,t)
@@ -1426,12 +1462,44 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	local dressed={}
 	local function undressAll()
-		for _,a in ipairs(dressed) do undress(a) end
+		for _,a in ipairs(dressed) do
+			undress(a)
+			if a.lent then
+				a.card.root:Destroy()
+				a.card,a.lent=nil,nil
+				showActor(a,a.line~="BENCH" or a.sentOff~=true)
+			end
+		end
 		dressed={}
 	end
-	local function star(a,poseName,side)
-		if not a.star then table.insert(dressed,a) end
-		dress(a,poseName,side)
+	-- YOUR SHOT / YOUR SAVE: he's his sticker-card self and he moves like one: the card men run, kick and dive on their own
+	-- knees and elbows. A plain man (phones) is lent a card body until it's over. (Frozen poses used to slide about.)
+	local function star(a)
+		if a.card then showActor(a,true) return end
+		if a.star or not cardOk then return end
+		local lent=cardMan(a,a.kit or {shirt={210,210,210},trim={40,40,40},shorts={40,40,40}},a.crest,a.shirtNumber)
+		if not lent then dress(a,"stand") table.insert(dressed,a) return end
+		showActor(a,false)
+		a.card,a.lent=lent,true
+		table.insert(dressed,a)
+		if a.cf then poseCard(a,a.cf) end
+	end
+	-- SLOW MOTION as the ball flies: x = real time (0 to 1), gives how much of the move has gone. The run up and strike take
+	-- the first `first` of the time and the first `upTo` of the move; the ball leaves fast, then hangs on its way in.
+	local function hang(x,first,upTo)
+		if x<first then return upTo*x/first end
+		local u=(x-first)/(1-first)
+		u=u<.35 and u*1.6 or .56+(u-.35)*.44/.65
+		return upTo+(1-upTo)*u
+	end
+	-- the camera leans in after the ball (Reduced Motion: it stays put)
+	local function leanIn(from,look,fov,near)
+		return function(u)
+			if cut.calm or world then return end
+			local e=u*u*(3-2*u)
+			cam.FieldOfView=fov+(near-fov)*e
+			cam.CFrame=CFrame.lookAt(from,look:Lerp(ball.Position,.3*e))
+		end
 	end
 	function scene.lineUp(shooterName,penalty,freekick)
 		live.on=false -- your shot has the camera now
@@ -1535,8 +1603,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cam.CFrame=CFrame.lookAt(V(gx-34,8,camZ),V(gx,3.3,-.4))
 		end
 		banner.Visible=false
-		star(shooter,"stand")
-		star(keeper,"stand")
+		star(shooter)
+		star(keeper)
 		shotSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,swaying=true,name=shooterName,freekick=freekick,wall=wall}
 		-- the keeper bounces on his line while you choose
 		task.spawn(function()
@@ -1568,6 +1636,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if shotSet then shotSet.swaying=false end
 		if saveSet then
 			saveSet.swaying=false
+			for _,g in ipairs(saveSet.gloves or {}) do g[1]:Destroy() end
 			showActor(saveSet.keeper,true)
 		end
 		shotSet,saveSet=nil,nil
@@ -1577,6 +1646,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- Act out the shot the server judged: shot = { col, row, keeperCol, outcome } where
 	-- outcome is "goal", "save", "miss" (over the bar) or "post"
+	-- the ball drops out of the net, bounces once and rolls to a stop. s = seconds since it hit
+	local function drop(from,goal,s)
+		local down=from.Y-2.2
+		local land=math.sqrt(down*2/38)
+		local y=s<land and from.Y-19*s*s or 2.2+math.abs(math.sin((s-land)*8))*down*.22*math.exp(-4*(s-land))
+		ball.CFrame=CF(V(from.X-goal*math.min(s,.8)*1.3,y,from.Z))*CFrame.Angles(s*3,0,s*2)
+	end
 	function scene.kick(shot)
 		local set=shotSet
 		if not set then return end
@@ -1610,18 +1686,20 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		local ballFrom=spot+V(0,.7,0)
 		local struck=false
-		frame(1.05,function(f,t)
+		local base=cam.CFrame.Position
+		local chase=leanIn(base,V(gx,3.3,-.4),cam.FieldOfView,cam.FieldOfView*.78)
+		frame(cut.calm and 1.05 or 1.45,function(x,t)
+			local f=cut.calm and x or hang(x,.33,.45)
 			if not struck and f>=.45 then struck=true sound("kick") end
 			local run=math.min(1,f/.45)
-			star(shooter,f<.4 and "run" or "kick")
 			move(shooter,runFrom:Lerp(kickAt,run),t,false,strike(f,.45),nil,-math.pi/2)
 			local fly=math.max(0,(f-.45)/.55)
 			-- the ball rises then dips into its spot
 			local b=ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*lift,math.sin(fly*math.pi)*bend)
 			ball.CFrame=CF(b)
+			chase(fly)
 			-- the keeper guesses: he goes as the ball is struck
 			local leap=math.max(0,(f-.42)/.5)
-			if leap>0 and diveSign~=0 then star(keeper,"save",-diveSign) end
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
 			local up=row==2 and kc==col and 1.4 or .5
 			move(keeper,keeperFrom:Lerp(pose(gx-1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
@@ -1635,8 +1713,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local up=pose(gx-1.2,landing.Z)
 			frame(.75,function(f,t)
 				local g=math.min(1,f*1.6)
-				if g>.6 then star(keeper,"stand") end
 				move(keeper,landing:Lerp(up,g),t,false,nil,diveSign~=0 and diveSign*1.39*(1-g) or nil,math.pi/2)
+				keeper.hold=g>.5 or nil
 				local hands=keeper.p+V(-.75,1.9,0)
 				ball.CFrame=CF(f<.2 and last:Lerp(hands,f/.2) or hands)
 				atmosphere(t,-1)
@@ -1652,10 +1730,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif shot.outcome=="goal" then
 			sound("net")
 			sound("cheer")
-			frame(.25,function(f,t)
-				ball.CFrame=CF(last:Lerp(V(gx+2.6,last.Y*.6,last.Z),f))
+			frame(.12,function(f,t)
+				ball.CFrame=CF(last:Lerp(V(gx+2.5,last.Y*.92,last.Z),f))
 			end)
-			frame(1.1,function(f,t)
+			net.hit(1,ball.Position)
+			local inNet=ball.Position
+			frame(1.3,function(f,t)
+				drop(inNet,1,f*1.3)
 				move(shooter,at(kickAt,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true,nil,nil,math.pi)
 				atmosphere(t,1)
 			end)
@@ -1695,15 +1776,44 @@ function MatchDay.start(parent,result,soundIds,layout)
 		move(keeper,pose(-gx+1,0),0,false,nil,nil,-math.pi/2)
 		ball.CFrame=CF(spot+V(0,.7,0))
 		showActor(keeper,false) -- you are him
-		star(shooter,"stand")
+		star(shooter)
 		cam.FieldOfView=50
 		cam.CFrame=CFrame.lookAt(V(-gx+.8,5.3,0),V(-gx+16,2.8,0))
 		banner.Visible=false
-		saveSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,start=start,swaying=true}
+		-- YOUR GLOVES at the bottom of the view, in your keeper's own sleeves. They bob while you wait and go the way you dive.
+		local gloves={}
+		local gk=keeper.kit or {shirt={70,200,110},trim={250,250,250}}
+		for _,side in ipairs({-1,1}) do
+			local function piece(name,w,h,d,c,x,y,z)
+				local p=part(name,w,h,d,C(c[1],c[2],c[3]))
+				p.CastShadow=false
+				table.insert(gloves,{p,side,CF(side*x,y,z)})
+			end
+			local white={245,247,250}
+			piece("MyGlove",.36,.34,.17,white,0,0,0)
+			for f=0,3 do piece("MyGlove",.075,.24,.13,white,-.135+f*.09,.27-math.abs(f-1.4)*.025,0) end
+			piece("MyGlove",.1,.22,.13,white,-.235,.06,0)
+			piece("MyGlove",.38,.1,.2,gk.trim or white,0,-.2,0)
+			piece("MySleeve",.34,.6,.24,gk.sleeves or gk.shirt,.03,-.53,.04)
+		end
+		local lean=V()
+		local function gloveStep(t,dt)
+			local want=saveSet and saveSet.reach or V()
+			lean=lean:Lerp(want,1-math.exp(-12*dt))
+			for _,g in ipairs(gloves) do
+				local bob=cut.calm and 0 or math.sin(t*5.2+g[2]*.7)*.025
+				g[1].CFrame=cam.CFrame*CF(g[2]*(.92-math.abs(lean.X)*.35)+lean.X,-.72+bob+lean.Y,-2.5)*CFrame.Angles(-.25,0,-g[2]*.22-lean.X*.4)*g[3]
+			end
+		end
+		saveSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,start=start,swaying=true,gloves=gloves}
+		gloveStep(0,0)
 		task.spawn(function()
 			local t0=os.clock()
+			local before=t0
 			while saveSet and saveSet.swaying and view.Parent do
 				local t=os.clock()-t0
+				gloveStep(t,os.clock()-before)
+				before=os.clock()
 				move(keeper,pose(-gx+1,math.sin(t*2.6)*.9),t,false,nil,nil,-math.pi/2)
 				atmosphere(os.clock())
 				game:GetService("RunService").RenderStepped:Wait()
@@ -1711,12 +1821,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end)
 		return {firstPerson=true}
 	end
+	-- the way you dive (col 1..3 as you see it, row 1 low / 2 high): your hands go first
+	function scene.reach(col,row)
+		if saveSet then saveSet.reach=V((col-2)*.62,row==2 and .5 or -.02,0) end
+	end
+	local function glovesOff(set)
+		for _,g in ipairs(set and set.gloves or {}) do g[1]:Destroy() end
+	end
 	-- His run up to the ball, stopping just before he strikes it
 	function scene.runUp(seconds)
 		local set=saveSet
 		if not set then return end
 		local kickAt=at(set.spot,1.3,0,.5)
-		star(set.shooter,"run")
 		frame(seconds,function(f,t)
 			move(set.shooter,set.start:Lerp(kickAt,f),t,false,f>.8 and -.5*(f-.8)/.2 or nil,nil,math.pi/2)
 			atmosphere(t)
@@ -1730,6 +1846,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not set then return end
 		set.swaying=false
 		saveSet=nil
+		glovesOff(set)
 		local gx,shooter,keeper,spot=set.gx,set.shooter,set.keeper,set.spot
 		local kickAt=set.kickAt or at(spot,1.3,0,.5)
 		local col,row,kc=shot.col or 2,shot.row or 1,shot.keeperCol or 2
@@ -1739,8 +1856,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif shot.outcome=="post" then target=V(-gx,SPOT_Y[row],z>=0 and 5.8 or -5.8)
 		elseif shot.outcome=="miss" then target=V(-gx-4,SPOT_Y[row]*.8,z>=0 and 9 or -9) end
 		-- now watch it from the TV camera, out by the side of the box
-		star(keeper,"stand")
-		star(shooter,"kick")
+		star(keeper)
+		star(shooter)
 		cam.FieldOfView=36
 		cam.CFrame=CFrame.lookAt(V(-gx+19,10,22),V(-gx+4,3,0))
 		local keeperFrom=keeper.p
@@ -1749,14 +1866,16 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local late=shot.timing=="late" and .18 or 0
 		local ballFrom=spot+V(0,.7,0)
 		local struck=false
-		frame(.75,function(f,t)
+		local chase=leanIn(V(-gx+19,10,22),V(-gx+4,3,0),36,28)
+		frame(cut.calm and .75 or 1.1,function(x,t)
+			local f=cut.calm and x or hang(x,.14,.2)
 			if not struck and f>=.2 then struck=true sound("kick") end
 			local swing=f<.25 and 1.08*math.sin(f/.25*math.pi) or nil
 			move(shooter,kickAt,t,false,swing,nil,math.pi/2)
 			local fly=math.max(0,(f-.2)/.8)
 			ball.CFrame=CF(ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*.8,0))
+			chase(fly)
 			local leap=math.max(0,(f-.15-late)/.6)
-			if leap>0 and diveSign~=0 then star(keeper,"save",-diveSign) end
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
 			local up=(shot.keeperRow or (kc==col and row) or 1)==2 and 1.4 or .5
 			move(keeper,keeperFrom:Lerp(pose(-gx+1.2,diveZ),reach)+V(0,math.sin(math.min(1,leap)*math.pi)*up,0),t,false,nil,
@@ -1770,8 +1889,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local up=pose(-gx+1.2,landing.Z)
 			frame(.75,function(f,t)
 				local g=math.min(1,f*1.6)
-				if g>.6 then star(keeper,"stand") end
 				move(keeper,landing:Lerp(up,g),t,false,nil,diveSign~=0 and diveSign*1.39*(1-g) or nil,-math.pi/2)
+				keeper.hold=g>.5 or nil
 				local hands=keeper.p+V(.75,1.9,0)
 				ball.CFrame=CF(f<.2 and last:Lerp(hands,f/.2) or hands)
 				atmosphere(t,1)
@@ -1786,8 +1905,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		elseif shot.outcome=="goal" then
 			sound("net")
 			sound("cheer")
-			frame(.25,function(f,t) ball.CFrame=CF(last:Lerp(V(-gx-2.6,last.Y*.6,last.Z),f)) end)
-			frame(1,function(f,t)
+			frame(.12,function(f,t) ball.CFrame=CF(last:Lerp(V(-gx-2.5,last.Y*.92,last.Z),f)) end)
+			net.hit(-1,ball.Position)
+			local inNet=ball.Position
+			frame(1.1,function(f,t)
+				drop(inNet,-1,f*1.1)
 				move(shooter,at(kickAt,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true,nil,nil,0)
 				atmosphere(t,-1)
 			end)
@@ -1800,6 +1922,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- After your shot or save has been shown: back to the match camera
 	function scene.backToMatch()
 		undressAll()
+		net.rest()
+		for _,a in ipairs(actors) do a.hold=nil end
 		if not backTo then return end
 		pos=backTo
 		backTo=nil

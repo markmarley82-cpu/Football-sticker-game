@@ -2,6 +2,7 @@
 -- tests/runtime.lua's flat stand-in), so knees, feet, spacing and the ball can be measured. Looks only.
 -- DUMP=true in front of the bundle prints every part, frame by frame (for a film; see tools/film_match.py).
 local clock=0
+local MAIN=coroutine.running()
 os.clock=function() return clock end
 math.randomseed(77)
 ------------------------------------------------------------ real vectors and frames
@@ -146,13 +147,18 @@ local HZ=60
 local function step(dt)
 	clock+=dt
 	for _,f in ipairs(table.clone(loops)) do f(dt) end
+	if RESUME then RESUME() end
 	if onFrame then onFrame(dt) end
 end
 local services={ReplicatedStorage=storage,Debris={AddItem=function() end},GuiService={ReducedMotionEnabled=false},
-	RunService={RenderStepped={Wait=function() step(1/HZ) return 1/HZ end,Connect=function(_,f)
+	RunService={RenderStepped={Wait=function() if coroutine.running()~=MAIN then coroutine.yield() else step(1/HZ) end return 1/HZ end,Connect=function(_,f)
 		table.insert(loops,f) return {Disconnect=function() local i=table.find(loops,f) if i then table.remove(loops,i) end end} end}}}
 game={GetService=function(_,k) return services[k] or new(k) end}
-task={wait=function(n) return n end,spawn=function(f,...) f(...) end,delay=function() end}
+-- a spawned loop runs beside the test: it stops at each frame's wait and carries on with the next frame
+local side={}
+local function resume(co) local fine,err=coroutine.resume(co) if not fine then error(err,0) end if coroutine.status(co)~="dead" then side[#side+1]=co end end
+task={wait=function(n) return n end,spawn=function(f,...) local a=table.pack(...) resume(coroutine.create(function() f(table.unpack(a,1,a.n)) end)) end,delay=function() end}
+function RESUME() local now=side side={} for _,co in ipairs(now) do resume(co) end end
 script={Parent=storage,FindFirstChild=function() return nil end}
 modules.GroundPreview=dofile("StadiumBuilder.lua")
 local MD=dofile("MatchDay.lua")
@@ -310,6 +316,40 @@ do
 		if scene._live.view=="RUNNER" then seen=true ok(cams[#cams].CFrame:PointToObjectSpace(scene.ball()).Z<0,"the ball is in front of the runner's camera") end
 	end)
 	ok(seen,"RUNNER camera for a man clean through")
+end
+-- YOUR SHOT and YOUR SAVE: he moves on his own legs (no frozen poses), the net gives and settles, gloves come and go
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter() scene.minute(1,"home",.01) go(1)
+	local function alive(name) local n=0 for _,p in ipairs(partsMade) do if p.Name==name and p.Parent and not p.dead then n+=1 end end return n end
+	local me,gk
+	for _,a in ipairs(scene._actors) do if a.name=="Red10" then me=a elseif a.name=="Red1" then gk=a end end
+	local mesh={} for _,p in ipairs(partsMade) do if p.Name=="Mesh" then mesh[p]=p.CFrame.Position end end
+	local function netOut() local m=0 for p,at in pairs(mesh) do m=math.max(m,(p.CFrame.Position-at).Magnitude) end return m end
+	for _,out in ipairs({"goal","save","miss","post"}) do
+		ok(scene.lineUp("Red10",false,false),"lines up") go(.5)
+		ok(me.card and not me.star,"a moving body, not a frozen pose") ok(alive("Star")==0,"no frozen men")
+		local bend,most=0,0
+		onFrame=function() if me.card then
+			local th,ca=me.card.legs[1].WorldPivot,me.card.calves[1].WorldPivot
+			bend=math.max(bend,math.deg(math.acos(math.clamp(th.UpVector:Dot(ca.UpVector),-1,1)))) end most=math.max(most,netOut()) end
+		local t0=clock
+		scene.kick({col=3,row=2,keeperCol=1,outcome=out})
+		onFrame=nil
+		ok(bend>40,"his knee bends as he runs up and strikes it") ok(clock-t0<3.2,"over in 3 s")
+		ok((most>.5)==(out=="goal"),"the net gives for a goal only")
+		scene.backToMatch() go(1.6)
+		ok(netOut()<.001,"the net is back as it was")
+		ok((me.card~=nil)==not phone,"phones: the lent body goes back")
+	end
+	for _,out in ipairs({"save","goal","miss","post"}) do
+		ok(scene.lineUpSave("Blue10",1),"lines up") ok(alive("MyGlove")==14,"your gloves") go(.4)
+		scene.reach(3,2) scene.runUp(1)
+		scene.save({col=3,row=2,keeperCol=3,outcome=out,timing="good"})
+		ok(alive("MyGlove")+alive("MySleeve")==0,"gloves gone") ok((gk.hold==true)==(out=="save"),"he holds on to a save")
+		scene.backToMatch() go(.5)
+	end
+	scene.lineUpSave("Blue10",1) scene.endShot() ok(alive("MyGlove")==0,"gloves gone when it's skipped")
+	scene.backToMatch() go(1)
 end
 -- Reduced Motion: the TV camera only
 services.GuiService.ReducedMotionEnabled=true

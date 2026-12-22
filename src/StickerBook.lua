@@ -5362,6 +5362,14 @@ screens.MATCH = function(result)
 	-- man lines up in front of goal: tap a spot in the goal, then stop the power
 	-- bar in the green. The server decides if it goes in; the 3D view acts it out.
 	--------------------------------------------------------
+	-- big words and result pictures land with a pop (Reduced Motion: they're just there)
+	function MATCH_PACE.popIn(o, from)
+		if GuiService.ReducedMotionEnabled then return end
+		local sc = Instance.new("UIScale")
+		sc.Scale = from or 1.7
+		sc.Parent = o
+		TweenService:Create(sc, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	local PICK_WAIT, POWER_WAIT = MATCH_PACE.shotPick, MATCH_PACE.shotPower -- seconds before the stats take it for you
 	local function yourShot(info)
 		if skipping then
@@ -5598,6 +5606,8 @@ screens.MATCH = function(result)
 			local t = ((os.clock() - t0) / 0.85) % 2
 			power = t < 1 and t or 2 - t
 			marker.Position = UDim2.fromScale(0.5, 1 - power)
+			local top = hi - (picked.row == 2 and info.highCut or 0)
+			marker.BackgroundColor3 = power >= lo and power <= top and THEME.accent or Color3.new(1, 1, 1) -- gold while it's in the green
 			RunService.RenderStepped:Wait()
 		end
 		shootB.Active = false
@@ -5606,6 +5616,15 @@ screens.MATCH = function(result)
 			return giveUp()
 		end
 		picked.power = power
+		do -- how you hit it (the keeper can still get to a good one, so it never says GOAL)
+			local top = hi - (picked.row == 2 and info.highCut or 0)
+			local sweet = power >= lo and power <= top
+			shootB.Text = sweet and "SWEET!" or power > top and "TOO HARD!" or "TOO SOFT!"
+			shootB.BackgroundColor3 = sweet and THEME.good or THEME.draw
+			tag.Text = sweet and "WHAT A STRIKE!" or power > top and "HE'S LEANT BACK..." or "NOT MUCH ON IT..."
+			tag.TextColor3 = sweet and THEME.good or THEME.draw
+			MATCH_PACE.popIn(tag, 1.4)
+		end
 
 		-- 3. once the server says what happened, the 3D view acts it out
 		local acts = {}
@@ -5639,10 +5658,13 @@ screens.MATCH = function(result)
 					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
 					pic.ZIndex = 20
 					pic.Parent = stage
+					MATCH_PACE.popIn(pic)
 					task.wait(hold)
 				elseif words and out.outcome ~= "goal" then
-					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					local big = text(stage, words, viewW / 2, oh * 0.5, viewW, oh * 0.4, PHONE and 40 or 72, THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					big.AnchorPoint = Vector2.new(0.5, 0.5)
 					big.TextStrokeTransparency = 0.2
+					MATCH_PACE.popIn(big)
 					task.wait(hold)
 				end
 			else
@@ -5757,11 +5779,17 @@ screens.MATCH = function(result)
 		corner(side, 6)
 		local cue = text(side, "GET READY", gap, 0, sideW, oh, PHONE and 20 or 34, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		cue.Name = "Cue"
+		-- the same cue in the middle of the view, where you're looking
+		local bigCue = text(stage, "", viewW / 2, titleH + oh * 0.12, viewW * 0.6, oh * 0.18, PHONE and 30 or 56, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		bigCue.Name = "BigCue"
+		bigCue.AnchorPoint = Vector2.new(0.5, 0.5)
+		bigCue.TextStrokeTransparency = 0.2
 		local started
 		for n, b in ipairs(divers) do
 			b.MouseButton1Click:Connect(function()
 				if not dived and started then
 					dived, divedRow, divedAt = b:GetAttribute("Col"), b:GetAttribute("Row"), os.clock() - started
+					if scene and scene.reach then pcall(scene.reach, dived, divedRow) end -- your gloves go that way
 					for n2, other in ipairs(divers) do
 						other.BackgroundTransparency = n2 == n and 0.55 or 1
 						other.TextTransparency = n2 == n and 0 or 0.8
@@ -5788,10 +5816,19 @@ screens.MATCH = function(result)
 			if t >= DIVE_WAIT or (dived and t >= RUN_UP) then
 				break
 			end
-			if t < NOW_AT then
+			if dived then -- how well you timed it
+				local early, good = divedAt < NOW_AT, divedAt <= LATE_AT
+				cue.Text = early and "TOO EARLY!" or good and "GREAT TIMING!" or "A BIT LATE!"
+				cue.TextColor3 = not early and good and THEME.good or THEME.bad
+				bigCue.Text = ""
+			elseif t < NOW_AT then
 				cue.Text, cue.TextColor3 = "WAIT...", THEME.dim
 			elseif t < LATE_AT then
 				cue.Text, cue.TextColor3 = "NOW!", THEME.good
+				if bigCue.Text == "" then
+					bigCue.Text = "NOW!"
+					MATCH_PACE.popIn(bigCue, 1.6)
+				end
 			else
 				cue.Text, cue.TextColor3 = "QUICK!", THEME.bad
 			end
@@ -5800,7 +5837,8 @@ screens.MATCH = function(result)
 		if skipping then
 			return giveUp()
 		end
-		cue.Text = ""
+		if not dived then cue.Text = "" end
+		bigCue.Text = ""
 		local aim
 		if dived then
 			aim = { col = dived, row = divedRow, timing = divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
@@ -5825,10 +5863,13 @@ screens.MATCH = function(result)
 					pic.Size = UDim2.fromOffset(bwide, math.floor(bwide / 3))
 					pic.ZIndex = 20
 					pic.Parent = stage
+					MATCH_PACE.popIn(pic)
 					task.wait(speed == MATCH_PACE.FAST and 1.3 or 2.2) -- long enough to see
 				elseif words then
-					local big = text(stage, words, 0, oh * 0.3, viewW, oh * 0.4, PHONE and 40 or 72, out.outcome == "save" and THEME.good or THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					local big = text(stage, words, viewW / 2, oh * 0.5, viewW, oh * 0.4, PHONE and 40 or 72, out.outcome == "save" and THEME.good or THEME.draw, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+					big.AnchorPoint = Vector2.new(0.5, 0.5)
 					big.TextStrokeTransparency = 0.2
+					MATCH_PACE.popIn(big)
 					task.wait(speed == MATCH_PACE.FAST and 1.3 or 2.2) -- long enough to see
 				end
 			else
