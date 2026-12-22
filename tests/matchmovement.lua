@@ -256,7 +256,7 @@ for _,phone in ipairs({false,true}) do
 			want=nil
 		end
 		if live.view~=lastView then
-			cuts+=1 quickest=math.min(quickest,clock-lastCut) lastView,lastCut=live.view,clock
+			cuts+=1 quickest=math.min(quickest,clock-lastCut+(lastView=="ATTACK" and MD.MOVE.cut-MD.MOVE.cutBack or 0)) lastView,lastCut=live.view,clock
 		end
 		views[live.view or "TV"]=(views[live.view or "TV"] or 0)+1
 		if live.view~="TV" then ok(cams[#cams].CFrame.RightVector.X>0 or live.view=="RUNNER" and cams[#cams].CFrame.Position.Z>-28,"left stays left") end
@@ -302,7 +302,7 @@ for _,phone in ipairs({false,true}) do
 	ok(balljump<75 and outs==0,"the ball never jumps and stays on the pitch")
 	ok(strays<6,"keepers stay home")
 	ok(right==named,"the man the commentary names has the ball")
-	ok(quickest>=2.99,"at least 3 s between cuts")
+	ok(quickest>=2.99,"at least 3 s between cuts (1.2 s when the attack is over)")
 end
 -- a man clean through: the camera drops in behind him
 do
@@ -350,6 +350,71 @@ for _,phone in ipairs({false,true}) do
 	end
 	scene.lineUpSave("Blue10",1) scene.endShot() ok(alive("MyGlove")==0,"gloves gone when it's skipped")
 	scene.backToMatch() go(1)
+end
+-- FOULS YOU CAN SEE: they meet, he goes down (once), stays down, gets up when play goes on
+for _,phone in ipairs({false,true}) do
+	for _,c in ipairs({{"home","Red10","Blue3","penalty"},{"away","Blue9","Red4",nil},{"home","Red9",nil,"freekick"},{"home","Nobody","Noone","penalty"},{"away","Blue1","Red1",nil}}) do
+		for _,fast in ipairs({false,true}) do
+			local scene=start(phone) scene.enter() scene.minute(1,c[1],.01) go(1)
+			local man,by,low,arms,falls,near,heads,was=nil,nil,99,0,0,99,0,false
+			for _,a in ipairs(scene._actors) do if a.name==c[2] and a.line~="GK" then man=a elseif a.name==c[3] and a.line~="GK" then by=a end end
+			onFrame=function()
+				arms=0
+				for _,a in ipairs(scene._actors) do
+					if a.fall then man=man or a ok(a==man,"only the man fouled goes down") if not was then falls+=1 was=true end end
+					if a.appeal then arms+=1 end
+				end
+				if man and by then near=math.min(near,dist(man.shown,by.shown)) end
+				if man and man.fall then
+					for _,b in ipairs(boots(scene,man)) do low=math.min(low,b.CFrame.Position.Y) end
+				end
+				local cam=cams[#cams] ok(cam.CFrame:PointToObjectSpace(scene.ball()).Z<0,"the ball is in front of the camera")
+				for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.shown then heads=math.max(heads,20-dist(a.shown,cam.CFrame.Position)) end end
+			end
+			local t0=clock
+			scene.foul({side=c[1],who=c[2],by=c[3],spot=c[4]},fast)
+			onFrame=nil
+			local took=clock-t0
+			ok(took<(fast and 1.35 or 2.8) and took>.8,"over in time: "..took)
+			ok(man and falls==1,"down once") ok(man.fall and man.fall>.99,"he stays down for the whistle") ok(arms==2,"two mates appeal")
+			ok(low>1.2,"nobody goes under the grass: "..low)
+			if by then ok(near<2.6 and near>1.6,"their legs meet, not their bodies: "..near) end
+			local x=man.p.X*(c[1]=="home" and 1 or -1)
+			if c[4]=="penalty" then ok(x>33 and x<47,"in the box") elseif c[4]=="freekick" then ok(x>24 and x<33,"in shooting range") end
+			go(2) ok(not man.fall,"up again when play goes on")
+			for _,a in ipairs(scene._actors) do ok(not a.appeal,"arms down again") end
+		end
+	end
+	local scene=start(phone) scene.enter() scene.minute(1,"home",.01) go(1)
+	local t0,n=clock,0
+	scene.foul({side="home",who="Red10",by="Blue3",spot="penalty"},false,function() n+=1 return n>5 end)
+	ok(clock-t0<.3,"SKIP ends it") go(1)
+	-- the penalty: he walks up, keeper goes after the kick and stays down when he's beaten
+	scene.lineUp("Red10",true,false)
+	local me,gk for _,a in ipairs(scene._actors) do if a.name=="Red10" then me=a elseif a.name=="Blue1" then gk=a end end
+	local x0=me.p.X go(1.5) ok(me.p.X-x0>4,"he walks up to it")
+	local still=gk.p local kicked,moved
+	local b0=scene.ball()
+	t0=clock onFrame=function() if not moved and math.abs(gk.shown.Z-still.Z)>.8 then moved=clock-t0 end end
+	scene.kick({col=3,row=1,keeperCol=1,outcome="goal"}) onFrame=nil
+	ok(moved and moved>.6,"the keeper waits for the kick: "..tostring(moved))
+	scene.backToMatch() go(1)
+end
+-- the box: nobody camps on the keeper, defenders take a man each, and the attack camera lets go in time
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",.01) go(2)
+	local near,frames,marks,late,side,f=0,0,0,0,"home",0
+	go(60,function()
+		f+=1
+		if f%(60*12)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,.0001) end
+		frames+=1
+		for _,k in ipairs(scene._actors) do if k.line=="GK" then for _,a in ipairs(scene._actors) do
+			if a~=k and a.line~="BENCH" and a~=scene._live.owner and dist(a.shown,k.shown)<4 then near+=1 end end end end
+		for _ in pairs(scene._live.marks or {}) do marks+=1 end
+		if scene._live.view=="ATTACK" and math.abs(scene.ball().X)<15 then late+=1 end
+	end)
+	print(string.format("the box: %.3f men within 4 of a keeper, %.1f men marked, attack camera on with the ball gone %.1f%%",near/frames,marks/frames,late/frames*100))
+	ok(near/frames<.05,"room for the keepers") ok(marks/frames>.8,"defenders mark") ok(late/frames<.03,"the attack camera lets go")
 end
 -- Reduced Motion: the TV camera only
 services.GuiService.ReducedMotionEnabled=true

@@ -197,6 +197,10 @@ print('PASS weather playback, replay',frame,goal.shooter,goal.minute)
 
 -- Run the client pack animation with synchronous tweens, both with and without IDs.
 modules.MatchDay=md
+FOULS={}
+do local start0=md.start md.start=function(...) local sc=start0(...) if type(sc)=="table" and sc.foul then local f0=sc.foul sc.foul=function(foul,...) FOULS[foul.spot or "booking"]=(FOULS[foul.spot or "booking"] or 0)+1 if not (foul.who and (foul.by or foul.spot=="freekick")) then FOULS.noname=(FOULS.noname or 0)+1 end return f0(foul,...) end end return sc end end
+local warn0=warn
+warn=function(...) if tostring((...)):find("Foul3D",1,true) then FOULS.broke=tostring((...)) end return warn0(...) end
 modules.CardPlayer=dofile('CardPlayer.lua')
 modules.ClubCrests=dofile('ClubCrests.lua')
 services.Players.LocalPlayer=new()
@@ -879,6 +883,8 @@ do
   print(string.format("PASS quiet spells: 4 matches with it averaged %.0f s, 4 others without it %.0f s (chance decides each one), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
   local shots2,saves2=0,0 for _ in pairs(played.shot) do shots2+=1 end for _ in pairs(played.save) do saves2+=1 end
   print("PASS played by hand: "..shots2.." of your shots, "..saves2.." of your saves, from the first tap to the result")
+  print("PASS fouls seen in 3D: "..(FOULS.booking or 0).." for bookings, "..(FOULS.freekick or 0).." for free kicks, "..(FOULS.penalty or 0).." for penalties")
+  assert((FOULS.booking or 0)>=1 and not FOULS.broke and not FOULS.noname,"fouls play without a fault: "..tostring(FOULS.broke))
   assert(shots2>=1 and saves2>=1,"your shot and your save played")
   assert(w0==0 and w1>=1 and l1<2.5,"quiet spells skipped")
   for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end -- (these screens are done with)

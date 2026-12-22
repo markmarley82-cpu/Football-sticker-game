@@ -7440,6 +7440,14 @@ screens.MATCH = function(result)
 		mclock.wipe = c
 	end
 	-- The next bit is ready: the minute runs on to it, the caption hands over, and the two colours part again
+	-- THE FOUL, seen once in 3D before the whistle and the pop-up (scene.foul); the clock stops for it. SKIP ends it.
+	function mclock.foul(foul)
+		if not (in3D() and scene and scene.foul) then return end
+		mclock.stop()
+		local ok, err = pcall(scene.foul, foul, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end)
+		if not ok then warn("[Foul3D] " .. tostring(err)) end
+		mclock.go()
+	end
 	function mclock.uncover(minute, side)
 		local c = mclock.wipe
 		mclock.wipe = nil
@@ -7700,8 +7708,9 @@ screens.MATCH = function(result)
 				end
 				if not skipping and ev.step == "setup" and (ev.call == "freekick" or ev.call == "penalty") then
 					-- WHISTLE AT OTHER STOPS: the foul. The ref blows up in 3D (penalty: its pop-up has the whistle sound)
-					if ev.call == "freekick" then sounds.on("whistle") end
-					if in3D() and scene and scene.whistle then
+					mclock.foul({ side = ev.side, who = ev.fouled or ev.who, by = ev.by, spot = ev.call })
+					if ev.call == "freekick" and not skipping then sounds.on("whistle") end
+					if not skipping and in3D() and scene and scene.whistle then
 						local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
 						if not ok then warn("[Whistle] " .. tostring(err)) end
 					end
@@ -7757,6 +7766,9 @@ screens.MATCH = function(result)
 				local man = red and dots[ev.side][ev.who or ""]
 				if man then
 					man.dot.Visible = false
+				end
+				if not skipping and ev.against then -- the foul he's booked for, then the card
+					mclock.foul({ side = ev.side == "home" and "away" or "home", who = ev.against, by = ev.who })
 				end
 				if not skipping then
 					spotlight(red and "SENT OFF!" or "BOOKED!", ev.who, ev.side, cardColour)

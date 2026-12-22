@@ -29,6 +29,12 @@ FILMS = {
  HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false
  for _,o in ipairs({{3,2,1,"goal"},{1,1,1,"save"}}) do s.lineUp("Red10",false,false) go(1) s.kick({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4]}) s.backToMatch() end
  for _,o in ipairs({{1,2,1,"save"},{3,1,1,"goal"}}) do s.lineUpSave("Blue10",o[1]) go(.8) s.reach(o[3],o[2]) s.runUp(1.2) s.save({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4],timing="good"}) s.backToMatch() end end""",
+    # A PENALTY from the foul to the net, then a free kick's foul and a booking's
+    "foul": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false go(1)
+ s.foul({side="home",who="Red10",by="Blue3",spot="penalty"},false) s.whistle(false) s.lineUp("Red10",true,false) go(2) s.kick({col=3,row=1,keeperCol=1,outcome="goal"}) s.backToMatch() go(1)
+ s.foul({side="away",who="Blue9",by="Red4"},false) s.booking({side="home",who="Red4",card="yellow"},false,2.5) go(2.5)
+ s.foul({side="home",who="Red9",spot="freekick"},false) s.whistle(false) s.setPiece("freekick","home","Red10") go(1) end""",
 }
 tmp = pathlib.Path(tempfile.mkdtemp())
 suite = (here / "tests/matchmovement.lua").read_text().replace("FILM(scene,", "services_step=function() step(1/HZ) end FILM(scene,")
