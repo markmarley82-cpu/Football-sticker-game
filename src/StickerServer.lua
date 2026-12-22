@@ -888,7 +888,16 @@ local function giveXP(profile, r, side)
 				for i, k in ipairs(profile.team.slots) do if k == x.key then profile.team.slots[i] = grown.key end end
 				profile.xp[grown.key] = math.max(profile.xp[grown.key] or 0, profile.xp[x.key])
 				profile.xp[x.key] = nil
-				if HALL then HALL.move(profile, x.key, grown.key) end
+				-- so does all the rest kept by his card (21 Dec: a banned or hurt lad got away with it by growing, and he
+				-- lost his shirt number and his goals in the Hall of Fame). Not if you still own another of the younger card.
+				if not profile.collection[x.key] then
+					for _, kept in ipairs({ profile.suspended, profile.injuries, profile.shirtNumbers, profile.fitness }) do
+						if kept[x.key] ~= nil then kept[grown.key], kept[x.key] = kept[x.key], nil end
+					end
+					local motms = profile.motm or {}
+					if motms[x.key] then motms[grown.key], motms[x.key] = (motms[grown.key] or 0) + motms[x.key], nil end
+					if HALL then HALL.move(profile, x.key, grown.key) end -- his career: games, goals, trophies
+				end
 				table.insert(news, 1, { name = e.player.name, level = after, grown = grown.player.ovr })
 			end
 		end
@@ -3617,6 +3626,12 @@ local function onJoin(player)
 	checkShop(player, profile)
 	if player.Parent then
 		profiles[player] = profile
+		-- take the SESSION LOCK now: before this the first save came 30 s in (autosave), so a server hop in the first
+		-- 30 s wasn't covered: lost progress, and saving off for the whole next session (tests/sessionlock.lua)
+		task.spawn(function()
+			saveProfile(player, profile, true)
+			profile.savedAt = nil -- this one doesn't use up the player's own "save now" (one per 10 s)
+		end)
 		StateChanged:FireClient(player, stateFor(profile))
 		for _, line in ipairs(profile.goldNews or {}) do
 			NoticeEvent:FireClient(player, line)

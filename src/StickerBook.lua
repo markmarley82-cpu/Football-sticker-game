@@ -2899,6 +2899,7 @@ local function phoneDetails(e)
 			end
 		end)
 		text(right, message or "Choose 1 to 99.", 10, 116, rw - 20, 40, 14, THEME.dim)
+		text(right, screens.careerLine(e.key), 10, 160, rw - 20, 26, 15, THEME.text, Enum.Font.GothamBold).Name = "CareerLine"
 		local toggle = btn(right, "SHOW STICKER", 10, ch - 96, rw - 20, 40, THEME.panel2, 16)
 		toggle.Name = "ShowOriginalSticker"
 		toggle.Activated:Connect(function()
@@ -3030,8 +3031,9 @@ screens.SQUAD = function()
     text(preview,(keeper and "YOUR GOALKEEPER KIT" or "YOUR HOME KIT").."   /   #"..number,10,44,width-20,26,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
     local view=Instance.new("ViewportFrame")
     view.Name="SquadKitPreview"
-    view.Size=UDim2.fromOffset(width-20,238)
-    view.Position=UDim2.fromOffset(10,78)
+    view.Size=UDim2.fromOffset(width-20,222)
+    view.Position=UDim2.fromOffset(10,74)
+    text(preview,screens.careerLine(e.key),10,302,width-20,22,14,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="CareerLine"
     view.BackgroundTransparency=1
     view.Parent=preview
     buildAvatar(view,e,{kit=strip,keeper=keeper,pose="stand",ball=false,crest=Badge.rects(style,12),crestSamples=12})
@@ -8379,7 +8381,16 @@ screens.MATCH = function(result)
 	if motmPanel then
 		motmPanel.Visible = false
 		motmPanel.Position = UDim2.fromOffset(W - pad - 6 - motmPanel.Size.X.Offset, motmPanel.Position.Y.Offset)
+		-- 22 Dec: it came up before its frame and card pictures had downloaded (the name was dark on navy, unreadable).
+		-- Fetch them first; if they still aren't here after 6 s it shows anyway.
+		local loaded = false
+		task.spawn(function()
+			pcall(function() game:GetService("ContentProvider"):PreloadAsync({ motmPanel }) end)
+			loaded = true
+		end)
 		task.delay(1, function()
+			local t0 = os.clock()
+			while not loaded and os.clock() - t0 < 5 and motmPanel.Parent do task.wait(0.1) end
 			if motmPanel.Parent then motmPanel.Visible = true end
 		end)
 	end
@@ -12354,7 +12365,11 @@ startTutorial = (function()
 			-- a list row under the header (not the coins line in it, and not a side-menu button: those get the arrow
 			-- on their right, below; 21 Dec: HELP had the arrow sitting on its word)
 			local inSide = sidebar.Visible and fx + fw <= SIDE_W + 2
-			local row = fw > fh * 3 and fy > HEAD_H and not inSide
+			-- a big panel (PLAY's next fixture) counts as a row too: from the left, and bigger (22 Dec: the small arrow
+			-- under it sat on the yellow tile below and was easy to miss)
+			local big = not PHONE and fh > S * 2 and fy > HEAD_H and not inSide
+			if big and fx - 96 >= areaX then S = 90 else big = false end
+			local row = big or fw > fh * 3 and fy > HEAD_H and not inSide
 			if row and fx - S - 6 >= areaX then
 				-- a wide row (the PLAY list): point at it from the left, so the arrow can't sit on the next row
 				arrow.Text = "▶"

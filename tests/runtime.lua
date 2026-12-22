@@ -809,6 +809,10 @@ do
   assert(screens2.careerLine(me.team.slots[3])=="24 GAMES  ·  1 GOAL  ·  2 TROPHIES",screens2.careerLine(me.team.slots[3]))
   assert(screens2.careerLine("nobody")=="NO GAMES FOR YOU YET")
   show2("SQUAD")
+  if named("SquadKitPreview") then -- a man in your team opens on his kit: the line is there too, between the kit and the number
+   local c0,vw,inp=assert(named("CareerLine"),"career line on the kit view"),named("SquadKitPreview"),named("ShirtNumberInput")
+   assert(vw.Position.Y.Offset+vw.Size.Y.Offset<=c0.Position.Y.Offset and c0.Position.Y.Offset+c0.Size.Y.Offset<=inp.Position.Y.Offset,"clear of the kit and the number box")
+  else error("the first man should be in the team: kit view") end
   local toggle=named("ShowOriginalSticker") if toggle then toggle.Activated.cb() end
   local cl,ll=assert(named("CareerLine"),"career line"),named("LevelLine")
   assert(cl.Position.Y.Offset+cl.Size.Y.Offset<=ll.Position.Y.Offset,"career line above the level line")

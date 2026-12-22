@@ -50,6 +50,17 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+SAVE FIX MERGED + 3 FIXES FROM YOUR 01:49 CHECK (phone Claude, 22 Dec; Mark: "Just fix it upload it"). The branch
+fix/session-lock-on-join is IN main now: don't merge it again. Reload StickerServer, Competitions, StickerBook. Check:
+1. SAVES: Output is clean on join, no DataStore queue warnings; leave and rejoin inside 30 s keeps coins and doesn't say
+   NOT SAVING. A real two-server hop can only be tried on the published game: say so if it wasn't.
+2. MAN OF THE MATCH card at full time: it now waits (up to 6 s) for its pictures. Is the frame there and the name easy to
+   read? If it's still plain navy after that, the pictures aren't the cause: check frame id 85766680874984 and say so.
+3. SQUAD: a man in your team shows his games and goals straight away under his kit (computer and phone).
+4. TUTORIAL card 2 on a computer: a big arrow now points at the next-fixture panel from the left.
+5. Grow a banned prospect with a shirt number: ban, number and career go with him (SQUAD and TACTICS).
+Still to see from last time: the green bar on a phone, NEXT TIME after a loss or draw. Do not publish.
+
 AFTER GPT'S REVIEW, WHAT'S LEFT (builder 22 Dec: items 1, 2, 4, 5 and the phone Badge Studio checked, see DONE). Still to
 check: 3 TRADES with two players (6000 coins to make up a LEGEND/CLASSIC, -2000 a 5-star, USE COINS); 5 the new ad
 boards in the 3D match view (seen round the ground only). The 8 old lookalike board pictures can be deleted from
@@ -115,20 +126,6 @@ StickerBook (and any other src file that differs in Studio). Do this together wi
 3. Computer: trading and menus still look right. MY CLUB's 4 tabs don't touch LOOKS SHOP (2 px to spare).
    Phone: HISTORY moved to the top row in Trade & Sell, check nothing overlaps it.
 Fix small layout slips; write anything bigger here. Do not publish.
-
-SAVE LOCK FIX: MERGE BRANCH fix/session-lock-on-join (phone Claude, 21 Dec ~23:50; Mark: "Add them to jobs").
-BUG: the session lock was only written by the first autosave, 30 s after joining. Hop servers before that and the new
-server loaded the old save, then the old server's leave-save made the new session's saves fail (saving off all session).
-FIX: onJoin saves straight away, which takes the lock. New suite tests/sessionlock.lua (fails on the old code).
-Merge the branch into main, run tests/check.sh (28 suites), reload StickerServer. Check in Studio: Output is clean on
-join, no DataStore queue warnings, and a leave and rejoin inside 30 s keeps coins and doesn't say NOT SAVING.
-A real two-server hop can only be tried on the published game: say so if it wasn't.
-ALSO ON THAT BRANCH (phone Claude's second bug hunt, 21 Dec ~midnight). Reload Competitions too:
-- CHAMPIONS LEAGUE POINTS: a match finishing while the last points were being sent was marked as sent, so its points
-  never reached the table (old code 3 of 6, now 6 of 6). New checks in tests/competitions.lua.
-- GROWN PROSPECTS: when a young prospect grew, only his XP moved to his new card. A ban or injury vanished, and he lost his
-  shirt number, tiredness, MOTM count and Hall of Fame goals. All move now. Checks in tests/choices.lua (the Hall of Fame
-  goals part isn't covered there). In Studio: grow a banned prospect with a shirt number and check SQUAD and TACTICS.
 
 TRADE PROMPT ON PURPOSE + SPAM FIXES + FRIENDLIES (phone Claude, 21 Dec late). All 27 suites pass. Reload StickerBook,
 StickerServer, TradeServer, FootballData.
