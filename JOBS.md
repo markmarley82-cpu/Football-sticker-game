@@ -50,6 +50,95 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+MATCH MOVEMENT AND PITCH (phone Claude, 22 Dec ~05:45; Mark, after playing Club Legacy: Soccer Manager: "the movement and
+game pitch graphics far outstrips mine", then "Work on it"). DO THIS NEXT, parts 1 to 4 in order. No questions, no "go".
+I watched his 57 s recording of their match (at their 2x speed) and read MatchDay.lua. I have NOT seen our match running.
+Take the ideas, not their things: no copying their badges, names, ad boards or screen layout.
+RULES FOR THE WHOLE JOB
+- Work on a branch, feature/match-movement. MARK MAY PRESS Alt+P FOR THE BETA AT ANY TIME: never leave a half-done part in
+  the Studio place. Save Studio with a part in it only once that part passes; then merge that part to main and push.
+  Never publish.
+- Looks only: MatchEngine, results, coins, saves and what the commentary says don't change.
+- Keep: MatchDay.SPACE (nobody runs through anybody; theirs do), knee slides, big slow captions and READ_TIME, the
+  keeper's long ball and catch, live.held, no weather, no flashing, Reduced Motion.
+- All new numbers go in one table at the top (MatchDay.MOVE) so they're easy to tune. The numbers below are starting
+  points worked out from the code, not tested: change them if they look wrong.
+- LivePitch and the close-ups use the same MatchDay code: check them too. Mind StickerBook's 200-local limit.
+- Before starting, record 30 s of our match on computer and iPhone 13 size, for before and after.
+- Run only livepitch, matchsounds and runtime (the suites that load MatchDay) after each part, not the lot.
+
+PART 1. RUNNING (MatchDay: joints, cardMan, poseCard, move, the live loop)
+What's wrong:
+- REST.knees is {0,0} and poseCard always uses it, so knees never bend. cardMan also puts "hip" and "calf" pieces in one
+  leg Model (and "arm" and "fore" in one arm Model), so they couldn't bend anyway.
+- The live loop does a.p:Lerp(goal, 1-exp(-speed*dt)). That isn't a speed: a man 10 studs away starts at about 26 studs a
+  second and then crawls. The legs stop keeping up above about 6 studs a second (maxStep 15 / stride 2.4), so he skates.
+Do:
+a. Card men: split each leg into thigh and calf Models and each arm into upper arm and forearm, posed from j[k].hip /
+   .calf / .arm / .fore (joints already works all four out). Same split in the plain phone men: thigh, and sock + boot.
+b. Run cycle from a.phase: the thigh swings; the knee is nearly straight as the foot lands and bends most (about 80-95
+   degrees at a sprint, 35-45 at a jog) as that leg comes forward; elbows held at about 80-90, arms opposite to the legs;
+   body leans forward about 4 degrees jogging, 10-12 sprinting; a small bob, twice a cycle. All of it scales with gait.
+   Bend the knee BACKWARDS: check the sign from the side before anything else. Feet must not sink into the grass.
+c. Give each man a velocity: speed up at about 22 studs/s/s, slow down at about 30, top speeds walk 4, jog 8, run 12,
+   sprint 16. Ease off near the goal so he doesn't overshoot or jitter. He turns in a curve, not on the spot, at speed.
+   Reset velocity on a cut (snap), on a sub, and when a scripted scene ends.
+d. Tie the legs to the ground covered: about 1 radian of phase a stud at a run, more (shorter steps) at a walk, so a
+   planted foot looks still.
+e. Off the ball: no shared sine wobble. Men walk or jog back into shape, stand and watch, then sprint when it matters.
+   Give each man his own timing.
+f. SHADOWS: a flat dark circle under every man, the referee and the ball: one thin cylinder each, about 2.6 studs across
+   for a man and 1.3 for the ball, see-through, just above the turf (no flicker), staying on the ground and shrinking a
+   little when he jumps or the ball is in the air. This is most of what makes their men look planted. We have none.
+PASSES WHEN: from the side at a jog and a sprint, knees and elbows bend the right way; a filmed planted foot doesn't slide
+noticeably; nobody overlaps in a whole match; phone frame rate is no worse than before (write down both numbers). If the
+extra pieces cost too much on a phone, bend knees only on the 8 men nearest the ball there.
+
+PART 2. THE BALL GOES FROM MAN TO MAN (the live loop, scene.onBall)
+What's wrong: with nobody named, live.ballGoal is a random spot every 0.7 to 1.6 s and the nearest man chases it.
+Do:
+a. In live play the ball always has an owner, or is travelling to one. Pick the next man from his own side: near enough,
+   not closely marked, more often forwards. He holds it about 0.6 to 1.8 s, then passes.
+b. A pass leaves the foot on a kicking swing and travels at a steady 28-40 studs a second, slowing slightly, to where the
+   man WILL be. He moves to meet it. Long ones go in the air.
+c. Dribbling: the ball sits just ahead of the front foot with a small touch each stride, and rolls the way it's moving,
+   at the right rate (now it spins by the clock).
+d. When the ball is on the way, two or three team-mates make runs into space, the nearest defender closes down, the rest
+   hold their shape.
+e. scene.onBall stays in charge: when the commentary names a man, the ball gets to HIM, by a quick pass if he's close
+   enough, so words and picture match. If the other side wins it, show the tackle or interception.
+f. NAME TAG over the man on the ball: his surname, white on a dark rounded label, soft fade between men. Draw it as a
+   screen label placed from the camera (SurfaceGuis and BillboardGuis don't draw in a ViewportFrame). Readable on a phone,
+   never over the caption or controls, hidden in shot, save and choice screens.
+PASSES WHEN: over one full match the ball is never loose with nobody going to it for more than 1 s, and the man named in
+the caption has it (write how many named moments you checked and how many were right).
+
+PART 3. CAMERA CUTS, AND LESS DEAD TIME
+a. Three live cameras: TV (today's); ATTACK, lower and behind the goal line looking back at the box, once the ball is in
+   the last third; RUNNER, low and close behind a man clean through. Cut between them, no long swoops. At least 3 s
+   between cuts, never cut during a pass or shot, always stay on the same side of the pitch so left stays left.
+   Nothing in front of the lens (celebCam already has a check for that).
+b. After a goal or big save, one short replay from another angle, with a REPLAY label. Tap to skip. scene.shot already
+   takes a replay flag: use it.
+c. Quiet spells: when several minutes have nothing in them, go to the next attack with a short wipe in both clubs'
+   colours, the two badges, the minute and the score (about 1 s, no flash). Every caption still gets its READ_TIME, and
+   shots, saves, choices, subs and half-time all still come up. Leave this out of player v player matches, where both
+   screens must stay together.
+Reduced Motion: TV camera only, plain fade for the wipe. A whole NORMAL match mustn't be longer than now (write both times).
+
+PART 4. THE PITCH
+4a. In the view we have now (StadiumBuilder.build, viewport): two close greens in wide soft stripes with a visible grain
+   (try a seamless grass picture as a Texture on the pitch top; if a ViewportFrame won't draw it, say so and use a finer
+   two-tone pattern); thin crisp white lines, full markings (both boxes, the D, penalty spots, corner arcs); a net you can
+   see through. Keep the shop's pitch patterns working. If a grass picture is needed, add it to docs/art/GPT-ART-JOBS.md.
+4b. ONLY AFTER 1-4a are on main, as a trial, off by default (MatchDay.REAL_PITCH=false): play the match on a real pitch in
+   the workspace on the player's own device, using the world mode LivePitch already has, for real light and shadows.
+   Then compare: screenshots from the same camera and frame rates, computer and phone. Leave it off; Mark picks.
+
+DONE NOTE: per part, what changed, what was seen in Studio with how many matches, before and after frame rates, what
+wasn't checked. Before and after screenshots, plus a short clip of open play, in docs/qa/match-movement/, so I can go
+through them with Mark. Tell Mark when part 1 is in: he'll want to see the running first.
+
 CHECKS 1-5 DONE (builder, 22 Dec, main e358dc2, test stores; see DONE). Publish steps b and c done: every one of the 38
 scripts in Studio is now the same as main (Looks and LooksServer were behind, so the new boots weren't in Studio before;
 reloaded), stores are the real _v2 ones, no test code; Studio saved as version 233. Step d (one match on the REAL save) was
