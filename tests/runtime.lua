@@ -11,9 +11,14 @@ mt.__index=function(a,k)
  if k=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z)end
  if k=='Lerp' then return function(o,b,f)local r=v(o.X*(1-f)+f*b.X,o.Y*(1-f)+f*b.Y,o.Z*(1-f)+f*b.Z);r.target=b.target or o.target;return r end end -- a smoothed camera keeps looking at something
  if k=='Position' then return a end
+ if k=='Unit' then return a/a.Magnitude end
+ if k=='Dot' then return function(o,b)return o.X*b.X+o.Y*b.Y+o.Z*b.Z end end
+ if k=='PointToObjectSpace' then return function(o,b)return b-o end end
 end
 local function cf(x,y,z)if type(x)=='table' then return x end;return v(x,y,z)end
+mt.__div=function(a,n)return v(a.X/n,a.Y/n,a.Z/n)end
 mt.__mul=function(a,b)
+ if type(b)=='number' then return v(a.X*b,a.Y*b,a.Z*b) end
  local f,g=a.yaw or 0,a.tilt or 0
  local y=b.Y*math.cos(g)-b.Z*math.sin(g)
  local z=b.Z*math.cos(g)+b.Y*math.sin(g)
@@ -27,6 +32,7 @@ local umt={}
 local function udim2(xs,xo,ys,yo) return setmetatable({X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}},umt) end
 function umt.__add(a,b) return udim2(a.X.Scale+b.X.Scale,a.X.Offset+b.X.Offset,a.Y.Scale+b.Y.Scale,a.Y.Offset+b.Y.Offset) end
 UDim2={new=udim2,fromScale=function(x,y)return udim2(x,0,y,0)end,fromOffset=function(x,y)return udim2(0,x,0,y)end}
+UDim={new=function(s,o) return {Scale=s,Offset=o} end}
 Enum=setmetatable({},{__index=function()return {}end})
 local all,parts,cam={},{}
 local function new(kind)

@@ -100,8 +100,8 @@ Builder.PITCH_WIDTH = 64
 local WHITE = Color3.fromRGB(245, 245, 245)
 local WOOD = Color3.fromRGB(120, 85, 55)
 local CONCRETE = Color3.fromRGB(170, 170, 175)
-local GRASS_A = Color3.fromRGB(70, 160, 70)
-local GRASS_B = Color3.fromRGB(60, 145, 62)
+local GRASS_A = { 70, 160, 70 } -- the two stripes (red, green, blue)
+local GRASS_B = { 60, 145, 62 }
 
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -449,7 +449,16 @@ function Builder.build(parent, origin, levels, info)
 			local z=(j-.5)*W/strips-W/2
 			local cross=info.pitch==3
 			local size=cross and V(L,.4,W/stripes) or V(L/stripes,.4,W/strips)
-			block("Pitch",size,cross and V(0,1.2,(i-.5)*W/stripes-W/2) or V(x,1.2,z),(i+j)%2==1 and GRASS_A or GRASS_B,Enum.Material.Grass)
+			-- soft wide stripes with a grain: each one is laid in patches a shade apart (looks only, so not on squares or bands)
+			local at,colour=cross and V(0,1.2,(i-.5)*W/stripes-W/2) or V(x,1.2,z),(i+j)%2==1 and GRASS_A or GRASS_B
+			local grain=strips==1 and 6 or 1
+			for g=1,grain do
+				local off=((g-.5)/grain-.5)
+				local shade=grain==1 and 0 or ((i*7+g*5)%5-2)*1.3
+				local tone=C(colour[1]+shade,colour[2]+shade,colour[3]+shade)
+				if cross then block("Pitch",V(size.X/grain,size.Y,size.Z),at+V(off*size.X,0,0),tone,Enum.Material.Grass)
+				else block("Pitch",V(size.X,size.Y,size.Z/grain),at+V(0,0,off*size.Z),tone,Enum.Material.Grass) end
+			end
 		end
 	end
 
@@ -457,20 +466,33 @@ function Builder.build(parent, origin, levels, info)
 	local function line(size, offset)
 		return block("Line", size, offset + Vector3.new(0, 1.45, 0), WHITE)
 	end
-	line(Vector3.new(L, 0.1, 0.6), Vector3.new(0, 0, -W / 2))
-	line(Vector3.new(L, 0.1, 0.6), Vector3.new(0, 0, W / 2))
-	line(Vector3.new(0.6, 0.1, W), Vector3.new(-L / 2, 0, 0))
-	line(Vector3.new(0.6, 0.1, W), Vector3.new(L / 2, 0, 0))
-	line(Vector3.new(0.6, 0.1, W), Vector3.new(0, 0, 0))
-	for i = 0, 15 do -- centre circle
-		local a = i * math.pi / 8
-		local segment=line(Vector3.new(3.65, 0.105, 0.42), Vector3.new(math.sin(a) * 9, 0, math.cos(a) * 9))
-		segment.CFrame=segment.CFrame*CFrame.Angles(0,a,0)
+	local T=.36 -- thin, crisp lines (they were .6)
+	line(Vector3.new(L, 0.1, T), Vector3.new(0, 0, -W / 2))
+	line(Vector3.new(L, 0.1, T), Vector3.new(0, 0, W / 2))
+	line(Vector3.new(T, 0.1, W), Vector3.new(-L / 2, 0, 0))
+	line(Vector3.new(T, 0.1, W), Vector3.new(L / 2, 0, 0))
+	line(Vector3.new(T, 0.1, W), Vector3.new(0, 0, 0))
+	-- part of a ring: n pieces from angle a to b (0 = towards +z)
+	local function arc(x,z,radius,a,b,n)
+		for i=1,n do
+			local at=a+(b-a)*(i-.5)/n
+			local segment=line(Vector3.new(2*radius*math.sin((b-a)/n/2)+T*.4,.105,T),Vector3.new(x+math.sin(at)*radius,0,z+math.cos(at)*radius))
+			segment.CFrame=segment.CFrame*CFrame.Angles(0,at,0)
+		end
 	end
+	arc(0,0,9,0,2*math.pi,24) -- centre circle
 	for _, side in ipairs({ -1, 1 }) do -- penalty boxes
-		line(Vector3.new(0.6, 0.1, 30), Vector3.new(side * (L / 2 - 16), 0, 0))
-		line(Vector3.new(16, 0.1, 0.6), Vector3.new(side * (L / 2 - 8), 0, -15))
-		line(Vector3.new(16, 0.1, 0.6), Vector3.new(side * (L / 2 - 8), 0, 15))
+		line(Vector3.new(T, 0.1, 30), Vector3.new(side * (L / 2 - 16), 0, 0))
+		line(Vector3.new(16, 0.1, T), Vector3.new(side * (L / 2 - 8), 0, -15))
+		line(Vector3.new(16, 0.1, T), Vector3.new(side * (L / 2 - 8), 0, 15))
+		-- the D: 9 studs from the penalty spot (x 39), only the part outside the box
+		local half=math.acos((39-(L/2-16))/9)
+		arc(side*39,0,9,-side*math.pi/2-half,-side*math.pi/2+half,7)
+		-- corner arcs
+		for _,z in ipairs({-1,1}) do
+			local mid=math.atan2(-side,-z)
+			arc(side*L/2,z*W/2,2.2,mid-math.pi/4,mid+math.pi/4,3)
+		end
 	end
 
 	-- goals
@@ -483,17 +505,17 @@ function Builder.build(parent, origin, levels, info)
 
 	-- Net lattice leaves the goal mouth open.
 	for _,side in ipairs({-1,1}) do
-		for i=-6,6,2 do
-			piece("Mesh",side*53.5,4.4,i,.09,6,.09,WHITE)
-			piece("Mesh",side*52,7.4,i,3,.09,.09,WHITE)
+		for i=-6,6,1.5 do -- fine string you can see through
+			piece("Mesh",side*53.5,4.4,i,.05,6,.05,WHITE)
+			piece("Mesh",side*52,7.4,i,3,.05,.05,WHITE)
 		end
-		for y=1.4,7.4,1.5 do
-			piece("Mesh",side*53.5,y,0,.09,.09,12,WHITE)
-			for _,z in ipairs({-6,6}) do piece("Mesh",side*52,y,z,3,.09,.09,WHITE) end
+		for y=1.4,7.4,1 do
+			piece("Mesh",side*53.5,y,0,.05,.05,12,WHITE)
+			for _,z in ipairs({-6,6}) do piece("Mesh",side*52,y,z,3,.05,.05,WHITE) end
 		end
 		piece("PenaltySpot",side*39,1.47,0,.8,.09,.8,WHITE)
-		piece("SixYard",side*44,1.46,0,.4,.08,18,WHITE)
-		for _,z in ipairs({-9,9}) do piece("SixYard",side*47,1.46,z,6,.08,.4,WHITE) end
+		piece("SixYard",side*44,1.46,0,.36,.08,18,WHITE)
+		for _,z in ipairs({-9,9}) do piece("SixYard",side*47,1.46,z,6,.08,.36,WHITE) end
 	end
 	-- The club badge painted in the centre circle, top towards the main stand
 	badge("CentreCrest",0,1.49,0,11,Enum.NormalId.Top,false,true)
