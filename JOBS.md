@@ -56,10 +56,10 @@ _v2 store names are out of date (now StickerBook_v3, CLPoints_v3, CLTeams_v3, Co
 Still to do from them: step f on the live game. Tests brought up to date with the beta: 28 of 28 pass.
 BOOT GRAPHICS job below: with the shop shut (Data.LOOKS.ALL_SOON) no boots are worn, so check them with it false in a test copy only.
 
->>> WRITTEN ALREADY (phone Claude, 22 Dec, while the PC was off): parts 1, 2, 3a and 4a are on branch
-feature/match-movement (acc455c). DON'T write them again. All 29 test files pass, including the new
+>>> WRITTEN ALREADY (phone Claude, 22 Dec, while the PC was off): parts 1, 2, 3a, 3c and 4a are on branch
+feature/match-movement (its newest commit). DON'T write them again. All 29 test files pass, including the new
 tests/matchmovement.lua, but NOBODY HAS SEEN IT IN STUDIO. Films made without Studio: docs/qa/match-movement/ on the branch.
-PC, in this order (load MatchDay and StadiumBuilder from the branch):
+PC, in this order (load MatchDay, StadiumBuilder and StickerBook from the branch):
 1. Watch one whole NORMAL match on a computer. Knees bend back, feet don't skate or sink, elbows pump; card men's boots
    stay on their legs in runs, kicks, dives, your shot, your save and the celebration window; the ref's card arm.
 2. The ball: passes reach a man, the man in the caption has it, the name sits over his head and never covers the caption
@@ -70,8 +70,15 @@ PC, in this order (load MatchDay and StadiumBuilder from the branch):
    pieces move now (each man has 5 more, plus a shadow). If a phone drops more than about 5 frames a second, say so here.
 6. WATCH ON PITCH (LivePitch) still works: men, ball and shadows on the real grass.
 Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 6 are fine; NO publish without Mark's OK.
-NOT DONE, waiting for Mark: 3b (goal replay; he had replays taken out before: "they just look like you scored 2 goals")
-and 3c (skipping quiet spells; he set 45 real seconds a half). 4b stays for later. Don't build these until he answers.
+7. QUIET SPELLS (Mark, 22 Dec: "skipping the boring bits would actually cut that down, show more action"): 3 or 4 times a
+   match the two club colours close over the play with the badges, the minute and the score, a caption hands over, and
+   play is back about a minute before the next thing. Look at it on a computer and a phone, 3D and 2D LITE, NORMAL and
+   FAST: badges and plate centred, caption readable and on top, buttons not covered, SUBS and SKIP pressed during a wipe,
+   Reduced Motion fades. Numbers: MATCH_PACE.skipQuiet and skipLead. When player v player is merged, check it NEVER
+   shows there (result.duel).
+8. The ball has black panels on a computer (plain on phones): no flicker.
+NOT DONE: 3b, the goal replay (Mark had replays taken out: "they just look like you scored 2 goals"). Leave it out unless
+he asks. 4b stays for later.
 
 MATCH MOVEMENT AND PITCH (phone Claude, 22 Dec ~05:45; Mark, after playing Club Legacy: Soccer Manager: "the movement and
 game pitch graphics far outstrips mine", then "Work on it"). DO THIS NEXT, parts 1 to 4 in order. No questions, no "go".
