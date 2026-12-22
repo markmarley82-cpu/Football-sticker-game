@@ -416,22 +416,22 @@ function LooksShop.screen(ui, tab, message)
 
 	-- BACK: the back rule, same size and place as every other screen (StickerBook screens.backButton)
 	local backW = PHONE and 96 or 140
-	local back = ui.btn(content, "BACK", ui.CW - backW - (PHONE and 8 or 16), PHONE and 3 or 8, backW, PHONE and 30 or 40, T.panel2, PHONE and 15 or 18)
+	local back = ui.btn(content, "BACK", ui.CW - backW - (PHONE and 8 or 16), PHONE and 3 or 8, backW, PHONE and 44 or 40, T.panel2, PHONE and 15 or 18)
 	back.Name = "LooksBack"
-	back.Activated:Connect(function() if not busy() then ui.show("GROUND") end end)
+	back.Activated:Connect(function() if not busy() then ui.back() end end)
 
 	-- TABS
-	local tabsY = PHONE and 38 or 56
+	local tabsY = PHONE and 50 or 56
 	local tabW = math.floor((ui.CW - pad * 2 - 5 * 6) / #L.tabs)
 	for i, name in ipairs(L.tabs) do
-		local b = ui.btn(content, name, pad + (i - 1) * (tabW + 6), tabsY, tabW, PHONE and 30 or 38, name == tab and T.accent or T.panel2, PHONE and 12 or 16, name == tab and T.header or T.text)
+		local b = ui.btn(content, name, pad + (i - 1) * (tabW + 6), tabsY, tabW, PHONE and 44 or 38, name == tab and T.accent or T.panel2, PHONE and 12 or 16, name == tab and T.header or T.text)
 		b.Name = "LooksTab_" .. name
 		b.Activated:Connect(function() if not busy() then redraw(nil, name) end end)
 	end
 
 	-- FEATURED THIS WEEK (no countdown, no discount: it's just first)
 	local featured = L.BY_KEY[st.featured or ""]
-	local y = tabsY + (PHONE and 36 or 46)
+	local y = tabsY + (PHONE and 48 or 46)
 	if featured then
 		-- the strip is taller now: the featured item's preview picture on the left (3:2), words beside it
 		local stripH = PHONE and 44 or 84
@@ -478,12 +478,12 @@ function LooksShop.screen(ui, tab, message)
 	grid.CanvasSize = UDim2.new()
 	grid.ScrollBarThickness = 8
 	grid.Parent = content
-	local cols = PHONE and 3 or 5
+	local cols = PHONE and 1 or 5
 	local tileW = math.floor((ui.CW - pad * 2 - 14 - (cols - 1) * 10) / cols)
 	-- the preview picture fills the top of the tile at 3:2 (ChatGPT's 480 x 320), so tiles are taller than before
 	-- (were 150 / 214 with a 62 / 100 picture); the words and buttons under it keep their old room
-	local picH = math.min(math.floor((tileW - 8) * 2 / 3), PHONE and 76 or 136)
-	local tileH = picH + (PHONE and 88 or 114)
+	local picH = math.min(math.floor((tileW - 8) * 2 / 3), PHONE and 100 or 136)
+	local tileH = picH + (PHONE and 12 or 114)
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(tileW, tileH)
 	layout.CellPadding = UDim2.fromOffset(10, 10)
@@ -510,31 +510,36 @@ function LooksShop.screen(ui, tab, message)
 			s.Color, s.Thickness = T.accent, 3
 			s.Parent = tile
 		end
-		picture(ui, tile, item, 4, 4, tileW - 8, picH, kit)
-		local nameY = picH + 6
-		local n = ui.text(tile, item.name, 6, nameY, tileW - 12, PHONE and 18 or 22, PHONE and 12 or 15, T.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		picture(ui, tile, item, 4, 4, PHONE and 150 or tileW - 8, picH, kit)
+		local nameY = PHONE and 6 or picH + 6
+		local tx = PHONE and 162 or 6
+		local tw = PHONE and tileW-362 or tileW-12
+		local n = ui.text(tile, item.name, tx, nameY, tw, PHONE and 28 or 22, PHONE and 16 or 15, T.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		n.TextScaled = true
 		local about = item.about
 		if item.bundle then
 			about = item.key == "bundleGoalParty" and "Three goal effects (choose one) plus a light show." or item.about
 		end
-		if not PHONE then
-			local a = ui.text(tile, about, 6, nameY + 22, tileW - 12, 40, 14, T.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		do
+			local a = ui.text(tile, about, tx, nameY + (PHONE and 32 or 22), tw, PHONE and 70 or 40, 14, T.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 			a.TextYAlignment = Enum.TextYAlignment.Top
+			a.TextWrapped = true
 		end
-		local by = tileH - (PHONE and 34 or 46)
-		local bh = PHONE and 30 or 40
+		local actions = PHONE and ui.box(tile,tileW-196,0,196,tileH,T.panel) or tile
+		if PHONE then actions.BackgroundTransparency = 1 end
+		local by = PHONE and 32 or tileH - 46
+		local bh = PHONE and 48 or 40
 		local have = owned(item, st, ui)
 		local inUse = item.slot and (st.pick[item.slot] == item.key or st.trying == item.key)
 		local function button(caption, name, x, w, colour, go)
-			local b = ui.btn(tile, caption, x, by, w, bh, colour, PHONE and 12 or 15, colour == T.accent and T.header or T.text)
+			local b = ui.btn(actions, caption, x, by, w, bh, colour, PHONE and 12 or 15, colour == T.accent and T.header or T.text)
 			b.Name = name .. "_" .. item.key
 			b.Activated:Connect(function() if not busy() then go() end end)
 			return b
 		end
-		local full, half = tileW - 12, math.floor((tileW - 16) / 2)
+		local full, half = PHONE and 184 or tileW - 12, PHONE and 90 or math.floor((tileW - 16) / 2)
 		if item.soon then
-			ui.text(tile, "COMING SOON", 6, by, full, bh, PHONE and 12 or 15, T.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			ui.text(actions, "COMING SOON", 6, by, full, bh, PHONE and 12 or 15, T.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		elseif have and item.slot then
 			local x = 6
 			if item.words then
@@ -545,7 +550,7 @@ function LooksShop.screen(ui, tab, message)
 				answer(LooksShop.ask("pick", item.key))
 			end)
 		elseif have then
-			ui.text(tile, "OWNED", 6, by, full, bh, PHONE and 13 or 16, T.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			ui.text(actions, "OWNED", 6, by, full, bh, PHONE and 13 or 16, T.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		else
 			local canTry = item.slot and not item.frame and not item.pass
 			local x, w = 6, full
@@ -576,7 +581,7 @@ function LooksShop.screen(ui, tab, message)
 				if not st.tester then ui.price(buy, item, false) end
 			else
 				-- No live listing.
-				ui.text(tile, "SOON", x, by, w, bh, PHONE and 13 or 16, T.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				ui.text(actions, "SOON", x, by, w, bh, PHONE and 13 or 16, T.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			end
 		end
 	end
@@ -597,7 +602,7 @@ function LooksShop.screen(ui, tab, message)
 		local s = Instance.new("UIStroke")
 		s.Color, s.Thickness = T.accent, 3
 		s.Parent = panel
-		local head = ui.text(panel, item.words == "ads" and "YOUR WORDS ON THE AD BOARDS" or "NAME YOUR STAND (e.g. The Mark Lindsay Stand)", 12, 6, w - 24, 28, PHONE and 13 or 17, T.accent, Enum.Font.GothamBlack)
+		local head = ui.text(panel, item.words == "ads" and "YOUR WORDS ON THE AD BOARDS" or "NAME YOUR STAND (e.g. The North Stand)", 12, 6, w - 24, 28, PHONE and 13 or 17, T.accent, Enum.Font.GothamBlack)
 		head.ZIndex = 21
 		local box = Instance.new("TextBox")
 		box.Name = "LooksWordsBox"

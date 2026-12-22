@@ -1576,7 +1576,8 @@ end
 -- a navy BACK button in the top right corner of the content area, the same size everywhere.
 -- name = the button's old Name, so the tutorial and tests still find it.
 screens.backButton = function(parent, name, go)
-	local w, h = PHONE and 96 or 140, PHONE and 30 or 40
+	local tall = currentScreen=="CUPS" or currentScreen=="CL" or currentScreen=="ALBUM" or currentScreen=="SHOP"
+	local w, h = PHONE and 96 or 140, PHONE and (tall and 44 or 30) or 40
 	local b = btn(parent, "BACK", CW - w - (PHONE and 8 or 16), PHONE and 3 or 8, w, h, THEME.panel2, PHONE and 15 or 18)
 	b.Name = name or "Back"
 	b.Activated:Connect(function()
@@ -1601,18 +1602,11 @@ end
 
 -- Work out the size of the board for this screen: is it a phone, how big
 -- is the board, and how much is it scaled by?
-local DESK_ONLY = { ALBUM = true, BADGES = true, CUPS = true, CL = true } -- MARKET (was TRADES) and DESIGN (Club Studio) have their own phone layouts
-local forceDesk = false
 local function measure()
 	local vp = workspace.CurrentCamera.ViewportSize
 	local desk = math.min((vp.X - 10) / DESK_W, (vp.Y - 70) / DESK_H)
 	if desk >= PHONE_BELOW then
 		return false, DESK_W, DESK_H, math.min(desk, 2)
-	end
-	if forceDesk then
-		-- a phone, on a screen that only has a computer layout: shrink the big board to fit
-		local area = safeArea.AbsoluteSize
-		return false, DESK_W, DESK_H, math.clamp(math.min(area.X / DESK_W, area.Y / DESK_H), 0.2, 2)
 	end
 	local area = safeArea.AbsoluteSize
 	local scale = math.clamp(math.min(area.X / 760, area.Y / 390), 0.3, 3)
@@ -1703,13 +1697,30 @@ local function relayout()
 end
 
 
+function screens.pane(parent,name,x,y,w,h,width,height)
+	local pane = Instance.new("ScrollingFrame")
+	pane.Name = name
+	pane.Position = UDim2.fromOffset(x,y)
+	pane.Size = UDim2.fromOffset(w,h)
+	pane.CanvasSize = UDim2.fromOffset(width,height)
+	pane.BackgroundTransparency = 1
+	pane.BorderSizePixel = 0
+	pane.ScrollBarThickness = 6
+	pane.Parent = parent
+	return pane
+end
+
 local function show(name, ...)
+	if name == "LOOKS" and currentScreen ~= "LOOKS" then
+		screens.looksReturn = currentScreen or "GROUND"
+	elseif name ~= "LOOKS" then
+		screens.lastArgs = table.pack(...)
+	end
 	if currentScreen == "MATCH" or currentScreen == "OPENING" then
 		currentScreen = nil -- finished with, so the layout is free to change
 	end
 	kitOrbit = nil
 	redrawKit = nil
-	forceDesk = DESK_ONLY[name] == true
 	relayout()
 	content:ClearAllChildren()
 	if SCENE_FOR[name] then
@@ -3814,7 +3825,7 @@ end
 
 ------------------------------------------------------------
 -- CUPS: the server cup (players on this server) and a way to the Champions League.
--- Computer board only (shrunk to fit on a phone, see DESK_ONLY).
+-- Competition panels stack in a scrolling view on phones.
 ------------------------------------------------------------
 local compRemote -- the server's "Competition" RemoteFunction (found at the bottom)
 local latestCup -- the last server cup the server told us about
@@ -3892,7 +3903,7 @@ end
 screens.CUPS = function(message)
 	title(content, "CUPS")
 	screens.backButton(content, "CupsBack", function() show("PLAY") end)
-	local clB = btn(content, "CHAMPIONS LEAGUE", CW - 16 - 140 - 12 - 260, 8, 260, 40, THEME.accent, 16, THEME.header)
+	local clB = btn(content, "CHAMPIONS LEAGUE", PHONE and CW-330 or CW-428, 5, PHONE and 214 or 260, PHONE and 44 or 40, THEME.accent, 16, THEME.header)
 	clB.Name = "ChampionsLeague"
 	clB.Activated:Connect(function()
 		if not locked then
@@ -3910,7 +3921,9 @@ screens.CUPS = function(message)
 	if currentScreen ~= "CUPS" then
 		return -- moved on while we were asking
 	end
-	local left = box(content, 24, 56, 440, CH - 76, THEME.panel, "ServerCup")
+	local body = PHONE and screens.pane(content,"ServerCupScroll",0,54,CW,CH-54,0,1068) or content
+	local CW,CH = PHONE and CW+488 or CW, PHONE and 600 or CH
+	local left = box(body, PHONE and math.floor((CW-488-440)/2) or 24, PHONE and 0 or 56, 440, CH - 76, THEME.panel, "ServerCup")
 	corner(left, 8)
 	do -- GPT's SERVER CUP bar (the icon end kept its shape: nine-slice like title())
 		local bar = Instance.new("ImageLabel")
@@ -3995,7 +4008,7 @@ screens.CUPS = function(message)
 	local rules = text(left, v.rules or "", 16, CH - 76 - 140, 408, 130, 13, THEME.dim, Enum.Font.Gotham)
 	rules.TextYAlignment = Enum.TextYAlignment.Bottom
 
-	local right = box(content, 480, 56, CW - 504, CH - 76, THEME.panel, "Bracket")
+	local right = box(body, PHONE and 4 or 480, PHONE and 534 or 56, CW - 504, CH - 76, THEME.panel, "Bracket")
 	corner(right, 8)
 	if v.bracket then
 		drawBracket(right, 12, 10, CW - 528, CH - 96, v.bracket)
@@ -4036,7 +4049,9 @@ screens.CL = function(message)
 		return
 	end
 	-- left: this week's table
-	local left = box(content, 24, 56, 440, CH - 76, THEME.panel, "WeekTable")
+	local body = PHONE and screens.pane(content,"WeekTableScroll",0,54,CW,CH-54,0,1068) or content
+	local CW,CH = PHONE and CW+488 or CW, PHONE and 600 or CH
+	local left = box(body, PHONE and math.floor((CW-488-440)/2) or 24, PHONE and 0 or 56, 440, CH - 76, THEME.panel, "WeekTable")
 	corner(left, 8)
 	text(left, "THIS WEEK'S TABLE", 16, 6, 408, 28, 20, THEME.accent, Enum.Font.GothamBlack)
 	text(left, "The top 8 play in next week's Champions League.", 16, 32, 408, 20, 13, THEME.dim, Enum.Font.GothamBold)
@@ -4068,7 +4083,7 @@ screens.CL = function(message)
 	rules.TextYAlignment = Enum.TextYAlignment.Bottom
 
 	-- right: this week's knockout, and your tie
-	local right = box(content, 480, 56, CW - 504, CH - 76, THEME.panel, "Knockout")
+	local right = box(body, PHONE and 4 or 480, PHONE and 534 or 56, CW - 504, CH - 76, THEME.panel, "Knockout")
 	corner(right, 8)
 	local rw = CW - 504
 	text(right, "THIS WEEK'S CHAMPIONS LEAGUE", 16, 6, rw - 32, 28, 20, THEME.accent, Enum.Font.GothamBlack)
@@ -8656,7 +8671,7 @@ screens.PACKS = function()
 	-- aren't sold where Roblox's paid random item rules say no (coins can be bought with Robux);
 	-- opening one you already own is still allowed. The odds are one tap away on every pack.
 	local x0 = PHONE and 8 or 24
-	local infoY, infoH = PHONE and 36 or 52, PHONE and 30 or 44
+	local infoY, infoH = PHONE and 36 or 52, 44
 	local oddsW, shopW = PHONE and 96 or 220, PHONE and 96 or 170
 	local oddsB = btn(content, PHONE and "ALL ODDS" or "PACK ODDS / DETAILS", CW - x0 - oddsW, infoY, oddsW, infoH, THEME.panel2, PHONE and 12 or 16)
 	oddsB.Name = "OddsButton"
@@ -8673,10 +8688,12 @@ screens.PACKS = function()
 	-- the columns
 	local gap = PHONE and 6 or 16
 	local y0 = infoY + infoH + (PHONE and 4 or 8)
-	local colH = CH - y0 - (PHONE and 4 or 10)
-	local colW = math.floor((CW - x0 * 2 - gap * (#Data.PACK_TIERS - 1)) / #Data.PACK_TIERS)
+	local cols = PHONE and 3 or #Data.PACK_TIERS
+	local colH = PHONE and math.clamp(CH-y0-12,232,270) or CH-y0-10
+	local colW = math.floor((CW-x0*2-gap*(cols-1)-(PHONE and 8 or 0))/cols)
+	local list = PHONE and screens.pane(content,"PackListScroll",0,y0,CW,CH-y0,0,math.ceil(#Data.PACK_TIERS/cols)*(colH+gap)+6) or content
 	local pad = PHONE and 4 or 10
-	local nameH, oddsH, buyH = PHONE and 18 or 30, PHONE and 30 or 34, PHONE and 38 or 46 -- phone: big enough to tap (21 Dec, five columns)
+	local nameH, oddsH, buyH = PHONE and 18 or 30, PHONE and 44 or 34, PHONE and 44 or 46
 	local priceH, ownH, aboutH = PHONE and 15 or 26, PHONE and 15 or 22, PHONE and 0 or 34
 	local oldNames = { normal = { "PackArt", "BuyPack", "OpenPack", "PackOdds" }, legend = { "LegendPackArt", "BuyLegend", "OpenLegend", "LegendOdds" } }
 	for i, tier in ipairs(Data.PACK_TIERS) do
@@ -8686,7 +8703,7 @@ screens.PACKS = function()
 			"Open" .. tier.short:sub(1, 1) .. tier.short:sub(2):lower(), tier.short:sub(1, 1) .. tier.short:sub(2):lower() .. "Odds" }
 		local owned = tierPacks[id] or 0
 		local price = tierPrices[id] or tier.price
-		local col = box(content, x0 + (i - 1) * (colW + gap), y0, colW, colH, THEME.panel, "Pack_" .. id)
+		local col = box(list, x0 + ((i-1)%cols)*(colW+gap), PHONE and 3+math.floor((i-1)/cols)*(colH+gap) or y0, colW, colH, THEME.panel, "Pack_" .. id)
 		corner(col, 8)
 		local edge = Instance.new("UIStroke")
 		edge.Color = look.edge or look.colour
@@ -8786,10 +8803,12 @@ end
 screens.SHOP = function(message)
 	title(content, "SHOP")
 	local shop = manager and manager.shop or {}
+	local root = content
+	local content = PHONE and screens.pane(root,"ShopScroll",0,48,CW,CH-48,0,math.max(372,82+#Data.SHOP.passes*108)) or root
 	local gap = PHONE and 8 or 16
-	local x0, top = PHONE and 8 or 24, PHONE and 38 or 60
+	local x0, top = PHONE and 8 or 24, PHONE and 2 or 60
 	local colW = math.floor((CW - x0 * 2 - gap * 2) / 3)
-	local rowH = PHONE and 66 or 96
+	local rowH = PHONE and 108 or 96
 	local nameSize, aboutSize = PHONE and 14 or 18, PHONE and 11 or 14
 	local function column(i, heading)
 		local x = x0 + (i - 1) * (colW + gap)
@@ -8799,23 +8818,23 @@ screens.SHOP = function(message)
 	local function item(x, y, thing, isPass, about, owned, blocked)
 		local panel = box(content, x, y, colW, rowH - 6, THEME.panel)
 		corner(panel, 8)
-		local bw = PHONE and 62 or 96
-		text(panel, thing.name, 10, PHONE and 4 or 8, colW - bw - 20, PHONE and 20 or 26, nameSize, THEME.text, Enum.Font.GothamBlack)
-		-- GPT's round 7 shop icons (256x256, uploaded 19 Dec 2026): computer only (no room on a phone row)
-		local icon = not PHONE and ({ goldKit = "rbxassetid://110418538185713", pitch = "rbxassetid://88889970030123",
+		local bw = PHONE and 74 or 96
+		text(panel, thing.name, 6, PHONE and 2 or 8, colW - bw - 16, PHONE and 40 or 26, nameSize, THEME.text, Enum.Font.GothamBlack)
+		-- GPT's round 7 shop icons (256x256, uploaded 19 Dec 2026): phone and computer
+		local icon = ({ goldKit = "rbxassetid://110418538185713", pitch = "rbxassetid://88889970030123",
 			fireworks = "rbxassetid://102199671798990" })[thing.key]
 		local ax = 10
 		if icon then
-			picture(panel, icon, 8, 36, 48, 48, "ShopIcon")
+			picture(panel, icon, 8, PHONE and 48 or 36, 48, 48, "ShopIcon")
 			ax = 62
 		end
-		local a = text(panel, about, ax, PHONE and 24 or 36, colW - bw - 10 - ax, rowH - (PHONE and 32 or 48), icon and aboutSize - 1 or aboutSize, THEME.dim, Enum.Font.GothamBold)
+		local a = text(panel, about, ax, PHONE and 48 or 36, colW - (PHONE and 0 or bw) - 10 - ax, rowH - (PHONE and 56 or 48), icon and not PHONE and aboutSize - 1 or aboutSize, THEME.dim, Enum.Font.GothamBold)
 		a.TextWrapped = true
 		a.TextYAlignment = Enum.TextYAlignment.Top
 		if owned then
-			text(panel, "OWNED", colW - bw - 8, 0, bw, rowH - 6, PHONE and 13 or 16, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			text(panel, "OWNED", colW - bw - 8, 0, bw, PHONE and 44 or rowH - 6, PHONE and 13 or 16, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		elseif not blocked then
-			local b = btn(panel, shop.tester and "FREE" or "CHECK", colW - bw - 8, (rowH - 6) / 2 - (PHONE and 18 or 24), bw, PHONE and 36 or 48, THEME.accent, PHONE and 14 or 18, THEME.header)
+			local b = btn(panel, shop.tester and "FREE" or "CHECK", colW - bw - 8, PHONE and 1 or (rowH - 6) / 2 - 24, bw, PHONE and 44 or 48, THEME.accent, PHONE and 14 or 18, THEME.header)
 			b.Name = "Buy_" .. thing.key
 			if not shop.tester then bindPrice(b, thing, isPass) end
 			b.MouseButton1Click:Connect(function()
@@ -8829,7 +8848,7 @@ screens.SHOP = function(message)
 	local cols = {column(1, "STICKER PACKS"), column(2, "LOOKS"), column(3, "EXTRAS")}
 	-- coins are earned by playing, never bought: the middle column is the way into the LOOKS SHOP
 	text(content, "Coins come from playing, never Robux. Robux buys looks only: paint, lights, mascots, frames...", cols[2], top + (PHONE and 26 or 38), colW, rowH, PHONE and 12 or 15, THEME.dim, Enum.Font.GothamBold).TextWrapped = true
-	local looksB = btn(content, "OPEN LOOKS SHOP", cols[2], top + (PHONE and 26 or 38) + rowH, colW, PHONE and 36 or 48, THEME.accent, PHONE and 13 or 18, THEME.header)
+	local looksB = btn(content, "OPEN LOOKS SHOP", cols[2], top + (PHONE and 26 or 38) + rowH, colW, 48, THEME.accent, PHONE and 13 or 18, THEME.header)
 	looksB.Name = "OpenLooksShop"
 	looksB.MouseButton1Click:Connect(function() if not locked and screens.LOOKS then show("LOOKS") end end)
 	local y = top + (PHONE and 26 or 38)
@@ -8857,10 +8876,10 @@ screens.SHOP = function(message)
 	odds.Name = "OddsButton"
 	odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "SHOP") end end)
 	-- AUDIO CREDITS (CC BY crowd recordings): small, in the third column under the three passes
-	local credits = btn(content, "CREDITS", cols[3], y + #Data.SHOP.passes * rowH, colW, PHONE and 30 or 40, THEME.panel2, PHONE and 13 or 16)
+	local credits = btn(content, "CREDITS", cols[3], y + #Data.SHOP.passes * rowH, colW, PHONE and 44 or 40, THEME.panel2, PHONE and 13 or 16)
 	credits.Name = "CreditsButton"
 	credits.MouseButton1Click:Connect(function() if not locked and screens.CREDITS then show("CREDITS", "SHOP") end end)
-	screens.backButton(content, "ShopBack", function() show("PACKS") end)
+	screens.backButton(root, "ShopBack", function() show("PACKS") end)
 	local note = message or (shop.canSave == false and "Saving is off just now, so the shop is closed." or "Ask a grown-up before buying. Purchases are made in Roblox's own box.")
 	local m = text(content, note, x0, below + (PHONE and 40 or 54), w2, PHONE and 30 or 40, PHONE and 13 or 16, message and THEME.accent or THEME.dim, Enum.Font.GothamBold)
 	m.TextWrapped = true
@@ -9006,7 +9025,9 @@ end
 -- Shrink the back of the card to a thin line, then open out the front
 local function foil(parent,x,y,w,h)
 	local wrap=box(parent,x,y,w,h,Color3.new(1,1,1))
-	corner(wrap,12)
+	local radius=Instance.new("UICorner")
+	radius.CornerRadius=UDim.new(12/w,0)
+	radius.Parent=wrap
 	local grad=Instance.new("UIGradient")
 	grad.Rotation=38
 	grad.Color=ColorSequence.new({
@@ -9027,14 +9048,28 @@ local function foil(parent,x,y,w,h)
 		logo.ScaleType=Enum.ScaleType.Fit
 		logo.AnchorPoint=Vector2.new(.5,.5)
 		logo.Position=UDim2.fromScale(.5,.5)
-		logo.Size=UDim2.fromOffset(w*.86,h*.62)
+		logo.Size=UDim2.fromScale(.86,.62)
 		logo.Parent=wrap
 	else
-		local band=box(wrap,0,h*.31,w,h*.38,THEME.header)
-		text(band,"FCG",0,0,w,h*.23,math.floor(w*.3),THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-		text(band,"L E A G U E",0,h*.22,w,h*.12,math.floor(w*.09),THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		local band=box(wrap,0,0,0,0,THEME.header)
+		band.Position=UDim2.fromScale(0,.31)
+		band.Size=UDim2.fromScale(1,.38)
+		local function line(value,top,height,color,font)
+			local t=text(band,value,0,0,w,h,16,color,font,Enum.TextXAlignment.Center)
+			t.Position=UDim2.fromScale(0,top)
+			t.Size=UDim2.fromScale(1,height)
+			t.TextWrapped=false
+			t.TextScaled=true
+		end
+		line("FCG",0,.59,THEME.accent,Enum.Font.GothamBlack)
+		line("L E A G U E",.6,.34,THEME.text,Enum.Font.GothamBold)
 	end
-	for _,offset in ipairs({9,h-14}) do box(wrap,6,offset,w-12,5,THEME.accent) end
+	-- The world billboard and the flat flip both resize this frame.
+	for _,offset in ipairs({9,h-14}) do
+		local stripe=box(wrap,0,0,0,0,THEME.accent)
+		stripe.Position=UDim2.fromScale(6/w,offset/h)
+		stripe.Size=UDim2.fromScale(1-12/w,5/h)
+	end
 	return wrap
 end
 local function animate(obj,duration,props)
@@ -9790,7 +9825,12 @@ local function ui()
 end
 Data.LOOKS.matchEffects = LS.matchEffects
 screens.LOOKS = function(tab, message)
-	LS.screen(ui(), tab, message)
+	local context = ui()
+	context.back = function()
+		local args = screens.lastArgs or table.pack()
+		show(screens.looksReturn or "GROUND",table.unpack(args,1,args.n))
+	end
+	LS.screen(context, tab, message)
 end
 -- your card frame round your own stickers in the sticker book and album (makeCard calls this)
 Data.LOOKS.decorate = function(card, entry)
@@ -9885,7 +9925,8 @@ screens.BOOK = function(page,featured)
 	scroll.Parent = content
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(144, 208)
-	grid.CellPadding = UDim2.fromOffset(12, 30)
+	grid.CellPadding = UDim2.fromOffset(12, PHONE and 52 or 30)
+	if PHONE then local bottom=Instance.new("UIPadding") bottom.PaddingBottom=UDim.new(0,52) bottom.Parent=scroll end
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = scroll
@@ -9908,7 +9949,7 @@ screens.BOOK = function(page,featured)
 				outline(dup)
 			elseif rec.count > 1 and not entry.youth and not entry.gold then
 				local worth=(sellPrices[entry.stars] or 2)*((rec.count<=rec.shiny) and 2 or 1)
-				local sb=btn(holder,string.format("x%d   SELL 1  +%d",rec.count,worth),2,210,140,24,THEME.panel2,13)
+				local sb=btn(holder,string.format("x%d   SELL 1  +%d",rec.count,worth),2,210,140,PHONE and 44 or 24,THEME.panel2,13)
 				sb.Name="Sell"
 				local key=entry.key
 				sb.Activated:Connect(function() sell("sell",key) end)
@@ -9941,7 +9982,7 @@ end
 screens.ALBUM=function(index)
 	if not index then
 		title(content,"ALBUM")
-		text(content,"Fill a club's page to win its GOLD STAR player. You can't get him from packs!",PHONE and 150 or 344,8,PHONE and 700 or CW-344-210,36,15,THEME.dim,Enum.Font.GothamBold)
+		text(content,"Fill a club's page to win its GOLD STAR player. You can't get him from packs!",PHONE and 240 or 344,8,PHONE and CW-354 or CW-344-210,36,15,THEME.dim,Enum.Font.GothamBold)
 		screens.backButton(content,"AlbumBack",function() show("BOOK") end)
 		local scroll=Instance.new("ScrollingFrame")
 		scroll.Size=UDim2.fromOffset(CW-24,CH-60)
@@ -9982,13 +10023,14 @@ screens.ALBUM=function(index)
 	local have,total=pageProgress(club)
 	local gold=Data.gold[club.name]
 	local won=gold and collection[gold.key] and collection[gold.key].count>0
-	title(content,string.upper(club.name))
-	btn(content,"◀",560,8,50,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",(index-2)%#Data.CLUBS+1) end)
-	text(content,string.format("%d / %d",have,total),612,8,110,36,18,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-	btn(content,"▶",724,8,50,36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",index%#Data.CLUBS+1) end)
+	if PHONE then text(content,club.name,8,4,CW-344,42,16,THEME.text,Enum.Font.GothamBlack) else title(content,string.upper(club.name)) end
+	btn(content,"◀",PHONE and CW-326 or 560,PHONE and 3 or 8,50,PHONE and 44 or 36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",(index-2)%#Data.CLUBS+1) end)
+	text(content,string.format("%d / %d",have,total),PHONE and CW-274 or 612,PHONE and 3 or 8,110,PHONE and 44 or 36,18,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	btn(content,"▶",PHONE and CW-162 or 724,PHONE and 3 or 8,50,PHONE and 44 or 36,THEME.panel2,15).Activated:Connect(function() show("ALBUM",index%#Data.CLUBS+1) end)
 	screens.backButton(content,"AlbumPageBack",function() show("ALBUM") end)
 	-- the gold star prize on the left
-	local prize=box(content,12,52,200,CH-64,won and Color3.fromRGB(120,92,10) or THEME.panel,"GoldPrize")
+	local prizeParent=PHONE and screens.pane(content,"PrizeScroll",12,52,208,CH-60,0,536) or content
+	local prize=box(prizeParent,PHONE and 0 or 12,PHONE and 0 or 52,200,PHONE and 536 or CH-64,won and Color3.fromRGB(120,92,10) or THEME.panel,"GoldPrize")
 	corner(prize,8)
 	text(prize,won and "GOLD STAR WON!" or "GOLD STAR PRIZE",0,6,200,28,17,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 	if gold then
@@ -11085,6 +11127,7 @@ screens.KITS=function(original,slot,draft,message,screenState)
 end
 -- The badge draft stays local until Apply. Cancel preserves unsaved kit choices.
 screens.BADGES=function(original)
+	local content=PHONE and screens.pane(content,"BadgeCanvas",0,0,CW,CH,1080,600) or content
 	local t=Data.style(original)
 	local history={}
 	local layer=1
@@ -12962,7 +13005,7 @@ end)()
 
 	screens.SCOUT = function(message)
 		title(content, "SCOUT")
-		local tabY, tabH = PHONE and 3 or 8, PHONE and 30 or 36
+		local tabY, tabH = PHONE and 3 or 8, PHONE and 44 or 36
 		local function tabButton(caption, which, x, w)
 			local on = screens.scoutTab == which
 			local b = btn(content, caption, x, tabY, w, tabH, on and THEME.accent or THEME.panel2, PHONE and 13 or 16, on and THEME.header or THEME.text)
@@ -12975,7 +13018,7 @@ end)()
 		end
 		tabButton(PHONE and "NEXT GAME" or "NEXT OPPONENT", "OPPONENT", CW - (PHONE and 250 or 420), PHONE and 112 or 200)
 		tabButton(PHONE and "PROSPECTS" or "YOUNG PROSPECTS", "PROSPECTS", CW - (PHONE and 132 or 212), PHONE and 124 or 188)
-		local y0 = PHONE and 38 or 56
+		local y0 = PHONE and 51 or 56
 		if screens.scoutTab == "PROSPECTS" then prospectsPage(y0, message) else opponentPage(y0) end
 	end
 end)()
@@ -13062,6 +13105,12 @@ end)()
 	back.Name = "MenuSections"
 	local shop = btn(sidebar, "LOOKS SHOP", 0, 0, 116, 44, THEME.accent, 15, THEME.header)
 	shop.Name = "MenuLooksShop"
+	local gold = Instance.new("UIStroke")
+	gold.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	gold.Color = Color3.fromRGB(255,200,42)
+	gold.Thickness = 2
+	gold.Parent = shop
+	local nav = screens.pane(sidebar,"PhoneMenu",0,0,128,240,0,0)
 	shop.Font = Enum.Font.GothamBlack
 	shop.Activated:Connect(function()
 		if not locked and screens.LOOKS and currentScreen ~= "LOOKS" then show("LOOKS") end
@@ -13076,7 +13125,15 @@ end)()
 		local x, w = PHONE and 6 or 12, SIDE_W - (PHONE and 12 or 24)
 		local hasShop = screens.LOOKS ~= nil
 		local rows = (open and 2 + #open.tabs or #GROUPS) + (hasShop and 2 or 1)
-		local step = PHONE and math.floor((APP_H - HEAD_H - 8) / rows) or 50
+		local step = PHONE and math.max(48,math.floor((APP_H - HEAD_H - 8) / rows)) or 50
+		nav.Visible = PHONE
+		nav.Size = UDim2.fromOffset(SIDE_W,APP_H-HEAD_H-4-(hasShop and 2 or 1)*step)
+		local parent = PHONE and nav or sidebar
+		back.Parent = parent
+		for _,g in ipairs(GROUPS) do
+			menuButtons[g.key].Parent = parent
+			for _,t in ipairs(g.tabs) do tabs[t[2]].Parent = parent end
+		end
 		local y = PHONE and 4 or 10
 		local function place(b, indent, height)
 			b.Position = UDim2.fromOffset(x + indent, y)
@@ -13106,6 +13163,7 @@ end)()
 				end
 			end
 		end
+		nav.CanvasSize = UDim2.fromOffset(0,y)
 		shop.Visible = hasShop
 		if hasShop then
 			y = PHONE and APP_H - HEAD_H - 4 - 2 * step or 446
@@ -13122,7 +13180,7 @@ end)()
 			if fb then
 				fb.Position = UDim2.fromOffset(x + left + 4, y)
 				fb.Size = UDim2.fromOffset(w - left - 4, step - 4)
-				fb.Text, fb.TextSize = "💬", 17
+				fb.Text, fb.TextSize = "FEEDBACK", 10
 			end
 		else
 			help.Position = UDim2.fromOffset(12, 500)
