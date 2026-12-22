@@ -764,6 +764,58 @@ do
  btn.Activated.cb()
  assert(closedParty and not alive(pg) or pg.dead,"CONTINUE closes it")
  print("PASS trophy party: title, line, "..conf.." confetti, "..flow.." flowers, team view, CONTINUE closes it")
+ -- WHY YOU WON OR LOST on the full-time card: inside the card, clear of the names, score and coins
+ local card=named("FullTimeCard")
+ if card then
+  local why=assert(named("Why"),"the reason is on the card")
+  assert(why.Text==(card and why.Text) and #why.Text>5)
+  local function rect(o) return o.Position.X.Offset,o.Position.Y.Offset,o.Position.X.Offset+o.Size.X.Offset,o.Position.Y.Offset+o.Size.Y.Offset end
+  local parts={"Why","WhyTip","Coins","Score","HomeName","AwayName"}
+  for i,n1 in ipairs(parts) do local p1=named(n1) if p1 then
+   local x1,y1,x2,y2=rect(p1) assert(x1>=0 and y1>=0 and x2<=card.Size.X.Offset and y2<=card.Size.Y.Offset,n1.." inside the card")
+   for j=i+1,#parts do local p2=named(parts[j]) if p2 then local a1,b1,a2,b2=rect(p2)
+    assert(x2<=a1+1 or a2<=x1+1 or y2<=b1+1 or b2<=y1+1,n1.." over "..parts[j]) end end end end
+  print("PASS full-time card: "..why.Text.." / "..tostring(named("WhyTip") and named("WhyTip").Text))
+ end
+ -- WHO GETS INTO YOUR TEAM bar after a pack (cut out of screens.OPENING), computer and phones; the button puts him in
+ do
+  local block=assert(io.open("StickerBook.lua"):read("*a"):match("(%-%- WHO GETS INTO YOUR TEAM: the server worked.-\n\tend%)%(%))"),"the bar's code")
+  local into=assert(load(scriptSrc.."\nlocal function draw(result) local _=0 "..block.." end return function(phone,w,h,result,st) PHONE=phone CW,CH=w,h applyState(st) draw(result) return content end"))()
+  local own=me.team.slots[10]
+  local new for _,e2 in ipairs(D.ALL) do if D.roleOf(e2.player)==D.roleFor(D.parseFormation(me.team.formation),10) and not me.collection[e2.key] then new=e2.key break end end
+  me.collection[new]={count=1,shiny=0}
+  local sl=table.clone(me.team.slots) sl[10]=new
+  local fits={ins={{key=new,out=own,role="ST",gain=9}},slots=sl,formation=me.team.formation,before=78.2,after=79}
+  for _,bd in ipairs({{false,1080,600},{true,760,330},{true,844,330},{true,900,354}}) do
+   into(bd[1],bd[2],bd[3],{fits=fits},api.team(a,me.team.formation,table.clone(me.team.slots)))
+   local bar,put,words=named("IntoTeam"),named("PutInTeam"),named("IntoTeamText")
+   assert(bar and put and words and words.Text:find("+9",1,true) and words.Text:find("78.2 › 79.0",1,true),"the bar says who and how much")
+   assert(bar.Position.X.Offset>=0 and bar.Position.X.Offset+bar.Size.X.Offset<=bd[2],"bar inside")
+   assert(bar.Position.Y.Offset+bar.Size.Y.Offset<=bd[3]-(bd[1] and 54 or 90),"above the buttons")
+   if not bd[1] then assert(bar.Position.Y.Offset>=452,"under the cards' tags: "..bar.Position.Y.Offset) end
+   assert(put.Position.X.Offset>=words.Position.X.Offset+words.Size.X.Offset and put.Position.X.Offset+put.Size.X.Offset<=bar.Size.X.Offset,"button beside the words")
+  end
+  named("PutInTeam").Activated.cb()
+  assert(me.team.slots[10]==new and named("IntoTeamText").Text:find("IN YOUR TEAM"),"PUT HIM IN puts him in")
+  print("PASS who gets in: bar on the computer and 3 phone boards, PUT HIM IN changes the team")
+ end
+ -- his CAREER line in the squad details, clear of the level line under it
+ do
+  local hall=me.hall
+  me.hall={goals={},apps={},honours={}}
+  for k in pairs(me.collection) do me.hall.goals[k]=1 me.hall.apps[k]=24 me.hall.honours[k]=2 end
+  for _,k in ipairs(me.team.slots) do me.hall.goals[k]=1 me.hall.apps[k]=24 me.hall.honours[k]=2 end
+  applyState2(api.team(a,me.team.formation,table.clone(me.team.slots)))
+  assert(screens2.careerLine(me.team.slots[3])=="24 GAMES  ·  1 GOAL  ·  2 TROPHIES",screens2.careerLine(me.team.slots[3]))
+  assert(screens2.careerLine("nobody")=="NO GAMES FOR YOU YET")
+  show2("SQUAD")
+  local toggle=named("ShowOriginalSticker") if toggle then toggle.Activated.cb() end
+  local cl,ll=assert(named("CareerLine"),"career line"),named("LevelLine")
+  assert(cl.Position.Y.Offset+cl.Size.Y.Offset<=ll.Position.Y.Offset,"career line above the level line")
+  me.hall=hall
+  applyState2(api.team(a,me.team.formation,table.clone(me.team.slots)))
+  print("PASS player careers: "..cl.Text.." in the squad details")
+ end
  -- PACKS: five pack levels in a row now (CLASSIC PACK, 21 Dec), each column inside the screen, none overlapping
  show2("PACKS")
  local cols={}

@@ -61,7 +61,8 @@ workspace={SetAttribute=function(self,k,x) self["@"..k]=x end,GetAttribute=funct
 local src=io.open('StickerServer.lua'):read('*a')
 local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local api=assert(load(server..[[
-return {load=loadProfile,save=saveProfile,p=profiles,pack=OpenPackRemote.OnServerInvoke,buy=BuyPackRemote.OnServerInvoke,state=stateFor}
+return {load=loadProfile,save=saveProfile,p=profiles,pack=OpenPackRemote.OnServerInvoke,buy=BuyPackRemote.OnServerInvoke,state=stateFor,team=SetTeamRemote.OnServerInvoke,
+ rate=function(p) local sh,xi=Data.parseFormation(p.team.formation),{} for i,k in ipairs(p.team.slots) do xi[i]={player=levelled(p,k,Data.BY_KEY[k].player),role=Data.roleFor(sh,i)} end return strength(xi) end}
 ]]))()
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
@@ -341,5 +342,33 @@ for _,tier in ipairs(D.PACK_TIERS) do
 	got/=1500
 	ok(got<tier.price*0.6,tier.id.." resale "..got)
 	print(string.format("PASS resale %s: %.0f coins of a %d pack",tier.id,got,tier.price))
+end
+-- WHO GETS INTO YOUR TEAM (22 Dec): what the pack says is true, and PUT HIM IN is a team the server takes
+do
+	local kid={Name="Fits",DisplayName="Fits",UserId=77} people[77]=kid
+	local prof=api.load(kid) api.p[kid]=prof
+	local offered,none,most=0,0,0
+	for i=1,400 do
+		prof.packs=1
+		local old=api.rate(prof)
+		local r=api.pack(kid)
+		if r.fits then
+			offered+=1 most=math.max(most,#r.fits.ins)
+			local inPack,used={},{} for _,c in ipairs(r.cards) do inPack[c.key]=true end
+			for n,x in ipairs(r.fits.ins) do
+				ok(inPack[x.key] and table.find(r.fits.slots,x.key) and not table.find(prof.team.slots,x.key),"from this pack, and not in already")
+				ok(table.find(prof.team.slots,x.out) and not table.find(r.fits.slots,x.out) and not used[x.out],"takes a man's place") used[x.out]=true
+				ok(x.gain>=1 and (n==1 or x.gain<=r.fits.ins[n-1].gain),"best first")
+			end
+			ok(math.abs(r.fits.before-old)<0.06,"rating now "..r.fits.before.." "..old)
+			ok(#r.fits.slots==11 and (not prof.me or not prof.me.always or not table.find(prof.team.slots,prof.meKey) or table.find(r.fits.slots,prof.meKey)),"you stay in")
+			if i%2==0 or i<20 then
+				ok(api.team(kid,r.fits.formation,r.fits.slots)~=nil,"the server takes the new team")
+				ok(math.abs(api.rate(prof)-r.fits.after)<0.06 and r.fits.after>=r.fits.before,"and it's as good as it said")
+			end
+		else none+=1 end
+	end
+	ok(offered>20 and none>100,"offered "..offered.." of 400, nobody in "..none)
+	print("PASS who gets into your team: offered after "..offered.." of 400 packs, up to "..most.." at once, ratings as promised")
 end
 print(string.format("PASS pack levels: %d checks",checks))

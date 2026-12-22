@@ -808,6 +808,13 @@ end
 -- After a match: everyone who played for you (side is "home" or "away") earns XP for his
 -- sticker, by minutes on the pitch, plus a bit for his goals and for a win. Only playing
 -- earns it. Returns one short line if anyone went up a level (e.g. "X is now LV 2!").
+function fillSeats.whoPlayed(r, side) -- the keys of everyone who got on (a field: StickerServer is near Luau's local limit)
+	local keys = {}
+	for _, x in ipairs(r.played and r.played[side] or {}) do
+		if x.key and Data.BY_KEY[x.key] and (tonumber(x.minutes) or 0) > 0 then table.insert(keys, x.key) end
+	end
+	return keys
+end
 local function giveXP(profile, r, side)
 	profile.xp = profile.xp or {}
 	local ours = side == "away" and r.awayGoals or r.homeGoals
@@ -827,6 +834,7 @@ local function giveXP(profile, r, side)
 		end
 		local okRating, rating = pcall(function() return strength(myTeamForMatch(profile).lineup) end)
 		HALL.record(profile, byKey, theirs, okRating and rating or nil, ours)
+		HALL.credit(profile, "apps", fillSeats.whoPlayed(r, side)) -- PLAYER CAREERS
 		if profile.userId then task.spawn(HALL.submit, profile.userId, profile, Data) end
 	end
 	local news = {}
@@ -880,6 +888,7 @@ local function giveXP(profile, r, side)
 				for i, k in ipairs(profile.team.slots) do if k == x.key then profile.team.slots[i] = grown.key end end
 				profile.xp[grown.key] = math.max(profile.xp[grown.key] or 0, profile.xp[x.key])
 				profile.xp[x.key] = nil
+				if HALL then HALL.move(profile, x.key, grown.key) end
 				table.insert(news, 1, { name = e.player.name, level = after, grown = grown.player.ovr })
 			end
 		end
@@ -1492,6 +1501,7 @@ local function stateFor(profile)
 		injuries = profile.injuries,
 		suspended = profile.suspended,
 		motm = profile.motm,
+		careers = profile.hall and { apps = profile.hall.apps, goals = profile.hall.goals, honours = profile.hall.honours } or nil,
 		fitness = (function() recover(profile) return profile.fitness end)(),
 		xp = profile.xp,
 		sellPrices = SELL_PRICES,
@@ -1605,6 +1615,51 @@ local function packShowNearby(player, tierId, cards)
 	return sent
 end
 -- inWorld = true when the opener's screen plays it in the world (then nearby players are sent it too)
+-- WHO GETS INTO YOUR TEAM (22 Dec): the best of these cards tried in your saved eleven, one at a time, each where he
+-- helps most (levels and positions as strength() counts them). Changes nothing: the screen shows it, and PUT HIM IN
+-- sends the new slots through SetTeam, which checks them as usual. nil = nobody gets in.
+function fillSeats.packFits(profile, cards)
+	local team = profile.team
+	local shape = team and Data.parseFormation(team.formation)
+	if not shape or #team.slots ~= 11 then return nil end
+	local slots = table.clone(team.slots)
+	local function worth(key, i)
+		local p = levelled(profile, key, Data.BY_KEY[key].player)
+		return p.ovr * Engine.positionPenalty(Engine.roleOf(p), Data.roleFor(shape, i))
+	end
+	local function total()
+		local n = 0
+		for i, k in ipairs(slots) do n += worth(k, i) end
+		return n / 11
+	end
+	local before, ins, left = total(), {}, {}
+	for _, c in ipairs(cards) do
+		if not injured(profile, c.key) and not table.find(left, c.key) then table.insert(left, c.key) end
+	end
+	for _ = 1, #left do
+		local best
+		for n, key in ipairs(left) do
+			local name, twin = Data.BY_KEY[key].player.name, nil
+			for i, k in ipairs(slots) do if Data.BY_KEY[k].player.name == name then twin = i end end
+			for i, k in ipairs(slots) do
+				-- never two of the same man; never in place of you if ALWAYS PICK ME is on
+				if (not twin or twin == i) and not (k == profile.meKey and profile.me and profile.me.always) then
+					local gain = worth(key, i) - worth(k, i)
+					if gain >= 1 and (not best or gain > best.gain) then best = { gain = gain, n = n, key = key, slot = i, out = k } end
+				end
+			end
+		end
+		if not best then break end
+		table.remove(left, best.n)
+		slots[best.slot] = best.key
+		-- a card from this same pack that a better one has just pushed out again isn't "in"
+		for n = #ins, 1, -1 do if ins[n].key == best.out then best.out, best.gain = ins[n].out, best.gain + ins[n].gain table.remove(ins, n) end end
+		table.insert(ins, { key = best.key, out = best.out, role = Data.roleFor(shape, best.slot), gain = math.floor(best.gain + 0.5) })
+	end
+	if #ins == 0 then return nil end
+	table.sort(ins, function(a, b) return a.gain > b.gain end)
+	return { ins = ins, slots = slots, formation = team.formation, before = math.floor(before * 10 + 0.5) / 10, after = math.floor(total() * 10 + 0.5) / 10 }
+end
 OpenPackRemote.OnServerInvoke = function(player, kind, inWorld)
 	local profile = profiles[player]
 	local tier = Data.packTier(kind)
@@ -1652,7 +1707,9 @@ OpenPackRemote.OnServerInvoke = function(player, kind, inWorld)
 		local ok, err = pcall(packShowNearby, player, tier.id, cards)
 		if not ok then warn("[Stickers] pack show: " .. tostring(err)) end
 	end
-	return { cards = cards, gold = gold, legend = legend, tier = tier.id, state = stateFor(profile) }
+	local okFits, fits = pcall(fillSeats.packFits, profile, cards)
+	if not okFits then warn("[Stickers] who gets in: " .. tostring(fits)) end
+	return { cards = cards, gold = gold, legend = legend, tier = tier.id, fits = okFits and fits or nil, state = stateFor(profile) }
 end
 
 ------------------------------------------------------------
@@ -1978,9 +2035,17 @@ local function fullTime(player, profile)
 	out.gateMoney = gate
 	out.fairPay = live.fair and not live.friendly and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
 	out.fairPayNews = fairNews
+	do -- WHY YOU WON OR LOST: the full-time card (Engine.why; looks only)
+		local okWhy, w = pcall(Engine.why, m, "home", live.ratings)
+		if okWhy then out.why = w else warn("[Stickers] why: " .. tostring(w)) end
+	end
 	if live.mode then
 		out.trophyParty = Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)
 		out.competition=profile.season.news
+		-- PLAYER CAREERS: a league title or the FCG Cup goes to everyone who played in the match that won it
+		if HALL and out.trophyParty and (out.trophyParty.kind=="champions" or out.trophyParty.kind=="cup") then
+			HALL.credit(profile,"honours",fillSeats.whoPlayed(r,"home"))
+		end
 	end
 	out.state = stateFor(profile)
 	return r, out
@@ -3322,6 +3387,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 					p.xp[e.key]=math.min(Data.XP_LEVELS[Data.MAX_LEVEL],(p.xp[e.key] or 0)+p.xp[prev])
 					p.xp[prev]=nil
 				end
+				if HALL then HALL.move(p,prev,e.key) end
 			end
 			award(p,e.key)
 			fillSeats.later(player,p)

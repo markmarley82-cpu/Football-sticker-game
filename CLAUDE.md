@@ -2603,3 +2603,17 @@ Mark: "Make the start quicker for new players", then "Add no new features for no
 - Mark: "It's been published". Live includes main up to 5f54f53/5aa454e: new card types (GPT's 17 designs), quicker
   start (2-step club wizard, start at ST, 4 short tutorial cards), far-ground fan detail and other speed-ups, trophy
   party with the Campeones chant. Version number not given. Round 21 art still on hold; no new features for now.
+
+## Your team matters more: who gets in, why you won, careers (22 Dec 2026, Mark: "Yee")
+Not checked in Studio yet. No new modules.
+- WHO GETS INTO YOUR TEAM: after a pack a green bar (IntoTeam) says who gets in, for whom and the team rating before and
+  after; PUT HIM IN / PUT THEM IN (PutInTeam) sends the slots through SetTeam. Worked out by fillSeats.packFits (StickerServer)
+  against the saved eleven, never dropping you while ALWAYS PICK ME is on. No bar = nobody gets in. On a phone the cards
+  shrink a little to make room.
+- WHY YOU WON OR LOST: MatchEngine.why(m, side, ratings): one true reason (style, cards, the ball, ratings, out of
+  position, tired, keepers) and, unless you won, one thing to try. On the full-time card (Why, WhyTip) and in Key Moments.
+  Your own matches only, not challenges you defend, cups or CL ties. It never changes a match.
+- PLAYER CAREERS: profile.hall.apps / honours beside the goals already counted. Squad details show "24 GAMES · 12 GOALS ·
+  1 TROPHY". Trophies = league title or FCG Cup, for everyone who played in the match that won it (Server Cups and the
+  Champions League aren't in it). Friendlies don't count. Games start from this update; goals go back further. A grown
+  prospect or trained academy lad keeps his career.

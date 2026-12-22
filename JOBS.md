@@ -50,6 +50,12 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+WHO GETS IN, WHY YOU WON, CAREERS (phone Claude, 22 Dec; Mark: "Yee"). Reload MatchEngine, HallOfFame, StickerServer,
+StickerBook. On the computer and a phone board: (1) open packs till the green bar says someone gets in your team: does it
+cover any card, tag or button? Press PUT HIM IN and check TACTICS. (2) Play a season match: is the reason on the full-time
+card easy to read, clear of the names and coins? A loss or draw also has a NEXT TIME line. (3) SQUAD, tap a player who has
+played: games, goals and trophies above his level. Screenshots of each. Do not publish.
+
 NEW PACK CONTENTS (phone Claude, 22 Dec; Mark: "Yea"). Reload FootballData. Prices unchanged; dearer packs now hold more
 LEGENDs, CLASSICs and 5-stars, MATCHDAY fewer (LEGEND 0.5% a card, TEAM OF THE WEEK 2%). Check the ODDS screen of all five
 packs adds to 100% and fits on computer and phone, and open one of each. Do not publish.

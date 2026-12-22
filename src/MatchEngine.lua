@@ -1118,6 +1118,14 @@ local function playTo(m, last)
 	local sides = m.sides
 	for minute = m.minute + 1, last do
 		m.minute = minute
+		-- whose style was on top, minute by minute (Engine.why, at full time; reads only)
+		for i, side in ipairs(sides) do
+			local mineNow, theirsNow = cleanStyle(side.style), cleanStyle(sides[3 - i].style)
+			if BEATS[mineNow] == theirsNow then
+				side.styleMins = (side.styleMins or 0) + 1
+				side.styleBeat = { mineNow, theirsNow }
+			end
+		end
 		for _, side in ipairs(sides) do
 			if side.injuryMinute == minute then
 				local e = side.xi[math.random(1, #side.xi)]
@@ -1701,8 +1709,92 @@ local function coach(m, which, theyChange)
 	return out
 end
 
+-- WHY YOU WON OR LOST (22 Dec, GPT's review: the boys should see what made the difference). One true reason from
+-- the match just played, and what to try next time. Looks only: it reads the match, never changes it.
+-- ratings = { home, away } at kick-off. Gives { text, tip (nil after a win), kind }. Short: it goes on the full-time card.
+-- Only a clear difference counts (the limits below); the biggest one is shown. Weights are roughly "how many goals".
+local function why(m, which, ratings)
+	local me = sideOf(m, which)
+	local them = me == m.sides[1] and m.sides[2] or m.sides[1]
+	local helped, hurt = {}, {}
+	local function add(list, kind, weight, textLine, tip)
+		table.insert(list, { kind = kind, weight = weight, text = textLine, tip = tip })
+	end
+	-- style: on top for at least 30 minutes more than the other side
+	local net = (me.styleMins or 0) - (them.styleMins or 0)
+	if net >= 30 then
+		add(helped, "style", net / 90 * 1.2, string.format("Your %s beat their %s!", me.styleBeat[1], me.styleBeat[2]))
+	elseif net <= -30 then
+		local a, b = them.styleBeat[1], them.styleBeat[2]
+		add(hurt, "style", -net / 90 * 1.2, string.format("Their %s beat your %s.", a, b), string.format("%s beats %s: try it!", COUNTER[a], a))
+	end
+	-- cards
+	local reds = (them.reds or 0) - (me.reds or 0)
+	if reds > 0 then
+		add(helped, "red", 1.1 * reds, string.format("They were down to %d men!", 11 - them.reds))
+	elseif reds < 0 then
+		add(hurt, "red", -1.1 * reds, string.format("You were down to %d men.", 11 - me.reds), "Tired legs get more cards. Rest them!")
+	end
+	-- the ball
+	local total = me.attacks + them.attacks
+	local ball = total >= 8 and math.floor(100 * me.attacks / total + 0.5) or 50
+	if ball >= 56 then
+		add(helped, "ball", (ball - 50) / 14, string.format("You won the midfield: %d%% of the ball!", ball))
+	elseif ball <= 44 then
+		add(hurt, "ball", (50 - ball) / 14, string.format("They won the midfield: %d%% of the ball.", 100 - ball), "A better MIDFIELDER would help.")
+	end
+	-- the better team on paper
+	local gap = ratings and ratings.home and ratings.away and math.floor(ratings.home + 0.5) - math.floor(ratings.away + 0.5) or 0
+	if which == "away" then gap = -gap end
+	if gap >= 4 then
+		add(helped, "rating", gap / 9, string.format("Better players: you're rated %d higher!", gap))
+	elseif gap <= -4 then
+		add(hurt, "rating", -gap / 9, string.format("They're rated %d higher than you.", -gap), "Keep playing: your lads level up!")
+	end
+	-- the team sheet
+	local wrong, tired = 0, 0
+	for _, e in ipairs(me.xi) do
+		if e.outOfPosition then wrong += 1 end
+		if (e.fit or 100) < 60 then tired += 1 end
+	end
+	if wrong > 0 then
+		add(hurt, "position", 0.35 * wrong, wrong == 1 and "One man was out of position." or wrong .. " men were out of position.", "AUTO PICK puts them right.")
+	end
+	if tired >= 2 then
+		add(hurt, "tired", 0.2 * tired, tired .. " of your men were tired.", "AUTO PICK rests tired men.")
+	end
+	-- chances: keepers and finishing
+	local mySaves, theirSaves = math.max(0, them.onTarget - them.goals), math.max(0, me.onTarget - me.goals)
+	if mySaves >= 3 and mySaves > theirSaves then
+		add(helped, "saves", mySaves / 6, string.format("Your keeper was brilliant: %d saves!", mySaves))
+	end
+	if theirSaves >= 3 and theirSaves > mySaves then
+		add(hurt, "saves", theirSaves / 6, string.format("Unlucky! Their keeper made %d saves.", theirSaves), "Play like that again. A better STRIKER helps!")
+	end
+	local function best(list)
+		local top
+		for _, x in ipairs(list) do if not top or x.weight > top.weight then top = x end end
+		return top
+	end
+	if me.goals > them.goals then
+		local x = best(helped)
+		if not x then
+			x = gap <= -4 and { kind = "underdog", text = string.format("What a win! They're rated %d higher!", -gap) }
+				or { kind = "goals", text = string.format("%d goal%s from %d shot%s: great finishing!", me.goals, me.goals == 1 and "" or "s", me.shots, me.shots == 1 and "" or "s") }
+		end
+		return { kind = x.kind, text = x.text }
+	end
+	local x = best(hurt)
+	if x then return { kind = x.kind, text = x.text, tip = x.tip } end
+	if me.goals == them.goals then
+		return { kind = "even", text = "Two even teams!", tip = "Try another style at half time." }
+	end
+	return { kind = "goals", text = string.format("Close one! Shots: you %d, them %d.", me.shots, them.shots), tip = "Try another style at half time." }
+end
+
 ------------------------------------------------------------
 return {
+	why = why,
 	coach = coach,
 	COACH_EVEN = COACH_EVEN,
 	COUNTER = COUNTER,

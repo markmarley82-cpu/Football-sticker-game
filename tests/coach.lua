@@ -109,4 +109,47 @@ ok(avg(att.good)>avg(att.even) and avg(att.even)>avg(att.bad),"good attack zone 
 ok(avg(def.good)<avg(def.even) and avg(def.even)<avg(def.bad),"good defence zone lets in fewer")
 ok(avg(mid.good)>avg(mid.even) and avg(mid.even)>avg(mid.bad),"good midfield zone has more of the ball")
 ok(avg(follow)>avg(against)+0.1,"following the style tip does better")
+-- WHY YOU WON OR LOST (22 Dec): over 1500 whole matches what it says is true, short enough for the card, and every kind turns up
+do
+ local kinds,longest={},0
+ for i=1,1500 do
+  local h=clubs[math.random(#clubs)] local a=clubs[math.random(#clubs)]
+  if h~=a then
+   local q=E.startMatch(h,a) E.playTo(q,90)
+   while q.pending or q.minute<90 do E.takeShot(q,nil) E.playTo(q,90) end
+   local me,them=q.sides[1],q.sides[2]
+   local ratings={home=rating(h),away=rating(a)}
+   local before=me.goals*100+them.goals
+   local y=E.why(q,"home",ratings)
+   ok(before==me.goals*100+them.goals,"why changes nothing")
+   ok(type(y.text)=="string" and #y.text>5,"why has words")
+   longest=math.max(longest,#y.text,y.tip and #y.tip or 0)
+   ok(#y.text<=52 and (not y.tip or #y.tip<=46),"short enough: "..y.text.." / "..tostring(y.tip))
+   local won=me.goals>them.goals
+   ok((y.tip==nil)==won,"a tip unless you won")
+   local key=(won and "win " or "not ")..y.kind kinds[key]=(kinds[key] or 0)+1
+   local ball=math.floor(100*me.attacks/(me.attacks+them.attacks)+0.5)
+   local net=(me.styleMins or 0)-(them.styleMins or 0)
+   if y.kind=="ball" then ok(won and ball>=56 or not won and ball<=44,"ball is true") ok(y.text:find((won and ball or 100-ball).."%%",1,false)~=nil,"the right share") end
+   if y.kind=="style" then ok(won and net>=30 or not won and net<=-30,"style is true") end
+   if y.kind=="red" then ok(((them.reds or 0)-(me.reds or 0)>0)==won,"red is true") end
+   if y.kind=="rating" then ok((ratings.home>ratings.away)==won,"rating is true") end
+   if y.kind=="position" then local w=0 for _,e in ipairs(me.xi) do if e.outOfPosition then w=w+1 end end ok(w>0,"position is true") end
+   if y.kind=="saves" then ok(won and them.onTarget-them.goals>=3 or not won and me.onTarget-me.goals>=3,"saves are true") end
+   -- the other side's reason comes from the same match, the other way round
+   local z=E.why(q,"away",ratings) ok((z.tip==nil)==(them.goals>me.goals),"away side too")
+  end
+ end
+ for _,k2 in ipairs({"win style","win ball","win rating","win saves","win red","not style","not ball","not rating","not saves","not red"}) do ok(kinds[k2],"seen: "..k2) end
+ -- a jumbled, tired team is told so
+ local q=E.startMatch(clubs[5],clubs[5]) E.playTo(q,90) while q.pending or q.minute<90 do E.takeShot(q,nil) E.playTo(q,90) end
+ q.sides[1].goals,q.sides[2].goals=0,1 q.sides[1].styleMins,q.sides[2].styleMins=0,0 q.sides[1].reds,q.sides[2].reds=0,0
+ q.sides[1].attacks,q.sides[2].attacks=20,20 q.sides[1].onTarget,q.sides[2].onTarget=1,1
+ for n,e in ipairs(q.sides[1].xi) do e.outOfPosition=n>8 e.fit=100 end
+ ok(E.why(q,"home",{home=70,away=70}).text=="3 men were out of position.","out of position")
+ for n,e in ipairs(q.sides[1].xi) do e.outOfPosition=false e.fit=n>5 and 40 or 100 end
+ ok(E.why(q,"home",{home=70,away=70}).kind=="tired","tired")
+ local list={} for k2,n in pairs(kinds) do list[#list+1]=k2.."="..n end table.sort(list)
+ print("PASS why you won or lost: true and short ("..longest.." letters at most): "..table.concat(list,", "))
+end
 print("PASS half-time coach: "..checks.." checks")

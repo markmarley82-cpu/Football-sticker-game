@@ -1422,6 +1422,7 @@ local function applyState(state)
 	-- red card bans and Man of the Match counts live in manager (no more top-level locals here)
 	manager.suspended = state.suspended or {}
 	manager.motm = state.motm or {}
+	manager.careers = state.careers or {}
 	injuries = table.clone(state.injuries or {})
 	for key, left in pairs(manager.suspended) do
 		injuries[key] = math.max(injuries[key] or 0, left) -- banned men can't be picked either
@@ -1509,6 +1510,15 @@ end
 
 local menuButtons = {}
 local screens = {}
+-- PLAYER CAREERS (22 Dec): "24 GAMES  ·  12 GOALS  ·  1 TROPHY" for your club (season, cup and challenge matches; not friendlies)
+function screens.careerLine(key)
+	local c = manager.careers or {}
+	local function n(field) return c[field] and c[field][key] or 0 end
+	local apps, goals, won = n("apps"), n("goals"), n("honours")
+	if apps + goals + won == 0 then return "NO GAMES FOR YOU YET" end
+	local line = string.format("%d GAME%s  ·  %d GOAL%s", apps, apps == 1 and "" or "S", goals, goals == 1 and "" or "S")
+	return won > 0 and string.format("%s  ·  %d TROPH%s", line, won, won == 1 and "Y" or "IES") or line
+end
 -- MATCHDAY-AND-SUPPORTERS ART (branch supporters-art): Data.MATCHDAY_ART[folder][name] = image id.
 -- screens.mdsArt(folder, name) gives the id ("" if missing). screens.btnIcon(b, folder, name) puts a small
 -- picture left of a button's words (only when there's room; the words stay live, the Name and size don't
@@ -2847,6 +2857,7 @@ local function phoneDetails(e)
 				isGK and ("RATING " .. p.ovr) or string.format("ATT %d   DEF %d   PAS %d", p.att, p.def, p.pas)), 10, 40, rw - 20, 60, 15, THEME.dim, Enum.Font.GothamBold)
 			text(right, string.format("FIT %d%%%s", fitOf(e.key), injuries[e.key] and ((manager.suspended or {})[e.key] and "   SUSPENDED" or "   INJURED") or ""), 10, 104, rw - 20, 26, 15, injuries[e.key] and THEME.bad or fitColour(fitOf(e.key)), Enum.Font.GothamBold)
 			text(right, levelLine(e.key), 10, 132, rw - 20, 26, 15, THEME.accent, Enum.Font.GothamBold)
+			text(right, screens.careerLine(e.key), 10, 160, rw - 20, 26, 15, THEME.text, Enum.Font.GothamBold).Name = "CareerLine"
 			if selected then
 				btn(right, "SHOW CLUB KIT", 10, ch - 96, rw - 20, 40, THEME.panel2, 16).Activated:Connect(function()
 					showKit = true
@@ -2999,11 +3010,12 @@ screens.SQUAD = function()
    local function sticker()
     preview:ClearAllChildren()
     local rec=collection[e.key]
-    local holder=box(preview,18,8,width-36,selected and 371 or 411,THEME.panel)
+    local holder=box(preview,18,8,width-36,selected and 349 or 389,THEME.panel)
     holder.BackgroundTransparency=1
     local worn=e
     if selected then worn=table.clone(e) worn.teamKit=true end -- in your team: your kit
     makeCard(worn,rec~=nil and rec.shiny>0).Parent=holder
+    text(preview,screens.careerLine(e.key),12,selected and 359 or 407,width-24,22,14,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="CareerLine"
     text(preview,levelLine(e.key),12,selected and 381 or 431,width-24,24,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="LevelLine"
    end
    if not selected then sticker() return end
@@ -8123,6 +8135,11 @@ screens.MATCH = function(result)
 	if result.competition then
 		table.insert(news, result.competition)
 	end
+	-- WHY YOU WON OR LOST: on the full-time card, and kept in Key Moments
+	local why = not result.watch and type(result.why) == "table" and result.why.text and result.why or nil
+	if why then
+		table.insert(news, why.text .. (why.tip and "  NEXT TIME: " .. why.tip or ""))
+	end
 	local final = string.format("%s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away)
 	say("", string.format("FULL TIME  %d - %d", score.home, score.away), nil, THEME.accent)
 	lineUp()
@@ -8299,7 +8316,14 @@ screens.MATCH = function(result)
 		words(string.format("%d-%d", result.homeGoals, result.awayGoals), 0.5, 0.526, 0.2, 0.2, 0.19, ink, "Score")
 		words(string.upper(result.home), 0.1845, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "HomeName")
 		words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
-		words(pay, 0.5, result.fairPayNews and 0.85 or 0.868, 0.48, result.fairPayNews and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
+		local tip = why and why.tip and not result.fairPayNews and why.tip or nil
+		words(pay, 0.5, (result.fairPayNews or tip) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
+		if why then
+			-- the reason, between the two club names; what to try next time, inside the coins box
+			local w = words(why.text, 0.5, 0.718, 0.325, 0.115, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
+			w.TextWrapped = true
+			if tip then words("NEXT TIME: " .. tip, 0.5, 0.902, 0.5, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "WhyTip") end
+		end
 		if result.fairPayNews then
 			-- FAIR PAY: why the coins were cut (or the bonus for beating a stronger club), inside the coins box under the coins
 			local fp = words(result.fairPayNews, 0.5, 0.902, 0.44, 0.06, 0.026, Color3.new(1, 1, 1), "FairPay")
@@ -9471,6 +9495,59 @@ screens.OPENING = function(kind)
 		corner(banner, 8)
 		text(banner, "★ " .. line, 16, 0, CW - 152, 60, 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	end
+	-- WHO GETS INTO YOUR TEAM: the server worked out where the new cards help (result.fits); one tap puts them in
+	;(function()
+		local fits = result.fits
+		local top = type(fits) == "table" and fits.ins and fits.ins[1]
+		local e = top and Data.BY_KEY[top.key]
+		if not e then return end
+		local w, h = PHONE and CW - 16 or 860, PHONE and 34 or 44
+		local x, y = math.floor((CW - w) / 2), CH - (PHONE and 54 or 90) - h - (PHONE and 4 or 6)
+		if PHONE then
+			-- a phone has no room under the cards: they shrink a little to make it
+			local stage = content:FindFirstChild("PackStage")
+			local s = stage and stage:FindFirstChildOfClass("UIScale")
+			if s then
+				s.Scale = math.min(s.Scale, (y - 4 - 42) / 320) -- cards and tags are 132 to 452 down the stage
+				stage.Position = UDim2.fromOffset((CW - 1080 * s.Scale) / 2, 42 - 132 * s.Scale)
+			end
+		end
+		local bar = box(content, x, y, w, h, THEME.panel, "IntoTeam")
+		bar.ZIndex = 4
+		local bw = PHONE and 124 or 160
+		local n = #fits.ins
+		local out = Data.BY_KEY[top.out]
+		local function line(words)
+			bar:ClearAllChildren()
+			local ring = Instance.new("UIStroke")
+			ring.Color = THEME.good
+			ring.Thickness = 2
+			ring.Parent = bar
+			corner(bar, 8)
+			local t = text(bar, words, 12, 0, w - bw - 28, h, PHONE and 14 or 18, THEME.text, Enum.Font.GothamBold)
+			t.Name = "IntoTeamText"
+			t.TextWrapped = false
+			t.TextScaled = true
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = PHONE and 14 or 18
+			cap.Parent = t
+		end
+		-- a wee gain can round to the same number: then just say who gets in
+		local rating = fits.after > fits.before and string.format("TEAM %.1f › %.1f", fits.before, fits.after) or ""
+		line(n == 1 and string.format("%s gets in your team at %s for %s: +%d!   %s", e.player.name, top.role, out and out.player.name or "?", top.gain, rating)
+			or string.format("%d of these get in your team! Best: %s at %s, +%d.   %s", n, e.player.name, top.role, top.gain, rating))
+		local put = btn(bar, n == 1 and "PUT HIM IN" or "PUT THEM IN", w - bw - 4, 3, bw, h - 6, THEME.accent, PHONE and 14 or 17, THEME.header)
+		put.Name = "PutInTeam"
+		put.ZIndex = 5
+		local busy = false
+		put.Activated:Connect(function()
+			if locked or busy then return end
+			busy = true
+			local done = setTeam(fits.formation, fits.slots)
+			if not bar.Parent then return end
+			line(done and string.format("✓ IN YOUR TEAM!   %s", rating) or "Your team has changed. Pick him in TACTICS.")
+		end)
+	end)()
 	local left = tierPacks[tier.id] or 0
 	local again = btn(content, left > 0 and "OPEN ANOTHER" or "DONE", CW / 2 - 110, CH - (PHONE and 54 or 90), 220, 50, THEME.accent, 18, THEME.header)
 	again.Name = "OpenAnother"

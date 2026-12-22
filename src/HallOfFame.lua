@@ -46,14 +46,15 @@ end
 
 -- a fresh profile.hall, or a saved one cleaned
 function HallOfFame.clean(saved)
-	local h = { goals = {}, cleanSheets = 0, bestTeam = 0, games = 0, wins = 0 }
+	-- PLAYER CAREERS (22 Dec): goals, games and trophies per player key, for your club. They stay if he's sold or swapped.
+	local h = { goals = {}, apps = {}, honours = {}, cleanSheets = 0, bestTeam = 0, games = 0, wins = 0 }
 	if type(saved) ~= "table" then return h end
-	local n = 0
-	if type(saved.goals) == "table" then
-		for k, v in pairs(saved.goals) do
+	for _, field in ipairs({ "goals", "apps", "honours" }) do
+		local n = 0
+		for k, v in pairs(type(saved[field]) == "table" and saved[field] or {}) do
 			local g = math.floor(tonumber(v) or 0)
-			if type(k) == "string" and #k <= 60 and g > 0 and g < 1e6 and n < 500 then
-				h.goals[k] = g
+			if type(k) == "string" and #k <= 60 and g > 0 and g < 1e6 and n < 2500 then -- more than every sticker in the game
+				h[field][k] = g
 				n += 1
 			end
 		end
@@ -77,6 +78,25 @@ function HallOfFame.record(profile, goals, conceded, rating, scored)
 	if (tonumber(scored) or 0) > (tonumber(conceded) or 0) then h.wins = (h.wins or 0) + 1 end
 	local r = math.floor(tonumber(rating) or 0)
 	if r > h.bestTeam and r <= 99 then h.bestTeam = r end
+end
+
+-- one more on h[field] for every key in the list ("apps": they played; "honours": they won a trophy)
+function HallOfFame.credit(profile, field, keys)
+	profile.hall = profile.hall or HallOfFame.clean(nil)
+	local list = profile.hall[field] or {}
+	profile.hall[field] = list
+	for _, key in ipairs(keys) do list[key] = (list[key] or 0) + 1 end
+end
+-- the same lad on a new card (a prospect grown, an academy lad trained): his career comes with him
+function HallOfFame.move(profile, from, to)
+	local h = profile.hall
+	for _, field in ipairs(h and from ~= to and { "goals", "apps", "honours" } or {}) do
+		local list = h[field]
+		if list and list[from] then
+			list[to] = (list[to] or 0) + list[from]
+			list[from] = nil
+		end
+	end
 end
 
 -- a profile's six numbers, and the name of its top scorer
