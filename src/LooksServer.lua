@@ -231,6 +231,9 @@ end
 ------------------------------------------------------------
 -- THE SCREEN'S REQUESTS (RemoteFunction LooksAction)
 ------------------------------------------------------------
+-- Looks drawn on the stands (LooksWorld.dress): nothing to see on a ground with no stands yet.
+local NEEDS_STANDS = { paint = true, finish = true, led = true, mosaic = true, standName = true, scarves = true, tifo = true }
+
 local function tooSoon(player, kind, gap)
 	last[player] = last[player] or {}
 	local t = last[player][kind]
@@ -309,6 +312,12 @@ function LooksServer.action(player, kind, value)
 		else
 			local ok, why = Looks.pick(looks, value, Data, tester(player))
 			message = why
+			local item = Data.LOOKS.BY_KEY[value]
+			if ok and item and NEEDS_STANDS[item.slot] and looks.pick[item.slot] == value
+				and ((p.ground and p.ground.stands) or 0) == 0 then
+				-- these are drawn on the stands: on a ground with none they'd show nothing
+				message = item.name .. " is on, but it goes on your stands: build STANDS (GROUND) to see it."
+			end
 			if ok then
 				p.dirty = true
 				LooksServer.apply(player)

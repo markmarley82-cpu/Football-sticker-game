@@ -531,6 +531,14 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+22 Dec 2026, builder: MARK "the added robux items dont seem to work" (in a live game)
+- Checked in Studio on main (test save, Mark is a tester so everything is free): every one of the 20 kinds of
+  look switches on (pick), the shop's USE button works (STRIPED STANDS -> IN USE), the boots are on the avatar,
+  the stadium looks are built at the ground (sign, flags, floodlights, statue, arch, mascot, mosaic, LED, metal on
+  all 25 terraces and 26 roofs once there are stands), and in a match the kick-off and goal effects show (4 times).
+- Found: stand looks (paint, finish, LED, mosaic, name a stand, tifo) show NOTHING on a ground with no stands,
+  but said "in use". USE now says "...goes on your stands: build STANDS (GROUND) to see it." Not seen on screen.
+- Not found: why they didn't work for Mark live. Asked him which one and what happened.
 22 Dec 2026, builder: SAVE FIX + 3 FIXES, CHECKS 1-5 (main e358dc2, new test store; computer, check 3 on the iPhone 13 sim too)
 - 1 SAVES: fresh test save, played a match (coins 360), stopped Play and started again within ~20 s: coins 360, P1 W1,
   no NOT SAVING, Output only "[Stickers] Loaded ...": no DataStore queue warnings. A real two-server hop: not tried
