@@ -50,6 +50,12 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+LIVE (Mark, 22 Dec ~05:40: "It's live already"): the beta build (f293fcc, saved as v236) is published by his account; the live
+version number wasn't checked from here. The "THEN PUBLISH" steps further down are USED UP: don't publish from them again, and their
+_v2 store names are out of date (now StickerBook_v3, CLPoints_v3, CLTeams_v3, Competitions_v3, HallOfFame_v2, HallOfFameInfo_v2).
+Still to do from them: step f on the live game. Tests brought up to date with the beta: 28 of 28 pass.
+BOOT GRAPHICS job below: with the shop shut (Data.LOOKS.ALL_SOON) no boots are worn, so check them with it false in a test copy only.
+
 MATCH MOVEMENT AND PITCH (phone Claude, 22 Dec ~05:45; Mark, after playing Club Legacy: Soccer Manager: "the movement and
 game pitch graphics far outstrips mine", then "Work on it"). DO THIS NEXT, parts 1 to 4 in order. No questions, no "go".
 I watched his 57 s recording of their match (at their 2x speed) and read MatchDay.lua. I have NOT seen our match running.

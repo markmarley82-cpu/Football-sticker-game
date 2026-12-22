@@ -113,8 +113,8 @@ ok(vals.team==80 and vals.trophies==4 and vals.games==3 and vals.cleansheets==2 
 ok(H.submit(11,prof,D),"first submit writes")
 local w1=writes()
 ok(w1==7,"6 boards + info written: "..w1)
-ok(stores["HallOfFame_v1/scorer"].data["11"]==4 and stores["HallOfFame_v1/wins"].data["11"]==2,"values in the ordered stores")
-ok(named["HallOfFameInfo_v1"].data.u11.club=="Mark's FC" and named["HallOfFameInfo_v1"].data.u11.scorer==scorer,"info: club and scorer")
+ok(stores["HallOfFame_v2/scorer"].data["11"]==4 and stores["HallOfFame_v2/wins"].data["11"]==2,"values in the ordered stores")
+ok(named["HallOfFameInfo_v2"].data.u11.club=="Mark's FC" and named["HallOfFameInfo_v2"].data.u11.scorer==scorer,"info: club and scorer")
 H.record(prof,{},2,70,3)
 ok(not H.submit(11,prof,D),"not again within a minute")
 now+=61
@@ -245,7 +245,7 @@ warn=function() end
 local storage=new()
 function storage:FindFirstChild(k) return modules[k] and k or nil end
 local services={HttpService={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end},Players=players,
- DataStoreService={GetDataStore=function(_,name) if name=="HallOfFameInfo_v1" then return DSS2:GetDataStore(name) end return store end,
+ DataStoreService={GetDataStore=function(_,name) if name=="HallOfFameInfo_v2" then return DSS2:GetDataStore(name) end return store end,
   GetOrderedDataStore=function(_,name,scope) return DSS2:GetOrderedDataStore(name,scope) end},ReplicatedStorage=storage}
 game={GetService=function(_,k)return services[k] end}
 local B=dofile('StadiumBuilder.lua')
@@ -276,8 +276,8 @@ local nm=D2.BY_KEY[key].player.name
 api.giveXP(prof2,{homeGoals=2,awayGoals=0,events={{kind="goal",side="home",who=nm},{kind="goal",side="home",who=nm}},
  played={home={{key=key,minutes=90}}}},"home")
 ok(prof2.hall.goals[key]==2 and prof2.hall.cleanSheets==1 and prof2.hall.bestTeam>50,"counted through giveXP: "..tostring(prof2.hall.bestTeam))
-ok(stores2["HallOfFame_v1/scorer"] and stores2["HallOfFame_v1/scorer"].data["21"]==2,"sent to the scorer board")
-ok(named2["HallOfFameInfo_v1"].data.u21.scorer==nm,"scorer's name sent")
+ok(stores2["HallOfFame_v2/scorer"] and stores2["HallOfFame_v2/scorer"].data["21"]==2,"sent to the scorer board")
+ok(named2["HallOfFameInfo_v2"].data.u21.scorer==nm,"scorer's name sent")
 -- the away side of a challenge counts too
 local pb=player(22,"Other")
 local prof3=api.load(pb)

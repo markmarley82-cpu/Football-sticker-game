@@ -34,7 +34,28 @@ local function new()
  return setmetatable(o,{__index=function(p,k)if k=="Position"then return p.CFrame end end})
 end
 Instance={new=new}
-local D=dofile('FootballData.lua')
+-- BETA (Mark, 22 Dec): Data.LOOKS.ALL_SOON shuts the whole shop. First: shut means shut. Then the rest of this suite
+-- runs with it open, so the shop still works the day it's switched back on.
+local dataSource=io.open('FootballData.lua'):read('*a')
+do
+	local shut=dofile('FootballData.lua')
+	if shut.LOOKS.ALL_SOON then
+		local LK=dofile('Looks.lua') local n=0
+		for key,x in pairs(shut.LOOKS.BY_KEY) do
+			n+=1
+			assert(x.soon and LK.canBuy(LK.clean(nil,shut),key,shut)==false,"shut: "..key)
+			if x.slot then
+				local mine=LK.clean({owned={[key]=true},pick={[x.slot]=key}},shut)
+				assert(next(LK.active(mine,shut,true,key))==nil,"shut, so not shown: "..key)
+			end
+		end
+		assert(shut.LOOKS.featured(2900)==nil,"nothing featured while shut")
+		print("PASS shop shut for the beta: "..n.." looks can't be bought, tried or shown")
+	end
+end
+local openSource,swaps=dataSource:gsub("Data%.LOOKS%.ALL_SOON=true","Data.LOOKS.ALL_SOON=false")
+assert(swaps<=1,"one ALL_SOON switch")
+local D=assert(load(openSource,"@FootballData.lua"))()
 local E=dofile('MatchEngine.lua')
 local modules={BadgeDesigner=dofile("BadgeDesigner.lua"),FootballData=D,Season=dofile('Season.lua'),MatchEngine=E,ClubCrests=dofile('ClubCrests.lua'),Supporters=dofile('Supporters.lua'),GroundArt=dofile('GroundArt.lua')}
 local stadium=new();function stadium:Clone()return new()end
@@ -70,7 +91,7 @@ modules.GroundPreview=B
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end,FindFirstChild=function() return nil end}}
 workspace={SetAttribute=function(self,k,x) self["@"..k]=x end,GetAttribute=function(self,k) return self["@"..k] end,
  FindFirstChild=function() return nil end,WaitForChild=function() return nil end}
-local src=io.open('StickerServer.lua'):read('*a')
+local src=(io.open('StickerServer.lua'):read('*a'):gsub('local TESTERS_ON = false','local TESTERS_ON = true')) -- (testers are off for the beta)
 local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local shopFrom=src:find('-- ROBUX SHOP: Roblox calls ProcessReceipt',1,true)
 local shopTo=src:find('-- COMPETITIONS: server cups',1,true)
