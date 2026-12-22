@@ -56,6 +56,23 @@ _v2 store names are out of date (now StickerBook_v3, CLPoints_v3, CLTeams_v3, Co
 Still to do from them: step f on the live game. Tests brought up to date with the beta: 28 of 28 pass.
 BOOT GRAPHICS job below: with the shop shut (Data.LOOKS.ALL_SOON) no boots are worn, so check them with it false in a test copy only.
 
+>>> WRITTEN ALREADY (phone Claude, 22 Dec, while the PC was off): parts 1, 2, 3a and 4a are on branch
+feature/match-movement (acc455c). DON'T write them again. All 29 test files pass, including the new
+tests/matchmovement.lua, but NOBODY HAS SEEN IT IN STUDIO. Films made without Studio: docs/qa/match-movement/ on the branch.
+PC, in this order (load MatchDay and StadiumBuilder from the branch):
+1. Watch one whole NORMAL match on a computer. Knees bend back, feet don't skate or sink, elbows pump; card men's boots
+   stay on their legs in runs, kicks, dives, your shot, your save and the celebration window; the ref's card arm.
+2. The ball: passes reach a man, the man in the caption has it, the name sits over his head and never covers the caption
+   or buttons; the kick off after a goal; corners, free kicks, the keeper's long ball.
+3. Cameras: the cut behind the goal and behind a runner. Nothing in front of the lens with a full-size ground.
+4. Pitch: stripes, thin lines, D, corner arcs, net, on the shop's six pitch looks. No flicker in the shadows or lines.
+5. Phone: same again in the plain-men view, with the FRAME RATE before (main) and after (branch), and on a computer. More
+   pieces move now (each man has 5 more, plus a shadow). If a phone drops more than about 5 frames a second, say so here.
+6. WATCH ON PITCH (LivePitch) still works: men, ball and shadows on the real grass.
+Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 6 are fine; NO publish without Mark's OK.
+NOT DONE, waiting for Mark: 3b (goal replay; he had replays taken out before: "they just look like you scored 2 goals")
+and 3c (skipping quiet spells; he set 45 real seconds a half). 4b stays for later. Don't build these until he answers.
+
 MATCH MOVEMENT AND PITCH (phone Claude, 22 Dec ~05:45; Mark, after playing Club Legacy: Soccer Manager: "the movement and
 game pitch graphics far outstrips mine", then "Work on it"). DO THIS NEXT, parts 1 to 4 in order. No questions, no "go".
 I watched his 57 s recording of their match (at their 2x speed) and read MatchDay.lua. I have NOT seen our match running.
