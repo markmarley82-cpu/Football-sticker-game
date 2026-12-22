@@ -560,7 +560,8 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 ## DONE
 
 ### MATCH MOVEMENT, BIGGER PITCH, FOULS AND PENALTIES: TESTED IN STUDIO (Mark, 22 Dec 2026: "Test it now") - DONE 22 Dec
-NOT PUBLISHED: waits for Mark's OK. Played in test copies (tools/build_place.py), never the live game or its saves. Some copies
+NOT PUBLISHED: waits for Mark's OK. Loaded into the real place and saved as v238 (all 38 scripts = 22e8a11, real stores), so Alt+P is all
+that's left. Played in test copies (tools/build_place.py), never the live game or its saves. Some copies
 were forced (more penalties, free kicks, shots or saves; Reduced Motion on; more stands) to see things quickly. src has no forcing.
 FIXED ON THE WAY (LivePitch, MatchDay, MatchEngine, StadiumBuilder, StickerBook):
 - Penalty: the taker stood in front of the goal. The camera now climbs, so you see goal, keeper and ball.
