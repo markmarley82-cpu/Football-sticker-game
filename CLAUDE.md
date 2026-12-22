@@ -920,6 +920,9 @@ extra rare, whatever". Four packs, all COINS ONLY (never Robux), fair play rule 
   MATCHDAY's star rows come from packDraw's sticker weights (unchanged). The swap happens in about 0.17% of Silver,
   3.1% of Gold and 0.5% of Legendary packs (this week; it moves a little with the Team of the Week).
   Per card on average: MATCHDAY 2.55 stars (17% 4-star+), SILVER 3.05 (27%), GOLD 3.64 (50%), LEGENDARY 3.92 (65%).
+  CHANGED 22 Dec (Mark OKed it): the numbers in this table are the old ones; Data.PACK_TIERS and
+  Data.MATCHDAY_LEGEND / MATCHDAY_TOTW have the new. Prices stay. The dearer packs are now better value for LEGENDs and
+  5-stars, MATCHDAY still gives the most cards. Measured income: ~1000 coins an hour. What it was before:
   Coins a card: 30 / 120 / 300 / 700, so the cheaper packs are still the best value per coin (nothing pushes kids
   to the dear ones); the dearer ones are just better cards, and the Legendary has by far the most LEGENDs, Team of
   the Week, 5-stars and shinies. At ~500-1000 coins an hour: Silver about 40-70 min, Gold 1.5-3 hours, Legendary 4-5.

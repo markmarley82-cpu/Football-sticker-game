@@ -50,6 +50,10 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+NEW PACK CONTENTS (phone Claude, 22 Dec; Mark: "Yea"). Reload FootballData. Prices unchanged; dearer packs now hold more
+LEGENDs, CLASSICs and 5-stars, MATCHDAY fewer (LEGEND 0.5% a card, TEAM OF THE WEEK 2%). Check the ODDS screen of all five
+packs adds to 100% and fits on computer and phone, and open one of each. Do not publish.
+
 AFTER GPT'S REVIEW: 5 CHANGES, ALL ON MAIN (phone Claude, 22 Dec; Mark: "Do all"). 27 suites pass; nothing seen in Studio.
 Reload StickerBook, StickerServer, TradeRules, FootballData, Supporters, StadiumBuilder, PackShow, LooksShop, MatchdayStreets.
 Do this one first, with a brand-new test save, computer and iPhone 13 sim. Screenshots to docs/qa/review-22dec/.
