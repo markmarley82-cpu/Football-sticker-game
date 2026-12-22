@@ -147,6 +147,7 @@ local HZ=60
 local function step(dt)
 	clock+=dt
 	for _,f in ipairs(table.clone(loops)) do f(dt) end
+	if BREATHE then BREATHE() end -- (run inside Studio: lets it draw now and then)
 	if RESUME then RESUME() end
 	if onFrame then onFrame(dt) end
 end
@@ -408,6 +409,66 @@ for _,phone in ipairs({false,true}) do
 	scene.kick({col=3,row=1,keeperCol=1,outcome="goal"}) onFrame=nil
 	ok(moved and moved>.6,"the keeper waits for the kick: "..tostring(moved))
 	scene.backToMatch() go(1)
+end
+-- CHANCES, PASSES and DELIVERIES move at the speed his legs can go, and the ball leaves when a boot meets it
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone)
+	local prev,on={},false
+	local function watch(what)
+		prev={} local w={men=0,ball=0,n=0,slow=0} local lastB,t0=nil,clock
+		onFrame=function(dt)
+			dt=dt or 1/HZ
+			for _,a in ipairs(scene._actors) do
+				if a.line~="BENCH" and a.line~="GK" and a.shown then
+					if prev[a] then local v=dist(a.shown,prev[a])/dt w.men=math.max(w.men,v) w.n+=1 if v>MD.MOVE.sprint*1.25 then w.slow+=1 end end
+					prev[a]=a.shown
+				end
+			end
+			local b=scene.ball() if lastB then w.ball=math.max(w.ball,dist(b,lastB)/dt) end lastB=b
+		end
+		return w,function() onFrame=nil w.secs=clock-t0 return w end
+	end
+	local walk,stop=watch() scene.enter() stop()
+	local worst,ball,fastMen,n,longest,sum,count=0,0,0,0,0,0,0
+	local hits,hitAt=0,0
+	local texts={miss={"X shoots... just wide!","X blazes it over the bar!","X hits the post!"},goal={"X scores!"},save={"saved!"}}
+	for m=1,18 do
+		local side=m%2==0 and "home" or "away"
+		local us,them=side=="home" and "Red" or "Blue",side=="home" and "Blue" or "Red"
+		scene.minute(m,m%5==0 and (side=="home" and "away" or "home") or side,.01) go(1+m%4)
+		local kind=({"goal","save","miss"})[m%3+1]
+		local who=us..({10,11,7,3})[m%4+1]
+		if m%4<2 then scene.onBall(who,side,them.."3",2) go(m%3==0 and .3 or 1.6) end
+		local w,done=watch()
+		scene.shot({kind=kind,side=side,shooter=who,who=who,passer=us..({7,6,8})[m%3+1],against=them.."1",minute=m,text=texts[kind][m//3%#texts[kind]+1]},false,false,function() hits+=1 hitAt=clock end)
+		ok(hits==m and clock-hitAt>.3 and clock-hitAt<2.5,"told once, as he hits it: "..hits.." of "..m..", "..clock-hitAt)
+		done()
+		worst,ball,fastMen,n,longest=math.max(worst,w.men),math.max(ball,w.ball),fastMen+w.slow,n+w.n,math.max(longest,w.secs)
+		sum+=w.secs count+=1
+	end
+	local send=0
+	for _,c in ipairs({"NEAR","FAR","SHORT","CROSS","SHORT"}) do
+		scene.minute(50,"home",.01) go(1)
+		scene.setPiece(c=="CROSS" and "freekick" or "corner","home","Red7")
+		local w,done=watch() scene.deliver(c,"home","Red10",false) done() send=math.max(send,w.men) go(.5)
+	end
+	-- passes in open play: he faces the way the ball goes as it leaves him
+	local off,passes,last,lastAt=0,0,nil,nil
+	scene.minute(60,"home",.01)
+	go(40,function()
+		local f=scene._live.fly
+		if f and f~=last and f.kicker and clock>=f.at then
+			last=f passes+=1
+			local x,z=f.to.X-f.from.X,f.to.Z-f.from.Z
+			local l=math.sqrt(x*x+z*z)
+			if l>1 then local y=f.kicker.yaw off+=(-math.sin(y)*x-math.cos(y)*z)/l end
+			ok(dist(f.from,f.kicker.shown)<3.4,"the ball leaves from his feet: "..dist(f.from,f.kicker.shown))
+		end
+	end)
+	print(string.format("CHANCES %s: fastest man %.1f, over a sprint %d of %d, ball %.0f, longest %.1f s, average %.1f s; deliveries fastest %.1f; walk on %.1f; %d passes facing %.2f (1 = straight at it)",phone and "phone" or "computer",worst,fastMen,n,ball,longest,sum/count,send,walk.men,passes,off/math.max(passes,1)))
+	ok(worst<MD.MOVE.sprint*1.75,"nobody slides in a chance: "..worst) ok(fastMen/n<.02,"hardly ever over a sprint") ok(ball<150,"the ball flies, it doesn't jump: "..ball)
+	ok(longest<5.6,"a chance isn't dragged out: "..longest) ok(send<MD.MOVE.sprint*1.75,"nobody slides on to a corner: "..send)
+	ok(passes>15 and off/passes>.85,"he faces his pass")
 end
 -- the box: nobody camps on the keeper, defenders take a man each, and the attack camera lets go in time
 do

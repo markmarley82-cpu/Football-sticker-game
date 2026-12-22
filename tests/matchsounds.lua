@@ -336,8 +336,8 @@ ok(string.find(md, 'if type(soundIds.play)=="function" then pcall(soundIds.play,
 local _, kicks = string.gsub(md, 'sound%("kick"%)', "")
 local _, nets = string.gsub(md, 'sound%("net"%)', "")
 local _, posts = string.gsub(md, 'sound%("post"%)', "")
--- 5 kicks: shot, your shot, your save, the keeper's long ball and a corner/free kick delivery (21 Dec)
-ok(kicks == 5 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save/keeper long ball/set piece (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
+-- 6 kicks: the pass for the shot (22 Dec), shot, your shot, your save, the keeper's long ball and a corner/free kick delivery (21 Dec)
+ok(kicks == 6 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save/keeper long ball/set piece (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
 print(string.format("PASS wiring: match screen calls goal/kick off/half time/second half/booking/coin/choice/full time/MOTM/save-miss/SKIP; MatchDay kick/net/post (%d checks)", checks))
 
 ------------------------------------------------------------
@@ -412,6 +412,6 @@ ok(not string.find(match, "scene.shot(ev, false, true)", 1, true) and not string
 -- 4. the referee never chases, carries or touches the ball
 has(md, 'a.line~="BENCH" and a.line~="GK" and a.line~="REF" and a~=skip and (not side or a.side==side)', "the ref is never the chaser")
 has(md, 'elseif a.line=="REF" then', "the ref has his own spot in live play and shots")
-has(md, "target=initial[i]:Lerp(pose(d*(14+GX),flank*16),f)", "the ref keeps out of a shot")
+has(md, "target=toward(initial[i],pose(d*(14+GX),flank*16),MV.run*now)", "the ref keeps out of a shot")
 print(string.format("PASS match fixes: choices freeze the play, celebration window, no replays, ref off the ball (%d checks)", checks))
 print("ALL MATCH SOUNDS CHECKS PASS: " .. checks)

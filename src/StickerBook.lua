@@ -6667,6 +6667,10 @@ screens.MATCH = function(result)
 		if cut and cut > 3 then return string.sub(t, 1, cut + 2) end
 		return (ev.who and (ev.who .. " shoots...")) or "A shot..."
 	end
+	-- before he hits it (Mark, 22 Dec: "make sure the action moves with the animations"); never says how it ends
+	MATCH_PACE.runLine = function(ev)
+		return ev.who and ("Here comes " .. ev.who .. "...") or "Here they come..."
+	end
 	local function actShot(ev)
 		local side = ev.side
 		local keeper = keeperFor(otherSide(side))
@@ -7979,8 +7983,10 @@ screens.MATCH = function(result)
 				mclock.stop() -- the goal and the celebration don't eat the half
 				lastGoal = ev
 				if in3D() and not ev.yours then
-					caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
-					scene.shot(ev, speed == MATCH_PACE.FAST, false)
+					caption(MATCH_PACE.runLine(ev), nil, nil, stripes[ev.side])
+					scene.shot(ev, speed == MATCH_PACE.FAST, false, function()
+						if not skipping then caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side]) end
+					end)
 					-- no replay any more (Mark, 19 Dec: "they just look like you scored 2 goals")
 				end
 				-- CELEBRATION POP-UP (Mark, 19 Dec: "the big screen pop up celebration clear view... use card graphics
@@ -8180,7 +8186,8 @@ screens.MATCH = function(result)
 					local other = ev.side == "home" and "away" or "home"
 					-- first the shot ("X shoots..."), then the result once it's been played out
 					spotlight("SHOT!", ev.who, ev.side)
-					caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
+					-- (3D: he's still on his way to it, so "shoots..." waits until he hits it)
+					caption((in3D() and not ev.yours) and MATCH_PACE.runLine(ev) or MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
 					lineSecs = readTime(ev.text, ev.why)
 					-- sounds: ooh (not on FAST) and a clang off the post; in 3D after the shot (MatchDay does
 					-- the kick and the post), flat as the dot's shot arrives. Your shot/save's 3D did its own post.
@@ -8190,7 +8197,9 @@ screens.MATCH = function(result)
 					end
 					actShot(ev)
 					if show3D then
-						scene.shot(ev, speed == MATCH_PACE.FAST, false)
+						scene.shot(ev, speed == MATCH_PACE.FAST, false, function()
+							if not skipping then caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side]) end
+						end)
 						sounds.on(saved and "save" or "miss")
 					else
 						task.wait(speed == MATCH_PACE.FAST and 0.3 or 0.45) -- the dot's shot gets there

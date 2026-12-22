@@ -559,6 +559,23 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+### MATCH ACTION MOVES WITH THE ANIMATIONS (22 Dec 2026)
+Mark: "make sure the action moves with the animations properly", then "better but still not up to scratch".
+What changed (looks only, results untouched):
+- Goal chances (MatchDay scene.shot) no longer squeezed into 1.16 s whatever the distance. The run, the pass and the shot
+  each get their time from how far they go, so nobody slides faster than his legs. He carries it to about the edge of the
+  box before he hits it; the ball leaves when his boot meets it; shots off the post come back out.
+- Live passes: the kicker turns to where the ball is going, and it stays at his feet until he strikes it.
+- Corners / free kicks (scene.deliver): the taker strikes, then the ball goes; the runner arrives at a real speed.
+- Walk on 2.3 s -> 3.6 s. Attackers named in the commentary drive at goal.
+- Words: "Here comes X..." while he runs, "X shoots..." as he kicks it, then the result (3D view).
+Checked: all 29 test suites. New checks in tests/matchmovement.lua: fastest man in a chance 208 -> 22 studs/s (a sprint
+is 16), fastest ball 248 -> about 75, passes hit facing the target, told once at the strike. A chance now lasts 3.9 s on
+average (was 1.8), 5.6 s at most. Watched in Studio on a computer: goals, a save, a miss, one off the post, NORMAL, and FAST before the
+wording change. No script errors. Picture: docs/qa/match-action/run-shot-goal.png
+Not checked: corners and free kicks by eye since this change, phones, ON PITCH, a real phone.
+Seen, not fixed: the referee can stand close to the camera in a celebration.
+
 ### MATCH MOVEMENT, BIGGER PITCH, FOULS AND PENALTIES: TESTED IN STUDIO (Mark, 22 Dec 2026: "Test it now") - DONE 22 Dec
 NOT PUBLISHED: waits for Mark's OK. Loaded into the real place and saved as v238 (all 38 scripts = 22e8a11, real stores), so Alt+P is all
 that's left. Played in test copies (tools/build_place.py), never the live game or its saves. Some copies
