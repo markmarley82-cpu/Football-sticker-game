@@ -19,7 +19,7 @@ local Rules=dofile('TradeRules.lua')
 -- RULES
 ------------------------------------------------------------
 for s=1,5 do ok(Rules.PRICES[s]==D.MARKET_PRICES[s],"top-up price for "..s.."-star = market BUY price") end
-ok(Rules.PRICES[6]==3*Rules.PRICES[5],"a LEGEND = three 5-stars")
+ok(Rules.PRICES[6]==D.PACK_TIER.classic.price,"a LEGEND or CLASSIC = a CLASSIC PACK's price")
 ok(Rules.tierOf(D.editions[1])==6,"LEGEND is the top tier")
 ok(Rules.tierOf(D.weekly[1])==5,"TEAM OF THE WEEK counts as 5-star")
 local firstGold
@@ -64,6 +64,9 @@ r=Rules.check(side{3,3,3},side{4})
 ok(r.ok,"three 3-stars for a 4-star")
 ok(Rules.check(side{5,5,5},side{6}).ok,"three 5-stars for a LEGEND")
 ok(not Rules.check(side{5},side{6}).ok,"one 5-star is no LEGEND")
+ok(Rules.check(side{1},side{6,1}).needMine==6000,"a LEGEND in coins: 6000")
+ok(Rules.check(side{5},side{6}).needMine==4000 and Rules.check(side{5,5},side{6}).needMine==2000,"each 5-star takes a third off")
+ok(Rules.check(side({5},4000),side{6}).ok,"a 5-star + 4000 coins for a LEGEND")
 r=Rules.check(side{1},side{2})
 ok(not r.ok and r.needMine==150 and has(r.message,"ADD 2 MORE 1-STARS"),"a 1-star for a 2-star needs 2 more 1-stars or 150: "..tostring(r.message))
 r=Rules.check(side{1},side{1,1})

@@ -90,6 +90,14 @@ local SURFACE = { Metal = Enum.Material.Metal, Glass = Enum.Material.Glass }
 -- Build one of GPT's models at cf (the ground anchor: feet on the ground, facing +Z).
 -- colours = { Home, Trim, Away, AwayTrim } Color3s (missing = GPT's own colours).
 -- opts: badgeKey (your badge on the big ClubBadge parts), scale, fan = true (no shadows), attrs = {...}
+-- docs/art/import-20dec-ids.csv. Caption stays readable if the image is unavailable.
+local stallIcons = {
+	BurgerCart = "rbxassetid://124183641255857",
+	ChipCart = "rbxassetid://121367413251521",
+	ClubShop = "rbxassetid://81457513007611",
+	HotDogCart = "rbxassetid://81474794212328",
+}
+
 function Streets.place(kind, parent, cf, colours, opts)
 	local A = art()
 	local m = A and A.MODELS[kind]
@@ -167,6 +175,19 @@ function Streets.place(kind, parent, cf, colours, opts)
 			t.Font = enumByValue(Enum.Font, s.font, Enum.Font.GothamBlack)
 			t.TextColor3 = rgb(s.ink)
 			t.Text = s.text
+			if stallIcons[kind] then
+				local icon = Instance.new("ImageLabel")
+				icon.Name = "StallIcon"
+				icon.BackgroundTransparency = 1
+				icon.ScaleType = Enum.ScaleType.Fit
+				icon.Image = stallIcons[kind]
+				icon.Position = UDim2.fromScale(0.02, 0.05)
+				icon.Size = UDim2.fromScale(0.18, 0.9)
+				icon.Parent = gui
+				t.Position = UDim2.fromScale(0.22, 0.05)
+				t.Size = UDim2.fromScale(0.76, 0.9)
+				t.TextWrapped = false
+			end
 			t.Parent = gui
 			gui.Parent = part
 		end

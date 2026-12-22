@@ -2981,7 +2981,7 @@ Data.MARKET_PERIOD=6*3600 -- a new list every 6 hours (00:00, 06:00, 12:00, 18:0
 -- 500-1000 coins an hour. A pack (150) is about 10-15 minutes of playing.
 -- 1-star 75, 2-star 150 (a pack's price), 3-star 400, 4-star 1200 (about 1.5 hours),
 -- 5-star 6000 (about 6-12 hours: a rare player costs more than a 3500-coin Legendary Pack).
--- Selling spares pays far less (StickerServer SELL_PRICES 2-20), so buy-to-sell never pays.
+-- Selling spares pays far less (StickerServer SELL_PRICES 3-100), so buy-to-sell never pays.
 Data.MARKET_PRICES={[1]=75,[2]=150,[3]=400,[4]=1200,[5]=6000}
 Data.MARKET_REFRESH_PRICE=150 -- REFRESH NOW: a new list straight away...
 Data.MARKET_REFRESHES=1 -- ...at most this many times a period

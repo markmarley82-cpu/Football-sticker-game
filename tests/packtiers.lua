@@ -307,4 +307,17 @@ for _,id in ipairs({"silver","gold"}) do
 	ok(math.abs(shiny/cards-tier.shiny)<0.008,id.." shiny "..shiny/cards)
 	print(string.format("PASS server %s: 8000 packs, every one %d-star+, shiny %.3f (odds %.2f)",id,tier.promise,shiny/cards,tier.shiny))
 end
+-- selling every single card of a pack never pays for the pack (as if they were all spares)
+for _,tier in ipairs(D.PACK_TIERS) do
+	local got,sell=0,nil
+	for i=1,1500 do
+		pr[tier.save]=1
+		local res=api.pack(p,tier.id~="normal" and tier.id or nil)
+		sell=res.state.sellPrices
+		for _,c in ipairs(res.cards) do got+=sell[D.BY_KEY[c.key].stars]*(c.shiny and 2 or 1) end
+	end
+	got/=1500
+	ok(got<tier.price*0.6,tier.id.." resale "..got)
+	print(string.format("PASS resale %s: %.0f coins of a %d pack",tier.id,got,tier.price))
+end
 print(string.format("PASS pack levels: %d checks",checks))
