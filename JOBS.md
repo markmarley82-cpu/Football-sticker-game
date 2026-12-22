@@ -90,17 +90,18 @@ every stop until both are there (or 75 s). SKIP needs both. FAST is off. If one 
 are paid and the other can watch the rest. Derby pay and records are unchanged.
 Files: NEW src/DuelServer.lua (ModuleScript named DuelServer, ServerScriptService); StickerServer, MatchEngine, TradeServer,
 StickerBook. 28 suites pass (new tests/duel.lua; tests/runtime.lua plays 6 on the real match screen). Nothing seen in Studio.
-Merge it, then check with TWO players (Test > Clients: 2), one on computer size and one on iPhone 13 size:
+UPDATED 22 Dec ~02:30 (Mark: "Yea get player v player ready"): the branch now has all of main in it, 29 suites pass, and both
+players get the "why you won or lost" line. DO THE SAVE FIX JOB AND ITS PUBLISH FIRST, from main without this. Only then
+merge the branch into main, reload MatchEngine, StickerServer, TradeServer, StickerBook and add DuelServer. If main has moved,
+run tests/check.sh again after merging. Then check with TWO players (Test > Clients: 2), one computer size, one iPhone 13 size:
 1. The PLAY! card, NOT NOW, no answer, and the owner busy in a match or opening a pack.
 2. A whole match: both start together, "X is lining up a shot..." shows on the other screen, nobody stuck, same score.
 3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
 4. Half time with subs on both sides. One player closing the game mid-match.
 5. The 3D view while waiting: men stand still, then carry on.
-6. ONE AGAINST ONE (added ~00:50, Mark: "Yea"; same branch): on a big chance or a penalty one player picks a target and
-   SHOOTs while the other picks a dive, at the same time, with no hint. About 3 a match. Check: both screens come up
-   together, "Locked in! Waiting for X..." after picking, then both see the same result; the shooter's left is the
-   keeper's RIGHT (a shot to the shooter's left must go to the keeper's right on the keeper's screen); a player who
-   doesn't pick (23 s) doesn't hold it up; the DIVE buttons and PICK A DIVE! fit on the phone.
+6. (ONE AGAINST ONE, shooter v diver on the same chance, was listed here but its code was never pushed: it is NOT on the
+   branch. Nothing to check. If you have it on the PC, push it to its own branch and say so.)
+7. Full time: both screens show the right winner, coins and their own reason.
 Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
 
 ART AUDIT FOLLOW-UP (Mark, 22 Dec). PRs #84 and #85 are now MERGED (phone Claude, 22 Dec): only the Studio checks
