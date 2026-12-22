@@ -5242,13 +5242,25 @@ screens.MATCH = function(result)
 		setSpeed("NORMAL")
 	end)
 	fastB.MouseButton1Click:Connect(function()
+		if result.duel and screens.duel then
+			screens.duel.notice("You're both watching this one, so it stays at normal speed.")
+			return
+		end
 		setSpeed("FAST")
 	end)
-	skipB.MouseButton1Click:Connect(function()
+	local function skipNow()
 		skipping = true
 		paused = false
 		sounds.crowd(nil, 0.5) -- SKIP: no sounds
+	end
+	skipB.MouseButton1Click:Connect(function()
+		-- a live match against another player (Mark, 22 Dec): only when you both agree
+		if result.duel and screens.duel then screens.duel.fire("skip") else skipNow() end
 	end)
+	if screens.duel then
+		screens.duel.skipNow = result.duel and skipNow or nil
+		screens.duel.alone = result.duel and function() result.duel = nil end or nil -- he left: SKIP is yours alone
+	end
 	goB.MouseButton1Click:Connect(function()
 		paused = false
 	end)
@@ -6381,6 +6393,30 @@ screens.MATCH = function(result)
 	end
 	function mclock.stop() mclock.stops += 1 end
 	function mclock.go() mclock.stops = math.max(0, mclock.stops - 1) end
+	-- ask the server for more of the match. Against another player it answers when you're both ready (or he's made his
+	-- shot, save or choice): after a moment the players stand still and the caption says who you're waiting for.
+	function mclock.ask(remote, value)
+		if not result.duel then return remote:InvokeServer(value) end
+		local waiting, held = true, false
+		mclock.stop()
+		task.spawn(function()
+			task.wait(0.8)
+			if not waiting or not content.Parent or skipping or not result.duel then return end
+			held = true
+			dots.frozen = held
+			if scene and scene.hold then pcall(scene.hold, true) end
+			caption(result.duel.waiting or string.format("Waiting for %s...", result.duel.with), "The match goes on when you're both ready.", THEME.accent)
+		end)
+		local ok, out = pcall(function() return remote:InvokeServer(value) end)
+		waiting = false
+		if held then
+			dots.frozen = false
+			if scene and scene.hold then pcall(scene.hold, false) end
+		end
+		mclock.go()
+		if not ok then error(out, 0) end
+		return out
+	end
 	local function readTime(words, why)
 		local letters = #(words or "") + #(why or "") / 2
 		return math.clamp(speed.lineBase + speed.perLetter * letters, speed.lineMin, speed.lineMax)
@@ -7342,14 +7378,15 @@ screens.MATCH = function(result)
 			local ev = (byMinute[minute] or {})[i]
 			if not ev then
 				local p = result.pendingShot
-				if not p and not steppedHere and result.minute == minute and minute < 90 and not result.halfTime then
+				if not p and not steppedHere and result.minute == minute and not result.halfTime
+					and (minute < 90 or (result.duel and result.duel.waiting)) then -- (his last-minute shot: wait for it)
 					-- the server has played this far: ask for the next few minutes (and send your changes)
 					steppedHere = true
 					i -= 1
 					local send = queued
 					queued = nil
 					local ok, rest = pcall(function()
-						return PlayOnRemote:InvokeServer(send)
+						return mclock.ask(PlayOnRemote, send)
 					end)
 					if ok and rest then
 						result = rest
@@ -7426,7 +7463,7 @@ screens.MATCH = function(result)
 					queued = nil
 					subsAlert(false)
 					local ok, rest = pcall(function()
-						return SecondHalfRemote:InvokeServer(changes)
+						return mclock.ask(SecondHalfRemote, changes)
 					end)
 					if ok and rest then
 						result = rest
@@ -7501,7 +7538,7 @@ screens.MATCH = function(result)
 				end
 				if not skipping then
 					if ev.who then
-						spotlight(ev.step == "setup" and (CHOICE_HEADS[ev.call] or "YOUR CALL") or ev.step == "call" and "YOUR CALL" or "ON THE BALL", ev.who, ev.side)
+						spotlight(ev.step == "setup" and (CHOICE_HEADS[ev.call] or "YOUR CALL") or ev.step == "call" and (ev.side == "away" and "THEIR CALL" or "YOUR CALL") or "ON THE BALL", ev.who, ev.side)
 					end
 					caption(ev.text, nil, ev.step == "call" and THEME.accent or nil, stripes[ev.side])
 					lineSecs = readTime(ev.text)
@@ -14321,8 +14358,100 @@ OpenManagerEvent.OnClientEvent:Connect(function()
 	end
 end)
 
+------------------------------------------------------------
+-- PLAYER V PLAYER, LIVE (src/DuelServer.lua; Mark, 22 Dec): the challenge card (PLAY / NOT NOW), and SKIP, which only
+-- happens when both players agree. The match itself is screens.MATCH. All on screens.duel: no new locals here.
+------------------------------------------------------------
+;(function()
+	local U = { card = nil }
+	screens.duel = U
+	U.notice = notice
+	function U.fire(what, value)
+		if U.event then U.event:FireServer(what, value) end
+	end
+	local function drop()
+		if U.card then U.card:Destroy() U.card = nil end
+	end
+	-- a card in the middle of the screen: words and two buttons; goes by itself after secs
+	local function card(name, head, words, yes, no, secs, onYes, onNo)
+		drop()
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.AnchorPoint = Vector2.new(0.5, 0)
+		f.Position = UDim2.new(0.5, 0, 0, 12)
+		f.Size = UDim2.fromOffset(440, 148)
+		f.BackgroundColor3 = THEME.header
+		f.BorderSizePixel = 0
+		f.ZIndex = 60
+		f.Parent = noticeGui
+		local fit = Instance.new("UIScale")
+		local area = noticeGui.AbsoluteSize
+		fit.Scale = area.X > 0 and math.clamp(math.min((area.X - 12) / 440, (area.Y - 12) / 148), 0.4, 1) or 1
+		fit.Parent = f
+		corner(f, 10)
+		local ring = Instance.new("UIStroke")
+		ring.Color = THEME.accent
+		ring.Thickness = 3
+		ring.Parent = f
+		text(f, head, 10, 6, 420, 32, 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).ZIndex = 61
+		text(f, words, 14, 38, 412, 48, 17, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center).ZIndex = 61
+		local y = btn(f, yes, 14, 92, 202, 46, THEME.accent, 18, THEME.header)
+		y.Name = "Yes"
+		local n = btn(f, no, 224, 92, 202, 46, THEME.panel2, 17)
+		n.Name = "No"
+		for _, b in ipairs({ y, n }) do
+			b.ZIndex = 61
+			for _, part in ipairs(b:GetChildren()) do
+				if part:IsA("GuiObject") then part.ZIndex = part.Name == "Label" and 63 or 62 end
+			end
+		end
+		U.card = f
+		y.Activated:Connect(function() if U.card == f and onYes() ~= false then drop() end end)
+		n.Activated:Connect(function() if U.card == f then drop() if onNo then onNo() end end end)
+		task.delay(secs or 20, function() if U.card == f then drop() end end)
+	end
+	task.spawn(function()
+		local ev = remotes:WaitForChild("Duel", 60)
+		if not ev then return end
+		U.event = ev
+		ev.OnClientEvent:Connect(function(info)
+			if type(info) ~= "table" then return end
+			if info.t == "ask" then
+				card("DuelAsk", "DERBY CHALLENGE!", string.format("%s (%s) wants to play you. You both make the choices!", info.name or "Someone", info.club or ""),
+					"PLAY!", "NOT NOW", info.seconds, function()
+						if locked then notice("Finish what you're doing first, then press PLAY!") return false end
+						U.fire("answer", true)
+					end, function() U.fire("answer", false) end)
+			elseif info.t == "askGone" then
+				drop()
+			elseif info.t == "skip" then
+				if info.go then
+					drop()
+					if U.skipNow then U.skipNow() end
+				elseif info.theirs and not info.mine then
+					card("DuelSkip", "SKIP TO THE END?", (info.name or "The other player") .. " wants to skip the rest. It only happens if you both agree.",
+						"YES, SKIP", "KEEP PLAYING", info.seconds, function() U.fire("skip") end)
+				elseif info.mine then
+					notice("You want to skip. Waiting for " .. (info.name or "the other player") .. " to agree. Press SKIP again to change your mind.")
+				else
+					drop()
+				end
+			elseif info.t == "left" then
+				drop()
+				if U.alone then U.alone() end
+			end
+		end)
+	end)
+end)()
+
 -- You challenged someone's ground: watch the match
 ChallengeResultEvent.OnClientEvent:Connect(function(result)
+	if locked and result.duel then
+		-- a live match is starting and something's still on this screen (a pack, a final): a few seconds to finish it
+		local waited = 0
+		while locked and waited < 15 do waited += task.wait(0.25) end
+		if locked then notice("Your match started, but your screen was busy. It's being played without you.") return end
+	end
 	if locked then
 		notice(string.format("%s result: %s %d - %d %s", result.derby and "Derby" or "Challenge", result.home, result.homeGoals, result.awayGoals, result.away))
 		if result.derbyNews then

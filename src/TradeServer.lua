@@ -129,7 +129,7 @@ local function givable(player, profile, key)
 end
 Trade.givable = givable
 
-local function busyNow(profile) return profile.live ~= nil or profile.opening == true end
+local function busyNow(profile) return profile.live ~= nil or profile.duel ~= nil or profile.opening == true end
 local function where(player)
 	if ctx.position then return ctx.position(player) end
 	local c = player.Character

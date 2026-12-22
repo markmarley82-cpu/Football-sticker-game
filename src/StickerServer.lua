@@ -2031,7 +2031,7 @@ end
 
 PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	local profile = profiles[player]
-	if not profile then return nil end
+	if not profile or profile.duel then return nil end -- (duel: a live match against another player)
 	if profile.live then
 		-- a match left at half time: finish it as it stands first
 		fullTime(player, profile)
@@ -2066,17 +2066,21 @@ end
 TakeShotRemote.OnServerInvoke = function(player, aim)
 	local profile = profiles[player]
 	local live = profile and profile.live
-	if not live or not live.m.pending then
+	local duel = profile and not live and DuelHook or nil -- PLAYER V PLAYER: the same buttons, one match for two
+	local pending = live and live.m.pending or duel and duel.pending(player)
+	if not pending and not duel then
 		return nil
 	end
 	local clean
-	if live.m.pending.choice then
+	if not pending then
+		clean = nil
+	elseif pending.choice then
 		-- a quick choice: only one of the buttons it offered (anything else = the safe default)
 		local pick = type(aim) == "table" and aim.choice
-		if type(pick) == "string" and live.m.pending.q[pick] ~= nil then
+		if type(pick) == "string" and pending.q[pick] ~= nil then
 			clean = { choice = pick }
 		end
-	elseif type(aim) == "table" and live.m.pending.defend then
+	elseif type(aim) == "table" and pending.defend then
 		-- your save: which way you dived, and when
 		local col, row = tonumber(aim.col), tonumber(aim.row or 1)
 		local timing = aim.timing
@@ -2090,6 +2094,10 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 			and col >= 1 and col <= 3 and row >= 1 and row <= 2 then
 			clean = { col = col, row = row, power = math.clamp(power, 0, 1) }
 		end
+	end
+	if duel then
+		local _, out = duel.takeShot(player, clean)
+		return out
 	end
 	if Missions and not live.friendly and clean and clean.choice and Missions.isBestCall(live.m.pending.q, clean.choice) then
 		missionStep(player, profile, "good-call") -- pressed the best button (the server's own numbers)
@@ -2105,19 +2113,21 @@ end
 
 -- Your changes: style, and subs (each only if you own him, he's fit, and he isn't
 -- already on or been taken off; the engine also stops at three subs a match)
-function applyChanges(profile, m, changes)
+function applyChanges(profile, m, changes, which)
+	which = which or "home" -- "away" = the ground's owner in a live match between two players
+	local mine = m.sides[which == "away" and 2 or 1]
 	if type(changes) ~= "table" then
 		return
 	end
 	if changes.style ~= nil then
-		Engine.setStyle(m, "home", Data.cleanStyle(changes.style))
+		Engine.setStyle(m, which, Data.cleanStyle(changes.style))
 	end
 	if type(changes.subs) == "table" then
 		local onPitch = {}
-		for _, e in ipairs(m.sides[1].xi) do
+		for _, e in ipairs(mine.xi) do
 			onPitch[e.player.name] = true
 		end
-		for _, e in ipairs(m.sides[1].off) do
+		for _, e in ipairs(mine.off) do
 			onPitch[e.player.name] = true
 		end
 		for n, sub in ipairs(changes.subs) do
@@ -2125,9 +2135,9 @@ function applyChanges(profile, m, changes)
 			local key = type(sub) == "table" and sub.key
 			local slot = type(sub) == "table" and tonumber(sub.slot)
 			local e = type(key) == "string" and Data.BY_KEY[key]
-			if e and slot and slot % 1 == 0 and slot >= 1 and slot <= #m.sides[1].xi
+			if e and slot and slot % 1 == 0 and slot >= 1 and slot <= #mine.xi
 				and owns(profile, key) and not injured(profile, key) and not onPitch[e.player.name] then
-				if Engine.substitute(m, "home", slot, levelled(profile, key, e.player), key, fitnessOf(profile, key)) then
+				if Engine.substitute(m, which, slot, levelled(profile, key, e.player), key, fitnessOf(profile, key)) then
 					onPitch[e.player.name] = true
 				end
 			end
@@ -2140,6 +2150,10 @@ end
 SecondHalfRemote.OnServerInvoke = function(player, changes)
 	local profile = profiles[player]
 	local live = profile and profile.live
+	if profile and not live and DuelHook then
+		local _, out = DuelHook.secondHalf(player, changes)
+		return out
+	end
 	if not live or live.secondHalf or live.m.pending or live.m.minute < 45 then
 		return nil
 	end
@@ -2155,6 +2169,10 @@ end
 PlayOnRemote.OnServerInvoke = function(player, changes)
 	local profile = profiles[player]
 	local live = profile and profile.live
+	if profile and not live and DuelHook then
+		local _, out = DuelHook.playOn(player, changes)
+		return out
+	end
 	if not live or live.m.pending then
 		return nil
 	end
@@ -2300,7 +2318,8 @@ local function buildGround(player)
 	groundModel[player] = model
 	local board = model:FindFirstChild("ClubSign")
 	board:FindFirstChild("ChallengePrompt").Triggered:Connect(function(visitor)
-		challenge(visitor, player)
+		-- live, both choosing (src/DuelServer.lua), once he says yes; without that module: played in one go
+		if DuelHook and visitor ~= player then DuelHook.ask(visitor, player) else challenge(visitor, player) end
 	end)
 	board:FindFirstChild("ManagePrompt").Triggered:Connect(function(visitor)
 		if visitor == player then
@@ -2890,16 +2909,18 @@ local function settleDerby(visitor, vp, owner, op, r, result)
 end
 
 -- Walk up to someone's sign and challenge them: your team v theirs
-challenge = function(visitor, owner)
+-- duel = a live match just finished (DuelServer): it's paid here like any challenge, and what each player's
+-- full-time screen says comes back as { home = visitor's, away = owner's }
+challenge = function(visitor, owner, duel)
 	if visitor == owner then
 		OpenManagerEvent:FireClient(owner)
 		return
 	end
 	local vp, op = profiles[visitor], profiles[owner]
-	if not vp or not op or vp.opening then
+	if not vp or not op or (not duel and (vp.opening or vp.duel or op.duel)) then
 		return
 	end
-	local wait = tooSoon(vp)
+	local wait = not duel and tooSoon(vp)
 	if wait then
 		NoticeEvent:FireClient(visitor, string.format("Your lads need a breather! Challenge again in %d seconds.", wait))
 		return
@@ -2907,17 +2928,23 @@ challenge = function(visitor, owner)
 	if vp.live then
 		fullTime(visitor, vp)
 	end
-	local defenders = myTeamForMatch(op)
+	local defenders = duel and duel.away.live.mine or myTeamForMatch(op)
 	defenders.stadium=venueFor(op,owner.DisplayName,strength(defenders.lineup))
 	defenders.isPlayer = true
 	if isTester(owner) then
 		defenders.edge = TESTER_EDGE
 	end
-	local r, result = playAndPay(visitor, vp, defenders, false)
+	local r, result
+	if duel then
+		vp.live = duel.home.live
+		r, result = fullTime(visitor, vp)
+	else
+		r, result = playAndPay(visitor, vp, defenders, false)
+	end
 	result.challenge = true
 	local earned, derbyNews, theirRecord = settleDerby(visitor, vp, owner, op, r, result)
 	result.state = stateFor(vp) -- after the derby coins and record
-	ChallengeResultEvent:FireClient(visitor, result)
+	if not duel then ChallengeResultEvent:FireClient(visitor, result) end
 
 	-- the home side's view of it
 	local verdict
@@ -2954,6 +2981,26 @@ challenge = function(visitor, owner)
 	updateGround(owner)
 	broadcast(owner,r,"away",{name=vp.clubName,style=vp.style,derby=result.derby.title}) -- the challenger is the "home" side of the result
 	derbyCrowdFor(owner, feedSeconds(r, true))
+	if duel then
+		-- he played too: his daily missions count, and his news is on his own full-time screen (no pile of messages)
+		local missionNews = {}
+		if Missions then
+			local e = op.meKey and Data.BY_KEY[op.meKey]
+			local got = Missions.afterMatch(op, owner.UserId, { r = r, side = "away", you = false, meName = e and e.player.name or nil,
+				formation = defenders.formation })
+			missionsDone(owner, op, got)
+			for _, x in ipairs(got) do table.insert(missionNews, Missions.newsLine(x)) end
+		end
+		StateChanged:FireClient(owner, stateFor(op))
+		local d = result.derby
+		return {
+			home = { coinsEarned = result.coinsEarned, gateMoney = result.gateMoney, injuryNews = result.injuryNews, levelNews = result.levelNews,
+				motmNews = result.motmNews, celebNews = result.celebNews, missionNews = result.missionNews, derby = d, derbyNews = result.derbyNews },
+			away = { coinsEarned = earned, injuryNews = hurtNews, levelNews = levelNews, motmNews = motmNews, celebNews = celebNews,
+				missionNews = #missionNews > 0 and missionNews or nil, derbyNews = derbyNews,
+				derby = { title = d.title, rival = visitor.DisplayName, won = r.awayGoals > r.homeGoals, capped = d.capped, record = theirRecord } },
+		}
+	end
 	for _, line in ipairs(hurtNews) do
 		NoticeEvent:FireClient(owner, line)
 	end
@@ -3798,6 +3845,44 @@ end
 	end
 end)()
 
+-- PLAYER V PLAYER, LIVE (src/DuelServer.lua, ModuleScript in ServerScriptService; missing = challenges in one go).
+-- A global (DuelHook), like LivePitchHook: this chunk is at Luau's 200-local limit.
+;(function()
+	local module = script.Parent:FindFirstChild("DuelServer")
+	if not module then return end
+	local ok, err = pcall(function()
+		DuelHook = require(module).start({
+			Engine = Engine, profiles = profiles, remotes = remotes, STEP = MATCH_STEP, tooSoon = tooSoon, payload = payload, state = stateFor,
+			changes = function(...) applyChanges(...) end,
+			notice = function(player, words) if player.Parent then NoticeEvent:FireClient(player, words) end end,
+			show = function(player, out) ChallengeResultEvent:FireClient(player, out) end,
+			trading = function(player) return Trade.server ~= nil and Trade.server._trades[player] ~= nil end,
+			bench = function(profile, m, side)
+				local s, names = m.sides[side == "away" and 2 or 1], {}
+				for _, list in ipairs({ s.xi, s.off }) do
+					for _, e in ipairs(list) do names[e.player.name] = true end
+				end
+				return benchFor(profile, names)
+			end,
+			-- the match itself: the visitor is the engine's "home" (as in every challenge), at the owner's ground
+			kickOff = function(visitor, vp, owner, op)
+				local theirs = myTeamForMatch(op)
+				theirs.stadium = venueFor(op, owner.DisplayName, strength(theirs.lineup))
+				theirs.isPlayer = true
+				if isTester(owner) then theirs.edge = TESTER_EDGE end
+				local live = kickOff(visitor, vp, theirs, false)
+				vp.live = nil -- it's vp.duel's now
+				return live, { m = live.m, mine = theirs, opponent = live.mine, atHome = true, ownerName = owner.DisplayName, weather = live.weather }
+			end,
+			settle = function(D) return challenge(D.home.player, D.away.player, D) end,
+		})
+	end)
+	if not ok then
+		DuelHook = nil
+		warn("[Stickers] Live player matches didn't start: " .. tostring(err))
+	end
+end)()
+
 Players.PlayerAdded:Connect(onJoin)
 for _, p in ipairs(Players:GetPlayers()) do
 	task.spawn(onJoin, p)
@@ -3807,6 +3892,7 @@ Players.PlayerRemoving:Connect(function(player)
 	local profile = profiles[player]
 	SESSION.leaving[player.UserId] = true
 	SESSION.pending += 1
+	if profile and DuelHook then pcall(DuelHook.leaving, player) end -- a live match against another player: finished and paid first
 	if profile and profile.live then
 		-- left at half time: the match is finished as it stands, so it still counts
 		pcall(fullTime, player, profile)

@@ -79,7 +79,12 @@ modules.GroundPreview=B
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end,FindFirstChild=function() return nil end},GetAttribute=function() return nil end}
 workspace={SetAttribute=function(self,k,v) self["@"..k]=v end,GetAttribute=function(self,k) return self["@"..k] end} -- StickerServer sets the League Arch attributes
 local server=io.open('StickerServer.lua'):read('*a'):match('^(.-)%-%- JOINING AND LEAVING')
-local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
+-- live matches between two players (src/DuelServer.lua), started as the real server does
+modules.DuelServer=dofile('DuelServer.lua')
+script.Parent.FindFirstChild=function(_,k) return k=="DuelServer" and k or nil end
+do local make=Instance.new Instance.new=function(...) local o=make(...) if o.OnServerEvent==nil then o.OnServerEvent={Connect=function() end} end return o end end
+server=server..'\n'..assert(io.open('StickerServer.lua'):read('*a'):match('(%-%- PLAYER V PLAYER, LIVE.-\nend%)%(%))'),"duel block found")
+local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent,Duel=DuelHook}'))()
 -- a whole match: first half, then the second half with no changes
 local function advance(p,result,stopAtHalf,changes)
  for _=1,100 do
@@ -733,6 +738,39 @@ do
  -- commentary: one badge at most, shown for a team's line
  local hb,ab=named("HomeBadge"),named("AwayBadge")
  assert(hb and ab and not (hb.Visible and ab.Visible),"one commentary badge at a time")
+ -- A LIVE MATCH AGAINST ANOTHER PLAYER on the real match screen, as the ground's owner and as the visitor. The other
+ -- player is played by the wait itself: whenever this screen has to wait for him, he catches up and answers.
+ do
+  local Duel=assert(api.Duel,"DuelServer started")
+  local ctx=Duel._ctx
+  local realWait,realShow=ctx.wait,ctx.show
+  local spots,caps=0,{}
+  for n=1,6 do
+   t=t+200
+   local first
+   ctx.show=function(who,out) if who==a then first=out end end
+   if n%2==0 then Duel.ask(b,a) Duel.answer(a,true) else Duel.ask(a,b) Duel.answer(b,true) end
+   assert(first and first.duel and first.home==me.clubName,"the live match starts on this screen")
+   ctx.wait=function(s)
+    t=t+(s or .1)
+    local D=me.duel
+    if not D then return end
+    local him=D.home.player==b and D.home or D.away
+    if him.calling then return end
+    if him.stop and him.stop==D.m.pending then spots+=1 api.shot(b,D.m.pending.defend and {col=1,row=1,timing="good"} or D.m.pending.choice and {choice=D.m.pending.default} or {col=2,row=2,power=.7})
+    else api.on(b) end
+   end
+   local before=me.record.played
+   show2("MATCH",first)
+   local h=me.history[1]
+   assert(named("Clock").Text:find("FULL TIME"),"live match reached full time: "..named("Clock").Text)
+   assert(named("Score").Text==h.scored.."-"..h.conceded,"the score on screen is the server's: "..named("Score").Text.." v "..h.scored.."-"..h.conceded)
+   assert(me.record.played==before+1 and me.duel==nil and api.p[b].duel==nil,"played once, both free")
+   assert(named("Continue").Text=="CONTINUE","the full-time screen")
+  end
+  ctx.wait,ctx.show=realWait,realShow
+  print("PASS live match against another player: 6 on the real match screen (3 as owner, 3 as visitor), score right each time, the other player made "..spots.." shots, saves and choices")
+ end
  print("PASS match screen: no header, score box ("..table.concat(names," v ")..") on the pitch, commentary badge")
  -- TROPHY PARTY: its own ScreenGui over everything, the title, the line, confetti and flowers, the team viewport, CONTINUE
  local partyResult={home="Test FC",homeKit=result.homeKit,homeKeeperKit=result.homeKeeperKit,homeCrest=result.homeCrest,
