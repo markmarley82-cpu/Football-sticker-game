@@ -56,8 +56,8 @@ _v2 store names are out of date (now StickerBook_v3, CLPoints_v3, CLTeams_v3, Co
 Still to do from them: step f on the live game. Tests brought up to date with the beta: 28 of 28 pass.
 BOOT GRAPHICS job below: with the shop shut (Data.LOOKS.ALL_SOON) no boots are worn, so check them with it false in a test copy only.
 
->>> NEXT ON THE MATCH MOVEMENT JOB (phone Claude, 22 Dec ~06:55). NOT WRITTEN YET. Goes on feature/match-movement, after the
-checks 1 to 8 just below. Mark sent a second recording of Club Legacy (99 s) and said "I like the penalty animation" and
+>>> NEXT ON THE MATCH MOVEMENT JOB (phone Claude, 22 Dec ~06:55). WRITTEN (22 Dec, Mark: "write the
+open play fixes and penalties now"), on feature/match-movement. DON'T write it again: check it (10 to 12 below). Mark sent a second recording of Club Legacy (99 s) and said "I like the penalty animation" and
 "They still move a lot better too". He has only seen OUR live game, which doesn't have the branch in it.
 A. FOULS AND PENALTIES YOU CAN SEE (now: a whistle, a pop-up, then everyone is already lined up). For a penalty, a free kick
    and a booking for a foul, once, live. It is NOT a replay (Mark had those taken out):
@@ -96,7 +96,7 @@ PC, in this order (load MatchDay, StadiumBuilder and StickerBook from the branch
 5. Phone: same again in the plain-men view, with the FRAME RATE before (main) and after (branch), and on a computer. More
    pieces move now (each man has 5 more, plus a shadow). If a phone drops more than about 5 frames a second, say so here.
 6. WATCH ON PITCH (LivePitch) still works: men, ball and shadows on the real grass.
-Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 9 are fine; NO publish without Mark's OK.
+Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 12 are fine; NO publish without Mark's OK.
 7. QUIET SPELLS (Mark, 22 Dec: "skipping the boring bits would actually cut that down, show more action"): 3 or 4 times a
    match the two club colours close over the play with the badges, the minute and the score, a caption hands over, and
    play is back about a minute before the next thing. Look at it on a computer and a phone, 3D and 2D LITE, NORMAL and
@@ -111,6 +111,19 @@ Numbers to tune are in MatchDay.MOVE. Merge to main only when 1 to 9 are fine; N
    hiding the LOW buttons' words; they go the way you dive; NOW! in the middle of the view; GREAT TIMING! / TOO EARLY! /
    A BIT LATE!; he holds the ball after a save. A keeper with the ball in open play has it in his arms. SKIP during each.
    Reduced Motion: no slow motion, no camera move, words don't pop.
+10. FOULS AND PENALTIES YOU CAN SEE (films: fouls-and-penalty.mp4). Before a free kick, a penalty and a booking: he runs with
+   the ball, the defender comes across, he goes down once and slides, two mates put an arm up, then the whistle / card /
+   pop-up. He stays down until play goes on. The free kick is taken where he fell. SKIP during it; FAST is shorter. The
+   penalty: low behind the taker, he walks up, the keeper goes a beat after the kick and stays down when he's beaten. The
+   shot targets still sit on the goal. Penalties are rare (PENALTY_SHARE 3%): force one in a test copy, take it out after.
+11. OPEN PLAY: the camera behind the goal goes back to the TV view once the attack is over; no head filling the picture;
+   defenders pick a man; nobody stands on the keeper.
+12. A BIGGER PITCH (Mark, 22 Dec: "the pitches need to be bigger"; film: pitch-before-top-after-bottom.mp4). The match
+   screen only: 134 by 86 studs (was 100 by 64), same men, goals and number of fans. Load the new StadiumBuilder EVERYWHERE
+   it's kept in Studio (MatchDay uses it on the player's side). Check with stands at 0, 2 and 4, on a computer and a phone:
+   no gaps or floating pieces (boards, dugouts, roofs, big screen, trophy cabinet, fences), nothing blocking a camera,
+   men still easy to see on a phone, corners and the walk out. The grounds in the town and WATCH ON PITCH are NOT changed:
+   check they look and play as before. Sizes: Builder.MATCH_LENGTH / MATCH_WIDTH.
 NOT DONE: 3b, the goal replay (Mark had replays taken out: "they just look like you scored 2 goals"). Leave it out unless
 he asks. 4b stays for later.
 
