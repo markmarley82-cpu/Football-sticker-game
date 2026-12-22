@@ -99,8 +99,10 @@ run tests/check.sh again after merging. Then check with TWO players (Test > Clie
 3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
 4. Half time with subs on both sides. One player closing the game mid-match.
 5. The 3D view while waiting: men stand still, then carry on.
-6. (ONE AGAINST ONE, shooter v diver on the same chance, was listed here but its code was never pushed: it is NOT on the
-   branch. Nothing to check. If you have it on the PC, push it to its own branch and say so.)
+6. ONE AGAINST ONE (IS on the branch; an earlier note here said it wasn't, that was wrong): on a big chance or a penalty one
+   player picks a target and SHOOTs while the other picks a dive, at the same time, with no hint. Check: both screens come up
+   together, "Locked in! Waiting for X..." after picking, then both see the same result; the shooter's left is the keeper's
+   RIGHT; a player who doesn't pick (23 s) doesn't hold it up; the DIVE buttons and PICK A DIVE! fit on the phone.
 7. Full time: both screens show the right winner, coins and their own reason.
 Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
 
