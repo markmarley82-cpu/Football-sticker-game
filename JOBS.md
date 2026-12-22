@@ -59,7 +59,22 @@ fix/session-lock-on-join is IN main now: don't merge it again. Reload StickerSer
 3. SQUAD: a man in your team shows his games and goals straight away under his kit (computer and phone).
 4. TUTORIAL card 2 on a computer: a big arrow now points at the next-fixture panel from the left.
 5. Grow a banned prospect with a shirt number: ban, number and career go with him (SQUAD and TACTICS).
-Still to see from last time: the green bar on a phone, NEXT TIME after a loss or draw. Do not publish.
+Still to see from last time: the green bar on a phone, NEXT TIME after a loss or draw.
+
+THEN PUBLISH (Mark, 22 Dec: "Yea" to "tell the PC to publish the game to Roblox once those checks pass"). This is his OK for
+ONE publish of main, after this job only; it overrides "Do not publish" in the jobs below. In this order:
+a. Checks 1 to 5 above pass, with no errors in Output. If 1 (SAVES) fails or you can't check it: DON'T publish, say why here.
+   If 2, 3 or 4 only looks a bit off, write it down and publish anyway. If anything stops play, don't publish.
+b. Every script in Studio is the same as git main (compare them all, not just the ones above). Leave out the
+   feature/player-v-player-live branch: it isn't merged.
+c. The stores are the REAL ones, not test names: StickerBook_v2, CLPoints_v2, CLTeams_v2, Competitions_v2. No test-only
+   code, forced results or test saves left in the place.
+d. Play one whole match from a fresh Play with those real settings: Output clean.
+e. Write down the version that is live now (so it can be put back), then publish to the same place. Don't change who can
+   play it, prices or any other setting.
+f. Join the live game if you can: coins and team still there, one pack or match, leave, rejoin inside 30 s.
+g. Write the new version number, the time, the old version and what wasn't checked in DONE, and push.
+If saves go wrong on the live game, put the old version back straight away and say so at the top of this file.
 
 AFTER GPT'S REVIEW, WHAT'S LEFT (builder 22 Dec: items 1, 2, 4, 5 and the phone Badge Studio checked, see DONE). Still to
 check: 3 TRADES with two players (6000 coins to make up a LEGEND/CLASSIC, -2000 a 5-star, USE COINS); 5 the new ad
