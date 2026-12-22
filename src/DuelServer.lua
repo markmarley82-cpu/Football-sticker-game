@@ -47,7 +47,7 @@ function Duel.viewOf(r, side)
 		local c = {}
 		for k, v in pairs(e) do c[k] = v end
 		c.side = to(e.side)
-		if e.yours and e.by ~= side then c.yours, c.dived, c.why = nil, nil, nil end
+		if e.yours and e.by ~= side and e.by ~= "both" then c.yours, c.dived, c.why = nil, nil, nil end
 		if e.kind == "choice" and e.step == "setup" and e.side ~= side and THINKING[e.call] then
 			c.text = string.format(THINKING[e.call], e.side == "home" and r.homeName or r.awayName)
 		end
@@ -76,15 +76,15 @@ local function payloadFor(D, S)
 	r.homeName, r.awayName = m.home.name, m.away.name
 	local out = ctx.payload(S.profile, S.live, Duel.viewOf(r, S.side), S.side)
 	out.homeName, out.awayName = nil, nil
-	local mover = E.pendingSide(m)
-	out.pendingShot = mover == S.side and E.pendingShot(m) or nil
+	local his = E.pendingFor(m, S.side)
+	out.pendingShot = his and E.pendingShot(m, S.side) or nil
 	if out.pendingShot and out.pendingShot.side then out.pendingShot.side = "home" end
 	out.lastShot = S.lastShot
 	out.halfTime = m.minute == 45 and not m.pending and not D.secondHalf
 	out.coach = out.halfTime and E.coach and E.coach(m, S.side, false) or nil
 	out.challenge = true
 	out.duel = { with = nameOf(D[other(S.side)].player) }
-	if mover and mover ~= S.side then
+	if m.pending and not his then
 		local c = m.pending
 		out.duel.waiting = string.format(WAITING[c.choice and "choice" or c.defend and "save" or "shot"], out.duel.with)
 	end
@@ -100,7 +100,7 @@ end
 local function moved(D)
 	D.v += 1
 	D.at = now()
-	D.answer = nil
+	D.home.answer, D.away.answer = nil, nil
 end
 local function nextStop(D)
 	return math.min(D.secondHalf and 90 or 45, (math.floor(D.m.minute / ctx.STEP) + 1) * ctx.STEP)
@@ -160,17 +160,22 @@ local function progress(D)
 	local function late(S)
 		return now() - D.at > (S.missed >= 2 and Duel.WAIT_AWAY or Duel.WAIT)
 	end
-	local mover = E.pendingSide(m)
-	if mover then
-		local S = D[mover]
-		if not D.answer then
-			if not late(S) then return end
-			S.missed += 1
-		else
-			S.missed = 0
+	if m.pending then
+		-- the one whose stop it is, or both of them (one against one: a shot and a dive)
+		local c = m.pending
+		for _, side in ipairs({ "home", "away" }) do
+			local S = D[side]
+			if E.pendingFor(m, side) and not S.answer and not late(S) then return end
 		end
-		E.takeShot(m, D.answer and D.answer.aim or nil)
-		S.lastShot = m.lastShot
+		for _, side in ipairs({ "home", "away" }) do
+			local S = D[side]
+			if E.pendingFor(m, side) then S.missed = S.answer and 0 or S.missed + 1 end
+		end
+		local mover = D[E.pendingSide(m)]
+		local keeper = c.versus and D[c.def.side] or nil
+		E.takeShot(m, mover.answer and mover.answer.aim or nil, keeper and keeper.answer and keeper.answer.aim or nil)
+		mover.lastShot = m.lastShot
+		if keeper then keeper.lastShot = m.lastSave end
 	else
 		for _, side in ipairs({ "home", "away" }) do
 			local S = D[side]
@@ -195,12 +200,12 @@ end
 local function fresh(D, S)
 	if D.v <= S.seen then return false end
 	local m = D.m
-	return ctx.Engine.pendingSide(m) == S.side or m.minute > S.minute or (m.minute == 45 and not m.pending and not D.secondHalf)
+	return ctx.Engine.pendingFor(m, S.side) or m.minute > S.minute or (m.minute == 45 and not m.pending and not D.secondHalf)
 end
 local function look(D, S)
 	local out = payloadFor(D, S)
 	S.seen, S.minute = D.v, D.m.minute
-	S.stop = ctx.Engine.pendingSide(D.m) == S.side and D.m.pending or nil
+	S.stop = ctx.Engine.pendingFor(D.m, S.side) and D.m.pending or nil
 	return out
 end
 
@@ -256,12 +261,13 @@ Duel.secondHalf = Duel.playOn
 function Duel.takeShot(player, aim)
 	return run(player, function(D, S)
 		-- only the stop his screen was shown (an answer that comes too late doesn't count for the next one)
-		if D.m.pending and S.stop == D.m.pending then D.answer = { aim = aim } end
+		if D.m.pending and S.stop == D.m.pending then S.answer = { aim = aim } end
 	end)
 end
 function Duel.pending(player)
 	local D, S = mine(player)
-	return D and S.stop == D.m.pending and D.m.pending or nil
+	local c = D and S.stop == D.m.pending and D.m.pending or nil
+	return c, c ~= nil and c.versus and c.def.side == S.side -- (true: he's the one diving)
 end
 
 ------------------------------------------------------------
