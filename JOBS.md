@@ -552,6 +552,13 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+
+### BETA READY (Mark 22 Dec 2026: "disable the looks shop let it open but just mark eveything as coming soon", "reset all saves and make it ready for a beta test no free stuff") - DONE 22 Dec, f293fcc
+- Looks shop: Data.LOOKS.ALL_SOON = true (FootballData) marks every look and bundle COMING SOON: can't be bought, tried or used, and nothing is put on grounds or boots. Owned looks stay saved. false = shop back on.
+- Saves reset: StickerBook_v3, CLPoints_v3, CLTeams_v3, Competitions_v3, HallOfFame_v2, HallOfFameInfo_v2. Old stores not read, not deleted.
+- No free stuff: TESTERS_ON = false (StickerServer): nobody (the creator too) gets free packs, free Robux items, unlocked passes or the match edge. Roblox itself still counts the creator as owning the game passes.
+- Checked in Studio (test stores): a fresh player (50 coins, 3 starter packs, the wizard), tester=false, pack prices 150/400/1000/2500/6000 with BUY buttons (not FREE), Looks Shop STADIUM tab 27 tiles all COMING SOON with 0 buy/try/use buttons, server refuses buy/try/pick, 0 looks not "soon" in the data. Real store names put back, Studio = main, saved v236.
+- Not checked: the other shop tabs on screen (same code and data), the live game. NOT PUBLISHED: Mark presses Alt+P.
 22 Dec 2026, builder: MARK "the added robux items dont seem to work" (in a live game)
 - Checked in Studio on main (test save, Mark is a tester so everything is free): every one of the 20 kinds of
   look switches on (pick), the shop's USE button works (STRIPED STANDS -> IN USE), the boots are on the avatar,
