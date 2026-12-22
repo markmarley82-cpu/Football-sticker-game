@@ -149,7 +149,7 @@ local function stateOf(player, profile, message)
 			canSave = profile.canSave == true,
 			trying = t and t.key or nil,
 			robuxGround = copy(looks.robuxGround),
-			featured = Data.LOOKS.featured(math.floor(os.time() / 604800)).key,
+			featured = (Data.LOOKS.featured(math.floor(os.time() / 604800)) or {}).key,
 			shown = copy(shown[player] or {}),
 		}),
 	}

@@ -3181,6 +3181,13 @@ Data.LOOKS={
 Data.LOOKS.BY_KEY={}
 for _,x in ipairs(Data.LOOKS.items) do Data.LOOKS.BY_KEY[x.key]=x end
 for _,x in ipairs(Data.LOOKS.bundles) do x.tab="BUNDLES" x.bundle=true Data.LOOKS.BY_KEY[x.key]=x end
+-- ALL_SOON (Mark, 22 Dec 2026: "disable the looks shop let it open but just mark eveything as coming soon"):
+-- every look shows COMING SOON, can't be bought, tried or used, and nothing is put on grounds or boots.
+-- Owned looks stay in the save. Set to false to switch the shop back on.
+Data.LOOKS.ALL_SOON=true
+if Data.LOOKS.ALL_SOON then
+	for _,x in pairs(Data.LOOKS.BY_KEY) do x.soon=true end
+end
 -- The FEATURED item this week (weeks since 1970, UTC): every sellable item takes a turn, in order.
 -- No discount and no countdown: it's just first in the shop.
 function Data.LOOKS.featured(week)
@@ -3188,6 +3195,7 @@ function Data.LOOKS.featured(week)
 	for _,x in ipairs(Data.LOOKS.items) do
 		if not x.soon and not x.pass and not x.celebration then table.insert(list,x) end
 	end
+	if #list==0 then return nil end
 	return list[(math.floor(week)%#list)+1]
 end
 

@@ -13,7 +13,7 @@
 --   cleansheets CLEAN SHEETS    matches without conceding
 --   wins       BEST PLAYER      most matches won: number 1 gets the STATUE (his Roblox avatar, in gold)
 -- Names shown: Roblox usernames, club names (already filtered when they were set) and sticker names.
--- A small info DataStore ("HallOfFameInfo_v1", key "u<UserId>") keeps the club name and the top scorer's name.
+-- A small info DataStore ("HallOfFameInfo_v2", key "u<UserId>") keeps the club name and the top scorer's name.
 --
 -- The building (code-built, like WorldArt): a marble hall with gold trim beside League Arch, open at the front.
 -- Each board has a spotlit gold frame with number 1's avatar photo and two small frames for 2 and 3, a title
@@ -21,8 +21,8 @@
 -- checks it in Studio). The server reads the boards every HallOfFame.REFRESH seconds and redraws.
 local HallOfFame = {}
 
-HallOfFame.STORE = "HallOfFame_v1"
-HallOfFame.INFO_STORE = "HallOfFameInfo_v1"
+HallOfFame.STORE = "HallOfFame_v2" -- BETA reset 22 Dec 2026
+HallOfFame.INFO_STORE = "HallOfFameInfo_v2"
 HallOfFame.REFRESH = 300 -- seconds between reads of the boards
 HallOfFame.SUBMIT_GAP = 60 -- a player's boards are written at most once a minute
 HallOfFame.AT = Vector3.new(850, 0, -112) -- north of League Arch's concourse (its edge is Z -82), facing it

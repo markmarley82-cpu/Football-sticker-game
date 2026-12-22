@@ -76,7 +76,7 @@ local PLOT_ORIGINS = {
 	Vector3.new(-220, 0, -110), Vector3.new(0, 0, -110), Vector3.new(220, 0, -110),
 	Vector3.new(-220, 0, 110), Vector3.new(0, 0, 110), Vector3.new(220, 0, 110),
 }
-local STORE_NAME = "StickerBook_v2" -- fresh start with the Dec 2026 update (v1 saves are not read)
+local STORE_NAME = "StickerBook_v3" -- BETA fresh start (Mark 22 Dec 2026: "reset all saves"); v1/v2 are not read
 
 ------------------------------------------------------------
 local Players = game:GetService("Players")
@@ -300,9 +300,12 @@ local TESTERS = {
 	[4898204210] = true, -- Matthewpoo9009
 	[8083398768] = true, -- Mark (20 Dec: "I forgot to include myself in the free upgrades and free packs")
 }
-local TESTER_EDGE = 1.08 -- how much better a tester's team plays (1 = no edge)
+-- TESTERS_ON = false for the BETA (Mark 22 Dec 2026: "ready for a beta test no free stuff"):
+-- nobody, the creator included, gets free packs, free Robux items or a match edge. true = back on.
+local TESTERS_ON = false
+local TESTER_EDGE = TESTERS_ON and 1.08 or 1 -- how much better a tester's team plays (1 = no edge)
 local function isTester(player)
-	if not player then return false end
+	if not player or not TESTERS_ON then return false end
 	-- the game's own creator always tests for free too (a user-owned game)
 	return TESTERS[player.UserId] == true
 		or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
@@ -3781,7 +3784,7 @@ local function teamFromSnapshot(snap)
 	return { name = tostring(snap.name or "Club"), formation = snap.formation, style = Data.cleanStyle(snap.teamStyle),
 		kit = Data.strip(style, "home"), awayKit = Data.strip(style, "away"), keeperKit = Data.strip(style, "keeper"),
 		crest = style, squad = squad, lineup = lineup, cover = {}, isPlayer = true,
-		edge = TESTERS[tonumber(snap.id) or 0] and TESTER_EDGE or nil }
+		edge = TESTERS_ON and TESTERS[tonumber(snap.id) or 0] and TESTER_EDGE or nil }
 end
 -- league clubs, weakest first (the wee local ones fill a server cup)
 local clubsByStrength = {}

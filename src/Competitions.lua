@@ -45,9 +45,9 @@ Comp.CL_PLAY_COOLDOWN = 10
 local SIM_DAY = { [4] = 2, [2] = 4, [1] = 6 } -- by number of ties in the round
 
 -- DataStores
-Comp.POINTS_STORE = "CLPoints_v2"   -- OrderedDataStore, scope "w<week>", key "<UserId>" = points
-Comp.TEAMS_STORE = "CLTeams_v2"     -- DataStore, key "u<UserId>" = saved team snapshot
-Comp.MAIN_STORE = "Competitions_v2" -- DataStore, key "cl_<week>" = draw + results, "prize_<UserId>" = prizes waiting
+Comp.POINTS_STORE = "CLPoints_v3"   -- OrderedDataStore, scope "w<week>", key "<UserId>" = points
+Comp.TEAMS_STORE = "CLTeams_v3"     -- DataStore, key "u<UserId>" = saved team snapshot
+Comp.MAIN_STORE = "Competitions_v3" -- DataStore, key "cl_<week>" = draw + results, "prize_<UserId>" = prizes waiting
 
 ------------------------------------------------------------
 -- PURE HELPERS (no Roblox needed: the offline tests use these)
