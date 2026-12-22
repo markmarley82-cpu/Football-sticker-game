@@ -105,34 +105,21 @@ end
 local function dressBoots(player, profile)
 	local char = player.Character
 	if not char then return end
-	for _, d in ipairs(char:GetDescendants()) do
+	for _, d in ipairs(char:GetChildren()) do
 		if d.Name == "LooksBoot" then d:Destroy() end
 	end
 	local item = active(player, profile).boots
 	if not item or not item.boots then return end
-	local colour = Color3.fromRGB(item.boots[1], item.boots[2], item.boots[3])
+	-- The toe points forward. Keep the stud tips at the original foot plane.
 	for _, name in ipairs({ "LeftFoot", "RightFoot", "Left Leg", "Right Leg" }) do
 		local foot = char:FindFirstChild(name)
 		if foot and foot:IsA("BasePart") then
+			local s = foot.Size
 			local r6 = name:find(" ") ~= nil
-			local boot = Instance.new("Part")
-			boot.Name = "LooksBoot"
-			boot.Massless = true
-			boot.CanCollide, boot.CanQuery, boot.CanTouch = false, false, false
-			boot.CastShadow = false
-			boot.Color = colour
-			boot.Material = item.glow and Enum.Material.Neon or Enum.Material.SmoothPlastic
-			boot.Size = r6 and Vector3.new(foot.Size.X + 0.06, 0.45, foot.Size.Z + 0.06) or foot.Size + Vector3.new(0.06, 0.06, 0.06)
-			boot.CFrame = r6 and foot.CFrame * CFrame.new(0, -foot.Size.Y / 2 + 0.2, 0) or foot.CFrame
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0, weld.Part1 = foot, boot
-			weld.Parent = boot
-			if item.glow then
-				local light = Instance.new("PointLight")
-				light.Color, light.Range, light.Brightness = colour, 6, 1
-				light.Parent = boot
-			end
-			boot.Parent = char
+			local height = r6 and .37*s.Y or math.max(s.Y*1.18, s.X*.72)
+			local length = s.Z*1.48
+			local frame = foot.CFrame * CFrame.new(0,(height-s.Y)/2,-.20*s.Z)
+			Looks.boot(item, char, frame, Vector3.new(s.X*1.12,height,length), foot)
 		end
 	end
 end

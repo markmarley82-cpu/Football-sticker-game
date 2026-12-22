@@ -50,6 +50,17 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+NEW BOOTS ON YOUR PLAYER, GPT's PR #81 MERGED WITH CHANGES (phone Claude, 22 Dec; Mark: "Ok go"). Reload Looks and
+LooksServer together. The walking player's boots are now studded boots (sole, laces, stripes, collar) instead of blocks.
+Changed from GPT's version: the toe is a stretched sphere mesh (a Ball part would be a small perfect ball), and the
+shop keeps its current pictures (LooksShop unchanged). Not seen in Studio.
+1. TRY / USE all 8 colours: on both feet, right way round, toe wide and rounded, nothing poking through the foot or
+   sinking in the grass, standing and running. R15 and R6.
+2. Try running out, taking them off, changing colour and respawning: no old boots left behind. Only the glow pairs light.
+3. Do the shop pictures match the new boots closely enough? Write it here with screenshots if not.
+4. Phone: 46 small parts a pair (was 2). Check it's still smooth with a few players wearing them; say so if not.
+Do not publish.
+
 GPT's PHONE TRADING (#82) + PHONE MENUS (#83), BOTH MERGED, NOT YET SEEN IN STUDIO (phone Claude, 21 Dec late; Mark:
 "Yea"). All 27 suites pass on main cd40016 with both in; GPT only tried them with mock screens. Take main, reload
 StickerBook (and any other src file that differs in Studio). Do this together with TRADE PROMPT ON PURPOSE below.
@@ -62,7 +73,7 @@ StickerBook (and any other src file that differs in Studio). Do this together wi
    at menu buttons, which have moved).
 3. Computer: trading and menus still look right. MY CLUB's 4 tabs don't touch LOOKS SHOP (2 px to spare).
    Phone: HISTORY moved to the top row in Trade & Sell, check nothing overlaps it.
-Fix small layout slips; write anything bigger here. Do not publish. PR #81 (boots) is NOT merged: don't load it.
+Fix small layout slips; write anything bigger here. Do not publish.
 
 SAVE LOCK FIX: MERGE BRANCH fix/session-lock-on-join (phone Claude, 21 Dec ~23:50; Mark: "Add them to jobs").
 BUG: the session lock was only written by the first autosave, 30 s after joining. Hop servers before that and the new

@@ -1,5 +1,5 @@
 -- LOOKS SHOP rules shared by the server (LooksServer) and the screens (LooksShop).
--- ModuleScript named exactly `Looks` in ReplicatedStorage. No Roblox calls in here, so the
+-- ModuleScript named exactly `Looks` in ReplicatedStorage. No Roblox calls at load time, so the
 -- offline tests can check it. Prices and items are in FootballData (Data.LOOKS).
 -- Looks only: nothing in here touches coins, packs, stats or the team.
 --
@@ -184,6 +184,88 @@ function Looks.state(looks, Data, tester, extra)
 	}
 	for k, v in pairs(extra or {}) do s[k] = v end
 	return s
+end
+
+-- Boot Room. No instances are created until the avatar needs a boot.
+-- Optional imported mesh in ReplicatedStorage, with one texture attribute per item.
+function Looks.bootMesh(item)
+	local mesh = game:GetService("ReplicatedStorage"):FindFirstChild("FCG_Boot")
+	if mesh and mesh:IsA("MeshPart") then
+		local texture = mesh:GetAttribute(item.key)
+		if type(texture) == "string" and texture:match("^rbxassetid://[1-9]%d*$") then
+			return mesh, texture
+		end
+	end
+end
+
+function Looks.boot(item, parent, origin, size, foot)
+	local rgb = Color3.fromRGB
+	local body = rgb(table.unpack(item.boots))
+	local ink, white = rgb(12,18,34), rgb(249,251,255)
+	local trim = item.glow and white or (item.key == "bootsPearl" and rgb(21,51,101)
+		or item.key == "bootsCitrus" and rgb(27,39,67) or rgb(255,205,55))
+	local model = Instance.new("Model")
+	model.Name = "LooksBoot"
+	local function mount(p, frame)
+		p.Anchored = not foot
+		p.Massless, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.CFrame = origin * frame
+		if foot then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1, weld.Parent = foot, p, p
+		end
+		p.Parent = model
+		return p
+	end
+	local mesh, texture = Looks.bootMesh(item)
+	local root
+	if mesh then
+		local p = mesh:Clone()
+		p:ClearAllChildren()
+		p.Size, p.TextureID, p.Color = size, texture, white
+		p.Material = Enum.Material.SmoothPlastic
+		root = mount(p, CFrame.new())
+	else
+		-- Faceted version of the same silhouette, palette, laces, stripes and stud plate.
+		-- Coordinates run from the stud tips up, toe towards negative Z.
+		local function piece(name, color, x,y,z, w,h,d, tilt, round)
+			local p = Instance.new("Part")
+			p.Name, p.Color = name, color
+			p.Material = item.glow and color == body and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			p.Size = Vector3.new(w*size.X,h*size.Y,d*size.Z)
+			if round then -- a sphere mesh stretches to the part's size (a Ball part is always a perfect ball)
+				local m = Instance.new("SpecialMesh")
+				m.MeshType, m.Parent = Enum.MeshType.Sphere, p
+			end
+			local cf = CFrame.new(x*size.X,(y-.5)*size.Y,z*size.Z)
+			return mount(p, cf * CFrame.Angles(math.rad(tilt or 0),0,0))
+		end
+		piece("Sole",ink,0,.18,0,.96,.13,.93)
+		piece("Piping",white,0,.26,0,.97,.04,.94)
+		root = piece("Upper",body,0,.44,.04,.98,.34,.84)
+		piece("Toe",body,0,.414,-.32,.98,.395,.36,0,true)
+		piece("Heel",body,0,.68,.226,.96,.45,.467)
+		piece("Collar",ink,0,.932,.226,.99,.105,.49)
+		local slope = -math.deg(math.atan(.3*size.Y/(.32*size.Z)))
+		piece("Tongue",body,0,.694,-.11,.88,.195,.39,slope)
+		for i=0,3 do
+			piece("Lace",white,0,.659+i*.069,-.265+i*.074,.66,.043,.033,slope)
+		end
+		for _,side in ipairs({-1,1}) do
+			piece("Flash",trim,side*.491,.45,.005,.034,.105,.246,-34)
+			piece("HeelTrim",trim,side*.485,.655,.36,.03,.265,.034,-15)
+			for _,z in ipairs({-.34,-.11,.14,.36}) do
+				piece("Stud",trim,side*.30,.066,z,.14,.132,.078)
+			end
+		end
+	end
+	if foot and item.glow then
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = body, 6, 1
+		light.Parent = root
+	end
+	model.Parent = parent
+	return model
 end
 
 return Looks

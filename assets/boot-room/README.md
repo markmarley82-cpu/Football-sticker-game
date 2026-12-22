@@ -2,6 +2,12 @@
 
 ![Eight colourways and the shop bundle](contact.jpg)
 
+## Runtime setup
+
+Load Looks and LooksShop in ReplicatedStorage and LooksServer in ServerScriptService together. Until the OBJ is imported, the avatar wears studded boots built from native parts. The shop keeps its uploaded pictures (LooksShop.PREVIEWS). Test the PLAYER tab, BOOT ROOM bundle, TRY expiry, USE, removal and respawn on R6 and R15.
+
+For the full artwork, import FCG_Boot.obj as a centred MeshPart called FCG_Boot directly in ReplicatedStorage. Use a clean template without descendants. Add string attributes to that MeshPart using the exact texture filename stems (for example bootsCherry) and the matching uploaded texture URI as each value (rbxassetid:// followed by the numeric image ID). Check the mesh on both feet. Check asset permissions in the experience before shipping.
+
 ## Art for the builder
 
 Use FCG_Boot.obj as a single symmetric MeshPart on each foot. One boot has 984 vertices and 1,752 triangles after triangulation. Y points up, the toe points toward negative Z. Import as one object and centre the pivot on the bounds. Keep the UVs. Apply the matching textures/<item key>.png as TextureID with white part colour. The 128 × 32 palette textures contain the club-independent colours from FootballData plus contrast trim. Leave the avatar's kit untouched.
