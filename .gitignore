@@ -5,3 +5,6 @@ assets/audio/match-pixabay/
 assets/TO-IMPORT/
 assets/audio/freesound-src/
 .claude/worktrees/
+
+# built by tools/build_place.py
+*.rbxlx
