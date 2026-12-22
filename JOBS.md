@@ -50,6 +50,23 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+LIVE PLAYER V PLAYER MATCHES: BUILT, ON BRANCH feature/player-v-player-live (phone Claude, 22 Dec ~00:30). DON'T BUILD
+IT AGAIN. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
+should both get choices. And have to watch the game... the skip button available but only if both players agree."
+What it does: a challenge asks the ground's owner first (PLAY! / NOT NOW, 20 s). Then one match for both, each on his own
+match screen as the home side, each with his own shots, saves, quick choices, subs and half-time talk. The match waits at
+every stop until both are there (or 75 s). SKIP needs both. FAST is off. If one leaves, it's finished as it stands, both
+are paid and the other can watch the rest. Derby pay and records are unchanged.
+Files: NEW src/DuelServer.lua (ModuleScript named DuelServer, ServerScriptService); StickerServer, MatchEngine, TradeServer,
+StickerBook. 28 suites pass (new tests/duel.lua; tests/runtime.lua plays 6 on the real match screen). Nothing seen in Studio.
+Merge it, then check with TWO players (Test > Clients: 2), one on computer size and one on iPhone 13 size:
+1. The PLAY! card, NOT NOW, no answer, and the owner busy in a match or opening a pack.
+2. A whole match: both start together, "X is lining up a shot..." shows on the other screen, nobody stuck, same score.
+3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
+4. Half time with subs on both sides. One player closing the game mid-match.
+5. The 3D view while waiting: men stand still, then carry on.
+Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
+
 NEW BOOTS ON YOUR PLAYER, GPT's PR #81 MERGED WITH CHANGES (phone Claude, 22 Dec; Mark: "Ok go"). Reload Looks and
 LooksServer together. The walking player's boots are now studded boots (sole, laces, stripes, collar) instead of blocks.
 Changed from GPT's version: the toe is a stretched sphere mesh (a Ball part would be a small perfect ball), and the
