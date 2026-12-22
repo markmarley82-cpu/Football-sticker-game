@@ -50,6 +50,10 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+CHECKS 1-5 DONE (builder, 22 Dec, main e358dc2, test stores; see DONE). Publish steps b and c done: every one of the 38
+scripts in Studio is now the same as main (Looks and LooksServer were behind, so the new boots weren't in Studio before;
+reloaded), stores are the real _v2 ones, no test code; Studio saved as version 233. Step d (one match on the REAL save) was
+blocked by Claude Code's safety check, so not played and NOT published. Mark: allow it, or press Alt+P yourself.
 SAVE FIX MERGED + 3 FIXES FROM YOUR 01:49 CHECK (phone Claude, 22 Dec; Mark: "Just fix it upload it"). The branch
 fix/session-lock-on-join is IN main now: don't merge it again. Reload StickerServer, Competitions, StickerBook. Check:
 1. SAVES: Output is clean on join, no DataStore queue warnings; leave and rejoin inside 30 s keeps coins and doesn't say
@@ -526,6 +530,22 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+22 Dec 2026, builder: SAVE FIX + 3 FIXES, CHECKS 1-5 (main e358dc2, new test store; computer, check 3 on the iPhone 13 sim too)
+- 1 SAVES: fresh test save, played a match (coins 360), stopped Play and started again within ~20 s: coins 360, P1 W1,
+  no NOT SAVING, Output only "[Stickers] Loaded ...": no DataStore queue warnings. A real two-server hop: not tried
+  (only possible on the published game).
+- 2 MAN OF THE MATCH: gold laurel frame round the card, "MAN OF THE MATCH" ribbon, name readable (Rocket Ronnie).
+- 3 SQUAD: Rocket Ronnie (in the team) shows "1 GAME · 3 GOALS" straight under his kit on the computer, and on the
+  phone sheet under his level line.
+- 4 TUTORIAL card 2, computer: a big yellow arrow points at the next-fixture panel from the left.
+- 5 GROWN PROSPECT (set up with a test-only hook in Studio's copy, removed after): prospect Finn Curler, shirt 77, in the
+  team 2 XP short of growing; banned (2) during the match; at full time he grew. The new card has the ban (counted down
+  to 1), number 77, his team place, 1 game and 1 goal; the old card is gone with nothing left on it. TACTICS: #77 CURLER
+  with SUSPENDED, "SUSPENDED (1)" on the team sheet and the banner.
+- Seen in Output (not errors): "ContentId ... 89967269419095 / 127595008777380 failed: No asset content representation
+  found" (two of the new ad boards); both boards still showed round the ground. Not looked into.
+- Still not seen: the green "gets in your team" bar on a phone, NEXT TIME after a loss or draw (both matches were wins).
+- Screenshots: docs/qa/save-fix/ (5).
 22 Dec 2026, builder: AFTER GPT'S REVIEW, items 1, 2, 4, 5 (main 892e9ce, brand-new test saves; computer + iPhone 13 sim)
 - 1 FIRST MATCH: card 2 of 4 opens PLAY with the glow round the next-fixture panel; the card sits below it and doesn't
   cover it (computer and phone). Phone: the arrow points at it from the left. Computer: the arrow sits under the panel
