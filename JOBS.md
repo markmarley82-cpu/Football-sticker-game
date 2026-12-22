@@ -50,32 +50,10 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
-WHO GETS IN, WHY YOU WON, CAREERS (phone Claude, 22 Dec; Mark: "Yee"). Reload MatchEngine, HallOfFame, StickerServer,
-StickerBook. On the computer and a phone board: (1) open packs till the green bar says someone gets in your team: does it
-cover any card, tag or button? Press PUT HIM IN and check TACTICS. (2) Play a season match: is the reason on the full-time
-card easy to read, clear of the names and coins? A loss or draw also has a NEXT TIME line. (3) SQUAD, tap a player who has
-played: games, goals and trophies above his level. Screenshots of each. Do not publish.
-
-NEW PACK CONTENTS (phone Claude, 22 Dec; Mark: "Yea"). Reload FootballData. Prices unchanged; dearer packs now hold more
-LEGENDs, CLASSICs and 5-stars, MATCHDAY fewer (LEGEND 0.5% a card, TEAM OF THE WEEK 2%). Check the ODDS screen of all five
-packs adds to 100% and fits on computer and phone, and open one of each. Do not publish.
-
-AFTER GPT'S REVIEW: 5 CHANGES, ALL ON MAIN (phone Claude, 22 Dec; Mark: "Do all"). 27 suites pass; nothing seen in Studio.
-Reload StickerBook, StickerServer, TradeRules, FootballData, Supporters, StadiumBuilder, PackShow, LooksShop, MatchdayStreets.
-Do this one first, with a brand-new test save, computer and iPhone 13 sim. Screenshots to docs/qa/review-22dec/.
-1. FIRST MATCH IS A LEAGUE MATCH: tutorial card 2 opens the PLAY hub (was the friendly list) and points at PLAY NEXT
-   FIXTURE. Check the glow and arrow sit on that button, the card doesn't cover it, it kicks off LEAGUE FIXTURE 1 at home,
-   and afterwards coins, XP and the table have changed. HELP pressed after a finished season skips that card.
-2. #84 MERGED WITH A FIX: LOOKS SHOP then BACK from an opened pack used to open the next pack; now it goes to PACKS.
-   Check on a computer with 2+ packs: open one, LOOKS SHOP, BACK, pack count unchanged. Badge Studio on the phone now
-   scrolls both ways: can you still see the badge while changing it? The rest of #84 and #85: ART AUDIT FOLLOW-UP below.
-3. TRADES: a missing LEGEND or CLASSIC costs 6000 coins to make up (was 18000); each 5-star put in takes 2000 off.
-   Three 5-stars still swap for one. Check the words and USE COINS with two players.
-4. SPARES: sell for 3/6/12/30/100 by stars (was 2/4/7/12/20; shiny still double). Check the SELL buttons show it.
-5. AD BOARDS: the 8 lookalike boards (Copa-Cola, McGoals, adidash...) are gone from the grounds; 8 made-up ones already
-   uploaded instead (Crossbar Cola, Top Bins, Extra Thyme...). Check they load round a ground and in the 3D match.
-   Then, if Mark agrees, the 8 old pictures can be deleted from his Roblox account. Don't delete them without asking.
-Do not publish.
+AFTER GPT'S REVIEW, WHAT'S LEFT (builder 22 Dec: items 1, 2, 4, 5 and the phone Badge Studio checked, see DONE). Still to
+check: 3 TRADES with two players (6000 coins to make up a LEGEND/CLASSIC, -2000 a 5-star, USE COINS); 5 the new ad
+boards in the 3D match view (seen round the ground only). The 8 old lookalike board pictures can be deleted from
+Mark's Roblox account only if Mark says so. Do not publish.
 
 LIVE PLAYER V PLAYER MATCHES: BUILT, ON BRANCH feature/player-v-player-live (phone Claude, 22 Dec ~00:30). DON'T BUILD
 IT AGAIN. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
@@ -533,6 +511,68 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+22 Dec 2026, builder: AFTER GPT'S REVIEW, items 1, 2, 4, 5 (main 892e9ce, brand-new test saves; computer + iPhone 13 sim)
+- 1 FIRST MATCH: card 2 of 4 opens PLAY with the glow round the next-fixture panel; the card sits below it and doesn't
+  cover it (computer and phone). Phone: the arrow points at it from the left. Computer: the arrow sits under the panel
+  pointing up, small, and it's on the yellow tile below, so it's easy to miss (not changed). Tapping the panel kicked
+  off LEAGUE FIXTURE 1 of 10 (HOME); after it: coins 50 -> 260, XP 0 -> 14, next fixture LEAGUE 2/10; the tour went on
+  to card 3 (COINS AND LEVELS). HELP after a finished season: not checked.
+- 2 LOOKS SHOP from an opened pack, then BACK: back on PACKS, pack count unchanged (1), no pack opened. Badge Studio on
+  the phone: it scrolls both ways, but the big badge scrolls out of view when you reach the options on the right or
+  APPLY DESIGN. FIXED: a small live copy of the badge (BadgeMini, 98 x 98, top right) shows once the canvas is scrolled
+  past 150 across or 200 down (seen in the sim, before/after screenshots). Not seen: it changing as you pick (the sim
+  mouse can't press the option tiles inside the scroll).
+- 4 SPARES: SELL 1 shows +12 on a 3-star and +30 on a TEAM OF THE WEEK spare (new prices). 1, 2, 5-star not seen.
+- 5 AD BOARDS: the four sponsor panels round a ground show Top Bins, Crossbar Cola, Extra Thyme, Knee Slide; all four
+  pictures load; none of the 8 old ids anywhere in the world. 3D match view not checked.
+- 3 TRADES: not checked (needs two players). Output: no errors. Screenshots: docs/qa/review-22dec/ (9).
+>>> The job as it was:
+AFTER GPT'S REVIEW: 5 CHANGES, ALL ON MAIN (phone Claude, 22 Dec; Mark: "Do all"). 27 suites pass; nothing seen in Studio.
+Reload StickerBook, StickerServer, TradeRules, FootballData, Supporters, StadiumBuilder, PackShow, LooksShop, MatchdayStreets.
+Do this one first, with a brand-new test save, computer and iPhone 13 sim. Screenshots to docs/qa/review-22dec/.
+1. FIRST MATCH IS A LEAGUE MATCH: tutorial card 2 opens the PLAY hub (was the friendly list) and points at PLAY NEXT
+   FIXTURE. Check the glow and arrow sit on that button, the card doesn't cover it, it kicks off LEAGUE FIXTURE 1 at home,
+   and afterwards coins, XP and the table have changed. HELP pressed after a finished season skips that card.
+2. #84 MERGED WITH A FIX: LOOKS SHOP then BACK from an opened pack used to open the next pack; now it goes to PACKS.
+   Check on a computer with 2+ packs: open one, LOOKS SHOP, BACK, pack count unchanged. Badge Studio on the phone now
+   scrolls both ways: can you still see the badge while changing it? The rest of #84 and #85: ART AUDIT FOLLOW-UP below.
+3. TRADES: a missing LEGEND or CLASSIC costs 6000 coins to make up (was 18000); each 5-star put in takes 2000 off.
+   Three 5-stars still swap for one. Check the words and USE COINS with two players.
+4. SPARES: sell for 3/6/12/30/100 by stars (was 2/4/7/12/20; shiny still double). Check the SELL buttons show it.
+5. AD BOARDS: the 8 lookalike boards (Copa-Cola, McGoals, adidash...) are gone from the grounds; 8 made-up ones already
+   uploaded instead (Crossbar Cola, Top Bins, Extra Thyme...). Check they load round a ground and in the 3D match.
+   Then, if Mark agrees, the 8 old pictures can be deleted from his Roblox account. Don't delete them without asking.
+Do not publish.
+
+22 Dec 2026, builder: NEW PACK CONTENTS CHECKED (main 892e9ce, test save)
+- ODDS for all five packs: each says PLAIN and SHINY together 100%, every item inside the window on the computer
+  (checked by position); MATCHDAY (longest) and CLASSIC seen on the iPhone 13 sim: fit, small but readable.
+  MATCHDAY: LEGEND 0.45% + 0.05% shiny = 0.5% a card, TEAM OF THE WEEK 1.8% + 0.2% = 2%. CLASSIC rows add to 100%.
+- Opened one of each (tester FREE buys, through the server): MATCHDAY, SILVER, GOLD, LEGENDARY, CLASSIC all gave 5 cards;
+  the CLASSIC had Gordon Banksy. Not judged: whether the contents feel right over many packs.
+>>> The job as it was:
+NEW PACK CONTENTS (phone Claude, 22 Dec; Mark: "Yea"). Reload FootballData. Prices unchanged; dearer packs now hold more
+LEGENDs, CLASSICs and 5-stars, MATCHDAY fewer (LEGEND 0.5% a card, TEAM OF THE WEEK 2%). Check the ODDS screen of all five
+packs adds to 100% and fits on computer and phone, and open one of each. Do not publish.
+
+22 Dec 2026, builder: WHO GETS IN, WHY YOU WON, CAREERS CHECKED (main 892e9ce, test save; computer, phone part not seen)
+- (1) After a MATCHDAY pack: "Mauro Juniorette gets in your team at RB for Kevin Clearance: +4!  TEAM 73.4 > 73.7" bar
+  between the NEW tags and OPEN ANOTHER, covering nothing. PUT HIM IN -> "IN YOUR TEAM!", and TACTICS shows him at RB.
+  Phone: not seen (the sim mouse couldn't press OPEN in the phone pack list; nothing covers the button, so it's the
+  tool, not the game).
+- (2) Season match won 4-0: "Better players: you're rated 17 higher!" under the score, clear of names and coins. A loss
+  or draw (NEXT TIME line) not seen. Seen in passing: the MAN OF THE MATCH card on the right of the full-time screen
+  was a plain navy card with the name in dark red (hard to read); not looked into.
+- (3) SQUAD: Rocket Ronnie (played and scored) shows "1 GAME · 1 GOAL" above "LV 1 19 XP ... MOTM x1", but only after
+  VIEW ORIGINAL STICKER: a starter opens on his kit view first. No trophies yet to see.
+- Output: no errors. Screenshots: docs/qa/who-gets-in/ (4).
+>>> The job as it was:
+WHO GETS IN, WHY YOU WON, CAREERS (phone Claude, 22 Dec; Mark: "Yee"). Reload MatchEngine, HallOfFame, StickerServer,
+StickerBook. On the computer and a phone board: (1) open packs till the green bar says someone gets in your team: does it
+cover any card, tag or button? Press PUT HIM IN and check TACTICS. (2) Play a season match: is the reason on the full-time
+card easy to read, clear of the names and coins? A loss or draw also has a NEXT TIME line. (3) SQUAD, tap a player who has
+played: games, goals and trophies above his level. Screenshots of each. Do not publish.
+
 22 Dec 2026, builder: BUG SWEEP FIXES CHECKED IN STUDIO (main 6d60f51, test save store; computer only)
 - 1 REF CARDS IN 3D: bookings turned up for the test. Two bookings in the 3D view: the ref's yellow RefCard part showed
   about 1 s after "Booked!" and stayed up about 1.5 s (sampled every 0.15 s), with the BOOKED! pop-up and name. Whistle

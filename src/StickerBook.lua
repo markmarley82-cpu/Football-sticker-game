@@ -11237,7 +11237,20 @@ screens.KITS=function(original,slot,draft,message,screenState)
 end
 -- The badge draft stays local until Apply. Cancel preserves unsaved kit choices.
 screens.BADGES=function(original)
+	local outerContent=content
 	local content=PHONE and screens.pane(content,"BadgeCanvas",0,0,CW,CH,1080,600) or content
+	-- phone: the board scrolls both ways, so the big badge scrolls away from the options and APPLY (22 Dec):
+	-- a small live copy sits in the top-right corner once it has gone
+	local mini
+	if PHONE then
+		mini=box(outerContent,CW-104,6,98,98,THEME.panel,"BadgeMini")
+		mini.ZIndex=20
+		mini.Visible=false
+		content:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			local at=content.CanvasPosition
+			mini.Visible=at.X>150 or at.Y>200
+		end)
+	end
 	local t=Data.style(original)
 	local history={}
 	local layer=1
@@ -11391,6 +11404,11 @@ screens.BADGES=function(original)
 		status.Text="Apply saves the whole club design. Keep Draft returns to the kit and stadium controls."
 		if preview then preview:Destroy() end
 		preview=Badge.mount(panel,t,22,14,280)
+		if mini then
+			mini:ClearAllChildren()
+			corner(mini,12)
+			Badge.mount(mini,t,5,5,88)
+		end
 		caption.Text=string.upper(Badge.shapes[t.shape].."  /  "..Data.mascots[t.badge])
 		for i,k in ipairs(Badge.layers) do swatches[i].BackgroundColor3=Badge.colour(t[k]) end
 		for i,b in ipairs(tabs) do highlight(b,i==tab) end
