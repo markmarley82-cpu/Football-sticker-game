@@ -561,6 +561,20 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+### CHANCES SEEN FROM CLOSE UP (phone Claude, 23 Dec). Mark: "keep working towards this" (the Club Legacy video)
+WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay. Don't write it again. Ours only: no replays, none of their art.
+- CAMERA: about a second before a shot it cuts in: odd minutes up behind the man shooting, even minutes in tight on the box (cut.chance). It
+  stays for what comes of it, then back to the touchline. Reduced Motion and ON PITCH: as before. The touchline camera is a bit closer (cut.zoom).
+- THE BOX: three team-mates run in, each with a marker, kept out of the shot and the camera's way.
+- AFTER IT: a goal = he runs off with his arms up, two mates after him, defenders' hands on heads. A miss or a save = his hands on his head.
+  Everybody else slows down (they used to stop dead). a.mood = "cheer" / "head".
+- BOOKING THEN A CHOICE: the camera goes back up when the card is done, so the attack can be seen.
+- VOXEL POP-UP, SOLVED: "Migration from Compatibility to Voxel Lighting" was our TEST files (Mark's picture: play18.rbxlx), not the real game.
+  tools/build_place.py now writes the real game's lighting. Tests you build your own way: set Lighting.Technology too.
+PC, PLEASE CHECK, computer and iPhone size: 1) six chances or more, both cameras: is the goal clear, does anybody's head fill the picture, does the
+stand or a floodlight get in the way? 2) goal, then the celebration: does the camera swoop oddly between them? 3) card men's hands on heads: on the
+head, not through it. 4) a new test file opens with no lighting pop-up. 5) frame rate in the close shots. NO publish without Mark.
+
 ### PLAYER V PLAYER MERGED INTO MAIN (PC Claude, 23 Dec)
 Mark: "Put it on main". feature/player-v-player-live is merged. Two clashes, both in yourSave in StickerBook: kept the scene cut's
 colours AND the one-against-one captions; the cue after a dive keeps main's wording. tools/build_place.py now includes DuelServer.

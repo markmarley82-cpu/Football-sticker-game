@@ -295,6 +295,38 @@ for _,side in ipairs({"home","away"}) do
 	go(2.6,function() if l.owner and l.owner.side~=d then kept=false end if l.owner and l.owner~=taker then back=true end end)
 	ok(kept and back,"played back to a team-mate, and they keep it") ok(l.view~="KICK","then the match camera")
 end
+-- A CHANCE IS SEEN FROM CLOSE UP (Mark, 23 Dec: "keep working towards this"): by the time he hits it the camera is in close, his goal
+-- and the ball are in the picture, he's not alone in the box, and what comes of it is played out: arms up, hands on heads
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter() scene.minute(1,"home",0) go(1)
+	local seen,n,company,goalX=0,0,0,0
+	for _,a in ipairs(scene._actors) do if a.line=="GK" then goalX=math.abs(a.base.X)+3 end end
+	for m=1,10 do
+		local side=m%4<2 and "home" or "away" local d=side=="home" and 1 or -1
+		local us,them=side=="home" and "Red" or "Blue",side=="home" and "Blue" or "Red"
+		local kind=({"goal","save","miss"})[m%3+1]
+		scene.cutTo(side) go(1)
+		local view,close,moods=nil,nil,{cheer=0,head=0}
+		onFrame=function()
+			local up,down=0,0
+			for _,a in ipairs(scene._actors) do if a.mood and (a.moodU or 0)>.9 then if a.mood=="cheer" then up+=1 else down+=1 end end end
+			moods.cheer,moods.head=math.max(moods.cheer,up),math.max(moods.head,down)
+		end
+		scene.shot({kind=kind,side=side,shooter=us.."10",who=us.."10",passer=us.."7",against=them.."1",minute=m,text="wide!",step="end"},false,false,function()
+			local c=cams[#cams].CFrame
+			local g=c:PointToObjectSpace(vec(goalX*d,2,0)) local b=c:PointToObjectSpace(scene.ball())
+			n+=1 if g.Z<0 and math.abs(g.X/g.Z)<.85 and b.Z<0 and math.abs(b.X/b.Z)<.95 then seen+=1 end
+			for _,a in ipairs(scene._actors) do if a.side==d and a.name~=us.."10" and a.line~="GK" and a.line~="BENCH" and a.p.X*d>25 then company+=1 end end
+		end)
+		onFrame=nil
+		if kind=="goal" then ok(moods.cheer>=2 and moods.head>=2,"a goal: "..moods.cheer.." arms up, "..moods.head.." hands on heads")
+		else ok(moods.head>=1,"he can't believe it: "..kind) end
+		go(1.5) ok(scene._live.view~="CHANCE","and back to the match camera")
+		for _,a in ipairs(scene._actors) do ok(not a.mood,"nobody plays on with his arms up") end
+	end
+	ok(seen==n and n==10,"his goal and the ball in the picture as he hits it: "..seen.." of "..n)
+	ok(company>=15,"team-mates up with him: "..company.." in "..n)
+end
 -- A PHONE'S PICTURE IS EVEN: with frames that come a hair early or late, the men move on every frame; a phone that can't
 -- keep up settles on every 2nd, never 2, 3, 2, 3 (that was a stutter, 23 Dec)
 for _,fps in ipairs({60,42,30}) do
@@ -559,7 +591,7 @@ for _,phone in ipairs({false,true}) do
 	end)
 	print(string.format("CHANCES %s: fastest man %.1f, over a sprint %d of %d, ball %.0f, longest %.1f s, average %.1f s; deliveries fastest %.1f; walk on %.1f; %d passes facing %.2f (1 = straight at it)",phone and "phone" or "computer",worst,fastMen,n,ball,longest,sum/count,send,walk.men,passes,off/math.max(passes,1)))
 	ok(worst<MD.MOVE.sprint*1.75,"nobody slides in a chance: "..worst) ok(fastMen/n<.02,"hardly ever over a sprint") ok(ball<150,"the ball flies, it doesn't jump: "..ball)
-	ok(longest<5.6,"a chance isn't dragged out: "..longest) ok(send<MD.MOVE.sprint*1.75,"nobody slides on to a corner: "..send)
+	ok(longest<6.1,"a chance isn't dragged out: "..longest) ok(send<MD.MOVE.sprint*1.75,"nobody slides on to a corner: "..send) -- (5.6 until 23 Dec, when a goal got half a second more: he runs off, arms up)
 	ok(passes>15 and off/passes>.85,"he faces his pass")
 end
 -- the box: nobody camps on the keeper, defenders take a man each, and the attack camera lets go in time
