@@ -106,6 +106,11 @@ local HEADER_ART = {
 	},
 }
 local PACK_ART = {
+	-- FCG TV pictures (assets/fcg-tv, cut from GPT's PR #87 by tools/fit_gpt_art.py). "" until uploaded = everything as it was.
+	-- own stage behind the LEGENDARY and CLASSIC packs (1080x600, with a step to stand on, so no pedestal):
+	stages = { legend = "", classic = "" }, -- stage-legend.png, stage-classic.png
+	sports = "", -- fcg-sports.png (457x380): on the colours at both kick offs
+	papers = { final = "", howler = "" }, -- final-whistle.png (627x606), howler.png (625x638): after the full-time card
 	stage = "rbxassetid://127257135579017", stageShiny = "rbxassetid://104588239240682",
 	burst = "rbxassetid://136677449016914", burstShiny = "rbxassetid://113008089862823",
 	pedestal = "rbxassetid://99620091493287",
@@ -7460,8 +7465,7 @@ screens.MATCH = function(result)
 		sounds.crowd(in3D() and "3D" or "flat")
 	end
 	sounds.on("kickoff")
-	playOn(kickOffSide)
-	mclock.kickOff(kickOffSide)
+	playOn(kickOffSide) -- (the kick off itself: just before the clock starts, once the cuts below are made)
 
 	local abandoned, lastGoal = false, nil
 	-- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet). mclock.ahead: the next minute with something in it, and whose it is;
@@ -7597,9 +7601,20 @@ screens.MATCH = function(result)
 	end
 	-- a change of scene: shut, do it, open (the opening doesn't hold anything up)
 	-- minute: a restart in this minute. If the next one has a scene of its own, the colours stay shut for it (true)
-	function mclock.sweep(fn, minute)
+	-- sports: a half is starting, so the FCG SPORTS badge is up on the colours for a second
+	function mclock.sweep(fn, minute, sports)
 		if skipping or not in3D() then return fn() end
 		local c = mclock.enter()
+		if sports and PACK_ART.sports ~= "" then
+			local plate = c.frame:FindFirstChild("WipePlate")
+			if plate then plate:Destroy() end
+			local fw, fh = c.frame.Size.X.Offset, c.frame.Size.Y.Offset
+			local h = math.floor(math.min(fh * 0.72, fw * 0.36 * 380 / 457)) -- between the two clubs' badges
+			local pic = picture(c.frame, PACK_ART.sports, math.floor((fw - h * 457 / 380) / 2), math.floor((fh - h) / 2), math.floor(h * 457 / 380), h, "WipePlate")
+			pic.ZIndex = 9
+			local t0 = os.clock()
+			while not skipping and content.Parent and os.clock() - t0 < (speed == MATCH_PACE.FAST and 0.6 or 1.1) do task.wait() end
+		end
 		local ok, err = pcall(fn)
 		if not ok then warn("[Sweep] " .. tostring(err)) end
 		if minute and not skipping and content.Parent and not result.duel and mclock.opens(minute + 1) then
@@ -7691,6 +7706,11 @@ screens.MATCH = function(result)
 	end
 
 	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
+	if PACK_ART.sports ~= "" and not skipping then
+		mclock.sweep(function() mclock.kickOff(kickOffSide) end, 0, true)
+	else
+		mclock.kickOff(kickOffSide)
+	end
 	mclock.start()
 	for minute = 1, 90 do
 		if abandoned then
@@ -7887,7 +7907,7 @@ screens.MATCH = function(result)
 					mclock.sweep(function()
 						playOn(kickOffSide == "home" and "away" or "home") -- the side that didn't start the match
 						mclock.kickOff(kickOffSide == "home" and "away" or "home")
-					end, minute)
+					end, minute, true)
 				end
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
@@ -8821,10 +8841,114 @@ screens.MATCH = function(result)
 	tapAway.Size = UDim2.fromScale(1, 1)
 	tapAway.ZIndex = 11
 	tapAway.Parent = f
+	-- THE PAPERS: tomorrow's back page is under the card (screens.paper); a tap on it and the stats are there
+	local paper
+	if not result.watch then
+		local okP, made = pcall(screens.paper, content, result, scorers, W - (motmPanel and motmPanel.Size.X.Offset + pad or 0), controlsY - (PHONE and 4 or 8), function(parent, side, size)
+			local crest, club = side == "home" and result.homeCrest or result.awayCrest, side == "home" and myClub or theirClub
+			if crest and type(crest) == "table" and not crest.name then
+				Badge.mount(parent, Data.style(crest), 0, 0, size)
+			else
+				clubBadge(parent, club.club or club, 0, 0, size)
+			end
+		end)
+		if okP then paper = made else warn("[Paper] " .. tostring(made)) end
+	end
 	tapAway.MouseButton1Click:Connect(function()
 		f:Destroy()
+		if paper and paper.Parent then paper.Visible = true end
 	end)
 	-- (it used to go by itself after 6 s; now it stays until it's tapped away or CONTINUE is pressed)
+end
+
+------------------------------------------------------------
+-- THE PAPERS (GPT's PR #87, Mark 23 Dec): your match on a back page. Only what really happened: the score, who scored and when,
+-- the man of the match. THE HOWLER has the daft ones (a hammering, a 0-0, a goal feast), THE FINAL WHISTLE the rest.
+-- One tap closes it, CONTINUE works all along. No picture uploaded (PACK_ART.papers) = no paper.
+------------------------------------------------------------
+-- which paper and what it says, from the home side's point of view (that's you)
+function screens.headline(result, scorers)
+	local us, them, h, a = string.upper(result.home or "?"), string.upper(result.away or "?"), result.homeGoals or 0, result.awayGoals or 0
+	local function pick(list) return list[(h * 7 + a * 3 + #us + #them) % #list + 1] end -- the same match always reads the same
+	local count, last = {}, nil
+	for _, g in ipairs(scorers and scorers.home or {}) do
+		count[g.name] = (count[g.name] or 0) + 1
+		if count[g.name] == 3 then last = g.name end
+	end
+	if h + a == 0 then return "howler", pick({ "NO GOALS. NICE PIES THOUGH", "0-0! WAKE US UP WHEN IT'S OVER", "GOALS WANTED! APPLY WITHIN" }) end
+	if h - a >= 4 then return "howler", pick({ us .. " RUN RIOT!", h .. " GOALS! " .. us .. " CAN'T STOP SCORING", "SOMEBODY STOP " .. us .. "!" }) end
+	if a - h >= 3 then return "howler", pick({ "OOPS! ONE TO FORGET FOR " .. us, "WHO LEFT THE GATE OPEN, " .. us .. "?", "DEFENDERS WANTED AT " .. us }) end
+	if last and h > a then return "final", "HAT-TRICK HERO " .. string.upper(last) end
+	if h + a >= 7 then return "howler", (h + a) .. " GOALS! WHAT A MATCH!" end
+	if h > a and a == 0 then return "final", pick({ us .. " SHUT UP SHOP", "CLEAN SHEET JOY FOR " .. us }) end
+	if h > a then return "final", pick({ us .. " GET THE JOB DONE", us .. " EDGE PAST " .. them, "WINNERS! " .. us .. " SEE OFF " .. them }) end
+	if h == a then return "final", pick({ "HONOURS EVEN", "NOTHING BETWEEN THEM", us .. " AND " .. them .. " SHARE IT" }) end
+	return "final", pick({ us .. " BEATEN BUT NOT BROKEN", them .. " TAKE IT, " .. us .. " GO AGAIN", "SO CLOSE FOR " .. us })
+end
+-- roomW, roomH: the space it can have (beside the Man of the Match); crest(parent, side, size) draws a club's badge
+function screens.paper(parent, result, scorers, roomW, roomH, crest)
+	local kind, head = screens.headline(result, scorers)
+	local image = PACK_ART.papers[kind]
+	if not image or image == "" then return nil end
+	local final = kind == "final"
+	local iw, ih = final and 627 or 625, final and 606 or 638
+	local k = math.min((roomH - 8) / ih, (roomW - 16) / iw)
+	local paper = Instance.new("ImageButton")
+	paper.Name = "Paper"
+	paper.AutoButtonColor = false
+	paper.BackgroundTransparency = 1
+	paper.Image = image
+	paper.Size = UDim2.fromOffset(math.floor(iw * k), math.floor(ih * k))
+	paper.Position = UDim2.fromOffset(math.floor((roomW - iw * k) / 2), math.floor((roomH - ih * k) / 2))
+	paper.ZIndex = 44 -- over the pitch and its score box, under the Man of the Match
+	paper.Visible = false
+	-- words in a box measured on the picture
+	local ink = Color3.fromRGB(24, 26, 38)
+	local function words(s, x, y, w, h, size, name, colour)
+		local t = text(paper, s, math.floor(x * k), math.floor(y * k), math.floor(w * k), math.floor(h * k), math.max(8, math.floor(size * k)), colour or ink, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		t.Name = name
+		t.TextWrapped = true
+		t.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = math.max(8, math.floor(size * k))
+		cap.Parent = t
+		t.ZIndex = 45
+		return t
+	end
+	local x, w, y = final and 138 or 92, final and 350 or 446, final and 312 or 306
+	words(head, final and 130 or 76, final and 156 or 156, final and 362 or 474, final and 128 or 112, 56, "PaperHead", not final and Color3.fromRGB(176, 12, 24) or nil)
+	-- the score between the two badges
+	local size = math.floor(92 * k)
+	for i, side in ipairs({ "home", "away" }) do
+		local hold = Instance.new("Frame")
+		hold.Name = "PaperBadge"
+		hold.BackgroundTransparency = 1
+		hold.Size = UDim2.fromOffset(size, size)
+		hold.Position = UDim2.fromOffset(math.floor((i == 1 and x or x + w - 92) * k), math.floor(y * k))
+		hold.ZIndex = 45
+		hold.Parent = paper
+		if crest then pcall(crest, hold, side, size) end
+		for _, d in ipairs(hold:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex = 45 + math.max(0, d.ZIndex % 5) end end
+	end
+	words(string.format("%d-%d", result.homeGoals or 0, result.awayGoals or 0), x + 98, y + 4, w - 196, 84, 78, "PaperScore")
+	-- who scored: each man once, with his minutes
+	local lines = {}
+	for _, side in ipairs({ "home", "away" }) do
+		local order, mins = {}, {}
+		for _, g in ipairs(scorers and scorers[side] or {}) do
+			if not mins[g.name] then mins[g.name] = {} table.insert(order, g.name) end
+			table.insert(mins[g.name], g.minute .. "'")
+		end
+		for i, n in ipairs(order) do order[i] = n .. " " .. table.concat(mins[n], " ") end
+		if #order > 0 then table.insert(lines, string.upper(result[side] or "") .. ": " .. table.concat(order, ", ")) end
+	end
+	words(#lines > 0 and table.concat(lines, "\n") or "Both keepers went home happy.", final and x or 134, y + 98, final and w or 362, final and 92 or 68, 21, "PaperGoals")
+	if result.motm and result.motm.name then words("STAR MAN: " .. result.motm.name, final and x or 236, y + (final and 194 or 170), final and w or 186, final and 26 or 44, 20, "PaperStar", Color3.fromRGB(150, 84, 6)) end
+	words("TAP TO CLOSE", final and x or 236, y + (final and 222 or 216), final and w or 186, 20, 14, "PaperTap", Color3.fromRGB(110, 100, 90))
+	paper.MouseButton1Click:Connect(function() paper:Destroy() end)
+	paper.Parent = parent
+	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync({ paper }) end) end)
+	return paper
 end
 
 ------------------------------------------------------------
@@ -9595,12 +9719,13 @@ local function revealPack(cards,kind)
 	end
 	-- layers: backdrop -3, pedestal -2, colour effects -1, cards and words on top
 	stage.ClipsDescendants=true
-	local backdrop=art(PACK_ART.stage,0,0,SW,600,"Backdrop")
+	local ownStage=PACK_ART.stages[tier.id] or ""
+	local backdrop=art(ownStage~="" and ownStage or PACK_ART.stage,0,0,SW,600,"Backdrop")
 	backdrop.ZIndex=-3
-	local violet=art(PACK_ART.stageShiny,0,0,SW,600,"BackdropShiny")
+	local violet=art(ownStage~="" and ownStage or PACK_ART.stageShiny,0,0,SW,600,"BackdropShiny")
 	violet.ImageTransparency=1
 	violet.ZIndex=-3
-	art(PACK_ART.pedestal,(SW-780)/2,382,780,120,"Pedestal").ZIndex=-2
+	if ownStage=="" then art(PACK_ART.pedestal,(SW-780)/2,382,780,120,"Pedestal").ZIndex=-2 end
 	-- Colour effects by grade, all behind the card (it's drawn after them):
 	-- 1 new: a soft teal glow / 2 shiny: violet beams and burst, the stage turns violet /
 	-- 3 special edition: gold beams, burst, star explosion, a shake /
@@ -10133,7 +10258,8 @@ function W.summary(cards, tierId)
 		s.Parent = stage
 		stage.Position = UDim2.fromOffset((CW - SW * s.Scale) / 2, -50)
 	end
-	for _, a in ipairs({ { PACK_ART.stage, 0, 0, SW, 600, "Backdrop", -3 }, { PACK_ART.pedestal, (SW - 780) / 2, 382, 780, 120, "Pedestal", -2 } }) do
+	local own = PACK_ART.stages[tier.id] or ""
+	for _, a in ipairs({ { own ~= "" and own or PACK_ART.stage, 0, 0, SW, 600, "Backdrop", -3 }, own == "" and { PACK_ART.pedestal, (SW - 780) / 2, 382, 780, 120, "Pedestal", -2 } or nil }) do
 		local i = Instance.new("ImageLabel")
 		i.Name = a[6]
 		i.BackgroundTransparency = 1

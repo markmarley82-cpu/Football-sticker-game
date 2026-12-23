@@ -538,6 +538,7 @@ Supporters.BANNERS={
 }
 -- Eight made-up sponsors for the pitchside boards (assets/matchday-show/boards, 1024 x 256, uploaded 20 Dec). 22 Dec: these
 -- replaced assets/parody-boards, whose logos copied real brands too closely for a public game. Don't put those back.
+-- Three more to add at the end once uploaded (assets/fcg-tv, 1024 x 256): pie-another-day, var-from-home, shin-digs
 -- crossbar-cola, top-bins, extra-thyme, knee-slide, nutmeg-sports, offside-airlines, clean-sheet, var-burgers
 Supporters.BOARDS={101775052469389,100565739350715,127595008777380,89967269419095,123475622474626,92471723186442,120161163624826,112561152656746}
 -- FAR-GROUND DETAIL (Mark 21 Dec, "optimised so everyone can play"): each player's own screen takes a far ground's

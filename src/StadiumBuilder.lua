@@ -738,10 +738,10 @@ function Builder.build(parent, origin, levels, info)
 		for j=1,3 do
 			-- the two middle boards carry the club's own name in its colours
 			local ad=piece(j==1 and "ClubBoard" or "Board",i*(j*15-7.5)*(1+growX/50),2.38,-35,14.8*(1+growX/50),2.5,.45,j==1 and club or navy) -- ClubBoard keeps its colours in the match
-			-- the other four boards: twelve sponsors in turn (GPT's 8 made-up sponsors as Decals on a 4:1 panel, so
+			-- the other four boards: every sponsor in turn (GPT's 8 made-up sponsors as Decals on a 4:1 panel, so
 			-- they show in the 3D match view too, then WorldArt's 4), a different four at each ground
-			local k=((i<0 and 0 or 2)+j-2+variant*4)%12+1
 			local boards=gear and gear.BOARDS
+			local k=((i<0 and 0 or 2)+j-2+variant*4)%((boards and #boards or 8)+4)+1
 			if j>1 and boards and k<=#boards then
 				local panel=piece("SponsorPanel",i*(j*15-7.5)*(1+growX/50),2.38,-35+.255,10,2.5,.06,navy)
 				decal(panel,boards[k],Enum.NormalId.Back)

@@ -561,6 +561,25 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+### FCG TV PICTURES (GPT's PR #87) AND THE KICK OFF CAMERA (phone Claude, 23 Dec). Mark: "Ok go"
+Code WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Don't write it again. The pictures are still to upload: until their ids are
+in, the game looks as it did. Mark picked these from #86 and #87; the rest isn't approved, so don't merge or wire the PRs as they are.
+- PC, UPLOAD these 8 from assets/fcg-tv and put the ids in (docs/art/roblox-asset-ids.md too):
+  stage-legend.png, stage-classic.png -> PACK_ART.stages   fcg-sports.png -> PACK_ART.sports
+  final-whistle.png, howler.png -> PACK_ART.papers (all three at the top of StickerBook, as "rbxassetid://...")
+  pie-another-day.png, var-from-home.png, shin-digs.png -> added at the END of Supporters.BOARDS, as numbers
+- PACK STAGES: the Legendary and Classic packs get their own background, in the OPENING screen and the picture after an in-world opening.
+- FCG SPORTS: the badge is on the two colours for about a second at both kick offs (mclock.sweep's third value).
+- THE PAPERS (screens.headline, screens.paper): a tap on the full-time card shows a back page: true score, scorers, man of the match. A tap
+  closes it, CONTINUE works all along. The Howler: 0-0, a win by 4+, a defeat by 3+, 7+ goals. The Final Whistle: the rest.
+- BOARDS: the grounds now count the sponsors themselves (StadiumBuilder), so three more just join the turn.
+- KICK OFF CAMERA (MatchDay, cut.kickEye): the man taking it was standing over the ball. It now looks from where nobody is in the way.
+- tools/fit_gpt_art.py cut and refitted the pictures. NOT USED: the angry manager (three stripes on his sleeves, a real brand's mark: GPT to
+  redraw), a second Extra Thyme board, replay and added time strips.
+Load StickerBook, MatchDay, StadiumBuilder, Supporters. PLEASE CHECK, computer and iPhone size: 1) kick off of both halves: ball in sight, badge
+clear of the club badges. 2) both papers, a long club name, small words readable on the phone, nothing over the Man of the Match. 3) a Legendary
+and a Classic opening: cards and tags readable on the new stage. 4) the new boards at a ground and in a match. NO publish without Mark.
+
 ### CHANCES SEEN FROM CLOSE UP (phone Claude, 23 Dec). Mark: "keep working towards this" (the Club Legacy video)
 WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay AND StickerBook. Don't write it again. Ours only: no replays, none of their art.
 - CAMERA: about a second before a shot it cuts in: odd minutes up behind the man shooting, even minutes in tight on the box (cut.chance). It

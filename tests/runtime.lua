@@ -915,6 +915,65 @@ do
   applyState2(api.team(a,me.team.formation,table.clone(me.team.slots)))
   print("PASS player careers: "..cl.Text.." in the squad details")
  end
+ -- THE FCG TV PICTURES (PR #87). The game's own ids are "" until they're uploaded, so here they're made up
+ local function dressed(src)
+  for _,q in ipairs({{'legend = "", classic = ""','legend = "rbxassetid://901", classic = "rbxassetid://902"'},{'sports = "",','sports = "rbxassetid://903",'},
+   {'final = "", howler = ""','final = "rbxassetid://904", howler = "rbxassetid://905"'}}) do
+   local at,to=src:find(q[1],1,true)
+   if at then src=src:sub(1,at-1)..q[2]..src:sub(to+1) end -- (not found: the real ids are in)
+  end
+  return src
+ end
+ do
+  local scr=assert(load(dressed(scriptSrc):gsub('remotes:WaitForChild%("PackShow", 30%)',"nil").."\nreturn screens,PACK_ART")) -- (nobody else opening packs here)
+  modules.PackShow={LOOK={},play=function() end,order=function(c) return c end,tag=function() return "NEW" end} -- (enough of it for the picture after an opening)
+  local tv,art=scr()
+  modules.PackShow=nil
+  local function goals(list) local o={} for _,g in ipairs(list) do table.insert(o,{name=g[1],minute=g[2]}) end return o end
+  local big="Wolverhampton Wanderers Reserves"
+  local seen,n={final=0,howler=0},0
+  for h=0,9 do for g=0,9 do
+   local home,away={},{}
+   for i=1,h do table.insert(home,{i%3==0 and "Trent Alexander-Armband" or "Virgil Van Dyke-Scunthorpe",i*9}) end
+   for i=1,g do table.insert(away,{"Pierre-Emerick Auberginemang",i*8+1}) end
+   local res={home=big,away="Borussia Munchin Gladbach",homeGoals=h,awayGoals=g,motm={name="Trent Alexander-Armband",side="home"}}
+   local sc={home=goals(home),away=goals(away)}
+   local kind,head=tv.headline(res,sc) local _,again=tv.headline(res,sc)
+   assert(head==again and #head>4,"a headline, the same each time") seen[kind]+=1
+   if h>g then assert(not head:find("BEATEN") and not head:find("OOPS"),"a win reads like one: "..head) end
+   if h<g then assert(not head:find("WINNERS") and not head:find("RIOT") and not head:find("HERO"),"a defeat isn't a win: "..head) end
+   assert(not head:find("(%d+) GOALS! WHAT") or head:find("^"..(h+g).." GOALS"),"the right number of goals")
+   for _,room in ipairs({{820,560},{560,300},{640,330}}) do
+    local crests=0
+    local pp=assert(tv.paper(content,res,sc,room[1],room[2],function() crests+=1 end),"a paper")
+    n+=1
+    assert(pp.Image==(art.papers[kind]) and not pp.Visible and crests==2,"the right paper, two badges, out of sight at first")
+    local pw,ph=pp.Size.X.Offset,pp.Size.Y.Offset
+    assert(pp.Position.X.Offset>=0 and pp.Position.Y.Offset>=0 and pp.Position.X.Offset+pw<=room[1] and pp.Position.Y.Offset+ph<=room[2],"in its place")
+    local rects={}
+    for i=#nodes,1,-1 do local o=nodes[i] if o==pp then break end
+     if o.Parent==pp and tostring(o.Name):find("^Paper") then
+      local x,y,w,hh=o.Position.X.Offset,o.Position.Y.Offset,o.Size.X.Offset,o.Size.Y.Offset
+      assert(x>=0 and y>=0 and x+w<=pw and y+hh<=ph,o.Name.." on the paper")
+      for _,q in ipairs(rects) do assert(x+w<=q[1]+1 or q[3]<=x+1 or y+hh<=q[2]+1 or q[4]<=y+1,o.Name.." over "..q[5]) end
+      table.insert(rects,{x,y,x+w,y+hh,o.Name})
+     end end
+    assert(#rects==7,"headline, badges, score, scorers, star man, how to close it: "..#rects)
+    pp.MouseButton1Click.cb() assert(not alive(pp),"a tap closes it")
+   end
+  end end
+  assert(seen.final>30 and seen.howler>30,"both papers get a go")
+  local saved=art.papers art.papers={final="",howler=""}
+  assert(tv.paper(content,{homeGoals=1,awayGoals=0},{home={},away={}},800,500)==nil,"no picture, no paper") art.papers=saved
+  -- the pack's own stage (the picture after an opening in the world)
+  for _,q in ipairs({{"legend",901},{"classic",902},{"normal"},{"gold"}}) do
+   local from=#nodes tv.worldPack.summary({},q[1])
+   local back,ped for i=from+1,#nodes do if nodes[i].Name=="Backdrop" then back=nodes[i] elseif nodes[i].Name=="Pedestal" then ped=nodes[i] end end
+   assert(back and (q[2] and back.Image==art.stages[q[1]] or not q[2] and back.Image==art.stage),"the stage of "..q[1])
+   assert((ped==nil)==(q[2]~=nil),"the pedestal only on the plain stage: "..q[1])
+  end
+  print("PASS FCG TV: "..n.." papers ("..seen.final.." Final Whistle, "..seen.howler.." Howler scores), pack stages")
+ end
  -- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet): whole matches with and without it. the wipe always goes
  -- away again, is never up for long, and the score comes out right (the length is printed: chance decides each match)
  do
@@ -998,11 +1057,26 @@ do
    return secs/n,wipes/n,longest
   end
   local n=4
+  local plainSrc,BADGES=scriptSrc,0
+  local tvSrc=dressed(scriptSrc)
+  local _,sportsId=assert(load(tvSrc.."\nreturn 0,PACK_ART.sports"))()
   -- (counted where they're skipped: the number of wipes goes up and down with the fouls and shots of each match)
   local QUIET_SKIPS={}
-  do local k scriptSrc,k=scriptSrc:gsub("if mclock%.quiet%(minute%) then continue end","if mclock.quiet(minute) then QUIETS=(QUIETS or 0)+1 continue end",1) assert(k==1) end
-  local off=(scriptSrc:gsub("skipQuiet = 2,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
+  do local k scriptSrc,k=tvSrc:gsub("if mclock%.quiet%(minute%) then continue end","if mclock.quiet(minute) then QUIETS=(QUIETS or 0)+1 continue end",1) assert(k==1) end
+  local off=(plainSrc:gsub("skipQuiet = 2,","skipQuiet = 0,",1)) assert(off~=plainSrc) -- (and the pictures as they are in the game)
+  off=(off:gsub("if mclock%.quiet%(minute%) then continue end","if mclock.quiet(minute) then QUIETS=(QUIETS or 0)+1 continue end",1))
+  local from=#nodes
   QUIETS=0 local s1,w1,l1=watch(scriptSrc,n) QUIET_SKIPS.on=QUIETS
+  for i=from+1,#nodes do if nodes[i].Image==sportsId and nodes[i].Name=="WipePlate" then BADGES+=1 end end
+  assert(BADGES==2*n,"FCG SPORTS at both kick offs of every match: "..BADGES)
+  do -- the last match: a tap on the full-time card brings up the paper, another one takes it away
+   local pp=assert(named("Paper"),"the paper is there") assert(not pp.Visible,"behind the card")
+   named("TapAway").MouseButton1Click.cb() assert(pp.Visible,"a tap on the card shows it")
+   local h,g=me.history[1].scored,me.history[1].conceded
+   assert(named("PaperScore").Text==h.."-"..g,"the score of this match")
+   print("PASS paper after a real match: "..named("PaperHead").Text.." / "..named("PaperGoals").Text)
+   pp.MouseButton1Click.cb() assert(not alive(pp),"gone")
+  end
   QUIETS=0 local s0,w0=watch(off,n) QUIET_SKIPS.off=QUIETS
   for i=1,math.min(#SEEN,25) do print("SEEN "..SEEN[i]) end
   print("jumps "..JUMPS..", seen "..#SEEN)

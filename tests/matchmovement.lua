@@ -290,6 +290,15 @@ for _,side in ipairs({"home","away"}) do
 	local l=scene._live local taker=l.owner
 	ok(taker and taker.side==d and scene.ball().Magnitude<3,"on the centre spot")
 	go(.1) ok(l.view=="KICK","the low camera")
+	do -- nobody stands between that camera and the ball
+		local c=cams[#cams].CFrame local e=vec(c.X,c.Y,c.Z) local len=math.sqrt(e.X*e.X+e.Z*e.Z)
+		ok(e.X*d<0,"from behind the side taking it")
+		for _,a in ipairs(scene._actors) do if a.line~="BENCH" then
+			local q=a.shown or a.p local u=(q.X*e.X+q.Z*e.Z)/(len*len)
+			if u>0 and u<1 and .7+(e.Y-.7)*u<6 then local off=math.abs(q.X*e.Z-q.Z*e.X)/len
+				ok(off>(u*len<4 and .7 or 1.7),"a clear sight of the ball: "..a.name.." is "..off.." off the line") end
+		end end
+	end
 	for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.line~="REF" then ok(a.shown.X*a.side<1.5,"in his own half: "..a.name) end end
 	local kept,back=true,false
 	go(2.6,function() if l.owner and l.owner.side~=d then kept=false end if l.owner and l.owner~=taker then back=true end end)

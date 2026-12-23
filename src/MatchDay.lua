@@ -1299,7 +1299,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			elseif name=="RUNNER" and man then
 				return CFrame.lookAt(V(man.X-cut.d*13,9.5,man.Z+6),V(man.X+cut.d*9,1.5,man.Z*.8)),48
 			end
-			if name=="KICK" then return CFrame.lookAt(V(-cut.d*30,10,27),V(cut.d*3,1.5,-2)),44 end -- the kick off: low, behind the side taking it
+			if name=="KICK" then return cut.kick,44 end -- the kick off: low, behind the side taking it
 			return CFrame.lookAt(V(pos.X*.72,TV_HEIGHT,TV_BACK),V(pos.X*.8,0,pos.Z*.4)),cut.zoom(pos)
 		end
 		local view3="TV"
@@ -1384,6 +1384,24 @@ function MatchDay.start(parent,result,soundIds,layout)
 		sound("whistle")
 		banner.Text="LIVE"
 	end
+	-- where to see the kick off from: behind the side taking it, wherever nobody stands between the camera and the ball (the PC saw
+	-- the nearest man half over it, 23 Dec). The first place that's clear, or else the clearest.
+	function cut.kickEye(d)
+		local best,room
+		for _,e in ipairs({{30,10,27},{24,11,32},{30,10,-27},{24,11,-32},{34,12,20},{34,12,-20},{16,12,36},{16,12,-36},{30,16,27},{30,16,-27}}) do
+			local eye=V(-d*e[1],e[2],e[3])
+			local len,clear=flat(eye),99
+			for _,a in ipairs(actors) do
+				if a.line~="BENCH" then
+					local u=(a.p.X*eye.X+a.p.Z*eye.Z)/(len*len) -- how far along the line from the ball he is
+					if u>0 and u<1 and .7+(eye.Y-.7)*u<6.2 then clear=math.min(clear,math.abs(a.p.X*eye.Z-a.p.Z*eye.X)/len-(u*len<4 and .5 or 1.6)) end -- (his legs, right by the ball; further off his arms too)
+				end
+			end
+			if not room or clear>room then best,room=eye,clear end
+			if clear>.6 then break end
+		end
+		return CFrame.lookAt(best,V(d*3,1.5,best.Z>0 and -2 or 2)),room
+	end
 	-- THE KICK OFF (Mark, 23 Dec: "start with kick off"): both sides on their spots, a low camera behind the side taking it, a
 	-- breath, then he plays it back to a team-mate and the match is on
 	function scene.kickOff(side)
@@ -1408,7 +1426,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		live.kickTo=best
 		ball.CFrame=CF(at(pos,0,.7,0))
-		if not cut.off then cut.view,cut.at,cut.d="KICK",t,d cam.CFrame,cam.FieldOfView=CFrame.lookAt(V(-d*30,10,27),V(d*3,1.5,-2)),44 end
+		if not cut.off then cut.kick=cut.kickEye(d) cut.view,cut.at,cut.d="KICK",t,d cam.CFrame,cam.FieldOfView=cut.kick,44 end
 	end
 	-- a minute of the match: point the live play at where this attack is going, and let it run
 	function scene.minute(minute,side,duration)
