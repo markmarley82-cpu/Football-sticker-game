@@ -50,6 +50,21 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+THE PLAYERS MUST LOOK LIKE THE PROMO (Mark, 23 Dec; target picture docs/art/rounded-player/promo-and-game.jpg):
+33 sculpted shapes (heads, hair, faces, shirts, fists, boots) for cards, celebrations, the trophy party and the match. Code is in; until EVERY id
+is in src/PlayerShapes.lua the game draws block players (those got bigger faces and pointed hair, and the card lights no longer bleach faces white).
+1. Load src/PlayerShapes.lua (NEW ModuleScript in ReplicatedStorage), CardPlayer.lua and MatchDay.lua. Check the block players work.
+2. Import assets/player-shapes/player-shapes.obj with the 3D Importer (one file, 33 named objects, no textures; scale 1, no rotation). Mark presses
+   Import / Confirm. If it comes in as ONE mesh, import the 33 single .obj files instead (their names are the shape names).
+3. Select the imported model, paste tools/read_player_shapes.lua in the command bar. No WRONG SIZE and no MISSING. Copy its lines into
+   src/PlayerShapes.lua (repo and Studio). Take the imported model out of the place again: only the ids are used.
+4. CHECK, with screenshots: a card (face forward, not backwards: the shapes face +Z), a keeper, bald, beard, long hair, hoops and sash kits, badge and
+   number showing, a celebration, a trophy party, a match on computer and on the phone size, feet on the grass, your shot and your save.
+   Shapes must take the part's colour (SpecialMesh, no texture) and draw inside the card's ViewportFrame.
+5. FRAME RATE before and after in a match, computer and a real phone. By count about 7,800 triangles a man on computers, 5,400 on phones. If it
+   drops, lower the last number of each shape in tools/sculpt_players.py, run it and import again.
+Offline checks: every name in the book builds both ways, all movement parts pass both ways, films drawn with the real shapes. NOT CHECKED: Roblox.
+
 BEFORE MARK IMPORTS THE 83 PICTURES (phone Claude, 23 Dec):
 1. art_comedy-2.png CHANGED: the coats had a real sports brand's three stripes, painted out in assets/gpt-dec23/comedy-2.png. Pull, then copy that
    file over the old art_comedy-2.png in the import folder. If the old one is already uploaded, upload the new one and use its id.

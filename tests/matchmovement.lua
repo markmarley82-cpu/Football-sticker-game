@@ -163,6 +163,8 @@ function RESUME() local now=side side={} for _,co in ipairs(now) do resume(co) e
 script={Parent=storage,FindFirstChild=function() return nil end}
 modules.GroundPreview=dofile("StadiumBuilder.lua")
 local MD=dofile("MatchDay.lua")
+-- ROUNDED=true: as if every shape of the rounded player were uploaded (id = its own name)
+if ROUNDED then local list=dofile("PlayerShapes.lua").PARTS for n,m in pairs(list) do m.id=n end modules.CardPlayer.useShapes(list) end
 local D=modules.FootballData
 ------------------------------------------------------------ two teams
 local LINES={"GK","DEF","DEF","DEF","DEF","MID","MID","MID","MID","FWD","FWD"}
@@ -204,6 +206,7 @@ if DUMP then
 				local q=p.CFrame local r=q.m
 				s=string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %.2f %s",q.X,q.Y,q.Z,r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],
 					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255,p.Color.G*255,p.Color.B*255,p.Transparency or 0,p.Shape and p.Shape.Name or "Block")
+				local mesh=p.kids[1] if mesh and mesh.MeshId then s..=string.format(" %s %.3f %.3f %.3f",mesh.MeshId,mesh.Scale.X,mesh.Scale.Y,mesh.Scale.Z) end
 			end
 			if last[p]~=s then last[p]=s print("P "..p.id.." "..s) end
 		end

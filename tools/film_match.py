@@ -1,12 +1,13 @@
 """Film MatchDay's 3D play without Studio: runs src/MatchDay.lua in the Luau CLI (tests/matchmovement.lua's real 3D
 maths), draws every part with three.js in Chromium and writes an mp4. A stand-in for looking at movement only: plain
 ground, no Roblox lighting or materials.
-  python3 tools/film_match.py out.mp4 play|run|follow|highlights|chances|shot|yours|foul [--src DIR] [--phone]
+  python3 tools/film_match.py out.mp4 play|run|follow|highlights|chances|shot|yours|foul [--src DIR] [--phone] [--rounded]
 Needs LUAU (the luau binary), THREE (folder holding three.module.js), node with playwright, ffmpeg."""
 import json, os, pathlib, subprocess, sys, tempfile
 out, what = sys.argv[1], sys.argv[2]
 src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else "."
 phone = "--phone" in sys.argv
+rounded = "true" if "--rounded" in sys.argv else "false"  # the uploaded shapes, as if they were in
 here = pathlib.Path(__file__).resolve().parent.parent
 luau, three = os.environ["LUAU"], os.environ["THREE"]
 FILMS = {
@@ -62,12 +63,18 @@ FILMS = {
 }
 tmp = pathlib.Path(tempfile.mkdtemp())
 suite = (here / "tests/matchmovement.lua").read_text().replace("FILM(scene,", "services_step=function() step(1/HZ) end FILM(scene,")
-(tmp / "suite.lua").write_text(f'DUMP={json.dumps("phone" if phone else "computer")}\n{FILMS[what]}\n' + suite)
+(tmp / "suite.lua").write_text(f'ROUNDED={rounded}\nDUMP={json.dumps("phone" if phone else "computer")}\n{FILMS[what]}\n' + suite)
 code = subprocess.run([sys.executable, str(here / "tests/bundle.py"), str(tmp / "suite.lua")], cwd=src, capture_output=True, text=True, check=True).stdout
 (tmp / "film.luau").write_text(code)
 run = subprocess.run([luau, str(tmp / "film.luau")], capture_output=True, text=True)
 if run.returncode: sys.exit(run.stdout[-1500:] + run.stderr)
 (tmp / "film.txt").write_text(run.stdout)
+shapes = {}
+for f in (here / "assets/player-shapes").glob("*.obj") if "--rounded" in sys.argv else []:
+    rows = [l.split() for l in f.read_text().splitlines()]
+    if f.stem != "player-shapes": shapes[f.stem] = {"v": [float(x) for r in rows if r and r[0] == "v" for x in r[1:]], "n": [float(x) for r in rows if r and r[0] == "vn" for x in r[1:]],
+                                                   "f": [int(x.split("/")[0]) - 1 for r in rows if r and r[0] == "f" for x in r[1:]]}
+(tmp / "shapes.json").write_text(json.dumps(shapes))
 (tmp / "three.module.js").write_bytes(pathlib.Path(three, "three.module.js").read_bytes())
 (tmp / "index.html").write_text("""<body style="margin:0;background:#93c7e2"><script type=module>
 import * as T from './three.module.js'
@@ -75,13 +82,14 @@ const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSi
 const s=new T.Scene();s.background=new T.Color(0x93c7e2);s.add(new T.AmbientLight(0xffffff,1.7));const l=new T.DirectionalLight(0xffedd2,2.2);l.position.set(-25,100,35);s.add(l)
 const cam=new T.PerspectiveCamera(40,1074/474,.1,500);cam.matrixAutoUpdate=false
 const geo={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,20,14),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2)}
+for(const [k,o] of Object.entries(await (await fetch('shapes.json')).json())){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(o.v,3));b.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));b.setIndex(o.f);geo[k]=b}
 const m={};const frames=('\\n'+await (await fetch('film.txt')).text()).split('\\nF ').slice(1)
 window.count=frames.length
 window.draw=i=>{for(const line of frames[i].split('\\n')){const a=line.split(' ');if(a[0]=='C'){const n=a.slice(1).map(Number);
  cam.matrix.set(n[3],n[4],n[5],n[0],n[6],n[7],n[8],n[1],n[9],n[10],n[11],n[2],0,0,0,1);cam.matrixWorldNeedsUpdate=true;cam.fov=n[12];cam.updateProjectionMatrix()}
  if(a[0]=='P'){const id=a[1];if(a[2]=='gone'){if(m[id])m[id].visible=false;continue}const n=a.slice(2,21).map(Number);let o=m[id];
  if(!o){o=m[id]=new T.Mesh(geo[a[21]]||geo.Block,new T.MeshLambertMaterial());o.matrixAutoUpdate=false;s.add(o)}
- o.visible=true;o.geometry=geo[a[21]]||geo.Block;o.material.color.setRGB(n[15]/255,n[16]/255,n[17]/255,T.SRGBColorSpace);o.material.transparent=n[18]>0;o.material.opacity=1-n[18];o.material.depthWrite=n[18]==0
+ o.visible=true;o.geometry=geo[a[22]]||geo[a[21]]||geo.Block;if(a[22]){n[12]=+a[23];n[13]=+a[24];n[14]=+a[25]};o.material.color.setRGB(n[15]/255,n[16]/255,n[17]/255,T.SRGBColorSpace);o.material.transparent=n[18]>0;o.material.opacity=1-n[18];o.material.depthWrite=n[18]==0
  const [w,h,d]=[n[12],n[13],n[14]];o.matrix.set(n[3]*w,n[4]*h,n[5]*d,n[0],n[6]*w,n[7]*h,n[8]*d,n[1],n[9]*w,n[10]*h,n[11]*d,n[2],0,0,0,1);o.matrixWorldNeedsUpdate=true}}
  r.render(s,cam);g.drawImage(r.domElement,0,0,1074,474)
  const w=(frames[i].match(/^W .*$/gm)||[]).pop();if(w){const [,u,...p]=w.split(' '),t=p.join(' ');g.fillStyle='#b02026';g.fillRect(-537*(1-u),0,537,474);g.fillStyle='#1d48a8';g.fillRect(1074-537*u,0,538,474)

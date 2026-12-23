@@ -17,7 +17,7 @@ SERVER = ["MatchEngine", "Season", "StadiumBuilder", "Competitions", "TradeServe
 CLIENT = ["StickerBook", "Sprint"]  # LocalScripts in StarterPlayerScripts
 SHARED = ["Achievements", "BadgeDesigner", "CardPlayer", "Celebrations", "ClubCrests", "EastTownArt", "FootballData",
           "GroundArt", "HallOfFame", "LeagueArchArt", "LeagueTV", "LivePitch", "Looks", "LooksShop", "MascotArt", "MatchDay",
-          "MatchSounds", "MatchdayStreets", "Missions", "PackShow", "StreetArt", "Supporters", "TownArt", "TradeRules",
+          "MatchSounds", "MatchdayStreets", "Missions", "PackShow", "PlayerShapes", "StreetArt", "Supporters", "TownArt", "TradeRules",
           "TrophyArt", "WorldArt"]  # ModuleScripts in ReplicatedStorage
 
 source = {p.stem: p.read_text(encoding="utf-8") for p in (ROOT / "src").glob("*.lua")}

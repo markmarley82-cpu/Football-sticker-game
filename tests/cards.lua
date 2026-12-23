@@ -42,7 +42,59 @@ for _,entry in ipairs(D.ALL) do
  assert(names.Face==1 and names.Eye==2 and names.Boot==2 and names.Ball==1)
  assert((names.Glove or 0)==(entry.player.pos=='GK' and 2 or 0))
 end
+-- THE ARTWORK'S LOOK (23 Dec): the men on the pitch stay light (at most 52 pieces each with a one-piece crest), every hair style
+-- but bald and shaved has hair, and his face is always whole. The phone's plain man gets the same looks from Player.features.
+do
+ local TINY={Glint=true,Stud=true,Teeth=true,Tongue=true,Dimple=true,Sole=true}
+ local most,sum,n=0,0,0
+ for _,entry in ipairs(D.ALL) do
+  local count,hairs,mouth,brows=0,0,0,0
+  local shape=P.resolve(entry,{match=true,pose="stand",ball=false,crest={{0,0,1,1,0}},crestSamples=6})
+  P.geometry(shape,function(name)
+   if name=="Crown" then hairs+=1 elseif name=="Mouth" or name=="Smile" then mouth+=1 elseif name=="Brow" then brows+=1 end
+   if not TINY[name] and name~="Pattern" and name~="Sponsor Logo" then count+=1 end
+  end)
+  assert(mouth==1 and brows==2,entry.key.." has a whole face")
+  assert(hairs==((shape.style=="bald" or shape.style=="shaved") and 0 or 1),entry.key.." hair")
+  most=math.max(most,count) sum+=count n+=1
+  local f=P.features(entry.player.name,entry.player.look)
+  assert(f.skin[1] and f.hair[1] and f.brow[1] and f.style==P.resolve(entry).style or entry.player.appearance,entry.key.." phone looks")
+ end
+ assert(most<=52,"match man too heavy: "..most)
+ print("PASS artwork looks: a match man is "..string.format("%.0f",sum/n).." pieces, "..most.." at most (not counting kit prints)")
+end
 print('PASS card geometry',#D.ALL,parts,'crest cells',#D.CLUBS)
+
+-- THE ROUNDED PLAYER: only once EVERY shape is uploaded; every name has his whole self made of shapes that exist
+do
+ local S=dofile('PlayerShapes.lua')
+ local missing=0
+ for name,m in pairs(S.PARTS) do if m.id=="" then missing+=1 end assert(#m.s==3 and #m.c==3 and m.s[1]>0 and m.s[2]>0 and m.s[3]>0,name) end
+ assert(S.ready()==(missing==0),"ready only with every id")
+ assert(P.resolve(D.ALL[1]).shapes==nil,"blocks until then")
+ for name,m in pairs(S.PARTS) do m.id=name end
+ assert(S.ready())
+ P.useShapes(S.PARTS)
+ local used,most={},0
+ for i,entry in ipairs(D.ALL) do
+  for _,custom in ipairs({{},{match=true,pose="stand",ball=false}}) do
+   local names,count={},0
+   local shape=P.resolve(entry,custom)
+   P.geometry(shape,function(name,f,size,rgb,round,mesh,real)
+    names[name]=(names[name] or 0)+1 count+=1
+    assert(size.X>0 and size.Y>0 and size.Z>0 and rgb and rgb[1] and rgb[2] and rgb[3],entry.key)
+    if mesh then assert(S.PARTS[mesh] and real.X>0,mesh) used[mesh]=true end
+   end)
+   assert(names.Face==1 and names.Brow==1 and names.Boot==2 and names.Arm==2 and names.Sock==2 and names.Jersey==1,entry.key)
+   assert((names.Crown or 0)==(shape.style=="bald" and 0 or 1) and (names.Mouth or 0)+(names.Smile or 0)==1,entry.key)
+   if custom.match then most=math.max(most,count-(names.Pattern or 0)-(names["Sponsor Logo"] or 0)) end
+  end
+ end
+ for name in pairs(S.PARTS) do if not used[name] then print("never used: "..name) end end
+ assert(most<=40,"too many pieces: "..most)
+ P.useShapes(nil)
+ print("PASS rounded player: every name in the book, "..most.." pieces at most in a match (blocks until all the shapes are uploaded; "..missing.." to go)")
+end
 
 -- TROPHY PARTY (21 Dec): the whole team in one viewport, the captain lifting the cup, the rest dancing.
 -- Stand-ins for the bits of Roblox it uses; the cup must sit over the captain's head between his hands.

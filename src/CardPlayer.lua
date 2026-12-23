@@ -1,7 +1,7 @@
 -- ModuleScript in ReplicatedStorage. Each entry keeps its existing save key.
 local Player = {}
-local skin = { light={248,195,151}, tan={211,143,86}, brown={158,88,46}, dark={97,53,36}, deep={67,38,30} }
-local hair = { black={26,20,25}, dark={49,31,25}, brown={102,57,32}, lightbrown={151,98,65},
+local skin = { light={252,190,134}, tan={232,157,96}, brown={172,98,54}, dark={112,63,42}, deep={80,46,35} }
+local hair = { black={26,20,25}, dark={49,31,25}, brown={112,62,34}, lightbrown={160,102,62},
 	blond={246,194,78}, fair={211,163,92}, ginger={186,69,23}, silver={190,198,211} }
 local ink, white, pink = {17,19,36}, {255,255,251}, {248,89,99}
 local function merge(target,source)
@@ -17,6 +17,27 @@ local function match(text,values,default)
 	end
 	return default
 end
+-- The rounded player's shapes, once every one is uploaded (else nil: block players).
+local found,parts=false,nil
+function Player.shapes()
+	if not found then
+		found=true
+		local ok,list=pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("PlayerShapes",5)) end)
+		if ok and type(list)=="table" and list.ready() then parts=list.PARTS end
+	end
+	return parts
+end
+function Player.useShapes(list) found,parts=true,list end -- (tests: with or without them)
+-- Gives a plain Part one of the shapes, stretched to size.
+function Player.dress(p,shape,size)
+	local m=parts and parts[shape]
+	if not m then return end
+	local mesh=Instance.new("SpecialMesh")
+	mesh.MeshType=Enum.MeshType.FileMesh
+	mesh.MeshId=m.id
+	mesh.Scale=size
+	mesh.Parent=p
+end
 function Player.resolve(entry,custom)
 	local p=entry.player
 	local t=string.lower(p.look or "")
@@ -30,6 +51,7 @@ function Player.resolve(entry,custom)
 		build=match(t,{{"very tall","tall"},{"tall","tall"},{"big lad","broad"},{"small","small"},{"skinny","slim"}},"regular"),
 		pose=({GK="save",DEF="run",MID="dribble",FWD="kick"})[p.pos] or "kick",
 		face=({"grin","smile","focus"})[seed%3+1],
+		key=math.floor(seed/5),
 		boots=({ink,{245,75,37},{253,202,35},{30,208,184}})[math.floor(seed/3)%4+1],
 		keeper=p.pos=="GK", side=seed%2==0 and 1 or -1,
 	}
@@ -38,11 +60,134 @@ function Player.resolve(entry,custom)
 	local kit=merge({},entry.club.kit)
 	if a.keeper then merge(kit,entry.club.keeperKit or {shirt={61,218,105},trim={16,58,64},shorts={17,36,58},pattern="band"}) end
 	a.kit=merge(kit,a.kit)
+	a.shapes=Player.shapes()
 	return a
+end
+
+-- What the plain match man (phones) needs to look like his card: his own skin, hair, hair style, beard and face.
+function Player.features(name,look)
+	local a=Player.resolve({key=tostring(name),player={name=name,look=look or "",pos="MID"},club={kit={}}})
+	local h=hair[a.hair] or hair.dark
+	return {skin=skin[a.skin] or skin.tan,hair=h,lit=shade(h,1.2),dim=shade(h,.8),brow=shade(h,.62),style=a.style,beard=a.beard,face=a.face,side=a.key%2==0 and 1 or -1,shapes=a.shapes}
+end
+
+-- THE ROUNDED PLAYER, as the promo pictures (Mark, 23 Dec): the same joints and part names as the blocks below, so every pose, run and
+-- celebration works on both. a.shapes = PlayerShapes.PARTS. part() gets two more values: the shape's name and size.
+local function rounded(a,part)
+	local M=a.shapes
+	local function at(x,y,z,rx,ry,rz)
+		return CFrame.new(x,y,z)*CFrame.Angles(math.rad(rx or 0),math.rad(ry or 0),math.rad(rz or 0))
+	end
+	local function box(name,cf,w,h,d,c,round) part(name,cf,Vector3.new(w,h,d),c,round) end
+	-- size = the part's own size where the joints are measured from it (shirt, sock); the shape's true size goes along as well
+	local function put(name,cf,shape,c,sx,sy,sz,size)
+		local m=M[shape]
+		sx,sy,sz=sx or 1,sy or 1,sz or 1
+		local real=Vector3.new(m.s[1]*sx,m.s[2]*sy,m.s[3]*sz)
+		part(name,cf*CFrame.new(m.c[1]*sx,m.c[2]*sy,m.c[3]*sz),size or real,c,nil,shape,real)
+	end
+	local function colour(v,palette) return type(v)=="table" and v or palette[v] end
+	local s,h=colour(a.skin,skin) or skin.tan,colour(a.hair,hair) or hair.dark
+	local k,side,plain=a.kit,a.side,a.match
+	local shirt,trim,shorts=k.shirt,k.trim,k.shorts
+	local kick,save,run,stand=a.pose=="kick",a.pose=="save",a.pose=="run",a.pose=="stand"
+	local lean=stand and 0 or save and -28 or kick and 13 or -9
+	local root=at(0,0,0,0,0,lean*side)
+	local body=root*at(0,.76,0,stand and 0 or 5,stand and 0 or -13*side)
+	local w=({broad=1.86,slim=1.4,small=1.48})[a.build] or 1.62
+	local L=({tall=1.19,small=.89})[a.build] or 1.04
+	local wide=w/1.62
+	put("Jersey",body,"torso",shirt,wide,1,.965,Vector3.new(w,1.6,.88))
+	local prints=0
+	local function printKit(x,y,width,height,angle)
+		prints+=1
+		-- (his sides are rounded: nothing printed may stick out past the flat of his chest)
+		local reach=.70*wide
+		if (angle or 0)==0 then
+			local l,r=math.max(-reach,x-width/2),math.min(reach,x+width/2)
+			local b,t=math.max(-.70,y-height/2),math.min(.70,y+height/2)
+			if r-l<=.01 or t-b<=.01 then return end
+			x,y,width,height=(l+r)/2,(b+t)/2,r-l,t-b
+		else x,y,width,height=x*.88,y*.88,width*.84,height*.92 end
+		box("Pattern",body*at(x,y,.452+prints*.004,0,0,angle),width,height,.02,trim)
+	end
+	for _,p in ipairs(k.panels or {}) do printKit(p[1]*w,p[2]*1.6,p[3]*w,p[4]*1.6,p[5]) end
+	if not k.panels then
+		if k.pattern=="sash" then printKit(0,0,1.84,.33,44)
+		elseif k.pattern=="band" then printKit(0,0,w,.42)
+		elseif k.pattern=="stripe" then printKit(0,0,.38,1.6)
+		elseif k.pattern=="stripes" then for i=-1,1 do printKit(i*w*.34,0,w*.16,1.6) end
+		elseif k.pattern=="hoops" then for i=-1,1 do printKit(0,i*.53,w,.24) end end
+	end
+	put("Collar",body,"collar",trim,wide)
+	if a.crest then
+		local n=a.crestSamples
+		for ci,p in ipairs(a.crest) do
+			local rgb=p[5]
+			box("Club Crest",body*at(.39+((p[1]+p[3])/2/n-.5)*.38,.33+(.5-(p[2]+p[4])/2/n)*.38,.50+(ci%10)*.003),
+				(p[3]-p[1])/n*.38,(p[4]-p[2])/n*.38,.02,{math.floor(rgb/65536),math.floor(rgb/256)%256,rgb%256})
+		end
+	else
+		box("Badge",body*at(.42,.37,.48,0,0,45),.21,.21,.05,ink)
+		box("BadgeInlay",body*at(.42,.37,.51,0,0,45),.13,.13,.025,trim)
+	end
+	if k.sponsor then
+		local plate=body*at(0,-.12,.48)
+		box("Sponsor",plate,.82,.23,.04,shorts)
+		for _,r in ipairs(k.sponsorMark or {}) do box("Sponsor Logo",plate*at(r[1],r[2],.024),r[3],r[4],.01,white) end
+	end
+	local head=root*at(0,2.24,.08,-5,side*7,-side*lean*.55)
+	put("Face",head,"head",s)
+	put("Neck",body,"neck",shade(s,.94),wide)
+	local cross=a.face~="smile"
+	put("Eye",head,"eyes",ink)
+	put("Glint",head,"glints",white)
+	put("Brow",head,cross and "brow_cross" or "brow_up",shade(h,.7))
+	if a.beard~="none" then put("Jaw",head,a.beard=="full" and "beard" or "stubble",a.beard=="full" and shade(h,.8) or shade(s,.7)) end
+	if a.face=="focus" then put("Smile",head,"smirk",{70,24,28})
+	else
+		put("Mouth",head,"mouth",{84,20,30})
+		put("Teeth",head,"teeth",white)
+		put("Tongue",head,"tongue",{226,62,62})
+	end
+	if a.style~="bald" then
+		-- shaved = a buzz cut, close to the skin's own colour, as the promo
+		put("Crown",head,a.style=="shaved" and "hair_buzz" or M["hair_"..tostring(a.style)] and "hair_"..a.style or "hair_short",
+			a.style=="shaved" and shade(s,.5) or h)
+	end
+	if a.headband then put("Headband",head*at(0,.40,0),"band",a.headband,2.36,1.0,2.14) end
+	for _,i in ipairs({-1,1}) do
+		local lead=i==side
+		local arm=body*at(i*(w/2+.21),.47,0,lead and -19 or 25,0,i*(stand and 7 or save and (lead and 147 or 112) or run and 32 or 63))
+		put("Sleeve",arm*at(0,-.17,0),"sleeve",k.sleeves or shirt)
+		put("Cuff",arm*at(0,-.57,0),"cuff",trim)
+		if a.captain and i==-1 then put("Captain",arm*at(0,-.32,0),"cuff",{255,197,14},1.02,1.6,1.02) end
+		local fore=arm*at(0,-.61,0,run and -56 or -18)
+		put("Arm",fore*at(0,-.43,0),"arm",a.keeper and shirt or s)
+		if a.tape then put("Tape",fore*at(0,-.42,0),"band",a.tape,.8,.9,.8) end
+		if a.keeper then put("Glove",fore*at(0,-.83,0),"glove",white) put("Tape",fore*at(0,-.50,0),"band",trim,.86,1,.86) end
+		local hip=root*at(i*.392,0,0,stand and 0 or lead and (kick and -71 or -37) or 29,0,i*(stand and 3 or save and 22 or (lead and 10 or 39)))
+		put("Shorts",hip*at(0,-.3,0),"shorts",shorts)
+		put("Knee",hip*at(0,-.70,0),"knee",s)
+		local calf=hip*at(0,-.84,0,stand and 0 or lead and (kick and 6 or 29) or 53)
+		put("Sock",calf*at(0,-L/2,0),"sock",k.socks or shirt,1,L/1.04,1,Vector3.new(.658,L,.71))
+		put("SockStripe",calf*at(0,-.10,0),"band",trim)
+		local foot=calf*at(0,-L,.16,stand and 0 or lead and -9 or 15)
+		put("Boot",foot,"boot",a.boots)
+		put("Sole",foot,"sole",plain and ink or shade(a.boots,.72))
+	end
+	if a.ball~=false then
+		local c=save and at(side*2.53,1.54,.85) or kick and at(side*1.47,-1.34,1.85) or at(side*1.29,-1.63,1.12)
+		box("Ball",c,1.23,1.23,1.23,white,true)
+		for _,v in ipairs({{0,0},{0,68},{0,-68},{65,0},{-65,0},{40,46},{-40,-46}}) do
+			box("Panel",c*at(0,0,0,v[1],v[2])*at(0,0,.566,0,0,35),.286,.286,.113,ink)
+		end
+	end
 end
 
 -- Geometry uses local joint frames. Camera looks down -Z, so positive Z comes forward.
 local function geometry(a,part)
+	if a.shapes then return rounded(a,part) end
 	local function at(x,y,z,rx,ry,rz)
 		return CFrame.new(x,y,z)*CFrame.Angles(math.rad(rx or 0),math.rad(ry or 0),math.rad(rz or 0))
 	end
@@ -106,58 +251,96 @@ local function geometry(a,part)
  end
 	local head=root*at(0,2.24,.08,-5,side*7,-side*lean*.55)
 	box("Face",head,1.48,1.39,1.33,s)
-	local darkHair=shade(h,.68)
+	-- AS THE ARTWORK (Mark, 23 Dec: "make it match the artwork"): big dark eyes, thick brows, a mouth you can read, and hair in
+	-- chunky pointed locks instead of a flat cap. a.match (the men on the pitch) leaves out what the TV camera can't see.
+	local plain=a.match
+	local darkHair=shade(h,.62)
+	local cross=a.face=="focus"
 	for _,i in ipairs({-1,1}) do
-		local x=i*.303
-		box("Eye",head*at(x,.02,.675),.135,.27,.048,ink)
-		box("Glint",head*at(x-.021,.093,.706),.055,.063,.018,white)
-		box("Brow",head*at(x,.232,.68,0,0,i*(a.face=="focus" and 19 or 10)),.29,.072,.05,darkHair)
-		if a.beard~="none" then
-			local b=a.beard=="stubble" and shade(s,.62) or darkHair
-			box("Sideburn",head*at(i*.675,-.39,.655),.15,.54,.08,b) -- sits proud of the face side (was flush: flicker)
-			box("Jaw",head*at(i*.32,-.62,.666),.69,.17,.08,b)
+		local x=i*.31
+		box("Eye",head*at(x,.005,.675),.2,.36,.048,ink)
+		box("Glint",head*at(x+.035,.11,.706),.07,.08,.018,white)
+		box("Brow",head*at(i*.335,cross and .25 or .305,.7,0,0,i*(cross and 20 or 9)),.47,.135,.09,darkHair)
+	end
+	if a.beard~="none" then
+		local full=a.beard=="full"
+		local b=full and darkHair or shade(s,.66)
+		box("Jaw",head*at(0,-.6,.655),1.36,full and .3 or .2,.12,b)
+		if full then box("Jaw",head*at(0,-.715,.6,0,0,45),.5,.5,.2,b) end -- the point of the chin
+		for _,i in ipairs({-1,1}) do
+			box("Sideburn",head*at(i*.665,-.3,full and .5 or .56),.2,.74,full and .42 or .3,b) -- (proud of the face's side and front: no flicker)
+			if full then box("Jaw",head*at(i*.24,-.145,.69,0,0,i*-9),.42,.11,.07,b) end -- moustache
 		end
 	end
-	if a.face=="grin" then
-		box("Mouth",head*at(0,-.325,.686),.56,.26,.06,{72,22,32})
-		box("Teeth",head*at(0,-.24,.725),.5,.081,.025,white)
-		box("Tongue",head*at(.045,-.414,.726),.29,.077,.022,pink)
+	local grin=a.face=="grin"
+	if cross then
+		box("Smile",head*at(0,-.36,.725),.42,.1,.05,ink)
 	else
-		box("Smile",head*at(0,-.32,.687,0,0,a.face=="focus" and 0 or 7),.43,.074,.047,ink)
-		if a.face=="smile" then box("Dimple",head*at(.236,-.25,.689,0,0,44),.15,.075,.045,ink) end
+		local mw,mh,my=grin and .66 or .54,grin and .36 or .25,grin and -.375 or -.35
+		box("Mouth",head*at(0,my,.7),mw,mh,.07,{92,24,34})
+		box("Teeth",head*at(0,my+mh/2-.06,.735),mw-.06,.12,.03,white)
+		if grin then box("Tongue",head*at(0,my-mh/2+.06,.736),.36,.1,.024,pink) end
 	end
 	local style=a.style
 	if style~="shaved" and style~="bald" then
-		box("Crown",head*at(0,.641,-.04),1.59,.38,1.46,h)
-		box("Nape",head*at(0,.19,-.598),1.55,style=="long" and 1.88 or .91,.38,darkHair)
-		for _,i in ipairs({-1,1}) do
-			local long=style=="long"
-			box("Temple",head*at(i*.739,long and .01 or .37,-.04),.16,long and 1.42 or .49,1.19,h)
-		end
-		if style=="curly" or style=="twists" or style=="afro" then
-			local size=style=="afro" and .52 or style=="twists" and .238 or .405
-			for j=0,1 do for i=-2,2 do
-				box("Lock",head*at(i*.343,.62+j*.31+.05*math.cos(i*3),.607-j*.49,15+i*8,i*13,i*24+j*23),
-					size,style=="twists" and .54 or size,size+.13,shade(h,1+((i+j)%3)*.14))
-			end end
-		elseif style=="bun" then box("Bun",head*at(.21,1,-.5,12,15,28),.65,.55,.62,h)
-		else
-			for i=-1,1 do
-				box("Fringe",head*at(i*.47,.693+i*.044,.42,style=="slick" and -30 or 9,0,style=="swept" and 26 or i*9),
-					.54,style=="short" and .3 or .45,.68,shade(h,1.12+i*.12))
+		local long=style=="long"
+		local lit,dim=shade(h,1.2),shade(h,.84)
+		-- one lock: a block stood on its corner or its edge, so it ends in a point. { x,y,z, turn x,y,z, wide,high,deep, colour }
+		local function locks(list,name)
+			for _,l in ipairs(list) do
+				box(name or "Fringe",head*at(l[1],l[2],l[3],l[4],l[5],l[6]),l[7],l[8],l[9],l[10] or h)
 			end
+		end
+		local afro,curly,twists=style=="afro",style=="curly",style=="twists"
+		box("Crown",head*at(0,.68,-.05),afro and 1.86 or 1.6,afro and .7 or .42,afro and 1.68 or 1.48,h)
+		box("Nape",head*at(0,long and -.06 or .19,-.6),afro and 1.8 or 1.58,long and 1.66 or .98,.4,darkHair)
+		for _,i in ipairs({-1,1}) do
+			box("Temple",head*at(i*.745,long and -.12 or .3,-.08),.2,long and 1.5 or .66,1.16,dim)
+		end
+		if afro then
+			-- a big soft shape: blocks turned over each other
+			locks({{0,.98,-.05,0,45,0,1.38,.62,1.38,h},{0,.86,.5,45,0,0,1.5,.62,.62,lit},{-.72,.72,.05,0,0,45,.72,.72,1.4,dim},{.72,.72,.05,0,0,45,.72,.72,1.4,h},
+				{0,1.2,-.05,0,20,0,1.02,.4,1.02,lit}},"Lock")
+		elseif curly or twists then
+			local z=twists and .3 or .5
+			for j=0,1 do for i=-2,2 do
+				if not (plain and j==1 and i%2~=0) then
+					box("Lock",head*at(i*.34,.72+j*.26+(i%2==0 and .06 or 0),.62-j*.55,24+i*7,i*15,45+i*9),z,twists and .56 or z,twists and .4 or .56,(i+j)%2==0 and lit or dim)
+				end
+			end end
+			if not plain and curly then locks({{-.8,.5,.4,20,0,40,.42,.42,.5,h},{.8,.5,.4,20,0,50,.42,.42,.5,dim}},"Lock") end
+		elseif style=="slick" then
+			locks({{-.5,.76,.1,-9,0,12,.52,.36,1.44,h},{0,.82,.14,-9,0,0,.54,.36,1.5,lit},{.5,.76,.1,-9,0,-12,.52,.36,1.44,dim}})
+			if not plain then locks({{0,.8,-.72,30,0,0,1.3,.44,.44,h}}) end
+		else
+			-- the fringe: three points over the forehead, all pushed to his own side; then the top
+			local d=(a.key or 0)%2==0 and 1 or -1
+			if style=="swept" then
+				locks({{-.5*d,.86,.5,-18,0,30*d,.62,.6,.62,dim},{0,.98,.52,-22,0,34*d,.66,.66,.66,h},{.52*d,1.04,.46,-22,0,40*d,.62,.62,.62,lit}})
+			else
+				locks({{-.52*d,.62,.6,12,0,38*d,.54,.54,.36,dim},{-.04*d,.66,.66,10,0,30*d,.6,.6,.34,h},{.48*d,.7,.6,12,0,52*d,.56,.56,.36,lit}})
+			end
+			locks({{-.38*d,.95,-.02,8,20,32*d,.62,.5,.8,h},{.3*d,1,-.1,-10,-15,40*d,.62,.56,.76,lit}})
+			if not plain then
+				locks({{0,.93,-.5,-24,10,45,.6,.6,.5,dim},{-.8*d,.72,.3,0,0,28*d,.34,.52,.5,h},{.8*d,.66,.3,0,0,-32*d,.34,.5,.5,dim},
+					{-.76*d,.06,.36,0,0,0,.2,.34,.24,h},{.76*d,.06,.36,0,0,0,.2,.34,.24,dim}})
+			end
+			if long then
+				locks({{-.78,-.72,.22,0,0,12,.3,.62,.62,h},{.78,-.72,.22,0,0,-12,.3,.62,.62,dim}})
+			elseif style=="bun" then box("Bun",head*at(0,1.14,-.5,20,15,45),.62,.62,.62,h) end
 		end
 	end
 	if a.headband then box("Headband",head*at(0,.407,0),1.685,.135,1.55,a.headband) end
 	for _,i in ipairs({-1,1}) do
 		local lead=i==side
 		local arm=body*at(i*(w/2+.21),.47,0,lead and -19 or 25,0,i*(a.pose=="stand" and 7 or save and (lead and 147 or 112) or run and 32 or 63))
-		box("Sleeve",arm*at(0,-.19,0),.64,.84,.76,k.sleeves or shirt)
-		box("Cuff",arm*at(0,-.57,0),.65,.13,.77,trim)
-		if a.captain and i==-1 then box("Captain",arm*at(0,-.32,0),.67,.19,.79,{255,197,14}) end
+		box("Sleeve",arm*at(0,-.19,0),.68,.84,.8,k.sleeves or shirt)
+		box("Cuff",arm*at(0,-.57,0),.69,.13,.81,trim)
+		if a.captain and i==-1 then box("Captain",arm*at(0,-.32,0),.71,.19,.83,{255,197,14}) end
 		local forearm=arm*at(0,-.61,0,run and -56 or -18)
 		box("Arm",forearm*at(0,-.43,0),.56,.92,.64,a.keeper and shirt or s)
-		if a.tape or a.keeper then box("Tape",forearm*at(0,-.74,0),.59,.18,.67,a.tape or trim) end
+		if not a.keeper and not plain then box("Hand",forearm*at(0,-.76,.01),.68,.44,.74,s) end -- a big square fist, as drawn
+		if a.tape or a.keeper then box("Tape",forearm*at(0,a.keeper and -.74 or -.47,0),.59,.18,.67,a.tape or trim) end
 		if a.keeper then box("Glove",forearm*at(0,-1.08,0),.71,.62,.78,white) end
 		local hip=root*at(i*.392,0,0,a.pose=="stand" and 0 or lead and (kick and -71 or -37) or 29,0,i*(a.pose=="stand" and 3 or save and 22 or (lead and 10 or 39)))
 		box("Shorts",hip*at(0,-.3,0),.79,.78,.85,shorts)
@@ -187,7 +370,7 @@ function Player.mount(viewport,entry,custom)
 	local radial=0
 	local distance=custom and custom.orbit and 11 or 8.6
 	local appearance=Player.resolve(entry,custom)
-	geometry(appearance,function(name,cf,size,c,round)
+	geometry(appearance,function(name,cf,size,c,round,shape,real)
 		local p=Instance.new("Part")
 		p.Name=name
 		p.Anchored=true
@@ -196,6 +379,7 @@ function Player.mount(viewport,entry,custom)
 		p.CanTouch=false
 		p.Material=Enum.Material.SmoothPlastic
 		if round then p.Shape=Enum.PartType.Ball end
+		if shape then Player.dress(p,shape,real) end
 		p.Size=size
 		p.CFrame=cf
 		p.Color=Color3.fromRGB(c[1],c[2],c[3])
@@ -223,8 +407,8 @@ function Player.mount(viewport,entry,custom)
 	viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
-	viewport.Ambient=Color3.fromRGB(173,181,208)
-	viewport.LightColor=Color3.fromRGB(255,242,215)
+	viewport.Ambient=Color3.fromRGB(132,136,152)
+	viewport.LightColor=Color3.fromRGB(190,181,163)
 	viewport.LightDirection=Vector3.new(.5,-.8,-1)
 	model.Parent=viewport
 	return cam,CFrame.new(cx,cy,0).Position,distance
@@ -236,7 +420,7 @@ end
 -- so or the time is up, then leaves him standing. Looks only. Returns false if it couldn't build.
 local CREST={Face=true,Eye=true,Glint=true,Brow=true,Sideburn=true,Jaw=true,Mouth=true,Teeth=true,
 	Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true}
-local LIMB={Sleeve="arm",Cuff="arm",Captain="arm",Arm="fore",Tape="fore",Glove="fore",
+local LIMB={Sleeve="arm",Cuff="arm",Captain="arm",Arm="fore",Hand="fore",Tape="fore",Glove="fore",
 	Shorts="hip",Knee="hip",Sock="calf",SockStripe="calf",Boot="calf",Sole="calf",Stud="calf"}
 local REST={root={0,0,0},arms={{25,0,-7},{-19,0,7}},legs={{0,0,-3},{0,0,3}},elbows={-18,-18},knees={0,0},lift=0,t=0}
 local function deg(x,y,z) return CFrame.Angles(math.rad(x),math.rad(y),math.rad(z)) end
@@ -293,7 +477,7 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	local model=Instance.new("Model")
 	model.Name="CelebratingPlayer"
 	local parts={}
-	local okG=pcall(geometry,a,function(name,cf,size,col,round)
+	local okG=pcall(geometry,a,function(name,cf,size,col,round,shape,real)
 		local p=Instance.new("Part")
 		p.Name=name
 		p.Anchored=true
@@ -303,6 +487,7 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 		p.CastShadow=false
 		p.Material=Enum.Material.SmoothPlastic
 		if round then p.Shape=Enum.PartType.Ball end
+		if shape then Player.dress(p,shape,real) end
 		p.Size=size
 		p.CFrame=cf
 		p.Color=Color3.fromRGB(col[1],col[2],col[3])
@@ -342,8 +527,8 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+3.2,11),Vector3.new(0,ground+2.4,0))
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
-	viewport.Ambient=Color3.fromRGB(173,181,208)
-	viewport.LightColor=Color3.fromRGB(255,242,215)
+	viewport.Ambient=Color3.fromRGB(132,136,152)
+	viewport.LightColor=Color3.fromRGB(190,181,163)
 	viewport.LightDirection=Vector3.new(.5,-.8,-1)
 	model.Parent=viewport
 	-- the timeline (as MatchDay: ease from standing into pose 1, then through the rest)
@@ -415,7 +600,7 @@ function Player.party(viewport,team,cup,dances,opts)
 		local okA,a=pcall(Player.resolve,m.entry,c)
 		if okA and type(a)=="table" then
 			local parts={}
-			local okG=pcall(geometry,a,function(name,cf,size,col,round)
+			local okG=pcall(geometry,a,function(name,cf,size,col,round,shape,real)
 				local p=Instance.new("Part")
 				p.Name=name
 				p.Anchored=true
@@ -425,6 +610,7 @@ function Player.party(viewport,team,cup,dances,opts)
 				p.CastShadow=false
 				p.Material=Enum.Material.SmoothPlastic
 				if round then p.Shape=Enum.PartType.Ball end
+				if shape then Player.dress(p,shape,real) end
 				p.Size=size
 				p.CFrame=cf
 				p.Color=Color3.fromRGB(col[1],col[2],col[3])
@@ -580,8 +766,8 @@ function Player.party(viewport,team,cup,dances,opts)
 	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+4.8,18.5),Vector3.new(0,ground+3,-3))
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
-	viewport.Ambient=Color3.fromRGB(190,190,215)
-	viewport.LightColor=Color3.fromRGB(255,240,205)
+	viewport.Ambient=Color3.fromRGB(145,146,164)
+	viewport.LightColor=Color3.fromRGB(205,194,170)
 	viewport.LightDirection=Vector3.new(.4,-.8,-1)
 	model.Parent=viewport
 	local function poseAt(m,s)
