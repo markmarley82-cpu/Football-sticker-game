@@ -92,33 +92,6 @@ check: 3 TRADES with two players (6000 coins to make up a LEGEND/CLASSIC, -2000 
 boards in the 3D match view (seen round the ground only). The 8 old lookalike board pictures can be deleted from
 Mark's Roblox account only if Mark says so. Do not publish.
 
-LIVE PLAYER V PLAYER MATCHES: ON MAIN SINCE 23 DEC (Mark: "Put it on main"), NOT IN THE STUDIO GAME FILE. DON'T BUILD IT AGAIN.
-DO NOT LOAD THESE FIVE INTO THE REAL PLACE until the two-player check below has passed (Mark can press Alt+P any time): DuelServer
-(new), MatchEngine, StickerServer, TradeServer, StickerBook. Until then the real place keeps those four from commit 0793a23
-(saved as v242) and has no DuelServer. A fix for them that can't wait: put it on top of 0793a23's copy, not main's. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
-should both get choices. And have to watch the game... the skip button available but only if both players agree."
-What it does: a challenge asks the ground's owner first (PLAY! / NOT NOW, 20 s). Then one match for both, each on his own
-match screen as the home side, each with his own shots, saves, quick choices, subs and half-time talk. The match waits at
-every stop until both are there (or 75 s). SKIP needs both. FAST is off. If one leaves, it's finished as it stands, both
-are paid and the other can watch the rest. Derby pay and records are unchanged.
-Files: NEW src/DuelServer.lua (ModuleScript named DuelServer, ServerScriptService); StickerServer, MatchEngine, TradeServer,
-StickerBook. 28 suites pass (new tests/duel.lua; tests/runtime.lua plays 6 on the real match screen). Nothing seen in Studio.
-UPDATED 22 Dec ~02:30 (Mark: "Yea get player v player ready"): the branch now has all of main in it, 29 suites pass, and both
-players get the "why you won or lost" line. DO THE SAVE FIX JOB AND ITS PUBLISH FIRST, from main without this. Only then
-merge the branch into main, reload MatchEngine, StickerServer, TradeServer, StickerBook and add DuelServer. If main has moved,
-run tests/check.sh again after merging. (Merge and tests done 23 Dec, see DONE.) Still to do: check with TWO players in a test copy (Test > Clients: 2), one computer size, one iPhone 13 size:
-1. The PLAY! card, NOT NOW, no answer, and the owner busy in a match or opening a pack.
-2. A whole match: both start together, "X is lining up a shot..." shows on the other screen, nobody stuck, same score.
-3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
-4. Half time with subs on both sides. One player closing the game mid-match.
-5. The 3D view while waiting: men stand still, then carry on.
-6. ONE AGAINST ONE (IS on the branch; an earlier note here said it wasn't, that was wrong): on a big chance or a penalty one
-   player picks a target and SHOOTs while the other picks a dive, at the same time, with no hint. Check: both screens come up
-   together, "Locked in! Waiting for X..." after picking, then both see the same result; the shooter's left is the keeper's
-   RIGHT; a player who doesn't pick (23 s) doesn't hold it up; the DIVE buttons and PICK A DIVE! fit on the phone.
-7. Full time: both screens show the right winner, coins and their own reason.
-Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
-
 ART AUDIT FOLLOW-UP (Mark, 22 Dec). PRs #84 and #85 are now MERGED (phone Claude, 22 Dec): only the Studio checks
 below are left. Record build, screenshots and failures in
 docs/qa/art-audit-22dec/ and update the existing OPEN entries below. No publish or real purchases.
@@ -560,6 +533,56 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+
+23 Dec 2026, builder: PLAYER V PLAYER CHECKED WITH TWO PLAYERS AND LOADED INTO THE STUDIO GAME FILE (Mark: "Run the test",
+"compile it into the latest build"). All of main (commit 402d4a6, 39 scripts, DuelServer new) is in the real place, saved, every
+script compared with git. NOT PUBLISHED: Mark presses Alt+P.
+- Seen in a test copy with two players in Studio (computer size + iPhone 13 simulator), no script errors. Pictures: docs/qa/player-v-player/.
+ 1. PLAY! card, NOT NOW, no answer, owner busy in a match.
+ 2. Whole matches: start together, clocks under a second apart, same goals, bookings and score, waiting lines on the other screen.
+ 3. SKIP: one press asks the other; KEEP PLAYING carries on; YES, SKIP takes both to full time.
+ 4. Half time with a sub on each side; one player leaving at 20' (the other told, watched on, paid).
+ 5. 3D view while waiting: still pictures only.
+ 6. One against one: shot and dive screens together, no hint, same result on both (both went over the bar).
+ 7. Full time: right winner, coins and own reason on both.
+- Fixed on the way: both screens show the same kits; Man of the Match card has the right club; "No answer from X." when nobody answers;
+  achievement/mission pop-ups wait behind the challenge card; DERBY WINNER! and NEXT TIME text fit their boxes; old notices clear at
+  the start; the first pack's result screen fills the full width.
+- Tests: all 29 files pass (28 on the final code; packtiers and matchmovement's three slow parts on the build before, only StickerBook changed since).
+- Real place, test save names (put back after): starts with no script errors, WELCOME BOSS, first pack opens, result screen right.
+- A new player's first five minutes, seen in the test copy: WELCOME, first pack, YOUR CLUB, first match and win, OPEN YOUR PACK, NEXT MATCH.
+- NOT CHECKED: a real phone; a goal or save from one against one; challenging an owner who is opening a pack; the PLAY! card at phone size;
+  the 3D wait in motion; a player who doesn't pick for 23 s on both screens; Reduced Motion.
+- Left as is: the quiet possession lines name different men on the two screens (words only); after a player leaves, one choice can still
+  pop up and is ignored; challenge pay is the old rule (draw: visitor 25, owner 15; a losing owner gets 0), ask Mark now both play.
+- Output shows "asset 81504106 was not found" three times when starting the real place. That id is not in our code. Not looked into.
+>>> The job as it was:
+LIVE PLAYER V PLAYER MATCHES: ON MAIN SINCE 23 DEC (Mark: "Put it on main"), NOT IN THE STUDIO GAME FILE. DON'T BUILD IT AGAIN.
+DO NOT LOAD THESE FIVE INTO THE REAL PLACE until the two-player check below has passed (Mark can press Alt+P any time): DuelServer
+(new), MatchEngine, StickerServer, TradeServer, StickerBook. Until then the real place keeps those four from commit 0793a23
+(saved as v242) and has no DuelServer. A fix for them that can't wait: put it on top of 0793a23's copy, not main's. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
+should both get choices. And have to watch the game... the skip button available but only if both players agree."
+What it does: a challenge asks the ground's owner first (PLAY! / NOT NOW, 20 s). Then one match for both, each on his own
+match screen as the home side, each with his own shots, saves, quick choices, subs and half-time talk. The match waits at
+every stop until both are there (or 75 s). SKIP needs both. FAST is off. If one leaves, it's finished as it stands, both
+are paid and the other can watch the rest. Derby pay and records are unchanged.
+Files: NEW src/DuelServer.lua (ModuleScript named DuelServer, ServerScriptService); StickerServer, MatchEngine, TradeServer,
+StickerBook. 28 suites pass (new tests/duel.lua; tests/runtime.lua plays 6 on the real match screen). Nothing seen in Studio.
+UPDATED 22 Dec ~02:30 (Mark: "Yea get player v player ready"): the branch now has all of main in it, 29 suites pass, and both
+players get the "why you won or lost" line. DO THE SAVE FIX JOB AND ITS PUBLISH FIRST, from main without this. Only then
+merge the branch into main, reload MatchEngine, StickerServer, TradeServer, StickerBook and add DuelServer. If main has moved,
+run tests/check.sh again after merging. (Merge and tests done 23 Dec, see DONE.) Still to do: check with TWO players in a test copy (Test > Clients: 2), one computer size, one iPhone 13 size:
+1. The PLAY! card, NOT NOW, no answer, and the owner busy in a match or opening a pack.
+2. A whole match: both start together, "X is lining up a shot..." shows on the other screen, nobody stuck, same score.
+3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
+4. Half time with subs on both sides. One player closing the game mid-match.
+5. The 3D view while waiting: men stand still, then carry on.
+6. ONE AGAINST ONE (IS on the branch; an earlier note here said it wasn't, that was wrong): on a big chance or a penalty one
+   player picks a target and SHOOTs while the other picks a dive, at the same time, with no hint. Check: both screens come up
+   together, "Locked in! Waiting for X..." after picking, then both see the same result; the shooter's left is the keeper's
+   RIGHT; a player who doesn't pick (23 s) doesn't hold it up; the DIVE buttons and PICK A DIVE! fit on the phone.
+7. Full time: both screens show the right winner, coins and their own reason.
+Screenshots of both screens to docs/qa/player-v-player/. Don't publish without Mark.
 
 23 Dec 2026, phone Claude: A NEW PLAYER'S FIRST FIVE MINUTES (Mark: "build it with the pack first"). NOT SEEN IN STUDIO YET.
 Reload src/StickerBook.lua and src/StickerServer.lua (both, together).
