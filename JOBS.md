@@ -559,6 +559,17 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+### SMOOTHER RUNNING (phone Claude, 23 Dec). Mark: "the running still looks pretty janky", wants it as smooth as Club Legacy
+WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay (the only src file changed since 50abddb). v238 doesn't have it. Don't write it again.
+- PHONE STUTTER: the 30 a second limit threw its remainder away, so men and camera moved every 2, 3, 2, 3 frames (24 a second, uneven). Now
+  every frame; a phone under 50 frames a second for a few seconds drops to an even 30 for the rest of the match (PHONE_VIEW_HZ, PHONE_SLOW_HZ).
+- FEET: a foot on the grass stays where it landed, in turns and stops too (MOVE.lock). Sliding 22% -> 9% computer, 18% -> 6% phone.
+- TURNS: he swings round (MOVE.spin), turns before he pushes off, and doesn't flick between the ball and where he's going.
+- BODY: shoulders turn with the arms, he leans into bends and with his pace (MOVE.twist). Runs keep to their own side, mates 7 apart.
+PC, PLEASE CHECK: 1) 30 s of open play, computer and iPhone size: knees, feet, turns, nothing twisted or detached. 2) PHONE FRAME RATE
+before and after: open play there now moves about twice the pieces (18,400 a second against 9,200). 3) ON PITCH, your shot, your
+save, a foul, a celebration. 4) Record 20 s of open play to docs/qa/match-movement/ so phone Claude can look at it. NO publish without Mark.
+
 ### MATCH ACTION MOVES WITH THE ANIMATIONS (22 Dec 2026)
 Mark: "make sure the action moves with the animations properly", then "better but still not up to scratch".
 What changed (looks only, results untouched):

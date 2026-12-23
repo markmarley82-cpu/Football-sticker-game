@@ -225,6 +225,19 @@ local function planted(a,k) -- is this foot in the "on the grass" part of his st
 	return (a.phase+(k==2 and .5 or 0))%1<down
 end
 local function dist(a,b) return math.sqrt((a.X-b.X)^2+(a.Z-b.Z)^2) end
+-- A PHONE'S PICTURE IS EVEN: with frames that come a hair early or late, the men move on every frame; a phone that can't
+-- keep up settles on every 2nd, never 2, 3, 2, 3 (that was a stutter, 23 Dec)
+for _,fps in ipairs({60,42,30}) do
+	local scene=start(true) scene.enter() scene.minute(1,"home",.01) go(1)
+	local gaps,since,last,n,least,most={},0,{},0,99,0
+	for f=1,fps*12 do
+		step(1/fps*(1+(math.random()-.5)*.06)) since+=1
+		local moved=false
+		for i,a in ipairs(scene._actors) do if a.line~="BENCH" then if last[i] and (a.shown-last[i]).Magnitude>1e-5 then moved=true end last[i]=a.shown end end
+		if moved then if f>fps*7 then least,most=math.min(least,since),math.max(most,since) end since=0 end
+	end
+	ok(least==most and most==1,fps.." frames a second: men move every "..least.." to "..most.." frames")
+end
 for _,phone in ipairs({false,true}) do
 	local who=phone and "phone (plain men)" or "computer (card men)"
 	local scene=start(phone)
@@ -236,7 +249,7 @@ for _,phone in ipairs({false,true}) do
 	scene.enter()
 	scene.minute(1,"home",.01)
 	go(2)
-	local hz=phone and 30 or 60 -- phones move the men 30 times a second
+	local hz=60 -- (a phone that keeps up moves the men every frame too)
 	local slide,slideN,low=0,0,99
 	local close,fastest,balljump,outs,noone,men,frames,strays,changes=0,0,0,0,0,0,0,0,0
 	local prev,prevBall,lastOwner,badKnee,bend={},nil,nil,0,0
@@ -295,7 +308,7 @@ for _,phone in ipairs({false,true}) do
 	print(string.format("%s: planted boot slips %.0f%% of his speed (%d samples), lowest boot %.2f, most knee %.0f, wrong-way knees %d, fastest %.1f, ball fastest %.1f, too close %d of %d, loose ball %.1f%%, off the pitch %d, keeper strays %.1f, %d men had the ball, named man had it %d of %d, cuts %d (quickest %.1f s) TV %d ATTACK %d RUNNER %d",
 		who,slide/math.max(slideN,1)*100,slideN,low,bend,badKnee,fastest,balljump,close,men,noone/frames*100,outs,strays,changes,right,named,cuts,quickest,views.TV or 0,views.ATTACK or 0,views.RUNNER or 0))
 	ok(middle==0,"nobody standing on the centre spot before the walk out")
-	ok(slideN>500 and slide/slideN<.35,"feet stay put on the grass")
+	ok(slideN>500 and slide/slideN<.13,"feet stay put on the grass")
 	ok(badKnee==0 and bend>75 and bend<140,"knees bend, and the right way")
 	ok(low>1.2,"no boots under the grass")
 	ok(close==0,"nobody inside anybody else")

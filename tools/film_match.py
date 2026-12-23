@@ -1,7 +1,7 @@
 """Film MatchDay's 3D play without Studio: runs src/MatchDay.lua in the Luau CLI (tests/matchmovement.lua's real 3D
 maths), draws every part with three.js in Chromium and writes an mp4. A stand-in for looking at movement only: plain
 ground, no Roblox lighting or materials.
-  python3 tools/film_match.py out.mp4 play|run [--src DIR] [--phone]
+  python3 tools/film_match.py out.mp4 play|run|follow|shot|yours|foul [--src DIR] [--phone]
 Needs LUAU (the luau binary), THREE (folder holding three.module.js), node with playwright, ffmpeg."""
 import json, os, pathlib, subprocess, sys, tempfile
 out, what = sys.argv[1], sys.argv[2]
@@ -19,6 +19,11 @@ FILMS = {
  local a=s._actors[10] CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2
  for _,o in ipairs(s._actors) do if o~=a then s._move(o,o.p+Vector3.new(0,0,-60),0) end end
  for _,v in ipairs({4,8,12,16}) do local x=-v s._move(a,Vector3.new(x,1.5,0),0) for _=1,120 do x+=v/60 s._move(a,Vector3.new(x,1.5,0),os.clock()+1/60) services_step() end end end""",
+    # one man in open play, followed from close by: turning, stopping, setting off
+    "follow": """CLOSE=10 function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(2) HUSH=false
+ local a=s._actors[10] CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2
+ go(3) s.minute(2,"away",0.01) go(4) s.minute(3,"home",0.01) go(5) end""",
     # a goal and a save, as the match screen shows them
     "shot": """function FILM(s) HUSH=true s.enter() s.minute(1,"home",0.01) for _=1,240 do services_step() end HUSH=false
  s.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)
