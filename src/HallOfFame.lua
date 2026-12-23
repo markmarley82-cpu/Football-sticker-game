@@ -245,6 +245,33 @@ local function words(p, face, text, colour, name)
 	t.Parent = g
 	return t
 end
+-- GPT's Hall of Fame pictures (Data.ART hof-*): over the whole face; nil until uploaded, so the live words show instead
+local function sign(p, art, scale)
+	local ok, image = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData", 3)).art("hof-" .. art)
+	end)
+	if not ok or image == "" then return nil end
+	local g = Instance.new("SurfaceGui")
+	g.Name = "Art"
+	g.Face = Enum.NormalId.Front
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	g.PixelsPerStud = 40
+	g.LightInfluence = 0
+	g.ZOffset = -1 -- under the plaque's words
+	g.Parent = p
+	local i = Instance.new("ImageLabel")
+	i.Name = "Picture"
+	i.BackgroundTransparency = 1
+	i.Size = UDim2.fromScale(1, 1)
+	i.ScaleType = scale or Enum.ScaleType.Fit
+	i.Image = image
+	i.Parent = g
+	return i
+end
+local function brass(p, t) -- the plaque's words stay live, inside the picture's screws
+	if not sign(p, "plaque", Enum.ScaleType.Stretch) then return end
+	t.Position, t.Size = UDim2.fromScale(0.1, 0.19), UDim2.fromScale(0.8, 0.62)
+end
 local function photo(p, face, name)
 	local g = Instance.new("SurfaceGui")
 	g.Name = name or "Photo"
@@ -278,6 +305,9 @@ local function frame(parent, name, at, look, s)
 	part(m, "GoldFrame", Vector3.new(s + 0.8, s + 0.8, 0.3), cf, GOLD, Enum.Material.Foil)
 	local canvas = part(m, "Canvas", Vector3.new(s, s, 0.2), cf * CFrame.new(0, 0, -0.1), NAVY)
 	photo(canvas, Enum.NormalId.Front, "Photo")
+	local edge = part(m, "FrameArt", Vector3.new(s * 1.3, s * 1.3, 0.05), cf * CFrame.new(0, 0, -0.26), GOLD)
+	edge.Transparency = 1
+	if not sign(edge, "frame", Enum.ScaleType.Stretch) then edge:Destroy() end
 	return m
 end
 -- a spotlight in a little gold lamp, shining from `from` towards `to`
@@ -301,12 +331,13 @@ local function board(parent, b, at, look, side)
 	local right = side -- unit vector along the wall
 	local up = Vector3.new(0, 1, 0)
 	local banner = part(m, "Banner", Vector3.new(12, 1.6, 0.3), CFrame.lookAt(at + up * 16.2, at + up * 16.2 + look), NAVY)
-	words(banner, Enum.NormalId.Front, b.title, GOLD, "Title")
+	if not sign(banner, b.id) then words(banner, Enum.NormalId.Front, b.title, GOLD, "Title") end
 	frame(m, "First", at + up * 10.6, look, 7)
 	frame(m, "Second", at + up * 4.6 - right * 3.2, look, 3.4)
 	frame(m, "Third", at + up * 4.6 + right * 3.2, look, 3.4)
 	local plaque = part(m, "Plaque", Vector3.new(12, 2.4, 0.3), CFrame.lookAt(at + up * 1.9 + look * 0.6, at + up * 1.9 + look * 1.6), GOLD, Enum.Material.Foil)
 	local t = words(plaque, Enum.NormalId.Front, "BE THE FIRST!", NAVY, "Plaque")
+	brass(plaque, t)
 	t.Font = Enum.Font.GothamBold
 	spot(m, at + up * 18.6 + look * 5, at + up * 10.6, "Spotlight")
 	return m
@@ -335,7 +366,7 @@ function HallOfFame.build(parent, at)
 		P("ColumnCap", Vector3.new(3, 0.8, 3), x, H + 0.6, D / 2, GOLD, Enum.Material.Foil)
 	end
 	local lintel = P("Sign", Vector3.new(W + 4, 3.4, 1), 0, H - 1, D / 2 + 1, NAVY)
-	words(lintel, Enum.NormalId.Front, "HALL OF FAME", GOLD, "Sign")
+	if not sign(lintel, "sign") then words(lintel, Enum.NormalId.Front, "HALL OF FAME", GOLD, "Sign") end
 	-- a warm glow under the roof
 	for _, x in ipairs({ -20, 0, 20 }) do
 		local lamp = P("CeilingLamp", Vector3.new(2, 0.4, 2), x, H + 0.8, 0, Color3.fromRGB(255, 240, 210), Enum.Material.Neon)
@@ -365,6 +396,7 @@ function HallOfFame.build(parent, at)
 	P("PlinthTrim", Vector3.new(7.4, 0.4, 7.4), 0, 4.1, 4, GOLD, Enum.Material.Foil)
 	local sp = P("StatuePlaque", Vector3.new(6, 2, 0.3), 0, 2.4, 7.6, GOLD, Enum.Material.Foil)
 	local t = words(sp, Enum.NormalId.Front, "BEST PLAYER\nBE THE FIRST!", NAVY, "Plaque")
+	brass(sp, t)
 	t.Font = Enum.Font.GothamBold
 	plinth:SetAttribute("Top", 4.3)
 	spot(m, c * Vector3.new(-6, H - 1, 12), c * Vector3.new(0, 8, 4), "StatueLightLeft")

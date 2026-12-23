@@ -224,7 +224,7 @@ function Looks.boot(item, parent, origin, size, foot)
 		p:ClearAllChildren()
 		p.Size, p.TextureID, p.Color = size, texture, white
 		p.Material = Enum.Material.SmoothPlastic
-		root = mount(p, CFrame.new())
+		root = mount(p, CFrame.Angles(0, math.pi, 0)) -- (GPT's boot is drawn toe backwards)
 	else
 		-- Faceted version of the same silhouette, palette, laces, stripes and stud plate.
 		-- Coordinates run from the stud tips up, toe towards negative Z.

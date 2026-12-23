@@ -94,6 +94,14 @@ Builder.CHANT_SCREENS = (function()
 	return ok and type(D) == "table" and D.CHANT_ART or {}
 end)()
 
+-- a picture's bare id from Data.ART (FootballData), nil until it's uploaded
+function Builder.art(name)
+	local ok, id = pcall(function()
+		return tonumber(string.match(require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData", 3)).art(name), "%d+$"))
+	end)
+	return ok and id or nil
+end
+
 Builder.PITCH_LENGTH = 100
 Builder.PITCH_WIDTH = 64
 -- THE MATCH VIEW'S PITCH (Mark, 22 Dec: "the pitches need to be bigger"): the men and goals stay the same size, the pitch
@@ -694,6 +702,14 @@ function Builder.build(parent, origin, levels, info)
 				decal(b,id,side<0 and Enum.NormalId.Back or Enum.NormalId.Front)
 			end
 		end
+		-- a final at League Arch: the lion held up over the crowd behind one goal (GPT's 2:1 mosaic)
+		if ends and side>0 and info.clubName=="LEAGUE ARCH" then
+			local lion=Builder.art("lion-tifo")
+			if lion then
+				local w=math.min(len*.62,34)
+				decal(slab("LionTifo",0,5+w/4,depth*.35,w,w/2,.2,navy),lion,Enum.NormalId.Left)
+			end
+		end
   -- The central name band sits on the main stand's first row of seat backs.
   -- Physical letters are visible from the match camera as well as from the pitch.
   if not ends and side<0 then
@@ -725,6 +741,14 @@ function Builder.build(parent, origin, levels, info)
 				slab("Roof",u,y,depth-reach/2,len/count,.92,reach+2,i%3==0 and club or WHITE)
 				slab("Rib",u,y+.54,depth-reach/2,.4,.18,reach+2,steel)
 				slab("Eave",u,y-.35,depth-reach-1,len/count,1,.35,trim,s==4 and neon or nil)
+				-- your own ground: GPT's cloth in your club colour, hung from the front of the roof like bunting (grey cloth, tinted)
+				local cloth=not ends and info.crestRects and Builder.art(variant%2==0 and "drape-scallop" or "drape-stripe")
+				if cloth then
+					local w=len/count
+					local b=slab("StandDrape",u,y-.8-w*.1,depth-reach-1,w,w*.2,.1,club)
+					b.Transparency=1
+					decal(b,cloth,side<0 and Enum.NormalId.Back or Enum.NormalId.Front).Color3=club:Lerp(WHITE,.25)
+				end
 			end
 		end
 	end

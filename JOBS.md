@@ -50,6 +50,9 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+GPT ART: WAITING FOR MARK'S IMPORT (builder, 23 Dec). Everything in "ARTWORK GAPS", rounds 14-17, #73, #55, #50, CLUB HOME BACKGROUND, FCG TV and
+the boot mesh further down is WIRED: don't build it again. Left: Mark imports the 83 files, then ids into Data.ART, look at the real pictures.
+
 LIVE (Mark, 22 Dec ~05:40: "It's live already"): the beta build (f293fcc, saved as v236) is published by his account; the live
 version number wasn't checked from here. The "THEN PUBLISH" steps further down are USED UP: don't publish from them again, and their
 _v2 store names are out of date (now StickerBook_v3, CLPoints_v3, CLTeams_v3, Competitions_v3, HallOfFame_v2, HallOfFameInfo_v2).
@@ -533,6 +536,29 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+
+23 Dec 2026, builder: EDIT CLUB BUTTON, AND ALL OF GPT'S MISSING ART WIRED (Mark: "after the quick start there is no way to edit club
+badge name or anythging else", "Add the artwork"). NOT PUBLISHED. THE NEW PICTURES SHOW ONLY AFTER MARK IMPORTS THEM (below).
+- EDIT CLUB: it was only hidden. Now a big yellow button on HOME (EDIT NAME, BADGE & KIT; phone EDIT CLUB), a menu tab called EDIT CLUB, and
+  tapping your badge or name at the top. The quick start says "Change anything later: EDIT CLUB."
+  Seen on computer and iPhone 13 size as a brand new player: every way in opens the editor, new badge applied and shown at the top,
+  kit changed and saved. Pictures: docs/qa/edit-club/.
+- ART: 83 pictures (rounds 14-17, #73, #55 icons, #50, club home, FCG TV, and GPT's six packages and matchday TV of 23 Dec) have a place in the
+  game. One table holds their ids: Data.ART at the end of FootballData, all "" for now; "" = the game looks as it did. Files to
+  import are made by tools/prepare_art_upload.py (names art_<key>.png); cut pictures in assets/gpt-dec23/.
+  AFTER THE IMPORT: read the ids off Mark's creations page, fill in Data.ART, check the real pictures, save.
+- Already showing (their ids were in): NEW SIGNING card after buying from the market, two formation boards at a team talk.
+- 3D BOOTS (#58): GPT's boot with all 8 colours works (MeshPart FCG_Boot in ReplicatedStorage; the model is drawn toe backwards, so
+  Looks.boot turns it). Seen in a test copy, on a stand and on a dummy's feet. The shop is still shut, so nobody wears them yet.
+- Seen with stand-in pictures: welcome, YOUR CLUB, PLAY, HOME, menu icons and skins, scout, trophy cabinet, half-time crowd picture, Hall of
+  Fame signs. No script errors in either run. Pictures: docs/qa/gpt-art-dec23/.
+- Tests: all 29 files pass (27 on the final code; runtime on the build before, only StadiumBuilder's roof cloths changed since; matchmovement and
+  packtiers before the boot turn and the roof cloths). Two tests loosened or helped, not the game: a man may chase a pass that missed him
+  (1.7 s seen in one random match), and runtime now lets Studio breathe (Studio was stopping it for taking too long).
+- NOT CHECKED: the real pictures in the game; prospects, notices, derby tunnel and strip, silver/gold pack stages, papers, CL winners card,
+  the roof cloths (checked with a stand-in picture only), the three new sponsor boards; the boots on a moving player; a real phone.
+- LEFT OUT on purpose: copies of art already in the game, deadline-day and countdown art (Mark: "Leave them out"), camera flashes and
+  floodlight sweeps (no flashing), breaking-news bar and broadcast strips, historic eleven / promotion / legends / awards sheets.
 
 23 Dec 2026, builder: PLAYER V PLAYER CHECKED WITH TWO PLAYERS AND LOADED INTO THE STUDIO GAME FILE (Mark: "Run the test",
 "compile it into the latest build"). All of main (commit 402d4a6, 39 scripts, DuelServer new) is in the real place, saved, every

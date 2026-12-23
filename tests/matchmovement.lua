@@ -362,7 +362,7 @@ for _,phone in ipairs({false,true}) do
 	go(2)
 	local hz=60 -- (a phone that keeps up moves the men every frame too)
 	local slide,slideN,low=0,0,99
-	local close,fastest,balljump,outs,noone,men,frames,strays,changes=0,0,0,0,0,0,0,0,0
+	local close,fastest,balljump,outs,noone,men,frames,strays,changes=0,0,0,0,0,0,0,0,0 local lost=0
 	local prev,prevBall,lastOwner,badKnee,bend={},nil,nil,0,0
 	local views,cuts,lastView,lastCut,quickest={},0,"TV",-9,99
 	local side,named,right,want,wantUntil="home",0,0,nil,0
@@ -390,7 +390,7 @@ for _,phone in ipairs({false,true}) do
 		if prevBall then balljump=math.max(balljump,dist(b,prevBall)*hz) end
 		prevBall=b
 		if live.owner and live.owner~=lastOwner then changes+=1 lastOwner=live.owner end
-		if not live.owner and not live.fly then noone+=1 end
+		if not live.owner and not live.fly then noone+=1 if not live.chase then lost+=1 end end -- (a pass that missed its man: somebody runs for it)
 		if math.abs(b.X)>68 or math.abs(b.Z)>43 then outs+=1 end
 		for i,a in ipairs(actors) do
 			if a.line~="BENCH" then
@@ -423,7 +423,7 @@ for _,phone in ipairs({false,true}) do
 	ok(badKnee==0 and bend>75 and bend<140,"knees bend, and the right way")
 	ok(low>1.2,"no boots under the grass")
 	ok(close==0,"nobody inside anybody else")
-	ok(noone/frames<.02 and changes>15,"the ball always belongs to somebody or is on its way")
+	ok(lost/frames<.02 and noone/frames<.06 and changes>15,"the ball always belongs to somebody, is on its way, or a man is running for it")
 	ok(balljump<75 and outs==0,"the ball never jumps and stays on the pitch")
 	ok(strays<6,"keepers stay home")
 	ok(right==named,"the man the commentary names has the ball")

@@ -541,6 +541,13 @@ Supporters.BANNERS={
 -- Three more to add at the end once uploaded (assets/fcg-tv, 1024 x 256): pie-another-day, var-from-home, shin-digs
 -- crossbar-cola, top-bins, extra-thyme, knee-slide, nutmeg-sports, offside-airlines, clean-sheet, var-burgers
 Supporters.BOARDS={101775052469389,100565739350715,127595008777380,89967269419095,123475622474626,92471723186442,120161163624826,112561152656746}
+pcall(function()
+	local D=require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData",3))
+	for _,k in ipairs({"board-pie","board-var","board-shin"}) do
+		local id=tonumber(string.match(D.art(k),"%d+$"))
+		if id then table.insert(Supporters.BOARDS,id) end
+	end
+end)
 -- FAR-GROUND DETAIL (Mark 21 Dec, "optimised so everyone can play"): each player's own screen takes a far ground's
 -- fans down to body and head (StickerBook's ground watcher). A fan's wee pieces (eyes, mouth, hands, scarves, caps,
 -- hair, shoes) are the parts thinner than 1 stud across or high; the body, head and flag cloth stay.

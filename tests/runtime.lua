@@ -655,7 +655,7 @@ do
   return co
  end
  local function step(n)
-  t=t+n;assert(t<100000,"mock match clock exceeded")
+  t=t+n;assert(t<100000,"mock match clock exceeded") if BREATHE then BREATHE() end -- (inside Studio: lets it draw, or it stops the test)
   for _,f in ipairs(table.clone(beats)) do f(n) end
   -- wake the paused threads whose time has come (they set current[co] again when they next wait)
   local list=threads
@@ -917,10 +917,11 @@ do
  end
  -- THE FCG TV PICTURES (PR #87). The game's own ids are "" until they're uploaded, so here they're made up
  local function dressed(src)
-  for _,q in ipairs({{'legend = "", classic = ""','legend = "rbxassetid://901", classic = "rbxassetid://902"'},{'sports = "",','sports = "rbxassetid://903",'},
-   {'final = "", howler = ""','final = "rbxassetid://904", howler = "rbxassetid://905"'}}) do
-   local at,to=src:find(q[1],1,true)
-   if at then src=src:sub(1,at-1)..q[2]..src:sub(to+1) end -- (not found: the real ids are in)
+  for name,id in pairs({["stage-legend"]=901,["stage-classic"]=902,["fcg-sports"]=903,["paper-final"]=904,["paper-howler"]=905,["stage-silver"]=906,["stage-gold"]=907}) do
+   local call='Data.art("'..name..'")'
+   local at,to=src:find(call,1,true)
+   assert(at,"the script asks for "..name)
+   src=src:sub(1,at-1)..'"rbxassetid://'..id..'"'..src:sub(to+1)
   end
   return src
  end
@@ -966,7 +967,7 @@ do
   local saved=art.papers art.papers={final="",howler=""}
   assert(tv.paper(content,{homeGoals=1,awayGoals=0},{home={},away={}},800,500)==nil,"no picture, no paper") art.papers=saved
   -- the pack's own stage (the picture after an opening in the world)
-  for _,q in ipairs({{"legend",901},{"classic",902},{"normal"},{"gold"}}) do
+  for _,q in ipairs({{"legend",901},{"classic",902},{"silver",906},{"gold",907},{"normal"}}) do
    local from=#nodes tv.worldPack.summary({},q[1])
    local back,ped for i=from+1,#nodes do if nodes[i].Name=="Backdrop" then back=nodes[i] elseif nodes[i].Name=="Pedestal" then ped=nodes[i] end end
    assert(back and (q[2] and back.Image==art.stages[q[1]] or not q[2] and back.Image==art.stage),"the stage of "..q[1])

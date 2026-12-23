@@ -257,6 +257,17 @@ local MatchDay=require(ReplicatedStorage:WaitForChild("MatchDay"))
 local soundIds={announcement="",whistle="",cheer="",chant=""}
 local manager={}
 local Data = require(ReplicatedStorage:WaitForChild("FootballData"))
+-- the newest pictures (Data.ART in FootballData): "" = not uploaded, so everything below stays as it was
+;(function()
+	for screen, name in pairs({ HUB = "hdr-play", SCOUT = "hdr-scout", NEWCLUB = "hdr-newclub", CREDITS = "hdr-credits", FEEDBACK = "hdr-feedback" }) do
+		if Data.art(name) ~= "" then HEADER_ART[screen] = Data.art(name) end
+	end
+	local H = HEADER_ART._clubHome
+	H.desk, H.deskTint, H.phone, H.phoneTint = Data.art("home-desk"), Data.art("home-desk-tint"), Data.art("home-phone"), Data.art("home-phone-tint")
+	PACK_ART.stages = { legend = Data.art("stage-legend"), classic = Data.art("stage-classic"), silver = Data.art("stage-silver"), gold = Data.art("stage-gold") }
+	PACK_ART.sports = Data.art("fcg-sports")
+	PACK_ART.papers = { final = Data.art("paper-final"), howler = Data.art("paper-howler") }
+end)()
 local localPlayer = Players.LocalPlayer
 -- GPT's goal celebrations (ModuleScript in ReplicatedStorage). Missing = no CELEBRATIONS screen.
 local Celebs
@@ -966,6 +977,16 @@ local SKINS = {
 	primary = { "rbxassetid://110215761846034", "rbxassetid://111468547270777", "rbxassetid://73179387541125" },
 	nav = { "rbxassetid://111763534618294", "rbxassetid://105408490192390", "rbxassetid://72035423606000" },
 	navOn = { "rbxassetid://129263747286526", "rbxassetid://129263747286526", "rbxassetid://72035423606000" },
+	-- GPT's sub-menu skins (assets/ui/submenu-actions), by the button's own colour
+	more = (function()
+		local out = {}
+		for name, c in pairs({ navy = Color3.fromRGB(34, 48, 88), mint = Color3.fromRGB(64, 200, 190), petrol = Color3.fromRGB(32, 120, 110),
+			red = THEME.bad, green = THEME.good, slate = THEME.rowB }) do
+			local a, b, d = Data.art("skin-" .. name .. "-1"), Data.art("skin-" .. name .. "-2"), Data.art("skin-" .. name .. "-3")
+			if a ~= "" and b ~= "" and d ~= "" then out[tostring(c)] = { a, b, d } end
+		end
+		return out
+	end)(),
 }
 local function skin(b)
 	local art = Instance.new("ImageLabel")
@@ -995,7 +1016,7 @@ local function skin(b)
 	local function look()
 		local c = b.BackgroundColor3
 		local set = not own and ((c == THEME.accent and (b:GetAttribute("Nav") and SKINS.navOn or SKINS.primary))
-			or (c == THEME.panel2 and SKINS.nav)) or nil
+			or (c == THEME.panel2 and SKINS.nav) or SKINS.more[tostring(c)]) or nil
 		art.Visible, label.Visible = set ~= nil, set ~= nil
 		if own then return end
 		expected = set and 1 or 0
@@ -1558,8 +1579,17 @@ screens.mdsPic = function(parent, folder, name, x, y, w, h, nameOf)
 	i.Parent = parent
 	return i
 end
+-- folder "act" = GPT's action sheet (128 px cells): name = one of these
+screens.ACT = { SEASON = 0, PLAY = 1, CUPS = 2, TACTICS = 3, SQUAD = 4, PACKS = 5, BOOK = 6, MARKET = 7, GROUND = 8, DESIGN = 9, CELEBS = 10, SCOUT = 11,
+	close = 12, done = 13, block = 14, help = 15, feedback = 16, waiting = 17, incoming = 18, undo = 19 }
 screens.btnIcon = function(b, folder, name)
-	local image = screens.mdsArt(folder, name)
+	local cell = folder == "act" and screens.ACT[name] or nil
+	local image = folder == "act" and (cell and Data.art("act-icons") or "") or screens.mdsArt(folder, name)
+	if cell and b then -- (these are set again whenever the menu is laid out)
+		local was, words0 = b:FindFirstChild("BtnIcon"), b:FindFirstChild("Label")
+		if was then was:Destroy() end
+		if words0 then words0.Position = UDim2.new() end
+	end
 	if image == "" or not b then
 		return nil
 	end
@@ -1586,6 +1616,10 @@ screens.btnIcon = function(b, folder, name)
 	i.Name = "BtnIcon"
 	i.BackgroundTransparency = 1
 	i.Image = image
+	if cell then
+		i.ImageRectOffset = Vector2.new(cell % 4 * 128, math.floor(cell / 4) * 128)
+		i.ImageRectSize = Vector2.new(128, 128)
+	end
 	i.ScaleType = Enum.ScaleType.Fit
 	i.AnchorPoint = Vector2.new(0, 0.5)
 	i.Position = UDim2.new(0, x0, 0.5, 0)
@@ -2422,7 +2456,9 @@ screens.CLUB = function()
 		local name = fitText(info, manager.clubName or clubLabel.Text, b + 20, 8, w - b - 30, b, PHONE and 17 or 22, THEME.accent, Enum.Font.GothamBlack)
 		name.Name = "ClubName"
 		local facts = clubFacts()
-		local top, moreH = b + 16, PHONE and 32 or 30
+		-- EDIT CLUB (Mark, 23 Dec: "after the quick start there is no way to edit club badge name"): name, badge, kits, ground
+		local editH = 40
+		local top, moreH = b + 16, (PHONE and 32 or 30) + editH + 6
 		local rowH = math.min(PHONE and 30 or 46, math.floor((h - top - moreH - 6) / math.max(1, #facts)))
 		if PHONE and rowH < 30 then
 			-- more facts than fit: the panel grows (the phone page scrolls)
@@ -2474,7 +2510,8 @@ screens.CLUB = function()
 			local size = math.min(freeH - 10, w - 40, PHONE and 120 or 200)
 			if size >= (PHONE and 40 or 70) then -- phone: the gap under four facts is small (21 Dec: no badge showed)
 				local cx, cy = math.floor(w / 2), freeTop + math.floor(freeH / 2)
-				local glow = box(info, cx - size, cy - math.floor(size * 0.6), size * 2, math.floor(size * 1.2), shirt, "BadgeGlow")
+				local gw = math.min(size * 2, w - 8) -- (it ran out of the panel's sides)
+				local glow = box(info, cx - math.floor(gw / 2), cy - math.floor(size * 0.6), gw, math.floor(size * 1.2), shirt, "BadgeGlow")
 				glow.BackgroundTransparency = 0.55
 				corner(glow, size)
 				local gg = Instance.new("UIGradient")
@@ -2484,8 +2521,13 @@ screens.CLUB = function()
 			end
 		end)
 		local more = fitText(info, string.format("Squad %d  ·  Stickers %d/%d  ·  Packs %d", #ownedEntries(), collectedCount(), #ALL, packs),
-			10, h - moreH - 2, w - 20, moreH, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
+			10, h - moreH - 2, w - 20, moreH - editH - 6, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
 		more.Name = "ClubMore"
+		local edit = btn(info, PHONE and "EDIT CLUB" or "EDIT NAME, BADGE & KIT", 10, h - editH - 8, w - 20, editH, THEME.accent, 16, THEME.header)
+		edit.Name = "EditClub"
+		edit.Activated:Connect(function()
+			if not locked then show("DESIGN") end
+		end)
 		return info
 	end
 
@@ -2621,6 +2663,30 @@ screens.CLUB = function()
 			local ox = pad + badgeS + 8 + scoreW
 			local opp = fitText(results, "v " .. m.opponent, ox, y2, w - ox - pad, rowH, PHONE and 15 or 17, THEME.text, Enum.Font.GothamBold)
 			opp.TextWrapped = false
+		end
+		-- YOUR GROUND as it is now (GPT's six grounds, by stand level; the sixth = everything built), in the room left under the list
+		local y3 = firstY + math.max(1, math.min(6, #history)) * rowH + 6
+		local lv, all = 0, #upgrades > 0
+		for _, u in ipairs(upgrades) do
+			if u.id == "stands" then lv = u.level or 0 end
+			all = all and (u.level or 0) >= (u.max or 0)
+		end
+		local image = Data.art("ground-" .. (all and 6 or math.clamp(lv, 0, 4) + 1))
+		if not PHONE and image ~= "" and h - y3 >= 90 then
+			local g = Instance.new("ImageButton")
+			g.Name = "GroundPicture"
+			g.BackgroundTransparency = 1
+			g.Image = image
+			g.ScaleType = Enum.ScaleType.Crop
+			g.AutoButtonColor = false
+			g.Position = UDim2.fromOffset(pad, y3)
+			g.Size = UDim2.fromOffset(w - pad * 2, math.min(h - y3 - 10, math.floor((w - pad * 2) * 0.44)))
+			g.Parent = results
+			corner(g, 6)
+			g.Activated:Connect(function() if not locked then show("GROUND") end end)
+			local tag = text(g, "YOUR GROUND", 0, 0, 130, 24, 14, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			tag.BackgroundTransparency, tag.BackgroundColor3 = 0.25, THEME.header
+			corner(tag, 6)
 		end
 		return results
 	end
@@ -3933,7 +3999,8 @@ local function drawBracket(parent, x, y, w, h, rounds, trophy)
 				local card = Instance.new("ImageLabel")
 				card.Name = "CupWinners"
 				card.BackgroundTransparency = 1
-				card.Image = HEADER_ART._comp.winner
+				local clCard = trophy == HEADER_ART._comp.cl and trophy ~= nil and Data.art("cl-winners") or "" -- (its trophy is in the picture)
+				card.Image = clCard ~= "" and clCard or HEADER_ART._comp.winner
 				card.Position = UDim2.fromOffset(cx, top)
 				card.Size = UDim2.fromOffset(cwW, cwH)
 				card.Parent = parent
@@ -3944,8 +4011,9 @@ local function drawBracket(parent, x, y, w, h, rounds, trophy)
 				cup.Image = trophy or HEADER_ART._comp.cup
 				cup.Position = UDim2.fromOffset(math.floor(443 * s), math.floor(172 * s))
 				cup.Size = UDim2.fromOffset(math.floor(138 * s), math.floor(138 * s))
+				cup.Visible = clCard == ""
 				cup.Parent = card
-				local nm = text(card, tie[tie.win], math.floor(234 * s), math.floor(368 * s), math.floor(556 * s), math.floor(59 * s), math.max(11, math.floor(34 * s)), Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				local nm = text(card, tie[tie.win], math.floor((clCard ~= "" and 164 or 234) * s), math.floor((clCard ~= "" and 345 or 368) * s), math.floor((clCard ~= "" and 696 or 556) * s), math.floor((clCard ~= "" and 75 or 59) * s), math.max(11, math.floor(34 * s)), Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 				nm.Name = "WinnerName"
 				nm.TextWrapped = false
 				nm.TextTruncate = Enum.TextTruncate.AtEnd
@@ -7196,6 +7264,7 @@ screens.MATCH = function(result)
 		local areaW, areaH = W - pad * 2, capY - gap - midY
 		local tunnel = scenePlate(content, "kickoff", 8, pad, midY, areaW, areaH)
 		corner(tunnel, 10)
+		if result.derby and Data.art("derby-tunnel") ~= "" then tunnel.Image = Data.art("derby-tunnel") end
 		local insetX, insetY = math.floor(areaW * (PHONE and 0.1 or 0.17)), math.floor(areaH * (PHONE and 0.06 or 0.1))
 		-- the talk starts under the scoreboard (phone 21 Dec: TEAM TALK sat over the score box)
 		local talkY = midY + insetY
@@ -7407,6 +7476,19 @@ screens.MATCH = function(result)
 						view.Parent = talk
 						buildAvatar(view, meEntry, { pose = "stand", ball = false })
 					end
+					-- both shapes on GPT's little boards, either side of him
+					local SHAPE = { ["3-3-4"] = 94664815880570, ["3-4-3"] = 75301784680375, ["3-5-2"] = 123405708613112, ["4-2-4"] = 138179244573442, ["4-3-3"] = 121112181176320,
+						["4-4-2"] = 111621165082391, ["4-5-1"] = 116293483264057, ["5-3-2"] = 95285671360854, ["5-4-1"] = 101855621282243 }
+					local capH = PHONE and 18 or 28
+					local room = math.floor((tw - cw) / 2)
+					local fs = math.min(room - 20, ch - capH)
+					for i, f in ipairs({ { "YOU  ", result.homeFormation, THEME.good }, { "THEM  ", result.awayFormation, THEME.accent } }) do
+						if SHAPE[f[2]] and fs >= 60 then
+							local x = i == 1 and math.floor((room - fs) / 2) or tw - room + math.floor((room - fs) / 2)
+							pic(talk, SHAPE[f[2]], x, areaY + capH, fs, fs, 10, "FormationBoard" .. i)
+							text(talk, f[1] .. f[2], x - 8, areaY, fs + 16, capH, PHONE and 13 or 20, f[3], Enum.Font.GothamBlack, Enum.TextXAlignment.Center).ZIndex = 10
+						end
+					end
 				end
 			else
 				local capH = PHONE and 22 or 30
@@ -7616,7 +7698,19 @@ screens.MATCH = function(result)
 	function mclock.sweep(fn, minute, sports)
 		if skipping or not in3D() then return fn() end
 		local c = mclock.enter()
-		if sports and PACK_ART.sports ~= "" then
+		local crowdPic = sports == "crowd" and Data.art("comedy-" .. math.random(6)) or ""
+		if crowdPic ~= "" then -- back from half time: a look at the terraces first
+			local plate = c.frame:FindFirstChild("WipePlate")
+			if plate then plate:Destroy() end
+			local fw, fh = c.frame.Size.X.Offset, c.frame.Size.Y.Offset
+			local pw = math.floor(math.min(fw * 0.8, fh * 0.86 * 764 / 337))
+			local ph = math.floor(pw * 337 / 764)
+			local pic = picture(c.frame, crowdPic, math.floor((fw - pw) / 2), math.floor((fh - ph) / 2), pw, ph, "WipePlate")
+			pic.ZIndex = 9
+			corner(pic, 10)
+			local t0 = os.clock()
+			while not skipping and content.Parent and os.clock() - t0 < (speed == MATCH_PACE.FAST and 0.8 or 2) do task.wait() end
+		elseif sports and PACK_ART.sports ~= "" then
 			local plate = c.frame:FindFirstChild("WipePlate")
 			if plate then plate:Destroy() end
 			local fw, fh = c.frame.Size.X.Offset, c.frame.Size.Y.Offset
@@ -7721,6 +7815,23 @@ screens.MATCH = function(result)
 		mclock.sweep(function() mclock.kickOff(kickOffSide) end, 0, true)
 	else
 		mclock.kickOff(kickOffSide)
+	end
+	if result.derby and Data.art("derby-strip") ~= "" and not skipping then -- the TV strip: both names, for a few seconds
+		local sw = math.floor(math.min((in3D() and sceneW or pitchW) * 0.8, 760))
+		local sh = math.floor(sw * 168 / 1024)
+		local strip = picture(content, Data.art("derby-strip"), pad + math.floor(((in3D() and sceneW or pitchW) - sw) / 2), midY + midH - sh - 10, sw, sh, "DerbyStrip")
+		strip.ZIndex = 8
+		for i, name in ipairs({ result.home, result.away }) do
+			local t = text(strip, string.upper(name), math.floor(sw * (i == 1 and 0.08 or 0.55)), math.floor(sh * 0.2), math.floor(sw * 0.36), math.floor(sh * 0.6), 24, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			t.ZIndex, t.TextScaled = 9, true
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = PHONE and 18 or 30
+			cap.Parent = t
+			local edge = Instance.new("UIStroke")
+			edge.Thickness, edge.Color = 2, Color3.fromRGB(10, 16, 40)
+			edge.Parent = t
+		end
+		task.delay(5, function() strip:Destroy() end)
 	end
 	mclock.start()
 	for minute = 1, 90 do
@@ -7918,7 +8029,7 @@ screens.MATCH = function(result)
 					mclock.sweep(function()
 						playOn(kickOffSide == "home" and "away" or "home") -- the side that didn't start the match
 						mclock.kickOff(kickOffSide == "home" and "away" or "home")
-					end, minute, true)
+					end, minute, "crowd")
 				end
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
@@ -11073,8 +11184,8 @@ screens.seasonEndArt=function(parent,s,x,y,size)
 	for i,row in ipairs(manager.ranking or {}) do if row.name==manager.clubName then place=i break end end
 	local id=place==1 and "rbxassetid://103268027766702"
 		or s.nextDivision<s.division and "rbxassetid://133617293831167"
-		or s.nextDivision>s.division and "rbxassetid://103323924465596" or nil
-	if not id then return nil end
+		or s.nextDivision>s.division and "rbxassetid://103323924465596" or Data.art("season-complete")
+	if id=="" then return nil end
 	local pic=Instance.new("ImageLabel")
 	pic.Name="SeasonEndPicture"
 	pic.BackgroundTransparency=1
@@ -11084,6 +11195,22 @@ screens.seasonEndArt=function(parent,s,x,y,size)
 	pic.Size=UDim2.fromOffset(size,size)
 	pic.Parent=parent
 	return pic
+end
+-- GPT's trophy cabinet behind the museum's list: its glass shelves, dimmed so the words read
+screens.cabinet=function(x,y,w,h)
+	if Data.art("cabinet")=="" then return end
+	local case=box(content,x-4,y,w+4,h,Color3.new(0,0,0),"TrophyCabinet")
+	case.ClipsDescendants=true
+	corner(case,6)
+	local pic=Instance.new("ImageLabel")
+	pic.Name="CabinetPicture"
+	pic.BackgroundTransparency=1
+	pic.Image=Data.art("cabinet")
+	pic.ImageColor3=Color3.fromRGB(120,120,130)
+	pic.ImageRectOffset,pic.ImageRectSize=Vector2.new(70,120),Vector2.new(483,390) -- the shelves
+	pic.ScaleType=Enum.ScaleType.Crop
+	pic.Size=UDim2.fromScale(1,1)
+	pic.Parent=case
 end
 -- Season on a phone: the same things, laid out for the small board with bigger writing
 local function phoneSeason(s,message)
@@ -11131,6 +11258,7 @@ local function phoneSeason(s,message)
 	else text(content,"All three graduates trained",rx,152,rw,30,14,THEME.dim,Enum.Font.GothamBold) end
 	heading(rx,200,rw,"TROPHY MUSEUM")
 	local endPic=screens.seasonEndArt(content,s,rx+rw-56,230,56)
+	screens.cabinet(rx,230,endPic and rw-62 or rw,math.max(60,CH-236))
 	local shelf=scroller(content,rx,230,endPic and rw-62 or rw,math.max(60,CH-236))
 	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,rw-10,30,14,THEME.text,Enum.Font.GothamBold) end
 	for i,t in ipairs(s.trophies) do text(shelf,"★ "..t,0,0,rw-10,28,14,THEME.accent).LayoutOrder=i end
@@ -11184,6 +11312,7 @@ screens.SEASON=function(message)
 	heading(580,296,440,"TROPHY MUSEUM")
 	local endPic=screens.seasonEndArt(content,s,580+468-120,337,120)
 	local shelfW=endPic and 468-128 or 468
+	screens.cabinet(580,337,shelfW,224)
 	local shelf=scroller(content,580,337,shelfW,224)
 	if #s.trophies==0 then text(shelf,"Win a division or the FCG Cup.",0,0,shelfW-28,35,17,THEME.text,Enum.Font.GothamBold) end
 	for i,t in ipairs(s.trophies) do text(shelf,"★   "..t,0,0,shelfW-28,34,18,THEME.accent,Enum.Font.GothamBold).LayoutOrder=i end
@@ -11204,7 +11333,7 @@ screens.DESIGN=function(t,msg)
 		limit.Parent=tl
 		return tl
 	end
-	title(content,"KITS & BADGE")
+	title(content,"EDIT YOUR CLUB")
 	local BW,BH,STEP=PHONE and 0 or 328,40,PHONE and 46 or 48 -- button width (phone: set below), height, row step
 	local HEAD=PHONE and 30 or 34 -- a section's title
 	local function opt(parent,caption,x,y,w,click)
@@ -12252,6 +12381,10 @@ end
 			sc.Parent = art
 			TweenService:Create(sc, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
 		end
+		if not PHONE and Data.art("club-ready") ~= "" then -- the gates are open: beside the pack
+			local cw = math.floor(math.min(CW * 0.32, (by - top) * 4 / 3))
+			picture(content, Data.art("club-ready"), 24, by - 16 - math.floor(cw * 0.75), cw, math.floor(cw * 0.75), "WelcomePicture")
+		end
 		local tap = Instance.new("TextButton") -- the pack itself opens it too
 		tap.Name = "WelcomeTap"
 		tap.BackgroundTransparency = 1
@@ -12280,9 +12413,13 @@ end
 		local pad, gap = PHONE and 8 or 24, PHONE and 6 or 14
 		local tap = PHONE and math.min(60, math.max(44, math.ceil(44 / math.max(fit.Scale, 0.01)))) or 64
 		title(content, "YOUR CLUB")
-		local ask1 = text(content, w.message or "Name it, pick a kit, play!", pad, PHONE and 30 or 52, CW - pad * 2, PHONE and 24 or 36, PHONE and 16 or 26,
+		local ask1 = text(content, w.message or "Name it, pick a kit, play! Change anything later: EDIT CLUB.", pad, PHONE and 30 or 52, CW - pad * 2, PHONE and 24 or 36, PHONE and 16 or 26,
 			w.message and THEME.accent or THEME.text, Enum.Font.GothamBold)
 		ask1.Name = "WizardMessage"
+		if not PHONE and Data.art("name-club") ~= "" then
+			picture(content, Data.art("name-club"), CW - 140, 4, 120, 90, "NameClubPicture")
+			ask1.Size = UDim2.fromOffset(CW - pad * 2 - 130, 36)
+		end
 		local y0 = PHONE and 58 or 98
 		local footY = CH - tap - (PHONE and 6 or 18)
 		local bodyH = footY - gap - y0
@@ -12568,7 +12705,7 @@ end
 			picker("WizardPattern", "PATTERN", string.upper(Data.kitPatterns[k.pattern] or ""), function(dir)
 				k.pattern = cycle(k.pattern, #Data.kitPatterns, dir)
 			end)
-			note(w.message or "Away and keeper kits: MY CLUB, any time.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
+			note(w.message or "Away and keeper kits: EDIT CLUB, any time.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
 		end
 		pane.CanvasSize = UDim2.fromOffset(0, math.max(0, y - gap))
 	end
@@ -13074,6 +13211,28 @@ local function marketWait(seconds)
 	local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
 	return h > 0 and string.format("%dh %dm", h, m) or string.format("%dm", m)
 end
+-- NEW SIGNING (GPT's matchday show card, 1024 x 576): his card and name for 3 seconds after you buy him; a tap clears it
+screens.newSigning = function(e)
+	local k = math.min((CW - 40) / 1024, (CH - 30) / 576, 0.85)
+	local b = Instance.new("ImageButton")
+	b.Name = "NewSigning"
+	b.AutoButtonColor = false
+	b.BackgroundColor3 = THEME.header
+	b.Image = "rbxassetid://140451347857230"
+	b.Size = UDim2.fromOffset(math.floor(1024 * k), math.floor(576 * k))
+	b.Position = UDim2.fromOffset(math.floor((CW - 1024 * k) / 2), math.floor((CH - 576 * k) / 2))
+	b.ZIndex = 40
+	b.Parent = content
+	corner(b, 8)
+	local card = makeCard(e, false, UDim2.fromOffset(math.floor(290 * k), math.floor(435 * k)))
+	card.Position = UDim2.fromOffset(math.floor(44 * k), math.floor(70 * k))
+	card.ZIndex = 41
+	card.Parent = b
+	local t = text(b, string.upper(e.player.name), math.floor(390 * k), math.floor(380 * k), math.floor(555 * k), math.floor(68 * k), 40, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	t.ZIndex, t.TextScaled = 41, true
+	b.Activated:Connect(function() b:Destroy() end)
+	task.delay(3, function() b:Destroy() end)
+end
 screens.MARKET = function(tab, response)
 	marketTab = (tab == "TRADE" or tab == "BUY") and tab or marketTab
 	local r = response or action("market")
@@ -13191,7 +13350,10 @@ screens.MARKET = function(tab, response)
 				if not item.sold then
 					local slot, key = item.slot, item.key
 					buy.Activated:Connect(function()
-						if not locked then show("MARKET", "BUY", action("marketBuy", { slot = slot, key = key })) end
+						if locked then return end
+						local r = action("marketBuy", { slot = slot, key = key })
+						show("MARKET", "BUY", r)
+						if r and r.applied then screens.newSigning(e) end
 					end)
 				end
 			end
@@ -13384,11 +13546,11 @@ end
 		local cardW = math.floor((CW - pad * 2 - gap * 2) / 3)
 		local CARDS = {
 			{ name = "Friendly", label = "FRIENDLY", sub = "Gate money only, no XP", go = "PLAY",
-				pic = screens.mdsArt("controls", "shoot") },
+				pic = Data.art("hub-friendly") ~= "" and Data.art("hub-friendly") or screens.mdsArt("controls", "shoot") },
 			{ name = "Cups", label = PHONE and "CUPS" or "CUPS & CHAMPIONS LEAGUE", sub = "Play your mates", go = "CUPS",
-				pic = HEADER_ART._comp and HEADER_ART._comp.cup or "" },
+				pic = Data.art("hub-cups") ~= "" and Data.art("hub-cups") or HEADER_ART._comp and HEADER_ART._comp.cup or "" },
 			{ name = "TourGrounds", label = PHONE and "TOUR" or "TOUR THE GROUNDS", sub = "Visit every club's ground", go = "TOUR",
-				pic = "rbxassetid://81523020644628" },
+				pic = Data.art("hub-tour") ~= "" and Data.art("hub-tour") or "rbxassetid://81523020644628" },
 		}
 		for i, c in ipairs(CARDS) do
 			local x = pad + (i - 1) * (cardW + gap)
@@ -13518,6 +13680,11 @@ end)()
 				y0 + (PHONE and 88 or 118), bw, PHONE and 46 or 60, coins >= price and THEME.accent or THEME.panel2, PHONE and 17 or 22,
 				coins >= price and THEME.header or THEME.text)
 			pay.Name = "ScoutPay"
+			local under = y0 + (PHONE and 172 or 218) -- (a refusal is written above this)
+			local size = math.min(CH - under - 4, PHONE and 180 or 320)
+			if Data.art("scout") ~= "" and size >= 80 then
+				picture(content, Data.art("scout"), math.floor((CW - size) / 2), CH - size - 2, size, size, "ScoutPicture")
+			end
 			screens.btnIcon(pay, "market", "coins")
 			pay.Activated:Connect(function()
 				if locked then return end
@@ -13671,6 +13838,8 @@ end)()
 		note.Name = "ScoutNote"
 		local s = scroller(y1 + (PHONE and 22 or 30))
 		if #mine == 0 then
+			local ps = PHONE and 110 or 220
+			if Data.art("prospect") ~= "" then picture(s, Data.art("prospect"), math.floor((s.Size.X.Offset - 12 - ps) / 2), 44, ps, ps, "ProspectPicture") end
 			text(s, "No prospects yet. Send the scout!", 0, 10, s.Size.X.Offset - 12, 30, PHONE and 15 or 18, THEME.text, Enum.Font.GothamBold,
 				Enum.TextXAlignment.Center)
 			return
@@ -13713,6 +13882,24 @@ end)()
 				corner(bar, 3)
 				local fill = box(bar, 0, 0, math.max(2, math.floor(barW * f)), PHONE and 6 or 8, THEME.good, "GrowFill")
 				corner(fill, 3)
+				if Data.art("growth-track") ~= "" and Data.art("growth-fill") ~= "" then -- GPT's bar: the fill is the whole length, clipped
+					local bh = PHONE and 8 or 11
+					bar.Size, bar.BackgroundTransparency = UDim2.fromOffset(barW, bh), 1
+					fill.Size, fill.BackgroundTransparency, fill.ClipsDescendants, fill.Visible = UDim2.fromOffset(math.floor(barW * f), bh), 1, true, f > 0
+					for _, p in ipairs({ { bar, "growth-track", 0 }, { fill, "growth-fill", 1 } }) do
+						local g = Instance.new("ImageLabel")
+						g.Name = "GrowArt"
+						g.BackgroundTransparency = 1
+						g.Image = Data.art(p[2])
+						g.ScaleType = Enum.ScaleType.Slice
+						g.SliceCenter = Rect.new(25, 12, 487, 36)
+						g.SliceScale = bh / 48
+						g.Size = UDim2.fromOffset(barW, bh)
+						g.ZIndex = p[3]
+						g.Parent = p[1]
+					end
+					fill.ZIndex = 2
+				end
 				y += PHONE and 8 or 10
 				local games = math.max(1, math.ceil((to - xp) / (Data.XP_PER_MATCH or 10)))
 				scaled(text(holder, inTeamNow[e.key] and string.format("GROWS IN ~%d MATCH%s", games, games == 1 and "" or "ES")
@@ -13777,7 +13964,7 @@ end)()
 			tabs = { { "PACKS", "PACKS" }, { "STICKER BOOK", "BOOK" }, { "MARKET", "MARKET" } },
 			also = { ODDS = "PACKS", SHOP = "PACKS", ALBUM = "BOOK", TRADES = "MARKET" } },
 		{ key = "MYCLUB", label = "🏟 MY CLUB", name = "MenuMYCLUB", go = "GROUND",
-			tabs = { { "GROUND", "GROUND" }, { "KITS & BADGE", "DESIGN" }, { "CELEBRATIONS", "CELEBS" }, { "SCOUT", "SCOUT" } },
+			tabs = { { "GROUND", "GROUND" }, { "EDIT CLUB", "DESIGN" }, { "CELEBRATIONS", "CELEBS" }, { "SCOUT", "SCOUT" } },
 			also = { BADGES = "DESIGN", KITS = "DESIGN" } },
 	}
 	local tabs = {} -- [screen] = tab button
@@ -13828,6 +14015,17 @@ end)()
 			end)
 		end
 	end
+	-- your badge and name along the top open EDIT CLUB too
+	local headEdit = Instance.new("TextButton")
+	headEdit.Name = "HeaderEditClub"
+	headEdit.BackgroundTransparency = 1
+	headEdit.Text = ""
+	headEdit.Position = UDim2.fromOffset(-60, 0)
+	headEdit.Size = UDim2.new(1, 60, 1, 0)
+	headEdit.Parent = clubLabel
+	headEdit.Activated:Connect(function()
+		if not locked and manager.clubCreated and currentScreen ~= "MATCH" and currentScreen ~= "OPENING" and currentScreen ~= "DESIGN" then show("DESIGN") end
+	end)
 	-- HELP (the HOW TO PLAY tour), at the bottom of the menu beside FEEDBACK
 	local help = btn(sidebar, "❓ HELP", 12, 500, 176, 40, THEME.panel2, 15, THEME.text)
 	help.Name = "HowToPlay"
@@ -13895,6 +14093,10 @@ end)()
 					local sel = t[2] == t0
 					tb.BackgroundColor3 = sel and Color3.fromRGB(64, 200, 190) or Color3.fromRGB(34, 48, 88)
 					tb.TextColor3 = sel and THEME.header or THEME.text
+					local worn = tb:FindFirstChild("Skin")
+					local edge = tb:FindFirstChild("TabEdge")
+					if edge then edge.Enabled = not (worn and worn.Visible) end
+					screens.btnIcon(tb, "act", t[2])
 				end
 			end
 		end
@@ -13922,6 +14124,14 @@ end)()
 			help.Size = UDim2.fromOffset(176, 40)
 			help.Text, help.TextSize = "❓ HELP", 15
 			if fb then fb.Text = "💬 FEEDBACK" end
+		end
+		if Data.art("act-icons") ~= "" then
+			help.Text = "HELP"
+			screens.btnIcon(help, "act", "help")
+			if fb then
+				fb.Text = "FEEDBACK"
+				screens.btnIcon(fb, "act", "feedback")
+			end
 		end
 	end
 end)()
@@ -14142,6 +14352,7 @@ menuExtras.footer = text(sidebar, "FCG League", 70, 548, 118, 48, 12, THEME.dim,
 				body.TextYAlignment = Enum.TextYAlignment.Top
 				local d = btn(row, e.done and "UNDO" or "DONE", rowW - doneW - 8, 8, doneW, PHONE and 30 or 40, e.done and THEME.panel2 or THEME.good, PHONE and 13 or 16, e.done and THEME.text or THEME.header)
 				d.Name = "FeedbackDone"
+				screens.btnIcon(d, "act", e.done and "undo" or "done")
 				d.Activated:Connect(function()
 					if locked or F.sending then return end
 					F.sending = true
@@ -14173,6 +14384,26 @@ noticeGui.Name = "Notices"
 noticeGui.ResetOnSpawn = false
 noticeGui.DisplayOrder = 5
 noticeGui.Parent = playerGui
+-- GPT's notice pictures (Data.ART notice-<kind>): on the left of the words, by what the words are about
+screens.noticeArt = function(f, words, kind, x, y, size)
+	local m = string.lower(words.Text)
+	local function has(...)
+		for _, w in ipairs({ ... }) do if string.find(m, w, 1, true) then return true end end
+		return false
+	end
+	kind = kind or has("trade", "swap") and "trade" or has("final") and "final" or has("cup is", "sign-up", "sign up") and "signup"
+		or has("coins", "pack", "prize", "won ", "trophy", "gold star") and "prize" or has("challenge", "derby", "match") and "kickoff" or "news"
+	local image = Data.art("notice-" .. kind)
+	if image == "" then return end
+	local p = picture(f, image, x, y, size, size, "NoticePicture")
+	if p then p.ZIndex = 2 end
+	words.Position = UDim2.fromOffset(x + size + 10, words.Position.Y.Offset)
+	words.Size = UDim2.fromOffset(368 - x - size - 10, words.Size.Y.Offset)
+	words.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 16
+	cap.Parent = words
+end
 local function notice(message)
 	local f = Instance.new("Frame")
 	f.Name = "Notice"
@@ -14185,6 +14416,7 @@ local function notice(message)
 	corner(f, 8)
 	local t = text(f, message, 12, 6, 356, 78, 16, THEME.text, Enum.Font.GothamBold)
 	t.Name = "NoticeText"
+	screens.noticeArt(f, t, nil, 8, 14, 62)
 	task.delay(7, function()
 		f:Destroy()
 	end)
@@ -14193,7 +14425,7 @@ NoticeEvent.OnClientEvent:Connect(notice)
 
 
 -- A notice with a button (JOIN a server cup, WATCH the final), a bit lower than the others
-local function actionNotice(message, label, go, seconds)
+local function actionNotice(message, label, go, seconds, kind)
 	local f = Instance.new("Frame")
 	f.Name = "ActionNotice"
 	f.AnchorPoint = Vector2.new(1, 0)
@@ -14207,7 +14439,7 @@ local function actionNotice(message, label, go, seconds)
 	ring.Color = THEME.accent
 	ring.Thickness = 2
 	ring.Parent = f
-	text(f, message, 12, 6, 356, 62, 16, THEME.text, Enum.Font.GothamBold)
+	screens.noticeArt(f, text(f, message, 12, 6, 356, 62, 16, THEME.text, Enum.Font.GothamBold), kind, 8, 7, 60)
 	local b = btn(f, label, 12, 72, 170, 42, THEME.accent, 17, THEME.header)
 	b.Name = "NoticeButton"
 	local x = btn(f, "LATER", 198, 72, 170, 42, THEME.panel2, 15)
@@ -14267,11 +14499,11 @@ task.spawn(function()
 				"JOIN", function()
 					local r = compAsk("join")
 					notice(r and r.message or "Couldn't join. Try the CUPS screen.")
-				end, info.seconds or 90)
+				end, info.seconds or 90, "signup")
 		elseif info.kind == "finalSoon" then
 			notice(string.format("Server Cup final at League Arch in %d s: %s v %s!", info.seconds or 30, info.home or "?", info.away or "?"))
 		elseif info.kind == "final" then
-			actionNotice(string.format("The Server Cup final is kicking off at League Arch: %s v %s!", info.home or "?", info.away or "?"), "WATCH", watchFinal, 45)
+			actionNotice(string.format("The Server Cup final is kicking off at League Arch: %s v %s!", info.home or "?", info.away or "?"), "WATCH", watchFinal, 45, "final")
 		end
 	end)
 end)
@@ -14384,6 +14616,8 @@ task.spawn(function()
 		d.Name = "TradeDecline"
 		local b = btn(f, "BLOCK", 264, 78, 104, 42, THEME.bad, 15)
 		b.Name = "TradeBlock"
+		screens.btnIcon(a, "act", "done")
+		screens.btnIcon(b, "act", "block")
 		for _, x in ipairs({ a, d, b }) do lift(x) end
 		a.MouseButton1Click:Connect(function() answer(true) end)
 		d.MouseButton1Click:Connect(function() answer(false) end)
