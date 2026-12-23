@@ -241,6 +241,25 @@ do
 	chance("miss","away","Blue10","Red1") home("after a miss")
 	scene.lineUpSave("Blue10",2) scene.runUp(1) scene.save({col=2,row=1,keeperCol=1,outcome="miss",timing="good"}) scene.backToMatch() step(1/60) home("after your save")
 	chance("save","home","Red10","Blue1") go(2) home("after a save")
+	-- your shot's clock runs out: the stats take it, and play goes on straight after (they stood frozen for two seconds)
+	scene.lineUp("Red10",false,false) scene.endShot() chance("miss","home","Red10","Blue1")
+	local was,moved={},0 for _,a in ipairs(scene._actors) do was[a]=a.shown end
+	go(1) for a,p in pairs(was) do if a.line~="BENCH" and dist(a.shown,p)>1 then moved+=1 end end
+	ok(moved>=6,"play goes on after a shot nobody took: "..moved.." men moving")
+end
+-- "JUST HOOFS IT UP THE PITCH!": he really does: the ball leaves him, long and high, for a team-mate well up the pitch
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",0) go(1)
+	for n=1,4 do
+		scene.cutTo("away") go(.4)
+		local l=scene._live
+		scene.onBall("Red3","home",nil,3) go(1.5)
+		local x=scene.ball().X
+		scene.onBall("Red3","home",nil,3,false,true)
+		local top,far=0,x
+		go(3,function() if l.fly then top=math.max(top,l.fly.h) end far=math.max(far,scene.ball().X) end)
+		ok(top>=4 and far-x>18,"hoofed: "..math.floor(top).." high, "..math.floor(far-x).." up the pitch")
+	end
 end
 -- HIGHLIGHTS (scene.cutTo): the cut lands in the middle of an attack, whoever's it is, from any mess before it
 for _,phone in ipairs({false,true}) do
@@ -513,8 +532,17 @@ for _,phone in ipairs({false,true}) do
 	local send=0
 	for _,c in ipairs({"NEAR","FAR","SHORT","CROSS","SHORT"}) do
 		scene.minute(50,"home",.01) go(1)
-		scene.setPiece(c=="CROSS" and "freekick" or "corner","home","Red7")
-		local w,done=watch() scene.deliver(c,"home","Red10",false) done() send=math.max(send,w.men) go(.5)
+		scene.setPiece(c=="CROSS" and "freekick" or "corner","home","Red7","Red10")
+		for _,a in ipairs(scene._actors) do if a.name=="Red10" then ok(a.shown.X>49,c..": he's in the box, waiting for it: "..a.shown.X) end end
+		local w,done=watch() scene.deliver(c,"home","Red10",false) done() send=math.max(send,w.men)
+		if c~="SHORT" then
+			-- the shot off it: he hits it where it reached him, straight away, and never comes back out for it (23 Dec)
+			local red for _,a in ipairs(scene._actors) do if a.name=="Red10" then red=a end end
+			local met,t0,hitAt,hitFrom=red.shown,clock,nil,nil
+			scene.shot({kind="miss",side="home",shooter="Red10",who="Red10",passer="Red7",against="Blue1",minute=50,text="Red10 shoots... just wide!"},false,false,function() hitAt,hitFrom=clock,red.shown end)
+			ok(hitAt-t0<.8,c..": hit as it arrives: "..(hitAt-t0)) ok(dist(met,hitFrom)<6 and hitFrom.X>met.X-2.5,c..": hit where it reached him, "..dist(met,hitFrom))
+		end
+		go(.5)
 	end
 	-- passes in open play: he faces the way the ball goes as it leaves him
 	local off,passes,last,lastAt=0,0,nil,nil

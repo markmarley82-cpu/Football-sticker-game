@@ -390,7 +390,7 @@ local BUILD_UP = {
 local GOALS = {
 	"GOAL! %s smashes it into the top corner!",
 	"GOAL! %s slots it home!",
-	"GOAL! %s heads it in!",
+	"GOAL! %s tucks it away!",
 	"GOAL! %s scores! What a finish!",
 	"GOAL! %s pokes it over the line!",
 }
@@ -902,6 +902,7 @@ local function attackChoice(m, minute, att, def)
 		local c = makeChoice(m, minute, "freekick", att, def,
 			string.format("Foul on %s, 25 yards out! A free kick in a shooting spot.", fouled.player.name), { who = taker, taker = taker, header = header })
 		c.setup.fouled = fouled.player.name -- (the 3D view shows him brought down)
+		c.setup.header = header and header.player.name -- (...and puts him in the box for the cross)
 		local a, h = round(taker.s.att), round(header.s.att)
 		c.q.SHOOT = clampQ((a - gk) / 10 + (def.style == "DEFEND" and 0.2 or 0))
 		c.q.CROSS = clampQ((h - theirDef) / 10 + (def.r.n.DEF <= 3 and 0.3 or def.r.n.DEF >= 5 and -0.3 or 0))
@@ -914,6 +915,7 @@ local function attackChoice(m, minute, att, def)
 		local header = bestOf(att.xi, { FWD = true }, ourAtt, taker) or bestOf(att.xi, { MID = true, DEF = true }, ourAtt, taker)
 		local c = makeChoice(m, minute, "corner", att, def,
 			string.format("%s wins a corner for %s!", header.player.name, att.team.name), { who = taker, taker = taker, header = header })
+		c.setup.header = header.player.name
 		local h, big = round(header.s.att), round(bigDef and bigDef.s.def or theirDef)
 		c.q.NEAR = clampQ((h - gk) / 10)
 		c.q.FAR = clampQ((h - big) / 10 + (def.r.n.DEF <= 3 and 0.3 or 0))

@@ -559,8 +559,33 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+### CORNERS, FREE KICKS, CELEBRATIONS, AND THE STUDIO CHECK OF THE TWO JOBS BELOW (PC Claude, 23 Dec)
+What changed (MatchDay, MatchEngine, StickerBook; looks only, results untouched):
+- CORNER / FREE KICK CROSSES: the ball goes to the man who has the shot off it (it went to whoever was nearest), he's in the box waiting and
+  hits it as it arrives (he used to drift back to the edge of the box). The words come up before the ball is hit. "heads it in!" is now
+  "tucks it away!": nobody heads it in 3D.
+- CELEBRATIONS: the ref or a defender standing between the scorer and the camera jogs out of the way. Team-mates run round, not across.
+- HOOF IT: "just hoofs it up the pitch!" and he kept the ball. Now he really does, long and high, with the kick sound.
+- YOUR SHOT, CLOCK RUN OUT: everyone stood frozen about 2 s after the stats took it. Play goes on now.
+- FREE KICK FOUL: the last line ("blazes it over the bar!") stayed up while a man was brought down. Now "X goes down...".
+- CUT WITH NOBODY'S ATTACK: "Still all to play for..." came up at 3-0 in the 88th minute. Now "On we go...".
+- FULL TIME: the "Better players..." line no longer touches the score box.
+- PASSES keep their speed when the kicker moves as he swings. The "ball never jumps" failure (75 to 81) was the test counting two frames as one.
+CHECKED IN STUDIO: 1 whole match and most of 1 more on the computer, 1 match as an iPhone 13 except from the 41st to the 75th minute.
+- Both kick offs (computer), first one (phone): right side takes it, low camera, played back. The nearest man partly blocks the view of the ball.
+- About 10 cuts: the wipe covered every jump, the plate could be read, the side in the caption had the ball.
+- Keepers in their goals after misses, saves and a your-shot that ran out. SKIP to full time.
+- FRAME RATE on this PC: a steady 60, worst single frame 41 ms (3 slow frames in about 15,000 at phone size). Not compared with the old version.
+- 29 of 29 test files pass on the final code. No script errors in Output.
+- Pictures in docs/qa/match-movement/ (studio-highlight-cut..., studio-second-half..., studio-kick-off...) and studio-highlights-first-half-phone.mp4 (29 s).
+NOT CHECKED: a real phone; the phone's second-half kick off; the full-time line at phone size after moving it; a shot or save you take
+yourself after these updates; ON PITCH; SUBS or SKIP during a cut; FAST; 2D LITE; Reduced Motion; a whole match recorded (29 s only).
+SEEN, NOT FIXED: a choice that comes straight after a booking keeps the close-up camera behind it, so you can't see the attack.
+VOXEL POP-UP: not seen by PC Claude, so its exact words are still needed from Mark. The real place (v240) has LightingStyle = Soft and
+PrioritizeLightingQuality = true. Lighting not changed.
+
 ### HIGHLIGHTS, KICK OFF, KEEPERS, SMOOTHER PLAY 2 (phone Claude, 23 Dec). Mark: "edit the game like a match of the day highlight reel", "start with kick off"
-WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay AND StickerBook. Don't write it again.
+WRITTEN and in main. SEEN IN STUDIO 23 Dec: what was and wasn't checked is in the note above. Don't write it again.
 - HIGHLIGHTS: two or more empty minutes are cut (was five): about 10 cuts a match (was 3 or 4). Under the wipe scene.cutTo puts everyone in
   the middle of the next attack, on the right side. No filler lines. Numbers: MATCH_PACE.skipQuiet, skipLead, wipe. Off in player v player.
 - KICK OFF: both halves start on the spot, low camera behind the side taking it, ball played back, 5 s before the first cut
@@ -574,7 +599,7 @@ Reduced Motion. 5) the SMOOTHER RUNNING checks below. 6) record one whole match 
 Lighting shows for LightingStyle and PrioritizeLightingQuality. Don't change the lighting until Mark has seen before and after pictures.
 
 ### SMOOTHER RUNNING (phone Claude, 23 Dec). Mark: "the running still looks pretty janky", wants it as smooth as Club Legacy
-WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay (the only src file changed since 50abddb). v238 doesn't have it. Don't write it again.
+WRITTEN and in main. SEEN IN STUDIO 23 Dec: what was and wasn't checked is in the note above. Don't write it again.
 - PHONE STUTTER: the 30 a second limit threw its remainder away, so men and camera moved every 2, 3, 2, 3 frames (24 a second, uneven). Now
   every frame; a phone under 50 frames a second for a few seconds drops to an even 30 for the rest of the match (PHONE_VIEW_HZ, PHONE_SLOW_HZ).
 - FEET: a foot on the grass stays where it landed, in turns and stops too (MOVE.lock). Sliding 22% -> 9% computer, 18% -> 6% phone.

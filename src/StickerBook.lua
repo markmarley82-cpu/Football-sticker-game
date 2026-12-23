@@ -6671,10 +6671,16 @@ screens.MATCH = function(result)
 	-- COMMENTARY MATCHES THE PLAY (Mark, 20 Dec: "the game play doesn't match the commentary"): while the shot is
 	-- being played out only "X shoots..." shows; the result ("...saved by Y!") comes after the ball gets there.
 	MATCH_PACE.leadLine = function(ev)
+		if MATCH_PACE.crossed(ev) then return ev.who .. " gets on the end of it..." end
 		local t = tostring(ev.text or "")
 		local cut = string.find(t, "...", 1, true)
 		if cut and cut > 3 then return string.sub(t, 1, cut + 2) end
 		return (ev.who and (ev.who .. " shoots...")) or "A shot..."
+	end
+	-- the shot straight off your corner or free kick cross
+	MATCH_PACE.crossed = function(ev)
+		return ev ~= nil and ev.step == nil and ev.who ~= nil and in3D() and not ev.yours
+			and (ev.call == "NEAR" or ev.call == "FAR" or ev.call == "CROSS")
 	end
 	-- before he hits it (Mark, 22 Dec: "make sure the action moves with the animations"); never says how it ends
 	MATCH_PACE.runLine = function(ev)
@@ -7469,6 +7475,8 @@ screens.MATCH = function(result)
 		-- (the last line stayed up under it: "Nothing given!" while a man was being brought down)
 		if foul.who and foul.by then
 			caption(string.format("%s goes in on %s...", foul.by, foul.who), nil, nil, stripes[foul.side == "home" and "away" or "home"])
+		elseif foul.who then
+			caption(foul.who .. " goes down...", nil, nil, stripes[foul.side])
 		end
 		local ok, err = pcall(scene.foul, foul, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end)
 		if not ok then warn("[Foul3D] " .. tostring(err)) end
@@ -7487,7 +7495,7 @@ screens.MATCH = function(result)
 				"%s are on the attack...",
 				"Now %s have a chance to go forward...",
 				"%s win it back and away they go...",
-			} or { "Still all to play for..." }
+			} or { "On we go..." }
 			mclock.reel = (mclock.reel or 0) + 1
 			caption(string.format(lines[mclock.reel % #lines + 1], side and names[side] or ""), nil, nil, side and stripes[side] or nil)
 			-- under the colours: everyone is put where this bit of action starts, already moving
@@ -7768,17 +7776,23 @@ screens.MATCH = function(result)
 				-- 3D: corners and free kicks are set up on the pitch; other lines give the named man the ball
 				if not skipping and in3D() and scene then
 					if ev.step == "setup" and (ev.call == "corner" or ev.call == "freekick") and scene.setPiece then
-						local ok, err = pcall(scene.setPiece, ev.call, ev.side, ev.who)
+						local ok, err = pcall(scene.setPiece, ev.call, ev.side, ev.who, ev.header)
 						if not ok then warn("[SetPiece] " .. tostring(err)) end
 					elseif ev.step == "call" and scene.deliver and (ev.call == "NEAR" or ev.call == "FAR" or ev.call == "CROSS" or ev.call == "SHORT") then
-						-- your call played out: the corner / free kick is delivered where you picked
-						local ok, err = pcall(scene.deliver, ev.call, ev.side, ev.who, speed == MATCH_PACE.FAST)
+						-- your call played out: the corner / free kick is delivered where you picked. The words first, so they're
+						-- up while the ball is in the air and he can hit it as it arrives
+						if ev.who then spotlight("YOUR CALL", ev.who, ev.side) end
+						caption(ev.text, nil, THEME.accent, stripes[ev.side])
+						-- (ev.who is the man taking it: it goes to the man who has the shot off it)
+						local shot = byMinute[minute][i + 1]
+						local to = MATCH_PACE.crossed(shot) and shot.who or ev.who
+						local ok, err = pcall(scene.deliver, ev.call, ev.side, to, speed == MATCH_PACE.FAST)
 						if not ok then warn("[Deliver] " .. tostring(err)) end
 					elseif ev.who and scene.onBall then
-						pcall(scene.onBall, ev.who, ev.side, nil, 3, ev.step == "end")
+						pcall(scene.onBall, ev.who, ev.side, nil, 3, ev.step == "end", ev.step == "call" and ev.call == "HOOF")
 					end
 				end
-				if not skipping then
+				if not skipping and not (ev.step == "call" and MATCH_PACE.crossed(byMinute[minute][i + 1])) then
 					if ev.who then
 						spotlight(ev.step == "setup" and (CHOICE_HEADS[ev.call] or "YOUR CALL") or ev.step == "call" and "YOUR CALL" or "ON THE BALL", ev.who, ev.side)
 					end
@@ -8005,7 +8019,7 @@ screens.MATCH = function(result)
 				mclock.stop() -- the goal and the celebration don't eat the half
 				lastGoal = ev
 				if in3D() and not ev.yours then
-					caption(MATCH_PACE.runLine(ev), nil, nil, stripes[ev.side])
+					if not MATCH_PACE.crossed(ev) then caption(MATCH_PACE.runLine(ev), nil, nil, stripes[ev.side]) end
 					scene.shot(ev, speed == MATCH_PACE.FAST, false, function()
 						if not skipping then caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side]) end
 					end)
@@ -8209,7 +8223,9 @@ screens.MATCH = function(result)
 					-- first the shot ("X shoots..."), then the result once it's been played out
 					spotlight("SHOT!", ev.who, ev.side)
 					-- (3D: he's still on his way to it, so "shoots..." waits until he hits it)
-					caption((in3D() and not ev.yours) and MATCH_PACE.runLine(ev) or MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
+					if not MATCH_PACE.crossed(ev) then
+						caption((in3D() and not ev.yours) and MATCH_PACE.runLine(ev) or MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side])
+					end
 					lineSecs = readTime(ev.text, ev.why)
 					-- sounds: ooh (not on FAST) and a clang off the post; in 3D after the shot (MatchDay does
 					-- the kick and the post), flat as the dot's shot arrives. Your shot/save's 3D did its own post.
@@ -8551,7 +8567,7 @@ screens.MATCH = function(result)
 		words(pay, 0.5, (result.fairPayNews or tip) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
 		if why then
 			-- the reason, between the two club names; what to try next time, inside the coins box
-			local w = words(why.text, 0.5, 0.718, 0.325, 0.115, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
+			local w = words(why.text, 0.5, 0.752, 0.325, 0.1, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
 			w.TextWrapped = true
 			if tip then words("NEXT TIME: " .. tip, 0.5, 0.902, 0.5, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "WhyTip") end
 		end

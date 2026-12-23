@@ -879,7 +879,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			kicker.kickAt,kicker.kickYaw=t,math.atan2(-u.X,-u.Z) -- he turns to where it's going and hits it that way
 			if kicker.line=="GK" then sound("kick") end
 		end
-		live.fly={man=man,kicker=kicker~=man and kicker or nil,from=from,to=to,at=t+(kicker and STRIKE or 0),secs=math.max(.18,flat(to-from)/speed),h=lob and math.clamp(far*.24,4,9) or 0}
+		live.fly={man=man,speed=speed,kicker=kicker~=man and kicker or nil,from=from,to=to,at=t+(kicker and STRIKE or 0),secs=math.max(.18,flat(to-from)/speed),h=lob and math.clamp(far*.24,4,9) or 0}
 		live.owner,live.side=nil,man.side
 		live.runsAt=0
 	end
@@ -1006,8 +1006,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if live.fly and not plays(live.fly.man) then live.fly=nil end
 		-- THE KEEPER'S LONG BALL (Mark, 21 Dec: "the keeper runs out of the box with the ball instead of a long ball"):
 		-- a keeper on the ball holds it in his box a moment, then kicks it long to a team-mate up the pitch
-		if f and f.line=="GK" and live.gkKickAt and t>=live.gkKickAt then
+		if f and (f.line=="GK" or live.hoof==f and o==f) and live.gkKickAt and t>=live.gkKickAt then
 			live.gkKickAt=nil
+			if live.hoof then live.hoof=nil sound("kick") end
 			local far=live.gkReceiver
 			if far and far.line~="BENCH" then
 				live.owner=f
@@ -1044,6 +1045,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			chaser=fly.man
 			atFeet(fly.kicker,1.25,dt) -- still his until his boot meets it
 			fly.from=pos
+			fly.secs=math.max(fly.secs,flat(fly.to-pos)/fly.speed) -- (he's moved while he swung: the ball keeps its speed, it doesn't rush)
 		elseif fly then
 			chaser=fly.man
 			local u=math.clamp((t-fly.at)/fly.secs,0,1)
@@ -1399,7 +1401,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- the commentary says who has the ball (e.g. "X knocks it about, but Y wins it back"): the 3D play follows it.
 	-- side "home"/"away"; against = the man taking him on; seconds = how long he keeps it
-	function scene.onBall(name,side,against,seconds,force)
+	function scene.onBall(name,side,against,seconds,force,hoof)
 		if live.setUntil and os.clock()<live.setUntil then
 			if not force then return end
 			live.setUntil=nil
@@ -1414,16 +1416,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		man=man or standIn(d)
 		if not man then return end
-		live.gkKickAt,live.gkReceiver=nil,nil
-		if man.line=="GK" then
+		live.gkKickAt,live.gkReceiver,live.hoof=nil,nil,nil
+		if man.line=="GK" or hoof then
 			-- the keeper: a moment with it, then a long ball to one of his three furthest-forward team-mates
+			-- (hoof = "just hoofs it up the pitch!": a defender does the same, as soon as he has it)
 			local ahead={}
 			for _,a in ipairs(actors) do
-				if a.side==d and a.line~="BENCH" and a.line~="GK" and a.line~="REF" then table.insert(ahead,a) end
+				if a.side==d and a~=man and a.line~="BENCH" and a.line~="GK" and a.line~="REF" then table.insert(ahead,a) end
 			end
 			table.sort(ahead,function(x,y) return x.p.X*d>y.p.X*d end)
 			live.gkReceiver=ahead[math.random(math.min(3,#ahead))]
-			live.gkKickAt=os.clock()+.8
+			live.gkKickAt=os.clock()+(man.line=="GK" and .8 or .15)
+			live.hoof=man.line~="GK" and man or nil
 			opp=nil
 		end
 		live.focus,live.against,live.side=man,opp,d
@@ -1435,7 +1439,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- the taker over it, attackers and markers in the box (a wall for a free kick), keeper on his line, a camera on it.
 	-- Stays set (live play holds) until the shot, the next named man (force) or about 9 s.
 	local function faceTo(from,to) local dv=to-from return math.atan2(-dv.X,-dv.Z) end
-	function scene.setPiece(kind,side,who)
+	-- header = the man it's meant for (if known): he's in the box already
+	function scene.setPiece(kind,side,who,header)
 		local d=side=="home" and 1 or -1
 		local gx=50+GX
 		for _,p in ipairs(stadium:GetDescendants()) do
@@ -1451,7 +1456,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local att,def={},{}
 		for _,a in ipairs(actors) do
 			if a~=taker and a.line~="BENCH" and a.line~="REF" and a.line~="GK" then
-				table.insert(a.side==d and att or def,a)
+				if a.side==d and a.name==header then table.insert(att,1,a) else table.insert(a.side==d and att or def,a) end
 			end
 		end
 		local n=0
@@ -1611,7 +1616,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local top=fast and 26 or MV.sprint+1
 		local carry=fast and 24 or MV.sprint -- he bursts away with it
 		local solo=live.owner==scorer or live.focus==scorer or live.fly and live.fly.man==scorer or flat(start-sp)<4
-		if sp.X*d>boot.X*d-2 then boot=toward(sp,pose(d*(40+GX),sp.Z*.6),5) end -- already in there: a step and hit it
+		if sp.X*d>boot.X*d-2 then boot=toward(sp,pose(d*math.clamp(sp.X*d+2,40+GX,45.5+GX),sp.Z*.8),5) end -- already in there: a step towards goal and hit it, never back out
 		-- never from further out than this, however long the run
 		local least=flat(boot-sp)*math.clamp((23+GX-sp.X*d)/math.max(.1,(boot.X-sp.X)*d),0,1)
 		local hitPass,contact=0,0 -- when the pass is hit, when the shot is
@@ -1742,6 +1747,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			live.side=-d
 			if e.kind=="miss" and not offPost then pos=pose(d*(45+GX),keeper.p.Z*.5) end
 		end
+		live.on=true -- (your shot's clock ran out, so the stats took it: play goes on, nobody stands frozen till the next minute)
 		banner.Text="LIVE"
 	end
 	-- YOUR SHOT: the shooter lines up in front of the goal you attack (home attacks +X)
@@ -2571,7 +2577,29 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local right=V(toCam.Z,0,-toCam.X)
 		local spots={spot-toCam*2.6+right*3.2,spot-toCam*2.6-right*3.2,spot-toCam*4.2}
 		local runs={}
-		for i=1,math.min(3,#mates) do runs[i]={mates[i],mates[i].shown or mates[i].p,spots[i]} end
+		for i=1,math.min(3,#mates) do
+			-- (one coming from the camera's side runs round, not across the picture)
+			local from=mates[i].shown or mates[i].p
+			local off=V(from.X-spot.X,0,from.Z-spot.Z)
+			local bend=off:Dot(toCam)>-1 and (i==1 and 1 or i==2 and -1 or off:Dot(right)>=0 and 1 or -1)*5 or 0
+			runs[i]={mates[i],from,spots[i],right*bend}
+		end
+		-- everybody else gets out of the picture: a man (the referee, their defenders) standing between the scorer and
+		-- the camera jogs off to the side
+		local clear={}
+		for _,a in ipairs(actors) do
+			local his=a==scorer or a.line=="BENCH" or not a.shown
+			for _,r in ipairs(runs) do his=his or r[1]==a end
+			if not his then
+				local off=V(a.shown.X-camPos.X,0,a.shown.Z-camPos.Z)
+				local ahead,side=-off:Dot(toCam),off:Dot(right)
+				local far=V(camPos.X-spot.X,0,camPos.Z-spot.Z).Magnitude
+				if ahead>-2 and ahead<far+(a==ref and 3 or 1) and math.abs(side)<ahead*.8+4 then
+					local to=a.shown+right*((side>=0 and 1 or -1)*(math.max(ahead,0)*.8+6)-side)+toCam*math.clamp(ahead,0,4)
+					table.insert(clear,{a,a.shown,to,(to-a.shown).Magnitude*1.5/MV.run}) -- (smooth() is half as quick again in the middle)
+				end
+			end
+		end
 		local base=CF(spot)*CFrame.Angles(0,yaw,0)*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)
 		if world then base=world*base end
 		local camFrom,fovFrom=cam.CFrame,cam.FieldOfView
@@ -2736,8 +2764,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 				local there=jog>=1
 				local toHim=spot-r[1].p
 				local face=there and toHim.Magnitude>.01 and math.atan2(-toHim.X,-toHim.Z) or nil
-				move(r[1],r[2]:Lerp(r[3],smooth(jog)),t,there,nil,nil,face)
+				move(r[1],r[2]:Lerp(r[3],smooth(jog))+r[4]*math.sin(smooth(jog)*math.pi),t,there,nil,nil,face)
 			end
+			for _,r in ipairs(clear) do move(r[1],r[2]:Lerp(r[3],smooth(math.min(1,s/math.max(r[4],.1)))),t) end
 			atmosphere(t,d)
 		end)
 		for _,p in ipairs(fx) do p:Destroy() end
