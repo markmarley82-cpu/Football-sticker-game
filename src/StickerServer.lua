@@ -11,7 +11,8 @@
 ------------------------------------------------------------
 -- SETTINGS
 ------------------------------------------------------------
-local STARTING_PACKS = 3          -- packs a brand new player starts with
+local STARTING_PACKS = 1          -- packs a brand new player starts with...
+local WELCOME_PACKS = 2           -- ...and one more after each of the first matches, this many (3 in all, as before: Mark 23 Dec, FIRST FIVE MINUTES)
 local PACK_EVERY_SECONDS = 3600   -- a free pack for every hour played (set to 30 to test)
 local CARDS_PER_PACK = 5
 -- (the 1 in 10 shiny chance is Data.SHINY_CHANCE in FootballData, so the shop's odds match)
@@ -1104,6 +1105,7 @@ local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),shirtNumbers={},
 		packs = STARTING_PACKS,
+		welcomePacks = WELCOME_PACKS, -- free packs still to come, one after each of a new player's first matches
 		legendPacks = 0, -- legendary packs bought with coins, not opened yet
 		silverPacks = 0, -- silver packs bought with coins, not opened yet
 		goldPacks = 0, -- gold packs bought with coins, not opened yet
@@ -1185,6 +1187,7 @@ local function loadProfile(player)
 				profile.me=cleanMe(saved.me,player)
 				refreshMe(profile) -- before the team is checked, so a team with you in it is kept
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
+				profile.welcomePacks = math.clamp(math.floor(tonumber(saved.welcomePacks) or 0), 0, WELCOME_PACKS) -- (older saves had all 3 at the start)
 				profile.legendPacks = math.max(0, math.floor(tonumber(saved.legendPacks) or 0))
 				profile.silverPacks = math.max(0, math.floor(tonumber(saved.silverPacks) or 0))
 				profile.goldPacks = math.max(0, math.floor(tonumber(saved.goldPacks) or 0))
@@ -1366,7 +1369,7 @@ local function writeProfile(player,p,pending,release)
 			return {
 				version=3,revision=revision,pendingTrade=pending,
 				lock=not release and {job=SESSION.job,t=os.time()} or nil,
-				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
+				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,welcomePacks=p.welcomePacks,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,groundText=p.groundText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
@@ -1891,6 +1894,7 @@ local function payload(profile, live, r)
 		pendingShot = Engine.pendingShot(live.m), -- your shot, your save, or a quick choice (pendingShot.choice)
 		motm = r.motm,
 		interactive = live.interactive or nil, -- a normal match: coin toss and quick choices
+		first = live.first or nil, -- your very first match: straight to kick off, and shorter on the screen
 		lastShot = live.m.lastShot,
 		events = r.events,
 		notes = r.notes,
@@ -1911,6 +1915,8 @@ end
 -- Kick off and play the first half. opponent is a club, or another player's team.
 -- atHome: gate money from your ground is paid at full time.
 -- interactive: some of your chances stop the match so you can take the shot yourself
+-- a new player's very first match stops for you less often, so it's over sooner (the rest are played by the stats, as ever)
+local FIRST_STOPS = { shots = 2, saves = 1, choices = 1 }
 local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	profile.lastMatch = os.clock()
 	local mine = myTeamForMatch(profile)
@@ -1926,6 +1932,8 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 		m.youChoose = "home" -- quick choices: free kicks, corners, counters...
 		m.choicesLeft = Engine.CHOICES
 	end
+	local first = interactive == true and profile.record.played == 0
+	if first then m.shotsLeft, m.savesLeft, m.choicesLeft = FIRST_STOPS.shots, FIRST_STOPS.saves, FIRST_STOPS.choices end
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
@@ -1935,6 +1943,7 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	local live = { m = m, ratings = ratings, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName, interactive = interactive,
 		weather = "SUN" } -- Mark: no weather (no rain, snow or night in matches)
 	live.interactive = interactive == true
+	live.first = first
 	-- FAIR PAY: only a normal match (no Season fixture) against a league club
 	live.fair = not mode and not opponent.isPlayer and FAIR_PAY.ratings[opponent.name] ~= nil and findClub(opponent.name) == opponent
 	profile.live = live
@@ -1995,6 +2004,13 @@ local function fullTime(player, profile)
 		profile.record.lost += 1
 	end
 	profile.coins += coins
+	-- a new player's other free packs: one after each of the first matches, win or lose
+	local welcomePack
+	if (profile.welcomePacks or 0) > 0 then
+		profile.welcomePacks -= 1
+		profile.packs += 1
+		welcomePack = true
+	end
 	local fairNews
 	if live.fair and fullScaled > 0 then
 		local diff = math.floor(fullScaled * fair + 0.5) - fullScaled -- coins less (or more) than full pay
@@ -2045,6 +2061,7 @@ local function fullTime(player, profile)
 	out.missionNews = #missionNews > 0 and missionNews or nil
 	out.coinsEarned = coins
 	out.gateMoney = gate
+	out.welcomePack = welcomePack
 	out.fairPay = live.fair and not live.friendly and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
 	out.fairPayNews = fairNews
 	do -- WHY YOU WON OR LOST: the full-time card (Engine.why; looks only)
@@ -3257,13 +3274,13 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			-- 5 s between design changes; 1.5 s while CREATE YOUR CLUB is still going, so a new
 			-- player tapping NEXT quickly through badge, kit and stadium isn't kept waiting
 			-- (21 Dec) only the first 4 while setting up: a client that never finishes the wizard can't rebuild the ground every 1.5 s
-			local quick=not p.clubCreated and (p.quickStyles or 0)<4
+			local quick=not p.clubCreated and p.record.played==0 and (p.quickStyles or 0)<4
 			p.quickStyles=(p.quickStyles or 0)+1
 			p.styleTime=os.clock()+(quick and 1.5 or 5)
 			p.dirty=true
 			updateGround(player,true)
 			dressKit(player) -- new kit or badge: put it on
-			if action=="kitStyle" and p.canSave then
+			if action=="kitStyle" and p.canSave and not quick then
     local saved=saveProfile(player,p)
     message=saved and "Kits saved." or "Kits applied. Save not confirmed."
    else
@@ -3334,7 +3351,11 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		elseif os.clock()<(p.nameTime or 0) then
 			message=string.format("You can rename again in %d seconds.",math.ceil(p.nameTime-os.clock()))
 		else
-			p.nameTime=os.clock()+NAME_WAIT -- one try a minute, even if it's turned down
+			-- one try a minute, even if it's turned down; while the club is being made the first 5 come quicker, so a
+			-- new player whose name Roblox turns down isn't stuck on the first screen for a minute
+			local quick=not p.clubCreated and p.record.played==0 and (p.quickNames or 0)<5
+			p.quickNames=(p.quickNames or 0)+1
+			p.nameTime=os.clock()+(quick and 2 or NAME_WAIT)
 			local shown=filterName(text,player)
 			if not shown then message="Roblox didn't allow that name. Try another."
 			else
@@ -3345,7 +3366,8 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				p.dirty=true
 				applied=true
 				updateGround(player,true)
-				if p.canSave then message=saveProfile(player,p) and "Club renamed and saved." or "Club renamed. Save not confirmed."
+				if quick then message="Club renamed." -- ("clubSetup" done saves it all in one go)
+				elseif p.canSave then message=saveProfile(player,p) and "Club renamed and saved." or "Club renamed. Save not confirmed."
 				else message="Club renamed for this session only. Saving is off." end
 			end
 		end

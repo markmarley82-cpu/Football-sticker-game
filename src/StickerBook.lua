@@ -68,6 +68,10 @@ local MATCH_PACE = {
 	coinCall = 5,   -- coin toss: seconds to call HEADS or TAILS (then it's HEADS for you)
 	coinSpin = 2,   -- the coin spinning in the air (FAST: half)
 }
+-- YOUR VERY FIRST MATCH (result.first; Mark 23 Dec, "plan the first five minutes"): no team talk, no coin toss, and a
+-- bit shorter. Only how long things show: everything not listed is as NORMAL. From the second match on it's the usual.
+MATCH_PACE.FIRST = table.clone(MATCH_PACE.NORMAL)
+for k, v in pairs({ half = 28, halfTime = 4, coachRead = 0, quietEvery = 0, goalSteps = 1, choice = 6 }) do MATCH_PACE.FIRST[k] = v end
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
@@ -1754,7 +1758,7 @@ local function show(name, ...)
 		room.ImageColor3 = Color3.fromRGB(105, 110, 130)
 	end
 	currentScreen = name
-	setWide(name == "MATCH" or name == "NEWCLUB" or (PHONE and (name == "OPENING" or name == "KITS")), name == "MATCH")
+	setWide(name == "MATCH" or name == "NEWCLUB" or name == "WELCOME" or (name == "OPENING" and manager.clubCreated == false) or (PHONE and (name == "OPENING" or name == "KITS")), name == "MATCH")
 	if screens.placeMenu then screens.placeMenu() end -- lights the group, opens its tabs
 	screens[name](...)
 end
@@ -1959,7 +1963,7 @@ end
 	local queue, running = {}, false
 	local function free()
 		-- NEWCLUB: the club setup (21 Dec: "What's in a Name" sat over the kit choices)
-		if locked or currentScreen == "OPENING" or currentScreen == "NEWCLUB" then return false end
+		if locked or currentScreen == "OPENING" or currentScreen == "NEWCLUB" or currentScreen == "WELCOME" then return false end
 		if content:FindFirstChild("FullTimeCard", true) then return false end
 		if playerGui.FindFirstChild and playerGui:FindFirstChild("TrophyParty") then return false end
 		local notes = playerGui:FindFirstChild("Notices")
@@ -5175,7 +5179,7 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- Speed buttons and live stats along the bottom
 	--------------------------------------------------------
-	local speed = MATCH_PACE.NORMAL
+	local speed = result.first and MATCH_PACE.FIRST or MATCH_PACE.NORMAL
 	local paused = false
 	-- MATCH SOUNDS (src/MatchSounds.lua): sounds.on(moment, info) plays a moment's cues with this match's
 	-- speed (FAST = fewer) and SKIP (none); sounds.crowd("flat" / "3D" / nil) is the crowd bed. Its Folder
@@ -5303,7 +5307,7 @@ screens.MATCH = function(result)
   phoneHud.refresh()
  end
 	local function setSpeed(which)
-		speed = MATCH_PACE[which]
+		speed = which == "NORMAL" and result.first and MATCH_PACE.FIRST or MATCH_PACE[which]
 		tempo = which == "FAST" and 2.6 or 1
 		for name, b in pairs({ NORMAL = normalB, FAST = fastB }) do
 			b.BackgroundColor3 = name == which and THEME.accent or THEME.panel2
@@ -7180,7 +7184,7 @@ screens.MATCH = function(result)
 	if not skipping and sounds.bed then sounds.bed("warmup") end
 	-- TEAM TALK: the tactics battle, before kick off
 	local notes = result.notes or {}
-	if (#notes > 0 or (result.styles and result.styles.away and not result.watch)) and not skipping then
+	if (#notes > 0 or (result.styles and result.styles.away and not result.watch)) and not skipping and not result.first then
 		-- GPT's tunnel round the team talk: the talk sits in the tunnel's dark middle
 		local areaW, areaH = W - pad * 2, capY - gap - midY
 		local tunnel = scenePlate(content, "kickoff", 8, pad, midY, areaW, areaH)
@@ -7454,7 +7458,7 @@ screens.MATCH = function(result)
 	end
 	-- the coin toss: normal matches only (not challenges, cups or someone else's match)
 	local kickOffSide = "home"
-	if result.interactive and not result.watch and not result.challenge then
+	if result.interactive and not result.watch and not result.challenge and not result.first then
 		kickOffSide = coinToss()
 	end
 	matchEffects(false)
@@ -8529,7 +8533,7 @@ screens.MATCH = function(result)
 		-- someone else's match: say who won (a cup final can go to penalties)
 		verdict, vcol = result.winnerName and (string.upper(result.winnerName) .. " WIN!") or "FULL TIME", THEME.accent
 	elseif result.homeGoals > result.awayGoals then
-		verdict, vcol = result.derby and "DERBY WINNER!" or "YOU WON!", THEME.good
+		verdict, vcol = result.derby and "DERBY WINNER!" or manager.record and result.state and (result.state.record or {}).won == 1 and "YOUR FIRST WIN!" or "YOU WON!", THEME.good
 	elseif result.homeGoals < result.awayGoals then
 		verdict, vcol = "YOU LOST", THEME.bad
 	end
@@ -8684,10 +8688,18 @@ screens.MATCH = function(result)
  end
 	-- no REPLAY GOAL button any more (Mark, 19 Dec: goal replays "just look like you scored 2 goals")
 	viewB.Visible = false
-	goB.Text = "CONTINUE"
+	-- a new player's first matches each bring a free pack: straight to it, then on to the next match
+	local reward = result.welcomePack and not result.watch and (packs or 0) > 0
+	goB.Text = reward and (PHONE and "OPEN PACK!" or "OPEN YOUR PACK") or "CONTINUE"
 	goB.Visible = true
 	locked = false
+	if result.first then screens.mark("first match over") end
 	goB.MouseButton1Click:Connect(function()
+		if reward then
+			screens.packNext = "HUB"
+			show("OPENING")
+			return
+		end
 		show(result.backTo or (result.competition and "SEASON" or "CLUB"))
 	end)
 
@@ -10005,6 +10017,9 @@ local function revealPack(cards,kind)
 end
 screens.OPENING = function(kind)
 	locked=true
+	-- where to after it: a new player's first pack leads to making the club, one won in the first matches to the next match
+	local nextUp=manager.clubCreated==false and "NEWCLUB" or screens.packNext
+	screens.packNext=nil
 	local tier=Data.packTier(kind)
 	-- IN-WORLD PACK OPENING (screens.worldPack, src/PackShow.lua): over your player's head when he's
 	-- standing about in the world; otherwise (or if it goes wrong) the OPENING stage as before
@@ -10013,10 +10028,11 @@ screens.OPENING = function(kind)
 	local ok,result=pcall(function() return OpenPackRemote:InvokeServer(tier.id~="normal" and tier.id or nil,inWorld or nil) end)
 	if not ok or not result then
 		locked=false
-		show("PACKS")
+		show(nextUp or "PACKS")
 		return
 	end
 	applyState(result.state)
+	if nextUp=="NEWCLUB" then screens.mark("first pack open") end
 	local shown,err=false,nil
 	if inWorld then
 		shown,err=pcall(world.play,result.cards,tier.id)
@@ -10034,7 +10050,7 @@ screens.OPENING = function(kind)
 	locked=false
 	if not shown then
 		warn("Pack display failed",err)
-		show("BOOK")
+		show(nextUp or "BOOK")
 		return
 	end
 	for n, line in ipairs(result.gold or {}) do
@@ -10095,6 +10111,15 @@ screens.OPENING = function(kind)
 			line(done and string.format("✓ IN YOUR TEAM!   %s", rating) or "Your team has changed. Pick him in TACTICS.")
 		end)
 	end)()
+	if nextUp then -- one way on (no selling, trading or menus on a new player yet)
+		local on = btn(content, nextUp == "NEWCLUB" and "NEXT: YOUR CLUB  ›" or "NEXT MATCH  ›", CW / 2 - 140, CH - (PHONE and 54 or 90), 280, PHONE and 50 or 60,
+			THEME.accent, PHONE and 18 or 22, THEME.header)
+		on.Name = "PackNext"
+		on.Activated:Connect(function()
+			if not locked then show(nextUp) end
+		end)
+		return
+	end
 	local left = tierPacks[tier.id] or 0
 	local again = btn(content, left > 0 and "OPEN ANOTHER" or "DONE", CW / 2 - 110, CH - (PHONE and 54 or 90), 220, 50, THEME.accent, 18, THEME.header)
 	again.Name = "OpenAnother"
@@ -12048,29 +12073,18 @@ screens.BADGES=function(original)
 end
 
 ------------------------------------------------------------
--- CREATE YOUR CLUB (branch new-club-setup): shown on a player's very first join, before
--- YOUR PLAYER and the tutorial. Five steps with big BACK / SKIP / NEXT buttons:
--- 1 club name, 2 badge, 3 home kit, 4 stadium name, 5 "Welcome to <club>!".
--- Each step saves as it goes with the usual ClubAction ("clubName", "style", "kitStyle",
--- same rules and filter as Club Studio), then "clubSetup" n (the step reached, so leaving
--- half way starts there next time); LET'S PLAY! sends "clubSetup" "done" (profile.clubCreated).
--- Its own simple pickers on computer and phone boards alike (the full designers' BACK and
--- SAVE buttons lead into Club Studio); away and keeper kits and the fine badge details
--- stay in CLUB STUDIO for later. The side menu is hidden while it's up (show: setWide).
--- The wizard's place is kept in clubWizard, so a redraw (show("NEWCLUB")) never loses it.
+-- A NEW PLAYER'S FIRST FIVE MINUTES (Mark 23 Dec: "build it with the pack first"):
+-- 1 WELCOME: one big pack to open. 2 OPENING: who gets in the team, NEXT. 3 NEWCLUB: the club on one screen (name filled in,
+-- eight kits, PLAY). 4 the first league match, straight to kick off and shorter (MATCH_PACE.FIRST; result.first).
+-- 5 a free pack after each of the first two matches (the server's welcomePacks), then NEXT MATCH.
+-- The name and the kit are saved with the usual ClubActions ("clubName", "kitStyle": same rules and filter as Club Studio) when
+-- PLAY is pressed, then "clubSetup" "done" (profile.clubCreated). Badge, ground, other kits: CLUB STUDIO, any time. The side
+-- menu is hidden while it's up (show: setWide).
+-- What's been picked is kept in wiz, so a redraw (show("NEWCLUB")) never loses it.
 ------------------------------------------------------------
 ;(function() -- its own function: the main chunk is near Luau's 200-local limit
-	local STEPS = 5
-	local STEP_WORDS = { "CLUB NAME", "BADGE", "KIT", "STADIUM", "DONE" }
-	local QUESTIONS = {
-		"What's your club called?",
-		"Pick your club badge",
-		"Pick your home kit",
-		"Name your stadium",
-		"Your club is ready!",
-	}
 	local NAME_OK = "[^%w %.'&%-]" -- the letters the server allows in a club name (cleanName)
-	local wiz -- { step, draft, nameText, message, busy }
+	local wiz -- { step (1 = the quick screen, 3 = MORE KIT CHOICES), draft, nameText, message, busy, finish }
 	local lastStyleSave = -math.huge -- the server allows one design change every 5 seconds
 
 	local function trim(s)
@@ -12139,7 +12153,19 @@ end
 				pcall(action, "meRole", "ST")
 			end
 		end
-		show("CLUB")
+		-- FIRST FIVE MINUTES (Mark 23 Dec): straight into the first league match
+		if manager.clubCreated and not ((manager.record and manager.record.played or 0) > 0) then
+			for try = 1, 2 do
+				local okM, m = pcall(function() return PlayMatchRemote:InvokeServer("", "next") end)
+				if okM and m and m.events then
+					screens.mark("first kick off")
+					show("MATCH", m)
+					return
+				end
+				if try == 1 then task.wait(0.5) end
+			end
+		end
+		show("CLUB") -- (couldn't kick off: the tour points the way)
 		if startTutorial and not manager.tutorialDone and not ((manager.record and manager.record.played or 0) > 0) then
 			startTutorial(true)
 		end
@@ -12151,13 +12177,6 @@ end
 			r = action(name, value)
 		end
 		return r or { message = "Please try again in a moment." }
-	end
-	local function goTo(step)
-		wiz.message = nil
-		wiz.step = step
-		task.wait(0.3) -- just after a save: the server wants a moment between requests
-		ask("clubSetup", step)
-		show("NEWCLUB")
 	end
 	-- save the design (badge, kit or ground) if it changed; false (with a message) if refused
 	local function saveDesign(kind)
@@ -12179,35 +12198,232 @@ end
 		return false
 	end
 
+	-- how long a new player's start takes, in the output (F9): read it in a play test
+	local markFrom
+	function screens.mark(what, start)
+		if start then
+			markFrom = os.clock()
+			local ok, sinceJoin = pcall(function() return time() end)
+			print(string.format("[First five] %s (%.0f s after the game started loading)", what, ok and sinceJoin or 0))
+		elseif markFrom then
+			print(string.format("[First five] %s: %.0f s", what, os.clock() - markFrom))
+		end
+	end
+	-- a new player's first screen: the free pack, or the club if that's been opened already
+	function screens.firstScreen(state)
+		return (state.packs or 0) > 0 and (tonumber(state.clubStep) or 1) <= 1 and "WELCOME" or "NEWCLUB"
+	end
+	-- WELCOME, BOSS! One big pack and one button.
+	screens.WELCOME = function()
+		local th, bh = PHONE and 40 or 70, PHONE and 56 or 78
+		local bw = math.min(CW - 32, PHONE and 380 or 560)
+		text(content, "WELCOME, BOSS!", 0, PHONE and 4 or 18, CW, th, PHONE and 30 or 52, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "WelcomeTitle"
+		text(content, "Your first players are in here.", 0, (PHONE and 4 or 18) + th, CW, PHONE and 24 or 36, PHONE and 17 or 26, THEME.text, Enum.Font.GothamBold,
+			Enum.TextXAlignment.Center).Name = "WelcomeLine"
+		local by = CH - bh - (PHONE and 10 or 30)
+		local top = (PHONE and 4 or 18) + th + (PHONE and 26 or 42)
+		local function open()
+			if locked then return end
+			show("OPENING")
+			-- (leaving now and coming back goes on with the club)
+		end
+		local art = picture(content, TIER_LOOK.normal.art, 24, top, CW - 48, by - top - 8, "WelcomePack")
+		if art and not GuiService.ReducedMotionEnabled then -- it breathes, slowly
+			local sc = Instance.new("UIScale")
+			sc.Parent = art
+			TweenService:Create(sc, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
+		end
+		local tap = Instance.new("TextButton") -- the pack itself opens it too
+		tap.Name = "WelcomeTap"
+		tap.BackgroundTransparency = 1
+		tap.Text = ""
+		tap.Position = UDim2.fromOffset(math.floor(CW * 0.25), top)
+		tap.Size = UDim2.fromOffset(math.floor(CW * 0.5), by - top - 8)
+		tap.ZIndex = 5
+		tap.Parent = content
+		tap.Activated:Connect(open)
+		local go = btn(content, "OPEN YOUR FIRST PACK", math.floor((CW - bw) / 2), by, bw, bh, THEME.accent, PHONE and 22 or 32, THEME.header)
+		go.Name = "OpenPack"
+		go.Activated:Connect(open)
+	end
+
+	-- YOUR CLUB on one screen: the name filled in, eight ready-made kits, PLAY. MORE KIT CHOICES has every colour and pattern;
+	-- the badge and the ground stay as they start (MY CLUB changes everything, any time).
+	-- { shirt, 2nd colour, shorts, pattern } (Data.kitColours, Data.kitPatterns; free colours only, no real club's strip)
+	local KITS = {
+		{ 2, 4, 6, 1 }, { 3, 9, 3, 2 }, { 1, 6, 6, 3 }, { 4, 6, 6, 8 }, { 8, 4, 8, 9 }, { 9, 6, 9, 5 }, { 12, 4, 12, 7 }, { 10, 11, 11, 14 },
+	}
+	local function wears(home, k)
+		return home.shirt == k[1] and home.trim == k[2] and home.shorts == k[3] and home.pattern == k[4]
+	end
+	local function quickClub()
+		local w, t = wiz, wiz.draft
+		local pad, gap = PHONE and 8 or 24, PHONE and 6 or 14
+		local tap = PHONE and math.min(60, math.max(44, math.ceil(44 / math.max(fit.Scale, 0.01)))) or 64
+		title(content, "YOUR CLUB")
+		local ask1 = text(content, w.message or "Name it, pick a kit, play!", pad, PHONE and 30 or 52, CW - pad * 2, PHONE and 24 or 36, PHONE and 16 or 26,
+			w.message and THEME.accent or THEME.text, Enum.Font.GothamBold)
+		ask1.Name = "WizardMessage"
+		local y0 = PHONE and 58 or 98
+		local footY = CH - tap - (PHONE and 6 or 18)
+		local bodyH = footY - gap - y0
+		local pw = PHONE and math.floor(CW * 0.3) or 400
+		local preview = box(content, pad, y0, pw, bodyH, THEME.panel, "WizardPreview")
+		corner(preview, 10)
+		local view = Instance.new("ViewportFrame")
+		view.Name = "WizardKit"
+		view.Size = UDim2.fromOffset(pw, bodyH)
+		view.BackgroundTransparency = 1
+		view.Parent = preview
+		local strip = Data.strip(t, "home")
+		local cam, focus, distance = CardPlayer.mount(view, meEntry or { key = "Kit Preview", player = { pos = "MID", look = "brown hair" }, club = { kit = strip } },
+			{ kit = strip, keeper = false, pose = "stand", ball = false, orbit = true, crest = Badge.rects(t, 14), crestSamples = 14 })
+		if cam and not GuiService.ReducedMotionEnabled then
+			kitOrbit = { camera = cam, focus = focus, distance = distance, start = os.clock() }
+		end
+		local x = pad + pw + gap
+		local rw = CW - x - pad
+		local ideaW = PHONE and 118 or 190
+		local nameBox = Instance.new("TextBox")
+		nameBox.Name = "WizardNameInput"
+		nameBox.Position = UDim2.fromOffset(x, y0)
+		nameBox.Size = UDim2.fromOffset(rw - ideaW - gap, tap)
+		nameBox.BackgroundColor3 = THEME.panel2
+		nameBox.TextColor3 = THEME.text
+		nameBox.PlaceholderText = "Type your club's name"
+		nameBox.PlaceholderColor3 = THEME.dim
+		nameBox.Font = Enum.Font.GothamBold
+		nameBox.TextSize = PHONE and 18 or 26
+		nameBox.ClearTextOnFocus = false
+		nameBox.TextTruncate = Enum.TextTruncate.AtEnd
+		nameBox.Text = w.nameText or manager.clubName or ""
+		nameBox.Parent = content
+		corner(nameBox, 6)
+		local inset = Instance.new("UIPadding") -- the name stands clear of the edge
+		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+		inset.Parent = nameBox
+		local edge = Instance.new("UIStroke")
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = THEME.accent
+		edge.Thickness = 2
+		edge.Parent = nameBox
+		nameBox:GetPropertyChangedSignal("Text"):Connect(function()
+			if #nameBox.Text > 24 then nameBox.Text = nameBox.Text:sub(1, 24) end
+			w.nameText = nameBox.Text
+		end)
+		local another = btn(content, "NEW IDEA", x + rw - ideaW, y0, ideaW, tap, THEME.panel2, PHONE and 15 or 20)
+		another.Name = "WizardIdea"
+		another.Activated:Connect(function()
+			if locked or w.busy then return end
+			local list = ideas(t)
+			w.idea = (w.idea or 0) % #list + 1
+			w.nameText = list[w.idea]
+			nameBox.Text = list[w.idea]
+		end)
+		-- the kits: a wee shirt each, in two rows (one row if a phone is too short)
+		local ky = y0 + tap + gap
+		local room = bodyH - tap - gap
+		local rows = (room - gap) / 2 >= 44 and 2 or 1
+		local cols = #KITS / rows
+		local kw, kh = math.floor((rw - gap * (cols - 1)) / cols), math.floor((room - gap * (rows - 1)) / rows)
+		for i, k in ipairs(KITS) do
+			local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+			local on = wears(t.kits.home, k)
+			local b = Instance.new("TextButton")
+			b.Name = "KitPick" .. i
+			b.Text = ""
+			b.AutoButtonColor = true
+			b.BorderSizePixel = 0
+			b.BackgroundColor3 = on and THEME.accent or Color3.fromRGB(84, 98, 134) -- (light enough for navy shorts)
+			b.Position = UDim2.fromOffset(x + col * (kw + gap), ky + row * (kh + gap))
+			b.Size = UDim2.fromOffset(kw, kh)
+			b.Parent = content
+			corner(b, 8)
+			-- shirt with two sleeves and a trim band, shorts under it (pictures only: they never take the tap)
+			local u = math.floor(math.min((kw - 12) / 10, (kh - 10) / 11))
+			local sx, sy = math.floor(kw / 2), math.floor((kh - u * 11) / 2)
+			local shirt, trim, shorts = rgb(Data.kitPalette[k[1]]), rgb(Data.kitPalette[k[2]]), rgb(Data.kitPalette[k[3]])
+			for _, part in ipairs({ { -5, 0, 10, 3, shirt }, { -3, 0, 6, 8, shirt }, { -3, 4, 6, 2, trim },
+				{ -1, 0, 2, 1, trim }, { -3, 8, 6, 1, shorts }, { -3, 9, 2.6, 2, shorts }, { 0.4, 9, 2.6, 2, shorts } }) do
+				box(b, sx + math.floor(part[1] * u), sy + part[2] * u, math.floor(part[3] * u), part[4] * u, part[5], "KitBit").Active = false
+			end
+			b.Activated:Connect(function()
+				if locked or w.busy then return end
+				local h = t.kits.home
+				h.shirt, h.sleeves, h.socks, h.trim, h.shorts, h.pattern = k[1], k[1], k[1], k[2], k[3], k[4]
+				w.message = nil
+				show("NEWCLUB")
+			end)
+		end
+		-- along the bottom: more choices (small), PLAY (big)
+		local moreW = PHONE and 170 or 300
+		local more = btn(content, "MORE KIT CHOICES", pad, footY, moreW, tap, THEME.panel2, PHONE and 14 or 20)
+		more.Name = "WizardMore"
+		more.Activated:Connect(function()
+			if locked or w.busy then return end
+			w.message = nil
+			w.step = 3
+			show("NEWCLUB")
+		end)
+		local play = btn(content, "PLAY!", pad + moreW + gap, footY, CW - pad * 2 - moreW - gap, tap, THEME.accent, PHONE and 24 or 34, THEME.header)
+		play.Name = "WizardNext"
+		play.Activated:Connect(function()
+			if locked or w.busy then return end
+			w.busy = true
+			play.Text = "OUT YOU GO, LADS..."
+			local ok, err = pcall(w.finish)
+			w.busy = false
+			if not ok then
+				warn("[CreateClub] " .. tostring(err))
+				if currentScreen == "NEWCLUB" then
+					w.message = "That didn't work. Try again."
+					show("NEWCLUB")
+				end
+			end
+		end)
+	end
+	-- PLAY: the name, the kit, done, then kick off. Refused = back on the screen, saying why.
+	local function finishClub()
+		local w = wiz
+		local typed = trim(w.nameText or manager.clubName or "")
+		if typed == "" then typed = manager.clubName end -- nothing typed: the name you started with
+		if typed ~= manager.clubName then
+			local r = ask("clubName", typed)
+			if not r.applied then
+				w.message = r.message
+				w.step = 1
+				show("NEWCLUB")
+				return
+			end
+			task.wait(0.3) -- the server takes one request at a time
+		end
+		w.nameText = nil
+		fixClashes(w.draft)
+		if not saveDesign("kitStyle") then show("NEWCLUB") return end
+		task.wait(0.3)
+		local r = ask("clubSetup", "done")
+		if not r.applied then
+			w.message = r.message or "That didn't save. Try again."
+			show("NEWCLUB")
+			return
+		end
+		carryOn()
+	end
+
 	screens.NEWCLUB = function()
 		if not wiz then
-			-- QUICKER START (Mark 21 Dec, "make the start quicker for new players"): only CLUB NAME and KIT now; the badge,
-			-- stadium and welcome card are skipped (badge and ground stay as they start: MY CLUB changes them any time)
-			local at = math.clamp(math.floor(tonumber(manager.clubStep) or 1), 1, STEPS)
-			wiz = { step = at <= 1 and 1 or 3, draft = Data.style(manager.style) }
+			wiz = { step = 1, draft = Data.style(manager.style), finish = finishClub }
 		end
+		if wiz.step == 1 then quickClub() return end -- the one-screen club; the rest below is MORE KIT CHOICES
 		local w, t = wiz, wiz.draft
-		local step = w.step
 		local pad = PHONE and 8 or 24
 		local gap = PHONE and 6 or 12
 		local tap = PHONE and math.min(64, math.max(44, math.ceil(44 / math.max(fit.Scale, 0.01)))) or 54
 		local textS = PHONE and 15 or 20
 
-		title(content, "CREATE YOUR CLUB")
-		local progress = text(content, string.format("Step %d of 2: %s", step == 1 and 1 or 2, STEP_WORDS[step]),
-			CW - pad - (PHONE and 260 or 420), PHONE and 0 or 4, PHONE and 260 or 420, PHONE and 26 or 34,
-			PHONE and 15 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
-		progress.Name = "WizardProgress"
-		-- five dots under the step line: done = green, this one = yellow
-		local dotS = PHONE and 7 or 12
-		local here = step == 1 and 1 or 2
-		for i = 1, 2 do
-			local d = box(content, CW - pad - (2 - i + 1) * (dotS + 6) + 6, PHONE and 27 or 40, dotS, dotS,
-				i < here and THEME.good or i == here and THEME.accent or THEME.panel2, "WizardDot" .. i)
-			corner(d, dotS / 2)
-		end
+		title(content, "YOUR CLUB")
 		local headY = PHONE and 36 or 58
-		local question = text(content, QUESTIONS[step], pad, headY, CW - pad * 2, PHONE and 26 or 38, PHONE and 20 or 28, THEME.text, Enum.Font.GothamBlack)
+		local question = text(content, w.message or "Every colour and pattern", pad, headY, CW - pad * 2, PHONE and 26 or 38, PHONE and 20 or 28, THEME.text, Enum.Font.GothamBlack)
 		question.Name = "WizardQuestion"
 
 		local bodyY = headY + (PHONE and 30 or 46)
@@ -12231,63 +12447,12 @@ end
 		end
 		local nextW = PHONE and 190 or 280
 		local sideW = PHONE and 130 or 200
-		if step > 1 then
-			footButton("BACK", pad, sideW, "WizardBack", function()
-				w.message = nil
-				w.step = 1
-				show("NEWCLUB")
-			end)
-		end
-		local nameBox -- step 1
-		local function nextStep()
-			if step == 1 then
-				local typed = trim(nameBox and nameBox.Text or w.nameText or "")
-				if typed == "" then
-					w.message = "Type a name, or tap one of the ideas."
-					show("NEWCLUB")
-					return
-				end
-				if typed ~= manager.clubName then
-					local r = ask("clubName", typed)
-					if not r.applied then
-						w.nameText = typed
-						w.message = r.message
-						show("NEWCLUB")
-						return
-					end
-				end
-				w.nameText = nil
-				goTo(3)
-			elseif step == 2 or step == 4 then
-				if not saveDesign("style") then show("NEWCLUB") return end
-				goTo(step + 1)
-			elseif step == 3 then
-				fixClashes(t)
-				if not saveDesign("kitStyle") then show("NEWCLUB") return end
-				ask("clubSetup", "done") -- the kit is the last step now: straight into the game
-				carryOn()
-			else
-				ask("clubSetup", "done")
-				carryOn()
-			end
-		end
-		footButton(step >= 3 and "LET'S PLAY!" or "NEXT", CW - pad - nextW, nextW, "WizardNext", nextStep, THEME.accent, THEME.header)
-		if step < 3 then
-			-- SKIP keeps what's there (the starting design and "<name> FC" for a new club)
-			local midX = pad + sideW + gap
-			local skipW = PHONE and 120 or 180
-			footButton("SKIP", midX, skipW, "WizardSkip", function()
-				w.nameText = nil
-				w.draft = Data.style(manager.style)
-				goTo(3)
-			end)
-			footButton(PHONE and "SKIP ALL" or "SKIP ALL, JUST PLAY", midX + skipW + gap, PHONE and 130 or 240, "WizardSkipAll", function()
-				w.nameText = nil
-				w.draft = Data.style(manager.style)
-				ask("clubSetup", "done")
-				carryOn()
-			end)
-		end
+		footButton("BACK", pad, sideW, "WizardBack", function()
+			w.message = nil
+			w.step = 1 -- (the kit picked here is kept)
+			show("NEWCLUB")
+		end)
+		footButton("PLAY!", CW - pad - nextW, nextW, "WizardNext", finishClub, THEME.accent, THEME.header)
 
 		-- left: a live preview; right: the choices
 		local previewW = PHONE and math.floor(CW * 0.36) or 430
@@ -12307,9 +12472,6 @@ end
 		local listW = cw - 10
 		local y = 0
 
-		local function badgeIn(parent, size, x, yy)
-			return Badge.mount(parent, t, x, yy, size)
-		end
 		local function kitView(parent, x, yy, vw, vh)
 			local view = Instance.new("ViewportFrame")
 			view.Name = "WizardKit"
@@ -12369,106 +12531,7 @@ end
 			return l
 		end
 
-		if step == 1 then
-			-- preview: your badge and the name as you type it
-			local size = math.min(previewW - 40, bodyH - (PHONE and 70 or 110))
-			badgeIn(preview, size, math.floor((previewW - size) / 2), PHONE and 8 or 16)
-			local shown = text(preview, string.upper(w.nameText or manager.clubName or ""), 8, size + (PHONE and 12 or 28), previewW - 16, PHONE and 50 or 70,
-				PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			shown.Name = "WizardNamePreview"
-			nameBox = Instance.new("TextBox")
-			nameBox.Name = "WizardNameInput"
-			nameBox.Position = UDim2.fromOffset(0, y)
-			nameBox.Size = UDim2.fromOffset(listW, tap)
-			nameBox.BackgroundColor3 = THEME.panel2
-			nameBox.TextColor3 = THEME.text
-			nameBox.PlaceholderText = "Type your club's name"
-			nameBox.PlaceholderColor3 = THEME.dim
-			nameBox.Font = Enum.Font.GothamBold
-			nameBox.TextSize = PHONE and 18 or 24
-			nameBox.ClearTextOnFocus = false
-			nameBox.TextTruncate = Enum.TextTruncate.AtEnd
-			nameBox.Text = w.nameText or manager.clubName or ""
-			nameBox.Parent = pane
-			corner(nameBox, 6)
-			local edge = Instance.new("UIStroke")
-			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			edge.Color = THEME.accent
-			edge.Thickness = 2
-			edge.Parent = nameBox
-			nameBox:GetPropertyChangedSignal("Text"):Connect(function()
-				if #nameBox.Text > 24 then nameBox.Text = nameBox.Text:sub(1, 24) end
-				w.nameText = nameBox.Text
-				shown.Text = string.upper(nameBox.Text)
-			end)
-			y += tap + gap
-			note("Or tap an idea:", PHONE and 14 or 18, THEME.dim)
-			y -= PHONE and 12 or 14
-			local list = ideas(t)
-			local colW = math.floor((listW - gap) / 2)
-			for i, idea in ipairs(list) do
-				local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-				local b = btn(pane, idea, col * (colW + gap), y + row * (tap + gap), colW, tap, THEME.panel2, PHONE and 14 or 18)
-				b.Name = "WizardIdea" .. i
-				b.TextWrapped = false
-				b.TextTruncate = Enum.TextTruncate.AtEnd
-				b.Activated:Connect(function()
-					if locked or w.busy then return end
-					nameBox.Text = idea
-					w.nameText = idea
-					shown.Text = string.upper(idea)
-				end)
-			end
-			y += math.ceil(#list / 2) * (tap + gap)
-			note(w.message or "3 to 24 letters. Roblox checks every name.", PHONE and 13 or 17, w.message and THEME.accent or THEME.dim, "WizardMessage")
-		elseif step == 2 then
-			local size = math.min(previewW - 40, bodyH - (PHONE and 40 or 70))
-			badgeIn(preview, size, math.floor((previewW - size) / 2), PHONE and 8 or 16)
-			local cap = text(preview, string.upper(Data.mascots[t.badge] or ""), 8, size + (PHONE and 10 or 24), previewW - 16, PHONE and 26 or 36,
-				PHONE and 15 or 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			cap.Name = "WizardBadgeName"
-			picker("WizardLogo", "LOGO", Data.mascots[t.badge] or "", function(dir)
-				local nextLogo=cycle(t.badge,#Data.mascots,dir)
-				if nextLogo<=16 then Badge.preset(t,nextLogo)
-				else t.badge=nextLogo end
-			end)
-			picker("WizardShape", "SHAPE", Badge.shapes[t.shape] or "", function(dir)
-				t.shape = cycle(t.shape <= 12 and t.shape or 1, 12, dir)
-			end)
-			local function colourRow(name, labelText, key)
-				local at = 1
-				for i, n in ipairs(Badge.palette) do if n == t[key] then at = i end end
-				local n = t[key]
-				picker(name, labelText, "", function(dir)
-					t[key] = Badge.palette[cycle(at, #Badge.palette, dir)]
-				end, { math.floor(n / 65536), math.floor(n / 256) % 256, n % 256 })
-			end
-			colourRow("WizardBadgeColour", "MAIN COLOUR", "field")
-			colourRow("WizardLogoColour", "LOGO COLOUR", "symbol")
-			local halfW=math.floor((listW-gap)/2)
-			local shuffle = btn(pane, "SURPRISE ME!", 0, y, halfW, tap, THEME.panel2, textS)
-			shuffle.Name = "WizardShuffle"
-			local clubPreset=btn(pane,"CLUB PRESET",halfW+gap,y,listW-halfW-gap,tap,THEME.panel2,textS)
-			clubPreset.Name="WizardClubPreset"
-			clubPreset.Activated:Connect(function()
-				if locked or w.busy then return end
-				local first=Badge.firstClubPreset
-				local last=#Badge.classics
-				local nextPreset=(w.crestPreset or first-1)+1
-				w.crestPreset=nextPreset>last and first or nextPreset
-				Badge.classic(t,w.crestPreset)
-				show("NEWCLUB")
-			end)
-			shuffle.Activated:Connect(function()
-				if locked or w.busy then return end
-				Badge.preset(t, math.random(16))
-				t.shape = math.random(12)
-				t.field = Badge.palette[math.random(#Badge.palette)]
-				show("NEWCLUB")
-			end)
-			y += tap + gap
-			note(w.message or "More badge options in MY CLUB later.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
-		elseif step == 3 then
+		do
 			kitView(preview, 0, 0, previewW, bodyH)
 			local k = t.kits.home
 			local free = Data.FREE_KIT_COLOURS
@@ -12487,39 +12550,6 @@ end
 				k.pattern = cycle(k.pattern, #Data.kitPatterns, dir)
 			end)
 			note(w.message or "Away and keeper kits: MY CLUB, any time.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
-		elseif step == 4 then
-			local size = PHONE and math.min(90, bodyH - 120) or 170
-			badgeIn(preview, size, math.floor((previewW - size) / 2), PHONE and 8 or 20)
-			local venue = text(preview, string.upper(Data.venue(t)), 8, size + (PHONE and 14 or 40), previewW - 16, PHONE and 44 or 70,
-				PHONE and 22 or 36, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			venue.Name = "WizardVenue"
-			text(preview, "Home of " .. (manager.clubName or "your club"), 8, size + (PHONE and 58 or 112), previewW - 16, PHONE and 40 or 50,
-				PHONE and 14 or 20, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-			picker("WizardPlace", "STADIUM", Data.places[t.place], function(dir)
-				t.place = cycle(t.place, #Data.places, dir)
-			end)
-			picker("WizardEnding", "ENDING", Data.ends[t.suffix], function(dir)
-				t.suffix = cycle(t.suffix, #Data.ends, dir)
-			end)
-			note(w.message or "Your ground's sign, boards and big screen use it.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
-		else
-			-- DONE: everything together on one big card
-			preview.Size = UDim2.fromOffset(CW - pad * 2, bodyH)
-			pane.Visible = false
-			local cardW = CW - pad * 2
-			local kitW = PHONE and math.floor(cardW * 0.3) or 320
-			local size = math.min(PHONE and 150 or 260, bodyH - 20, math.floor((cardW - kitW) * 0.35))
-			badgeIn(preview, size, PHONE and 10 or 30, math.floor((bodyH - size) / 2))
-			kitView(preview, cardW - kitW, 0, kitW, bodyH)
-			local tx = (PHONE and 20 or 60) + size
-			local tw = cardW - kitW - tx - 8
-			local welcome = text(preview, "Welcome to " .. (manager.clubName or "your club") .. "!", tx, PHONE and 20 or 50, tw, PHONE and 70 or 130,
-				PHONE and 22 or 38, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			welcome.Name = "WizardWelcome"
-			text(preview, "Home ground: " .. Data.venue(t), tx, PHONE and 96 or 200, tw, PHONE and 36 or 50, PHONE and 16 or 24,
-				THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "WizardGround"
-			text(preview, w.message or "Next: pick where YOU play in your team.", tx, PHONE and 140 or 270, tw, PHONE and 50 or 70, PHONE and 14 or 20,
-				w.message and THEME.accent or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "WizardMessage"
 		end
 		pane.CanvasSize = UDim2.fromOffset(0, math.max(0, y - gap))
 	end
@@ -12951,7 +12981,7 @@ startTutorial = (function()
 		tick()
 	end
 
-	local function begin()
+	local function begin(auto)
 		if running then
 			return
 		end
@@ -12973,7 +13003,8 @@ startTutorial = (function()
 		edge.Thickness = 3
 		edge.Parent = arrow
 		conn = RunService.RenderStepped:Connect(tick)
-		showStep(1)
+		-- (by itself, with the first pack opened before the club was made: on to the first match)
+		showStep(auto and packs <= 0 and 2 or 1)
 	end
 
 	-- auto = true: the first time in, once the daily streak card and any match are out of the way
@@ -13000,7 +13031,7 @@ startTutorial = (function()
 			end
 			task.wait(0.5)
 			if not manager.tutorialDone and not running then
-				begin()
+				begin(true)
 			end
 		end)
 	end
@@ -13937,7 +13968,7 @@ menuExtras.footer = text(sidebar, "FCG League", 70, 548, 118, 48, 12, THEME.dim,
 
 	local function goBack()
 		local to = F.back
-		if not to or to == "FEEDBACK" or to == "MATCH" or to == "OPENING" or to == "NEWCLUB" or not screens[to] then to = "CLUB" end
+		if not to or to == "FEEDBACK" or to == "MATCH" or to == "OPENING" or to == "NEWCLUB" or to == "WELCOME" or not screens[to] then to = "CLUB" end
 		if not pcall(show, to) then show("CLUB") end
 	end
 
@@ -15059,7 +15090,7 @@ end)
 -- Walking up to your own sign opens the manager window
 OpenManagerEvent.OnClientEvent:Connect(function()
 	setWindowOpen(true)
-	if not locked and currentScreen ~= "NEWCLUB" then -- don't lose the CREATE YOUR CLUB wizard
+	if not locked and currentScreen ~= "NEWCLUB" and currentScreen ~= "WELCOME" then -- don't lose the CREATE YOUR CLUB wizard
 		show("CLUB")
 	end
 end)
@@ -15246,7 +15277,8 @@ task.spawn(function()
 	if not state.clubCreated then
 		-- CREATE YOUR CLUB first (name, badge, kit, stadium); its last step goes on to YOUR PLAYER
 		-- and the tutorial, as below (see screens.NEWCLUB)
-		show("NEWCLUB")
+		screens.mark("ready to play", true)
+		show(screens.firstScreen(state))
 	elseif state.me and not state.me.picked then
 		show("YOURPLAYER")
 	else

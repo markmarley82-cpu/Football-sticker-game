@@ -250,6 +250,7 @@ local function xpSum() local n=pr.me and pr.me.xp or 0 for _,x in pairs(pr.xp or
 local xp0=xpSum()
 local gates={}
 for i=1,4 do
+	pr.injuries,pr.suspended,pr.fitness={},{},{} -- the same eleven every time (a man banned or hurt in the last one makes the team, and so the gate, a bit smaller)
 	local first,out=friendly(weak)
 	ok(first.friendly and first.matchLabel=="FRIENDLY - no XP or league points, gate money only","the match screen says FRIENDLY")
 	ok(out.clNews=="FRIENDLY: gate money only (bigger clubs, bigger crowd), no XP or Champions League points.","full time says so")

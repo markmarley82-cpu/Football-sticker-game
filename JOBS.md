@@ -561,6 +561,22 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+23 Dec 2026, phone Claude: A NEW PLAYER'S FIRST FIVE MINUTES (Mark: "build it with the pack first"). NOT SEEN IN STUDIO YET.
+Reload src/StickerBook.lua and src/StickerServer.lua (both, together).
+- New order: WELCOME, BOSS! (one big pack) -> pack -> PUT HIM IN -> YOUR CLUB on one screen (name filled in, 8 kits, PLAY!) -> straight
+  into the first league match (no team talk, no coin toss, shorter) -> OPEN YOUR PACK -> NEXT MATCH -> normal match -> the last pack.
+- Same 3 free packs as before, but 1 now and 1 after each of the first two matches (welcomePacks in the save). Old saves unchanged.
+- Offline: 29 suites and 12 movement parts pass; 6 brand-new players driven through it all by their buttons.
+CHECK with a brand-new test save (test stores, see CLAUDE.md "Everything together"), computer AND iPhone 13 simulator:
+ 1. Write the "[First five]" lines from the output (F9) here: ready to play, first pack open, first kick off, first match over.
+ 2. WELCOME: the pack picture shows, tapping the picture or the button opens it once, no side menu. Does the in-world pack show
+    play properly this soon after joining (character loaded, camera comes back)?
+ 3. YOUR CLUB: the 3D player wears the kit you tap, the little shirts look like shirts, typing works on the phone, MORE KIT CHOICES and BACK.
+ 4. PLAY!: how long until the match is on screen? Name and kit right in the match and after leaving and rejoining.
+ 5. Full time: YOUR FIRST WIN! fits on the card, OPEN YOUR PACK fits its button (phone: OPEN PACK!), NEXT MATCH goes to PLAY.
+ 6. Leave after the first pack and rejoin (goes to YOUR CLUB); leave after PLAY! mid-match and rejoin (the second pack is there).
+ 7. An OLD save: none of this shows, packs as they were.
+
 ### FCG TV PICTURES (GPT's PR #87) AND THE KICK OFF CAMERA (phone Claude, 23 Dec). Mark: "Ok go"
 Code WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Don't write it again. The pictures are still to upload: until their ids are
 in, the game looks as it did. Mark picked these from #86 and #87; the rest isn't approved, so don't merge or wire the PRs as they are.

@@ -90,7 +90,7 @@ modules.DuelServer=dofile('DuelServer.lua')
 script.Parent.FindFirstChild=function(_,k) return k=="DuelServer" and k or nil end
 do local make=Instance.new Instance.new=function(...) local o=make(...) if o.OnServerEvent==nil then o.OnServerEvent={Connect=function() end} end return o end end
 server=server..'\n'..assert(io.open('StickerServer.lua'):read('*a'):match('(%-%- PLAYER V PLAYER, LIVE.-\nend%)%(%))'),"duel block found")
-local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent,Duel=DuelHook}'))()
+local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,state=GetStateRemote.OnServerInvoke,text=function(x) TextService=x end,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent,Duel=DuelHook}'))()
 -- a whole match: first half, then the second half with no changes
 local function advance(p,result,stopAtHalf,changes)
  for _=1,100 do
@@ -1108,6 +1108,106 @@ do
    print("PASS cut off in a quiet spell: the message stays, the wipe goes")
   end
   for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end -- (these screens are done with)
+ end
+ -- A NEW PLAYER'S FIRST FIVE MINUTES (Mark 23 Dec): the real start-up on a brand-new save, every button pressed: pack, club,
+ -- first match, the pack for it, the next match, the last free pack. Times are the screen's own waits; the taps are guessed.
+ do
+  local before=#nodes
+  local TAP=3 -- seconds a child takes to look and tap (a guess: only a real play test knows)
+  local lengths,wins={},0
+  -- (the screens as far as NOTICES, then the real start-up)
+  local startSrc=assert(whole:match("^(.-)\n%-%- NOTICES: little messages"))
+  for game=1,6 do
+   local fresh={Name="New"..game,DisplayName="New"..game,UserId=900+game}
+   people[900+game]=fresh api.p[fresh]=api.load(fresh)
+   local np=api.p[fresh]
+   assert(np.packs==1 and np.welcomePacks==2 and np.clubCreated==false,"one pack now, two to come")
+   local realMocks=table.clone(mocks)
+   mocks.SetTeam={InvokeServer=function(_,f,sl,st) return api.team(fresh,f,sl,st) end}
+   mocks.PlayOn={InvokeServer=function(_,c) return api.on(fresh,c) end}
+   mocks.TakeShot={InvokeServer=function(_,aim) return api.shot(fresh,aim) end}
+   mocks.SecondHalf={InvokeServer=function(_,c) return api.half(fresh,c) end}
+   local realAct,realTeam=remotes.ClubAction,remotes.SetTeam
+   remotes.ClubAction={InvokeServer=function(_,k,val) return api.act(fresh,k,val) end} remotes.SetTeam=mocks.SetTeam
+   mocks.OpenPack={InvokeServer=function(_,k,w) return api.pack(fresh,k,w) end}
+   mocks.PlayMatch={InvokeServer=function(_,c,m) return api.match(fresh,c,m) end}
+   mocks.GetState={InvokeServer=function() return api.state(fresh) end}
+   local began=t
+   local show5,cur=assert(load(startSrc..assert(whole:match("(\nrefreshHeader%(%)\ntask%.spawn%(function%(%)\n\t%-%- the server may still be loading.-)\n%-%- count down to the next free pack"))
+    .."\nreturn show,function() return currentScreen,locked end"))()
+   for _=1,40 do if cur()=="WELCOME" then break end task.wait(.1) end
+   assert(cur()=="WELCOME","a new player starts on the pack: "..tostring(cur()))
+   task.wait(TAP) named(game%2==0 and "WelcomeTap" or "OpenPack").Activated.cb()
+   assert(cur()=="OPENING" and np.packs==0,"the pack is open")
+   local packAt=t-began
+   assert(not named("OpenAnother") and not named("PackDone") and not named("SellDuplicates"),"one way on")
+   local ov=np.team local put=named("PutInTeam")
+   if put then task.wait(TAP) put.Activated.cb() assert(named("IntoTeamText").Text:find("IN YOUR TEAM"),"in the team") end
+   task.wait(TAP) named("PackNext").Activated.cb()
+   assert(cur()=="NEWCLUB","then the club")
+   assert(named("WizardNameInput").Text==np.clubName,"the name is filled in")
+   task.wait(TAP) named("KitPick"..(game+2)).Activated.cb()
+   if game==2 then -- the full kit page and back: nothing lost
+    named("WizardIdea").Activated.cb() local typed=named("WizardNameInput").Text
+    named("WizardMore").Activated.cb() named("WizardTrim").Activated.cb() named("WizardBack").Activated.cb()
+    assert(named("WizardNameInput").Text==typed and typed~=np.clubName,"the name is kept: "..typed)
+   end
+   -- the first match, with your shots and saves left to the clock (the slowest way)
+   local kicked,first
+   local real=mocks.PlayMatch.InvokeServer
+   mocks.PlayMatch.InvokeServer=function(self,...) local r=real(self,...) kicked=t first=first or r return r end
+   task.wait(TAP) named("WizardNext").Activated.cb()
+   if game==2 then -- Roblox turns the name down: said on the screen, the name still there, and no minute's wait for the next try
+    assert(not kicked and cur()=="NEWCLUB" and named("WizardMessage").Text:find("didn't allow"),"why it was refused")
+    api.text({FilterStringAsync=function(_,s2) return {GetNonChatStringForBroadcastAsync=function() return s2 end} end})
+    task.wait(TAP) named("WizardNext").Activated.cb()
+   end
+   assert(np.clubCreated and np.me.picked and np.me.role=="ST","the club is made, you're up front: "..tostring(np.clubCreated).." "..tostring(np.me.role).." "..tostring(named("WizardMessage") and named("WizardMessage").Text))
+   if game==2 then assert(np.nameText==np.clubName and np.clubName~="New2 FC","your own name: "..np.clubName) end
+   assert(kicked and first.first and first.matchLabel and not first.friendly,"straight into the first league match")
+   assert(np.record.played==1 and named("Clock").Text:find("FULL TIME"),"played to the end")
+   assert(not named("TeamTalk") and not named("CoinToss"),"no team talk, no toss")
+   table.insert(lengths,{pack=packAt,kick=kicked-began,match=t-kicked})
+   if np.record.won==1 then wins+=1 end
+   assert(np.packs==1 and np.welcomePacks==1 and named("Continue").Text=="OPEN YOUR PACK","a pack for the first match")
+   named("Continue").MouseButton1Click.cb()
+   assert(cur()=="OPENING" and np.packs==0) named("PackNext").Activated.cb()
+   assert(cur()=="HUB" and named("PlayNextFixture"),"then the next match")
+   -- the second one is a normal match, and brings the last of the three
+   t=t+30 local r2=real(nil,"","next") assert(r2 and r2.events and not r2.first,"only the first one is short")
+   show5("MATCH",r2)
+   assert(np.record.played==2 and np.packs==1 and np.welcomePacks==0 and named("Continue").Text=="OPEN YOUR PACK","and the last one")
+   api.save(fresh,np,true) local back=api.load(fresh)
+   assert(back.packs==1 and back.welcomePacks==0 and back.clubCreated,"remembered after leaving")
+   named("Continue").MouseButton1Click.cb()
+   t=t+30 api.match(fresh,nil,"next") for _=1,60 do local q=api.p[fresh].live if not q then break end if q.m.pending then api.shot(fresh,nil) elseif q.m.minute==45 and not q.secondHalf then api.half(fresh,{}) else api.on(fresh) end end
+   assert(np.record.played==3 and np.packs==0,"no more after that: "..np.record.played.." "..np.packs)
+   for k in pairs(mocks) do mocks[k]=nil end for k,v2 in pairs(realMocks) do mocks[k]=v2 end remotes.ClubAction,remotes.SetTeam=realAct,realTeam
+  end
+  local pk,ko,ma,long=0,0,0,0 for _,l in ipairs(lengths) do pk+=l.pack/#lengths ko+=l.kick/#lengths ma+=l.match/#lengths long=math.max(long,l.kick+l.match) end
+  print(string.format("PASS first five minutes: pack opened and seen at %.0f s, kick off %.0f s, first match %.0f s (longest full time %.0f s), won %d of 6 (every tap guessed at %d s, nobody shooting)",pk,ko,ma,long,wins,TAP))
+  for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end
+  -- the two new screens on the computer and three phone boards: everything inside, nothing on top of anything else
+  local draw=assert(load(startSrc.."\nreturn function(phone,w,h,which,st,scale) manager.clubCreated=true content:ClearAllChildren() applyState(st) PHONE=phone fit.Scale=scale CW,CH=w,h currentScreen=which screens[which]() return content end"))()
+  for _,bd in ipairs({{false,1280,610,1},{true,760,330,.75},{true,844,330,.85},{true,900,354,1}}) do
+   for _,which in ipairs({"WELCOME","NEWCLUB"}) do
+    local from=#nodes draw(bd[1],bd[2],bd[3],which,api.state(a),bd[4])
+    local rects={}
+    local want=which=="WELCOME" and {WelcomeTitle=1,WelcomeLine=1,WelcomeTap=1,OpenPack=1} or {WizardMessage=1,WizardPreview=1,WizardNameInput=1,WizardIdea=1,WizardMore=1,WizardNext=1}
+    for i=1,8 do if which=="NEWCLUB" then want["KitPick"..i]=1 end end
+    for i=from+1,#nodes do local o=nodes[i] if want[o.Name] and not o.dead then
+     want[o.Name]=nil
+     local x,y,w,h=o.Position.X.Offset,o.Position.Y.Offset,o.Size.X.Offset,o.Size.Y.Offset
+     assert(x>=0 and y>=0 and x+w<=bd[2] and y+h<=bd[3],o.Name.." inside "..bd[2].."x"..bd[3])
+     if o.kind=="TextButton" or o.kind=="TextBox" then assert(w>=44 and h>=44,o.Name.." big enough for a thumb: "..w.."x"..h) end
+     for _,q in ipairs(rects) do assert(x+w<=q[1] or q[3]<=x or y+h<=q[2] or q[4]<=y,o.Name.." over "..q[5].." at "..bd[2].."x"..bd[3]) end
+     table.insert(rects,{x,y,x+w,y+h,o.Name})
+    end end
+    assert(next(want)==nil,which.." has its "..tostring(next(want)))
+   end
+  end
+  print("PASS first screens: WELCOME and YOUR CLUB fit the computer and three phone boards, every button a thumb can hit")
+  for i=before+1,#nodes do if not nodes[i].dead then nodes[i]:Destroy() end end
  end
  -- PACKS: five pack levels in a row now (CLASSIC PACK, 21 Dec), each column inside the screen, none overlapping
  show2("PACKS")
