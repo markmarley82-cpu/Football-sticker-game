@@ -1066,10 +1066,11 @@ do
   do local k scriptSrc,k=tvSrc:gsub("if mclock%.quiet%(minute%) then continue end","if mclock.quiet(minute) then QUIETS=(QUIETS or 0)+1 continue end",1) assert(k==1) end
   local off=(plainSrc:gsub("skipQuiet = 2,","skipQuiet = 0,",1)) assert(off~=plainSrc) -- (and the pictures as they are in the game)
   off=(off:gsub("if mclock%.quiet%(minute%) then continue end","if mclock.quiet(minute) then QUIETS=(QUIETS or 0)+1 continue end",1))
+  local crowdPics={} for i=1,6 do local id=D.art("comedy-"..i) if id~="" then crowdPics[id]=true end end -- (half time shows one of these once they're uploaded)
   local from=#nodes
   QUIETS=0 local s1,w1,l1=watch(scriptSrc,n) QUIET_SKIPS.on=QUIETS
-  for i=from+1,#nodes do if nodes[i].Image==sportsId and nodes[i].Name=="WipePlate" then BADGES+=1 end end
-  assert(BADGES==2*n,"FCG SPORTS at both kick offs of every match: "..BADGES)
+  for i=from+1,#nodes do if nodes[i].Name=="WipePlate" and (nodes[i].Image==sportsId or crowdPics[nodes[i].Image]) then BADGES+=1 end end
+  assert(BADGES==2*n,"FCG SPORTS (or the terraces, after half time) at both kick offs of every match: "..BADGES)
   do -- the last match: a tap on the full-time card brings up the paper, another one takes it away
    local pp=assert(named("Paper"),"the paper is there") assert(not pp.Visible,"behind the card")
    named("TapAway").MouseButton1Click.cb() assert(pp.Visible,"a tap on the card shows it")

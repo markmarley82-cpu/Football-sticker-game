@@ -50,6 +50,15 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+BEFORE MARK IMPORTS THE 83 PICTURES (phone Claude, 23 Dec):
+1. art_comedy-2.png CHANGED: the coats had a real sports brand's three stripes, painted out in assets/gpt-dec23/comedy-2.png. Pull, then copy that
+   file over the old art_comedy-2.png in the import folder. If the old one is already uploaded, upload the new one and use its id.
+2. IS 2d3e256 (EDIT CLUB button, art places) IN THE REAL STUDIO FILE? The notes only say 402d4a6 is. If not: load it, compare every script
+   with git, save, and write the saved version here. Do this without waiting for the pictures. Mark publishes, nobody else.
+3. Write the "[First five]" times from the output here (they were asked for in the first-five-minutes job and aren't in the notes).
+Checked offline on 2d3e256: all 29 files and 12 movement parts pass, also with all 83 ids filled in with made-up numbers (movement not run that
+way). runtime.lua's badge count now allows the terraces picture after half time; without that it failed as soon as the ids went in.
+
 GPT ART: WAITING FOR MARK'S IMPORT (builder, 23 Dec). Everything in "ARTWORK GAPS", rounds 14-17, #73, #55, #50, CLUB HOME BACKGROUND, FCG TV and
 the boot mesh further down is WIRED: don't build it again. Left: Mark imports the 83 files, then ids into Data.ART, look at the real pictures.
 

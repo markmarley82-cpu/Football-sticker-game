@@ -8,8 +8,10 @@ cut = "assets/gpt-dec23"
 os.makedirs(cut, exist_ok=True); os.makedirs(out, exist_ok=True)
 S = lambda n: Image.open(f"{new}/fcg-art-collection/{n}.png")
 files = {}
+DONE_BY_HAND = {"comedy-2"}  # cleaned up after cutting (the coats had a real brand's three stripes): never cut again
 def keep(key, im):
-    im.save(f"{cut}/{key}.png", optimize=True); files[key] = f"{cut}/{key}.png"
+    if key not in DONE_BY_HAND or not os.path.exists(f"{cut}/{key}.png"): im.save(f"{cut}/{key}.png", optimize=True)
+    files[key] = f"{cut}/{key}.png"
 
 g = S("grounds").convert("RGB")
 for i, (x, y, h) in enumerate(((0, 0, 341), (768, 0, 341), (0, 341, 342), (768, 341, 342), (0, 683, 341), (768, 683, 341))):
