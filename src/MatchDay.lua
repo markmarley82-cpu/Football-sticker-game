@@ -655,6 +655,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local drawn=p
 		if not snap and busy==0 then
 			drawn=shown:Lerp(p,1-math.exp(-SM.follow*dt))
+			a.slack=drawn-p
+		elseif not snap and a.slack and not dive then
+			-- live play has just handed over to a scripted moment: what's left of his lag melts away, he doesn't jump to his mark
+			a.slack=a.slack*math.exp(-9*dt)
+			if a.slack.Magnitude<.02 then a.slack=nil else drawn=p+V(a.slack.X,0,a.slack.Z) end
+		else a.slack=nil
 		end
 		a.drawnAt=now
 		local step=snap and 0 or (drawn-shown).Magnitude
@@ -1082,6 +1088,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 				else live.runs[a]=onPitch(pose(math.max(a.p.X*a.side,pos.X*a.side)*a.side+a.side*(6+math.random()*12),a.base.Z*.75+a.p.Z*.25+(math.random()-.5)*12),42) end -- (up his own side of the pitch, not all into the middle)
 			end
 		end
+		-- the shape goes with where play is heading, not with every pass: the ball eased over a second or so
+		live.eye=live.eye and live.eye:Lerp(pos,1-math.exp(-1.1*dt)) or pos
+		live.lean=(live.lean or 0)+((withIt or 0)-(live.lean or 0))*(1-math.exp(-1.1*dt))
 		-- MARKING: with the ball in their half the defenders take a man each and go with him; when it goes back out they
 		-- let go and step up together (their shape follows the ball)
 		if t>=(live.marksAt or 0) then
@@ -1127,7 +1136,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 					goal=pose(m.X-a.side*MV.press,m.Z*.97)
 					top=flat(goal-a.p)>5 and MV.sprint or MV.dribble
 				elseif a.line=="GK" then
-					goal,top=pose(a.base.X,pos.Z*.18),MV.walk
+					-- on his line, a step across with the ball; if he's been drawn away he runs home
+					goal=pose(a.base.X,pos.Z*.18)
+					local out=flat(goal-a.p)
+					top=out>9 and MV.sprint or out>4.5 and MV.jog or MV.walk
 				elseif a.line=="REF" then
 					-- the referee follows play from about 9 studs across from the ball, never on it
 					goal=pose(math.clamp(pos.X*.8-4,-40-GX,40+GX),math.clamp(pos.Z+(pos.Z>0 and -9 or 9),-26-GZ,26+GZ))
@@ -1143,10 +1155,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 				else
 					-- hold the shape and shift with the ball; each man looks about and drifts in his own time
 					if not a.driftAt or t>=a.driftAt then
-						a.driftAt=t+2+math.random()*4
+						a.driftAt=t+5+math.random()*7
 						a.drift=V((math.random()-.5)*5,0,(math.random()-.5)*5)
 					end
-					goal=onPitch(at(a.base,pos.X*.43+(a.side==withIt and 4 or -2)*a.side,0,pos.Z*.23)+a.drift,46,29)
+					goal=onPitch(at(a.base,live.eye.X*.43+(1+3*live.lean*a.side)*a.side,0,live.eye.Z*.23)+a.drift,46,29)
 				end
 				if plays(a) and a.line~="GK" and a~=o and a~=chaser and a~=presser and not live.marks[a] then
 					-- room between team-mates
@@ -1181,9 +1193,33 @@ function MatchDay.start(parent,result,soundIds,layout)
 					local d=flat(goal-a.p)
 					if d>3.4 then a.moving=true elseif d<.7 then a.moving=nil end
 					if not a.moving then goal,top=a.p,0
-					else top=d>15 and MV.run or d>5.5 and MV.jog or MV.walk end
+					else top=math.clamp(d*1.3,MV.walk*.8,MV.run) end
 				end
 				local nextP=steer(a,goal,top,dt)
+				-- he sees a man coming and eases round him: the nearer they are, the slower they may close (the push below is
+				-- only for when that isn't enough)
+				for _,b in ipairs(actors) do
+					if b~=a and b.line~="BENCH" and b.p then
+						local d=V(a.p.X-b.p.X,0,a.p.Z-b.p.Z)
+						local m=d.Magnitude
+						if m<5.5 and m>.05 then
+							local away=d/m
+							local bv=b.v or V()
+							local over=-(a.v-bv):Dot(away)-math.max(0,m-MatchDay.SPACE-.1)*5
+							if over>0 then
+								local side=V(-away.Z,0,away.X)
+								local way=a.v:Dot(side)
+								a.v+=away*math.min(over*.5,4)+side*(way>=0 and 1 or -1)*math.min(over*.2,1)*math.min(1,a.v.Magnitude/6)
+							end
+						end
+					end
+				end
+				if a.v.Magnitude>MV.sprint then a.v=a.v.Unit*MV.sprint end
+				if a.heading and a.v.Magnitude>4 then -- going round somebody: he faces the way he's really going
+					local h=math.atan2(-a.v.X,-a.v.Z)
+					if math.cos(h-a.heading)>.3 then a.heading=h end
+				end
+				nextP=a.p+a.v*dt
 				-- KEEP APART (Mark, 20 Dec: "player tearing"): quicker men ran into each other and two bodies drew
 				-- through one another. Nobody steps inside another man's space (SPACE studs, centre to centre).
 				for _,b in ipairs(actors) do
@@ -1193,7 +1229,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 						local space=(b.line=="GK" and b.side==a.side and a~=o and a.line~="REF" and MV.room-.4) or MatchDay.SPACE
 						if m<space then
 							local away=m>.05 and d/m or V(a.side or 1,0,(i%2==0) and 1 or -1).Unit
-							nextP=V(b.p.X,nextP.Y,b.p.Z)+away*(m>MatchDay.SPACE and math.min(space,m+6*dt) or MatchDay.SPACE)
+							nextP=V(b.p.X,nextP.Y,b.p.Z)+away*(m>MatchDay.SPACE-.35 and math.min(space,m+6*dt) or MatchDay.SPACE-.35)
 							-- he can't run through him: what's left of his speed goes round
 							local into=a.v:Dot(away)
 							if into<0 then a.v-=away*into end
@@ -1524,6 +1560,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		lastShooter={name=e.shooter,a=scorer,side=d}
 		banner.Text=(replay and "REPLAY    " or "")..e.minute.."'   "..tostring(e.shooter or "")
 		local start,initial=pos,{}
+		-- a keeper who isn't home when the chance starts is put there (never dragged across the pitch while they run)
+		if flat(keeper.p-keeper.base)>9 then move(keeper,keeper.base,0) end
 		for i,a in ipairs(actors) do initial[i]=a.shown or a.p end
 		if replay and saved and saved.event==e then
 			start,initial=saved.pos,saved.actors
@@ -1632,7 +1670,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		kick=scorer.p
 		local landing=keeper.p
 		local function recover(f,t)
-			move(keeper,landing:Lerp(pose(d*(47+GX),0),f),t,false,nil,d*flank*(1-f)*1.39,d*math.pi/2)
+			-- he gets up where he landed; the play walks him back to the middle after (he used to skid there on his side)
+			move(keeper,landing:Lerp(pose(landing.X,landing.Z),f),t,false,nil,f<1 and d*flank*(1-f)*1.39 or nil,d*math.pi/2)
 		end
 		if (e.kind=="save" or e.kind=="miss") and string.find(e.text or "","post") then sound("post") end
 		if e.kind=="save" then
@@ -1648,7 +1687,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end)
 		elseif e.kind=="miss" then
 			local out=pose(d*(45+GX),flank*4) -- off the post it comes back out
-			frame(fast and .15 or offPost and .7 or .3,function(f,t)
+			frame(fast and .25 or .7,function(f,t)
 				recover(f,t)
 				if offPost then pos=finish:Lerp(out,f) ball.CFrame=CF(at(pos,0,.7*f+math.abs(math.sin(f*math.pi*1.5))*1.1,0)) end
 			end)
@@ -2219,6 +2258,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 		live.owner,live.fly,live.chase,live.focus,live.against=nil,nil,nil,nil,nil
 		cam.FieldOfView=TV_FOV
 		banner.Visible=true
+		-- a cut back to the play: everyone in his place for where the ball is. (They carried on from the line-up, so a keeper
+		-- could be 100 studs from his goal: Mark, 23 Dec, "the keeper is getting way out of position")
+		for _,a in ipairs(actors) do
+			if a.line=="GK" then move(a,a.base,0)
+			elseif plays(a) then move(a,onPitch(at(a.base,pos.X*.43,0,pos.Z*.23),46,29),0) end
+		end
+		live.eye=pos
+		live.runs,live.runsAt,live.marks,live.marksAt,live.presser={},0,{},0,nil
 		camera(pos)
 		banner.Text="LIVE"
 		live.on=true -- play goes on straight away (everyone stood frozen in rows until the next minute came)

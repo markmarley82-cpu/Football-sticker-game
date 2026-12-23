@@ -225,6 +225,23 @@ local function planted(a,k) -- is this foot in the "on the grass" part of his st
 	return (a.phase+(k==2 and .5 or 0))%1<down
 end
 local function dist(a,b) return math.sqrt((a.X-b.X)^2+(a.Z-b.Z)^2) end
+-- KEEPERS STAY HOME (Mark, 23 Dec: "the keeper is getting way out of position and then sliding back super fast"): once play is
+-- back after your shot or your save both are in their goals, and in a chance neither is ever dragged along
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",0) go(1)
+	local gks={} for _,a in ipairs(scene._actors) do if a.line=="GK" then gks[#gks+1]=a end end
+	local function home(what) for _,g in ipairs(gks) do ok(dist(g.shown,g.base)<9,what..": keeper "..math.floor(dist(g.shown,g.base)).." studs from home") end end
+	local function chance(k,side,by,saver)
+		local last,fastest={},0
+		onFrame=function(dt) for _,g in ipairs(gks) do if last[g] then fastest=math.max(fastest,dist(g.shown,last[g])/dt) end last[g]=g.shown end end
+		scene.shot({kind=k,side=side,shooter=by,who=by,against=saver,minute=3,step="end"},false,false)
+		onFrame=nil ok(fastest<20,"a keeper is never dragged along: "..math.floor(fastest).." studs a second")
+	end
+	scene.lineUp("Red10",false,false) scene.kick({col=1,row=1,keeperCol=2,outcome="miss"}) scene.backToMatch() step(1/60) home("after your shot")
+	chance("miss","away","Blue10","Red1") home("after a miss")
+	scene.lineUpSave("Blue10",2) scene.runUp(1) scene.save({col=2,row=1,keeperCol=1,outcome="miss",timing="good"}) scene.backToMatch() step(1/60) home("after your save")
+	chance("save","home","Red10","Blue1") go(2) home("after a save")
+end
 -- A PHONE'S PICTURE IS EVEN: with frames that come a hair early or late, the men move on every frame; a phone that can't
 -- keep up settles on every 2nd, never 2, 3, 2, 3 (that was a stutter, 23 Dec)
 for _,fps in ipairs({60,42,30}) do
@@ -258,7 +275,7 @@ for _,phone in ipairs({false,true}) do
 	local names={"Red7","Red10","Blue6","Red3","Blue9","Red11","Blue2"}
 	go(60,function()
 		frames+=1
-		if frames%(60*12)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,.0001) end
+		if frames%(60*12)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,0) end
 		if frames%(60*8)==60 then -- the commentary names a man for 3 s
 			named+=1
 			local n=names[(named-1)%#names+1]
@@ -489,7 +506,7 @@ do
 	local near,frames,marks,late,side,f=0,0,0,0,"home",0
 	go(60,function()
 		f+=1
-		if f%(60*12)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,.0001) end
+		if f%(60*12)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,0) end
 		frames+=1
 		for _,k in ipairs(scene._actors) do if k.line=="GK" then for _,a in ipairs(scene._actors) do
 			if a~=k and a.line~="BENCH" and a~=scene._live.owner and dist(a.shown,k.shown)<4 then near+=1 end end end end
