@@ -562,7 +562,7 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 ## DONE
 
 ### CHANCES SEEN FROM CLOSE UP (phone Claude, 23 Dec). Mark: "keep working towards this" (the Club Legacy video)
-WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay. Don't write it again. Ours only: no replays, none of their art.
+WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay AND StickerBook. Don't write it again. Ours only: no replays, none of their art.
 - CAMERA: about a second before a shot it cuts in: odd minutes up behind the man shooting, even minutes in tight on the box (cut.chance). It
   stays for what comes of it, then back to the touchline. Reduced Motion and ON PITCH: as before. The touchline camera is a bit closer (cut.zoom).
 - THE BOX: three team-mates run in, each with a marker, kept out of the shot and the camera's way.
@@ -571,6 +571,7 @@ WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay. Don
 - BOOKING THEN A CHOICE: the camera goes back up when the card is done, so the attack can be seen.
 - VOXEL POP-UP, SOLVED: "Migration from Compatibility to Voxel Lighting" was our TEST files (Mark's picture: play18.rbxlx), not the real game.
   tools/build_place.py now writes the real game's lighting. Tests you build your own way: set Lighting.Technology too.
+- HALF TIME, StickerBook too: a sub or tactic straight after half time was played BEHIND the shut colours (3.9 s). They open on the kick off first now.
 PC, PLEASE CHECK, computer and iPhone size: 1) six chances or more, both cameras: is the goal clear, does anybody's head fill the picture, does the
 stand or a floodlight get in the way? 2) goal, then the celebration: does the camera swoop oddly between them? 3) card men's hands on heads: on the
 head, not through it. 4) a new test file opens with no lighting pop-up. 5) frame rate in the close shots. NO publish without Mark.

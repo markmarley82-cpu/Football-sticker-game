@@ -998,9 +998,12 @@ do
    return secs/n,wipes/n,longest
   end
   local n=4
+  -- (counted where they're skipped: the number of wipes goes up and down with the fouls and shots of each match)
+  local QUIET_SKIPS={}
+  do local k scriptSrc,k=scriptSrc:gsub("if mclock%.quiet%(minute%) then continue end","if mclock.quiet(minute) then QUIETS=(QUIETS or 0)+1 continue end",1) assert(k==1) end
   local off=(scriptSrc:gsub("skipQuiet = 2,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
-  local s1,w1,l1=watch(scriptSrc,n)
-  local s0,w0=watch(off,n)
+  QUIETS=0 local s1,w1,l1=watch(scriptSrc,n) QUIET_SKIPS.on=QUIETS
+  QUIETS=0 local s0,w0=watch(off,n) QUIET_SKIPS.off=QUIETS
   for i=1,math.min(#SEEN,25) do print("SEEN "..SEEN[i]) end
   print("jumps "..JUMPS..", seen "..#SEEN)
   print(string.format("PASS quiet spells: 4 matches with it averaged %.0f s, 4 others without it %.0f s (chance decides each one), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
@@ -1009,7 +1012,7 @@ do
   print("PASS fouls seen in 3D: "..(FOULS.booking or 0).." for bookings, "..(FOULS.freekick or 0).." for free kicks, "..(FOULS.penalty or 0).." for penalties")
   assert((FOULS.booking or 0)>=1 and not FOULS.broke and not FOULS.noname,"fouls play without a fault: "..tostring(FOULS.broke))
   assert(shots2>=1 and saves2>=1,"your shot and your save played")
-  assert(w1>=w0+3 and l1<3,"quiet spells skipped")
+  assert(QUIET_SKIPS.off==0 and QUIET_SKIPS.on>=4*n,"quiet minutes skipped: "..QUIET_SKIPS.on..", switched off "..QUIET_SKIPS.off) assert(l1<3,"never up for long: "..l1)
   assert(JUMPS>=40 and #SEEN==0,"every jump is under the colours")
   assert(TWICE==0,"the colours never close twice in a row: "..TWICE)
   assert(FLEW==0,"the second half's first minutes are played, not flown through: "..FLEW)

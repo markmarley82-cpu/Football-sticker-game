@@ -7793,6 +7793,7 @@ screens.MATCH = function(result)
 					dots.frozen = true
 					if scene and scene.hold then pcall(scene.hold, true) end
 					if p.choice then
+						if mclock.wipe then mclock.uncover(minute, "home") end
 						aim = yourChoice(p) -- a quick choice: just the button you pressed (or nil)
 					elseif p.defend then
 						aim, stage = yourSave(p, mclock)
@@ -7827,6 +7828,15 @@ screens.MATCH = function(result)
 					abandoned = true
 				end
 				break
+			end
+			-- a sub or a tactic straight after half time, with the colours still shut for the next minute's scene (3.9 s of it was
+			-- played behind them): open on the kick off first. The same for anything else that isn't what they're shut for.
+			if mclock.wipe and i > 1 then
+				local c = mclock.wipe
+				mclock.wipe = nil
+				mclock.part(c)
+			elseif mclock.wipe and not mclock.opens(minute) then
+				mclock.uncover(minute, ev.side)
 			end
 			if ev.kind == "halftime" then
 				mclock.stop() -- half time: the clock waits for the second half
