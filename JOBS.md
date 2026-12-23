@@ -590,9 +590,13 @@ WRITTEN and in main. SEEN IN STUDIO 23 Dec: what was and wasn't checked is in th
   the middle of the next attack, on the right side. No filler lines. Numbers: MATCH_PACE.skipQuiet, skipLead, wipe. Off in player v player.
 - KICK OFF: both halves start on the spot, low camera behind the side taking it, ball played back, 5 s before the first cut
   (MATCH_PACE.kickOff, scene.kickOff). The second half is now kicked off by the side that didn't start the match.
+- TRANSITIONS, NEW, AFTER THE STUDIO CHECK ABOVE, NOT SEEN IN STUDIO: load StickerBook and MatchDay again and redo check 2 (Mark, 23 Dec: "the cuts are not correct transitions"): the jump came before the colours had closed, and fouls, free
+  kicks, corners, your shot/save, the restart after a goal and half time had no cover at all. Now mclock.cover waits until the colours
+  have met, the jump happens, mclock.part opens them (all in StickerBook, "EVERY JUMP IS UNDER IT"). A foul, a set piece or your shot
+  after a quiet spell shares that cut. tests/runtime.lua fails if 4+ men jump in the open in 3D. NEW JUMPS: use mclock.sweep.
 - KEEPERS: after your shot or save one was left about 100 studs from his goal, then dragged back in the next chance. Both go home now.
 - PLAY: men ease round each other (they were shoved apart in one frame) and glide into scripted moments; the shape follows the play.
-PC, PLEASE CHECK, computer and iPhone size: 1) both kick offs. 2) every cut in two whole matches: the wipe covers the jump, the plate can be
+PC, PLEASE CHECK, computer and iPhone size: 1) both kick offs. 2) every cut in two whole matches, your shot and save too (the cover must be as wide as the big view and over its buttons): nobody seen jumping, the plate can be
 read, the side in the caption has the ball. 3) keepers after your shot, your save, a goal. 4) SUBS and SKIP pressed during a cut; FAST; 2D LITE;
 Reduced Motion. 5) the SMOOTHER RUNNING checks below. 6) record one whole match to docs/qa/match-movement/. NO publish without Mark.
 7) VOXEL POP-UP: Mark keeps getting a Studio pop-up about voxel lighting. Nothing in src mentions it. Write its exact words here, and what

@@ -24,11 +24,20 @@ FILMS = {
  HUSH=true s.enter() s.minute(1,"home",0.01) go(2) HUSH=false
  local a=s._actors[10] CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2
  go(3) s.minute(2,"away",0.01) go(4) s.minute(3,"home",0.01) go(5) end""",
-    # HIGHLIGHTS: cut, a second of the attack, the chance, cut (the match screen's wipe is not in the film)
+    # HIGHLIGHTS: the kick off, then cut, a second of the attack, the chance, cut. The cover is drawn by the film (plain
+    # colours, no badges) with the match screen's own timings (MATCH_PACE.wipe): shut .24, up 1.25 or not at all, open .26
     "highlights": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ local function wipe(to,jump,min,score) local function w(u,p) print("W "..u.." "..(p or "")) end
+  for k=1,15 do services_step() w(math.min(1,1-(1-k/14)^2)) end
+  if min then for k=1,58 do services_step() w(1,math.floor(to+(min-to)*k/58+.5).."'|"..score) end end
+  jump() for k=1,2 do services_step() w(1) end for k=1,16 do services_step() w(1-(k/16)^2) end end
  HUSH=true s.enter() HUSH=false s.kickOff("home") s.minute(1,"away",0) go(5)
+ local at,h=1,0
  for i,e in ipairs({{"home","save","Red10","Blue1","Red7"},{"away","miss","Blue11","Red1","Blue8"},{"home","goal","Red11","Blue1","Red10"}}) do
-  s.cutTo(e[1]) go(1.2) s.shot({kind=e[2],side=e[1],shooter=e[3],who=e[3],against=e[4],minute=i*5,passer=e[5],step="end"},false,false) go(.4) end end""",
+  wipe(at,function() s.cutTo(e[1]) end,i*9,"0 - 0") at=i*9
+  go(1) s.shot({kind=e[2],side=e[1],shooter=e[3],who=e[3],against=e[4],minute=at,passer=e[5],step="end"},false,false) go(.4) end
+ wipe(at,function() s.minute(28,"away",0) end) go(2)
+ wipe(at,function() s.lineUp("Red10",false,false) end,41,"1 - 0") go(1.5) end""",
     # a goal and a save, as the match screen shows them
     "shot": """function FILM(s) HUSH=true s.enter() s.minute(1,"home",0.01) for _=1,240 do services_step() end HUSH=false
  s.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)
@@ -57,7 +66,7 @@ if run.returncode: sys.exit(run.stdout[-1500:] + run.stderr)
 (tmp / "three.module.js").write_bytes(pathlib.Path(three, "three.module.js").read_bytes())
 (tmp / "index.html").write_text("""<body style="margin:0;background:#93c7e2"><script type=module>
 import * as T from './three.module.js'
-const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1074,474);document.body.append(r.domElement)
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1074,474);const out=document.createElement('canvas');out.width=1074;out.height=474;const g=out.getContext('2d')
 const s=new T.Scene();s.background=new T.Color(0x93c7e2);s.add(new T.AmbientLight(0xffffff,1.7));const l=new T.DirectionalLight(0xffedd2,2.2);l.position.set(-25,100,35);s.add(l)
 const cam=new T.PerspectiveCamera(40,1074/474,.1,500);cam.matrixAutoUpdate=false
 const geo={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,20,14),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2)}
@@ -69,7 +78,11 @@ window.draw=i=>{for(const line of frames[i].split('\\n')){const a=line.split(' '
  if(!o){o=m[id]=new T.Mesh(geo[a[21]]||geo.Block,new T.MeshLambertMaterial());o.matrixAutoUpdate=false;s.add(o)}
  o.visible=true;o.geometry=geo[a[21]]||geo.Block;o.material.color.setRGB(n[15]/255,n[16]/255,n[17]/255,T.SRGBColorSpace);o.material.transparent=n[18]>0;o.material.opacity=1-n[18];o.material.depthWrite=n[18]==0
  const [w,h,d]=[n[12],n[13],n[14]];o.matrix.set(n[3]*w,n[4]*h,n[5]*d,n[0],n[6]*w,n[7]*h,n[8]*d,n[1],n[9]*w,n[10]*h,n[11]*d,n[2],0,0,0,1);o.matrixWorldNeedsUpdate=true}}
- r.render(s,cam)}
+ r.render(s,cam);g.drawImage(r.domElement,0,0,1074,474)
+ const w=(frames[i].match(/^W .*$/gm)||[]).pop();if(w){const [,u,...p]=w.split(' '),t=p.join(' ');g.fillStyle='#b02026';g.fillRect(-537*(1-u),0,537,474);g.fillStyle='#1d48a8';g.fillRect(1074-537*u,0,538,474)
+  g.fillStyle='#ffd23c';g.fillRect(537*u-4,0,4,474);g.fillRect(1074-537*u,0,4,474)
+  if(t){const [m,c]=t.split('|');g.fillStyle='#141c30';g.fillRect(442,181,190,112);g.textAlign='center';g.fillStyle='#ffd23c';g.font='900 48px sans-serif';g.fillText(m,537,235);g.fillStyle='#fff';g.font='900 28px sans-serif';g.fillText(c,537,277)}}}
+window.canvas=out
 window.ready=true
 </script>""")
 (tmp / "shoot.js").write_text("""const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),p=require('path');
@@ -77,7 +90,7 @@ window.ready=true
 a.setHeader('content-type',f.endsWith('js')?'text/javascript':f.endsWith('html')?'text/html':'text/plain');a.end(fs.readFileSync(p.join(d,f)))}).listen(0);
 const b=await chromium.launch();const g=await b.newPage({viewport:{width:1074,height:474}});g.on('pageerror',e=>console.log(String(e)));
 await g.goto('http://localhost:'+h.address().port);await g.waitForFunction('window.ready');const n=await g.evaluate('window.count');fs.mkdirSync(d+'/f');
-for(let i=0;i<n;i++){const u=await g.evaluate(i=>{draw(i);return document.querySelector('canvas').toDataURL('image/jpeg',.9)},i);fs.writeFileSync(d+'/f/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(u.split(',')[1],'base64'))}
+for(let i=0;i<n;i++){const u=await g.evaluate(i=>{draw(i);return window.canvas.toDataURL('image/jpeg',.9)},i);fs.writeFileSync(d+'/f/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(u.split(',')[1],'base64'))}
 await b.close();h.close();console.log(n+' frames')})()""")
 print(subprocess.run(["node", str(tmp / "shoot.js"), str(tmp)], capture_output=True, text=True, env={**os.environ}).stdout)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", str(tmp / "f/%05d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", out], check=True)

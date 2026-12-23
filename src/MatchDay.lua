@@ -3054,6 +3054,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	for _,a in ipairs(actors) do if not a.cf then move(a,a.p,0) end end
 	-- where the ball is on the pitch (pitch space; LivePitch's stand camera follows it)
 	function scene.ball() return pos end
+	-- the next scene.minute puts both sides back on their kick off spots (the match screen covers that jump)
+	function scene.restarting() return live.restart~=nil and busy==0 and not world end
 	-- for the offline tests and films (tests/matchmovement.lua): the men and who has the ball
 	scene._actors,scene._live,scene._move=actors,live,move
 	function scene.finish(score)

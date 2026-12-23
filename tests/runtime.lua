@@ -835,15 +835,23 @@ do
  do
   local before=#nodes
   local played={shot={},save={}}
+  -- NO JUMP IS SEEN (Mark, 23 Dec: "the cuts are not correct transitions"): four men or more moving 4 studs or more in one
+  -- frame is a jump, and the colours must have met over it by then
+  local SEEN,JUMPS={},0
   local function watch(src,n)
    local secs,wipes,longest,up,shut=0,0,0,nil,0
+   local man,was,born=nil,{},{}
    local make,opened,btns=Instance.new,{},{}
    local views={}
    Instance.new=function(kind) local o=make(kind)
     if kind=="ViewportFrame" then table.insert(views,o) end
     -- (the mock finds nothing by name: let the match screen find its 3D view, or your shot never opens)
     o.FindFirstChild=function(self,n) if n=="MatchDay" then for i=#views,1,-1 do if views[i].Name==n and views[i].Parent==self and not views[i].dead then return views[i] end end end end
-    if kind=="CanvasGroup" then table.insert(opened,o) elseif kind=="TextButton" or kind=="TextLabel" then table.insert(btns,o) end return o end
+    if kind=="CanvasGroup" then table.insert(opened,o) born[o]=t elseif kind=="TextButton" or kind=="TextLabel" then table.insert(btns,o) end return o end
+   local start=modules.MatchDay.start
+   modules.MatchDay.start=function(...) man=start(...) was={}
+    for k,f in pairs(man) do if type(f)=="function" and k~="ball" and k~="restarting" and k:sub(1,1)~="_" then man[k]=function(...) LAST=(LAST or ""):sub(-60).." >"..k return f(...) end end end -- (what was going on, for the message below)
+    return man end
    local show3=assert(load(src.."\nreturn show,applyState,screens"))()
    -- somebody playing YOUR SHOT and YOUR SAVE: picks a spot, shoots when the marker is gold, dives on NOW!
    local wait2,frames2=0,0
@@ -862,6 +870,20 @@ do
      local small=cue and on("Cue")
      if small and small.Text=="GREAT TIMING!" then played.save[small]=true end
     end
+    local n4,far=0,0
+    for i,a in ipairs(man and man._actors or {}) do
+     if a.line~="BENCH" and a.line~="REF" then
+      local q=was[i] local d2=q and math.sqrt((a.p.X-q.X)^2+(a.p.Z-q.Z)^2) or 0
+      if d2>=4 then n4+=1 far=math.max(far,d2) end
+      was[i]={X=a.p.X,Z=a.p.Z}
+     end
+    end
+    local over=false
+    for i=#opened,math.max(1,#opened-6),-1 do local o=opened[i] if o.Name=="QuietWipe" and alive(o) and t-born[o]>=.24 then over=true end end
+    if n4>=4 then
+     JUMPS+=1
+     if not over then table.insert(SEEN,string.format("%s | %d men, up to %d studs | %s",tostring(named("Clock") and named("Clock").Text),n4,far,tostring(LAST))) end
+    end
     local w=opened[#opened]
     if w and w.Name=="QuietWipe" and alive(w) then if w~=up then wipes+=1 up=w shut=0 end shut+=dt longest=math.max(longest,shut) end
    end)
@@ -873,20 +895,23 @@ do
     assert(named("Score").Text==me.history[1].scored.."-"..me.history[1].conceded,"the right score")
     for _,o in ipairs(opened) do if o.Name=="QuietWipe" then assert(not alive(o),"the wipe is gone at full time") end end
    end
-   beat.Disconnect() Instance.new=make
+   beat.Disconnect() Instance.new=make modules.MatchDay.start=start
    return secs/n,wipes/n,longest
   end
   local n=4
   local off=(scriptSrc:gsub("skipQuiet = 2,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
   local s1,w1,l1=watch(scriptSrc,n)
   local s0,w0=watch(off,n)
+  for i=1,math.min(#SEEN,25) do print("SEEN "..SEEN[i]) end
+  print("jumps "..JUMPS..", seen "..#SEEN)
   print(string.format("PASS quiet spells: 4 matches with it averaged %.0f s, 4 others without it %.0f s (chance decides each one), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
   local shots2,saves2=0,0 for _ in pairs(played.shot) do shots2+=1 end for _ in pairs(played.save) do saves2+=1 end
   print("PASS played by hand: "..shots2.." of your shots, "..saves2.." of your saves, from the first tap to the result")
   print("PASS fouls seen in 3D: "..(FOULS.booking or 0).." for bookings, "..(FOULS.freekick or 0).." for free kicks, "..(FOULS.penalty or 0).." for penalties")
   assert((FOULS.booking or 0)>=1 and not FOULS.broke and not FOULS.noname,"fouls play without a fault: "..tostring(FOULS.broke))
   assert(shots2>=1 and saves2>=1,"your shot and your save played")
-  assert(w0==0 and w1>=4 and l1<2.5,"quiet spells skipped")
+  assert(w1>=w0+3 and l1<3,"quiet spells skipped")
+  assert(JUMPS>=40 and #SEEN==0,"every jump is under the colours")
   -- the server stops answering while the wipe is up: the last thing said is that the match was finished without you
   do
    SAID={} local src,k=scriptSrc:gsub("(local function caption%(([%w_]+)[^\n]*%)\n)","%1\t\ttable.insert(SAID, %2)\n",1) assert(k==1)
@@ -899,6 +924,8 @@ do
     t=t+100 SAID={} show4("MATCH",api.match(a,D.CLUBS[3+m%5].name))
    end
    Instance.new=make mocks.PlayOn.InvokeServer=real
+   local left=t while alive(wipe) and t-left<1 do task.wait() end -- (one that was already opening finishes by itself)
+   print(string.format("the wipe went %.2f s after the match was cut off",t-left))
    assert(cut,"cut off under the wipe") assert(tostring(SAID[#SAID]):find("finished without you"),"last said: "..tostring(SAID[#SAID])) assert(not alive(wipe),"no wipe left up")
    print("PASS cut off in a quiet spell: the message stays, the wipe goes")
   end

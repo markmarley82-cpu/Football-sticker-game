@@ -60,7 +60,7 @@ local MATCH_PACE = {
 	skipQuiet = 2,  -- this many empty minutes in a row, or more, are cut with a quick wipe (0 = never cut, the whole 90 is played)
 	skipLead = 1,   -- the play is back this many minutes before it happens, with the side it belongs to already on the attack
 	kickOff = 5,    -- seconds of play from each kick off before the first cut (FAST: 3)
-	wipe = { shut = 0.2, stay = 0.95, open = 0.22 }, -- seconds: the colours close, the minute runs on, they part again
+	wipe = { shut = 0.24, stay = 1.25, open = 0.26 }, -- seconds: the colours close, (all together) the minute runs on, they part again
 	teamTalk = 12,  -- the team talk before kick off carries on by itself after this
 	changes = 20,   -- the SUBS panel mid-match goes back to the match after this, if untouched
 	shotPick = 15,  -- your shot: seconds to tap a spot in the goal before the stats take it for you
@@ -5375,7 +5375,7 @@ screens.MATCH = function(result)
 		TweenService:Create(sc, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 	local PICK_WAIT, POWER_WAIT = MATCH_PACE.shotPick, MATCH_PACE.shotPower -- seconds before the stats take it for you
-	local function yourShot(info)
+	local function yourShot(info, cuts) -- cuts: mclock, for the cover over each change of scene
 		if skipping then
 			return nil, nil
 		end
@@ -5384,6 +5384,7 @@ screens.MATCH = function(result)
 			or info.freekick and "%s stands over the free kick! Tap where you want to bend it." or "%s is through on goal! Tap where you want to shoot.", info.who),
 			string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
 		-- the 3D stadium, made big for the shot
+		local shut = cuts and cuts.enter(true)
 		if not scene then
 			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH, phone = PHONE })
 			view3D = content:FindFirstChild("MatchDay")
@@ -5392,6 +5393,7 @@ screens.MATCH = function(result)
 			end
 		end
 		if not view3D then
+			if shut then task.spawn(cuts.part, shut) end
 			return nil, nil
 		end
   if PHONE then phoneHud.setBlocked(true) end
@@ -5411,6 +5413,7 @@ screens.MATCH = function(result)
 		end
 		task.wait() -- let the view take its new size before working out where the goal is
 		local goalOnScreen = scene.lineUp(info.who, info.penalty, info.freekick)
+		if shut then task.spawn(cuts.part, shut) end
 		if not goalOnScreen then
 			restoreView()
 			return nil, nil
@@ -5676,9 +5679,11 @@ screens.MATCH = function(result)
 			else
 				scene.endShot()
 			end
+			local shut = cuts and cuts.enter(true) -- back to the match: under the colours too
 			scene.backToMatch()
 			stage:Destroy()
 			restoreView()
+			if shut then task.spawn(cuts.part, shut) end
 		end
 		function acts.close()
 			scene.endShot()
@@ -5694,7 +5699,7 @@ screens.MATCH = function(result)
 	-- too early and he sees you go, too late and you might not get there.
 	local RUN_UP, NOW_AT, LATE_AT, DIVE_WAIT = 1.7, 1.0, 1.95, 2.6 -- seconds from the start of his run
 	local SIDE_WORDS = { "LEFT", "MIDDLE", "RIGHT" }
-	local function yourSave(info)
+	local function yourSave(info, cuts)
 		if skipping then
 			return nil, nil
 		end
@@ -5703,6 +5708,7 @@ screens.MATCH = function(result)
 		spotlight("SAVE IT!", info.keeper, "home", THEME.accent)
 		caption(string.format("%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
 			"Tap where to dive, high or low, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
+		local shut = cuts and cuts.enter(true)
 		if not scene then
 			scene = MatchDay.start(content, result, soundIds, { pad, midY, sceneW, midH, phone = PHONE })
 			view3D = content:FindFirstChild("MatchDay")
@@ -5711,6 +5717,7 @@ screens.MATCH = function(result)
 			end
 		end
 		if not view3D then
+			if shut then task.spawn(cuts.part, shut) end
 			return nil, nil
 		end
   if PHONE then phoneHud.setBlocked(true) end
@@ -5730,6 +5737,7 @@ screens.MATCH = function(result)
 		end
 		task.wait()
 		local goalOnScreen = scene.lineUpSave(info.who, info.hint)
+		if shut then task.spawn(cuts.part, shut) end
 		if not goalOnScreen then
 			restoreView()
 			return nil, nil
@@ -5882,9 +5890,11 @@ screens.MATCH = function(result)
 			else
 				scene.endShot()
 			end
+			local shut = cuts and cuts.enter(true) -- back to the match: under the colours too
 			scene.backToMatch()
 			stage:Destroy()
 			restoreView()
+			if shut then task.spawn(cuts.part, shut) end
 		end
 		function acts.close()
 			scene.endShot()
@@ -7417,8 +7427,11 @@ screens.MATCH = function(result)
 	end
 	-- The wipe: your colour from the left and theirs from the right meet over the play, with both badges, the minute
 	-- running on and the score. No flash. Reduced Motion: it fades.
-	function mclock.cover(minute)
-		local w, h, calm = in3D() and sceneW or pitchW, midH, GuiService.ReducedMotionEnabled
+	-- EVERY JUMP IS UNDER IT (Mark, 23 Dec: "the cuts are not correct transitions"): cover WAITS until the colours have met, so
+	-- whatever moves next can't be seen moving; then mclock.part opens them. big: over your shot / your save, the whole width.
+	-- No minute = just the colours and badges, for a quick change of scene.
+	function mclock.cover(minute, big, now) -- now: over another one that's already shut, so no closing
+		local w, h, calm = big and W - pad * 2 or in3D() and sceneW or pitchW, midH, GuiService.ReducedMotionEnabled
 		local c = { calm = calm, at = os.clock(), minute = minute, sides = {} }
 		local f = Instance.new("CanvasGroup")
 		f.Name = "QuietWipe"
@@ -7426,8 +7439,8 @@ screens.MATCH = function(result)
 		f.Size = UDim2.fromOffset(w, h)
 		f.Position = UDim2.fromOffset(pad, midY)
 		f.ClipsDescendants = true
-		f.ZIndex = 6 -- over the play, under the caption
-		f.GroupTransparency = calm and 1 or 0
+		f.ZIndex = big and 60 or 6 -- over the play, under the caption (big: over your shot, which is at 50)
+		f.GroupTransparency = calm and not now and 1 or 0
 		f.Parent = content
 		c.frame = f
 		for i, col in ipairs({ homeColor, awayColor }) do
@@ -7450,11 +7463,18 @@ screens.MATCH = function(result)
 			local edge = box(half, i == 1 and math.ceil(w / 2) - 4 or 0, 0, 4, h, THEME.accent, "WipeEdge")
 			edge.ZIndex = 7
 			c.sides[i] = { half, home, away }
-			if not calm then
+			if not calm and not now then
 				half.Position = away
 				TweenService:Create(half, TweenInfo.new(MATCH_PACE.wipe.shut, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
 			end
 		end
+		if now then return c end
+		if calm then TweenService:Create(f, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play() end
+		if minute then mclock.wipe = c end
+		local shut = calm and 0.25 or MATCH_PACE.wipe.shut
+		while not skipping and content.Parent and os.clock() - c.at < shut + 0.04 do task.wait() end
+		if not minute then return c end
+		-- the minute and the score, once the colours have met
 		local plateW, plateH = PHONE and 120 or 190, PHONE and 70 or 112
 		local mid = box(f, math.floor((w - plateW) / 2), math.floor((h - plateH) / 2), plateW, plateH, THEME.header, "WipePlate")
 		mid.ZIndex = 7
@@ -7464,8 +7484,65 @@ screens.MATCH = function(result)
 		local sc = text(mid, score.home .. " - " .. score.away, 0, math.floor(plateH * 0.56), plateW, math.floor(plateH * 0.36), PHONE and 18 or 28, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		sc.Name = "WipeScore"
 		c.clock.ZIndex, sc.ZIndex = 8, 8
-		if calm then TweenService:Create(f, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play() end
-		mclock.wipe = c
+		return c
+	end
+	-- the colours part again. Two frames first, so the new picture is drawn before anybody sees it.
+	function mclock.part(c)
+		if not c then return end
+		if not skipping and content.Parent then task.wait() task.wait() end
+		if not skipping and content.Parent then
+			local open = c.calm and 0.25 or MATCH_PACE.wipe.open
+			local plate = c.frame:FindFirstChild("WipePlate")
+			if c.calm then
+				TweenService:Create(c.frame, TweenInfo.new(open), { GroupTransparency = 1 }):Play()
+			else
+				if plate then plate.Visible = false end
+				for _, x in ipairs(c.sides) do
+					TweenService:Create(x[1], TweenInfo.new(open, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = x[3] }):Play()
+				end
+			end
+			local t0 = os.clock()
+			while not skipping and content.Parent and os.clock() - t0 < open do task.wait() end
+		end
+		c.frame:Destroy()
+	end
+	-- the minute on the plate runs on to this one, up long enough to read
+	function mclock.run(c, minute)
+		while not skipping and content.Parent and os.clock() - c.at < MATCH_PACE.wipe.stay do
+			local u = math.clamp((os.clock() - c.at) / (MATCH_PACE.wipe.stay - 0.08), 0, 1)
+			c.clock.Text = math.floor(c.minute + (minute - c.minute) * u + 0.5) .. "'"
+			task.wait()
+		end
+		c.clock.Text = minute .. "'"
+	end
+	-- shut: the one that's already up over a quiet spell (one cut, not two in a row), or a new one
+	function mclock.enter(big)
+		local c = mclock.wipe
+		if not c then return mclock.cover(nil, big) end
+		mclock.wipe = nil
+		mclock.run(c, mclock.due or c.minute)
+		if not big then return c end
+		local wide = mclock.cover(nil, true, true)
+		c.frame:Destroy()
+		return wide
+	end
+	-- what comes next has a scene of its own (a foul, a corner or free kick, your shot or save): the cut goes straight to it
+	function mclock.opens(k)
+		if not in3D() then return false end
+		local p, ev = result.pendingShot, byMinute[k] and byMinute[k][1]
+		if ev then
+			return ev.kind == "card" and ev.against ~= nil
+				or ev.kind == "choice" and ev.step == "setup" and (ev.call == "corner" or ev.call == "freekick" or ev.call == "penalty")
+		end
+		return p ~= nil and p.minute == k and not p.choice
+	end
+	-- a change of scene: shut, do it, open (the opening doesn't hold anything up)
+	function mclock.sweep(fn)
+		if skipping or not in3D() then return fn() end
+		local c = mclock.enter()
+		local ok, err = pcall(fn)
+		if not ok then warn("[Sweep] " .. tostring(err)) end
+		task.spawn(mclock.part, c)
 	end
 	-- The next bit is ready: the minute runs on to it, the caption hands over, and the two colours part again
 	-- THE FOUL, seen once in 3D before the whistle and the pop-up (scene.foul); the clock stops for it. SKIP ends it.
@@ -7478,6 +7555,8 @@ screens.MATCH = function(result)
 		elseif foul.who then
 			caption(foul.who .. " goes down...", nil, nil, stripes[foul.side])
 		end
+		local c = mclock.enter() -- they're put where it happens: under the colours
+		task.spawn(mclock.part, c)
 		local ok, err = pcall(scene.foul, foul, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end)
 		if not ok then warn("[Foul3D] " .. tostring(err)) end
 		mclock.go()
@@ -7498,31 +7577,15 @@ screens.MATCH = function(result)
 			} or { "On we go..." }
 			mclock.reel = (mclock.reel or 0) + 1
 			caption(string.format(lines[mclock.reel % #lines + 1], side and names[side] or ""), nil, nil, side and stripes[side] or nil)
-			-- under the colours: everyone is put where this bit of action starts, already moving
+			mclock.run(c, minute)
+			-- under the colours, last thing before they open: everyone is put where this bit of action starts, already moving
 			if in3D() and scene and scene.cutTo then
 				local ok, err = pcall(scene.cutTo, side)
 				if not ok then warn("[Highlights] " .. tostring(err)) end
 			end
 			if in3D() and scene and scene.minute then pcall(scene.minute, minute, side, 0.03) end
-			while not skipping and content.Parent and os.clock() - c.at < MATCH_PACE.wipe.stay do
-				local u = math.clamp((os.clock() - c.at) / (MATCH_PACE.wipe.stay - 0.08), 0, 1)
-				c.clock.Text = math.floor(c.minute + (minute - c.minute) * u + 0.5) .. "'"
-				task.wait()
-			end
-			c.clock.Text = minute .. "'"
-			if c.calm then
-				TweenService:Create(c.frame, TweenInfo.new(0.25), { GroupTransparency = 1 }):Play()
-			else
-				local plate = c.frame:FindFirstChild("WipePlate")
-				if plate then plate.Visible = false end
-				for _, x in ipairs(c.sides) do
-					TweenService:Create(x[1], TweenInfo.new(MATCH_PACE.wipe.open, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = x[3] }):Play()
-				end
-			end
-			local t0 = os.clock()
-			while not skipping and content.Parent and os.clock() - t0 < MATCH_PACE.wipe.open do task.wait() end
 		end
-		c.frame:Destroy()
+		mclock.part(c)
 	end
 	-- After each minute: true = go straight on to the next one (under the wipe)
 	function mclock.quiet(minute)
@@ -7537,6 +7600,11 @@ screens.MATCH = function(result)
 		if mclock.wipe then
 			if minute < back or not known then
 				mclock.at = math.max(mclock.at, minute + 1)
+				return true
+			end
+			if minute < at and mclock.opens(at) then
+				mclock.due = at -- (still up after that minute = nothing took it: it opens below)
+				mclock.at = math.max(mclock.at, minute)
 				return true
 			end
 			mclock.uncover(minute, side)
@@ -7655,9 +7723,9 @@ screens.MATCH = function(result)
 					if p.choice then
 						aim = yourChoice(p) -- a quick choice: just the button you pressed (or nil)
 					elseif p.defend then
-						aim, stage = yourSave(p)
+						aim, stage = yourSave(p, mclock)
 					else
-						aim, stage = yourShot(p)
+						aim, stage = yourShot(p, mclock)
 					end
 					local ok, rest = pcall(function()
 						return TakeShotRemote:InvokeServer(aim)
@@ -7731,8 +7799,10 @@ screens.MATCH = function(result)
 				if not skipping then
 					sounds.crowd(in3D() and "3D" or "flat")
 					sounds.on("kickoff")
-					playOn(kickOffSide == "home" and "away" or "home") -- the side that didn't start the match
-					mclock.kickOff(kickOffSide == "home" and "away" or "home")
+					mclock.sweep(function()
+						playOn(kickOffSide == "home" and "away" or "home") -- the side that didn't start the match
+						mclock.kickOff(kickOffSide == "home" and "away" or "home")
+					end)
 				end
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
@@ -7776,8 +7846,9 @@ screens.MATCH = function(result)
 				-- 3D: corners and free kicks are set up on the pitch; other lines give the named man the ball
 				if not skipping and in3D() and scene then
 					if ev.step == "setup" and (ev.call == "corner" or ev.call == "freekick") and scene.setPiece then
-						local ok, err = pcall(scene.setPiece, ev.call, ev.side, ev.who, ev.header)
-						if not ok then warn("[SetPiece] " .. tostring(err)) end
+						mclock.stop()
+						mclock.sweep(function() scene.setPiece(ev.call, ev.side, ev.who, ev.header) end)
+						mclock.go()
 					elseif ev.step == "call" and scene.deliver and (ev.call == "NEAR" or ev.call == "FAR" or ev.call == "CROSS" or ev.call == "SHORT") then
 						-- your call played out: the corner / free kick is delivered where you picked. The words first, so they're
 						-- up while the ball is in the air and he can hit it as it arrives
@@ -8288,6 +8359,12 @@ screens.MATCH = function(result)
 		-- wait for the match clock to reach the next minute (none if a long line has already used the time)
 		local perMinute = (speed.half or 45) / 45
 		if mclock.quiet(minute) then continue end -- a quiet spell: straight on to the next bit of commentary
+		if in3D() and scene.restarting and scene.restarting() then
+			-- after a goal: everyone back on his kick off spot, under the colours
+			mclock.stop()
+			mclock.sweep(function() scene.minute(minute, (attacksByMinute[minute] or {})[1], 0.03) end)
+			mclock.go()
+		end
 		if in3D() then
 			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.clamp((minute - mclock.at) * perMinute, 0.03, perMinute))
 		end
