@@ -559,6 +559,20 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+### HIGHLIGHTS, KICK OFF, KEEPERS, SMOOTHER PLAY 2 (phone Claude, 23 Dec). Mark: "edit the game like a match of the day highlight reel", "start with kick off"
+WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay AND StickerBook. Don't write it again.
+- HIGHLIGHTS: two or more empty minutes are cut (was five): about 10 cuts a match (was 3 or 4). Under the wipe scene.cutTo puts everyone in
+  the middle of the next attack, on the right side. No filler lines. Numbers: MATCH_PACE.skipQuiet, skipLead, wipe. Off in player v player.
+- KICK OFF: both halves start on the spot, low camera behind the side taking it, ball played back, 5 s before the first cut
+  (MATCH_PACE.kickOff, scene.kickOff). The second half is now kicked off by the side that didn't start the match.
+- KEEPERS: after your shot or save one was left about 100 studs from his goal, then dragged back in the next chance. Both go home now.
+- PLAY: men ease round each other (they were shoved apart in one frame) and glide into scripted moments; the shape follows the play.
+PC, PLEASE CHECK, computer and iPhone size: 1) both kick offs. 2) every cut in two whole matches: the wipe covers the jump, the plate can be
+read, the side in the caption has the ball. 3) keepers after your shot, your save, a goal. 4) SUBS and SKIP pressed during a cut; FAST; 2D LITE;
+Reduced Motion. 5) the SMOOTHER RUNNING checks below. 6) record one whole match to docs/qa/match-movement/. NO publish without Mark.
+7) VOXEL POP-UP: Mark keeps getting a Studio pop-up about voxel lighting. Nothing in src mentions it. Write its exact words here, and what
+Lighting shows for LightingStyle and PrioritizeLightingQuality. Don't change the lighting until Mark has seen before and after pictures.
+
 ### SMOOTHER RUNNING (phone Claude, 23 Dec). Mark: "the running still looks pretty janky", wants it as smooth as Club Legacy
 WRITTEN, in main, all 29 test files pass, NOT SEEN IN STUDIO. Load MatchDay (the only src file changed since 50abddb). v238 doesn't have it. Don't write it again.
 - PHONE STUTTER: the 30 a second limit threw its remainder away, so men and camera moved every 2, 3, 2, 3 frames (24 a second, uneven). Now

@@ -56,9 +56,11 @@ local MATCH_PACE = {
 		callHold = 0.75, endHold = 0.6,
 		card = 1.25,
 	},
-	skipQuiet = 5,  -- a quiet spell is skipped, with a wipe to the next bit of commentary, when it jumps this many minutes or more
-	                -- (Mark, 22 Dec: "skipping the boring bits would actually cut that down, show more action"; 0 = never)
-	skipLead = 1,   -- the play is back this many minutes before it happens (3 or 4 wipes a match; 3 above = 8, and hardly shorter)
+	-- HIGHLIGHTS (Mark, 23 Dec: "edit the game like a highlight reel"): the match goes from one bit of action to the next
+	skipQuiet = 2,  -- this many empty minutes in a row, or more, are cut with a quick wipe (0 = never cut, the whole 90 is played)
+	skipLead = 1,   -- the play is back this many minutes before it happens, with the side it belongs to already on the attack
+	kickOff = 5,    -- seconds of play from each kick off before the first cut (FAST: 3)
+	wipe = { shut = 0.2, stay = 0.95, open = 0.22 }, -- seconds: the colours close, the minute runs on, they part again
 	teamTalk = 12,  -- the team talk before kick off carries on by itself after this
 	changes = 20,   -- the SUBS panel mid-match goes back to the match after this, if untouched
 	shotPick = 15,  -- your shot: seconds to tap a spot in the goal before the stats take it for you
@@ -6491,6 +6493,13 @@ screens.MATCH = function(result)
 		end)
 	end
 	function mclock.stop() mclock.stops += 1 end
+	-- the kick off of each half is seen (MATCH_PACE.kickOff seconds) before the first cut
+	function mclock.kickOff(side)
+		mclock.seen = os.clock() + (speed == MATCH_PACE.FAST and 0.6 or 1) * MATCH_PACE.kickOff
+		if skipping or not (in3D() and scene and scene.kickOff) then return end
+		local ok, err = pcall(scene.kickOff, side)
+		if not ok then warn("[KickOff] " .. tostring(err)) end
+	end
 	function mclock.go() mclock.stops = math.max(0, mclock.stops - 1) end
 	local function readTime(words, why)
 		local letters = #(words or "") + #(why or "") / 2
@@ -7380,6 +7389,7 @@ screens.MATCH = function(result)
 	end
 	sounds.on("kickoff")
 	playOn(kickOffSide)
+	mclock.kickOff(kickOffSide)
 
 	local abandoned, lastGoal = false, nil
 	-- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet). mclock.ahead: the next minute with something in it, and whose it is;
@@ -7389,8 +7399,11 @@ screens.MATCH = function(result)
 		for k = minute + 1, last do
 			local list = byMinute[k]
 			if list and list[1] then
-				local kind = list[1].kind -- (only an attack is announced: a sub or a booking isn't one)
-				return k, true, (kind == "buildup" or kind == "goal" or kind == "save" or kind == "miss") and list[1].side or nil
+				local ev = list[1]
+				local kind, other = ev.kind, ev.side == "home" and "away" or "home"
+				-- whose attack it is: a booking comes from the other side's, so does being put under pressure; a sub is nobody's
+				return k, true, (kind == "buildup" or kind == "goal" or kind == "save" or kind == "miss") and ev.side
+					or kind == "choice" and (ev.call == "pressure" and other or ev.side) or kind == "card" and ev.against and other or nil
 			end
 			if p and p.minute == k then return k, true, p.defend and "away" or "home" end
 		end
@@ -7433,7 +7446,7 @@ screens.MATCH = function(result)
 			c.sides[i] = { half, home, away }
 			if not calm then
 				half.Position = away
-				TweenService:Create(half, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
+				TweenService:Create(half, TweenInfo.new(MATCH_PACE.wipe.shut, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
 			end
 		end
 		local plateW, plateH = PHONE and 120 or 190, PHONE and 70 or 112
@@ -7467,16 +7480,24 @@ screens.MATCH = function(result)
 		if not c then return end
 		if not skipping and not abandoned and content.Parent then -- (cut off by the server: that message stays up)
 			local names = { home = clubNames.home, away = clubNames.away }
-			local lines = side and {
-				"Not much in it for a while. Now here come %s...",
-				"It's been a scrap in midfield, but %s are pushing on...",
-				"A quiet spell. %s have got the ball now...",
-			} or { "It's settled down. Both sides are being careful." }
 			-- (whose it is, never what comes of it)
-			caption(string.format(lines[(minute + c.minute) % #lines + 1], side and names[side] or ""), nil, nil, side and stripes[side] or nil)
+			local lines = side and {
+				"Here come %s...",
+				"%s break forward...",
+				"%s are on the attack...",
+				"Now %s have a chance to go forward...",
+				"%s win it back and away they go...",
+			} or { "Still all to play for..." }
+			mclock.reel = (mclock.reel or 0) + 1
+			caption(string.format(lines[mclock.reel % #lines + 1], side and names[side] or ""), nil, nil, side and stripes[side] or nil)
+			-- under the colours: everyone is put where this bit of action starts, already moving
+			if in3D() and scene and scene.cutTo then
+				local ok, err = pcall(scene.cutTo, side)
+				if not ok then warn("[Highlights] " .. tostring(err)) end
+			end
 			if in3D() and scene and scene.minute then pcall(scene.minute, minute, side, 0.03) end
-			while not skipping and content.Parent and os.clock() - c.at < 0.75 do
-				local u = math.clamp((os.clock() - c.at) / 0.65, 0, 1)
+			while not skipping and content.Parent and os.clock() - c.at < MATCH_PACE.wipe.stay do
+				local u = math.clamp((os.clock() - c.at) / (MATCH_PACE.wipe.stay - 0.08), 0, 1)
 				c.clock.Text = math.floor(c.minute + (minute - c.minute) * u + 0.5) .. "'"
 				task.wait()
 			end
@@ -7487,11 +7508,11 @@ screens.MATCH = function(result)
 				local plate = c.frame:FindFirstChild("WipePlate")
 				if plate then plate.Visible = false end
 				for _, x in ipairs(c.sides) do
-					TweenService:Create(x[1], TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = x[3] }):Play()
+					TweenService:Create(x[1], TweenInfo.new(MATCH_PACE.wipe.open, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = x[3] }):Play()
 				end
 			end
 			local t0 = os.clock()
-			while not skipping and content.Parent and os.clock() - t0 < 0.28 do task.wait() end
+			while not skipping and content.Parent and os.clock() - t0 < MATCH_PACE.wipe.open do task.wait() end
 		end
 		c.frame:Destroy()
 	end
@@ -7514,7 +7535,7 @@ screens.MATCH = function(result)
 			mclock.at = minute - 1 -- the minute it comes back on is played
 			return false
 		end
-		if back - minute >= most then
+		if back - minute >= most and os.clock() >= (mclock.seen or 0) then
 			mclock.cover(minute)
 			mclock.at = math.max(mclock.at, minute + 1)
 			return true
@@ -7555,7 +7576,7 @@ screens.MATCH = function(result)
 			if not byMinute[minute] and not skipping and not mclock.wipe then
 				playOn(side)
 				route = nil
-				if speed.quietEvery > 0 and quietSkip <= 0 then
+				if speed.quietEvery > 0 and quietSkip <= 0 and (MATCH_PACE.skipQuiet <= 0 or result.duel) then -- (highlights have no filler)
 					showIt, quietSkip = true, speed.quietEvery - 1
 				else
 					quietSkip -= 1
@@ -7702,7 +7723,8 @@ screens.MATCH = function(result)
 				if not skipping then
 					sounds.crowd(in3D() and "3D" or "flat")
 					sounds.on("kickoff")
-					playOn("away")
+					playOn(kickOffSide == "home" and "away" or "home") -- the side that didn't start the match
+					mclock.kickOff(kickOffSide == "home" and "away" or "home")
 				end
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it

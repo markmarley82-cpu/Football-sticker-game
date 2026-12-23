@@ -242,6 +242,40 @@ do
 	scene.lineUpSave("Blue10",2) scene.runUp(1) scene.save({col=2,row=1,keeperCol=1,outcome="miss",timing="good"}) scene.backToMatch() step(1/60) home("after your save")
 	chance("save","home","Red10","Blue1") go(2) home("after a save")
 end
+-- HIGHLIGHTS (scene.cutTo): the cut lands in the middle of an attack, whoever's it is, from any mess before it
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter() scene.minute(1,"home",0) go(1)
+	for n=1,10 do
+		local side=n%2==0 and "away" or "home"
+		local d=side=="home" and 1 or -1
+		if n==3 then scene.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,step="end"},false,false) end
+		if n==5 then scene.foul({side="home",who="Red9",by="Blue3"},false) end
+		scene.cutTo(side)
+		local o=scene._live.owner
+		ok(o and o.side==d and dist(o.shown,scene.ball())<3,"their man has the ball at his feet")
+		local x,moving=o.shown.X*d,0
+		for _,a in ipairs(scene._actors) do
+			if a.line=="GK" then ok(dist(a.shown,a.base)<1,"keepers in their goals") end
+			ok(not a.fall and not a.hold,"nobody left over from the last bit")
+			for _,b in ipairs(scene._actors) do if a~=b and a.line~="BENCH" and b.line~="BENCH" and a.line~="REF" and b.line~="REF" then ok(dist(a.shown,b.shown)>1.9,"nobody inside anybody") end end
+		end
+		go(.25) for _,a in ipairs(scene._actors) do if a.side==d and a.line~="GK" and a.line~="BENCH" and a.line~="REF" and (a.speed or 0)>2 then moving+=1 end end
+		ok(moving>=6,"already on the move: "..moving) go(.75)
+		ok(scene.ball().X*d>x-1,"and going forward")
+	end
+end
+-- THE KICK OFF: the side whose it is has the ball on the spot, everyone in his own half, then it goes back to a team-mate
+for _,side in ipairs({"home","away"}) do
+	local d=side=="home" and 1 or -1
+	local scene=start(false) scene.enter() scene.kickOff(side) scene.minute(1,side=="home" and "away" or "home",0)
+	local l=scene._live local taker=l.owner
+	ok(taker and taker.side==d and scene.ball().Magnitude<3,"on the centre spot")
+	go(.1) ok(l.view=="KICK","the low camera")
+	for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.line~="REF" then ok(a.shown.X*a.side<1.5,"in his own half: "..a.name) end end
+	local kept,back=true,false
+	go(2.6,function() if l.owner and l.owner.side~=d then kept=false end if l.owner and l.owner~=taker then back=true end end)
+	ok(kept and back,"played back to a team-mate, and they keep it") ok(l.view~="KICK","then the match camera")
+end
 -- A PHONE'S PICTURE IS EVEN: with frames that come a hair early or late, the men move on every frame; a phone that can't
 -- keep up settles on every 2nd, never 2, 3, 2, 3 (that was a stutter, 23 Dec)
 for _,fps in ipairs({60,42,30}) do

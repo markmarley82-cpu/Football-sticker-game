@@ -1027,7 +1027,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local thief,d=nearestTo(pos,live.side)
 			if thief then if d<MV.press+.4 then hasIt(thief,t) else passTo(thief,t) end end
 		elseif o and not f and t>=live.holdUntil then
-			local mate=pickOut(o)
+			local mate=live.kickTo or pickOut(o)
+			live.kickTo=nil
 			if mate then live.last=o passTo(mate,t,o.line=="GK") else live.holdUntil=t+.4 end
 		end
 		o=live.owner
@@ -1254,13 +1255,15 @@ function MatchDay.start(parent,result,soundIds,layout)
 			elseif name=="RUNNER" and man then
 				return CFrame.lookAt(V(man.X-cut.d*13,9.5,man.Z+6),V(man.X+cut.d*9,1.5,man.Z*.8)),48
 			end
+			if name=="KICK" then return CFrame.lookAt(V(-cut.d*30,10,27),V(cut.d*3,1.5,-2)),44 end -- the kick off: low, behind the side taking it
 			return CFrame.lookAt(V(pos.X*.72,TV_HEIGHT,TV_BACK),V(pos.X*.8,0,pos.Z*.4)),TV_FOV
 		end
 		local view3="TV"
 		if not cut.off then
 			view3=cut.view
 			-- (never while a pass is on its way; a runner's camera has nobody to follow once he's let it go)
-			if cut.view=="ATTACK" and pos.X*cut.d<MV.leave+GX and t-cut.at>=MV.cutBack then view3="TV" -- (even while a clearance is in the air)
+			if cut.view=="KICK" then if t-cut.at>=1.9 then view3="TV" end
+			elseif cut.view=="ATTACK" and pos.X*cut.d<MV.leave+GX and t-cut.at>=MV.cutBack then view3="TV" -- (even while a clearance is in the air)
 			elseif not fly and o and t-cut.at>=MV.cut then
 				local through=o.line~="GK" and up>MV.runner and up<MV.attack+GX+6 and (o.gait or 0)>.6
 				if through then
@@ -1336,11 +1339,38 @@ function MatchDay.start(parent,result,soundIds,layout)
 		sound("whistle")
 		banner.Text="LIVE"
 	end
+	-- THE KICK OFF (Mark, 23 Dec: "start with kick off"): both sides on their spots, a low camera behind the side taking it, a
+	-- breath, then he plays it back to a team-mate and the match is on
+	function scene.kickOff(side)
+		if world or busy>0 or live.held then return end
+		local d=side=="away" and -1 or 1
+		live.restart,live.settle,live.setUntil,live.gkKickAt=d,nil,nil,nil
+		local t=os.clock()
+		restart(t)
+		live.on,live.side,live.kickSide,live.kickUntil=true,d,d,t+3
+		live.runsAt=t+2.2
+		live.eye,live.lean=pose(0,0),0
+		local taker=live.owner
+		if not taker then return end
+		live.holdUntil=t+1
+		-- back to a midfielder or a defender behind him
+		local best,bs
+		for _,a in ipairs(actors) do
+			if plays(a) and a.side==d and a~=taker and a.line~="GK" and a.line~="FWD" and a.p.X*d<-3 then
+				local far=math.abs(flat(a.p-taker.p)-15)
+				if not bs or far<bs then best,bs=a,far end
+			end
+		end
+		live.kickTo=best
+		ball.CFrame=CF(at(pos,0,.7,0))
+		if not cut.off then cut.view,cut.at,cut.d="KICK",t,d cam.CFrame,cam.FieldOfView=CFrame.lookAt(V(-d*30,10,27),V(d*3,1.5,-2)),44 end
+	end
 	-- a minute of the match: point the live play at where this attack is going, and let it run
 	function scene.minute(minute,side,duration)
 		local dir=side=="home" and 1 or -1
 		live.target=side and pose(dir*(12+minute%16)*KX,math.sin(minute)*14*KZ) or pose(pos.X*.89,math.cos(minute*.43)*12)
 		live.side=side=="home" and 1 or side=="away" and -1 or nil
+		if live.kickUntil and os.clock()<live.kickUntil then live.side=live.kickSide end -- the side that kicked off keeps it for a moment
 		live.on=true
 		if live.restart and busy==0 then restart(os.clock()) end
 		local untilT=os.clock()+duration
@@ -2247,6 +2277,46 @@ function MatchDay.start(parent,result,soundIds,layout)
 		backTo=pose(-gx*.3,0)
 	end
 	-- After your shot or save has been shown: back to the match camera
+	-- a cut: everyone in his place for where the ball is, keepers in their goals
+	local function allToPlaces()
+		for _,a in ipairs(actors) do
+			if a.line=="GK" then move(a,a.base,0)
+			elseif plays(a) then move(a,onPitch(at(a.base,pos.X*.43,0,pos.Z*.23),46,29),0) end
+		end
+		live.eye=pos
+		live.runs,live.runsAt,live.marks,live.marksAt,live.presser={},0,{},0,nil
+	end
+	-- HIGHLIGHTS (Mark, 23 Dec: "edit the game like a highlight reel"): straight into the next bit of action, under the
+	-- match screen's wipe: the side it belongs to is already breaking forward, everybody on the move
+	function scene.cutTo(side)
+		if world or busy>0 or live.held or shotSet or saveSet or (live.setUntil and os.clock()<live.setUntil) then return end
+		undressAll()
+		net.rest()
+		local d=side=="home" and 1 or side=="away" and -1 or (math.random()<.5 and 1 or -1)
+		live.restart,live.fly,live.chase,live.focus,live.against,live.settle,live.setUntil,live.gkKickAt=nil,nil,nil,nil,nil,nil,nil,nil
+		live.kickUntil,live.kickTo=nil,nil
+		for _,a in ipairs(actors) do a.hold=nil end
+		pos=pose(d*(9+math.random()*9),(math.random()-.5)*30)
+		allToPlaces()
+		local man=nearestTo(pos,d)
+		if man then
+			move(man,at(pos,-d*1.4,0,0),0)
+			live.last=nil
+			hasIt(man,os.clock())
+		end
+		for _,a in ipairs(actors) do
+			if plays(a) and a.line~="GK" and a.shown then
+				a.yaw=math.atan2(-d,0)
+				local go=a==man and MV.dribble or a.side==d and MV.jog or MV.walk*1.4
+				a.v,a.speed,a.gait,a.phase=V(d*go,0,0),go,1,math.random()
+			end
+		end
+		live.side,live.on=d,true
+		live.target=pose(d*(30+GX),pos.Z*.6)
+		cut.view="TV"
+		ball.CFrame=CF(at(pos,0,.7,0))
+		camera(pos)
+	end
 	function scene.backToMatch()
 		undressAll()
 		net.rest()
@@ -2260,12 +2330,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		banner.Visible=true
 		-- a cut back to the play: everyone in his place for where the ball is. (They carried on from the line-up, so a keeper
 		-- could be 100 studs from his goal: Mark, 23 Dec, "the keeper is getting way out of position")
-		for _,a in ipairs(actors) do
-			if a.line=="GK" then move(a,a.base,0)
-			elseif plays(a) then move(a,onPitch(at(a.base,pos.X*.43,0,pos.Z*.23),46,29),0) end
-		end
-		live.eye=pos
-		live.runs,live.runsAt,live.marks,live.marksAt,live.presser={},0,{},0,nil
+		allToPlaces()
 		camera(pos)
 		banner.Text="LIVE"
 		live.on=true -- play goes on straight away (everyone stood frozen in rows until the next minute came)

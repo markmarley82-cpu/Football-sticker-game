@@ -1,7 +1,7 @@
 """Film MatchDay's 3D play without Studio: runs src/MatchDay.lua in the Luau CLI (tests/matchmovement.lua's real 3D
 maths), draws every part with three.js in Chromium and writes an mp4. A stand-in for looking at movement only: plain
 ground, no Roblox lighting or materials.
-  python3 tools/film_match.py out.mp4 play|run|follow|shot|yours|foul [--src DIR] [--phone]
+  python3 tools/film_match.py out.mp4 play|run|follow|highlights|shot|yours|foul [--src DIR] [--phone]
 Needs LUAU (the luau binary), THREE (folder holding three.module.js), node with playwright, ffmpeg."""
 import json, os, pathlib, subprocess, sys, tempfile
 out, what = sys.argv[1], sys.argv[2]
@@ -24,6 +24,11 @@ FILMS = {
  HUSH=true s.enter() s.minute(1,"home",0.01) go(2) HUSH=false
  local a=s._actors[10] CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2
  go(3) s.minute(2,"away",0.01) go(4) s.minute(3,"home",0.01) go(5) end""",
+    # HIGHLIGHTS: cut, a second of the attack, the chance, cut (the match screen's wipe is not in the film)
+    "highlights": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() HUSH=false s.kickOff("home") s.minute(1,"away",0) go(5)
+ for i,e in ipairs({{"home","save","Red10","Blue1","Red7"},{"away","miss","Blue11","Red1","Blue8"},{"home","goal","Red11","Blue1","Red10"}}) do
+  s.cutTo(e[1]) go(1.2) s.shot({kind=e[2],side=e[1],shooter=e[3],who=e[3],against=e[4],minute=i*5,passer=e[5],step="end"},false,false) go(.4) end end""",
     # a goal and a save, as the match screen shows them
     "shot": """function FILM(s) HUSH=true s.enter() s.minute(1,"home",0.01) for _=1,240 do services_step() end HUSH=false
  s.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)

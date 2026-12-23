@@ -877,7 +877,7 @@ do
    return secs/n,wipes/n,longest
   end
   local n=4
-  local off=(scriptSrc:gsub("skipQuiet = 5,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
+  local off=(scriptSrc:gsub("skipQuiet = 2,","skipQuiet = 0,",1)) assert(off~=scriptSrc)
   local s1,w1,l1=watch(scriptSrc,n)
   local s0,w0=watch(off,n)
   print(string.format("PASS quiet spells: 4 matches with it averaged %.0f s, 4 others without it %.0f s (chance decides each one), %.1f wipes a match, longest on screen %.1f s",s1,s0,w1,l1))
@@ -886,7 +886,7 @@ do
   print("PASS fouls seen in 3D: "..(FOULS.booking or 0).." for bookings, "..(FOULS.freekick or 0).." for free kicks, "..(FOULS.penalty or 0).." for penalties")
   assert((FOULS.booking or 0)>=1 and not FOULS.broke and not FOULS.noname,"fouls play without a fault: "..tostring(FOULS.broke))
   assert(shots2>=1 and saves2>=1,"your shot and your save played")
-  assert(w0==0 and w1>=1 and l1<2.5,"quiet spells skipped")
+  assert(w0==0 and w1>=4 and l1<2.5,"quiet spells skipped")
   -- the server stops answering while the wipe is up: the last thing said is that the match was finished without you
   do
    SAID={} local src,k=scriptSrc:gsub("(local function caption%(([%w_]+)[^\n]*%)\n)","%1\t\ttable.insert(SAID, %2)\n",1) assert(k==1)
