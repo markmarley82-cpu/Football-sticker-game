@@ -3405,7 +3405,10 @@ end
 function Data.matchStrips(style,opponent,atHome)
  local ours=Data.strip(style,atHome and "home" or "away")
  local keeper=Data.strip(style,"keeper")
- local theirs=withContrast(opponent.kit or Data.MY_KIT,{opponent.awayKit},{ours.shirt})
+ -- opponent.visiting = another player's team in a live match at your ground: they come in their away strip
+ local first,second=opponent.kit or Data.MY_KIT,opponent.awayKit
+ if opponent.visiting and second then first,second=second,first end
+ local theirs=withContrast(first,{second},{ours.shirt})
  local defaultKeeper=Data.strip(Data.style(),"keeper")
  local otherKeeper=withContrast(opponent.keeperKit or defaultKeeper,{},
   {ours.shirt,theirs.shirt,keeper.shirt})

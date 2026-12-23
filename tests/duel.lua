@@ -204,6 +204,11 @@ local function mirrored(A,B)
  ok(ga==x.homeGoals and gb==x.awayGoals,"goals match the score")
  ok(x.homeXI[1].name==y.awayXI[1].name and x.stats.home.shots==y.stats.away.shots,"teams and stats turned round")
  ok(x.motm and y.motm and x.motm.name==y.motm.name and x.motm.side~=y.motm.side,"man of the match, right side each")
+ -- 23 Dec: the same strips on both screens (the visitor was in white on his own and blue on the other)
+ for _,k in ipairs({"Kit","KeeperKit"}) do
+  ok(table.concat(x["home"..k].shirt,",")==table.concat(y["away"..k].shirt,",")
+   and table.concat(x["away"..k].shirt,",")==table.concat(y["home"..k].shirt,","),"same "..k.." on both screens")
+ end
  -- 22 Dec: each gets his own reason, a tip unless he won, and careers count for both teams
  ok(x.why and y.why and x.why.text and y.why.text,"both are told why")
  ok((x.why.tip==nil)==(x.homeGoals>x.awayGoals) and (y.why.tip==nil)==(y.homeGoals>y.awayGoals),"a tip unless he won")
@@ -259,6 +264,16 @@ print("PASS changes for each side (subs used "..A.result.subsUsed.." / "..B.resu
 -- 6. who can start one
 t+=100 notices={} shown={}
 Duel.ask(a,b) Duel.answer(b,false) ok(pa.duel==nil and notices[a][2]:find("can't play"),"NOT NOW") 
+-- nobody answers: the challenger is told, once; an answer (or a newer challenge) means no such message
+do
+ local later={}
+ Duel._ctx.later=function(n,f) table.insert(later,{n=n,f=f}) end
+ t+=100 notices={} Duel.ask(a,b) t+=21 later[1].f()
+ ok(later[1].n>=20 and #notices[a]==2 and notices[a][2]:find("No answer from"),"no answer: "..tostring(notices[a][2]))
+ t+=100 notices={} Duel.ask(a,b) Duel.answer(b,false) t+=21 later[2].f()
+ ok(#notices[a]==2 and notices[a][2]:find("can't play"),"answered: only that is said")
+ Duel._ctx.later=nil notices={}
+end
 t+=100 Duel.ask(a,b) t+=30 Duel.answer(b,true) ok(pa.duel==nil,"too late to say yes")
 t+=100 Duel.ask(a,a) ok(pa.duel==nil,"not yourself") 
 t+=100 Duel.ask(a,b) Duel.answer(b,true) ok(pa.duel~=nil,"started") notices={}

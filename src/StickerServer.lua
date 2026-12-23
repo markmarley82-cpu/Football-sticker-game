@@ -1875,7 +1875,13 @@ end
 -- What the screen needs to show a match (so far)
 local function payload(profile, live, r)
 	local opponent = live.opponent
-	local myKit,theirKit,myKeeper,theirKeeper=Data.matchStrips(profile.style,opponent,live.atHome)
+	local myKit,theirKit,myKeeper,theirKeeper
+	if live.visiting then
+		-- a live match at another player's ground: the same four strips he sees (worked out from the home side)
+		theirKit,myKit,theirKeeper,myKeeper=Data.matchStrips(opponent.crest,live.mine,true)
+	else
+		myKit,theirKit,myKeeper,theirKeeper=Data.matchStrips(profile.style,opponent,live.atHome)
+	end
 	return {
 		strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
 		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
@@ -3965,6 +3971,7 @@ end)()
 		DuelHook = require(module).start({
 			Engine = Engine, profiles = profiles, remotes = remotes, STEP = MATCH_STEP, tooSoon = tooSoon, payload = payload, state = stateFor,
 			changes = function(...) applyChanges(...) end,
+			later = task.delay,
 			notice = function(player, words) if player.Parent then NoticeEvent:FireClient(player, words) end end,
 			show = function(player, out) ChallengeResultEvent:FireClient(player, out) end,
 			trading = function(player) return Trade.server ~= nil and Trade.server._trades[player] ~= nil end,
@@ -3983,6 +3990,8 @@ end)()
 				if isTester(owner) then theirs.edge = TESTER_EDGE end
 				local live = kickOff(visitor, vp, theirs, false)
 				vp.live = nil -- it's vp.duel's now
+				-- both screens show the same kits: the owner's home strip and the visitor's away one
+				live.visiting, live.mine.visiting = true, true
 				return live, { m = live.m, mine = theirs, opponent = live.mine, atHome = true, ownerName = owner.DisplayName, weather = live.weather }
 			end,
 			settle = function(D) return challenge(D.home.player, D.away.player, D) end,

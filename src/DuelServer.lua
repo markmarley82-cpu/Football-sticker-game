@@ -330,7 +330,15 @@ function Duel.ask(visitor, owner)
 		return
 	end
 	lastAsk[visitor] = now()
-	asks[owner] = { from = visitor, at = now() }
+	local mineAsk = { from = visitor, at = now() }
+	asks[owner] = mineAsk
+	if ctx.later then
+		ctx.later(Duel.ASK_LIFE + 2, function()
+			if asks[owner] ~= mineAsk then return end -- he answered, or one of them left
+			asks[owner] = nil
+			ctx.notice(visitor, "No answer from " .. nameOf(owner) .. ".")
+		end)
+	end
 	send(owner, { t = "ask", id = visitor.UserId, name = nameOf(visitor), club = ctx.profiles[visitor].clubName, seconds = Duel.ASK_LIFE })
 	ctx.notice(visitor, "Challenge sent to " .. nameOf(owner) .. ". Waiting for a yes...")
 end
@@ -393,7 +401,7 @@ function Duel.leaving(player)
 end
 
 -- c = { Engine, profiles, remotes, STEP, now, wait, notice(player, words), show(player, payload), tooSoon(profile), trading(player),
---   payload(profile, live, r), bench(profile, m, side), changes(profile, m, changes, side), state(profile),
+--   later(seconds, fn) (nil = nobody's told when a challenge isn't answered), payload(profile, live, r), bench(profile, m, side), changes(profile, m, changes, side), state(profile),
 --   kickOff(visitor, vp, owner, op) -> his live, the owner's live, settle(D) -> { home = extra, away = extra } }
 function Duel.start(c)
 	ctx = c

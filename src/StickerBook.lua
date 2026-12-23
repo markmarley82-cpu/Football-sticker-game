@@ -323,8 +323,8 @@ local function buildAvatar(viewport, entry, options)
 		local o = {}
 		for k, v in pairs(options or {}) do o[k] = v end
 		o.kit, o.keeper = entry.wearStrip, entry.player.pos == "GK"
-		if isOurs(entry) and manager.style then
-			o.crest, o.crestSamples = Badge.rects(Data.style(manager.style), 12), 12
+		if entry.theirStyle or isOurs(entry) and manager.style then
+			o.crest, o.crestSamples = Badge.rects(Data.style(entry.theirStyle or manager.style), 12), 12
 		end
 		options = o
 	elseif not (options and options.kit) and isOurs(entry) and manager.style then
@@ -346,11 +346,11 @@ end
 -- else their club's crest. Drawn in scale so it fits any card size. Returns true for yours.
 local crestCache = {} -- Badge.key -> rects, so a page of your lads doesn't work them out again
 local function cardCrest(badge, entry)
-	if not (isOurs(entry) and manager.style) then
+	if not entry.theirStyle and not (isOurs(entry) and manager.style) then
 		Crests.mount(badge, entry.club, CREST_IMAGES)
 		return false
 	end
-	local style = Data.style(manager.style)
+	local style = Data.style(entry.theirStyle or manager.style) -- (theirStyle = the other player's man in a challenge)
 	local n = 24
 	local k = Badge.key(style)
 	local rects = crestCache[k]
@@ -1968,6 +1968,7 @@ end
 		if playerGui.FindFirstChild and playerGui:FindFirstChild("TrophyParty") then return false end
 		local notes = playerGui:FindFirstChild("Notices")
 		if notes and notes:FindFirstChild("StreakCard") then return false end
+		if notes and notes:FindFirstChild("DuelAsk") then return false end -- another player's challenge: PLAY! or NOT NOW first
 		-- the HOW TO PLAY card (21 Dec: pop-ups covered its words on a new player's first match)
 		local tut = app:FindFirstChild("Tutorial")
 		if tut and tut.Visible and gui.Enabled then return false end -- (window closed mid-tour: don't hold them all session)
@@ -4588,6 +4589,12 @@ screens.MATCH = function(result)
 		if side == "home" and not result.watch and not isOurs(entry) then
 			e = table.clone(entry)
 			e.teamKit = true
+		elseif side == "away" and result.challenge and type(result.awayCrest) == "table" then
+			-- another player's man (his starting lads are in your game too, under your club's name): his club and badge
+			e = table.clone(entry)
+			e.starter, e.youth, e.prospect, e.teamKit = nil, nil, nil, nil
+			e.club = table.clone(entry.club)
+			e.club.name, e.theirStyle = result.away, result.awayCrest
 		end
 		if strip then
 			if e == entry then e = table.clone(entry) end
@@ -8753,7 +8760,7 @@ screens.MATCH = function(result)
 		end
 		local ink = Color3.fromRGB(20, 28, 60)
 		words("FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
-		local v = words(verdict, 0.5, 0.263, 0.4, 0.13, 0.12, Color3.new(1, 1, 1), "Verdict")
+		local v = words(verdict, 0.5, 0.263, 0.34, 0.13, 0.12, Color3.new(1, 1, 1), "Verdict")
 		local vs = Instance.new("UIStroke")
 		vs.Color = Color3.fromRGB(10, 16, 40)
 		vs.Thickness = PHONE and 2 or 3
@@ -8767,7 +8774,7 @@ screens.MATCH = function(result)
 			-- the reason, between the two club names; what to try next time, inside the coins box
 			local w = words(why.text, 0.5, 0.752, 0.325, 0.1, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
 			w.TextWrapped = true
-			if tip then words("NEXT TIME: " .. tip, 0.5, 0.902, 0.5, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "WhyTip") end
+			if tip then words("NEXT TIME: " .. tip, 0.5, 0.902, 0.44, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "WhyTip") end
 		end
 		if result.fairPayNews then
 			-- FAIR PAY: why the coins were cut (or the bonus for beating a stronger club), inside the coins box under the coins
@@ -9692,6 +9699,16 @@ local function animate(obj,duration,props)
 	t:Play()
 	return t
 end
+-- the pack stage is 1080 wide, but a new player's first pack has no side menu, so the screen is wider: the stage goes in
+-- the middle and its backdrop fills the whole width (two-player check, 23 Dec: it stopped short of the right edge)
+function screens.fillStage(stage,pic)
+	local scale=PHONE and math.min(0.72,(CW-16)/(1080*0.95)) or 1 -- the stage's own UIScale on a phone
+	stage.Position=UDim2.fromOffset((CW-1080*scale)/2,stage.Position.Y.Offset)
+	pic.ScaleType=Enum.ScaleType.Crop
+	pic.Position=UDim2.fromOffset(0,stage.Position.Y.Offset)
+	pic.Size=UDim2.fromOffset(CW,600*scale)
+	pic.Parent=content
+end
 -- kind: a pack level id ("silver", "gold", "legend"); true = "legend"; nil/false = MATCHDAY
 local function revealPack(cards,kind)
 	local tier=Data.packTier(kind==true and "legend" or kind)
@@ -9737,6 +9754,7 @@ local function revealPack(cards,kind)
 	local violet=art(ownStage~="" and ownStage or PACK_ART.stageShiny,0,0,SW,600,"BackdropShiny")
 	violet.ImageTransparency=1
 	violet.ZIndex=-3
+	screens.fillStage(stage,backdrop) screens.fillStage(stage,violet)
 	if ownStage=="" then art(PACK_ART.pedestal,(SW-780)/2,382,780,120,"Pedestal").ZIndex=-2 end
 	-- Colour effects by grade, all behind the card (it's drawn after them):
 	-- 1 new: a soft teal glow / 2 shiny: violet beams and burst, the stage turns violet /
@@ -10293,6 +10311,7 @@ function W.summary(cards, tierId)
 		i.Size = UDim2.fromOffset(a[4], a[5])
 		i.ZIndex = a[7]
 		i.Parent = stage
+		if a[6] == "Backdrop" then screens.fillStage(stage, i) end
 	end
 	local bar = heading.Parent
 	if bar and bar.Name == "HeaderArt" then
@@ -15147,6 +15166,12 @@ end)
 		n.Activated:Connect(function() if U.card == f then drop() if onNo then onNo() end end end)
 		task.delay(secs or 20, function() if U.card == f then drop() end end)
 	end
+	-- the messages showing now have been answered: take them off
+	function U.quiet()
+		for _, f in ipairs(noticeGui:GetChildren()) do
+			if f.Name == "Notice" then f:Destroy() end
+		end
+	end
 	task.spawn(function()
 		local ev = remotes:WaitForChild("Duel", 60)
 		if not ev then return end
@@ -15164,6 +15189,7 @@ end)
 			elseif info.t == "skip" then
 				if info.go then
 					drop()
+					U.quiet() -- "You want to skip. Waiting for..." is answered
 					if U.skipNow then U.skipNow() end
 				elseif info.theirs and not info.mine then
 					card("DuelSkip", "SKIP TO THE END?", (info.name or "The other player") .. " wants to skip the rest. It only happens if you both agree.",
@@ -15203,6 +15229,7 @@ ChallengeResultEvent.OnClientEvent:Connect(function(result)
 		applyState(result.state)
 		return
 	end
+	if result.duel and screens.duel then screens.duel.quiet() end -- "Challenge sent..." has been answered: off the Team Talk
 	setWindowOpen(true)
 	show("MATCH", result)
 end)
