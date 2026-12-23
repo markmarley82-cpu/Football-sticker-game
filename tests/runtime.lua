@@ -838,6 +838,8 @@ do
   -- NO JUMP IS SEEN (Mark, 23 Dec: "the cuts are not correct transitions"): four men or more moving 4 studs or more in one
   -- frame is a jump, and the colours must have met over it by then
   local SEEN,JUMPS={},0
+  local TWICE,lastUp,twice=0,{},{}
+  local from46,FLEW=nil,0
   local function watch(src,n)
    local secs,wipes,longest,up,shut=0,0,0,nil,0
    local man,was,born=nil,{},{}
@@ -884,7 +886,19 @@ do
      JUMPS+=1
      if not over then table.insert(SEEN,string.format("%s | %d men, up to %d studs | %s",tostring(named("Clock") and named("Clock").Text),n4,far,tostring(LAST))) end
     end
+    local ck=man and named("Clock") local mn=ck and tonumber((ck.Text:match("^(%d+)'$")))
+    if mn==46 and from46==nil then from46=t elseif mn and mn>=49 and from46 then
+     if t-from46<1 then FLEW+=1 print("FLEW by after half time: 46' to "..mn.."' in "..string.format("%.2f",t-from46).." s") end from46=false
+    elseif mn and mn<46 then from46=nil end
     local w=opened[#opened]
+    -- never shut twice in a row: no second one closing while the last is opening, or less than half a second after it has
+    for i=#opened,math.max(1,#opened-6),-1 do local o=opened[i]
+     if o.Name=="QuietWipe" and alive(o) then
+      local old=o~=w and w.Name=="QuietWipe" and alive(w) or o==w and w~=up and up and lastUp[up] and t-lastUp[up]>.1 and t-lastUp[up]<.5
+      if old and not twice[w] then twice[w]=true TWICE+=1 print("TWICE "..tostring(named("Clock") and named("Clock").Text).." "..tostring(LAST)) end
+      lastUp[o]=t
+     end
+    end
     if w and w.Name=="QuietWipe" and alive(w) then if w~=up then wipes+=1 up=w shut=0 end shut+=dt longest=math.max(longest,shut) end
    end)
    for m=1,n do
@@ -912,6 +926,8 @@ do
   assert(shots2>=1 and saves2>=1,"your shot and your save played")
   assert(w1>=w0+3 and l1<3,"quiet spells skipped")
   assert(JUMPS>=40 and #SEEN==0,"every jump is under the colours")
+  assert(TWICE==0,"the colours never close twice in a row: "..TWICE)
+  assert(FLEW==0,"the second half's first minutes are played, not flown through: "..FLEW)
   -- the server stops answering while the wipe is up: the last thing said is that the match was finished without you
   do
    SAID={} local src,k=scriptSrc:gsub("(local function caption%(([%w_]+)[^\n]*%)\n)","%1\t\ttable.insert(SAID, %2)\n",1) assert(k==1)

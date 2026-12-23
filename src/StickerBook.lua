@@ -7431,6 +7431,8 @@ screens.MATCH = function(result)
 	-- whatever moves next can't be seen moving; then mclock.part opens them. big: over your shot / your save, the whole width.
 	-- No minute = just the colours and badges, for a quick change of scene.
 	function mclock.cover(minute, big, now) -- now: over another one that's already shut, so no closing
+		-- (never straight after the last one opened: that looked like it closed twice)
+		while not now and not skipping and content.Parent and os.clock() - (mclock.opened or 0) < 0.9 do task.wait() end
 		local w, h, calm = big and W - pad * 2 or in3D() and sceneW or pitchW, midH, GuiService.ReducedMotionEnabled
 		local c = { calm = calm, at = os.clock(), minute = minute, sides = {} }
 		local f = Instance.new("CanvasGroup")
@@ -7468,10 +7470,10 @@ screens.MATCH = function(result)
 				TweenService:Create(half, TweenInfo.new(MATCH_PACE.wipe.shut, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
 			end
 		end
-		if now then return c end
-		if calm then TweenService:Create(f, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play() end
+		if now and not minute then return c end
+		if calm and not now then TweenService:Create(f, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play() end
 		if minute then mclock.wipe = c end
-		local shut = calm and 0.25 or MATCH_PACE.wipe.shut
+		local shut = now and -1 or calm and 0.25 or MATCH_PACE.wipe.shut
 		while not skipping and content.Parent and os.clock() - c.at < shut + 0.04 do task.wait() end
 		if not minute then return c end
 		-- the minute and the score, once the colours have met
@@ -7492,6 +7494,7 @@ screens.MATCH = function(result)
 		if not skipping and content.Parent then task.wait() task.wait() end
 		if not skipping and content.Parent then
 			local open = c.calm and 0.25 or MATCH_PACE.wipe.open
+			mclock.opened = os.clock()
 			local plate = c.frame:FindFirstChild("WipePlate")
 			if c.calm then
 				TweenService:Create(c.frame, TweenInfo.new(open), { GroupTransparency = 1 }):Play()
@@ -7537,11 +7540,23 @@ screens.MATCH = function(result)
 		return p ~= nil and p.minute == k and not p.choice
 	end
 	-- a change of scene: shut, do it, open (the opening doesn't hold anything up)
-	function mclock.sweep(fn)
+	-- minute: a restart in this minute. If the next one has a scene of its own, the colours stay shut for it (true)
+	function mclock.sweep(fn, minute)
 		if skipping or not in3D() then return fn() end
 		local c = mclock.enter()
 		local ok, err = pcall(fn)
 		if not ok then warn("[Sweep] " .. tostring(err)) end
+		if minute and not skipping and content.Parent and not result.duel and mclock.opens(minute + 1) then
+			task.wait() -- (everyone has moved before one cover is swapped for the other)
+			mclock.cover(minute, nil, true)
+			mclock.due = minute + 1
+			c.frame:Destroy()
+			return true
+		end
+		if minute then -- the restart is seen before the next cut
+			mclock.at = math.min(mclock.at, minute)
+			mclock.seen = math.max(mclock.seen or 0, os.clock() + (speed == MATCH_PACE.FAST and 1 or 2))
+		end
 		task.spawn(mclock.part, c)
 	end
 	-- The next bit is ready: the minute runs on to it, the caption hands over, and the two colours part again
@@ -7755,7 +7770,7 @@ screens.MATCH = function(result)
 			end
 			if ev.kind == "halftime" then
 				mclock.stop() -- half time: the clock waits for the second half
-				mclock.at = math.max(mclock.at, 45)
+				mclock.at = 45 -- (long lines had run it on to 57: the second half's first minutes flew by, no kick off seen)
 				say("", string.format("HALF TIME  %d - %d", score.home, score.away), nil, THEME.accent)
 				sounds.on("halftime")
 				if not skipping and sounds.bed then
@@ -7802,7 +7817,7 @@ screens.MATCH = function(result)
 					mclock.sweep(function()
 						playOn(kickOffSide == "home" and "away" or "home") -- the side that didn't start the match
 						mclock.kickOff(kickOffSide == "home" and "away" or "home")
-					end)
+					end, minute)
 				end
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
@@ -8362,8 +8377,12 @@ screens.MATCH = function(result)
 		if in3D() and scene.restarting and scene.restarting() then
 			-- after a goal: everyone back on his kick off spot, under the colours
 			mclock.stop()
-			mclock.sweep(function() scene.minute(minute, (attacksByMinute[minute] or {})[1], 0.03) end)
+			local shut = mclock.sweep(function() scene.minute(minute, (attacksByMinute[minute] or {})[1], 0.03) end, minute)
 			mclock.go()
+			if shut then
+				mclock.at = math.max(mclock.at, minute)
+				continue
+			end
 		end
 		if in3D() then
 			scene.minute(minute, (attacksByMinute[minute] or {})[1], math.clamp((minute - mclock.at) * perMinute, 0.03, perMinute))

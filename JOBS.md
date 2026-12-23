@@ -559,6 +559,16 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+### TRANSITIONS CHECKED IN STUDIO, AND TWO FAULTS FIXED (PC Claude, 23 Dec)
+Checked phone Claude's "shut, jump, open" on the computer: one whole match and the first hour of another. Fouls, free kicks, corners, bookings,
+both restarts after goals, your shot (left to time out) and half time all jump under the colours. No script errors. Fixed (StickerBook only):
+- CLOSED TWICE IN A ROW: after a goal or half time the colours opened on the kick off and shut again at once (3 times in one match). Now, if the
+  next minute has its own scene, they stay shut and open once; if not, the restart is seen for 2 s first (FAST 1 s). Never less than 0.9 s apart.
+- SECOND HALF FLEW BY (older fault): long lines could run the clock on to 57' before half time, so 46' to 57' went past in under a second and
+  the kick off wasn't seen. It now starts from 45'. Matches may be a few seconds longer.
+tests/runtime.lua fails on both now (it failed on the old screen). 29 of 29 test files pass. Picture: docs/qa/match-movement/studio-half-time-one-close-computer.png
+NOT CHECKED: phone size; your save; your shot actually taken; SUBS or SKIP during a cut; FAST; Reduced Motion; a real phone.
+
 ### CORNERS, FREE KICKS, CELEBRATIONS, AND THE STUDIO CHECK OF THE TWO JOBS BELOW (PC Claude, 23 Dec)
 What changed (MatchDay, MatchEngine, StickerBook; looks only, results untouched):
 - CORNER / FREE KICK CROSSES: the ball goes to the man who has the shot off it (it went to whoever was nearest), he's in the box waiting and
@@ -590,7 +600,7 @@ WRITTEN and in main. SEEN IN STUDIO 23 Dec: what was and wasn't checked is in th
   the middle of the next attack, on the right side. No filler lines. Numbers: MATCH_PACE.skipQuiet, skipLead, wipe. Off in player v player.
 - KICK OFF: both halves start on the spot, low camera behind the side taking it, ball played back, 5 s before the first cut
   (MATCH_PACE.kickOff, scene.kickOff). The second half is now kicked off by the side that didn't start the match.
-- TRANSITIONS, NEW, AFTER THE STUDIO CHECK ABOVE, NOT SEEN IN STUDIO: load StickerBook and MatchDay again and redo check 2 (Mark, 23 Dec: "the cuts are not correct transitions"): the jump came before the colours had closed, and fouls, free
+- TRANSITIONS, SEEN IN STUDIO 23 Dec, see the note above (Mark, 23 Dec: "the cuts are not correct transitions"): the jump came before the colours had closed, and fouls, free
   kicks, corners, your shot/save, the restart after a goal and half time had no cover at all. Now mclock.cover waits until the colours
   have met, the jump happens, mclock.part opens them (all in StickerBook, "EVERY JUMP IS UNDER IT"). A foul, a set piece or your shot
   after a quiet spell shares that cut. tests/runtime.lua fails if 4+ men jump in the open in 3D. NEW JUMPS: use mclock.sweep.
