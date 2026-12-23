@@ -78,6 +78,13 @@ local TELL_TRUE = 0.80        -- how often the hint is right with an equal keepe
 local SAVE_GOOD, SAVE_LATE, SAVE_WRONG = 0.08, 0.45, 0.62
 local SAVE_HALF_GOOD, SAVE_HALF_LATE = 0.55, 0.70 -- right side, wrong height: a fingertip at best
 local SAVE_POST = 0.12        -- wrong way, but it hits the post (the rest go wide)
+-- ONE AGAINST ONE (player v player; Mark, 22 Dec): one picks where to shoot while the other picks where to dive.
+-- Chance it goes in: he dived to the wrong side / right side, wrong height (fingertips) / the very spot.
+local VERSUS = {
+	clean = { wrong = 0.88, half = 0.50, right = 0.10 },
+	ok = { wrong = 0.70, half = 0.32, right = 0.05 },
+	tame = { wrong = 0.40, half = 0.12, right = 0 },
+}
 local RIGHT_WAY = {
 	clean = { high = 0.35, low = 0.20, middle = 0.05 },
 	ok = { high = 0.18, low = 0.10, middle = 0.02 },
@@ -741,6 +748,18 @@ local FOULS = {
 	"%s goes in late on %s.",
 	"%s trips %s as he gets away.",
 }
+-- WHO GETS THE STOPS. A normal match: m.youShoot / youSave / youChoose name one side and the counts sit on m.
+-- PLAYER V PLAYER (Mark, 22 Dec: "you should both get choices"): m.duel = { home = {...}, away = {...} }, each with its
+-- own shotsLeft, savesLeft, choicesLeft... These give the counts for a side, or nil if a stop isn't his.
+local function shotBook(m, side)
+	return m.duel and m.duel[side] or m.youShoot == side and m or nil
+end
+local function saveBook(m, side)
+	return m.duel and m.duel[side] or m.youSave == side and m or nil
+end
+local function choiceBook(m, side)
+	return m.duel and m.duel[side] or m.youChoose == side and m or nil
+end
 local function bookings(m, minute)
 	for n, side in ipairs(m.sides) do
 		local other = m.sides[3 - n]
@@ -784,8 +803,9 @@ local function bookings(m, minute)
 					m.dirty = true
 					text = (second and "Second yellow! " or "Straight red! ") .. foul
 					why = string.format("%s is sent off. %s are down to %d men!", who.player.name, side.team.name, #side.xi - side.reds)
-					if m.youChoose and m.youChoose ~= side.side and minute >= 55 then
-						m.tenMenDue = true -- your chance to call it: go for it, or keep it tight?
+					local theirs = choiceBook(m, other.side)
+					if theirs and minute >= 55 then
+						theirs.tenMenDue = true -- your chance to call it: go for it, or keep it tight?
 					end
 				end
 				say(m, minute, text, side.side, "card", { card = card, who = who.player.name, player = who.player.name,
@@ -845,8 +865,9 @@ local CHOICE_KINDS = {
 }
 
 -- Is a choice due? Not too soon after the last stop, and only so many a match.
-local function choiceDue(m, minute)
-	return m.youChoose ~= nil and (m.choicesLeft or 0) > 0 and minute >= math.max(CHOICE_FIRST, m.nextChoice or 0)
+local function choiceDue(m, minute, side)
+	local b = choiceBook(m, side)
+	return b ~= nil and (b.choicesLeft or 0) > 0 and minute >= math.max(CHOICE_FIRST, b.nextChoice or 0)
 		and minute <= CHOICE_LAST and minute - (m.lastStop or -99) >= STOP_GAP
 end
 
@@ -859,9 +880,10 @@ local function makeChoice(m, minute, kind, att, def, text, people)
 	for _, o in ipairs(info.options) do
 		c.q[o[1]] = 0
 	end
-	m.choicesLeft -= 1
+	local b = choiceBook(m, kind == "pressure" and def.side or att.side)
+	b.choicesLeft -= 1
+	b.nextChoice = minute + CHOICE_GAP
 	m.lastStop = minute
-	m.nextChoice = minute + CHOICE_GAP
 	m.pending = c
 	c.setup = say(m, minute, text, kind == "pressure" and def.side or att.side, "choice",
 		{ who = people and people.who and people.who.player.name, step = "setup", call = kind })
@@ -877,6 +899,7 @@ local function attackChoice(m, minute, att, def)
 		local taker = bestOf(att.xi, SHOOTERS, function(e) return e.s.att end)
 		local c = {
 			minute = minute, att = att, def = def, shooter = taker, penalty = true,
+			versus = m.duel ~= nil or nil, -- player v player: he can dive for it
 			passer = taker, defender = pickWeighted(def.xi, DEFENDERS, "def"), keeperE = keeperE,
 			shot = taker.s.att * att.form, keeper = def.r.keeper * def.form,
 		}
@@ -885,9 +908,10 @@ local function attackChoice(m, minute, att, def)
 			{ who = taker.player.name, step = "setup", call = "penalty", fouled = taker.player.name, by = fouled.player.name })
 		c.firstShotEvent = #m.events + 1
 		att.shots += 1
-		m.choicesLeft -= 1
+		local b = choiceBook(m, att.side)
+		b.choicesLeft -= 1
+		b.nextChoice = minute + CHOICE_GAP
 		m.lastStop = minute
-		m.nextChoice = minute + CHOICE_GAP
 		m.pending = c
 		return c
 	end
@@ -957,27 +981,29 @@ local function pressureChoice(m, minute, att, def)
 end
 
 -- Start of a minute: late on and losing, or they've just gone down to ten
-local function lateChoice(m, minute)
-	if not choiceDue(m, minute) then
+local function lateChoiceFor(m, minute, me, them)
+	if not choiceDue(m, minute, me.side) then
 		return nil
 	end
-	local me = m.youChoose == "away" and m.sides[2] or m.sides[1]
-	local them = me == m.sides[1] and m.sides[2] or m.sides[1]
-	if m.tenMenDue then
-		m.tenMenDue = nil
+	local b = choiceBook(m, me.side)
+	if b.tenMenDue then
+		b.tenMenDue = nil
 		local c = makeChoice(m, minute, "tenmen", me, them, string.format("%s are down to %d men! What now?", them.team.name, #them.xi - (them.reds or 0)))
 		c.hints.ATTACK = me.goals > them.goals and "Go for more goals" or "Go and win it!"
 		c.hints.TIGHT = me.goals > them.goals and "Hold on to what you've got" or "Stay solid, no silly goals"
 		return c
 	end
-	if not m.allOutAsked and minute >= 68 and minute <= 82 and me.goals < them.goals then
-		m.allOutAsked = true
+	if not b.allOutAsked and minute >= 68 and minute <= 82 and me.goals < them.goals then
+		b.allOutAsked = true
 		local c = makeChoice(m, minute, "allout", me, them, string.format("%d minutes left and you're %d down. Time for a change?", 90 - minute, them.goals - me.goals))
 		c.hints.ALLOUT = "Everyone forward for 10 minutes (more goals, but gaps at the back)"
 		c.hints.CALM = "Keep playing your game"
 		return c
 	end
 	return nil
+end
+local function lateChoice(m, minute)
+	return lateChoiceFor(m, minute, m.sides[1], m.sides[2]) or lateChoiceFor(m, minute, m.sides[2], m.sides[1])
 end
 
 -- What the commentator says about your call
@@ -1177,14 +1203,12 @@ local function playTo(m, last)
 			att.attacks += 1
 			table.insert(m.attacks, { minute = minute, side = att.side })
 			-- a quick choice for you? (your attack, or theirs coming at you)
-			if choiceDue(m, minute) then
-				if att.side == m.youChoose then
-					if attackChoice(m, minute, att, def) then
-						return
-					end
-				elseif math.random() < PRESSURE_SHARE and pressureChoice(m, minute, att, def) then
+			if choiceDue(m, minute, att.side) then
+				if attackChoice(m, minute, att, def) then
 					return
 				end
+			elseif choiceDue(m, minute, def.side) and math.random() < PRESSURE_SHARE and pressureChoice(m, minute, att, def) then
+				return
 			end
 
 			local myAttack = att.r.attack * att.form
@@ -1205,11 +1229,15 @@ local function playTo(m, last)
 				att.shots += 1
 				-- is this one yours to take? (two at most before half time)
 				local gapOk = minute - (m.lastStop or -99) >= STOP_GAP -- never two stops back to back
-				local yours = gapOk and m.youShoot == att.side and (m.shotsLeft or 0) > (minute <= 45 and 1 or 0)
-					and math.random() < YOUR_SHOT_RATE
+				local shots, saves = shotBook(m, att.side), saveBook(m, def.side)
+				local stopRate = m.duel and 1 or YOUR_SHOT_RATE -- (shared between two, so every open chance is somebody's)
+				local yours = gapOk and shots ~= nil and (shots.shotsLeft or 0) > (minute <= 45 and 1 or 0)
+					and math.random() < stopRate
 				-- or is it yours to save?
-				local saving = gapOk and not yours and m.youSave == def.side and (m.savesLeft or 0) > (minute <= 45 and 1 or 0)
-					and math.random() < YOUR_SHOT_RATE
+				local saving = gapOk and not yours and saves ~= nil and (saves.savesLeft or 0) > (minute <= 45 and 1 or 0)
+					and math.random() < stopRate
+				-- two players: his shot AND his save, at the same moment
+				local versus = m.duel ~= nil and yours and (saves.savesLeft or 0) > (minute <= 45 and 1 or 0)
 				-- every goal gets the full build-up, and so do plenty of near
 				-- misses, so a long move doesn't give the ending away
 				for _, s in ipairs(buildMove(att, def, shooter, c.defender, yours or saving or roll < goalOdds or math.random() < 0.45)) do
@@ -1218,12 +1246,16 @@ local function playTo(m, last)
 				if yours or saving then
 					-- stop here: the match waits for takeShot
 					if saving then
-						m.savesLeft -= 1
+						saves.savesLeft -= 1
 						c.defend = true
 						c.tell = math.random(1, 3) -- where he's looking: left, middle or right...
 						c.tellRow = math.random(1, 2) -- ...low or high
 					else
-						m.shotsLeft -= 1
+						shots.shotsLeft -= 1
+						if versus then
+							saves.savesLeft -= 1
+							c.versus = true
+						end
 					end
 					m.pending = c
 					m.lastStop = minute
@@ -1236,11 +1268,30 @@ local function playTo(m, last)
 	end
 end
 
--- What the screen needs to show the shot you're about to take
-local function pendingShot(m)
+-- Whose stop is it? "home" / "away", or nil when nothing's waiting
+local function pendingSide(m)
 	local c = m.pending
 	if not c then
 		return nil
+	end
+	return (c.defend or c.choice == "pressure") and c.def.side or c.att.side
+end
+
+-- Is this side waited for? (ONE AGAINST ONE waits for both)
+local function pendingFor(m, side)
+	return m.pending ~= nil and (m.pending.versus or pendingSide(m) == side) or false
+end
+
+-- What the screen needs to show the shot you're about to take. forSide: player v player only
+local function pendingShot(m, forSide)
+	local c = m.pending
+	if not c then
+		return nil
+	end
+	if c.versus and forSide == c.def.side then
+		-- you're the keeper, and he's choosing his spot right now: no hint
+		return { defend = true, versus = true, penalty = c.penalty, minute = c.minute, who = c.shooter.player.name,
+			keeper = c.keeperE.player.name, att = round(c.shot), gk = round(c.keeper) }
 	end
 	if c.choice then
 		-- a quick choice: the buttons and the numbers to help you pick (not which is best)
@@ -1264,18 +1315,22 @@ local function pendingShot(m)
 	local width = sweetWidth(c.shot)
 	return {
 		minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name, penalty = c.penalty,
-		freekick = c.freekick, att = round(c.shot), gk = round(c.keeper),
+		freekick = c.freekick, versus = c.versus, att = round(c.shot), gk = round(c.keeper),
 		sweet = { SWEET_START, SWEET_START + width }, highCut = HIGH_SHOT,
 	}
 end
 
 -- Take your shot. aim = { col = 1..3 (left to right), row = 1 (low) or 2 (high), power = 0..1 },
 -- or nil to let the players' stats decide, as in any other chance.
-function takeShot(m, aim)
+-- dive = { col, row } in ONE AGAINST ONE: the other player's keeper (col as HE sees it, looking out from his goal), or
+-- nil if he didn't dive. m.lastSave is then the same shot from the keeper's end.
+function takeShot(m, aim, dive)
 	local c = m.pending
+	m.lastSave = nil
 	if not c then
 		return
 	end
+	local mover = pendingSide(m)
 	m.pending = nil
 	if c.choice then
 		-- a quick choice: aim = { choice = "SHOOT" } (anything else = the safe default)
@@ -1285,6 +1340,11 @@ function takeShot(m, aim)
 		end
 		endOfMinute(m, c.minute)
 		return
+	end
+	if c.versus and not aim and dive then
+		-- he never took his shot: it's an ordinary save, against the computer's shooter
+		aim, dive = { col = dive.col, row = dive.row, timing = "good" }, nil
+		c.saveOnly, c.tell, c.tellRow = true, math.random(1, 3), math.random(1, 2)
 	end
 	local shot = { auto = aim == nil, defend = c.defend, penalty = c.penalty, freekick = c.freekick }
 	if c.freekick then
@@ -1319,7 +1379,37 @@ function takeShot(m, aim)
 				or string.format("%s gets it up and over the wall... and over the bar!", name), shot.outcome == "post" and "So close!" or "Just too much on it")
 			ev.call = "SHOOT"
 		end
-	elseif c.defend and aim then
+	elseif c.versus and aim and dive then
+		-- ONE AGAINST ONE: both picked at the same moment. His left is your right, so the dive is turned round here
+		local col, row, power = aim.col, aim.row, aim.power
+		local kc, kr = 4 - dive.col, dive.row or 1
+		local top = SWEET_START + sweetWidth(c.shot) - (row == 2 and HIGH_SHOT or 0)
+		local quality = (power > top or power > 0.97) and "over" or power >= SWEET_START and "clean" or power >= 0.33 and "ok" or "tame"
+		shot.col, shot.row, shot.keeperCol, shot.keeperRow, shot.quality = col, row, kc, kr, quality
+		local name, keeperName = c.shooter.player.name, c.keeperE.player.name
+		if quality == "over" then
+			shot.outcome = "miss"
+			finishChance(m, c, "miss", string.format("%s leans back and blazes it over the bar!", name), "Too much power!")
+		else
+			local read = kc ~= col and "wrong" or kr ~= row and "half" or "right"
+			-- a better shooter or keeper still counts for a bit
+			local chance = math.min(0.95, VERSUS[quality][read] * (0.8 + 0.4 * edge(c.shot, c.keeper)))
+			if math.random() < chance then
+				shot.outcome = "goal"
+				finishChance(m, c, "goal", nil, read == "wrong" and string.format("%s went the wrong way!", keeperName)
+					or read == "half" and string.format("%s got the right side but the wrong height!", keeperName)
+					or string.format("%s picked the very spot, and still couldn't keep it out!", keeperName))
+			elseif read == "wrong" and quality ~= "tame" then
+				shot.outcome = "post"
+				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... and hits the post!", name, keeperName), "So close!")
+			else
+				shot.outcome = "save"
+				finishChance(m, c, "save", read == "right" and string.format("%s picks the very spot and keeps it out!", keeperName) or nil,
+					read == "wrong" and "Not enough power on it, and he scrambled back" or read == "half" and "Right side, and just enough of a hand on it"
+					or string.format("%s read %s perfectly!", keeperName, name))
+			end
+		end
+	elseif (c.defend or c.saveOnly) and aim then
 		-- YOUR SAVE. aim = { col = 1..3, row = 1 (low) or 2 (high), timing = "early" / "good" / "late" }
 		local col, row, timing = aim.col, aim.row or 1, aim.timing
 		local trueTell = TELL_TRUE + 0.4 * (edge(c.keeper, c.shot) - 0.5)
@@ -1371,17 +1461,18 @@ function takeShot(m, aim)
 		end
 	elseif aim then
 		local col, row, power = aim.col, aim.row, aim.power
+		local aimed = m.duel and m.duel[mover] or m -- he remembers where YOU went last time
 		local top = SWEET_START + sweetWidth(c.shot) - (row == 2 and HIGH_SHOT or 0)
 		local quality = (power > top or power > 0.97) and "over" or power >= SWEET_START and "clean" or power >= 0.33 and "ok" or "tame"
 		-- the keeper guesses: a better shooter fools him more, and he remembers where you went last time
-		local reads = KEEPER_READS - 0.4 * (edge(c.shot, c.keeper) - 0.5) + (m.lastAimCol == col and SAME_AGAIN or 0)
+		local reads = KEEPER_READS - 0.4 * (edge(c.shot, c.keeper) - 0.5) + (aimed.lastAimCol == col and SAME_AGAIN or 0)
 		local keeperCol = col
 		if math.random() >= reads then
 			repeat
 				keeperCol = math.random(1, 3)
 			until keeperCol ~= col
 		end
-		m.lastAimCol = col
+		aimed.lastAimCol = col
 		shot.col, shot.row, shot.keeperCol, shot.quality = col, row, keeperCol, quality
 		local name = c.shooter.player.name
 		if quality == "over" then
@@ -1420,12 +1511,28 @@ function takeShot(m, aim)
 			until shot.keeperCol ~= shot.col
 		end
 	end
-	if aim or c.defend then
+	if c.versus then
+		-- the keeper's end of it, for his screen (left and right turned round)
+		local function turned(s)
+			return { outcome = s.outcome, col = 4 - (s.col or 2), row = s.row, keeperCol = 4 - (s.keeperCol or 2), keeperRow = s.keeperRow,
+				quality = s.quality, penalty = s.penalty, timing = "good" }
+		end
+		if c.saveOnly then -- (worked out from the keeper's end already: turn it for the shooter instead)
+			m.lastSave = shot
+			m.lastSave.defend = true
+			shot = turned(shot)
+		else
+			m.lastSave = turned(shot)
+			m.lastSave.defend = true
+		end
+	end
+	if aim or c.defend or c.versus then
 		-- the screen already acted this one out, so it isn't played twice
 		for idx = c.firstShotEvent, #m.events do
 			local kind = m.events[idx].kind
 			if kind == "goal" or kind == "save" or kind == "miss" then
 				m.events[idx].yours = true
+				m.events[idx].by = c.versus and "both" or mover -- player v player: whose screen has acted it out
 				m.events[idx].dived = aim ~= nil -- (21 Dec) a YOUR SAVE let go by (SKIP, no tap) doesn't count as your save
 			end
 		end
@@ -1811,6 +1918,8 @@ return {
 	result = result,
 	takeShot = takeShot,
 	pendingShot = pendingShot,
+	pendingSide = pendingSide,
+	pendingFor = pendingFor,
 	YOUR_SHOTS = YOUR_SHOTS,
 	YOUR_SAVES = YOUR_SAVES,
 	CHOICES = CHOICES,

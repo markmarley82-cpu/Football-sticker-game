@@ -92,8 +92,10 @@ check: 3 TRADES with two players (6000 coins to make up a LEGEND/CLASSIC, -2000 
 boards in the 3D match view (seen round the ground only). The 8 old lookalike board pictures can be deleted from
 Mark's Roblox account only if Mark says so. Do not publish.
 
-LIVE PLAYER V PLAYER MATCHES: BUILT, ON BRANCH feature/player-v-player-live (phone Claude, 22 Dec ~00:30). DON'T BUILD
-IT AGAIN. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
+LIVE PLAYER V PLAYER MATCHES: ON MAIN SINCE 23 DEC (Mark: "Put it on main"), NOT IN THE STUDIO GAME FILE. DON'T BUILD IT AGAIN.
+DO NOT LOAD THESE FIVE INTO THE REAL PLACE until the two-player check below has passed (Mark can press Alt+P any time): DuelServer
+(new), MatchEngine, StickerServer, TradeServer, StickerBook. Until then the real place keeps those four from commit 0793a23
+(saved as v242) and has no DuelServer. A fix for them that can't wait: put it on top of 0793a23's copy, not main's. Mark: "when two players are playing against each other, it should feel like you're playing the computer, so you
 should both get choices. And have to watch the game... the skip button available but only if both players agree."
 What it does: a challenge asks the ground's owner first (PLAY! / NOT NOW, 20 s). Then one match for both, each on his own
 match screen as the home side, each with his own shots, saves, quick choices, subs and half-time talk. The match waits at
@@ -104,7 +106,7 @@ StickerBook. 28 suites pass (new tests/duel.lua; tests/runtime.lua plays 6 on th
 UPDATED 22 Dec ~02:30 (Mark: "Yea get player v player ready"): the branch now has all of main in it, 29 suites pass, and both
 players get the "why you won or lost" line. DO THE SAVE FIX JOB AND ITS PUBLISH FIRST, from main without this. Only then
 merge the branch into main, reload MatchEngine, StickerServer, TradeServer, StickerBook and add DuelServer. If main has moved,
-run tests/check.sh again after merging. Then check with TWO players (Test > Clients: 2), one computer size, one iPhone 13 size:
+run tests/check.sh again after merging. (Merge and tests done 23 Dec, see DONE.) Still to do: check with TWO players in a test copy (Test > Clients: 2), one computer size, one iPhone 13 size:
 1. The PLAY! card, NOT NOW, no answer, and the owner busy in a match or opening a pack.
 2. A whole match: both start together, "X is lining up a shot..." shows on the other screen, nobody stuck, same score.
 3. SKIP: one press asks the other; it only skips when he says yes. The cards don't cover a shot, save or choice.
@@ -558,6 +560,13 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+
+### PLAYER V PLAYER MERGED INTO MAIN (PC Claude, 23 Dec)
+Mark: "Put it on main". feature/player-v-player-live is merged. Two clashes, both in yourSave in StickerBook: kept the scene cut's
+colours AND the one-against-one captions; the cue after a dive keeps main's wording. tools/build_place.py now includes DuelServer.
+Tests: 29 of 29 files pass on the merged code (duel 21,042 checks; the real match screen plays 6 live matches; no jump seen).
+Studio, test copy, computer size, one player: two whole matches against the computer, 3-0 and one with a save (left alone, so the stats decided): GET READY, WAIT, NOW, QUICK, result. Half time and full time fine, no script errors, 1 slow frame in 24,000.
+NOT CHECKED: a match between two players, which is the whole point of it (the 7 checks in WHAT'S LEFT). Not in the real place, not live.
 
 ### TRANSITIONS CHECKED IN STUDIO, AND TWO FAULTS FIXED (PC Claude, 23 Dec)
 Checked phone Claude's "shut, jump, open" on the computer: one whole match and the first hour of another. Fouls, free kicks, corners, bookings,

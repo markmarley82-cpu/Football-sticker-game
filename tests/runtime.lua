@@ -85,7 +85,12 @@ modules.GroundPreview=B
 script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end,FindFirstChild=function() return nil end},GetAttribute=function() return nil end}
 workspace={SetAttribute=function(self,k,v) self["@"..k]=v end,GetAttribute=function(self,k) return self["@"..k] end} -- StickerServer sets the League Arch attributes
 local server=io.open('StickerServer.lua'):read('*a'):match('^(.-)%-%- JOINING AND LEAVING')
-local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent}'))()
+-- live matches between two players (src/DuelServer.lua), started as the real server does
+modules.DuelServer=dofile('DuelServer.lua')
+script.Parent.FindFirstChild=function(_,k) return k=="DuelServer" and k or nil end
+do local make=Instance.new Instance.new=function(...) local o=make(...) if o.OnServerEvent==nil then o.OnServerEvent={Connect=function() end} end return o end end
+server=server..'\n'..assert(io.open('StickerServer.lua'):read('*a'):match('(%-%- PLAYER V PLAYER, LIVE.-\nend%)%(%))'),"duel block found")
+local api=assert(load(server..'\nreturn {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,playAndPay=playAndPay,myTeam=myTeamForMatch,buy=BuyUpgradeRemote.OnServerInvoke,challenge=challenge,challengeEvent=ChallengeResultEvent,Duel=DuelHook}'))()
 -- a whole match: first half, then the second half with no changes
 local function advance(p,result,stopAtHalf,changes)
  for _=1,100 do
@@ -619,7 +624,7 @@ do
   o.SetAttribute=function(self,k2,val) self[k2]=val end
   o.GetAttribute=function(self,k2) return self[k2] end
   o.Clone=function(self) return Instance.new(kind) end
-  o.FindFirstChild=function() return nil end
+  o.FindFirstChild=function(_,k) return k=="MatchDay" and duelView or nil end
   o.FindFirstChildOfClass=function(self,class) for _,n in ipairs(nodes) do if n.Parent==self and n.kind==class and not n.dead then return n end end end
   return o
  end
@@ -754,6 +759,86 @@ do
  -- commentary: one badge at most, shown for a team's line
  local hb,ab=named("HomeBadge"),named("AwayBadge")
  assert(hb and ab and not (hb.Visible and ab.Visible),"one commentary badge at a time")
+ -- A LIVE MATCH AGAINST ANOTHER PLAYER on the real match screen, as the ground's owner and as the visitor. The other
+ -- player is played by the wait itself: whenever this screen has to wait for him, he catches up and answers.
+ do
+  local Duel=assert(api.Duel,"DuelServer started")
+  local ctx=Duel._ctx
+  local realWait,realShow=ctx.wait,ctx.show
+  -- a stand-in 3D view with a goal in it, so the real targets and dive buttons come up; it notes what it's asked to show
+  local showed={kick={},save={}}
+  local realStart=modules.MatchDay.start
+  modules.MatchDay.start=function()
+   local at={topLeft={X=.2,Y=.2},bottomRight={X=.8,Y=.8},spots={}}
+   for c=1,3 do at.spots[c]={{X=c/4,Y=.7},{X=c/4,Y=.3}} end
+   return setmetatable({lineUp=function() return at end,lineUpSave=function() return {firstPerson=true} end,
+    kick=function(o) table.insert(showed.kick,o) end,save=function(o) table.insert(showed.save,o) end},{__index=function() return function() end end})
+  end
+  duelView=Instance.new("ViewportFrame")
+  local spots,dives,shots,pressed,pressedShoot=0,0,0,nil,0
+  -- SHOOT is pressed when the power bar is about right (two thirds up)
+  local frames=services.RunService.RenderStepped
+  local stillFrames=frames.Wait
+  local barFor,barAt=nil,0
+  frames.Wait=function()
+   if not inSpawned() and pressed and barFor~=pressed then
+    local shoot=named("Shoot")
+    local marker=named("Marker")
+    if shoot and alive(shoot) and marker and marker.Visible then
+     barAt+=1
+     if barAt==11 then barFor,barAt=pressed,0 pressedShoot+=1 shoot.MouseButton1Click.cb() end
+    end
+   end
+   return stillFrames()
+  end
+  for n=1,3 do
+   t=t+200
+   local first
+   ctx.show=function(who,out) if who==a then first=out end end
+   if n%2==0 then Duel.ask(b,a) Duel.answer(a,true) else Duel.ask(a,b) Duel.answer(b,true) end
+   assert(first and first.duel and first.home==me.clubName,"the live match starts on this screen")
+   ctx.wait=function(s)
+    t=t+(s or .1)
+    local D=me.duel
+    if not D then return end
+    local him=D.home.player==b and D.home or D.away
+    if him.calling then return end
+    if him.stop and him.stop==D.m.pending then spots+=1 local p=D.m.pending api.shot(b,(p.defend or p.versus and p.def.side==him.side) and {col=1,row=1,timing="good"} or D.m.pending.choice and {choice=D.m.pending.default} or {col=2,row=2,power=.7})
+    else api.on(b) end
+   end
+   local before=me.record.played
+   -- this player presses the real buttons: a dive, a target, then SHOOT
+   local plain=task.wait
+   task.wait=function(s)
+    local d=me.duel
+    local mine=d and (d.home.player==a and d.home or d.away)
+    local stop=mine and mine.stop
+    if inSpawned() or not stop or stop.choice or stop==pressed then return plain(s) end
+    local dive,spot,shoot=named("Dive1Low"),named("Spot31"),named("Shoot")
+    local stage=named("YourSave") or named("YourShot")
+    if dive and alive(dive) and named("Cue") and named("Cue").Text=="PICK A DIVE!" then dives+=1 pressed=stop dive.MouseButton1Click.cb() end
+    if spot and alive(spot) and shoot and alive(shoot) then
+     if shoot.Text~="SHOOT!" then shots+=1 pressed=stop spot.MouseButton1Click.cb() end
+    end
+    return plain(s)
+   end
+   show2("MATCH",first)
+   task.wait=plain
+   local h=me.history[1]
+   assert(named("Clock").Text:find("FULL TIME"),"live match reached full time: "..named("Clock").Text)
+   assert(named("Score").Text==h.scored.."-"..h.conceded,"the score on screen is the server's: "..named("Score").Text.." v "..h.scored.."-"..h.conceded)
+   assert(me.record.played==before+1 and me.duel==nil and api.p[b].duel==nil,"played once, both free")
+   assert(named("Continue").Text=="CONTINUE","the full-time screen")
+  end
+  ctx.wait,ctx.show=realWait,realShow
+  frames.Wait=stillFrames
+  modules.MatchDay.start=realStart duelView=nil
+  print("PASS live match against another player: 3 on the real match screen (as owner and as visitor), score right each time; he pressed "..dives.." dives and "..shots.." targets (SHOOT "..pressedShoot.." times), the other player made "..spots.." picks")
+  assert(dives>0 and shots>0 and pressedShoot>0,"the real dive and target buttons were used")
+  for _,o in ipairs(showed.save) do assert(o.outcome and o.keeperCol and o.col,"every dive is acted out") end
+  local own=0 for _,o in ipairs(showed.save) do if o.keeperCol==1 and o.keeperRow==1 then own+=1 end end
+  assert(own>=dives and #showed.kick>=pressedShoot,"your dive is shown where you dived (low left), your shots are shown")
+ end
  print("PASS match screen: no header, score box ("..table.concat(names," v ")..") on the pitch, commentary badge")
  -- TROPHY PARTY: its own ScreenGui over everything, the title, the line, confetti and flowers, the team viewport, CONTINUE
  local partyResult={home="Test FC",homeKit=result.homeKit,homeKeeperKit=result.homeKeeperKit,homeCrest=result.homeCrest,

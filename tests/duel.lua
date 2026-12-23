@@ -1,0 +1,305 @@
+-- PLAYER V PLAYER, LIVE (src/DuelServer.lua) on the real StickerServer: two pretend match screens, each with StickerBook's own
+-- loop and its own speed, share one match (same mocks as tests/derby.lua, plus a wee scheduler).
+math.clamp=function(n,a,b)return math.min(b,math.max(a,n))end
+math.randomseed(2412)
+local t=0
+os.clock=function()return t end
+local T=1797206400
+os.time=function()return T end
+local mt={}
+local function v(x,y,z)return setmetatable({X=x or 0,Y=y or 0,Z=z or 0,R=x or 0,G=y or 0,B=z or 0},mt)end
+mt.__add=function(a,b)return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z)end
+mt.__sub=function(a,b)return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z)end
+mt.__index=function(a,k) if k=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z)end end
+local function cf(x,y,z)if type(x)=='table' then return x end;return v(x,y,z)end
+mt.__mul=function(a,b)return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z)end
+Vector3={new=v};Color3={fromRGB=v,new=v,fromHSV=function()return v(23,64,90) end}
+CFrame={new=cf,Angles=function()return v()end,lookAt=function(a)return a end}
+Vector2={new=v}
+local umt={}
+local function udim2(xs,xo,ys,yo) return setmetatable({X={Scale=xs,Offset=xo},Y={Scale=ys,Offset=yo}},umt) end
+UDim2={new=udim2,fromScale=function(x,y)return udim2(x,0,y,0)end,fromOffset=function(x,y)return udim2(0,x,0,y)end}
+Enum=setmetatable({},{__index=function()return {}end})
+local all={}
+local function new()
+ local o={SetAttribute=function(self,k,val)self[k]=val end,GetAttribute=function(self,k)return self[k]end,Destroy=function(o)o.dead=true end,WaitForChild=function(self,k)return k end,FireClient=function()end,Connect=function()end}
+ all[#all+1]=o
+ function o:GetChildren() local list={};for _,p in ipairs(all)do if p.Parent==self then list[#list+1]=p end end;return list end
+ return setmetatable(o,{__index=function(p,k)if k=="Position"then return p.CFrame end end})
+end
+Instance={new=new}
+local D=dofile('FootballData.lua')
+local E=dofile('MatchEngine.lua')
+local modules={BadgeDesigner=dofile("BadgeDesigner.lua"),FootballData=D,Season=dofile('Season.lua'),MatchEngine=E,ClubCrests=dofile('ClubCrests.lua'),Supporters=dofile('Supporters.lua'),GroundArt=dofile('GroundArt.lua')}
+local stadium=new();function stadium:Clone()return new()end
+function require(k)return assert(modules[k],tostring(k))end
+local people={}
+local players={PlayerRemoving=new(),GetPlayerByUserId=function(_,id)return people[id] end,
+ GetHumanoidDescriptionFromUserId=function() error("no avatar") end}
+local store={}
+local function copy(x) if type(x)~="table" then return x end local o={} for k,y in pairs(x) do o[k]=copy(y) end return o end
+function store:GetAsync(k)return copy(self[k]) end
+function store:UpdateAsync(k,fn) local n=fn(copy(self[k])) if n==nil then return nil end self[k]=copy(n) return copy(n) end
+local nonce=0
+local delayed={}
+task={wait=function(n) return n or 0.03 end,delay=function(s,f) table.insert(delayed,{s=s,f=f}) end,spawn=function(f,...) f(...) end}
+warn=function() end
+local storage=new()
+function storage:FindFirstChild(k) return modules[k] and k or nil end
+local services={HttpService={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end},Players=players,
+ DataStoreService={GetDataStore=function()return store end},ReplicatedStorage=storage}
+game={GetService=function(_,k)return services[k] end}
+local B=dofile('StadiumBuilder.lua')
+modules[stadium]=B
+modules.GroundPreview=B
+script={Parent={WaitForChild=function(_,k)if k=='StadiumBuilder'then return stadium end return k end}}
+workspace={SetAttribute=function(self,k,x) self["@"..k]=x end,GetAttribute=function(self,k) return self["@"..k] end}
+
+do local make=Instance.new Instance.new=function(...) local o=make(...) o.OnServerEvent={Connect=function() end} return o end end
+-- a wee scheduler, so server calls can really wait for each other (seconds pass only when everyone's waiting)
+local threads={}
+local function spawn(f,...) local co=coroutine.create(f) table.insert(threads,{co=co,at=t}) local th=threads[#threads] th.args={...} return th end
+task.wait=function(n) return coroutine.yield(n or 0.03) end
+local function runAll(limit)
+ local stop=t+(limit or 5000)
+ while #threads>0 and t<stop do
+  local nextAt=math.huge
+  for i=#threads,1,-1 do
+   local th=threads[i]
+   if th.at<=t then
+    local ok,n=coroutine.resume(th.co,table.unpack(th.args or {})) th.args=nil
+    if not ok then error("thread: "..tostring(n)) end
+    if coroutine.status(th.co)=="dead" then table.remove(threads,i) else th.at=t+(n or 0.03) end
+   end
+  end
+  for _,th in ipairs(threads) do nextAt=math.min(nextAt,th.at) end
+  if nextAt<math.huge then t=math.max(t+0.001,nextAt) end
+ end
+ return #threads==0
+end
+local warned={}
+warn=function(m) table.insert(warned,tostring(m)) end
+
+local src=io.open('StickerServer.lua'):read('*a')
+local server=src:match('^(.-)%-%- JOINING AND LEAVING')
+local block=assert(src:match('(%-%- PLAYER V PLAYER, LIVE.-\nend%)%(%))\n\nPlayers%.PlayerAdded'),"duel block found")
+modules.DuelServer=dofile("DuelServer.lua")
+modules.Missions=dofile("Missions.lua")
+script.Parent.FindFirstChild=function(_,k) return k=="DuelServer" and k or nil end
+local api=assert(load(server.."\nTrade.server=nil\n"..block..[[
+return {load=loadProfile,p=profiles,Duel=DuelHook,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,
+ half=SecondHalfRemote.OnServerInvoke,play=PlayMatchRemote.OnServerInvoke,show=ChallengeResultEvent,notice=NoticeEvent}
+]]))()
+local Duel=assert(api.Duel,"DuelServer started: "..table.concat(warned," / "))
+warned={}
+local checks=0
+local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
+for i=1,3 do
+ local p={Name="Bro"..i,DisplayName="Bro"..i,UserId=200+i,Parent=true}
+ people[200+i]=p
+ api.p[p]=api.load(p)
+end
+local a,b,c3=people[201],people[202],people[203]
+local pa,pb=api.p[a],api.p[b]
+local shown,notices,skips={},{},{}
+api.show.FireClient=function(_,who,res) shown[who]=res end
+api.notice.FireClient=function(_,who,msg) notices[who]=notices[who] or {} table.insert(notices[who],msg) end
+Duel._event.FireClient=function(_,who,info) if info.t=="skip" then skips[who]=info elseif info.t=="ask" then shown[who]=info end end
+
+-- THE SCREEN: the same loop as StickerBook's screens.MATCH (minute by minute, the list read afresh, where it asks for more)
+-- opt.pace = seconds a line, opt.pick = answers its stops, opt.away = never answers after that minute
+local function screen(who,opt)
+ local S={events=0,stops={shot=0,save=0,choice=0},waited=0,who=who}
+ S.thread=spawn(function()
+  local result=shown[who]
+  local skipping=false
+  local function call(f,x) local at=t local out=f(who,x) S.waited+=t-at return out end
+  for minute=1,90 do
+   if S.abandoned or S.left then break end
+   if opt.leave==minute then S.left=true Duel.leaving(who) api.p[who]=nil break end
+   if opt.gone==minute then S.left=true break end -- closed the app without Roblox noticing
+   if opt.skip==minute then Duel.skip(who) end
+   if skips[who] and skips[who].go then skipping=true end
+   if skips[who] and skips[who].theirs and not skips[who].mine and opt.agree then Duel.skip(who) if skips[who].go then skipping=true end end
+   if not skipping then task.wait(1) end
+   local i,shotsHere,stepped=0,0,false
+   while true do
+    i+=1
+    local n,ev=0,nil
+    for _,e in ipairs(result.events) do if e.minute==minute then n+=1 if n==i then ev=e break end end end
+    if not ev then
+     local p=result.pendingShot
+     local waitsHere=result.minute==minute and not result.halfTime and (minute<90 or (result.duel and result.duel.waiting))
+     if not p and not stepped and waitsHere then
+      stepped=true i-=1
+      local rest=call(api.on,opt.changes and opt.changes(result))
+      if rest then result=rest continue end
+      S.abandoned=true
+     elseif p and p.minute==minute and (shotsHere==0 or (p.freekick and shotsHere==1)) then
+      shotsHere+=1 i-=1
+      local kind=p.choice and "choice" or p.defend and "save" or "shot"
+      S.stops[kind]+=1
+      if not skipping then task.wait(opt.think or 4) end
+      local aim
+      if not skipping and not opt.noAnswer then
+       if p.choice then
+        ok(p.side=="home","your choice is always 'home' on your screen")
+        aim={choice=p.options[math.random(#p.options)].key}
+       elseif p.defend then aim={col=math.random(3),row=math.random(2),timing="good"}
+        if p.versus then ok(p.hint==nil and p.hintRow==nil,"no hint in one against one") aim.col=opt.dive and opt.dive(who) or aim.col end
+       else aim={col=math.random(3),row=math.random(2),power=0.65} end
+       if p.versus then S.versus=(S.versus or 0)+1 S.last=aim end
+      end
+      local rest=call(api.shot,aim)
+      if rest then result=rest
+       if not p.choice then ok(result.lastShot~=nil,"the shot's result came back") if p.versus and aim then ok(p.defend and result.lastShot.keeperCol==aim.col or not p.defend and result.lastShot.col==aim.col,"his own pick, his own way round") end ok(opt.loose or (result.lastShot.defend==true)==(p.defend==true),"...and it's his own shot") end
+       continue
+      end
+      S.abandoned=true
+     end
+     break
+    end
+    S.events+=1
+    if ev.yours then ok((ev.kind=="save" or ev.kind=="goal" or ev.kind=="miss"),"yours is a shot") end
+    if ev.kind=="halftime" and result.halfTime then
+     S.half=true
+     if not skipping then task.wait(opt.talk or 5) end
+     local rest=call(api.half,opt.halfChanges and opt.halfChanges(result) or {})
+     if rest then result=rest else S.abandoned=true break end
+    end
+    if not skipping then task.wait(opt.pace or 0.5) end
+   end
+  end
+  S.result=result S.ended=t
+ end)
+ return S
+end
+local function match(oa,ob)
+ t+=100 shown,notices,skips={},{},{}
+ Duel.ask(a,b)
+ ok(shown[b] and shown[b].t=="ask" and shown[b].id==201,"the owner is asked first: "..table.concat(notices[a] or {},"|"))
+ ok(shown[a]==nil and pa.duel==nil,"nothing starts without a yes")
+ Duel.answer(b,true)
+ ok(shown[a] and shown[a].duel and shown[b].duel and pa.duel and pa.duel==pb.duel,"both get the match: "..table.concat(notices[a] or {},"|"))
+ ok(shown[a].home==pa.clubName and shown[b].home==pb.clubName and shown[a].away==pb.clubName and shown[b].away==pa.clubName,"each sees himself as home")
+ local at=t
+ local A,B=screen(a,oa or {}),screen(b,ob or {})
+ ok(runAll(4000),"the match ends, nobody's stuck")
+ ok(pa.duel==nil and pb.duel==nil,"both free again")
+ return A,B,t-at
+end
+local function mirrored(A,B)
+ local x,y=A.result,B.result
+ ok(not A.abandoned and not B.abandoned,"neither screen was dropped")
+ ok(x.minute==90 and y.minute==90 and x.duelDone and y.duelDone,"both have full time")
+ ok(x.homeGoals==y.awayGoals and x.awayGoals==y.homeGoals,"same score, turned round")
+ ok(#x.events==#y.events and A.events==#x.events and B.events==#y.events,string.format("every event shown once on both screens (%d, %d of %d)",A.events,B.events,#x.events))
+ local ga,gb,both=0,0,0
+ for i,e in ipairs(x.events) do
+  local f=y.events[i]
+  ok(e.kind==f.kind and e.minute==f.minute and (e.side==nil and f.side==nil or e.side~=f.side),"events turned round")
+  if e.yours and f.yours then both+=1 end
+  if e.kind=="goal" then if e.side=="home" then ga+=1 else gb+=1 end end
+ end
+ ok(ga==x.homeGoals and gb==x.awayGoals,"goals match the score")
+ ok(x.homeXI[1].name==y.awayXI[1].name and x.stats.home.shots==y.stats.away.shots,"teams and stats turned round")
+ ok(x.motm and y.motm and x.motm.name==y.motm.name and x.motm.side~=y.motm.side,"man of the match, right side each")
+ -- 22 Dec: each gets his own reason, a tip unless he won, and careers count for both teams
+ ok(x.why and y.why and x.why.text and y.why.text,"both are told why")
+ ok((x.why.tip==nil)==(x.homeGoals>x.awayGoals) and (y.why.tip==nil)==(y.homeGoals>y.awayGoals),"a tip unless he won")
+end
+
+-- 1. a hundred matches: everyone at his own speed
+local tot={A={shot=0,save=0,choice=0},B={shot=0,save=0,choice=0}} local mins,waits=0,0
+for n=1,100 do
+ local ca,cb,ra,rb=pa.coins,pb.coins,pa.record.played,pb.record.played
+ local A,B,secs=match({pace=0.3+math.random()*2,think=1+math.random()*14},{pace=0.3+math.random()*2,think=1+math.random()*14,talk=math.random(1,20)})
+ mirrored(A,B)
+ ok(A.half and B.half,"both get a half-time talk")
+ ok(pa.record.played==ra+1 and pb.record.played==rb+1,"one match on each record")
+ ok(pa.coins-ca>=A.result.coinsEarned and pb.coins-cb>=B.result.coinsEarned,"paid what the screens say")
+ for k in pairs(tot.A) do tot.A[k]+=A.stops[k] tot.B[k]+=B.stops[k] end
+ mins+=secs waits+=(A.waited+B.waited)/2
+end
+for _,s in ipairs({"A","B"}) do for k,v in pairs(tot[s]) do ok(v>30,s.." gets "..k.."s: "..v) end end
+ok(#warned==0,"no warnings: "..tostring(warned[1]))
+print(string.format("PASS 100 live matches: stops a match, challenger %.1f shots %.1f saves %.1f choices; owner %.1f / %.1f / %.1f; %.0f s waiting for each other",
+ tot.A.shot/100,tot.A.save/100,tot.A.choice/100,tot.B.shot/100,tot.B.save/100,tot.B.choice/100,waits/100))
+
+-- 2. SKIP: one asking does nothing; both = straight to full time
+local A,B=match({skip=20},{})
+mirrored(A,B) ok(A.half and B.half,"one pressing SKIP changes nothing")
+ok(skips[b].theirs and not skips[b].go and skips[b].name=="Bro1","the other one is asked")
+local A,B,secs=match({skip=20},{agree=true})
+mirrored(A,B) ok(skips[a].go and skips[b].go and not A.half,"both agreed: skipped to full time") ok(secs<90,"quick: "..secs)
+A,B=match({skip=20},{skip=70,noAnswer=true}) mirrored(A,B) ok(A.half and not skips[b].go,"an old ask runs out (20 s)")
+print("PASS skip: only when both agree, runs out, both get full time")
+
+-- 3. phone down: the match goes on without him, slowly at first
+local A,B,secs=match({loose=true},{gone=10})
+ok(A.result.minute==90 and not A.abandoned and A.events==#A.result.events,"the other one still gets a whole match") ok(secs<1200,"and isn't stuck for ever: "..secs)
+print(string.format("PASS phone put down at 10': match still finished (%d s)",secs))
+
+-- 4. leaving: finished as it stands, both paid, the other watches on
+local rb,ra=pb.record.played,pa.record.played
+local A,B=match({leave=30},{})
+ok(B.result.duelDone and B.events==#B.result.events and not B.abandoned,"the other one watches the rest")
+ok(pb.record.played==rb+1 and pa.record.played==ra+1,"it counts for both, the leaver too")
+ok(table.concat(notices[b],"|"):find("Bro1 left"),"told why")
+api.p[a]=pa
+print("PASS leaving mid-match")
+
+-- 5. subs and style go to the right team, both sides
+local function sub(r) if r.bench and #r.bench>0 and (r.subsUsed or 0)==0 then return {style="ATTACK",subs={{slot=9,key=r.bench[1].key}}} end end
+local A,B=match({changes=sub},{halfChanges=sub})
+mirrored(A,B)
+ok(A.result.styles.home=="ATTACK" and B.result.styles.home=="ATTACK","styles on the right side")
+print("PASS changes for each side (subs used "..A.result.subsUsed.." / "..B.result.subsUsed..")")
+
+-- 6. who can start one
+t+=100 notices={} shown={}
+Duel.ask(a,b) Duel.answer(b,false) ok(pa.duel==nil and notices[a][2]:find("can't play"),"NOT NOW") 
+t+=100 Duel.ask(a,b) t+=30 Duel.answer(b,true) ok(pa.duel==nil,"too late to say yes")
+t+=100 Duel.ask(a,a) ok(pa.duel==nil,"not yourself") 
+t+=100 Duel.ask(a,b) Duel.answer(b,true) ok(pa.duel~=nil,"started") notices={}
+Duel.ask(c3,b) ok(notices[c3][1]:find("playing a match"),"a third player is told he's busy: "..notices[c3][1])
+ok(api.play(a,"Linfeeld")==nil,"no other match in the middle of it")
+-- answers that aren't his: nothing to answer, rubbish, someone with no match
+ok(api.on(c3,nil)==nil and api.shot(c3,{col=1,row=1,power=.5})==nil and api.half(c3,{})==nil,"no match, no answer")
+Duel.leaving(b)
+ok(pa.duel==nil,"over")
+ok(#warned==0,"no warnings: "..tostring(warned[1]))
+
+-- 7. ONE AGAINST ONE on the engine: same spot is nearly always saved, the wrong side nearly always in, left and right
+-- turned round between the two screens; one who doesn't pick
+local En=modules.MatchEngine
+local function stop(aim,dive)
+ local goals,n=0,0
+ while n<400 do
+  local c=D.CLUBS[3]
+  local m=En.startMatch(c,c)
+  local function b() return {shotsLeft=3,savesLeft=3,choicesLeft=5} end
+  m.duel={home=b(),away=b()}
+  while m.minute<90 or m.pending do
+   local p=m.pending
+   if p and p.versus then
+    ok(En.pendingFor(m,"home") and En.pendingFor(m,"away"),"both are waited for")
+    ok(En.pendingShot(m,p.def.side).defend and not En.pendingShot(m,p.att.side).defend,"one shoots, one dives")
+    En.takeShot(m,aim,dive)
+    local s,k=m.lastShot,m.lastSave
+    ok(s.outcome==k.outcome and s.col==4-k.col and s.keeperCol==4-k.keeperCol and k.defend and not s.defend,"the same shot from both ends")
+    if aim then ok(s.col==aim.col and s.row==aim.row,"the shooter sees his own spot") end
+    if dive then ok(k.keeperCol==dive.col,"the keeper sees his own dive") end
+    n+=1 if s.outcome=="goal" then goals+=1 end
+   elseif p then En.takeShot(m,nil) else En.playTo(m,90) end
+  end
+ end
+ return goals/n
+end
+local L={col=1,row=1,power=.62}
+local spot,wrong,half=stop(L,{col=3,row=1}),stop(L,{col=1,row=1}),stop(L,{col=3,row=2})
+ok(spot<.2 and half>.3 and half<.7 and wrong>.75,string.format("same spot %.2f, wrong height %.2f, wrong side %.2f",spot,half,wrong))
+local noDive,noShot,none=stop(L,nil),stop(nil,{col=2,row=1}),stop(nil,nil)
+ok(noDive>.2 and noDive<.9 and noShot>.1 and noShot<.9 and none>.1 and none<.9,"nobody's stuck when one doesn't pick")
+print(string.format("PASS one against one: goals when he dives to the same spot %.0f%%, right side wrong height %.0f%%, wrong side %.0f%%; no dive %.0f%%, no shot %.0f%%",spot*100,half*100,wrong*100,noDive*100,noShot*100))
+print("PASS duel: "..checks.." checks")

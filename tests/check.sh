@@ -12,3 +12,5 @@ for suite in feedback roster testgrounds testcareer cards badges competitions pl
  python3 tests/bundle.py "tests/$suite.lua" >"$temp/$suite.luau"
  "$runner" "$temp/$suite.luau"
 done
+python3 tests/bundle.py tests/duel.lua >"$temp/duel.luau" # player v player, live
+"$runner" "$temp/duel.luau"

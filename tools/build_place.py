@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "FCG-League-TEST.rbxlx"
 SERVER_SCRIPT = ["StickerServer"]  # Script in ServerScriptService
 SERVER = ["MatchEngine", "Season", "StadiumBuilder", "Competitions", "TradeServer", "LooksServer", "LooksWorld",
-          "LivePitchServer", "FeedbackServer"]  # ModuleScripts next to it
+          "LivePitchServer", "FeedbackServer", "DuelServer"]  # ModuleScripts next to it
 CLIENT = ["StickerBook", "Sprint"]  # LocalScripts in StarterPlayerScripts
 SHARED = ["Achievements", "BadgeDesigner", "CardPlayer", "Celebrations", "ClubCrests", "EastTownArt", "FootballData",
           "GroundArt", "HallOfFame", "LeagueArchArt", "LeagueTV", "LivePitch", "Looks", "LooksShop", "MascotArt", "MatchDay",
