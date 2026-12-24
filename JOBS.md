@@ -586,8 +586,10 @@ TESTS: 30 of the 31 files pass, with new checks for the rounded fans and street 
   tackle count (7 kinds, it wants 8), as before; everything after it passes with the count at 7.
 ON TOP OF THE EVENING MATCHES (phone Claude, same night): the people at the rail got the same rounded look, with trousers (MatchDay.dusk).
   One evening match played in Studio on the computer size, no script errors; the evening job itself (floodlit, iPhone, your shot/save) is STILL OPEN.
-LOADED into the real place: CardPlayer (6ed8def + dressAs), Supporters, MatchdayStreets, StadiumBuilder, StickerBook (6ed8def + the far-ground lines).
-  Not loaded yet: the evening matches and the tackles/club colours job.
+JOINED WITH 7def74f (lighter matches): your part limits pass with room (phone 1323 / 2427 drawn, computer 2001 / 2769). Your cut of the
+  rail scarves is kept. Floodlights seen in Studio at a normal and a turned (south row) ground: all four heads face the pitch.
+GOING INTO the real place: CardPlayer (6ed8def + dressAs), Supporters, MatchdayStreets, StadiumBuilder, StickerBook (6ed8def + the far-ground
+  lines). Not going in with it: MatchDay (the evening matches) and the tackles/club colours job, both STILL OPEN.
 NOT CHECKED: a real phone's frame rate; the phone match view was built and looked at, not played.
 
 24 Dec 2026, builder: THE GROUNDS LOOK LIKE FOOTBALL GROUNDS (Mark, by voice: "The stadium in the game to look better, not in
