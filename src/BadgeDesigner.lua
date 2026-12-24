@@ -43,10 +43,12 @@ end
 function Badge.key(t)
 	local fields={}
 	for i,k in ipairs(Badge.keys) do fields[i]=t[k] end
-	return table.concat(fields,",")
+	return table.concat(fields,",")..(t.badgeText and "|"..t.badgeText or "") -- (your own words come last)
 end
 function Badge.decode(s)
 	local t={}
+	local numbers,words=string.match(s,"^([^|]*)|(.+)$")
+	if numbers then s,t.badgeText=numbers,words end
 	local i=0
 	for n in string.gmatch(s,"%d+") do
 		i=i+1
@@ -76,6 +78,16 @@ local sprites={
 ".....X. .....XA ....XAA ....XAB .X..XAA .XAXAAA .XAAABA XBAABBA XABBBBW XABBBWW .XAABWW ..XABBB ...XXXX",
 "....XXX ...XAAA ..XAABB .XAAAAA .XAXXAA .XWWXWB ..XAAAB ...XBAA XX..XAA XAXXAAA .XAAAAA ..XXXXX",
 }
+-- LOGOS 33 AND UP (Mark, 24 Dec: the badges were "very limited"): 33 = your initials, the others a picture character. The second
+-- value is the drawn logo that stands in where only little squares can be used (flags, the tiny badge on a match shirt).
+Badge.marks={[33]={"",9},[34]={"🐉",11},[35]={"🦅",2},[36]={"🐯",5},[37]={"🐻",1},[38]={"🐘",4},[39]={"🦍",14},[40]={"🐊",27},[41]={"🐍",13},[42]={"🦖",27},[43]={"🦄",30},[44]={"🐴",30},[45]={"🐼",5},[46]={"🐵",1},[47]={"🐸",16},[48]={"🐧",16},[49]={"🐙",14},[50]={"🐬",27},[51]={"🦀",3},[52]={"🦋",3},[53]={"🦜",2},[54]={"🤖",31},[55]={"👽",14},[56]={"👻",14},[57]={"🏴‍☠️",14},[58]={"🏆",10},[59]={"💎",9},[60]={"🌋",15},[61]={"🌈",9},[62]={"🍀",22},[63]={"❄️",9},[64]={"🍕",9},[65]={"🎮",7},[66]={"🥁",7},[67]={"⚔️",20}}
+function Badge.initials(t)
+	local words=t.badgeText or (Badge.clubs[t.word].." "..Badge.suffixes[t.suffixId])
+	if not words:find(" ") then return string.upper(#words<=4 and words or words:sub(1,1)) end
+	local s=""
+	for w in words:gmatch("%w+") do if #s<3 then s..=w:sub(1,1) end end
+	return string.upper(s)
+end
 local logos={}
 for i,rows in ipairs(sprites) do
 	local pixels={}
@@ -346,7 +358,12 @@ local function classicInside(id,x,y)
 	if id==13 then return a<=.87 and y<1-.67*(a/.87)^1.8 and y>=-1+.055*a end
 	return a<.9-.05*math.cos(4*y) and y<1-.62*a^2 and y>=-1+.17*math.sin(2.4*a)
 end
-local function sprite(t,x,y)
+local sprite
+function sprite(t,x,y)
+	if t.badge>32 then
+		local mark=Badge.marks[t.badge]
+		return sprite({badge=mark and mark[2] or 9,symbol=t.symbol,detail=t.detail,field=t.field},x,y)
+	end
 	if t.badge>=18 and t.badge<=25 then return emblem(t,x,y) end
 	if t.badge==7 then
 		local r=math.sqrt(x*x+y*y)
@@ -405,10 +422,37 @@ end
 -- the letters and use the larger central mark for legibility.
 local function letterBand(root,t,size,z,nativeShell)
 	local nativeShield=nativeShell and (t.shape==13 or t.shape==16)
-	if t.shape<13 or t.lettering==1 or size<96 then return end
+	if t.lettering==1 or size<96 then return end
+	if t.shape<13 then -- the plain shapes: your own words on a ribbon across the bottom
+		if not t.badgeText then return end
+		local band=Instance.new("Frame")
+		band.Name="NameRibbon"
+		band.AnchorPoint=Vector2.new(.5,.5)
+		band.Position=UDim2.fromOffset(size*.5,size*.83)
+		band.Size=UDim2.fromOffset(size*math.clamp(.3+#t.badgeText*.05,.45,.96),size*.15)
+		band.BackgroundColor3=Badge.colour(t.rim)
+		band.BorderSizePixel=0
+		band.ZIndex=(z or 2)+1
+		band.Parent=root
+		local round=Instance.new("UICorner") round.CornerRadius=UDim.new(.3,0) round.Parent=band
+		local edge=Instance.new("UIStroke") edge.Color=Badge.colour(ink) edge.Thickness=math.max(1,size*.012) edge.Parent=band
+		local f=Instance.new("TextLabel")
+		f.Name="Inscription"
+		f.BackgroundTransparency=1
+		f.Position=UDim2.fromScale(.05,.12)
+		f.Size=UDim2.fromScale(.9,.76)
+		f.Font=Enum.Font.GothamBlack
+		f.TextScaled=true
+		local c=t.rim
+		f.TextColor3=Badge.colour(math.floor(c/65536)*.299+math.floor(c/256)%256*.587+(c%256)*.114<140 and white or ink)
+		f.Text=string.upper(t.badgeText)
+		f.ZIndex=(z or 2)+2
+		f.Parent=band
+		return
+	end
 	local word=string.upper(Badge.clubs[t.word])
 	local suffix=string.upper(Badge.suffixes[t.suffixId])
-	local name=t.lettering==3 and word:sub(1,1).." "..suffix:sub(1,1).." F C" or word.." "..suffix
+	local name=t.badgeText and string.upper(t.badgeText) or t.lettering==3 and word:sub(1,1).." "..suffix:sub(1,1).." F C" or word.." "..suffix
 	local year=t.lettering==4 and "F C" or tostring(t.year)
 	local function brightness(c)
 		return math.floor(c/65536)*.299+math.floor(c/256)%256*.587+(c%256)*.114
@@ -610,7 +654,7 @@ local function artPlan(t)
 	local shell=bases and rims and (t.backdrop==1 or fields)
 	-- Don't replace the whole display with a shell-only badge if the emblem
 	-- atlases aren't configured. An emblem-only install can use the old shell.
-	if not emblem and t.badge~=17 then return end
+	if not emblem and t.badge~=17 and t.badge<=32 then return end
 	if not shell and not emblem then return end
 	return {shape=shape,bases=shell and bases or nil,fields=fields,fieldSlot=fieldSlot,rims=rims,rimSlot=rimSlot,
 		emblemsA=emblem and emblemsA or nil,emblemsB=emblem and emblemsB or nil,emblemSlot=t.badge-1}
@@ -650,6 +694,38 @@ local function drawMark(root,t,size,art)
 		local py=math.floor(size*centreY-d/2+.5)
 		if t.plate~=6 then texture(root,art.bases,32+t.plate-1,px,py,d,ink,5,"CrestPlate") end
 		texture(root,art.bases,38+t.plate-1,px,py,d,t.rim,6,"CrestPlateEdge")
+	end
+	if t.badge>32 then
+		local mark=Badge.marks[t.badge]
+		local f=Instance.new("TextLabel")
+		f.Name="CrestMark"
+		f.BackgroundTransparency=1
+		f.AnchorPoint=Vector2.new(.5,.5)
+		f.Position=UDim2.fromOffset(size*.5,size*centreY)
+		f.Size=t.badge==33 and UDim2.fromOffset(emblemSize*1.05,emblemSize*.9) or UDim2.fromOffset(emblemSize*.9,emblemSize*.72)
+		f.Font=Enum.Font.GothamBlack
+		f.TextScaled=true
+		f.Text=t.badge==33 and Badge.initials(t) or mark and mark[1] or ""
+		f.TextColor3=t.badge==33 and Badge.colour(t.symbol) or Color3.new(1,1,1)
+		f.ZIndex=8
+		f.Parent=root
+		if t.badge~=33 then
+			-- a round plate behind the picture: it shows up on any backdrop (Roblox won't draw text over 100 pixels, so it can't just be bigger)
+			local d=Instance.new("Frame")
+			d.Name="CrestPlate"
+			d.AnchorPoint=Vector2.new(.5,.5)
+			d.Position=f.Position
+			d.Size=UDim2.fromOffset(emblemSize*.8,emblemSize*.8)
+			d.BackgroundColor3=Color3.fromRGB(206,226,246)
+			d.BorderSizePixel=0
+			d.ZIndex=7
+			d.Parent=root
+			local round=Instance.new("UICorner") round.CornerRadius=UDim.new(.5,0) round.Parent=d
+			local edge=Instance.new("UIStroke") edge.Color=Badge.colour(t.rim) edge.Thickness=math.max(1,size*.02) edge.Parent=d
+		end
+		if t.badge==33 then
+			local edge=Instance.new("UIStroke") edge.Color=Badge.colour(ink) edge.Thickness=math.max(1,size*.018) edge.Parent=f
+		end
 	end
 	if art.emblemsA then
 		local x=math.floor((size-emblemSize)/2+.5)

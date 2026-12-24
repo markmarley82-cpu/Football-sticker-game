@@ -479,6 +479,7 @@ local function playFinal(c)
 	local winner = res.win == "a" and ea or eb
 	local scoreLine = Comp.scoreText(res)
 	local view = matchView(r, home, away, {
+		contest = { name = "SERVER CUP", round = "FINAL", cup = true },
 		watch = true, backTo = "CUPS", winnerName = winner.name,
 		competition = "Server Cup final at League Arch: " .. cupLine(ea, eb, res) .. ". " .. winner.name .. " win the cup!",
 	})

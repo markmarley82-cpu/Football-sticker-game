@@ -4838,6 +4838,24 @@ screens.MATCH = function(result)
 		c.MaxTextSize = PHONE and 14 or 18
 		c.Parent = clockT
 	end
+	-- WHICH COMPETITION (Mark, 24 Dec: "Didn't know what cup final it was"): FCG CUP  ·  FINAL under the score box from the team
+	-- talk to full time (gold for a cup, navy for the league)
+	bug.contest = type(result.contest) == "table" and string.format("%s  ·  %s", tostring(result.contest.name), tostring(result.contest.round)) or nil
+	bug.under = 0
+	if bug.contest then
+		local ch = PHONE and 18 or 26
+		local strip = box(content, bug.x, board.Position.Y.Offset + bug.h + 4, bug.w, ch, result.contest.cup and THEME.accent or THEME.header, "Contest")
+		strip.ZIndex = 9
+		corner(strip, 6)
+		local ct = text(strip, bug.contest, 6, 0, bug.w - 12, ch, PHONE and 13 or 17, result.contest.cup and THEME.header or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		ct.TextWrapped = false
+		ct.TextScaled = true
+		ct.ZIndex = 9
+		local c = Instance.new("UITextSizeConstraint")
+		c.MaxTextSize = PHONE and 13 or 17
+		c.Parent = ct
+		bug.under = ch + 4
+	end
 	-- who scored (the old scoreboard listed them): kept, hidden; the key moments list has every goal
 	local scorerT = {
 		home = text(board, "", 0, 0, 1, 1, 12, THEME.accent, Enum.Font.GothamBold),
@@ -5364,6 +5382,9 @@ screens.MATCH = function(result)
 	local viewB = btn(controls, viewWords(), normalW + skipW * 2 + 24, 0, viewW, btnH, nil, PHONE and 15 or 18)
 	viewB.Name = "View3D"
 	screens.btnIcon(viewB, "controls", "view-3d")
+	-- NO VIEW BUTTONS BEFORE KICK OFF (Mark, 24 Dec: "hit 2D view or 3D view or on match view, the match kicks off before
+	-- anything happens. You don't get to pick your team"): bug.live turns true at the kick off
+	viewB.Visible = false
 	-- SUBS: make changes at any time (they happen within a few minutes)
 	local subsW = PHONE and 76 or 110
 	local subsB = btn(controls, "SUBS", normalW + skipW * 2 + viewW + 32, 0, subsW, btnH, nil, PHONE and 15 or 18)
@@ -5397,7 +5418,7 @@ screens.MATCH = function(result)
 	task.spawn(function()
 		while content.Parent and pitchB.Parent do
 			local lp = screens.livePitch
-			pitchB.Visible = lp ~= nil and type(lp.canWatch) == "function" and lp.canWatch() == true and currentScreen == "MATCH"
+			pitchB.Visible = lp ~= nil and type(lp.canWatch) == "function" and lp.canWatch() == true and currentScreen == "MATCH" and bug.live == true
 			task.wait(0.5)
 		end
 	end)
@@ -5496,7 +5517,7 @@ screens.MATCH = function(result)
 	end)
 	local matchOver = false
 	viewB.MouseButton1Click:Connect(function()
-		if matchOver then
+		if matchOver or not bug.live then
 			return -- it's the replay button now
 		end
 		-- not in the middle of YOUR SHOT / YOUR SAVE: they play in the 3D view, and hiding it left the targets over
@@ -7353,14 +7374,14 @@ screens.MATCH = function(result)
 		local insetX, insetY = math.floor(areaW * (PHONE and 0.1 or 0.17)), math.floor(areaH * (PHONE and 0.06 or 0.1))
 		-- the talk starts under the scoreboard (phone 21 Dec: TEAM TALK sat over the score box)
 		local talkY = midY + insetY
-		if board and board.Parent then talkY = math.max(talkY, board.Position.Y.Offset + board.Size.Y.Offset + 4) end
+		if board and board.Parent then talkY = math.max(talkY, board.Position.Y.Offset + board.Size.Y.Offset + bug.under + 4) end
 		local talkH = midY + areaH - insetY - talkY
 		local talk = box(content, pad + insetX, talkY, areaW - insetX * 2, talkH, THEME.panel, "TeamTalk")
 		talk.ZIndex = 9
 		talk.BackgroundTransparency = 0.08
 		corner(talk, 10)
 		local tw = areaW - insetX * 2
-		text(talk, "TEAM TALK", 0, 6, tw, PHONE and 30 or 40, PHONE and 22 or 30, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		text(talk, bug.contest and result.contest.cup and bug.contest or "TEAM TALK", 0, 6, tw, PHONE and 30 or 40, PHONE and 22 or 30, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		local shown = {}
 		for i = 1, math.min(PHONE and 4 or 5, #notes) do
 			table.insert(shown, "• " .. notes[i])
@@ -7636,6 +7657,8 @@ screens.MATCH = function(result)
 		kickOffSide = coinToss()
 	end
 	matchEffects(false)
+	bug.live = true
+	viewB.Visible = true
 	sync3D(true)
 	say("", "Kick off!", nil, THEME.accent)
 	if sounds.bed then sounds.bed(nil) end
@@ -8971,6 +8994,13 @@ screens.MATCH = function(result)
 		end
 		local ink = Color3.fromRGB(20, 28, 60)
 		words("FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
+		if bug.contest and result.contest.cup then
+			local cn = words(bug.contest, 0.5, 0.197, 0.4, 0.05, 0.05, THEME.accent, "Contest")
+			local cs = Instance.new("UIStroke")
+			cs.Color = Color3.fromRGB(10, 16, 40)
+			cs.Thickness = PHONE and 1.5 or 2.5
+			cs.Parent = cn
+		end
 		local v = words(verdict, 0.5, 0.263, 0.34, 0.13, 0.12, Color3.new(1, 1, 1), "Verdict")
 		local vs = Instance.new("UIStroke")
 		vs.Color = Color3.fromRGB(10, 16, 40)
@@ -12232,7 +12262,7 @@ screens.BADGES=function(original)
 		if t[k]==v then return end
 		remember()
 		t[k]=v
-		local sameGrid=(tab==1 and k=="shape") or (tab==2 and k=="backdrop") or ((tab==3 or tab==8) and k=="badge")
+		local sameGrid=(tab==1 and k=="shape") or (tab==2 and k=="backdrop") or ((tab==3 or tab==8 or tab==11) and k=="badge")
 		refresh(sameGrid)
 	end
 	local function tile(k,id,name,x,y,w)
@@ -12323,25 +12353,55 @@ screens.BADGES=function(original)
 	end
 	local function inscriptions()
 		local function picker(titleText,key,values,y)
-			text(options,titleText,4,y,155,52,16,THEME.dim,Enum.Font.GothamBold)
+			text(options,titleText,4,y,155,46,16,THEME.dim,Enum.Font.GothamBold)
 			local function cycle(step) set(key,(t[key]-1+step)%#values+1) end
-			button(options,"<",163,y,60,52,function() cycle(-1) end)
-			button(options,string.upper(values[t[key]]),232,y,381,52,function() cycle(1) end)
-			button(options,">",621,y,60,52,function() cycle(1) end)
+			button(options,"<",163,y,60,46,function() cycle(-1) end)
+			button(options,string.upper(values[t[key]]),232,y,381,46,function() cycle(1) end)
+			button(options,">",621,y,60,46,function() cycle(1) end)
 		end
-		picker("PLACE","word",Badge.clubs,0)
-		picker("CLUB TYPE","suffixId",Badge.suffixes,64)
-		picker("LETTERING","lettering",{"None","Name and year","Initials and year","Name and FC"},128)
-		text(options,"FOUNDED",4,192,152,52,16,THEME.dim,Enum.Font.GothamBold)
+		-- YOUR OWN WORDS (Mark, 24 Dec: "it doesn't take custom text"): through Roblox's filter on the server, then on every badge
+		text(options,"YOUR WORDS",4,0,155,46,16,THEME.accent,Enum.Font.GothamBold)
+		local own=Instance.new("TextBox")
+		own.Name="BadgeWords"
+		own.Size=UDim2.fromOffset(250,46)
+		own.Position=UDim2.fromOffset(163,0)
+		own.Font=Enum.Font.GothamBold
+		own.TextSize=18
+		own.TextColor3=THEME.text
+		own.BackgroundColor3=THEME.panel
+		own.PlaceholderText="Type your own"
+		own.PlaceholderColor3=THEME.dim
+		own.Text=t.badgeText or ""
+		own.ClearTextOnFocus=false
+		own.Parent=options
+		corner(own,8)
+		own:GetPropertyChangedSignal("Text"):Connect(function() if #own.Text>16 then own.Text=own.Text:sub(1,16) end end)
+		local function useWords(words)
+			local r=action("badgeText",words)
+			if r and r.applied then
+				t.badgeText=manager.style and manager.style.badgeText or nil
+				if t.badgeText and t.lettering==1 then t.lettering=2 end
+				refresh()
+			end
+			status.Text=r and r.message or "Couldn't ask the server. Try again."
+		end
+		local use=button(options,"USE",422,0,125,46,function() useWords(own.Text) end)
+		use.Name="UseBadgeWords"
+		highlight(use,true)
+		button(options,"CLEAR",556,0,125,46,function() useWords("") end)
+		picker("PLACE","word",Badge.clubs,54)
+		picker("CLUB TYPE","suffixId",Badge.suffixes,108)
+		picker("LETTERING","lettering",{"None","Name and year","Initials and year","Name and FC"},162)
+		text(options,"FOUNDED",4,216,152,46,16,THEME.dim,Enum.Font.GothamBold)
 		for i,step in ipairs({-10,-1,1,10}) do
 			local x=({163,251,514,602})[i]
-			button(options,(step>0 and "+" or "")..step,x,192,79,52,function()
+			button(options,(step>0 and "+" or "")..step,x,216,79,46,function()
 				set("year",math.clamp(t.year+step,1850,2026))
 			end)
 		end
-		text(options,tostring(t.year),334,192,176,52,24,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+		text(options,tostring(t.year),334,216,176,46,24,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 		for i=13,16 do
-			local b=button(options,string.upper(Badge.shapes[i]),(i-13)*172,267,165,50,function() set("shape",i) end)
+			local b=button(options,string.upper(Badge.shapes[i]),(i-13)*172,280,165,48,function() set("shape",i) end)
 			highlight(b,t.shape==i)
 		end
 	end
@@ -12380,13 +12440,26 @@ screens.BADGES=function(original)
 			return
 		end
 		if tab==8 then
-			for i=17,#Data.mascots do
+			for i=17,32 do
 				local j=i-17
 				tile("badge",i,Data.mascots[i],j%4*172,math.floor(j/4)*84,165)
 			end
 			return
 		end
 		if tab==9 then inscriptions() return end
+		if tab==11 then -- your initials and 34 picture logos, seven to a row
+			for i=33,#Data.mascots do
+				local j=i-33
+				local b=button(options,"",j%7*98,math.floor(j/7)*68,92,63,function() set("badge",i) end)
+				b.Name="Logo_"..i
+				highlight(b,t.badge==i)
+				local mark=Badge.marks[i]
+				text(b,i==33 and Badge.initials(t) or mark[1],0,3,92,40,i==33 and 24 or 32,i==33 and Badge.colour(t.symbol) or Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+				local label=text(b,string.upper(Data.mascots[i]),0,44,92,16,11,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+				choices[#choices+1]={button=b,label=label,key="badge",value=i}
+			end
+			return
+		end
 		if tab==6 then
 			for i=1,16 do tile("template",i,Data.mascots[i],(i-1)%4*172,math.floor((i-1)/4)*84,165) end
 			return
@@ -12410,10 +12483,10 @@ screens.BADGES=function(original)
 	for i,name in ipairs({"SHAPE","BACKDROP","LOGO","FINISH","COLOURS","PRESETS"}) do
 		tabs[i]=button(content,name,369+(i-1)*115,64,108,46,function() tab=i refresh() end)
 	end
-	for i,name in ipairs({"CLASSIC","EMBLEMS","LETTERING","CLUB PRESETS"}) do
-		tabs[6+i]=button(content,name,369+(i-1)*172,9,165,43,function()
+	for i,name in ipairs({"CLASSIC","EMBLEMS","YOUR WORDS","CLUB PRESETS","MORE LOGOS"}) do
+		tabs[6+i]=button(content,name,369+(i-1)*138,9,132,43,function()
 			tab=6+i
-			if tab==9 and t.shape<13 then
+			if tab==9 and t.shape<13 and not t.badgeText then
 				remember()
 				t.shape=14
 			end

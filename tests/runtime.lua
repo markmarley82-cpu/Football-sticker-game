@@ -430,7 +430,7 @@ press("CLASSIC") -- the editor no longer opens on the CLASSIC tab
 press("HARBOUR")
 press("EMBLEMS")
 press("CASTLE")
-press("LETTERING")
+press("YOUR WORDS")
 press("HARBOUR")
 press("ATHLETIC")
 press("NAME AND YEAR")

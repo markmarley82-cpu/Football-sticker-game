@@ -1211,6 +1211,7 @@ local function loadProfile(player)
 				profile.collection = cleanCollection(saved.collection)
 				profile.style=Data.style(saved.style)
 				if type(saved.nameText)=="string" and cleanName(saved.nameText) then profile.nameText=saved.nameText end
+				if type(saved.badgeTyped)=="string" and Data.badgeWords(saved.badgeTyped) then profile.badgeTyped=saved.badgeTyped end
 				if type(saved.groundText)=="string" and cleanName(saved.groundText) then profile.groundText=saved.groundText end
 				if type(saved.receipts)=="table" then
 					for _,id in ipairs(saved.receipts) do
@@ -1356,10 +1357,25 @@ local function loadProfile(player)
 	if type(profile.groundText) == "string" then profile.groundName = filterName(profile.groundText, player) end
 	Season.setup(profile.season,Data.CLUBS,profile.clubName)
 	refreshMe(profile) -- the club name may have changed
+	-- your own words on the badge: filtered again every join, like the club name
+	profile.style.badgeText = type(profile.badgeTyped) == "string" and filterName(profile.badgeTyped, player) or nil
+	-- SEASONS THAT NEVER PAID OR MOVED ON (Mark, 24 Dec): the packs for titles already won, and a finished season goes on to the next
+	local seasonNews = {}
+	for _, x in ipairs(Season.owed(profile.season)) do
+		profile[x.reward.field] = (profile[x.reward.field] or 0) + 1
+		profile.dirty = true
+		table.insert(seasonNews, string.format("Season %d, Division %d: here's the %s you won!", x.season, x.division, x.reward.name))
+	end
+	if Season.advance(profile.season) then
+		Season.setup(profile.season, Data.CLUBS, profile.clubName)
+		profile.dirty = true
+		table.insert(seasonNews, profile.season.news)
+	end
 	if not profile.team then
 		profile.team = autoTeam(profile, "4-4-2")
 	end
 	profile.goldNews = checkGold(profile) -- anyone who completed a page before gold stars existed
+	profile.seasonNews = seasonNews
 	if Ach and profile.achRetro then Ach.seed(profile) end -- an old save: counters start from what it shows
 	if Missions then
 		Missions.ensure(profile, player.UserId) -- a new day (or a new player): a new set, with this morning's formation
@@ -1387,7 +1403,7 @@ local function writeProfile(player,p,pending,release)
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,welcomePacks=p.welcomePacks,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
-				nameText=p.nameText,groundText=p.groundText,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
+				nameText=p.nameText,groundText=p.groundText,badgeTyped=p.badgeTyped,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,hall=p.hall,
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
@@ -1930,6 +1946,7 @@ local function payload(profile, live, r)
 		attacks = r.attacks,
 		homeXI = sheet(r.homeXI,live.mine.shirtNumbers,live.m.minute),
 		awayXI = sheet(r.awayXI,opponent.shirtNumbers),
+		contest = live.contest, -- which competition and round (Season.contest): on the match screen from start to finish
 		matchLabel = live.matchLabel, -- "FRIENDLY - doesn't count for the league" or the fixture (PlayMatch)
 		friendly = live.friendly or nil,
 	}
@@ -2097,6 +2114,13 @@ local function fullTime(player, profile)
 	end
 	if live.mode then
 		out.trophyParty = Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)
+		local reward = out.trophyParty and out.trophyParty.reward
+		if reward then profile[reward.field] = (profile[reward.field] or 0) + 1 end
+		-- league and cup both over: straight on to the next season, so going up happens there and then
+		if Season.advance(profile.season) then
+			Season.setup(profile.season, Data.CLUBS, profile.clubName)
+			if reward then profile.season.news ..= " " .. reward.name .. " won!" end
+		end
 		out.competition=profile.season.news
 		-- PLAYER CAREERS: a league title or the FCG Cup goes to everyone who played in the match that won it
 		if HALL and out.trophyParty and (out.trophyParty.kind=="champions" or out.trophyParty.kind=="cup") then
@@ -2181,6 +2205,7 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	local live = kickOff(player, profile, club, true, mode, true)
 	live.homeFixture = homeFixture -- (kickOff's atHome is true for every match picked here, away ones too)
 	live.matchLabel = mode and Season.label(profile.season, mode, Data.CLUBS) or FRIENDLY_LABEL
+	live.contest = mode and Season.contest(profile.season, mode) or nil
 	live.friendly = not mode
 	return respond(player, profile)
 end
@@ -2789,13 +2814,34 @@ local function kitBlock(parent, x, y, w, h, colour, angle)
 	return f
 end
 
-local function dressKit(player)
+-- THE PATTERN SITS ON THE SHIRT (Mark, 24 Dec: "the pattern on the kits floats just in front of the kit"). The pattern is drawn on
+-- the flat front of the body, and most Roblox bodies are curved, so it hung in the air. While the kit is on you wear Roblox's plain
+-- square body (flat front and back, like the players); your own head, hair, hats and size stay. WEAR KIT OFF gives your body back.
+local dressKit
+local function kitBody(player, character, humanoid)
+	if humanoid.RigType ~= Enum.HumanoidRigType.R15 or character:GetAttribute("KitBody") then return false end
+	character:SetAttribute("KitBody", true)
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local desc = humanoid:GetAppliedDescription()
+			for _, k in ipairs({ "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Shirt", "Pants", "GraphicTShirt" }) do desc[k] = 0 end
+			desc.BodyTypeScale, desc.ProportionScale = 0, 0
+			humanoid:ApplyDescription(desc)
+		end)
+		if not ok then warn("[Stickers] Kit body: " .. tostring(err)) end
+		if player.Character == character then dressKit(player) end
+	end)
+	return true
+end
+
+function dressKit(player)
 	local p = profiles[player]
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not p or not p.wearKit or not humanoid then
 		return
 	end
+	if kitBody(player, character, humanoid) then return end -- (it comes back here once the body is on)
 	local kit = Data.strip(p.style, "home")
 	local shirt, sleeves, shorts, socks, trim =
 		kitColour(kit.shirt), kitColour(kit.sleeves or kit.shirt), kitColour(kit.shorts), kitColour(kit.socks or kit.shirt), kitColour(kit.trim)
@@ -2856,21 +2902,23 @@ local function dressKit(player)
 		end
 	end
 
-	-- socks: R15 has its own lower legs and feet; R6 legs are one block, so paint the bottom half
-	local function socksOn()
-		if player.Character ~= character or not p.wearKit then
-			return
-		end
-		for _, name in ipairs({ "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" }) do
-			local part = character:FindFirstChild(name)
-			if part then
-				part.Color = socks
+	-- socks, boots and bare arms. Roblox draws each R15 arm and leg in one colour whatever its pieces are set to (24 Dec: he
+	-- was blue from neck to toe), so they're painted on flat, as the R6 socks are.
+	if humanoid.RigType == Enum.HumanoidRigType.R15 then
+		local head = character:FindFirstChild("Head")
+		local skin, boots = head and head.Color or sleeves, Color3.fromRGB(24, 26, 34)
+		for name, colour in pairs({ LowerLeg = socks, Foot = boots, LowerArm = skin, Hand = skin }) do
+			for _, side in ipairs({ "Left", "Right" }) do
+				local part = character:FindFirstChild(side .. name)
+				if part then
+					for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Bottom }) do
+						if face ~= Enum.NormalId.Bottom or name == "Hand" or name == "Foot" then
+							kitBlock(kitFace(part, face), 0.5, 0.5, 1, 1, colour)
+						end
+					end
+				end
 			end
 		end
-	end
-	if humanoid.RigType == Enum.HumanoidRigType.R15 then
-		socksOn()
-		task.delay(0.2, socksOn) -- again once BodyColors has done its work, so it doesn't paint over them
 	else
 		for _, name in ipairs({ "Left Leg", "Right Leg" }) do
 			local leg = character:FindFirstChild(name)
@@ -3306,6 +3354,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	elseif action=="style" or action=="kitStyle" then
 		local t=Data.style(value)
 		t.boots=p.style.boots -- (what you've bought, never what the screen sent)
+		t.badgeText=p.style.badgeText -- (only words Roblox's filter has passed: ClubAction "badgeText")
 		-- a ★ pitch only being tried out in EDIT YOUR CLUB must not stop your kits being saved
 		if action=="kitStyle" and not p.passes.pitch and t.pitch>Data.FREE_PITCHES then t.pitch=p.style.pitch end
 		if t.kits.home.shirt==t.kits.away.shirt then message="Choose different home and away shirts."
@@ -3414,6 +3463,27 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				if quick then message="Club renamed." -- ("clubSetup" done saves it all in one go)
 				elseif p.canSave then message=saveProfile(player,p) and "Club renamed and saved." or "Club renamed. Save not confirmed."
 				else message="Club renamed for this session only. Saving is off." end
+			end
+		end
+	elseif action=="badgeText" then
+		-- your own words on the badge (Mark, 24 Dec): through Roblox's filter like the club name. Empty = back to the list's.
+		local blank=type(value)=="string" and value:match("^%s*$")~=nil
+		local text=Data.badgeWords(value)
+		if not blank and not text then message="Up to 16 letters, numbers, spaces and . ' & - only."
+		elseif os.clock()<(p.badgeTextTime or 0) then
+			message=string.format("You can change the words again in %d seconds.",math.ceil(p.badgeTextTime-os.clock()))
+		else
+			p.badgeTextTime=os.clock()+10
+			local shown=not blank and filterName(text,player) or nil
+			if not blank and not shown then message="Roblox didn't allow those words. Try others."
+			else
+				p.style.badgeText=shown
+				p.badgeTyped=not blank and text or nil
+				p.dirty=true
+				applied=true
+				updateGround(player,true)
+				dressKit(player)
+				message=blank and "Your own words are off the badge." or "Your words are on the badge."
 			end
 		end
 	elseif action=="groundName" then
@@ -3754,6 +3824,9 @@ local function onJoin(player)
 		end)
 		StateChanged:FireClient(player, stateFor(profile))
 		for _, line in ipairs(profile.goldNews or {}) do
+			NoticeEvent:FireClient(player, line)
+		end
+		for _, line in ipairs(profile.seasonNews or {}) do
 			NoticeEvent:FireClient(player, line)
 		end
 		claimPlot(player)

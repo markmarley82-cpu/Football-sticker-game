@@ -2658,3 +2658,11 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - screens.handCard(name, cx, cy, w, h, turn, colour, parent) draws a card: home, MORE GAMES and the match's quick choices all use it. Use it for new menus.
 - screens.OVERVIEW is the old club facts page (YOUR CLUB > CLUB INFO). Button names: MenuCLUB = HOME, MenuTEAM, MenuCARDS, MenuMYCLUB, MenuPLAY, Tab<SCREEN>, PlayNextFixture = PLAY.
 - Pop-ups go bottom left and let taps through. Never put one over the header: the tabs are there.
+
+## Season fixes (24 Dec 2026)
+- MatchDay's os.clock is its own STEADY CLOCK (top of the file; MatchDay.clock). Anything that moves in a match must use it, never the real clock or a
+  RenderStepped dt, or it judders against the rest.
+- Seasons roll over by themselves in fullTime (Season.advance + setup). Season.REWARDS = the packs, s.paid = last season paid, Season.owed = old saves.
+- style.badgeText only ever comes from ClubAction "badgeText" (filtered); the client's copy is ignored. Logos 33+ are Badge.marks: add to the END only.
+- Roblox draws each R15 limb in one colour whatever its parts say, so socks, boots and arms are painted with SurfaceGuis (dressKit), on a square body (kitBody).
+- Text is never drawn over 100 pixels (UIScale doesn't help).

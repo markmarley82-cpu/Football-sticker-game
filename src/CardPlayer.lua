@@ -144,18 +144,17 @@ local function rounded(a,part)
 	local L=({tall=1.19,small=.89})[a.build] or 1.04
 	local wide=w/1.62
 	put("Jersey",body,"torso",shirt,wide,1,.965,Vector3.new(w,1.6,.88))
-	local prints=0
 	local function printKit(x,y,width,height,angle)
-		prints+=1
 		-- (his sides are rounded: nothing printed may stick out past the flat of his chest)
-		local reach=.70*wide
+		-- (Mark, 24 Dec: "the pattern floats just in front of the kit": it lies on the cloth now, and stops where the waist goes round)
+		local reach=(y-height/2<-.2 and .63 or .69)*wide
 		if (angle or 0)==0 then
 			local l,r=math.max(-reach,x-width/2),math.min(reach,x+width/2)
 			local b,t=math.max(-.70,y-height/2),math.min(.70,y+height/2)
 			if r-l<=.01 or t-b<=.01 then return end
 			x,y,width,height=(l+r)/2,(b+t)/2,r-l,t-b
 		else x,y,width,height=x*.88,y*.88,width*.84,height*.92 end
-		box("Pattern",body*at(x,y,.452+prints*.004,0,0,angle),width,height,.02,trim)
+		box("Pattern",body*at(x,y,.440,0,0,angle),width,height,.02,trim)
 	end
 	for _,p in ipairs(k.panels or {}) do printKit(p[1]*w,p[2]*1.6,p[3]*w,p[4]*1.6,p[5]) end
 	if not k.panels then

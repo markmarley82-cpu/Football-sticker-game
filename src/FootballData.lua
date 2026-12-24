@@ -3247,7 +3247,9 @@ end
 Data.FREE_KIT_COLOURS=12 -- kit colours after this need the Gold Kit Colours pass
 Data.FREE_PITCHES=3 -- pitch patterns after this need the Pitch Patterns pass
 Data.colours={{0,190,190},{240,55,56},{31,86,210},{255,197,0},{240,245,250},{26,34,54},{0,142,65},{143,69,208}}
-Data.mascots={"Fox","Owl","Bee","Ram","Cat","Bat","Football","Rocket","Star","Cup","Anchor","Paw","Bolt","Skull","Flame","Duck","None","Ship","Castle","Hammers","Wings","Oak","Bridge","Peaks","Rose","Lion","Shark","Bull","Wolf","Crown","Shield Ball","Magpie"}
+Data.mascots={"Fox","Owl","Bee","Ram","Cat","Bat","Football","Rocket","Star","Cup","Anchor","Paw","Bolt","Skull","Flame","Duck","None","Ship","Castle","Hammers","Wings","Oak","Bridge","Peaks","Rose","Lion","Shark","Bull","Wolf","Crown","Shield Ball","Magpie",
+ -- 33 = your own initials, the rest are pictures (Badge.marks); add new ones to the end, never renumber
+ "Initials","Dragon","Eagle","Tiger","Bear","Elephant","Gorilla","Crocodile","Snake","Dinosaur","Unicorn","Horse","Panda","Monkey","Frog","Penguin","Octopus","Dolphin","Crab","Butterfly","Parrot","Robot","Alien","Ghost","Pirates","Trophy","Diamond","Volcano","Rainbow","Shamrock","Snowflake","Pizza","Gamepad","Drum","Swords"}
 Data.places={"Harbour","Orchard","Riverside","Lantern","Meadow","Summit","Willow","Belfast"}
 Data.ends={"Park","Road","Arena","Ground","Field"}
 Data.patterns={"stripes","sash","hoops","plain"}
@@ -3382,6 +3384,13 @@ function Data.kitPanels(pattern)
  end
  return panels
 end
+-- your own words on the badge, tidied (nil = not allowed): up to 16 letters, numbers, spaces and . ' & -
+function Data.badgeWords(text)
+	if type(text)~="string" then return nil end
+	text=text:gsub("%s+"," "):match("^%s*(.-)%s*$")
+	if #text<1 or #text>16 or text:find("[^%w %.'&%-]") then return nil end
+	return text
+end
 function Data.style(raw)
 	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1,backdrop=4,edge=1,plate=1,word=1,suffixId=1,lettering=2,year=1892}
 	for k,max in pairs(Data.options) do
@@ -3408,6 +3417,7 @@ function Data.style(raw)
   t.kits[slot]=cleanKit(kits[slot],{shirt=c,trim=keeper and 6 or t.trim,shorts=6,socks=c,sleeves=c,
    pattern=keeper and 4 or t.pattern,collar=1,sponsor=1})
  end
+ t.badgeText=type(raw)=="table" and Data.badgeWords(raw.badgeText) or nil
  -- the boots you've bought and put on (their key in the looks shop): only the server's word counts (LooksServer.apply)
  local boots=type(raw)=="table" and type(raw.boots)=="string" and Data.LOOKS.BY_KEY[raw.boots]
  if boots and boots.boots and not boots.soon then t.boots=boots.key end

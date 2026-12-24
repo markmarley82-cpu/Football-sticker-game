@@ -601,6 +601,21 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### WHOLE-SEASON PLAY TEST, 6 FIXED + HAIR (PC Claude, 24 Dec). Mark: "just played a whole season many bugs"
+- Smooth matches: the men and camera are drawn by one steady clock (top of MatchDay.lua). The computer's own clock is read a bit early or late each frame, so
+  men lurched. Sudden speed changes (over 2 studs a second in one frame): 16% of frames before, 0.8% after, still 60 frames a second.
+- Winning pays and moves you up by itself: Division 3 = Silver Pack, 2 = Gold, 1 = Legendary, promoted in 2nd = Matchday Pack. No START NEXT SEASON to find.
+  Saves from before are paid what they missed and moved up the next time they join (Season.owed).
+- 2D / 3D / ON PITCH only show after kick off (they used to hide the team talk).
+- FCG CUP / FINAL (or DIVISION 3 / MATCH 4 OF 10) under the score all match; cups also on the team talk and the full-time card.
+- Kit pattern lies on the shirt, on the players and on you. While WEAR KIT is on you have Roblox's plain square body (own head, hair, hats kept), now with
+  bare arms, socks and boots. WEAR KIT OFF gives your body back.
+- Badges: YOUR WORDS (16 letters, through Roblox's filter) and 35 more logos (your initials, dragon, eagle, robot...).
+- HAIR COMING OFF: NOT seen. 46 players followed every frame for a match in both views and every head looked at close up: all on. It may have been the
+  lurching. If it's seen again: which view, computer or phone, and a picture.
+- Checked in Studio (a separate test copy): all 36 test groups; matches played on computer and iPhone 13 size, a lost cup final, the Division 3 win (party,
+  Silver Pack, Season 2 in Division 2), badge words and logos, your kit. Pictures: docs/qa/season-fixes-24dec/.
+- NOT checked: a real phone, two real players, Mark's own save being paid back (only by test), the filter refusing words on a live server, R6 avatars.
 ### BUG HUNT, 29 FIXED (PC Claude, 24 Dec). Mark: "can you split it up between like 20 agents?"
 - 16 agents hunted and 4 checked. 29 bugs found, all 29 real, all fixed, plus one more seen while playing (a TEAM WALKOUT label stuck behind the score bar: gone).
 - Player v player: SUBS works while waiting at a shot, a sub sent while the other one was choosing isn't lost, a wrong-way keeper never "saves", the visitor gets the welcome pack too.

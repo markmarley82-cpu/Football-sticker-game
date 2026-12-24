@@ -1,5 +1,35 @@
 -- ReplicatedStorage. All goals and scorers come from MatchEngine.
 local MatchDay={}
+-- THE STEADY CLOCK (Mark, 24 Dec: "I want it to be smooth. Like silk."). The computer's own clock is read a little early
+-- or late each frame, though the pictures come out evenly spaced, so men drawn by it lurched: 1 frame in 6 changed a
+-- man's speed by over 2 studs a second. In this file os.clock() is one time for the whole frame, going up by an even step
+-- (the average frame; twice that if a frame was missed) and eased gently towards the real time. When no frames are being
+-- drawn (Studio's Edit mode, the tests) it is simply the real clock.
+local os={clock=os.clock}
+do
+	local real=os.clock
+	local now,beat,est=nil,nil,nil
+	local last=0
+	function os.clock()
+		local r=real()
+		last=math.max(last,(now and r-beat<.25) and now or r)
+		return last
+	end
+	pcall(function()
+		-- the very end of the frame before, so everything drawn in a frame sees the same time
+		game:GetService("RunService").Heartbeat:Connect(function(dt)
+			local r=real()
+			if not now or r-beat>.25 or r-now>.12 or now-r>.12 then now=math.max(last,r) est=est or math.clamp(dt,1/240,1/20)
+			else
+				local k=math.clamp(math.floor(dt/est+.5),1,6)
+				est=math.clamp(est+(dt/k-est)*.05,1/300,1/15)
+				now+=math.max(k*est*.5,k*est+(r-now-est*.5)*.04)
+			end
+			beat=r
+		end)
+	end)
+end
+MatchDay.clock=os.clock -- (LivePitch's camera keeps the same time)
 local V,C,CF=Vector3.new,Color3.fromRGB,CFrame.new
 local function rgb(a) return C(a[1],a[2],a[3]) end
 local function pose(x,z) return V(x,1.5,z) end
@@ -1375,6 +1405,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local liveConn
 	liveConn=game:GetService("RunService").RenderStepped:Connect(function(dt)
 		if not view.Parent then liveConn:Disconnect() return end
+		local clockNow=os.clock() -- the steady clock's step, the same one the men are drawn by
+		if live.tickAt and clockNow>live.tickAt then dt=clockNow-live.tickAt end
+		live.tickAt=clockNow
 		if tag and (busy>0 or not live.on or live.held or live.setUntil) and tag.Visible then tag.Visible=false tagMan,tagFade=nil,0 end
 		-- live.held: the match screen is waiting for you (a quick choice, your shot or save): everyone stands still
 		if busy>0 or not live.on or live.held or (not world and not view.Visible) then return end

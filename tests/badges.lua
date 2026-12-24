@@ -40,3 +40,12 @@ for i=1,#B.classics do
  for _,size in ipairs({44,48,132,224}) do check(t,size) end
 end
 print("PASS 12 classic designs at four sizes and previous sign format")
+
+-- your own words and the logos from 33 up (24 Dec)
+assert(#D.mascots==D.options.badge)
+for i=33,#D.mascots do assert(B.marks[i],"mark "..i) for _,n in ipairs({6,12,24,56}) do B.rects(D.style({badge=i,shape=1+i%16}),n) end check(D.style({badge=i,shape=1+i%16}),56) end
+assert(D.badgeWords("  The  Lads ")=="The Lads" and not D.badgeWords("a|b") and not D.badgeWords(("x"):rep(17)) and not D.badgeWords("") and not D.badgeWords(5))
+local own=D.style({badge=33,badgeText="Spartan Boys FC",shape=3})
+assert(own.badgeText=="Spartan Boys FC" and B.decode(B.key(own)).badgeText=="Spartan Boys FC" and B.key(D.style(B.decode(B.key(own))))==B.key(own))
+assert(B.initials(own)=="SBF" and B.initials(D.style({badgeText="Wolf"}))=="WOLF")
+print("PASS own words and "..(#D.mascots-32).." more logos")

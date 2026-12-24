@@ -225,6 +225,18 @@ c=S.clean(nil) ok(c.round==1 and c.length==10,"no season = a new one")
 c=S.clean({division="x",number=-4,round=99,cup=0/0,tableRows={{name="a"}},results={"bad",{gf=1,ga="2"}},cupOut=7,v=S.VERSION,length=3})
 ok(c.division==3 and c.number==1 and c.length==10 and c.round==1 and c.cup==1 and #c.tableRows==0,"rubbish cleaned")
 ok(c.results[1]==nil and c.results[2].gf==1 and c.results[2].ga==2 and c.cupOut==nil,"results cleaned")
+-- a save from before seasons paid: every title won is owed its pack, once (Mark's: won Division 3, lost the cup final, season over)
+local mark={division=3,number=1,round=11,cup=4,cupOut=3,length=10,v=S.VERSION,youth=0,nextDivision=2,trophies={"Season 1  /  Division 3 champions"},tableRows={}}
+for j=1,6 do mark.tableRows[j]={name="C"..j,points=0,diff=0,played=10} end
+c=S.clean(mark)
+local owed=S.owed(c)
+ok(#owed==1 and owed[1].reward.field=="silverPacks" and #S.owed(c)==0,"the missed Division 3 title pays one Silver Pack, once")
+ok(S.advance(c) and c.division==2 and c.number==2 and #S.owed(S.clean(c))==0,"and he goes up to Division 2")
+mark.trophies,mark.paid,mark.round,mark.cup,mark.number,mark.division,mark.nextDivision={},nil,11,4,1,3,2
+owed=S.owed(S.clean(mark))
+ok(#owed==1 and owed[1].reward.field=="packs","second place going up is owed a Matchday Pack")
+ok(#S.owed(S.new())==0,"a new season owes nothing")
+ok(S.contest({cup=3},"cup").round=="FINAL" and S.contest({cup=3},"cup").name=="FCG CUP","the cup final says which cup")
 print("PASS old saves (half way and finished), bad saves")
 
 -- 4. the server: friendlies, fixtures, the daily cap
@@ -323,23 +335,24 @@ do
 	local real=S.finish
 	local said,handed=0,0
 	S.finish=function(...) local p=real(...) S.lastParty=p return p end
-	while S.nextFixture(pr.season,D.CLUBS) do
+	-- (24 Dec: the season rolls into the next by itself, and pays its pack)
+	local n0,silver0=pr.season.number,(pr.packs or 0)+(pr.silverPacks or 0)+(pr.goldPacks or 0)+(pr.legendPacks or 0)
+	local due=0
+	while pr.season.number==n0 do
 		t+=46
 		S.lastParty="none"
 		local _,o=finish(api.match(kid,"","next"))
 		ok(S.lastParty~="none","the fixture went through Season.finish")
 		ok(o.trophyParty==S.lastParty or (o.trophyParty==nil and S.lastParty==nil),"full time carries Season.finish's party")
-		if S.lastParty then said+=1 end
+		if S.lastParty then said+=1 if S.lastParty.reward then due+=1 end end
 		if o.trophyParty then handed+=1 end
 	end
 	S.finish=real
 	ok(said==handed,"every party handed over ("..said..")")
+	ok((pr.packs or 0)+(pr.silverPacks or 0)+(pr.goldPacks or 0)+(pr.legendPacks or 0)>=silver0+due,"the season's pack paid ("..due..")")
+	ok(pr.season.last and pr.season.last.number==n0 and pr.season.division==pr.season.last.to,"straight on to the next season")
 end
 t+=46 -- MATCH_COOLDOWN is 45 s
-local none=api.match(kid,"","next")
-ok(none and none.noFixture,"season over: PLAY NEXT FIXTURE says so")
-t+=1
-api.act(kid,"next")
 ok(pr.season.round==1 and S.nextFixture(pr.season,D.CLUBS)=="league","START NEXT SEASON gives new fixtures")
 -- a challenge isn't a fixture
 local other={Name="Bro",DisplayName="Bro",UserId=42,Parent=true}

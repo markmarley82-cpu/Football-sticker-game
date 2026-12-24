@@ -496,7 +496,12 @@ function LivePitch.start(opts)
 			refresh()
 			cam.CameraType = Enum.CameraType.Scriptable
 			local C = LivePitch.CAMERA
-			camConn = RunService.RenderStepped:Connect(function(dt)
+			local okMD, MD = pcall(function() return require(RS:FindFirstChild("MatchDay")) end)
+			local clock = okMD and type(MD) == "table" and MD.clock or os.clock -- the steady clock the men are drawn by
+			local camAt = clock()
+			camConn = RunService.RenderStepped:Connect(function()
+				local dt = clock() - camAt
+				camAt += dt
 				local own = games[me.UserId]
 				local b = own and own.build
 				local bp = b and b.scene and b.scene.ball and b.scene.ball() or Vector3.zero
@@ -590,7 +595,8 @@ function LivePitch.start(opts)
 				local stopped = g ~= nil and g.stopAt ~= nil and latest ~= nil and latest >= g.stopAt
 				-- Mark, 21 Dec: the top-right button moved into the match screen's controls (opts.watchInMenu):
 				-- handle.canWatch() says when that one may show; this one stays hidden then
-				handle.ready = g ~= nil and not g.ended and not stopped and not watching
+				-- (Mark, 24 Dec: pressed during the team talk it hid the talk, which ran out unseen: only once the match has kicked off)
+				handle.ready = g ~= nil and latest ~= nil and not g.ended and not stopped and not watching
 				watchB.Visible = handle.ready and opts.matchShowing() == true and not opts.watchInMenu
 				backB.Visible = watching ~= nil
 				-- score bug: what the stand shows (the pitch's own minute), else the server's

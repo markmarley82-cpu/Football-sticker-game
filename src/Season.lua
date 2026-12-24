@@ -10,7 +10,7 @@ Season.ROUNDS=10
 Season.CUP_AFTER={3,6,9} -- cup round k comes after league round CUP_AFTER[k]
 Season.CUP_NAMES={"QUARTER-FINAL","SEMI-FINAL","FINAL"}
 function Season.new()
-	return {v=Season.VERSION,length=Season.ROUNDS,division=3,number=1,round=1,cup=1,tableRows={},trophies={},results={},cupResults={},youth=0,
+	return {v=Season.VERSION,length=Season.ROUNDS,division=3,number=1,round=1,cup=1,tableRows={},trophies={},results={},cupResults={},youth=0,paid=0,
 		news="Win promotion by finishing in the top two."}
 end
 -- the first half of the season (each club once); rows: 1 = you, 2-6 = the other five.
@@ -94,7 +94,7 @@ function Season.fixtures(s,clubs)
 	local function addCup(k)
 		local r=cupResults[k]
 		local out=s.cup==4 and s.cupOut~=nil and k>s.cupOut
-		table.insert(list,{kind="cup",round=k,name=cupOpponent(s,k,clubs),home=true,label="CUP "..Season.CUP_NAMES[k],
+		table.insert(list,{kind="cup",round=k,name=cupOpponent(s,k,clubs),home=true,label="FCG CUP "..Season.CUP_NAMES[k],
 			done=s.cup>k and not out,out=out or nil,gf=r and r.gf,ga=r and r.ga})
 	end
 	for r=1,length do
@@ -130,6 +130,36 @@ local function trophy(s,label)
 	table.insert(s.trophies,1,"Season "..s.number.."  /  "..label)
 	if #s.trophies>50 then table.remove(s.trophies) end
 end
+-- WHAT A SEASON PAYS (Mark, 24 Dec: "Division 3, you win Division 3, you get a silver pack and you move up"): champions by
+-- division, or going up in second. field = where the server keeps that pack.
+Season.REWARDS={[3]={field="silverPacks",name="SILVER PACK"},[2]={field="goldPacks",name="GOLD PACK"},
+	[1]={field="legendPacks",name="LEGENDARY PACK"},promoted={field="packs",name="MATCHDAY PACK"}}
+-- s.paid = the last season whose reward has been handed over. Saves from before this (no s.paid) are owed for every title
+-- already won, and for a second place that's going up now: returns the list to pay, once.
+function Season.owed(s)
+	local list={}
+	if s.paid then return list end
+	local over=s.nextDivision~=nil
+	local champion=false
+	for _,t in ipairs(s.trophies) do
+		local n,d=string.match(tostring(t),"^Season (%d+)  /  Division (%d) champions")
+		local reward=d and Season.REWARDS[tonumber(d)]
+		if reward then
+			table.insert(list,{season=tonumber(n),division=tonumber(d),reward=reward})
+			if over and tonumber(n)==s.number then champion=true end
+		end
+	end
+	if over and not champion and s.nextDivision<s.division then
+		table.insert(list,{season=s.number,division=s.division,reward=Season.REWARDS.promoted})
+	end
+	s.paid=over and s.number or s.number-1
+	return list
+end
+-- which competition a fixture is, for the match screen: name and round, cup = true for the cup
+function Season.contest(s,mode)
+	if mode=="cup" and s.cup<=3 then return {name="FCG CUP",round=Season.CUP_NAMES[s.cup],cup=true} end
+	if mode=="league" then return {name="DIVISION "..s.division,round="MATCH "..s.round.." OF "..(s.length or Season.ROUNDS)} end
+end
 function Season.finish(s,mode,r,lookup,simulate)
 	local x,y=r.homeGoals,r.awayGoals -- yours first, theirs second
 	if mode=="cup" then
@@ -137,7 +167,7 @@ function Season.finish(s,mode,r,lookup,simulate)
 		s.cupResults=s.cupResults or {}
 		s.cupResults[s.cup]={gf=x,ga=y}
 		if x==y then s.news="Cup draw. Replay the tie." return end
-		if x<y then s.cupOut=s.cup s.cup=4 s.news="Out of the cup. Try again next season." return end
+		if x<y then s.cupOut=s.cup s.cup=4 s.news="Out of the FCG Cup. Try again next season." return end
 		s.cup=s.cup+1
 		if s.cup==4 then
 			trophy(s,"FCG Cup") s.news="FCG Cup winners!"
@@ -169,9 +199,11 @@ function Season.finish(s,mode,r,lookup,simulate)
 	s.news="League table updated."
 	local party
 	if s.round==length+1 then
+		s.paid=s.number
 		for place,row in ipairs(Season.ranking(s)) do
 			if row==rows[1] then
 				if place==1 then trophy(s,"Division "..s.division.." champions") end
+				s.place=place
 				s.nextDivision=math.clamp(s.division+(place<=2 and -1 or place==6 and 1 or 0),1,3)
 				s.news="Finished #"..place..". Next season: Division "..s.nextDivision
 				-- TROPHY PARTY (Mark, 21 Dec: "if you win the league... or if you go up the league, you get a big
@@ -184,6 +216,10 @@ function Season.finish(s,mode,r,lookup,simulate)
 					party={kind="promoted",season=s.number,division=s.division,promoted=true,title="PROMOTED!",
 						line="Finished 2nd: up to Division "..s.nextDivision.."!"}
 				end
+				if party then
+					party.reward=place==1 and Season.REWARDS[s.division] or Season.REWARDS.promoted
+					party.line=party.line.."  You win a "..party.reward.name.."!"
+				end
 			end
 		end
 	end
@@ -191,11 +227,15 @@ function Season.finish(s,mode,r,lookup,simulate)
 end
 function Season.advance(s)
 	if s.round~=(s.length or Season.ROUNDS)+1 or s.cup<=3 then return false end
+	local from,place=s.division,s.place
 	s.division=s.nextDivision or s.division
+	s.last={number=s.number,division=from,place=place,to=s.division}
 	s.number=s.number+1
 	s.round,s.cup,s.tableRows=1,1,{}
-	s.v,s.length,s.results,s.cupResults,s.cupOut,s.nextDivision=Season.VERSION,Season.ROUNDS,{},{},nil,nil
-	s.news="New season. Top two go up, last goes down."
+	s.v,s.length,s.results,s.cupResults,s.cupOut,s.nextDivision,s.place=Season.VERSION,Season.ROUNDS,{},{},nil,nil,nil
+	local how=place and (place==1 and "you won Division "..from or "finished "..(({"1st","2nd","3rd"})[place] or place.."th").." in Division "..from) or "finished"
+	s.news="Season "..(s.number-1)..": "..how..". "..(s.division<from and "PROMOTED: welcome to Division "..s.division.."!"
+		or s.division>from and "Down to Division "..s.division..": win it back!" or "Another go at Division "..s.division..".")
 	return true
 end
 -- A season from a save, made safe. Old saves (before the home-and-away fixtures) had a
@@ -220,6 +260,9 @@ function Season.clean(saved)
 	s.round=int(s.round,1,s.length+1,1)
 	s.cup=int(s.cup,1,4,1)
 	s.youth=int(s.youth,0,1e9,0)
+	s.paid=tonumber(s.paid) and int(s.paid,0,1e9,0) or nil
+	s.place=tonumber(s.place) and int(s.place,1,6,nil) or nil
+	s.last=nil -- (only for the screen, straight after a season)
 	if type(s.tableRows)~="table" then s.tableRows={} s.round=1 end
 	if #s.tableRows>0 and #s.tableRows~=6 then s.tableRows={} s.round=1 end
 	if type(s.trophies)~="table" then s.trophies={} end

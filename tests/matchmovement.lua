@@ -571,10 +571,10 @@ for _,phone in ipairs({false,true}) do
 		end
 	end
 	local kinds,words=0,{}
-	for m=1,120 do -- 45 as a rule; longer only until eight kinds have turned up (Studio's random numbers fall differently)
+	for m=1,120 do -- 45 as a rule; longer only until eight kinds, a slide and an interception have turned up (Studio's random numbers fall differently)
 		scene.minute(m,m%2==0 and "away" or "home",.01) go(4)
 		kinds=0 for _ in pairs(seen) do kinds+=1 end
-		if m>=45 and kinds>=8 then break end
+		if m>=45 and kinds>=8 and seen.intercept and seen.slide then break end -- (24 Dec: once 62 tackles without a slide, by chance)
 	end
 	onFrame=nil
 	for k,n in pairs(seen) do words[#words+1]=k.." "..n end
