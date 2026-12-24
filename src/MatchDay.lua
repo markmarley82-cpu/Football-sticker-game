@@ -38,7 +38,7 @@ MatchDay.SMOOTH={follow=14,turn=9,gait=7,snap=7,stale=.3,camera=5}
 -- hold = how long a man keeps the ball (seconds); pass = its speed on the grass; lob = in the air; reach = near enough to
 -- take it; press = how close the nearest opponent gets; runners = how many of his side make runs. A foot on the grass stays put: the leg is worked out from where
 -- the foot is, so nobody skates. shadow = how dark (0 none) and how wide the shadows are.
-MatchDay.MOVE={walk=4,jog=8,run=12,sprint=16,accel=22,brake=30,maxSteps=3,
+MatchDay.MOVE={walk=4,jog=8,run=12,sprint=16,accel=22,ease=42,brake=30,maxSteps=3,
 	shadow=.45,manShadow=2.6,ballShadow=1.3,
 	-- cut = the least time between camera cuts; attack / runner = how far up the pitch the ball is (0 halfway, 51 the goal)
 	cut=3,attack=30,runner=6,
@@ -53,6 +53,27 @@ MatchDay.MOVE={walk=4,jog=8,run=12,sprint=16,accel=22,brake=30,maxSteps=3,
 	hold={.6,1.8},pass={30,40},lob=24,reach=1.9,dribble=11,press=2.7,runners=3,
 	GAIT={{0,.42,.62,28,4,10,-14,0,.02,.02},{4,.6,.6,42,10,20,-26,2,.05,.04},{8,.78,.36,70,24,32,-66,5,.09,.1},
 		{12,.84,.28,92,36,42,-80,9,.11,.13},{16,.86,.22,106,46,52,-88,13,.13,.16}}}
+-- TACKLES (Mark, 24 Dec: "need some different tackle types"). Only for show: who wins the ball, the fouls and the cards are
+-- the match's. Which one you see comes from where they are, how fast he's going and the side he comes from (tackleFor).
+-- secs = how long; quick / up = seconds to go in and to get up again; way = how far he goes with it (his speed runs out by
+-- this part of it). legs = {thigh, knee} for the leg he goes in with, then the other; arms = {forward (-), out, elbow} each;
+-- lean, roll = degrees (roll x the side he's on); down = he goes to ground: tilt back this far, hips this low.
+MatchDay.TACKLES={
+	block={secs=.62,quick=.13,up=.26,way=.45,legs={{30,10},{-20,44}},arms={{8,42,-24},{8,42,-24}},lean=12},
+	poke={secs=.6,quick=.13,up=.28,way=.5,legs={{60,3},{-26,40}},arms={{26,52,-14},{-34,30,-20}},lean=8},
+	intercept={secs=.56,quick=.14,up=.28,way=.7,legs={{44,6},{-16,26}},arms={{14,64,-10},{-14,58,-12}},lean=3,roll=5},
+	shoulder={secs=.6,quick=.14,up=.3,way=1.2,arms={{-8,8,-72},{-8,8,-72}},lean=9,roll=13},
+	slide={secs=1.05,quick=.17,up=.4,way=.62,legs={{20,2},{36,124}},arms={{42,34,-12},{-30,58,-20}},roll=16,down={56,.93}},
+	last={secs=1.25,quick=.16,up=.44,way=.68,legs={{16,0},{34,128}},arms={{-20,128,-8},{-20,128,-8}},roll=8,down={64,.83}},
+	miss={secs=1.3,quick=.17,up=.5,way=.6,legs={{20,2},{36,124}},arms={{30,62,-26},{-40,80,-16}},roll=-10,down={52,.96}},
+	lunge={secs=.8,quick=.14,up=.42,way=.5,legs={{64,2},{-30,46}},arms={{-20,84,-10},{20,70,-14}},lean=18},
+	-- the man who loses it: over the leg, or knocked off his stride
+	hurdle={secs=.46,quick=.14,up=.24,way=1.2,legs={{52,78},{-6,58}},arms={{-24,56,-40},{18,50,-40}},lean=10,hop=.55},
+	rocked={secs=.55,quick=.12,up=.34,way=1.2,arms={{-10,60,-22},{10,48,-30}},lean=6,roll=-15},
+	-- fouls: a handful of shirt, two hands in the back
+	pull={secs=.8,quick=.16,up=.3,way=1,arms={{-84,4,-6},{10,30,-40}},lean=-4},
+	push={secs=.66,quick=.12,up=.3,way=1,arms={{-86,-4,-4},{-86,-4,-4}},lean=15},
+}
 MatchDay.SPACE=2.4 -- live play: men keep this far apart (studs, centre to centre), so bodies never overlap
 MatchDay.LONG_BALL=1.2 -- seconds a keeper's long ball is in the air
 -- CELEB_CAM: the goal celebration close-up. height = camera height, fov = zoom, closest = nearest it comes
@@ -348,7 +369,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not look:find("shaved") and not look:find("bald") then a.hair=part("Hair",1.43,look:find("curly") and .72 or .43,1.38,hair) end
 		for _,d in ipairs({-1,1}) do
 			local bare=line=="REF" or line=="BENCH" -- (long sleeves and trousers)
-			a.limbs[d]={part("Sleeve",.55,.92,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.62,.8,.76,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,C(26,29,43)),
+			a.limbs[d]={part("Sleeve",.55,.92,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.62,.8,.76,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,kit and kit.boots and rgb(kit.boots) or C(26,29,43)),
 				part("Forearm",.5,.86,.66,bare and shirt or skin),part("Thigh",.68,.82,.82,shorts)}
 		end
 		-- a face and pointed hair, as his card (Mark, 23 Dec: "make it match the artwork"). All of it rides in the one Model,
@@ -569,7 +590,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local now=os.clock()
 		local dt=math.min(now-(a.feetAt or now),.1)
 		a.feetAt=now
-		local loose=a.fall or a.cutNow or not a.shown -- a cut, a dive or a fall: nothing to hold on to
+		local loose=a.fall or a.act and a.act.w>.1 or a.cutNow or not a.shown -- a cut, a dive or a fall: nothing to hold on to
 		local sy,cy=math.sin(a.yaw or math.pi),math.cos(a.yaw or math.pi)
 		for k=1,2 do
 			local f=(a.phase+(k==2 and .5 or 0))%1
@@ -624,20 +645,51 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not a.fall then return end
 		local u=math.min(1,a.fall)
 		o.lean=o.lean*(1-u)
-		for k,want in ipairs({{-14,46},{12,24}}) do
+		for k,want in ipairs(a.fallBack and {{26,44},{50,76}} or {{-14,46},{12,24}}) do
 			local l=o.legs[k]
 			local v=math.sin(u*math.pi)*.6+u*.55
 			l[1]+=(want[1]-l[1])*math.min(1,v) l[2]+=(want[2]-l[2])*math.min(1,v) l[3]=1
 		end
+	end
+	-- a tackle (a.act, MatchDay.TACKLES), over whatever his legs were doing. w = how far into it he is.
+	local function tackleLegs(a,o,T,S,ankle)
+		local act=a.act
+		o.tilt=CF()
+		if not act then return end
+		local k,w=act.t,act.w
+		if k.legs then
+			for n=1,2 do
+				local l,want=o.legs[n],k.legs[n]
+				l[1]+=(want[1]-l[1])*w l[2]+=(want[2]-l[2])*w l[3]+=((not k.down and math.abs(want[1]-want[2])<35 and 0 or 1)-l[3])*w -- (flat on the grass, or it goes with his shin)
+				if l[4] then l[4]*=1-w end
+			end
+			if not k.down then -- his hips come down until the lower foot is on the grass
+				local low=0
+				for n=1,2 do local l=o.legs[n] low=math.max(low,T*math.cos(math.rad(l[1]))+S*math.cos(math.rad(l[1]-l[2]))) end
+				o.hip+=(low+ankle-o.hip+(k.hop or 0))*w
+			end
+		end
+		o.lean+=((k.lean or 0)-(k.down and o.lean or 0))*w
+		if k.down then
+			o.hip+=(k.down[2]-o.hip)*w
+			o.twist*=1-w o.bank*=1-w
+		end
+		o.tilt=CFrame.Angles(math.rad(k.down and k.down[1] or 0)*w,0,math.rad(k.roll or 0)*w*(act.s1 or 1))
+	end
+	local function tackleArm(a,k,rx,out,elbow)
+		local want=a.act.t.arms[k]
+		local w=a.act.w
+		return rx+(want[1]-rx)*w,out+(want[2]-out)*w,elbow+(want[3]-elbow)*w
 	end
 	local function poseCard(a,cf,celebrate,swing,dive)
 		local c=a.card
 		local o=strideOf(a,.84,c.L,.392)
 		kickLeg(o,swing)
 		tripLegs(a,o)
+		tackleLegs(a,o,.84,c.L,.392)
 		local w=a.gait or 0
 		local reachUp=dive and math.min(1,math.abs(dive)*1.6) or 0
-		local here=cf*CF(0,o.hip,0)*CFrame.Angles(0,math.pi,0)
+		local here=cf*CF(0,o.hip,0)*o.tilt*CFrame.Angles(0,math.pi,0)
 		local body=here*deg(o.lean,o.twist,o.bank)*CF(0,.76,0)
 		c.body:PivotTo(body)
 		for k,i in ipairs({-1,1}) do
@@ -648,7 +700,15 @@ function MatchDay.start(parent,result,soundIds,layout)
 			elseif reachUp>0 then rx,rz,elbow=rx*(1-reachUp),rz+(i*168-rz)*reachUp,elbow*(1-reachUp)
 			elseif a.hold then rx,rz,elbow=-30,i*-6,-62
 			elseif a.appeal and k==1 then rx,rz,elbow=-8,i*160,-10
-			elseif a.fall then local u=math.sin(math.min(1,a.fall)*math.pi/2) rx,rz,elbow=rx-105*u,rz+i*14*u,elbow-34*u end
+			elseif a.fall then
+				local u=math.sin(math.min(1,a.fall)*math.pi/2)
+				if a.fallBack then rx,rz,elbow=rx+34*u,rz+i*48*u,elbow else rx,rz,elbow=rx-105*u,rz+i*14*u,elbow-34*u end
+			end
+			if a.act then
+				local out
+				rx,out,elbow=tackleArm(a,k,rx,rz*i,elbow)
+				rz=out*i
+			end
 			if a.mood and (a.moodU or 0)>0 and reachUp==0 then
 				local u=a.moodU
 				local mx,mz,me=-122,i*-8,-108 -- hands on his head
@@ -672,20 +732,25 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local o=strideOf(a,T,S,.44)
 		kickLeg(o,swing)
 		tripLegs(a,o)
-		local lean=CF(0,o.hip,0)*CFrame.Angles(math.rad(-o.lean),math.rad(o.twist),math.rad(-o.bank))*CF(0,-1.61,0)
+		tackleLegs(a,o,T,S,.44)
+		local lean=CF(0,o.hip,0)*o.tilt*CFrame.Angles(math.rad(-o.lean),math.rad(o.twist),math.rad(-o.bank))*CF(0,-1.61,0)
 		if a.rig and a.rig.PivotTo then
 			a.rig:PivotTo(cf*lean)
 		end
-		local here=cf*CF(0,o.hip,0)*CFrame.Angles(0,math.pi,0)
+		local here=cf*CF(0,o.hip,0)*o.tilt*CFrame.Angles(0,math.pi,0)
 		local body=here*deg(o.lean,o.twist,o.bank)
 		for d,l in pairs(a.limbs) do
 			local k=d==1 and 1 or 2
 			local up=celebrate and 2.65 or dive and math.abs(dive)*2.02 or a.appeal and d==1 and 2.8 or 0
-			local fwd,bend=up>0 and 0 or a.hold and -.52 or a.fall and -1.8*math.min(1,a.fall) or math.rad(o.arms[k]),up>0 and 0 or a.hold and -62 or o.elbow
+			local fwd,bend=up>0 and 0 or a.hold and -.52 or a.fall and (a.fallBack and .6 or -1.8)*math.min(1,a.fall) or math.rad(o.arms[k]),up>0 and 0 or a.hold and -62 or o.elbow
 			if a.mood and (a.moodU or 0)>0 and up==0 then
 				local u=a.moodU
 				if a.mood=="cheer" then up,fwd,bend=(2.55+.14*math.sin(os.clock()*11+(a.phase or 0)*6))*u,fwd*(1-u),bend*(1-u)
 				else fwd,bend=fwd+(-2.13-fwd)*u,bend+(-108-bend)*u end
+			end
+			if a.act then
+				fwd,up,bend=tackleArm(a,k,math.deg(fwd),math.deg(up),bend)
+				fwd,up=math.rad(fwd),math.rad(up)
 			end
 			local arm=body*CF(-d*1.12,1.87,0)*CFrame.Angles(fwd,0,-d*up)
 			l[1].CFrame=arm*CF(0,-.4,0)
@@ -777,6 +842,15 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cf=cf*CF(0,1.62,0)*CFrame.Angles(0,0,dive)*CF(0,-1.62,0)
 		end
 		if t==0 then a.fall,a.appeal,a.mood=nil,nil,nil end -- a cut: he's on his feet
+		local act=a.act
+		if act then -- a tackle has its own clock: a pause in the match doesn't jump him back to his feet
+			act.s+=snap and act.t.secs or math.min(dt,.1)
+			if act.s>=act.secs then a.act=nil
+			else
+				local w=math.min(1,act.s/act.t.quick,(act.secs-act.s)/act.t.up)
+				act.w=w*w*(3-2*w)
+			end
+		end
 		if a.mood then -- arms up, or hands on his head (a.moodTill = until when): up and down again smoothly
 			a.moodU=math.clamp((a.moodU or 0)+(now<(a.moodTill or 0) and 1 or -1)*math.min(dt,.1)*4.5,0,1)
 			if a.moodU<=0 and now>=(a.moodTill or 0) then a.mood=nil end
@@ -787,7 +861,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		if a.fall then -- brought down: over his toes and on to his front
 			local u=math.min(1,a.fall)
-			cf=cf*CF(0,.62*u,0)*CFrame.Angles(math.rad(-87)*u,0,0)*CF(0,-1.1*u,0)
+			cf=cf*CF(0,.62*u,0)*CFrame.Angles(math.rad(a.fallBack and 84 or -87)*u,0,0)*CF(0,-1.1*u,0)
 		end
 		a.shown,a.cf,a.p=drawn,cf,p
 		a.cutNow=snap or dive
@@ -951,11 +1025,45 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		return best,bd
 	end
-	local function hasIt(a,t)
-		if live.owner and live.owner.side~=a.side and a.line~="GK" then a.kickAt,a.kickYaw=t,nil end -- won off him: a leg goes in
+	-- start one: he faces towards `to` as far as he can without a flick round
+	local function tackle(a,kind,to,other)
+		if a.act or a.fall or a.line=="GK" or not a.yaw then return end
+		local way=wayTo(a.p,to,a.side)
+		local off=(math.atan2(-way.X,-way.Z)-a.yaw+math.pi)%(2*math.pi)-math.pi
+		local yaw=a.yaw+math.clamp(off,-1.1,1.1)
+		local s1=1
+		if other then s1=(other.p-a.p):Dot(V(math.cos(yaw),0,-math.sin(yaw)))>0 and -1 or 1 end -- which side of him the other man is
+		a.act={kind=kind,t=MatchDay.TACKLES[kind],secs=MatchDay.TACKLES[kind].secs,s=0,w=0,yaw=yaw,s1=s1,v=a.v.Magnitude,way=V(-math.sin(yaw),0,-math.cos(yaw))}
+		a.kickAt=nil
+		live.acts=(live.acts or 0)+1
+		return a.act
+	end
+	-- which tackle: a's on his way to win it off b
+	local function tackleFor(a,b)
+		local pace=a.v.Magnitude
+		local on=b.v.Magnitude>1 and b.v.Unit or V(-math.sin(b.yaw or 0),0,-math.cos(b.yaw or 0))
+		local front=wayTo(b.p,a.p,a.side):Dot(on) -- 1 = he's in front of him, -1 = behind him
+		local same=pace>1 and a.v.Unit:Dot(on) or 0
+		if a.p.X*a.side<-(29+GX) and pace>5 then return "last" end -- near his own goal
+		if same>.75 and math.abs(front)<.75 and pace>3.5 then return "shoulder" end -- shoulder to shoulder
+		if pace>7.5 and front<.8 then return "slide" end
+		if front>.45 then return "block" end
+		return "poke"
+	end
+	local function hasIt(a,t,fly)
+		local from=live.owner
+		if from and from.side~=a.side and a.line~="GK" then -- won off him
+			local kind=tackleFor(a,from)
+			if tackle(a,kind,kind=="shoulder" and a.p+a.v or pos,from) and from.line~="GK" then
+				local act=tackle(from,kind=="shoulder" and "rocked" or "hurdle",from.p+from.v)
+				if act and kind=="shoulder" then act.s1=a.act.s1*-1 end
+			end
+		elseif fly and fly.kicker and fly.kicker.side~=a.side and fly.h==0 then tackle(a,"intercept",fly.from) -- the pass was never his
+		end
 		live.owner,live.fly=a,nil
 		live.holdUntil=t+MV.hold[1]+math.random()*(MV.hold[2]-MV.hold[1])
 		if a.line=="GK" then live.holdUntil=t+.9 end
+		if a.act then live.holdUntil=math.max(live.holdUntil,t+a.act.secs+.1) end -- up on his feet first
 	end
 	-- the ball leaves for a man: to where he WILL be, and he goes to meet it
 	local function passTo(man,t,lob)
@@ -969,6 +1077,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if kicker and kicker~=man then
 			local u=wayTo(from,to,kicker.side)
 			kicker.kickAt,kicker.kickYaw=t,math.atan2(-u.X,-u.Z) -- he turns to where it's going and hits it that way
+			if kicker.act then kicker.act.secs=math.min(kicker.act.secs,kicker.act.s+kicker.act.t.up) end -- (out of his tackle for it)
 			if kicker.line=="GK" then sound("kick") end
 		end
 		live.fly={man=man,speed=speed,kicker=kicker~=man and kicker or nil,from=from,to=to,at=t+(kicker and STRIKE or 0),secs=math.max(.18,flat(to-from)/speed),h=lob and math.clamp(far*.24,4,9) or 0}
@@ -1117,7 +1226,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if flat(pos-f.p)<MV.press+.4 then hasIt(f,t) else passTo(f,t) end
 		elseif o and not f and live.side and o.side~=live.side then
 			-- the other side's attack now: the nearest of them nicks it, or cuts out the pass
-			local thief,d=nearestTo(pos,live.side)
+			local thief,d=nearestTo(pos,live.side,live.beaten and live.beaten.act and live.beaten or nil)
 			if thief then if d<MV.press+.4 then hasIt(thief,t) else passTo(thief,t) end end
 		elseif o and not f and t>=live.holdUntil then
 			local mate=live.kickTo or pickOut(o)
@@ -1148,7 +1257,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			lift=math.sin(u*math.pi)*fly.h
 			if u>=1 then
 				live.fly=nil
-				if flat(chaser.p-pos)<MV.reach+1 then hasIt(chaser,t) else live.chase=chaser end
+				if flat(chaser.p-pos)<MV.reach+1 then hasIt(chaser,t,fly) else live.chase=chaser end
 			end
 		elseif o then
 			atFeet(o,held and .8,dt)
@@ -1210,9 +1319,21 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		-- the nearest opponent closes the man on the ball down (the same one for a moment, so two don't swap about)
 		if withIt and (not live.presser or t>=live.pressUntil or live.presser.side==withIt or not plays(live.presser)) then
-			live.presser,live.pressUntil=nearestTo(pos,-withIt),t+1.2
+			live.presser,live.pressUntil=nearestTo(pos,-withIt,live.beaten and live.beaten.act and live.beaten or nil),t+1.2
 		end
 		local presser=f and live.against or withIt and live.presser or nil
+		-- now and then he dives in and misses: the man on the ball is past him, and somebody else has to come across
+		live.missAt=live.missAt or t+2+math.random()*3
+		if o and o.line~="GK" and not o.act and presser and plays(presser) and not presser.act and t>=live.missAt and o.v.Magnitude>4 and t<live.holdUntil then
+			local d=flat(presser.p-o.p)
+			if d<3.8 and (presser.p-o.p):Dot(o.v)>-1.5*o.v.Magnitude then
+				local kind=presser.v.Magnitude>6 and "miss" or "lunge"
+				if tackle(presser,kind,o.p-o.v.Unit*2.4,o) then
+					live.missAt=t+6+math.random()*7
+					live.beaten,live.presser=presser,nil
+				end
+			end
+		end
 		for i,a in ipairs(actors) do
 			if a.line~="BENCH" then
 				local goal,top
@@ -1280,6 +1401,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 				end
 				local kicking=a.kickAt and a.kickYaw and t<a.kickAt+STRIKE+.1
 				if kicking then goal,top=at(a.p,-math.sin(a.kickYaw)*2,0,-math.cos(a.kickYaw)*2),MV.walk end -- a step into it
+				local act=a.act
+				if act and act.way and act.t.way<=1 then -- in a tackle: he goes with it until his speed runs out
+					goal=a.p+act.way*6
+					top=act.v*math.max(0,1-act.s/(act.secs*act.t.way))
+				end
 				if a.fall then -- brought down: he gets up before he does anything else
 					goal,top=a.p,0
 				end
@@ -1297,14 +1423,16 @@ function MatchDay.start(parent,result,soundIds,layout)
 					if b~=a and b.line~="BENCH" and b.p then
 						local d=V(a.p.X-b.p.X,0,a.p.Z-b.p.Z)
 						local m=d.Magnitude
-						if m<5.5 and m>.05 then
+						-- (24 Dec: he used to see him at 5.5 studs and lose up to 4 studs a second every frame: a sudden stop. Now he
+						-- sees him from further off and slows no harder than legs can: MV.ease studs a second, every second)
+						if m<9 and m>.05 then
 							local away=d/m
 							local bv=b.v or V()
-							local over=-(a.v-bv):Dot(away)-math.max(0,m-MatchDay.SPACE-.1)*5
+							local over=-(a.v-bv):Dot(away)-math.sqrt(MV.ease*1.1*math.max(0,m-MatchDay.SPACE-.1))
 							if over>0 then
 								local side=V(-away.Z,0,away.X)
 								local way=a.v:Dot(side)
-								a.v+=away*math.min(over*.5,4)+side*(way>=0 and 1 or -1)*math.min(over*.2,1)*math.min(1,a.v.Magnitude/6)
+								a.v+=away*math.min(over*.5,MV.ease*dt)+side*(way>=0 and 1 or -1)*math.min(over*.2,MV.ease*.4*dt)*math.min(1,a.v.Magnitude/6)
 							end
 						end
 					end
@@ -1325,8 +1453,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 						if m<space then
 							local away=m>.05 and d/m or V(a.side or 1,0,(i%2==0) and 1 or -1).Unit
 							nextP=V(b.p.X,nextP.Y,b.p.Z)+away*(m>MatchDay.SPACE-.35 and math.min(space,m+6*dt) or MatchDay.SPACE-.35)
-							-- he can't run through him: what's left of his speed goes round
-							local into=a.v:Dot(away)
+							-- he can't run through him: what's left of his speed goes round. (24 Dec: only what he's faster than
+							-- the man in front: he used to lose ALL of it behind a man running the same way, and stop dead)
+							local into=(a.v-(b.v or V())):Dot(away)
 							if into<0 then a.v-=away*into end
 						end
 					end
@@ -1336,7 +1465,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					local u=(t-a.kickAt-STRIKE)/.19
 					if u>1 then a.kickAt=nil else swing=swingAt(u) end
 				end
-				move(a,nextP,t,false,swing,nil,kicking and a.kickYaw or nil)
+				move(a,nextP,t,false,swing,nil,kicking and a.kickYaw or act and act.way and act.t.way<=1 and act.yaw or nil)
 			end
 		end
 		-- the TV camera: up on the touchline, gliding after the ball
@@ -3080,6 +3209,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- nearest mates put an arm up and the defender turns to the referee. foul = { side = the side fouled, who = the man
 	-- fouled, by = the man who fouls him, spot = "penalty" / "freekick" / nil (where he is) }. stop() ends it early.
 	-- He stays down through the whistle or the card, and gets up when play goes on.
+	-- how = "trip" / "slide" (a late one) / "pull" (his shirt) / "push" (in the back); not said = any of them.
 	function scene.foul(foul,fast,stop)
 		if not view.Parent or type(foul)~="table" then return end
 		local d=(foul.side=="home" or foul.side==1) and 1 or -1
@@ -3101,6 +3231,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if foul.spot=="penalty" then spot=pose(d*(gx-10.5),z>=0 and 5 or -5)
 		elseif foul.spot=="freekick" then z=math.clamp(z,-7,7) live.foulZ=z spot=pose(d*(gx-22),z)
 		else spot=pose(math.clamp(man.p.X,-34-GX,34+GX),z) end
+		local how=foul.how
+		if how~="trip" and how~="slide" and how~="pull" and how~="push" then how=({"trip","slide","pull","push"})[math.random(4)] end
+		live.foulHow=how
+		local behind=how=="pull" or how=="push"
 		local across=-1 -- he comes from the far side, so he never hides the man he fouls
 		local run=fast and .45 or .85
 		local trip=fast and .35 or .5
@@ -3111,6 +3245,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local slideTo=at(spot,d*2.6,0,0)
 		local ahead=math.atan2(-d,0) -- the way he's running
 		local toMan=math.atan2(0,across) -- the defender faces him
+		if behind then -- on his heels, a step to the far side
+			byFrom,byTo,toMan=at(spot,-d*(run*12+2.5),0,across*1.4),at(spot,-d*1.75,0,across*.9),ahead
+		elseif how=="slide" then byTo=at(spot,d*1.1,0,across*2.05) end
 		-- everyone else: out of the way, still going the way play was going; his two nearest mates come over
 		local others,mates={},{}
 		for _,a in ipairs(actors) do
@@ -3144,7 +3281,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		local camAt=at(spot,-d*2,.8,0)
 		local camPos=at(spot,-d*6,13,13)
-		local first=true
+		local first,acted=true,false
 		local function draw(s,t)
 			if first then -- a cut: everyone in his place
 				first=false
@@ -3165,13 +3302,21 @@ function MatchDay.start(parent,result,soundIds,layout)
 				local u=math.min(1,hit/(trip+.25))
 				p=spot:Lerp(slideTo,1-(1-u)^2)
 				local f=math.min(1,hit/trip)
+				man.fallBack=how=="pull" or nil
 				man.fall=math.max(.001,f*f*(3-2*f))
 			end
 			move(man,p,t,false,nil,nil,ahead)
 			-- the defender: across him, his leg in, then he stops and turns to the referee
 			local swing
-			if hit>-.16 and hit<.3 then swing=math.sin(math.clamp((hit+.16)/.46,0,1)*math.pi)*.85 end
-			move(by,byFrom:Lerp(byTo,math.min(1,s/run)),t,false,swing,nil,hit>.45 and math.atan2(d,0) or toMan)
+			if how=="trip" then
+				if hit>-.16 and hit<.3 then swing=math.sin(math.clamp((hit+.16)/.46,0,1)*math.pi)*.85 end
+			elseif not acted and hit>(how=="pull" and -.3 or -.14) then
+				acted=true
+				local k=MatchDay.TACKLES[how]
+				by.act={kind=how,t=k,secs=k.secs*(fast and .6 or 1),s=0,w=0,s1=1}
+				by.kickAt=nil
+			end
+			move(by,byFrom:Lerp(byTo,math.min(1,s/run)),t,false,swing,nil,hit>(how=="slide" and .95 or .45) and math.atan2(d,0) or toMan)
 			-- the ball rolls on and slows down
 			local b
 			if hit<0 then b=at(p,d*(1.5+.35*math.sin(s*14)),0,0)
@@ -3276,7 +3421,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- the next scene.minute puts both sides back on their kick off spots (the match screen covers that jump)
 	function scene.restarting() return live.restart~=nil and busy==0 and not world end
 	-- for the offline tests and films (tests/matchmovement.lua): the men and who has the ball
-	scene._actors,scene._live,scene._move=actors,live,move
+	scene._actors,scene._live,scene._move,scene._tackles=actors,live,move,MatchDay.TACKLES
 	function scene.finish(score)
 		live.on=false -- full time: everyone stops where they are
 		if tag then tag.Visible=false end

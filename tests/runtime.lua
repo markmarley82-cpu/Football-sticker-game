@@ -302,6 +302,7 @@ Instance.new=function(kind)
  function o:GetChildren() local list={} for _,n in ipairs(nodes) do if n.Parent==self and not n.dead then list[#list+1]=n end end return list end
  function o:SetAttribute(k,val) rawset(self,"@"..k,val) end
  function o:GetAttribute(k) return rawget(self,"@"..k) end
+ function o:IsDescendantOf(q) local p=self.Parent while p do if p==q then return true end p=p.Parent end return false end
  function o:IsA(class) return class==kind or (class=="GuiObject" and (kind=="Frame" or kind=="ImageLabel" or kind=="TextLabel" or kind=="TextButton")) end
  function o:GetDescendants() local list={} for _,node in ipairs(nodes) do local p=node.Parent;while p do if p==self then if not node.dead then list[#list+1]=node end;break end;p=p.Parent end end;return list end
  setmetatable(o,{__newindex=function(self,key,value) rawset(self,key,value);if key=="Name" and value=="HalfTime" then halfPanel=self end end,__index=function(self,key) if key~="UIStroke" then return nil end; for _,n in ipairs(nodes) do if n.Parent==self and (n.Name or n.kind)==key and not n.dead then return n end end end})
@@ -370,6 +371,44 @@ press("DESIGN CLUB BADGE")
 press("NO LOGO")
 press("CANCEL")
 assert(api.p[a].style.badge==16)
+-- EDIT YOUR CLUB keeps what you've typed and changed (24 Dec)
+do
+ local function box(name) for _,o in ipairs(nodes) do if o.Name==name and alive(o) then return o end end end
+ local function type_(name,words) local b=assert(box(name),name) b.Text=words for _,c in pairs(b.changed or {}) do pcall(c) end return b end
+ local function note() return box("StudioMessage").Text end
+ show("DESIGN")
+ local first=note()
+ assert(first:find("Change the ground"),"nothing changed: "..first)
+ local was=api.p[a].style.pitch
+ local b0=0 for _,o in ipairs(nodes) do if alive(o) and type(o.Text)=="string" and o.Text:find("^PITCH") then press(o.Text) b0+=1 break end end
+ assert(b0==1 and note():find("Not saved yet"),"says it isn't saved: "..note())
+ show("DESIGN") -- away and back
+ assert(note():find("Not saved yet"),"the change is still there")
+ -- the same name again doesn't use the minute up
+ local nt=api.p[a].nameTime
+ press("RENAME") assert(note():find("already") and api.p[a].nameTime==nt,"same name: "..note())
+ press("NAME IT") assert(note():find("Type a ground name") and not api.p[a].groundTime,"no ground name: "..note())
+ t=t+8 press("APPLY DESIGN")
+ assert(api.p[a].style.pitch==was%6+1 and note():find("Design applied"),"applied: "..note())
+ show("DESIGN") assert(note():find("Change the ground"),"nothing left to save: "..note())
+ -- straight away again: says how long
+ local r=act(a,"style",api.p[a].style)
+ t=t+1 r=act(a,"style",api.p[a].style)
+ assert(not r.applied and r.message:find("Wait a moment") and r.message:find("%d seconds"),"wait: "..tostring(r.message))
+ -- a star pitch you're only trying out doesn't stop your kits being saved
+ local passes=api.p[a].passes
+ api.p[a].passes={}
+ t=t+8
+ local before=api.p[a].style.pitch
+ api.p[a].style.pitch=2
+ local try=D.style(api.p[a].style) try.pitch=5
+ r=act(a,"style",try) assert(not r.applied,"no star pitch without the pass")
+ t=t+1 r=act(a,"kitStyle",try) assert(r.applied and api.p[a].style.pitch==2,"kits saved, the pitch isn't: "..tostring(r.message))
+ api.p[a].passes=passes
+ api.p[a].style.pitch=before
+ t=t+8
+ print("PASS EDIT YOUR CLUB: changes kept and said, same name costs nothing, star pitch doesn't block kits")
+end
 print("PASS editor buttons, preset, hex colour, undo, apply, mock reload and cancel")
 
 -- Confirm the classic selector, letter and date controls reach the saved style.

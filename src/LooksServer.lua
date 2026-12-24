@@ -138,6 +138,13 @@ function LooksServer.apply(player)
 		if not ok then warn("[Looks] " .. tostring(err)) end
 	end
 	pcall(dressBoots, player, profile)
+	-- your whole team wears them too (Data.strip): black until you've bought a pair and put them on
+	local boots = on.boots and on.boots.key or nil
+	if profile.style and profile.style.boots ~= boots then
+		profile.style.boots = boots
+		profile.dirty = true
+		if ctx.stateChanged then ctx.stateChanged(player, profile) end
+	end
 end
 
 local function stateOf(player, profile, message)
