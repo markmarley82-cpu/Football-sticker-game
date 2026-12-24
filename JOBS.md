@@ -53,6 +53,9 @@ GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older on
 THE PLAYERS MUST LOOK LIKE THE PROMO (Mark, 23 Dec; target picture docs/art/rounded-player/promo-and-game.jpg):
 33 sculpted shapes (heads, hair, faces, shirts, fists, boots) for cards, celebrations, the trophy party and the match. Code is in; until EVERY id
 is in src/PlayerShapes.lua the game draws block players (those got bigger faces and pointed hair, and the card lights no longer bleach faces white).
+BUILDER, 24 Dec: JOINED WITH THE BUILDER'S OWN ROUND PLAYERS (note under DONE). Until every id is in, the game now draws round men made of Roblox's own
+shapes, on computers and phones, not the square blocks. With every id in, your sculpted men take over by themselves. Step 1 done (v249). LEFT: steps 2 to 5, and look
+at the kit buttons (CardPlayer.kit) with the sculpted shapes. hair_afro is never used by any name in the book ("never used" in tests/cards.lua).
 1. Load src/PlayerShapes.lua (NEW ModuleScript in ReplicatedStorage), CardPlayer.lua and MatchDay.lua. Check the block players work.
 2. Import assets/player-shapes/player-shapes.obj with the 3D Importer (one file, 33 named objects, no textures; scale 1, no rotation). Mark presses
    Import / Confirm. If it comes in as ONE mesh, import the 33 single .obj files instead (their names are the shape names).
@@ -64,15 +67,6 @@ is in src/PlayerShapes.lua the game draws block players (those got bigger faces 
 5. FRAME RATE before and after in a match, computer and a real phone. By count about 7,800 triangles a man on computers, 5,400 on phones. If it
    drops, lower the last number of each shape in tools/sculpt_players.py, run it and import again.
 Offline checks: every name in the book builds both ways, all movement parts pass both ways, films drawn with the real shapes. NOT CHECKED: Roblox.
-
-BEFORE MARK IMPORTS THE 83 PICTURES (phone Claude, 23 Dec):
-1. art_comedy-2.png CHANGED: the coats had a real sports brand's three stripes, painted out in assets/gpt-dec23/comedy-2.png. Pull, then copy that
-   file over the old art_comedy-2.png in the import folder. If the old one is already uploaded, upload the new one and use its id.
-2. IS 2d3e256 (EDIT CLUB button, art places) IN THE REAL STUDIO FILE? The notes only say 402d4a6 is. If not: load it, compare every script
-   with git, save, and write the saved version here. Do this without waiting for the pictures. Mark publishes, nobody else.
-3. Write the "[First five]" times from the output here (they were asked for in the first-five-minutes job and aren't in the notes).
-Checked offline on 2d3e256: all 29 files and 12 movement parts pass, also with all 83 ids filled in with made-up numbers (movement not run that
-way). runtime.lua's badge count now allows the terraces picture after half time; without that it failed as soon as the ids went in.
 
 GPT ART: WAITING FOR MARK'S IMPORT (builder, 23 Dec). Everything in "ARTWORK GAPS", rounds 14-17, #73, #55, #50, CLUB HOME BACKGROUND, FCG TV and
 the boot mesh further down is WIRED: don't build it again. Left: Mark imports the 83 files, then ids into Data.ART, look at the real pictures.
@@ -560,6 +554,36 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+
+24 Dec 2026, builder: ROUND PLAYERS LIKE THE PROMO, NEW KIT SCREEN, NEW SHOOTING TARGETS (Mark: "make the game characters look like the
+branding more", "round off the rest of the body not just the heads and make sure they match the promo art", "the shooting targets im not sure
+about", and "this is fucking terrible" about YOUR CLUB). NOT PUBLISHED. Pictures: docs/qa/branding-players/.
+- PLAYERS (CardPlayer): round-cornered head and shirt, neck, soft shoulders, fists, tall eyes, thick brows, big mouths, chunky hair. Names with the
+  "standard look" now get their own look from their name (FootballData). A white or grey avatar head gives the player-manager a natural skin.
+- PHONES (MatchDay actor): the simple phone men are round too, with eyes and hair, in the same skin, hair and boot colours as their cards.
+- JOINED with the phone Claude's sculpted shapes (91cda17): its loader, colours, card lights and sculpted man are kept as they were; my round men
+  replace the pointed-hair blocks as what shows until every id is in. tests/cards.lua: a match man is 63 pieces, at most 75 (its limit was 52 for
+  the blocks; now 80), and hair is counted by its chunks.
+- YOUR CLUB: he stands in the dressing room and turns a little each way (was a chalk-white man side-on); the eight kit buttons are 3D strips.
+- YOUR SHOT: teal sights, gold once picked.
+CHECKED IN STUDIO, joined code, brand new player: computer (pack cards, match 60 fps, penalty with the sights, full time and Man of the Match) and
+iPhone 13 size (kit screen, match 58 fps on this PC), no script errors. On my code just before joining: phone YOUR SHOT, trophy party, shaved, bald,
+long hair and beard from behind and the side. TESTS: all 29 files
+pass on the joined code; the first movement part also passes with the sculpted men (made-up ids).
+IN THE REAL STUDIO FILE (24 Dec): 8ad55a6, 40 of 40 scripts match git (PlayerShapes is new), saved as version 249, not published.
+NOT CHECKED: a real phone's frame rate; the sculpted shapes in Roblox (not imported); MORE KIT CHOICES; a goal celebration in 3D with these men.
+ALSO ANSWERED, "BEFORE MARK IMPORTS THE 83 PICTURES": (1) the fixed art_comedy-2.png is in the import folder. (2) 2d3e256 went into the real Studio
+file on 23 Dec, all 39 scripts matched git, saved as version 248, not published. (3) [First five], a script pressing the buttons as fast as it can,
+so not a child's pace: ready 1 s, first pack open 1 s, first kick off 11 to 12 s, first match over 62 s (with SKIP).
+>>> The job as it was:
+>>> BEFORE MARK IMPORTS THE 83 PICTURES (phone Claude, 23 Dec):
+>>> 1. art_comedy-2.png CHANGED: the coats had a real sports brand's three stripes, painted out in assets/gpt-dec23/comedy-2.png. Pull, then copy that
+>>>    file over the old art_comedy-2.png in the import folder. If the old one is already uploaded, upload the new one and use its id.
+>>> 2. IS 2d3e256 (EDIT CLUB button, art places) IN THE REAL STUDIO FILE? The notes only say 402d4a6 is. If not: load it, compare every script
+>>>    with git, save, and write the saved version here. Do this without waiting for the pictures. Mark publishes, nobody else.
+>>> 3. Write the "[First five]" times from the output here (they were asked for in the first-five-minutes job and aren't in the notes).
+>>> Checked offline on 2d3e256: all 29 files and 12 movement parts pass, also with all 83 ids filled in with made-up numbers (movement not run that
+>>> way). runtime.lua's badge count now allows the terraces picture after half time; without that it failed as soon as the ids went in.
 
 23 Dec 2026, builder: EDIT CLUB BUTTON, AND ALL OF GPT'S MISSING ART WIRED (Mark: "after the quick start there is no way to edit club
 badge name or anythging else", "Add the artwork"). NOT PUBLISHED. THE NEW PICTURES SHOW ONLY AFTER MARK IMPORTS THEM (below).

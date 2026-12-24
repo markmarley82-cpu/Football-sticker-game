@@ -221,7 +221,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local REST={root={0,0,0},arms={{25,0,-7},{-19,0,7}},legs={{0,0,-3},{0,0,3}},
 		elbows={-18,-18},knees={0,0},lift=0,t=0}
 	local HEAD={Face=true,Eye=true,Glint=true,Brow=true,Sideburn=true,Jaw=true,Mouth=true,Teeth=true,
-		Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true}
+		Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true,
+		Cheek=true,Ear=true,Nose=true,Freckle=true}
 	local LIMB={Sleeve="arm",Cuff="arm",Captain="arm",Arm="fore",Hand="fore",Tape="fore",Glove="fore",
 		Shorts="hip",Knee="hip",Sock="calf",SockStripe="calf",Boot="calf",Sole="calf",Stud="calf"}
 	local function deg(x,y,z) return CFrame.Angles(math.rad(x),math.rad(y),math.rad(z)) end
@@ -240,7 +241,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- CARD MEN: the sticker-card self (CardPlayer.geometry: kit, badge, skin, hair, face) as five rigid
 	-- pieces on CardPlayer's joints (body and head, two arms, two legs), so his run is 5 PivotTos a frame.
 	-- The tiniest bits (eye glints, studs, teeth...) are left off: they can't be seen from the TV camera.
-	local TINY={Glint=true,Stud=true,Teeth=true,Tongue=true,Dimple=true,Sole=true}
+	local TINY={Glint=true,Stud=true,Tongue=true,Dimple=true,Sole=true}
 	local function cardMan(a,kit,crest,shirtNumber)
 		-- keeperKit too: for a keeper, kit IS his keeper kit (without it CardPlayer put every keeper in its green)
 		local entry={key=a.name,player={name=a.name,look=a.look or "",pos="MID"},club={kit=kit,keeperKit=kit}}
@@ -258,7 +259,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			p.CanTouch=false
 			p.CastShadow=false
 			p.Material=Enum.Material.SmoothPlastic
-			if round then p.Shape=Enum.PartType.Ball end
+			CardPlayer.shape(p,round,size)
 			if shape then CardPlayer.dress(p,shape,real) end
 			p.Size=size
 			p.CFrame=cf
@@ -305,7 +306,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				p.CastShadow=false
 				p.Material=Enum.Material.SmoothPlastic
 				p.Size=V(r[3],r[4],.018)
-				p.CFrame=rest.body*CF(-r[1],r[2]+.05,-.452)
+				p.CFrame=rest.body*CF(-r[1],r[2]+.05,look.shapes and -.452 or -CardPlayer.BODY_DEPTH/2-.012)
 				p.Color=ink
 				p.Parent=rig.body
 				table.insert(rig.parts,p)
@@ -363,62 +364,68 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local skin=C(247,185,126)
 		if look:find("dark skin") then skin=C(108,60,41) elseif look:find("brown skin") then skin=C(164,94,48) end
 		local hair=look:find("blond") and C(243,197,92) or look:find("ginger") and C(176,66,27) or C(39,27,28)
-		a.body=part(name,1.76,1.78,1.04,shirt)
-		a.head=part("Head",1.32,1.3,1.3,skin)
+		-- ROUND ON PHONES TOO (Mark, 23 Dec: "round off the rest of the body not just the heads"): the same skin, hair and boots as
+		-- his card, soft limbs, a rounded shirt, eyes and a mop of hair, in a dozen pieces more than the old blocks
+		local boots=C(26,29,43)
+		local lookOk,own=pcall(function() return CardPlayer.resolve({key=name,player={name=name,look=look,pos="MID"},club={kit={}}}) end)
+		lookOk=lookOk and type(own)=="table" and CardPlayer.SKIN~=nil
+		local sculpted=lookOk and own.shapes~=nil and kit~=nil and line~="BENCH" -- every sculpted shape is uploaded (PlayerShapes)
+		if lookOk then
+			local function tint(v,palette) v=type(v)=="table" and v or palette[v] return v and C(v[1],v[2],v[3]) end
+			skin=tint(own.skin,CardPlayer.SKIN) or skin
+			hair=tint(own.hair,CardPlayer.HAIR) or hair
+			if line~="REF" and line~="BENCH" then boots=tint(own.boots,{}) or boots end
+		end
+		if kit and kit.boots then boots=rgb(kit.boots) end -- your team: black, or the pair you bought (Data.strip)
+		local function soft(p,round) if lookOk and not sculpted then CardPlayer.shape(p,round,p.Size) end return p end
+		a.body=part(name,1.76,1.78,lookOk and not sculpted and .8 or 1.04,shirt)
+		a.head=soft(part("Head",1.4,1.36,1.34,skin),"cap")
 		a.short=part("Shorts",1.73,.65,1.05,shorts)
-		if not look:find("shaved") and not look:find("bald") then a.hair=part("Hair",1.43,look:find("curly") and .72 or .43,1.38,hair) end
+		if not look:find("shaved") and not look:find("bald") then a.hair=part("Hair",1.43,look:find("curly") and .72 or .43,1.38,hair) soft(a.hair,"cap") end
+		a.extra={} -- the pieces that go with his body and head: {part, where}
+		if lookOk and not sculpted then
+			local function add(p,cf,round) soft(p,round) table.insert(a.extra,{p,cf}) end
+			add(part("Shirt",1.52,1.778,1.04,shirt),CF(0,2.8,0))
+			for _,x in ipairs({-1,1}) do
+				for _,z in ipairs({-1,1}) do
+					add(part("Shirt",1.779,.24,.24,shirt),CF(x*.76,2.8,z*.4)*CFrame.Angles(0,0,math.rad(90)),"post")
+				end
+				add(part("Eye",.17,.34,.1,C(17,19,36)),CF(x*.25,4.34,-.65),"egg")
+			end
+			if a.hair then
+				add(part("Nape",1.3,.75,.4,hair),CF(0,4.62,.5))
+				for i=-1,1 do add(part("Fringe",.6,.62,.72,hair:Lerp(C(255,255,255),.07*(i+1))),CF(i*.42,5.08,-.4)*CFrame.Angles(math.rad(-16),0,math.rad(-i*14-16)),"egg") end
+			end
+		end
 		for _,d in ipairs({-1,1}) do
 			local bare=line=="REF" or line=="BENCH" -- (long sleeves and trousers)
-			a.limbs[d]={part("Sleeve",.55,.92,.74,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.62,.8,.76,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.68,.45,1.12,kit and kit.boots and rgb(kit.boots) or C(26,29,43)),
-				part("Forearm",.5,.86,.66,bare and shirt or skin),part("Thigh",.68,.82,.82,shorts)}
+			a.limbs[d]={part("Sleeve",.66,.96,.8,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.66,.84,.76,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.72,.45,1.14,boots),
+				part("Forearm",.6,.96,.66,bare and shirt or skin),part("Thigh",.76,.86,.84,shorts)}
+			for _,p in ipairs(a.limbs[d]) do soft(p,"cap") end
 		end
-		-- a face and pointed hair, as his card (Mark, 23 Dec: "make it match the artwork"). All of it rides in the one Model,
-		-- so he still moves with one PivotTo. He faces -Z.
-		a.looks={}
-		local okF,f=pcall(function() return CardPlayer.features(name,look) end)
-		if okF and type(f)=="table" and kit and line~="BENCH" then
-			local function bit(n,w,h,d,c,cf) table.insert(a.looks,{part(n,w,h,d,rgb(c)),CF(0,4.3,0)*cf}) end
-			local function turn(x,y,z) return CFrame.Angles(math.rad(x),math.rad(y),math.rad(z)) end
-			a.head.Color=rgb(f.skin)
-			if a.hair then a.hair.Color=rgb(f.hair) end
-			if f.shapes then
-				-- the rounded player's head and hair (the shapes face +Z, he faces -Z), and soft edges on the rest of him
-				a.turned=CFrame.Angles(0,math.pi,0)
-				local function piece(n,shape,c)
-					local m,k=f.shapes[shape],.92
-					local size=V(m.s[1]*k,m.s[2]*k,m.s[3]*k)
-					local p=part(n,size.X,size.Y,size.Z,rgb(c))
-					CardPlayer.dress(p,shape,size)
-					table.insert(a.looks,{p,CF(0,4.34,0)*a.turned*CF(m.c[1]*k,m.c[2]*k,m.c[3]*k)})
-				end
-				local h=f.shapes.head
-				CardPlayer.dress(a.head,"head",V(h.s[1]*.92,h.s[2]*.92,h.s[3]*.92))
-				a.headAt=CF(0,4.34,0)*a.turned*CF(h.c[1]*.92,h.c[2]*.92,h.c[3]*.92)
-				CardPlayer.dress(a.body,"torso",a.body.Size)
-				piece("Eye","eyes",{17,19,36})
-				piece("Brow",f.face=="smile" and "brow_up" or "brow_cross",f.brow)
-				if f.face=="focus" then piece("Mouth","smirk",{70,24,28}) else piece("Mouth","mouth",{84,20,30}) piece("Teeth","teeth",{255,255,251}) end
-				if f.beard=="full" then piece("Beard","beard",f.dim) end
-				if a.hair then a.hair:Destroy() a.hair=nil end
-				if f.style=="shaved" then piece("Lock","hair_buzz",{f.skin[1]*.5,f.skin[2]*.5,f.skin[3]*.5})
-				elseif f.style~="bald" then piece("Lock",f.shapes["hair_"..f.style] and "hair_"..f.style or "hair_short",f.hair) end
-				for _,l in pairs(a.limbs) do for i,shape in ipairs({"sleeve","sock","sleeve","sleeve","shorts"}) do CardPlayer.dress(l[i],shape,l[i].Size) end end
-			else
-			for _,i in ipairs({-1,1}) do bit("Eye",.19,.34,.05,{17,19,36},CF(i*.28,.02,-.66)) end
-			bit("Brow",.98,.12,.08,f.brow,CF(0,.29,-.67))
-			if f.beard=="full" then bit("Beard",1.38,.42,1.05,f.brow,CF(0,-.5,-.19)) end
-			bit("Mouth",f.face=="focus" and .36 or .52,f.face=="focus" and .1 or .24,.05,f.face=="focus" and {17,19,36} or {255,255,251},CF(0,-.34,-.71))
-			if a.hair then
-				local big=f.style=="afro" or f.style=="curly" or f.style=="twists"
-				local d=f.side
-				if f.style~="slick" then
-					bit("Lock",.56,.56,.4,f.dim,CF(-.42*d,.62,-.55)*turn(-10,0,40*d))
-					bit("Lock",.6,.6,.4,f.lit,CF(.3*d,.68,-.57)*turn(-10,0,48*d))
-				end
-				bit("Lock",big and 1.2 or .74,.6,big and 1.2 or .9,f.hair,CF(0,.86,.05)*turn(8,big and 45 or 15,big and 0 or 38*d))
-				bit("Nape",1.44,f.style=="long" and 1.5 or .8,.3,f.dim,CF(0,f.style=="long" and -.1 or .24,.58))
+		if sculpted then
+			local f=CardPlayer.features(name,look)
+			-- the rounded player's head and hair (the shapes face +Z, he faces -Z), and soft edges on the rest of him
+			a.turned=CFrame.Angles(0,math.pi,0)
+			local function piece(n,shape,c)
+				local m,k=f.shapes[shape],.92
+				local size=V(m.s[1]*k,m.s[2]*k,m.s[3]*k)
+				local p=part(n,size.X,size.Y,size.Z,rgb(c))
+				CardPlayer.dress(p,shape,size)
+				table.insert(a.extra,{p,CF(0,4.34,0)*a.turned*CF(m.c[1]*k,m.c[2]*k,m.c[3]*k)})
 			end
-			end
+			local h=f.shapes.head
+			CardPlayer.dress(a.head,"head",V(h.s[1]*.92,h.s[2]*.92,h.s[3]*.92))
+			a.headAt=CF(0,4.34,0)*a.turned*CF(h.c[1]*.92,h.c[2]*.92,h.c[3]*.92)
+			CardPlayer.dress(a.body,"torso",a.body.Size)
+			piece("Eye","eyes",{17,19,36})
+			piece("Brow",f.face=="smile" and "brow_up" or "brow_cross",f.brow)
+			if f.face=="focus" then piece("Mouth","smirk",{70,24,28}) else piece("Mouth","mouth",{84,20,30}) piece("Teeth","teeth",{255,255,251}) end
+			if f.beard=="full" then piece("Beard","beard",f.dim) end
+			if a.hair then a.hair:Destroy() a.hair=nil end
+			if f.style=="shaved" then piece("Lock","hair_buzz",{f.skin[1]*.5,f.skin[2]*.5,f.skin[3]*.5})
+			elseif f.style~="bald" then piece("Lock",f.shapes["hair_"..f.style] and "hair_"..f.style or "hair_short",f.hair) end
+			for _,l in pairs(a.limbs) do for i,shape in ipairs({"sleeve","sock","sleeve","sleeve","shorts"}) do CardPlayer.dress(l[i],shape,l[i].Size) end end
 		end
   if kit and not simple then
    a.decals={}
@@ -465,7 +472,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		hold(a.short,CF(0,1.72,0))
 		hold(a.head,a.headAt or CF(0,4.3,0))
 		if a.hair then hold(a.hair,CF(0,4.93,0)) end
-		for _,l in ipairs(a.looks) do hold(l[1],l[2]) end
+		for _,l in ipairs(a.extra) do hold(l[1],l[2]) end
 		for _,d in ipairs(a.decals or {}) do hold(d[1],CF(0,2.8,0)*d[2]) end
 		rig.WorldPivot=CF()
 		rig.Parent=view
@@ -2114,7 +2121,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			return
 		end
 		local parts={a.body,a.head,a.short,a.hair}
-		for _,l in ipairs(a.looks or {}) do table.insert(parts,l[1]) end
+		for _,l in ipairs(a.extra or {}) do table.insert(parts,l[1]) end
 		for _,l in pairs(a.limbs) do for _,p in ipairs(l) do table.insert(parts,p) end end
 		for _,d in ipairs(a.decals or {}) do table.insert(parts,d[1]) end
 		for _,p in ipairs(parts) do p.Transparency=on and 0 or 1 end
@@ -2141,7 +2148,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			p.Anchored=true
 			p.CanCollide=false
 			p.Material=Enum.Material.SmoothPlastic
-			if round then p.Shape=Enum.PartType.Ball end
+			CardPlayer.shape(p,round,size)
 			if shape then CardPlayer.dress(p,shape,real) end
 			p.Size=size
 			p.CFrame=cf

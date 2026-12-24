@@ -42,7 +42,7 @@ for _,entry in ipairs(D.ALL) do
  assert(names.Face==1 and names.Eye==2 and names.Boot==2 and names.Ball==1)
  assert((names.Glove or 0)==(entry.player.pos=='GK' and 2 or 0))
 end
--- THE ARTWORK'S LOOK (23 Dec): the men on the pitch stay light (at most 52 pieces each with a one-piece crest), every hair style
+-- THE ARTWORK'S LOOK (23 Dec): the men on the pitch stay light (at most 80 pieces each with a one-piece crest), every hair style
 -- but bald and shaved has hair, and his face is always whole. The phone's plain man gets the same looks from Player.features.
 do
  local TINY={Glint=true,Stud=true,Teeth=true,Tongue=true,Dimple=true,Sole=true}
@@ -51,16 +51,16 @@ do
   local count,hairs,mouth,brows=0,0,0,0
   local shape=P.resolve(entry,{match=true,pose="stand",ball=false,crest={{0,0,1,1,0}},crestSamples=6})
   P.geometry(shape,function(name)
-   if name=="Crown" then hairs+=1 elseif name=="Mouth" or name=="Smile" then mouth+=1 elseif name=="Brow" then brows+=1 end
+   if name=="Fringe" or name=="Lock" then hairs+=1 elseif name=="Mouth" or name=="Smile" then mouth+=1 elseif name=="Brow" then brows+=1 end
    if not TINY[name] and name~="Pattern" and name~="Sponsor Logo" then count+=1 end
   end)
-  assert(mouth==1 and brows==2,entry.key.." has a whole face")
-  assert(hairs==((shape.style=="bald" or shape.style=="shaved") and 0 or 1),entry.key.." hair")
+  assert(mouth>=1 and brows==2,entry.key.." has a whole face")
+  assert((hairs==0)==(shape.style=="bald" or shape.style=="shaved"),entry.key.." hair")
   most=math.max(most,count) sum+=count n+=1
   local f=P.features(entry.player.name,entry.player.look)
   assert(f.skin[1] and f.hair[1] and f.brow[1] and f.style==P.resolve(entry).style or entry.player.appearance,entry.key.." phone looks")
  end
- assert(most<=52,"match man too heavy: "..most)
+ assert(most<=80,"match man too heavy: "..most)
  print("PASS artwork looks: a match man is "..string.format("%.0f",sum/n).." pieces, "..most.." at most (not counting kit prints)")
 end
 print('PASS card geometry',#D.ALL,parts,'crest cells',#D.CLUBS)
@@ -120,7 +120,7 @@ do
  end
  CFrame.lookAt=function(p) return newFrame(p.X,p.Y,p.Z) end
  Color3={fromRGB=function(r,g,b) return {r,g,b} end}
- Enum={Material={SmoothPlastic=1,Metal=2},PartType={Ball=1,Cylinder=2}}
+ Enum={Material={SmoothPlastic=1,Metal=2},PartType={Ball=1,Cylinder=2},MeshType={Sphere=1,Head=2,FileMesh=3}}
  local made={}
  Instance={new=function(kind)
   local o={kind=kind,children={}}
