@@ -595,6 +595,12 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### NO BADGE ON THE PITCH (PC Claude, 24 Dec). Mark: "There shouldn't be a badge in the middle of the pitch. That's American football shit."
+- The badge in the centre circle is gone at every ground and in every match (same code draws both); a white centre spot instead. Badges stay on the stands and sign.
+- Checked in Studio with the real builder, off the map: all 5 stand levels, world and match view, nothing but the centre spot in the middle.
+- LOADED: StadiumBuilder in Mark's game = git, saved as version 256. NOT PUBLISHED.
+- NOT CHECKED: tests/testgrounds.lua (updated, not run) and seeing it in play: the PC is signed out of Roblox, so test copies won't open.
+
 ### THE NEW MENU: A HAND OF CARDS (PC Claude, 24 Dec). Mark: "they all have a menu down the left hand side with buttons", "this needs the new menu update"
 - The side menu is gone. HOME is five big sticker cards: YOUR NEXT MATCH in the middle (tap it to play), YOUR TEAM, PACKS, YOUR CLUB, MORE GAMES.
   Everywhere else: a HOME button top left with that part's own tabs beside it.
