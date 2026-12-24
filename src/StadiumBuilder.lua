@@ -380,8 +380,7 @@ function Builder.build(parent, origin, levels, info)
  end
  -- Block crest from Badge.rects squares (info.crestSamples a side, 12 if not said). Only used
  -- where a SurfaceGui can't draw (a ViewportFrame: the 3D match view) or with no badge key.
- -- flat = lying on the pitch, top of the badge towards the main stand (-Z).
- local function emblem(name,rects,x,y,z,size,back,flat)
+ local function emblem(name,rects,x,y,z,size,back)
   if not rects then return end
   local dir=back and -1 or 1
   local n=info.crestSamples or 12
@@ -390,26 +389,20 @@ function Builder.build(parent, origin, levels, info)
    local c=r[5]
    local col=C(math.floor(c/65536),math.floor(c/256)%256,c%256)
    local u,v,w,h=((r[1]+r[3])/2-n/2)*px,(n/2-(r[2]+r[4])/2)*px,(r[3]-r[1])*px,(r[4]-r[2])*px
-   if flat then
-    local p=piece(name,x+u,y,z-v,w,.06,h,col)
-    p.CastShadow=false
-    p.Transparency=.1
-   else
-    piece(name,x+dir*u,y+v,z,w,h,.12,col).CastShadow=false
-   end
+   piece(name,x+dir*u,y+v,z,w,h,.12,col).CastShadow=false
   end
  end
  -- YOUR REAL BADGE in the world (branch crest-surfaces): a see-through carrier part with an
  -- empty SurfaceGui "BadgeGui" tagged with the badge key; each player's own game draws the
  -- same picture as the Club screen into it (StickerBook track -> BadgeDesigner.mount), so
  -- only the key replicates. Unlit (LightInfluence 0) so it reads day and night.
- -- face: the face the badge shows on; flat = lying on the pitch (Top face).
+ -- face: the face the badge shows on.
  -- In a ViewportFrame (info.viewport) SurfaceGuis don't draw, so blocks instead; with no key
  -- at all the old block crest from info.crestRects is the fallback.
- local function badge(name,x,y,z,size,face,back,flat)
+ local function badge(name,x,y,z,size,face,back)
   local key=not info.viewport and info.crest or nil
-  if not key then return emblem(name,info.crestRects,x,y,z,size,back,flat) end
-  local p=piece(name,x,y,z,size,flat and .05 or size,flat and size or .05,navy)
+  if not key then return emblem(name,info.crestRects,x,y,z,size,back) end
+  local p=piece(name,x,y,z,size,size,.05,navy)
   p.Transparency=1
   p.CastShadow=false
   local canvas=size>=8 and 280 or 160 -- about 25 / 50 pixels a stud: crisp, lettering shows
@@ -661,8 +654,8 @@ function Builder.build(parent, origin, levels, info)
 		piece("SixYard",side*(L/2-6),1.46,0,.36,.08,18,WHITE)
 		for _,z in ipairs({-9,9}) do piece("SixYard",side*(L/2-3),1.46,z,6,.08,.36,WHITE) end
 	end
-	-- The club badge painted in the centre circle, top towards the main stand
-	badge("CentreCrest",0,1.49,0,11,Enum.NormalId.Top,false,true)
+	-- (no badge on the pitch: Mark, 24 Dec, "That's American football". Just the centre spot.)
+	piece("CentreSpot",0,1.47,0,.8,.09,.8,WHITE)
 	L,W=Builder.PITCH_LENGTH,Builder.PITCH_WIDTH -- (off the pitch again: moved out as it is built)
 	local seats={}
 	local function terrace(side,ends,mid,len,rows,covered)
