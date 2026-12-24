@@ -173,7 +173,7 @@ local function checkPaid(res,club,friendly)
 		ok(res.levelNews==nil and res.motmNews==nil,"friendly: no XP lines")
 		return
 	end
-	ok(not res.friendly and res.coinsEarned==c(h,a,1)+gate,"fixture pay: "..res.coinsEarned.." for "..h.."-"..a)
+	ok(not res.friendly and res.coinsEarned==c(h,a,1)+gate+(res.stalls or 0),"fixture pay: "..res.coinsEarned.." for "..h.."-"..a)
 end
 local seen={}
 for _,club in ipairs({weakest,nearest,strongest}) do

@@ -485,7 +485,12 @@ function PackShow.play(opts)
 		local char = root and root.Parent
 		local hum = char and char.FindFirstChildOfClass and char:FindFirstChildOfClass("Humanoid")
 		if hum then
-			hidden.hum, hidden.tag = hum, hum.DisplayDistanceType
+			-- counted per man: two shows over the same head both hide his name, the last one gives it back
+			PackShow.tagsHidden = PackShow.tagsHidden or setmetatable({}, { __mode = "k" })
+			local h = PackShow.tagsHidden[hum] or { tag = hum.DisplayDistanceType, n = 0 }
+			h.n += 1
+			PackShow.tagsHidden[hum] = h
+			hidden.hum = hum
 			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		end
 		hidden.boards = {}
@@ -507,7 +512,14 @@ function PackShow.play(opts)
 	end)
 	local function unhide()
 		pcall(function()
-			if hidden.hum and hidden.hum.Parent then hidden.hum.DisplayDistanceType = hidden.tag end
+			local h = hidden.hum and PackShow.tagsHidden[hidden.hum]
+			if h then
+				h.n -= 1
+				if h.n <= 0 then
+					PackShow.tagsHidden[hidden.hum] = nil
+					if hidden.hum.Parent then hidden.hum.DisplayDistanceType = h.tag end
+				end
+			end
 			for _, d in ipairs(hidden.boards or {}) do if d.Parent then d.Enabled = true end end
 			if hidden.pps then hidden.pps.Enabled = hidden.ppsOn end
 		end)

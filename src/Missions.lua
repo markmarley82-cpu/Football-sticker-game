@@ -25,12 +25,12 @@ M.TIERS = {
 -- The pool. need = how many it takes today. No derby missions (they'd need another player).
 M.POOL = {
 	easy = {
-		{ id = "play-2", name = "Play 2 matches", about = "Any match counts: win, lose or draw.", need = 2 },
-		{ id = "goals-3", name = "Score 3 goals", about = "Goals in any of your matches today.", need = 3 },
+		{ id = "play-2", name = "Play 2 matches", about = "League, cup and challenge matches count, not friendlies.", need = 2 },
+		{ id = "goals-3", name = "Score 3 goals", about = "Goals in league, cup and challenge matches today.", need = 3 },
 		{ id = "open-pack", name = "Open a pack", about = "Any pack: a free one counts.", need = 1 },
 	},
 	medium = {
-		{ id = "win", name = "Win a match", about = "Beat anyone in PLAY MATCH.", need = 1 },
+		{ id = "win", name = "Win a match", about = "Win a league, cup or challenge match (not a friendly).", need = 1 },
 		{ id = "clean-sheet", name = "Keep a clean sheet", about = "Finish a match without letting a goal in.", need = 1 },
 		{ id = "motm", name = "Get Man of the Match", about = "One of your players is the star of a match.", need = 1 },
 		{ id = "good-call", name = "Make a great call", about = "Pick the best button in a quick choice during a match.", need = 1 },

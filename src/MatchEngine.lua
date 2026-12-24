@@ -1399,13 +1399,14 @@ function takeShot(m, aim, dive)
 				finishChance(m, c, "goal", nil, read == "wrong" and string.format("%s went the wrong way!", keeperName)
 					or read == "half" and string.format("%s got the right side but the wrong height!", keeperName)
 					or string.format("%s picked the very spot, and still couldn't keep it out!", keeperName))
-			elseif read == "wrong" and quality ~= "tame" then
+			elseif read == "wrong" then -- (never a save: he went the other way)
 				shot.outcome = "post"
-				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... and hits the post!", name, keeperName), "So close!")
+				finishChance(m, c, "miss", string.format(quality == "tame" and "%s sends %s the wrong way... but scuffs it against the post!"
+					or "%s sends %s the wrong way... and hits the post!", name, keeperName), "So close!")
 			else
 				shot.outcome = "save"
 				finishChance(m, c, "save", read == "right" and string.format("%s picks the very spot and keeps it out!", keeperName) or nil,
-					read == "wrong" and "Not enough power on it, and he scrambled back" or read == "half" and "Right side, and just enough of a hand on it"
+					read == "half" and "Right side, and just enough of a hand on it"
 					or string.format("%s read %s perfectly!", keeperName, name))
 			end
 		end
@@ -1532,7 +1533,8 @@ function takeShot(m, aim, dive)
 			local kind = m.events[idx].kind
 			if kind == "goal" or kind == "save" or kind == "miss" then
 				m.events[idx].yours = true
-				m.events[idx].by = c.versus and "both" or mover -- player v player: whose screen has acted it out
+				-- player v player: whose screen has acted it out (a shooter who never took his shot sees it as a normal one)
+				m.events[idx].by = c.versus and (aim and not c.saveOnly and "both" or c.def.side) or mover
 				m.events[idx].dived = aim ~= nil -- (21 Dec) a YOUR SAVE let go by (SKIP, no tap) doesn't count as your save
 			end
 		end

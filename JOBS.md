@@ -601,6 +601,15 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### BUG HUNT, 29 FIXED (PC Claude, 24 Dec). Mark: "can you split it up between like 20 agents?"
+- 16 agents hunted and 4 checked. 29 bugs found, all 29 real, all fixed, plus one more seen while playing (a TEAM WALKOUT label stuck behind the score bar: gone).
+- Player v player: SUBS works while waiting at a shot, a sub sent while the other one was choosing isn't lost, a wrong-way keeper never "saves", the visitor gets the welcome pack too.
+- Match: men sent off stay off when you switch to 3D, 3D switched on part way through starts in the right places, the right side kicks off after your shot or save, SUBS after 85' says "Too late for changes now!".
+- Menus: selling spares can't be interrupted into a mess, trades never leave an old ARE YOU SURE box, BADGES keeps your design, tutorial arrow and half-time title clear on phones, missions say friendlies don't count.
+- World: pitchside boards and fence in the right place on the big pitch, fans at the rail have arms and faces, legend statue clear of the front wall, HALL OF FAME sign faces the people walking up.
+- Checked in Studio (a separate test copy): all 36 test groups pass; two whole first matches to full time, one at computer size and one at iPhone 13 size (57-60 frames a second in both, on this PC), goal card, half time, full time, pack, PUT THEM IN, home screen, Hall of Fame sign. No script errors in Output. Pictures: docs/qa/bug-hunt-24dec/.
+- NOT checked: a real phone, two real players, a red card in 3D, the statue and the rail fans close up, an old save, rejoining.
+- Test save names were saved into the real place by accident (versions 264-265, never published) and put back in 266.
 ### BETTER STANDS EARN MORE (PC Claude, 24 Dec). Mark: "The better the stands, too, more money."
 - Stands level 1-4 = 5 / 10 / 20 / 30 coins every HOME league and cup game, on top of the burger van and club shop (full ground = 55). Same rules: never away,
   friendlies or challenges; coins only, so the stands' Robux button is gone too (Data.LOOKS.coinsOnly). Floodlights and big screen are still looks only.

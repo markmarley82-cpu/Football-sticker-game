@@ -366,6 +366,8 @@ function HallOfFame.build(parent, at)
 		P("ColumnCap", Vector3.new(3, 0.8, 3), x, H + 0.6, D / 2, GOLD, Enum.Material.Foil)
 	end
 	local lintel = P("Sign", Vector3.new(W + 4, 3.4, 1), 0, H - 1, D / 2 + 1, NAVY)
+	local lp = c * Vector3.new(0, H - 1, D / 2 + 1)
+	lintel.CFrame = CFrame.lookAt(lp, lp + c:VectorToWorldSpace(Vector3.new(0, 0, 1))) -- the lettered face looks out at the people walking in
 	if not sign(lintel, "sign") then words(lintel, Enum.NormalId.Front, "HALL OF FAME", GOLD, "Sign") end
 	-- a warm glow under the roof
 	for _, x in ipairs({ -20, 0, 20 }) do
@@ -395,6 +397,8 @@ function HallOfFame.build(parent, at)
 	local plinth = P("StatuePlinth", Vector3.new(7, 3, 7), 0, 2.5, 4, MARBLE, Enum.Material.Marble)
 	P("PlinthTrim", Vector3.new(7.4, 0.4, 7.4), 0, 4.1, 4, GOLD, Enum.Material.Foil)
 	local sp = P("StatuePlaque", Vector3.new(6, 2, 0.3), 0, 2.4, 7.6, GOLD, Enum.Material.Foil)
+	local pp = c * Vector3.new(0, 2.4, 7.6)
+	sp.CFrame = CFrame.lookAt(pp, pp + back)
 	local t = words(sp, Enum.NormalId.Front, "BEST PLAYER\nBE THE FIRST!", NAVY, "Plaque")
 	brass(sp, t)
 	t.Font = Enum.Font.GothamBold

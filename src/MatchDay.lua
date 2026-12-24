@@ -201,8 +201,8 @@ function MatchDay.dusk(stadium,evening,o)
 		local at=CF(x+(random()-.5)*.9,0,z+(random()-.5)*.9)*CFrame.Angles(0,yaw+(random()-.5)*.5,0)
 		local cheer=not lite and n%6==0 -- (only these move, and none on a phone: every part moved costs)
 		local h=.9+random()*.2
-		local function bit(name,w,t,d,y,c,look,mesh) -- (look, mesh: the players' own shapes, as the fans in the seats)
-			local p=part(cheer and "Cheer"..name or "Supporter",V(w,t,d),at*CF(0,y*h,0),c)
+		local function bit(name,w,t,d,y,c,look,mesh,x,z) -- (look, mesh: the players' own shapes, as the fans in the seats)
+			local p=part(cheer and "Cheer"..name or "Supporter",V(w,t,d),at*CF(x or 0,y*h,z or 0),c)
 			p:SetAttribute("Seat",at.Position) p:SetAttribute("Visitors",false)
 			if o.people and look then o.people.dressAs(p,look,mesh,true) end
 		end
@@ -210,6 +210,8 @@ function MatchDay.dusk(stadium,evening,o)
 		if o.people and not lite then -- a shirt and trousers (a phone keeps the one long coat)
 			bit("Shirt",1.7,1.75,1.1,3.55,coat,"torso",{1.7,1.85,1.04})
 			bit("Trousers",1.4,1.9,1,1.75,C(34,42,66),"shorts",{1.42,2.1,.95})
+			for i=-1,1,2 do bit("Sleeve",.55,1.6,.6,3.5,coat,"arm",{.66,1.9,.78},i*1.08) end -- arms and eyes too: goals are celebrated right beside them
+			bit("Eyes",.8,.36,.07,5.13,C(16,16,20),"eyes",{.8,.36,.07},0,-.64)
 		else bit("Shirt",1.7,3.5,1.1,2.7,coat) end
 		bit("Head",1.25,1.25,1.25,5.05,SKIN[1+math.floor(random()*4)],"head",{1.46,1.43,1.36})
 		if not lite then
@@ -354,7 +356,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	banner.TextColor3=C(255,230,121)
 	banner.Font=Enum.Font.GothamBold
 	banner.TextSize=14
-	banner.Parent=not world and view or nil
+	banner.Parent=nil -- (not shown: the score bar sits right on top of it, on phones and computers)
 	banner.Text="TEAM WALKOUT"
 	local sky={}
 	if false then -- Mark: no weather (no rain or snow drawn)
@@ -2649,6 +2651,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				move(shooter,at(kickAt,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true,nil,nil,math.pi)
 				atmosphere(t,1)
 			end)
+			live.restart=-1 -- they kick off next (as after scene.shot)
 		else
 			frame(.5,function(f,t) ball.CFrame=CF(last:Lerp(last+V(6,-3,0),f)) atmosphere(t) end)
 		end
@@ -2822,6 +2825,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				move(shooter,at(kickAt,0,math.abs(math.sin(f*math.pi*2))*1.8,0),t,true,nil,nil,0)
 				atmosphere(t,-1)
 			end)
+			live.restart=1 -- you kick off next
 		else
 			frame(.5,function(f,t) ball.CFrame=CF(last:Lerp(last+V(-6,-1,0),f)) atmosphere(t) end)
 		end
@@ -2847,6 +2851,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local d=side=="home" and 1 or side=="away" and -1 or (math.random()<.5 and 1 or -1)
 		live.restart,live.fly,live.chase,live.focus,live.against,live.settle,live.setUntil,live.gkKickAt=nil,nil,nil,nil,nil,nil,nil,nil
 		live.kickUntil,live.kickTo=nil,nil
+		live.owner=nil -- (a new move: nobody is being tackled for it)
 		for _,a in ipairs(actors) do a.hold=nil end
 		pos=pose(d*(9+math.random()*9),(math.random()-.5)*30)
 		allToPlaces()
@@ -3603,6 +3608,20 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		return false
 	end
+	-- a red card shown while this view was off (2D LITE), or before it was built (result.reds3D: { side, name }): he's just gone
+	function scene.sendOff(side,name)
+		for _,a in ipairs(actors) do
+			if a.side==(side=="home" and 1 or -1) and a.name==name and a.line~="BENCH" and a.line~="REF" then
+				showActor(a,false)
+				if a.shadow then a.shadow.part.Transparency=1 end
+				a.line="BENCH"
+				a.sentOff=true
+				if live.owner==a then live.owner=nil end
+				return true
+			end
+		end
+		return false
+	end
 	-- subs made before this view was built (StickerBook keeps them in result.subs3D: { side, off, on, look })
 	for _,s in ipairs(type(result.subs3D)=="table" and result.subs3D or {}) do
 		pcall(scene.sub,s[1],s[2],s[3],s[4])
@@ -3610,6 +3629,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- everyone in his place from the start (a view opened part way through a match has no walk out, and the benches
 	-- were left standing on the centre spot)
 	for _,a in ipairs(actors) do if not a.cf then move(a,a.p,0) end end
+	for _,r in ipairs(type(result.reds3D)=="table" and result.reds3D or {}) do pcall(scene.sendOff,r[1],r[2]) end
 	-- where the ball is on the pitch (pitch space; LivePitch's stand camera follows it)
 	function scene.ball() return pos end
 	-- the next scene.minute puts both sides back on their kick off spots (the match screen covers that jump)

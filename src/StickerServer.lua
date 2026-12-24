@@ -2132,7 +2132,7 @@ local function respond(player, profile)
 	local r = Engine.result(m)
 	local out = payload(profile, live, r)
 	if LivePitchHook and live.interactive then pcall(LivePitchHook.step, player, out, false, live) end -- LIVE PITCH
-	if not m.pending then
+	do -- (at a stop too: the screen is still playing the minutes before it, and SUBS can be open)
 		-- who could come on: not anyone on the pitch, or already taken off
 		local names = {}
 		for _, e in ipairs(r.homeXI) do
@@ -3135,7 +3135,8 @@ challenge = function(visitor, owner, duel)
 		local okWhy, theirWhy = pcall(Engine.why, duel.m, "away", duel.home.live.ratings)
 		return {
 			home = { why = result.why, coinsEarned = result.coinsEarned, gateMoney = result.gateMoney, injuryNews = result.injuryNews, levelNews = result.levelNews,
-				motmNews = result.motmNews, celebNews = result.celebNews, missionNews = result.missionNews, derby = d, derbyNews = result.derbyNews },
+				motmNews = result.motmNews, celebNews = result.celebNews, missionNews = result.missionNews, derby = d, derbyNews = result.derbyNews,
+				welcomePack = result.welcomePack },
 			away = { why = okWhy and theirWhy or nil, coinsEarned = earned, injuryNews = hurtNews, levelNews = levelNews, motmNews = motmNews, celebNews = celebNews,
 				missionNews = #missionNews > 0 and missionNews or nil, derbyNews = derbyNews,
 				derby = { title = d.title, rival = visitor.DisplayName, won = r.awayGoals > r.homeGoals, capped = d.capped, record = theirRecord } },

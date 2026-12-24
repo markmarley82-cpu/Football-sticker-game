@@ -308,18 +308,18 @@ function World.dress(model, on, info)
 			if e.p.Size.Z > e.p.Size.X then strip.Size = V(math.min(e.p.Size.X, 0.4), 0.25, e.p.Size.Z) end
 		end
 	end
-	-- LEGEND STATUE on the forecourt
+	-- LEGEND STATUE on the forecourt (clear of the brick front wall: 24 Dec)
 	if on.statue then
 		any = true
-		local function g(name, size, x, y, z) return part(folder, name, size, at(-44 + x, y, 54 + z, math.pi), GOLD, Enum.Material.Metal) end
-		local plinth = part(folder, "LooksPlinth", V(4, 3, 4), at(-44, 1.5, 54), C(120, 124, 130), Enum.Material.Slate)
+		local function g(name, size, x, y, z) return part(folder, name, size, at(-61 + x, y, 58 + z, math.pi), GOLD, Enum.Material.Metal) end
+		local plinth = part(folder, "LooksPlinth", V(4, 3, 4), at(-61, 1.5, 58), C(120, 124, 130), Enum.Material.Slate)
 		g("LooksStatue", V(0.9, 2.2, 0.9), -0.55, 4.1, 0)
 		g("LooksStatue", V(0.9, 2.2, 0.9), 0.55, 4.1, 0)
 		g("LooksStatue", V(2.2, 2.4, 1.2), 0, 6.4, 0)
 		g("LooksStatue", V(1.5, 1.5, 1.5), 0, 8.4, 0)
 		g("LooksStatue", V(0.8, 2.4, 0.8), -1.5, 7.6, 0) -- arm up, saluting the crowd
 		g("LooksStatue", V(0.8, 2.2, 0.8), 1.5, 6.3, 0)
-		local plaque = part(folder, "LooksPlaque", V(3.6, 1.4, 0.2), at(-44, 1.6, 56.05), NAVY)
+		local plaque = part(folder, "LooksPlaque", V(3.6, 1.4, 0.2), at(-61, 1.6, 60.05), NAVY)
 		words(plaque, "LEGEND\n" .. string.upper(info.legend or "OUR LEGEND"), Enum.NormalId.Back, GOLD)
 		plinth:SetAttribute("Legend", info.legend or "")
 	end

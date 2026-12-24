@@ -89,7 +89,7 @@ local function payloadFor(D, S)
 		out.duel.waiting = string.format(WAITING[c.choice and "choice" or c.defend and "save" or "shot"], out.duel.with)
 	end
 	out.derby = { title = string.format("DERBY DAY: %s v %s", S.profile.clubName, D[other(S.side)].profile.clubName) }
-	if not m.pending then out.bench = ctx.bench(S.profile, m, S.side) end
+	out.bench = ctx.bench(S.profile, m, S.side) -- (always: SUBS can be open while the match waits at a shot)
 	out.state = ctx.state(S.profile)
 	return out
 end
@@ -136,8 +136,17 @@ end
 local function playOut(D)
 	if D.done then return end
 	D.m.duel = nil
-	if D.m.pending then ctx.Engine.takeShot(D.m, nil) end
-	if D.m.pending then ctx.Engine.takeShot(D.m, nil) end -- a free kick's own shot
+	for _ = 1, 2 do -- (twice: a free kick's own shot)
+		local c = D.m.pending
+		if not c then break end
+		local mover = D[ctx.Engine.pendingSide(D.m)]
+		ctx.Engine.takeShot(D.m, nil)
+		-- what his screen acts out if he answers now: this stop, never the one before it
+		if not c.choice then
+			if mover then mover.lastShot = c.defend and D.m.lastShot or nil end
+			if c.versus then D[c.def.side].lastShot = D.m.lastSave end
+		end
+	end
 	D.secondHalf = true
 	ctx.Engine.playTo(D.m, 90)
 	finish(D)
@@ -176,6 +185,7 @@ local function progress(D)
 		E.takeShot(m, mover.answer and mover.answer.aim or nil, keeper and keeper.answer and keeper.answer.aim or nil)
 		mover.lastShot = m.lastShot
 		if keeper then keeper.lastShot = m.lastSave end
+		if not m.pending then applyWaiting(D) end -- subs sent in while the other player was choosing
 	else
 		for _, side in ipairs({ "home", "away" }) do
 			local S = D[side]
@@ -252,8 +262,21 @@ local function run(player, act)
 end
 function Duel.playOn(player, changes)
 	return run(player, function(D, S)
-		if type(changes) == "table" then S.changes = changes end
-		if not D.m.pending and S.seen == D.v then S.ready, S.missed = D.v, 0 end
+		if type(changes) == "table" then
+			-- on top of any still waiting to go on (a new sub for the same man takes over)
+			local was, subs, at = S.changes, {}, {}
+			for _, list in ipairs({ was and was.subs or false, changes.subs or false }) do
+				for i, sub in ipairs(type(list) == "table" and list or {}) do
+					if i > 6 then break end
+					if type(sub) == "table" and type(sub.slot) == "number" then
+						if not at[sub.slot] then table.insert(subs, sub) at[sub.slot] = #subs else subs[at[sub.slot]] = sub end
+					end
+				end
+			end
+			S.changes = { style = changes.style or was and was.style or nil, subs = subs }
+		end
+		S.missed = 0 -- his screen is there: he gets the full wait again
+		if not D.m.pending and S.seen == D.v then S.ready = D.v end
 	end)
 end
 Duel.secondHalf = Duel.playOn

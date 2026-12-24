@@ -2414,7 +2414,7 @@ screens.MISSIONS = function()
 	fit(brow, st.bonus and ("✓ " .. packWords) or packWords, rx, 0, rightW, bonusH, PHONE and 14 or 18,
 		st.bonus and THEME.good or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Right).Name = "BonusReward"
 	y += bonusH + gap
-	fit(list, "Done by playing. Each mission pays once. Missed one? No problem.", 0, y, w, PHONE and 18 or 24, PHONE and 12 or 15, THEME.dim, Enum.Font.Gotham).Name = "MissionNote"
+	fit(list, "Friendlies don't count. Each mission pays once. Missed one? No problem.", 0, y, w, PHONE and 18 or 24, PHONE and 12 or 15, THEME.dim, Enum.Font.Gotham).Name = "MissionNote"
 	y += PHONE and 18 or 24
 	list.CanvasSize = UDim2.fromOffset(0, y)
 end
@@ -4110,8 +4110,8 @@ screens.CUPS = function(message)
 			latestCup = v
 		end
 	end
-	if currentScreen ~= "CUPS" then
-		return -- moved on while we were asking
+	if currentScreen ~= "CUPS" or not clB.Parent then
+		return -- moved on (or drawn again) while we were asking
 	end
 	local body = PHONE and screens.pane(content,"ServerCupScroll",0,54,CW,CH-54,0,1068) or content
 	local CW,CH = PHONE and CW+488 or CW, PHONE and 600 or CH
@@ -5311,6 +5311,8 @@ screens.MATCH = function(result)
 			end
 			if intro and not skipping then
 				scene.enter() -- the teams walk out
+			elseif scene.settle then
+				pcall(scene.settle) -- switched on part way through: everyone in his place, not on the walk-out line
 			end
 		end
 		if view3D then
@@ -5440,6 +5442,7 @@ screens.MATCH = function(result)
    local blocked=phoneHud.blocked or (goB.Visible and not phoneHud.finished)
    if blocked or phoneHud.abandoned then phoneHud.open=false end
    phoneHud.drawer.Visible=phoneHud.open
+   phoneHud.drawer.ZIndex=phoneHud.finished and 48 or 10 -- MATCH DETAILS: over the full-time card
    toggler.Visible=not blocked and not phoneHud.abandoned
    toggler.Text=phoneHud.open and "CLOSE CONTROLS" or phoneHud.finished and "MATCH DETAILS"
     or phoneHud.subsAlert and "CONTROLS  /  SUBS !" or "MATCH CONTROLS"
@@ -6758,6 +6761,7 @@ screens.MATCH = function(result)
 
 	local function regroup(r)
 		r.subs3D = dots.subs3D -- subs so far, for a 3D view built later (swapDot)
+		r.reds3D = dots.reds3D -- and the men sent off
 		byMinute, attacksByMinute = {}, {}
 		for _, ev in ipairs(r.events) do
 			byMinute[ev.minute] = byMinute[ev.minute] or {}
@@ -7150,8 +7154,15 @@ screens.MATCH = function(result)
 		draw = function()
 			panel:ClearAllChildren()
 			-- the subs board picture as the panel's header (the score stays live words beside it)
-			text(panel, string.format(midMatch and "CHANGES   %d - %d" or "HALF TIME   %d - %d", score.home, score.away), screens.mdsPic(panel, "subs", "board", 10, 3, PHONE and 30 or 34, PHONE and 30 or 34, "SubsBoard") and (PHONE and 46 or 52) or 16, 4, 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
+			local hx = PHONE and math.max(10, bug.x - px) or 10 -- clear of Roblox's own buttons on a phone
 			local styleW = PHONE and 112 or 120
+			local head = text(panel, string.format(midMatch and "CHANGES   %d - %d" or "HALF TIME   %d - %d", score.home, score.away), screens.mdsPic(panel, "subs", "board", hx, 3, PHONE and 30 or 34, PHONE and 30 or 34, "SubsBoard") and hx + (PHONE and 36 or 42) or hx + 6, 4, PHONE and PW - 3 * (styleW + 8) - 8 - hx - 36 or 360, PHONE and 32 or 34, PHONE and 20 or 26, THEME.accent, Enum.Font.GothamBlack)
+			if PHONE then
+				head.TextWrapped, head.TextScaled = false, true
+				local cap = Instance.new("UITextSizeConstraint")
+				cap.MaxTextSize = 20
+				cap.Parent = head
+			end
 			for n, name in ipairs(Data.STYLES) do
 				local on = name == changes.style
 				local b = btn(panel, name, PW - 3 * (styleW + 8) - 4 + (n - 1) * (styleW + 8), 4, styleW, PHONE and 34 or 34, on and STYLE_COLOURS[name] or THEME.panel2, 15, on and THEME.header or THEME.text)
@@ -7179,7 +7190,7 @@ screens.MATCH = function(result)
 			-- your team: tap a man to take him off
 			local left = #changes.subs < subsLeft
 			text(panel, left and (offSlot and "Now pick who comes on →" or string.format("Tap a player to take him off (%d subs left)", subsLeft - #changes.subs)) or "No subs left",
-				16, 40, PW / 2, 24, size, THEME.dim, Enum.Font.GothamBold)
+				hx + 6, 40, PW / 2 - hx, 24, size, THEME.dim, Enum.Font.GothamBold)
 			local coming = {}
 			for _, sub in ipairs(changes.subs) do
 				coming[sub.slot] = sub
@@ -7280,7 +7291,7 @@ screens.MATCH = function(result)
 
 	-- Tell you once about each tired or hurt man, and light up SUBS
 	local function checkLegs(minute)
-		if skipping or (result.subsUsed or 0) >= (result.maxSubs or 3) then
+		if skipping or minute > 85 or (result.minute or 0) > 85 or (result.subsUsed or 0) >= (result.maxSubs or 3) then
 			return
 		end
 		local waiting = {}
@@ -7920,7 +7931,11 @@ screens.MATCH = function(result)
 		if wantChanges then
 			if mclock.wipe then mclock.uncover(minute) end
 			wantChanges = false
-			if not skipping then
+			local tooLate = (result.minute or 0) > 85 or (result.pendingShot and (result.pendingShot.minute or 0) >= 85)
+			if tooLate and not skipping then -- the server has already played to the end: a sub now could never come on
+				subsAlert(false)
+				caption("Too late for changes now!", "The final whistle is nearly here.", THEME.dim, stripes.home)
+			elseif not skipping then
 				mclock.stop() -- the SUBS panel: the clock waits
 				queued = teamTalk(true)
 				mclock.go()
@@ -8283,6 +8298,13 @@ screens.MATCH = function(result)
 						pop, wasClosed = cardPopup(ev, secs)
 					end
 					sounds.on("booking")
+					if ev.card == "red" and ev.who then
+						-- the 3D view takes him off in scene.booking; if that isn't showing now (2D LITE), tell it
+						dots.reds3D = dots.reds3D or {}
+						table.insert(dots.reds3D, { ev.side, ev.who })
+						result.reds3D = dots.reds3D
+						if scene and scene.sendOff and not in3D() then pcall(scene.sendOff, ev.side, ev.who) end
+					end
 					local acted = true
 					if in3D() and scene and scene.booking then
 						acted = false
@@ -10328,9 +10350,11 @@ screens.OPENING = function(kind)
 		return
 	end
 	local left = tierPacks[tier.id] or 0
+	local selling = false -- SELL DUPLICATES is working through them
 	local again = btn(content, left > 0 and "OPEN ANOTHER" or "DONE", CW / 2 - 110, CH - (PHONE and 54 or 90), 220, 50, THEME.accent, 18, THEME.header)
 	again.Name = "OpenAnother"
 	again.MouseButton1Click:Connect(function()
+		if locked or selling then return end
 		if left > 0 then show("OPENING", kind) else show("PACKS") end
 	end)
 	-- with packs left there was only OPEN ANOTHER, so you had to open every pack to get out (21 Dec): DONE too
@@ -10339,7 +10363,7 @@ screens.OPENING = function(kind)
 		done.Name = "PackDone"
 		done.ZIndex = 5
 		done.MouseButton1Click:Connect(function()
-			if not locked then show("PACKS") end
+			if not locked and not selling then show("PACKS") end
 		end)
 	end
 	-- DUPLICATES (Mark, 20 Dec: "duplicate cards should be tradeable or sellable"): right here after the pack, SELL
@@ -10366,16 +10390,17 @@ screens.OPENING = function(kind)
 		tradeB.Name = "TradeDuplicates"
 		screens.btnIcon(tradeB, "market", "spares")
 		tradeB.Activated:Connect(function()
-			if not locked then show("MARKET", "TRADE") end
+			if not locked and not selling then show("MARKET", "TRADE") end
 		end)
 		local busy = false
 		sellB.Activated:Connect(function()
 			if locked or busy then return end
-			busy = true
+			busy, selling = true, true
 			sellB.Text = "SELLING..."
 			local sold, got = 0, 0
 			for i, key in ipairs(dupes) do
 				if i > 1 then task.wait(0.3) end -- the server takes one request a quarter of a second
+				if not sellB.Parent then break end
 				-- the server's answer says what it paid ("Sold 1 spare sticker for 4 coins."); the coins
 				-- shown in the header update a moment later, so they can't be used to tell
 				local r = action("sell", key)
@@ -10385,6 +10410,8 @@ screens.OPENING = function(kind)
 					got += paid
 				end
 			end
+			selling = false
+			if not sellB.Parent then return end
 			sellB.Text = sold > 0 and string.format("SOLD %d  +%d COINS", sold, got) or "KEPT (NOTHING TO SELL)"
 			sellB.AutoButtonColor = false
 		end)
@@ -10625,6 +10652,7 @@ screens.GROUND = function()
 		-- the stands, burger van and club shop earn (Mark, 24 Dec): what they take now, and with the next level
 		local perk = u.perk
 		if (u.earns or 0) > 0 then perk = string.format("Earns %d coins every home league and cup game", u.earns) end
+		if u.earns == 0 and (u.level or 0) > 0 then perk = "Bigger ground, bigger crowds. Levels bought with Robux don't earn coins." end
 		if u.nextEarns and u.nextEarns > (u.earns or 0) then
 			details ..= string.format("  •  earns %d coins a home game", u.nextEarns)
 		elseif not u.cost then
@@ -12167,6 +12195,7 @@ screens.BADGES=function(original)
 			mini.Visible=at.X>150 or at.Y>200
 		end)
 	end
+	original=original or manager.designDraft or manager.style -- (redrawn with nothing: your own design, never the plain one)
 	local t=Data.style(original)
 	local history={}
 	local layer=1
@@ -13324,6 +13353,9 @@ startTutorial = (function()
 			elseif cardY > fy and fy + fh + S + 4 <= cardY then
 				arrow.Text = "▲" -- card below: the arrow sits between them
 				arrow.Position = UDim2.fromOffset(cx - S / 2, fy + fh + 2 + bob)
+			elseif cardY <= fy and cardY + H > fy and fx - S - 14 >= areaX then
+				arrow.Text = "▶" -- the speech card covers the top of a tall button (phones): point at the part that shows
+				arrow.Position = UDim2.fromOffset(fx - S - 4 - bob, (math.min(cardY + H, fy + fh) + fy + fh) / 2 - S / 2)
 			elseif fy - S - 4 >= 0 then
 				arrow.Text = "▼"
 				arrow.Position = UDim2.fromOffset(cx - S / 2, fy - S - 2 - bob)
@@ -14200,7 +14232,7 @@ end)()
 	headEdit.Size = UDim2.new(1, 60, 1, 0)
 	headEdit.Parent = clubLabel
 	headEdit.Activated:Connect(function()
-		if not locked and manager.clubCreated and currentScreen ~= "MATCH" and currentScreen ~= "OPENING" and currentScreen ~= "DESIGN" then show("DESIGN") end
+		if not locked and manager.clubCreated and currentScreen == "CLUB" then show("DESIGN") end -- (home only: on a phone it sat over the kit designer and lost the kit)
 	end)
 
 	-- lay out the header: your badge and name on the home screen, HOME and the tabs everywhere else
@@ -15075,6 +15107,7 @@ task.spawn(function()
 			if (c.tier or 0) >= Rules.RARE then table.insert(rare, cardWords(c.key)) end
 		end
 		if #rare == 0 then go() return end
+		if win:FindFirstChild("AreYouSure") then win.AreYouSure:Destroy() end
 		local f = box(win, L.W / 2 - 230, L.H / 2 - 110, 460, 220, THEME.header, "AreYouSure")
 		f.ZIndex = 20
 		corner(f, 10)
@@ -15258,6 +15291,8 @@ task.spawn(function()
 		local previous = L.phone and old and old:FindFirstChild("TradeAlbum")
 		local offset = previous and previous:GetAttribute("Tab") == F.tab and previous.CanvasPosition
 		if old then old:Destroy() end
+		local sure = win:FindFirstChild("AreYouSure")
+		if sure and (not v.held or v.mine.confirm) then sure:Destroy() end -- the swap changed: ask again
 		local body = box(win, 0, 0, L.W, L.H, THEME.bg, "Body")
 		body.BackgroundTransparency = 1
 		-- header: who, the clock, CANCEL
@@ -15372,8 +15407,10 @@ task.spawn(function()
 		F.open, F.view = false, nil
 		sg.Enabled = false
 		F.deadlineView = nil
-		local old = win:FindFirstChild("Body")
-		if old then old:Destroy() end
+		for _, name in ipairs({ "Body", "AreYouSure" }) do
+			local old = win:FindFirstChild(name)
+			if old then old:Destroy() end
+		end
 	end
 	sg:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if F.open and L and (L.phone or isPhone()) then redraw() end
