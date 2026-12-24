@@ -137,6 +137,9 @@ for level=0,4 do
  local wells=0
  for _,g in ipairs(guis) do if g.Name=="HomeWell" and g.BadgeKey==key and g.BadgeSize==72 then wells=wells+1 end end
  assert(wells==(level>=2 and 1 or 0),"scoreboard home well tagged")
+ local idle=0
+ for _,g in ipairs(guis) do if g.Name=="IdleWell" and g.BadgeKey==key and g.BadgeSize==150 then idle=idle+1 end end
+ assert(idle==(level>=2 and 1 or 0),"your badge in the middle of the big screen between matches")
 end
 -- in a ViewportFrame: blocks from finer squares (24 a side), no BadgeGui
 local fine=D.style(style) fine.lettering=1

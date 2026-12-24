@@ -2466,6 +2466,10 @@ updateGround = function(player, rebuild)
 		local sg = screen:FindFirstChild("ScreenGui")
 		if sg:FindFirstChild("Face") then
 			sg.ScreenText.Text = lastResultText(profile)
+			local idle = screen:FindFirstChild("IdleGui")
+			if idle then
+				idle.IdleText.Text, idle.IdleName.Text = lastResultText(profile), string.upper(profile.clubName)
+			end
 		else
 			sg:FindFirstChild("ScreenText").Text = string.upper(profile.clubName) .. "\n" .. lastResultText(profile)
 		end
@@ -2599,6 +2603,10 @@ broadcast = function(player, result, us, away)
 	local words = sg.ScreenText
 	local final = words.Text
 	local board = sg:FindFirstChild("Face") ~= nil
+	local idle = screen:FindFirstChild("IdleGui") -- your badge in the middle, between matches
+	if idle then
+		idle.Enabled, sg.Enabled = false, true
+	end
 	if board then
 		boardVisitors(sg, away)
 		sg.HomeScore.Text, sg.AwayScore.Text, sg.Phase.Text = "0", "0", away and away.derby and "DERBY" or "LIVE"
@@ -2666,6 +2674,9 @@ broadcast = function(player, result, us, away)
 		task.wait(3)
 		if not stopped() then
 			words.Text = final
+			if idle then
+				idle.Enabled, sg.Enabled = true, false
+			end
 		end
 	end)
 end

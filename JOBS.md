@@ -595,6 +595,13 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### BIG SCREEN BETWEEN MATCHES (PC Claude, 24 Dec). Mark: "the scoreboard underneath looks terrible and off center"
+- The board under the ground's name was off centre in the live game (its words sat beside the badge): centred by the new entrance sign, below.
+- The big screen inside had your badge alone on the left when no match was on. Now: big badge, club name and last result down the middle (IdleGui);
+  the match board (ScreenGui) takes over at kick off and hands back 3 s after full time.
+- Checked in Studio: both looks seen on the real screen (docs/qa/stadium-look/big-screen-between-matches.png), swapped by hand.
+- NOT CHECKED: the swap in a real match, and tests/testgrounds.lua (updated, not run): the PC is signed out of Roblox.
+
 ### NEW ENTRANCE SIGN (PC Claude, 24 Dec). Mark: "the entrance to the stadiums looks balls", the ground's name is "big and crap looking"
 - The flat name board is gone. The ground's name curves round a slim arch in small, clean letters, the club badge sits on top, and the club's own sign is a
   slim board hanging under it (name, manager, record), so you see the pitch through the gate. The old sign filled the whole gateway.

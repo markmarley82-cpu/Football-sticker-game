@@ -239,6 +239,62 @@ function Builder.scoreboardFace(sg, info)
 	end
 end
 
+-- Between matches the screen shows this instead (Mark, 24 Dec: the board looked "terrible and off center", your badge alone
+-- on the left): your badge, club name and last result down the middle. StickerServer swaps the two for a match.
+function Builder.idleFace(screen, info, trim)
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "IdleGui"
+	sg.Face = Enum.NormalId.Right
+	sg.PixelsPerStud = 25 -- 550 x 300
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	local back = Instance.new("Frame")
+	back.Name = "IdleBack"
+	back.Size = UDim2.fromScale(1, 1)
+	back.BorderSizePixel = 0
+	back.BackgroundColor3 = Color3.fromRGB(16, 34, 74)
+	back.Parent = sg
+	local crest = info.crest and not info.viewport
+	if crest then
+		local well = Instance.new("Frame")
+		well.Name = "IdleWell"
+		well.BackgroundTransparency = 1
+		well.Position = UDim2.fromOffset(200, 18)
+		well.Size = UDim2.fromOffset(150, 150)
+		well.ZIndex = 2
+		well:SetAttribute("BadgeKey", info.crest)
+		well:SetAttribute("BadgeSize", 150)
+		well.Parent = sg
+	end
+	local line = Instance.new("Frame")
+	line.Name = "IdleLine"
+	line.BorderSizePixel = 0
+	line.BackgroundColor3 = trim
+	line.Position = UDim2.fromOffset(215, crest and 228 or 170)
+	line.Size = UDim2.fromOffset(120, 4)
+	line.ZIndex = 2
+	line.Parent = sg
+	for _, r in ipairs({
+		{ "IdleName", crest and 178 or 100, 44, 36, Color3.new(1, 1, 1), string.upper(info.clubName) },
+		{ "IdleText", crest and 242 or 188, 34, 22, Color3.fromRGB(255, 224, 85), info.lastResult or "WELCOME!" },
+	}) do
+		local t = Instance.new("TextLabel")
+		t.Name = r[1]
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromOffset(25, r[2])
+		t.Size = UDim2.fromOffset(500, r[3])
+		t.Font = Enum.Font.GothamBold
+		t.TextColor3 = r[5]
+		t.TextScaled = true
+		t.Text = r[6]
+		t.ZIndex = 2
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = r[4]
+		cap.Parent = t
+		t.Parent = sg
+	end
+	sg.Parent = screen
+end
+
 -- Build a stadium. levels = { stands = 0..4, lights = 0..2, screen = 0..1, shop = 0..2 }
 -- info = { clubName, ownerName, record = { played, won, drawn, lost }, lastResult = "..." , kit = { shirt, trim } }
 -- Badge: info.crest = Badge.key (world: SurfaceGui badges drawn by the client), info.crestRects =
@@ -1032,6 +1088,8 @@ function Builder.build(parent, origin, levels, info)
 		sg.Parent = screen
 		if GroundArt then
 			Builder.scoreboardFace(sg, info)
+			sg.Enabled = false -- until a match is on
+			Builder.idleFace(screen, info, trim)
 		else
 			local t = Instance.new("TextLabel")
 			t.Name = "ScreenText"
