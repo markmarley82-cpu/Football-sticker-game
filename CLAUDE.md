@@ -2678,3 +2678,10 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - PreloadAsync with a plain id string reports Failure even for good pictures: hand it an ImageLabel. "No asset content representation" lines in Studio's
   Output were harmless each time looked at (the pictures did show).
 - Studio's screenshots don't draw BillboardGuis that are AlwaysOnTop.
+
+## Menus in the card style, celebration motion (24 Dec 2026)
+- Panels: THEME.cardEdge(frame) gives the white card edge (names CardCorner / CardEdge); ClearAllChildren on one means calling it again.
+  THEME.partColour(screen) = the title plate's colour. screens.pictureCard = a big picture button, screens.clubRoom = the room behind a page.
+- skin() styles any button with words, except ones in the header colour (table headings).
+- Celebrations.motion(move, {fast, seconds, calm, loop}) and Celebrations.rig drive every celebration (MatchDay, CardPlayer, trophy party):
+  change how a move flows there (REST, BEATS, FLOW, TRAVEL, HEADS), not in the callers.

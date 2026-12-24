@@ -2931,48 +2931,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- CardPlayer's "stand" pose (side 1) exactly.
 	local Celebrations
 	-- (REST, HEAD, LIMB, deg and joints are up by the card men: MatchDay's 3D men use them too)
-	-- lowest point of boots, knees, hands, head and body, so we can keep him on the turf
-	local function lowest(j,L)
-		local y=math.huge
-		local function pt(cf,x,py,z) y=math.min(y,(cf*V(x,py,z)).Y) end
-		for k=1,2 do
-			pt(j[k].calf,0,-L-.37,-.4)
-			pt(j[k].calf,0,-L-.37,.72)
-			pt(j[k].calf,0,0,0)
-			pt(j[k].fore,0,-1.2,0)
-		end
-		pt(j.head,0,.83,0)
-		pt(j.head,0,-.7,0)
-		pt(j.body,0,-.8,0)
-		pt(j.body,0,.8,0)
-		return y
-	end
-	-- tidy one key pose from the data, filling anything missing from REST
-	local function num(v,d) return type(v)=="number" and v or d end
-	local function list(v,d)
-		v=type(v)=="table" and v or {}
-		local out={}
-		for i=1,#d do out[i]=num(v[i],d[i]) end
-		return out
-	end
-	local function tidy(p)
-		p=type(p)=="table" and p or {}
-		local arms=type(p.arms)=="table" and p.arms or {}
-		local legs=type(p.legs)=="table" and p.legs or {}
-		return {root=list(p.root,REST.root),arms={list(arms[1],REST.arms[1]),list(arms[2],REST.arms[2])},
-			legs={list(legs[1],REST.legs[1]),list(legs[2],REST.legs[2])},elbows=list(p.elbows,REST.elbows),
-			knees=list(p.knees,REST.knees),lift=num(p.lift,0),t=num(p.t,0)}
-	end
-	local function blend(a,b,u)
-		local function mix(p,q)
-			local out={}
-			for i=1,#p do out[i]=p[i]+(q[i]-p[i])*u end
-			return out
-		end
-		return {root=mix(a.root,b.root),arms={mix(a.arms[1],b.arms[1]),mix(a.arms[2],b.arms[2])},
-			legs={mix(a.legs[1],b.legs[1]),mix(a.legs[2],b.legs[2])},elbows=mix(a.elbows,b.elbows),
-			knees=mix(a.knees,b.knees),lift=a.lift+(b.lift-a.lift)*u}
-	end
+	-- (how he moves from pose to pose, his joints and keeping him on the turf: Celebrations.motion, shared with CardPlayer)
 	-- CELEBRATION CAMERA (like PackShow.view): the ViewportFrame has no raycasts, so the line from the camera
 	-- to the scorer is checked by hand against the stadium's solid parts (see-through and tiny ones don't
 	-- count; listed once) and the other men (as they're drawn).
@@ -3113,45 +3072,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 			showActor(scorer,true)
 			return
 		end
-		local w,L=1.62,1.04
-		for _,r in ipairs(parts) do
-			if r[2]=="Jersey" then w=r[1].Size.X end
-			if r[2]=="Sock" then L=r[1].Size.Y end
-		end
-		local rest=joints(REST,w)
-		local limb=0
-		for _,r in ipairs(parts) do
-			if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
-			local group=HEAD[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
-			r.limb=(group=="head" or group=="body") and 0 or limb
-			r.group=group
-			local from=r.limb==0 and rest[group] or rest[r.limb][group]
-			r.rel=from:Inverse()*r[3]
-		end
-		local ground=lowest(rest,L)
-		-- the timeline: ease from standing into pose 1, through the rest, then hold
-		local lastT=math.max(.3,tidy(mv.poses[#mv.poses]).t)
-		local slow=fast and .6/lastT or 1.6
-		if not fast and tonumber(seconds) then slow=math.min(slow,math.max(.5,(seconds-.7)/lastT)) end
-		-- THE GRAND FINALE: its t are real seconds on one 3.8 s clock, played as drawn (FAST: twice as quick,
-		-- sparks too); the match screen's usual cap doesn't shorten it
-		if mv.finale then slow=fast and .5 or 1 end
-		local into=fast and .12 or .3
-		local keys,times={tidy(REST)},{0}
-		for _,p in ipairs(mv.poses) do
-			local q=tidy(p)
-			table.insert(keys,q)
-			table.insert(times,math.max(times[#times]+.05,into+q.t*slow))
-		end
-		local total=times[#times]+(fast and .25 or .4)
-		local function poseAt(s)
-			for k=2,#keys do
-				if s<times[k] then
-					return blend(keys[k-1],keys[k],smooth((s-times[k-1])/(times[k]-times[k-1])))
-				end
-			end
-			return keys[#keys]
-		end
+		local rig=Celebrations.rig(parts,HEAD,LIMB)
+		local motion=Celebrations.motion(mv,{fast=fast,seconds=not fast and tonumber(seconds) or nil,calm=cut.calm})
+		-- (THE GRAND FINALE's own clock: its sparks go with its poses)
+		local slow,into=fast and .5 or 1,fast and .12 or .3
+		local total=motion.total
 		-- a few team-mates jog over to him
 		local mates={}
 		for _,a in ipairs(actors) do
@@ -3311,10 +3236,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		frame(total,function(f,t)
 			local s=f*total
-			local q=poseAt(s)
-			local j=joints(q,w)
-			local lift=ground-lowest(j,L)+q.lift
-			local here=base*CF(0,lift,0)
+			local q=motion.at(s)
+			local j,high=rig.place(q,{motion.at(math.max(0,s-.04)),motion.at(s+.04)})
+			local here=base*CF(q.x,high,q.z)
 			for _,r in ipairs(parts) do
 				local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
 				r[1].CFrame=here*joint*r.rel
@@ -3343,12 +3267,21 @@ function MatchDay.start(parent,result,soundIds,layout)
 				cam.CFrame=camFrom:Lerp(CFrame.lookAt(camPos,focus),c)
 				cam.FieldOfView=fovFrom+(CC.fov-fovFrom)*c
 			end
-			local jog=math.min(1,f/.7)
-			for _,r in ipairs(runs) do
+			local jog=math.min(1,s/math.min(1.3,total*.7))
+			-- his shadow goes with him as he slides or leaps
+			local under=CF(spot)*CFrame.Angles(0,yaw+math.pi,0)*CF(q.x,0,q.z)
+			placeShadow(scorer.shadow,under.Position,math.max(0,q.lift))
+			for i,r in ipairs(runs) do
 				local there=jog>=1
 				local toHim=spot-r[1].p
 				local face=there and toHim.Magnitude>.01 and math.atan2(-toHim.X,-toHim.Z) or nil
-				move(r[1],r[2]:Lerp(r[3],smooth(jog))+r[4]*math.sin(smooth(jog)*math.pi),t,there,nil,nil,face)
+				-- there: arms up and waving, bouncing on the spot, each in his own time (standing still they looked like posts)
+				if there then
+					r[5]=r[5] or s
+					r[1].mood,r[1].moodTill="cheer",os.clock()+.35
+				end
+				local hop=there and not cut.calm and math.abs(math.sin((s-r[5])*(6.2+i*.7)))*.55*math.min(1,(s-r[5])*3) or 0
+				move(r[1],r[2]:Lerp(r[3],smooth(jog))+r[4]*math.sin(smooth(jog)*math.pi)+V(0,hop,0),t,false,nil,nil,face)
 			end
 			for _,r in ipairs(clear) do move(r[1],r[2]:Lerp(r[3],smooth(math.min(1,s/math.max(r[4],.1)))),t) end
 			atmosphere(t,d)

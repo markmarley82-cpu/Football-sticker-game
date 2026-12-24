@@ -694,22 +694,11 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 		table.insert(parts,{p,name,cf})
 	end)
 	if not okG or #parts==0 then model:Destroy() return false end
-	local w,L=1.62,1.04
-	for _,r in ipairs(parts) do
-		if r[2]=="Jersey" then w=r[1].Size.X end
-		if r[2]=="Sock" then L=r[1].Size.Y end
-	end
-	local rest=joints(REST,w)
-	local limb=0
-	for _,r in ipairs(parts) do
-		if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
-		local group=CREST[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
-		r.limb=(group=="head" or group=="body") and 0 or limb
-		r.group=group
-		local from=r.limb==0 and rest[group] or rest[r.limb][group]
-		r.rel=from:Inverse()*r[3]
-	end
-	local ground=lowest(rest,L)
+	-- how he moves is Celebrations.motion's job (the pitch uses the same one)
+	local lib=move.lib or select(2,pcall(function() return require(script.Parent:FindFirstChild("Celebrations")) end))
+	if type(lib)~="table" or not lib.motion then model:Destroy() return false end
+	local rig=lib.rig(parts,CREST,LIMB)
+	local ground=rig.ground
 	-- a patch of turf to stand on (opts.noTurf: none, e.g. the see-through goal pop-up over the match),
 	-- and a camera wide enough for flips and slides
 	local turf=Instance.new("Part")
@@ -741,35 +730,24 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	viewport.LightColor=Color3.fromRGB(190,181,163)
 	viewport.LightDirection=Vector3.new(.5,-.8,-1)
 	model.Parent=viewport
-	-- the timeline (as MatchDay: ease from standing into pose 1, then through the rest)
-	local lastT=math.max(.3,tidy(move.poses[#move.poses]).t)
-	local slow=move.finale and 1 or 1.6
-	if opts.fast then slow=move.finale and .5 or .6/lastT end
-	local into=opts.fast and .12 or .3
-	local keys,times={tidy(REST)},{0}
-	for _,p in ipairs(move.poses) do
-		local q=tidy(p)
-		table.insert(keys,q)
-		table.insert(times,math.max(times[#times]+.05,into+q.t*slow))
-	end
-	local hold=opts.fast and .2 or .45
-	local cycle=times[#times]+hold
-	local function poseAt(s)
-		for k=2,#keys do
-			if s<times[k] then return blend(keys[k-1],keys[k],smooth((s-times[k-1])/(times[k]-times[k-1]))) end
-		end
-		return keys[#keys]
-	end
-	local function place(q)
-		local j=joints(q,w)
-		local here=CFrame.new(0,ground-lowest(j,L)+q.lift,0)*CFrame.Angles(0,math.rad(num(opts.turn,0)),0)
+	local calm=false
+	pcall(function() calm=game:GetService("GuiService").ReducedMotionEnabled==true end)
+	local motion=lib.motion(move,{fast=opts.fast,calm=calm,loop=true})
+	local shadow=model:FindFirstChild("Shadow")
+	local facing=CFrame.Angles(0,math.rad(num(opts.turn,0)),0)
+	local roam=num(opts.roam,.45) -- how much of the move's travel fits in the picture
+	local function place(q,near)
+		local j,high=rig.place(q,near)
+		local at=facing*CFrame.new(q.x*roam,0,q.z*roam)
+		local here=CFrame.new(at.X,high,at.Z)*facing
 		for _,r in ipairs(parts) do
 			local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
 			r[1].CFrame=here*joint*r.rel
 		end
+		if shadow then shadow.CFrame=CFrame.new(at.X,ground,at.Z)*CFrame.Angles(0,0,math.pi/2) end
 	end
 	if opts.still then
-		place(tidy(move.poses[opts.still] or move.poses[#move.poses]))
+		place(motion.still(opts.still))
 		local far=11
 		local x1,x2,y1,y2=100,-100,ground-.15,-100
 		for _,r in ipairs(parts) do
@@ -786,18 +764,14 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 		cam.FieldOfView=math.clamp(math.deg(2*math.atan(math.max(4.2,y2-y1,(x2-x1)/ratio)*.54/far)),1,120)
 		return true
 	end
-	local seconds=tonumber(opts.seconds) or cycle
+	local seconds=tonumber(opts.seconds) or motion.total
 	local start=os.clock()
 	while viewport.Parent and not (opts.stop and opts.stop()) do
 		local s=os.clock()-start
 		if s>=seconds then break end
-		local inCycle=s%cycle
-		-- after the move, ease back to standing before it goes round again
-		if inCycle>times[#times] then place(blend(keys[#keys],keys[1],smooth((inCycle-times[#times])/hold)))
-		else place(poseAt(inCycle)) end
+		place(motion.at(s),{motion.at(math.max(0,s-.05)),motion.at(s+.05)})
 		game:GetService("RunService").RenderStepped:Wait()
 	end
-	if viewport.Parent then place(keys[#keys]) end
 	return true
 end
 -- TROPHY PARTY (Mark, 21 Dec: "the guys lifting the cup, all of them on the pitch... all the players going nuts,
@@ -863,10 +837,11 @@ function Player.party(viewport,team,cup,dances,opts)
 				end
 				local spot=Player.PARTY_SPOTS[#men+1]
 				-- the captain lifts the cup; everyone else dances (a different move each, out of step)
-				local poses=#men==0 and Player.LIFT or nil
+				local poses,dance=#men==0 and Player.LIFT or nil,nil
 				if not poses and type(dances)=="table" and #dances>0 then
 					local mv=dances[(#men-1)%#dances+1]
 					poses=type(mv)=="table" and type(mv.poses)=="table" and #mv.poses>0 and mv.poses or nil
+					if poses and mv.lib and mv.lib.motion then dance={lib=mv.lib,play=mv.lib.motion(mv,{loop=true,calm=opts.calm})} end
 				end
 				poses=poses or Player.LIFT
 				local keys,times={tidy(REST)},{0}
@@ -877,7 +852,8 @@ function Player.party(viewport,team,cup,dances,opts)
 					table.insert(times,math.max(times[#times]+.05,.3+q.t*slow))
 				end
 				local hold=.45
-				table.insert(men,{parts=parts,w=w,L=L,ground=lowest(rest,L),keys=keys,times=times,hold=hold,
+				if dance then dance.rig=dance.lib.rig(parts,CREST,LIMB) end
+				table.insert(men,{dance=dance,parts=parts,w=w,L=L,ground=lowest(rest,L),keys=keys,times=times,hold=hold,
 					cycle=times[#times]+hold,phase=#men==0 and 0 or (#men*.37)%1,
 					base=CFrame.new(spot[1],0,spot[2])*CFrame.Angles(0,#men==0 and 0 or -spot[1]*.04,0)})
 			end
@@ -1007,9 +983,18 @@ function Player.party(viewport,team,cup,dances,opts)
 		end
 		return m.keys[#m.keys]
 	end
-	local function place(m,q)
-		local j=joints(q,m.w)
-		local here=m.base*CFrame.new(0,m.ground-lowest(j,m.L)+q.lift,0)
+	local function place(m,q,s)
+		local j,here
+		if m.dance then -- the natural way to move (Celebrations.motion)
+			local play=m.dance.play
+			local p=s and play.at(s) or play.still(3)
+			local high
+			j,high=m.dance.rig.place(p,s and {play.at(math.max(0,s-.05)),play.at(s+.05)})
+			here=m.base*CFrame.new(p.x*.4,high,p.z*.4)
+		else
+			j=joints(q,m.w)
+			here=m.base*CFrame.new(0,m.ground-lowest(j,m.L)+q.lift,0)
+		end
 		for _,r in ipairs(m.parts) do
 			local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
 			r[1].CFrame=here*joint*r.rel
@@ -1046,7 +1031,7 @@ function Player.party(viewport,team,cup,dances,opts)
 			else
 				t=(s+m.phase*m.cycle)%m.cycle
 			end
-			local here,j=place(m,poseAt(m,t))
+			local here,j=place(m,m.dance and 0 or poseAt(m,t),s+m.phase*m.cycle)
 			if i==1 then carryCup(here,j) end
 		end
 		if not (opts.lite and fansAt and s-fansAt<1/15) then -- phones: 15 bounces a second is plenty

@@ -438,6 +438,8 @@ local function outline(textLabel, color)
 end
 
 local function corner(parent, px)
+	local own = parent:FindFirstChild("CardCorner") -- a card-style panel (box) has its round corners already
+	if own then return end
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, px)
 	c.Parent = parent
@@ -956,7 +958,24 @@ local function box(parent, x, y, w, h, color, name)
 	f.BackgroundColor3 = color or THEME.panel
 	f.BorderSizePixel = 0
 	f.Parent = parent
+	-- THE CARD LOOK (24 Dec): a big panel straight on a menu screen is a card like the ones on the home screen: round, with
+	-- a thick white edge. Every menu gets it from here; the match, pack opening and small boxes stay as they are.
+	if THEME.cards and (color == nil or color == THEME.panel) and w >= 150 and h >= 70 and parent.Name == "Content" then
+		THEME.cardEdge(f)
+	end
 	return f
+end
+THEME.cardEdge = function(f, px, thick)
+	local c = Instance.new("UICorner")
+	c.Name = "CardCorner"
+	c.CornerRadius = UDim.new(0, px or (PHONE and 10 or 16))
+	c.Parent = f
+	local e = Instance.new("UIStroke")
+	e.Name = "CardEdge"
+	e.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	e.Color = Color3.new(1, 1, 1)
+	e.Thickness = thick or (PHONE and 2 or 4)
+	e.Parent = f
 end
 
 local function text(parent, s, x, y, w, h, size, color, font, align)
@@ -985,9 +1004,9 @@ local function skin(b)
 	art.BackgroundTransparency = 1
 	art.BorderSizePixel = 0
 	art.ZIndex = -5 -- under anything else put on the button
-	corner(art, 8)
+	corner(art, math.clamp(math.floor(b.Size.Y.Offset * 0.3), 5, 14))
 	local edge = Instance.new("UIStroke")
-	edge.Thickness = 1.5
+	edge.Thickness = PHONE and 1.5 or 2
 	edge.Parent = art
 	local shade = Instance.new("UIGradient")
 	shade.Rotation = 90
@@ -1011,7 +1030,7 @@ local function skin(b)
 	local expected, own = b.BackgroundTransparency, false
 	local function look()
 		local c = b.BackgroundColor3
-		local set = not own and not b:GetAttribute("NoSkin") and (c == THEME.accent or c == THEME.panel2 or c == THEME.tab or c == THEME.sel or c == THEME.alt or c == THEME.bad)
+		local set = not own and not b:GetAttribute("NoSkin") and (c == THEME.accent or c == THEME.panel2 or c == THEME.tab or c == THEME.sel or c == THEME.alt or c == THEME.bad or b:GetAttribute("CardTab") or b.Text ~= "" and c ~= THEME.header)
 		art.Visible, label.Visible = set, set
 		if own then return end
 		expected = set and 1 or 0
@@ -1021,7 +1040,7 @@ local function skin(b)
 			local state = b.GuiState
 			local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 			if c == THEME.accent and b:GetAttribute("Nav") then c = THEME.sel end
-			edge.Color = c:Lerp(white, 0.35)
+			edge.Color = c:Lerp(white, b:GetAttribute("Lit") and 1 or 0.5)
 			art.BackgroundTransparency = 0
 			art.BackgroundColor3 = state == Enum.GuiState.Press and c:Lerp(black, 0.2) or state == Enum.GuiState.Hover and c:Lerp(white, 0.12) or c
 		end
@@ -1052,10 +1071,14 @@ local function btn(parent, s, x, y, w, h, color, size, textColor)
 	b.Text = s
 	b.TextSize = size or 16
 	b.Font = Enum.Font.GothamBold
+	-- the yellow ones are the ones to press: chunky words, where they fit on the line
+	if color == THEME.accent and TextService:GetTextSize(s, size or 16, Enum.Font.GothamBlack, Vector2.new(4000, 100)).X <= w - 14 then
+		b.Font = Enum.Font.GothamBlack
+	end
 	b.TextColor3 = textColor or THEME.text
 	b.AutoButtonColor = true
 	b.Parent = parent
-	corner(b, 4)
+	corner(b, math.clamp(math.floor(h * 0.3), 4, 14))
 	skin(b)
 	return b
 end
@@ -1122,33 +1145,42 @@ local function scenePlate(parent, key, z, x, y, w, h)
 	i.Parent = parent
 	return i
 end
--- A screen's title, on GPT's coloured header bar for that screen. The bar is stretched
--- in the middle only (nine-slice), so the icon on the right keeps its shape.
+-- A screen's title: a white-edged plate in the colour of its card on the home screen (YOUR TEAM blue, PACKS purple,
+-- YOUR CLUB green, games orange), with that screen's own picture. (Until 24 Dec: GPT's header bars, every one a different
+-- colour and shape; HEADER_ART still holds them.) The Name HeaderArt stays: pack opening finds it.
 local function title(parent, s)
-	local x, y, h, size = PHONE and 6 or 14, PHONE and 2 or 4, PHONE and 30 or 40, PHONE and 18 or 24
-	local art = HEADER_ART[currentScreen]
-	if currentScreen == "ALBUM" and s ~= "ALBUM" then
-		art = HEADER_ART.ALBUM_CLUB
-	end
-	local t
-	if art then
-		local iconW = (960 - 720) * h / 128 -- the right-hand end with the icon, kept as drawn
+	local x, y, h, size = PHONE and 8 or 18, PHONE and 3 or 6, PHONE and 30 or 42, PHONE and 18 or 25
+	if currentScreen and THEME.partColour then
+		local colour = THEME.partColour(currentScreen)
+		local sheet = THEME.act and THEME.act(currentScreen)
+		local iconW = sheet and math.floor(h * 0.95) or 0
+		local pad = math.floor(h * 0.4)
 		local function widthFor(words)
 			local textW = TextService:GetTextSize(words, size, Enum.Font.GothamBlack, Vector2.new(2000, h)).X
-			return math.min(CW - x * 2, math.max(h * 8, textW + h * 0.6 + iconW + 12))
+			return math.min(CW - x * 2, textW + pad * 2 + iconW + 6)
 		end
 		local w = widthFor(s)
-		local bar = Instance.new("ImageLabel")
+		local bar = Instance.new("Frame")
 		bar.Name = "HeaderArt"
-		bar.BackgroundTransparency = 1
+		bar.BackgroundColor3 = colour
+		bar.BorderSizePixel = 0
 		bar.Position = UDim2.fromOffset(x, y)
 		bar.Size = UDim2.fromOffset(w, h)
-		bar.Image = art
-		bar.ScaleType = Enum.ScaleType.Slice
-		bar.SliceCenter = Rect.new(140, 10, 720, 118)
-		bar.SliceScale = h / 128
+		bar.Rotation = PHONE and 0 or -1
 		bar.Parent = parent
-		t = text(bar, s, h * 0.35, 0, w - h * 0.35 - iconW - 6, h, size, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		THEME.cardEdge(bar, PHONE and 9 or 13, PHONE and 2 or 3)
+		if sheet then
+			local i = Instance.new("ImageLabel")
+			i.Name = "TitlePicture"
+			i.BackgroundTransparency = 1
+			i.Image = sheet[1]
+			i.ImageRectOffset, i.ImageRectSize = sheet[2], Vector2.new(128, 128)
+			i.ScaleType = Enum.ScaleType.Fit
+			i.Position = UDim2.fromOffset(math.floor(pad * 0.5), math.floor(h * 0.08))
+			i.Size = UDim2.fromOffset(math.floor(h * 0.84), math.floor(h * 0.84))
+			i.Parent = bar
+		end
+		local t = text(bar, s, pad + iconW, 0, w - pad * 2 - iconW + 4, h, size, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
 		t.TextWrapped = false
 		t.TextTruncate = Enum.TextTruncate.AtEnd
 		local stroke = Instance.new("UIStroke")
@@ -1156,11 +1188,11 @@ local function title(parent, s)
 		stroke.Thickness = PHONE and 1.5 or 2
 		stroke.Transparency = 0.3
 		stroke.Parent = t
-		-- some screens change their title as they go (opening a pack): the bar grows to fit
+		-- some screens change their title as they go (opening a pack): the plate grows to fit
 		t:GetPropertyChangedSignal("Text"):Connect(function()
 			local nw = widthFor(t.Text)
 			bar.Size = UDim2.fromOffset(nw, h)
-			t.Size = UDim2.fromOffset(nw - h * 0.35 - iconW - 6, h)
+			t.Size = UDim2.fromOffset(nw - pad * 2 - iconW + 4, h)
 		end)
 		return t
 	end
@@ -1625,6 +1657,10 @@ end
 -- folder "act" = GPT's action sheet (128 px cells): name = one of these
 screens.ACT = { SEASON = 0, PLAY = 1, CUPS = 2, TACTICS = 3, SQUAD = 4, PACKS = 5, BOOK = 6, MARKET = 7, GROUND = 8, DESIGN = 9, CELEBS = 10, SCOUT = 11,
 	close = 12, done = 13, block = 14, help = 15, feedback = 16, waiting = 17, incoming = 18, undo = 19 }
+THEME.act = function(name)
+	local cell, sheet = screens.ACT[name], Data.art("act-icons")
+	return cell and sheet ~= "" and { sheet, Vector2.new(cell % 4 * 128, math.floor(cell / 4) * 128) } or nil
+end
 screens.btnIcon = function(b, folder, name)
 	local cell = folder == "act" and screens.ACT[name] or nil
 	local image = folder == "act" and (cell and Data.art("act-icons") or "") or screens.mdsArt(folder, name)
@@ -1717,6 +1753,55 @@ screens.handCard = function(name, cx, cy, w, h, turn, colour, parent)
 	b.MouseEnter:Connect(function() lift(true) end)
 	b.MouseLeave:Connect(function() lift(false) end)
 	return b, home0
+end
+-- a hand card with a picture on top and its name on the plate under it. draw(card, w, h) fills the picture part.
+screens.pictureCard = function(name, label, line, colour, cx, cy, w, h, turn, parent, go, draw)
+	local b = screens.handCard(name, cx, cy, w, h, turn, colour, parent)
+	local r = PHONE and 10 or 16
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
+	shade.Parent = b
+	local plateH = math.floor(h * 0.32)
+	local picH = h - plateH
+	draw(b, w, picH)
+	local plate = box(b, 0, picH, w, plateH, THEME.header, "Plate")
+	corner(plate, r)
+	box(plate, 0, 0, w, math.floor(plateH / 2), THEME.header, "Square").ZIndex = 0 -- only the bottom corners are round
+	local function line1(s, y, lh, most, ink, font)
+		local t = text(plate, s, 6, y, w - 12, lh, most, ink, font, Enum.TextXAlignment.Center)
+		t.TextWrapped = false
+		while most > 9 and TextService:GetTextSize(s, most, font, Vector2.new(9999, 9999)).X > w - 14 do most -= 1 end
+		t.TextSize = most
+		t.ZIndex = 2
+	end
+	line1(label, math.floor(plateH * 0.08), math.floor(plateH * 0.52), PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack)
+	line1(line, math.floor(plateH * 0.58), math.floor(plateH * 0.34), PHONE and 11 or 15, THEME.text, Enum.Font.GothamBold)
+	b.Activated:Connect(function() if not locked then go() end end)
+	return b
+end
+-- behind a screen: your club's own room (bright on the home screen, dimmed under a page of words)
+screens.clubRoom = function(dim)
+	pcall(function()
+		local art = HEADER_ART._clubHome
+		local pic, tint = PHONE and art.phone or art.desk, PHONE and art.phoneTint or art.deskTint
+		if pic == "" then return end
+		local plate = content:FindFirstChild("ScenePlate")
+		if plate then plate:Destroy() end
+		for i, id in ipairs({ pic, tint }) do
+			if id ~= "" then
+				local bg = Instance.new("ImageLabel")
+				bg.Name = i == 1 and "ClubBackdrop" or "ClubBackdropTint"
+				bg.BackgroundTransparency = 1
+				bg.Image = id
+				bg.ScaleType = Enum.ScaleType.Crop
+				bg.Size = UDim2.fromScale(1, 1)
+				bg.ZIndex = 0
+				bg.ImageColor3 = i == 1 and dim or THEME.sel:Lerp(Color3.new(0, 0, 0), dim.R < 0.5 and 0.55 or 0.3)
+				bg.Parent = content
+			end
+		end
+	end)
 end
 local action
 local startTutorial -- HOW TO PLAY: the first-time guided tour (set up further down)
@@ -1858,7 +1943,10 @@ local function show(name, ...)
 		-- dimmed, so writing that sits straight on the room stays easy to read
 		local room = scenePlate(content, SCENE_FOR[name], 0)
 		room.ImageColor3 = Color3.fromRGB(105, 110, 130)
+	elseif not ({ MATCH = 1, OPENING = 1, NEWCLUB = 1, WELCOME = 1, CLUB = 1, KITS = PHONE and 1 or nil })[name] then
+		screens.clubRoom(Color3.fromRGB(88, 93, 110)) -- no plain dark pages: your club is behind every menu
 	end
+	THEME.cards = not ({ MATCH = 1, OPENING = 1 })[name]
 	screens.cameFrom = currentScreen
 	currentScreen = name
 	setWide(name == "MATCH" or name == "NEWCLUB" or name == "WELCOME" or (name == "OPENING" and manager.clubCreated == false) or (PHONE and name == "KITS"), name == "MATCH")
@@ -1998,7 +2086,7 @@ screens.ACHIEVEMENTS = function()
 				local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
 				local lit = earned[a.id] ~= nil
 				local tile = box(list, col * (tileW + gap), y + row * (tileH + gap), tileW, tileH, lit and THEME.panel or THEME.rowB, "Ach_" .. a.id)
-				corner(tile, 8)
+				corner(tile, 12)
 				if lit then
 					local edge = Instance.new("UIStroke")
 					edge.Color = rgb((mod.TIERS[a.tier] or mod.TIERS.bronze).rim)
@@ -2365,7 +2453,7 @@ screens.MISSIONS = function()
 	local y = 0
 	for i, x in ipairs(st.list) do
 		local row = box(list, 0, y, w, rowH, x.done and Color3.fromRGB(30, 62, 52) or THEME.rowA, "Mission" .. i)
-		corner(row, 8)
+		corner(row, 14)
 		if x.done then
 			local edge = Instance.new("UIStroke")
 			edge.Color = THEME.good
@@ -2412,7 +2500,7 @@ screens.MISSIONS = function()
 	local packsN = st.bonusPacks or 1
 	local packWords = string.format("+%d Matchday pack%s", packsN, packsN == 1 and "" or "s")
 	local brow = box(list, 0, y, w, bonusH, st.bonus and Color3.fromRGB(70, 60, 20) or THEME.rowB, "MissionBonus")
-	corner(brow, 8)
+	corner(brow, 14)
 	local bedge = Instance.new("UIStroke")
 	bedge.Color = THEME.accent
 	bedge.Thickness = st.bonus and 2 or 1
@@ -2595,7 +2683,7 @@ screens.OVERVIEW = function()
 		pcall(function()
 			local st = Data.strip(manager.style, "home")
 			local shirt, trim = st and st.shirt and rgb(st.shirt) or THEME.accent, st and st.trim and rgb(st.trim) or Color3.new(1, 1, 1)
-			local stripe = box(info, 0, 0, w, 5, Color3.new(1, 1, 1), "ClubStripe")
+			local stripe = box(info, 18, 4, w - 36, 4, Color3.new(1, 1, 1), "ClubStripe")
 			local g = Instance.new("UIGradient")
 			g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, shirt), ColorSequenceKeypoint.new(0.5, trim), ColorSequenceKeypoint.new(1, shirt) })
 			g.Parent = stripe
@@ -2607,7 +2695,7 @@ screens.OVERVIEW = function()
 				local gw = math.min(size * 2, w - 8) -- (it ran out of the panel's sides)
 				local glow = box(info, cx - math.floor(gw / 2), cy - math.floor(size * 0.6), gw, math.floor(size * 1.2), shirt, "BadgeGlow")
 				glow.BackgroundTransparency = 0.55
-				corner(glow, size)
+				corner(glow, 14)
 				local gg = Instance.new("UIGradient")
 				gg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.2), NumberSequenceKeypoint.new(1, 1) })
 				gg.Parent = glow
@@ -2965,8 +3053,8 @@ end
 ------------------------------------------------------------
 local squadSort = "ovr"
 local COLUMNS = {
-	{ title = "NAME", key = "name", w = 200 },
-	{ title = "CLUB", key = "club", w = 170 },
+	{ title = "NAME", key = "name", w = 236 },
+	{ title = "CLUB", key = "club", w = 160 },
 	{ title = "POS", key = "pos", w = 50 },
 	{ title = "ATT", key = "att", w = 50 },
 	{ title = "DEF", key = "def", w = 50 },
@@ -3107,9 +3195,9 @@ screens.SQUAD = function()
 		return a.player.ovr > b.player.ovr
 	end)
 	local columns = COLUMNS
-	local left, headY, headH, rowH = 24, 72, 30, 28
+	local left, headY, headH, rowH = 24, 60, 32, 42 -- rows like name tags, a gap between them (it was a spreadsheet)
 	if PHONE then
-		left, headY, headH, rowH = 8, 6, 34, 40
+		left, headY, headH, rowH = 8, 5, 34, 42
 		-- the same columns, with the names and clubs squeezed to fit
 		local fixed = 0
 		for i = 3, #COLUMNS do
@@ -3121,7 +3209,7 @@ screens.SQUAD = function()
 			columns[i] = { title = c.title, key = c.key, w = i == 1 and math.floor(spare * 0.56) or i == 2 and math.floor(spare * 0.44) or c.w }
 		end
 	else
-		text(content, string.format("%d players. Tap a player to see him.", #owned), 24, 44, 800, 24, 16, THEME.dim, Enum.Font.GothamBold)
+		text(content, string.format("%d players. Tap a player to see him.", #owned), 230, 8, 620, 38, 17, THEME.text, Enum.Font.GothamBold)
 	end
 
 	local tableW = 0
@@ -3129,9 +3217,10 @@ screens.SQUAD = function()
 		tableW += c.w
 	end
 	local head = box(content, left, headY, tableW, headH, THEME.header)
+	corner(head, 10)
 	local x = 0
 	for _, c in ipairs(columns) do
-		local h = btn(head, c.title .. (squadSort == c.key and " ▼" or ""), x, 0, c.w, headH, THEME.header, 14)
+		local h = btn(head, (c.key == "name" and "   " or "") .. c.title .. (squadSort == c.key and " ▼" or ""), x, 0, c.w, headH, THEME.header, 14)
 		h.TextXAlignment = Enum.TextXAlignment.Left
 		h.MouseButton1Click:Connect(function()
 			squadSort = c.key
@@ -3142,11 +3231,15 @@ screens.SQUAD = function()
 
 	local preview
 	if not PHONE then
-		preview = box(content, 24 + tableW + 24, 72, CW - tableW - 72, 470, THEME.panel)
+		preview = box(content, 24 + tableW + 24, 60, CW - tableW - 72, 470, THEME.panel, "SquadPreview")
 		-- never an empty box: the first player (you) is shown until another is tapped (tidy-screens)
 	end
 
-	local list = scroller(content, left, headY + headH, tableW + 10, CH - headY - headH - (PHONE and 4 or 18))
+	local list = scroller(content, left, headY + headH, tableW + 10, CH - headY - headH - (PHONE and 6 or 18))
+	list.Position += UDim2.fromOffset(0, PHONE and 3 or 5)
+	list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, PHONE and 3 or 5)
+	local LINE_COLOUR = { GK = Color3.fromRGB(226, 142, 32), DEF = Color3.fromRGB(38, 118, 200), MID = Color3.fromRGB(40, 150, 84), FWD = Color3.fromRGB(206, 58, 66) }
+	local lit -- the one shown on the right
 	for i, e in ipairs(owned) do
 		local p = e.player
 		local r = Instance.new("TextButton")
@@ -3157,6 +3250,15 @@ screens.SQUAD = function()
 		r.AutoButtonColor = true
 		r.LayoutOrder = i
 		r.Parent = list
+		corner(r, 11)
+		local mine = inTeam(e.key)
+		local chipX = columns[1].w + columns[2].w
+		local chip = box(r, chipX - 3, math.floor(rowH * 0.17), columns[3].w - 4, math.floor(rowH * 0.66), LINE_COLOUR[p.pos] or THEME.tab, "PosChip")
+		corner(chip, 8)
+		if mine then -- in your eleven: a yellow tag down the side
+			local tag = box(r, 0, math.floor(rowH * 0.22), 5, math.floor(rowH * 0.56), THEME.accent, "InTeamTag")
+			corner(tag, 3)
+		end
 		local isGK = p.pos == "GK"
 		local values = {
 			(injuries[e.key] and "✚ " or "") .. (e.me and "★ " or "") .. p.name .. (e.me and string.format(" (YOU, LV %d)", e.level) or ""), clubNameOf(e), Data.roleOf(p),
@@ -3165,7 +3267,9 @@ screens.SQUAD = function()
 		}
 		local cx = 0
 		for k, c in ipairs(columns) do
-			local t = text(r, values[k], cx + 6, 0, c.w - 8, rowH, PHONE and 15 or 14, k == 1 and THEME.text or THEME.dim, k == 1 and Enum.Font.GothamBold or Enum.Font.Gotham)
+			local t = text(r, values[k], cx + (k == 1 and 12 or 6), 0, c.w - (k == 1 and 14 or 8), rowH, k == 7 and (PHONE and 17 or 19) or k == 1 and (PHONE and 15 or 17) or PHONE and 14 or 15,
+				(k == 7 or k == 9) and THEME.accent or (k == 1 or k == 3) and Color3.new(1, 1, 1) or THEME.text, (k == 1 or k == 7 or k == 9) and Enum.Font.GothamBlack or Enum.Font.GothamBold)
+			if k == 3 then t.TextXAlignment = Enum.TextXAlignment.Center t.Position = UDim2.fromOffset(cx - 3, 0) t.Size = UDim2.fromOffset(c.w - 4, rowH) end
 			t.TextWrapped = false
 			t.TextTruncate = Enum.TextTruncate.AtEnd
 			cx += c.w
@@ -3176,6 +3280,13 @@ screens.SQUAD = function()
     phoneDetails(e)
     return
    end
+   if lit then lit:Destroy() end
+   lit=Instance.new("UIStroke")
+   lit.Name="Picked"
+   lit.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+   lit.Color=THEME.accent
+   lit.Thickness=2
+   lit.Parent=r
    local width=CW-tableW-72
    local function toggle(parent,name,label,run)
     local b=btn(parent,label,12,410,width-24,36,THEME.panel2,16)
@@ -3185,6 +3296,7 @@ screens.SQUAD = function()
    local selected=inTeam(e.key)
    local function sticker()
     preview:ClearAllChildren()
+    THEME.cardEdge(preview)
     local rec=collection[e.key]
     local holder=box(preview,18,8,width-36,selected and 349 or 389,THEME.panel)
     holder.BackgroundTransparency=1
@@ -3197,6 +3309,7 @@ screens.SQUAD = function()
    if not selected then sticker() return end
    local function clubKit(message)
     preview:ClearAllChildren()
+    THEME.cardEdge(preview)
     local style=Data.style(manager.style)
     local shape=Data.parseFormation(team.formation)
     local keeper=Data.lineFor(shape,selected)=="GK"
@@ -3211,7 +3324,7 @@ screens.SQUAD = function()
     text(preview,screens.careerLine(e.key),10,302,width-20,22,14,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="CareerLine"
     view.BackgroundTransparency=1
     view.Parent=preview
-    buildAvatar(view,e,{kit=strip,keeper=keeper,pose="stand",ball=false,crest=Badge.rects(style,12),crestSamples=12})
+    buildAvatar(view,e,{kit=strip,keeper=keeper,pose="stand",ball=false,crest=Badge.rects(style,24),crestSamples=24})
     local input=Instance.new("TextBox")
     input.Name="ShirtNumberInput"
     input.Size=UDim2.fromOffset(64,36)
@@ -3222,6 +3335,7 @@ screens.SQUAD = function()
     input.Text=tostring(number)
     input.ClearTextOnFocus=false
     input.Parent=preview
+    corner(input,10)
     local save=btn(preview,"ASSIGN NUMBER",84,332,width-96,36,THEME.panel2,15)
     save.Name="SaveShirtNumber"
     save.Activated:Connect(function()
@@ -3324,7 +3438,7 @@ screens.TACTICS = function(pickSlot)
 
 	-- playing style: Attack beats Neutral, Neutral beats Defend, Defend beats Attack.
 	-- Computer: on its own row under the title (tidy-screens: the top row was crowded).
-	local sy, sh = PHONE and py or 44, PHONE and ph or 32
+	local sy, sh = PHONE and py or 51, PHONE and ph or 30
 	if not PHONE then
 		text(content, "STYLE", 24, sy, 60, sh, 16, THEME.accent, Enum.Font.GothamBlack)
 	end
@@ -3347,7 +3461,7 @@ screens.TACTICS = function(pickSlot)
 	end
 
 	-- the pitch, attacking upwards, with a wee sticker card in every position
-	local PW, PH, top = 520, 466, 80
+	local PW, PH, top = 520, 460, 86
 	if PHONE then
 		PW, PH, top = math.floor(CW * 0.6), CH - 50, 46
 	end
@@ -3361,6 +3475,7 @@ screens.TACTICS = function(pickSlot)
 		return natural ~= role and Data.roleFit(natural, role) >= NEAR - 1e-6
 	end
 	local pitch = box(content, PHONE and 8 or 24, top, PW, PH, THEME.pitch, "Pitch")
+	THEME.cardEdge(pitch)
 	local areaY = PHONE and 44 or 70
 	box(pitch, 0, PH / 2 - 1, PW, 2, THEME.pitchLine)
 	box(pitch, PW / 2 - 70, PH - areaY, 140, 2, THEME.pitchLine)
@@ -3847,7 +3962,7 @@ screens.TOUR = function(stop)
 	view.LightColor = Color3.fromRGB(255, 244, 218)
 	view.LightDirection = Vector3.new(-0.4, -1, -0.6)
 	view.Parent = content
-	corner(view, 6)
+	THEME.cardEdge(view)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 41
 	camera.Parent = view
@@ -3912,11 +4027,12 @@ screens.PLAY = function()
 	-- is just the friendly list
 	local myStyle = Data.cleanStyle(team and team.style)
 	local hint = PHONE and "Friendly: gate money only, no XP." or "Friendly: gate money only (bigger clubs, bigger crowd), no XP. League games are on the LEAGUE tab."
-	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 24, PHONE and 34 or 44, PHONE and CW - 174 or 900, 24, PHONE and 14 or 16,
+	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 344, PHONE and 34 or 12, PHONE and CW - 174 or CW - 368, 24, PHONE and 14 or 16,
 		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
 	fixtureMessage = ""
 	if not PHONE then
-		local head = box(content, 24, 74, 760, 30, THEME.header)
+		local head = box(content, 24, 66, 760, 32, THEME.header)
+		corner(head, 10)
 		text(head, "CLUB", 10, 0, 300, 30, 14, THEME.text, Enum.Font.GothamBold)
 		text(head, "TACTICS", 330, 0, 140, 30, 14, THEME.text, Enum.Font.GothamBold)
 		text(head, "STRENGTH", 470, 0, 110, 30, 14, THEME.text, Enum.Font.GothamBold)
@@ -3950,6 +4066,7 @@ screens.PLAY = function()
 	end)
 	local rowW, rowH = PHONE and CW - 20 or 760, PHONE and 46 or 34
 	local list = PHONE and scroller(content, 8, 64, CW - 12, CH - 68) or scroller(content, 24, 104, 770, CH - 124)
+	list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 4)
 	local starting = false
 	for n, c in ipairs(clubs) do
 		local r = Instance.new("TextButton")
@@ -3960,6 +4077,7 @@ screens.PLAY = function()
 		r.Text = ""
 		r.LayoutOrder = n
 		r.Parent = list
+		corner(r, 10)
 		local stars = starText(Data.starsFor(math.floor(c.rating + 0.5)))
 		if PHONE then
 			clubBadge(r, c.club, 8, 5, 36)
@@ -4010,7 +4128,7 @@ screens.PLAY = function()
 		return -- the prize money is in the line at the top
 	end
 	-- your tactics and the rock-paper-scissors rule, short (the pay is in the GATE column)
-	local side = box(content, 810, 74, CW - 834, 300, THEME.panel)
+	local side = box(content, 810, 66, CW - 834, 300, THEME.panel)
 	text(side, "YOUR TACTICS", 16, 8, 200, 30, 18, THEME.accent, Enum.Font.GothamBlack)
 	text(side, (team and team.formation or "4-4-2") .. "  " .. myStyle, 16, 40, CW - 866, 30, 22, STYLE_COLOURS[myStyle], Enum.Font.GothamBlack)
 	text(side, "ATTACK beats NEUTRAL\nNEUTRAL beats DEFEND\nDEFEND beats ATTACK", 16, 86, CW - 866, 90, 17, THEME.text, Enum.Font.GothamBold)
@@ -4141,17 +4259,9 @@ screens.CUPS = function(message)
 	local CW,CH = PHONE and CW+488 or CW, PHONE and 600 or CH
 	local left = box(body, PHONE and math.floor((CW-488-440)/2) or 24, PHONE and 0 or 56, 440, CH - 76, THEME.panel, "ServerCup")
 	corner(left, 8)
-	do -- GPT's SERVER CUP bar (the icon end kept its shape: nine-slice like title())
-		local bar = Instance.new("ImageLabel")
-		bar.Name = "ServerCupBar"
-		bar.BackgroundTransparency = 1
-		bar.Image = HEADER_ART._comp.serverCupBar
-		bar.ScaleType = Enum.ScaleType.Slice
-		bar.SliceCenter = Rect.new(140, 10, 720, 118)
-		bar.SliceScale = 34 / 128
-		bar.Position = UDim2.fromOffset(10, 4)
-		bar.Size = UDim2.fromOffset(420, 34)
-		bar.Parent = left
+	do -- a bar in PLAY's colour, like the screen titles
+		local bar = box(left, 10, 8, 420, 32, THEME.partColour and THEME.partColour("CUPS") or THEME.header, "ServerCupBar")
+		corner(bar, 10)
 		local t = text(bar, "SERVER CUP", 14, 0, 300, 34, 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
 		t.TextWrapped = false
 	end
@@ -4258,6 +4368,7 @@ screens.CL = function(message)
 	wait:Destroy()
 	local v = r and r.cl
 	if not v or v.off then
+		box(content, 12, 54, CW - 24, 190, THEME.panel, "CLSheet")
 		text(content, v and v.off or "The Champions League isn't available just now.", 24, 60, CW - 48, 60, 18, THEME.draw, Enum.Font.GothamBold)
 		if v and v.rules then
 			text(content, v.rules, 24, 130, CW - 48, 100, 15, THEME.dim, Enum.Font.Gotham)
@@ -9903,6 +10014,7 @@ screens.ODDS = function(back, which)
 	for i, r in ipairs(rows) do
 		y += rowH
 		local panel = box(content, x0, y, w, rowH - 2, i % 2 == 1 and THEME.rowA or THEME.rowB, "OddsRow")
+		corner(panel, PHONE and 6 or 10)
 		local cells = {r.name, tostring(r.count), percent(r.plain), percent(r.shiny), percent(r.each)}
 		for j, c in ipairs(cols) do
 			text(panel, cells[j], c[2] * w + (j == 1 and 8 or 0), 0, c[3] * w - (j == 1 and 8 or 0), rowH - 2, size, j == 1 and THEME.text or THEME.dim, Enum.Font.GothamBold, j > 1 and Enum.TextXAlignment.Center or nil)
@@ -10697,7 +10809,6 @@ screens.GROUND = function()
 	if PHONE then
 		msg = text(content, string.format("Fans: %s    Coins: %d", fans, coins), 150, 4, CW - 292, 30, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 	else
-		text(content, string.format("Coins: %d", coins), 24, 44, 640, 24, 17, THEME.text, Enum.Font.GothamBold)
 		msg = text(content, closeHint, 24, CH - 40, 900, 28, 15, THEME.dim, Enum.Font.GothamBold)
 	end
 	-- LOOKS SHOP: paint, lights, signs, mascots... (screens.LOOKS, src/LooksShop.lua)
@@ -10721,6 +10832,7 @@ screens.GROUND = function()
 	for i, u in ipairs(upgrades) do
 		local w = PHONE and CW - 24 or CW - 48
 		local panel = box(list, 24, 80 + (i - 1) * 118, w, PHONE and 92 or 106, THEME.panel, "Upgrade_" .. u.id)
+		corner(panel, 10)
 		panel.LayoutOrder = i
 		local x = PHONE and 12 or 20
 		-- a picture of the NEXT level (the top level once it's fully built), on the left of the row
@@ -11172,10 +11284,12 @@ end
 screens.fixtureList=function(parent,x,y,w,h,rowH,size)
 	local list=scroller(parent,x,y,w,h)
 	list.Name="Fixtures"
+	list:FindFirstChildOfClass("UIListLayout").Padding=UDim.new(0,3)
 	local nextAt
 	for i,f in ipairs(manager.fixtures or {}) do
 		local row=box(list,0,0,w-12,rowH,f.next and THEME.accent or (i%2==1 and THEME.rowA or THEME.rowB),f.next and "NextFixture" or "FixtureRow")
 		row.LayoutOrder=i
+		corner(row,8)
 		if f.next then nextAt=i end
 		local c=f.next and THEME.header or (f.done or f.out) and THEME.dim or THEME.text
 		local tag=f.kind=="cup" and ("CUP "..(({"QF","SF","FINAL"})[f.round] or "")) or ("R"..f.round.."  "..(f.home and "H" or "A"))
@@ -11189,7 +11303,7 @@ screens.fixtureList=function(parent,x,y,w,h,rowH,size)
 		text(row,res,w-12-92,0,86,rowH,size,c,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
 	end
 	if nextAt then
-		task.defer(function() if list.Parent then list.CanvasPosition=Vector2.new(0,math.max(0,(nextAt-2)*rowH)) end end)
+		task.defer(function() if list.Parent then list.CanvasPosition=Vector2.new(0,math.max(0,(nextAt-2)*(rowH+3))) end end)
 	end
 	return list
 end
@@ -11256,6 +11370,7 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 		holder.Size=UDim2.fromOffset(math.floor(L.ref[1]*k),math.floor(L.ref[2]*k))
 		holder.Position=UDim2.fromOffset(math.floor((w-L.ref[1]*k)/2),math.floor((h-L.ref[2]*k)/2))
 		holder.Parent=b
+		if h>=80 then THEME.cardEdge(holder,math.floor(8*k)) end
 		local function img(name,id,colour)
 			local i=Instance.new("ImageLabel")
 			i.Name=name
@@ -11350,13 +11465,13 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 				actionLabel=words(go,A[1]+6,A[2]+4,A[3]-12,A[4]-10,THEME.header,nil,art.kind=="season_desktop" and 17 or 13)
 			end
 		elseif art.kind=="club_desktop" then
-			words(round,A[1],6,A[3],18,THEME.sel,Enum.Font.GothamBold,18)
+			words(round,A[1],1,A[3],14,Color3.fromRGB(120,230,220),Enum.Font.GothamBold,14)
 			words("NEXT FIXTURE",A[1]+8,28,A[3]-16,30,Color3.new(1,1,1),nil,30)
 			words("VS",A[1],62,A[3],26,THEME.accent,nil,24)
-			words(homeName,30,128,166,22,Color3.new(1,1,1),nil,20)
-			words("HOME",30,150,166,12,THEME.dim,Enum.Font.GothamBold,11)
-			words(awayName,288,128,166,22,Color3.new(1,1,1),nil,20)
-			words("AWAY",288,150,166,12,THEME.dim,Enum.Font.GothamBold,11)
+			words(homeName,30,137,166,17,Color3.new(1,1,1),nil,20)
+			words("HOME",30,154,166,12,THEME.dim,Enum.Font.GothamBold,11)
+			words(awayName,288,137,166,17,Color3.new(1,1,1),nil,20)
+			words("AWAY",288,154,166,12,THEME.dim,Enum.Font.GothamBold,11)
 			actionLabel=words("PLAY MATCH  ›",A[1]+14,A[2]+6,A[3]-28,A[4]-12,THEME.header,nil,24)
 		elseif art.kind=="club_phone" then
 			words(round,A[1],6,A[3],13,Color3.fromRGB(120,230,220),Enum.Font.GothamBold,12)
@@ -11490,6 +11605,8 @@ screens.SEASON=function(message)
 	-- only real news ("League table updated." after every match isn't)
 	local news=message or (s.news~="League table updated." and s.news) or ""
 	if news~="" then heading(24,53,1020,news) end
+	box(content,12,92,548,CH-96,THEME.panel,"LeagueSheet")
+	box(content,569,92,492,CH-96,THEME.panel,"SeasonSheet")
 	heading(24,99,260,"LEAGUE")
 	-- column names sit right over their numbers
 	for j,name in ipairs({"P","GD","PTS"}) do
@@ -11497,7 +11614,8 @@ screens.SEASON=function(message)
 	end
 	text(content,"Top 2 up, last down",112,99,200,28,15,THEME.dim,Enum.Font.GothamBold)
 	for i,row in ipairs(manager.ranking) do
-		local panel=box(content,24,130+(i-1)*33,530,31,i%2==1 and THEME.rowA or THEME.rowB)
+		local panel=box(content,24,130+(i-1)*33,530,31,row.name==manager.clubName and THEME.header or i%2==1 and THEME.rowA or THEME.rowB)
+		corner(panel,10)
 		local c=row.name==manager.clubName and THEME.accent or THEME.text
 		text(panel,tostring(i),8,0,22,31,16,c,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		-- every club with its badge; yours is the one you designed
@@ -11585,8 +11703,8 @@ screens.DESIGN=function(t,msg)
 	local function section(parent,name,caption,x,y,w,rows,hint)
 		local h=HEAD+rows*STEP+8
 		local s=box(parent,x,y,w,h,THEME.panel,name)
-		corner(s,6)
-		local head=fitText(s,caption,12,4,hint and math.floor(w*0.45) or w-24,HEAD-6,PHONE and 15 or 17,THEME.accent,Enum.Font.GothamBlack)
+		if not s:FindFirstChild("CardEdge") then THEME.cardEdge(s) end
+		local head=fitText(s,caption,14,5,hint and math.floor(w*0.45) or w-24,HEAD-6,PHONE and 15 or 17,THEME.accent,Enum.Font.GothamBlack)
 		head.TextWrapped=false
 		if hint then
 			local hl=fitText(s,hint,math.floor(w*0.45)+12,4,w-math.floor(w*0.45)-24,HEAD-6,13,THEME.dim,Enum.Font.Gotham,Enum.TextXAlignment.Right)
@@ -11614,7 +11732,7 @@ screens.DESIGN=function(t,msg)
 
 	-- the sections, each drawn into its own panel; w = the section's width
 	local function yourClub(parent,x,y,w)
-		local s,h=section(parent,"YourClubSection","YOUR CLUB",x,y,w,2)
+		local s,h=section(parent,"YourClubSection","NAMES",x,y,w,3)
 		local bw=w-24
 		local renameW=PHONE and 96 or 104
 		-- your club's name: Roblox's filter checks it on the server, one try a minute
@@ -11632,6 +11750,7 @@ screens.DESIGN=function(t,msg)
 		nameBox.TextTruncate=Enum.TextTruncate.AtEnd
 		nameBox.Text=typed.club or manager.clubName or ""
 		nameBox.Parent=s
+		corner(nameBox,12)
 		local edge=Instance.new("UIStroke")
 		edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 		edge.Color=THEME.accent
@@ -11649,31 +11768,20 @@ screens.DESIGN=function(t,msg)
 			show("DESIGN",t,r.message)
 		end))
 		rename.Name="RenameClub"
-		yellow(opt(s,"DESIGN CLUB BADGE",12,row(2),bw,function() show("BADGES",t) end))
-		return h
-	end
-	local function kits(parent,x,y,w)
-		local s,h=section(parent,"KitsSection","KITS",x,y,w,2)
-		yellow(opt(s,"DESIGN TEAM KITS",12,row(1),w-24,function() show("KITS",t) end))
 		-- wear your home kit on your avatar while walking about (the server dresses you)
 		local wearing=manager.wearKit~=false
-		local wear=opt(s,wearing and "WEAR KIT   /   ON" or "WEAR KIT   /   OFF",12,row(2),w-24,function()
+		local wear=opt(s,wearing and "YOU WEAR THE KIT   /   ON" or "YOU WEAR THE KIT   /   OFF",12,row(3),w-24,function()
 			local r=action("wearKit",not wearing)
 			show("DESIGN",t,r.message)
 		end)
 		wear.Name="WearKit"
 		if wearing then yellow(wear) end
-		return h
-	end
-	local function ground(parent,x,y,w)
-		local s,h=section(parent,"GroundSection","GROUND",x,y,w,4)
-		local bw=w-24
 		-- Mark 21 Dec: type your own ground name (Roblox's filter checks it on the server, one try a minute).
 		-- Empty + NAME IT = back to the picked name below. The two pickers share the second row.
 		local nameW=PHONE and 96 or 104
 		local gBox=Instance.new("TextBox")
 		gBox.Name="GroundNameInput"
-		gBox.Position=UDim2.fromOffset(12,row(1))
+		gBox.Position=UDim2.fromOffset(12,row(2))
 		gBox.Size=UDim2.fromOffset(bw-nameW-8,BH)
 		gBox.BackgroundColor3=THEME.panel2
 		gBox.TextColor3=THEME.text
@@ -11685,6 +11793,7 @@ screens.DESIGN=function(t,msg)
 		gBox.TextTruncate=Enum.TextTruncate.AtEnd
 		gBox.Text=typed.ground or manager.groundName or ""
 		gBox.Parent=s
+		corner(gBox,12)
 		local gEdge=Instance.new("UIStroke")
 		gEdge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 		gEdge.Color=THEME.accent
@@ -11694,7 +11803,7 @@ screens.DESIGN=function(t,msg)
 			if #gBox.Text>24 then gBox.Text=gBox.Text:sub(1,24) end
 			typed.ground=gBox.Text
 		end)
-		yellow(opt(s,"NAME IT",12+bw-nameW,row(1),nameW,function()
+		yellow(opt(s,"NAME IT",12+bw-nameW,row(2),nameW,function()
 			if gBox.Text==(manager.groundName or "") then
 				show("DESIGN",t,manager.groundName and "That's your ground's name already. Type a new one first." or "Type a ground name first.")
 				return
@@ -11703,27 +11812,67 @@ screens.DESIGN=function(t,msg)
 			if r.applied then typed.ground=nil end
 			show("DESIGN",t,r.message)
 		end)).Name="RenameGround"
-		local half=math.floor((bw-8)/2)
-		cycle(s,"place",PHONE and "PLACE" or "STADIUM",12,row(2),half,Data.places)
-		cycle(s,"suffix","END",12+half+8,row(2),bw-half-8,Data.ends)
-		cycle(s,"pitch","PITCH",12,row(3),bw,{"BANDS","CHECKS","CROSSWISE","★ DIAGONAL","★ RINGS","★ DIAMONDS"})
-		cycle(s,"seats","SEATS",12,row(4),bw)
 		return h
 	end
-	local function extras(parent,x,y,w)
-		if not Celebs then return 0 end
-		local s,h=section(parent,"ExtrasSection","EXTRAS",x,y,w,1)
-		local celebsB=yellow(opt(s,"GOAL CELEBRATIONS",12,row(1),w-24,function() show("CELEBS") end))
-		celebsB.Name="Celebrations"
+	local function ground(parent,x,y,w)
+		local s,h=section(parent,"GroundSection","YOUR GROUND",x,y,w,3)
+		local bw=w-24
+		local half=math.floor((bw-8)/2)
+		cycle(s,"place",PHONE and "PLACE" or "STADIUM",12,row(1),half,Data.places)
+		cycle(s,"suffix","END",12+half+8,row(1),bw-half-8,Data.ends)
+		cycle(s,"pitch","PITCH",12,row(2),bw,{"BANDS","CHECKS","CROSSWISE","★ DIAGONAL","★ RINGS","★ DIAMONDS"})
+		cycle(s,"seats","SEATS",12,row(3),bw)
 		return h
+	end
+	-- the three big things as picture cards, like the home screen: BADGE, KITS, CELEBRATIONS
+	local function cards(parent,x,y,w,h)
+		local gap=PHONE and 10 or 24
+		local cw=math.floor((w-gap*2-(PHONE and 8 or 16))/3)
+		local cy=y+math.floor(h/2)
+		local function at(i) return x+(PHONE and 4 or 8)+math.floor(cw/2)+(i-1)*(cw+gap) end
+		screens.pictureCard("DesignBadge","BADGE","Draw your own",Color3.fromRGB(24,130,170),at(1),cy,cw,h,PHONE and -1 or -2,parent,function() show("BADGES",t) end,function(b,pw,ph)
+			local size=math.floor(math.min(pw,ph)*0.86)
+			Badge.mount(b,t,math.floor((pw-size)/2),math.floor((ph-size)/2),size)
+		end)
+		screens.pictureCard("DesignKits","KITS","Home, away, keeper",Color3.fromRGB(120,60,190),at(2),cy,cw,h,0,parent,function() show("KITS",t) end,function(b,pw,ph)
+			local view=Instance.new("ViewportFrame")
+			view.Name="KitPicture"
+			view.BackgroundTransparency=1
+			view.Size=UDim2.fromOffset(pw,ph)
+			view.Parent=b
+			local man=meEntry or ownedEntries()[1]
+			if man then buildAvatar(view,man,{kit=Data.strip(t,"home"),pose="stand",ball=false,crest=Badge.rects(t,24),crestSamples=24}) end
+		end)
+		if Celebs then
+			screens.pictureCard("Celebrations",PHONE and "GOAL PARTY" or "CELEBRATIONS","When you score",Color3.fromRGB(215,110,30),at(3),cy,cw,h,PHONE and 1 or 2,parent,function() show("CELEBS") end,function(b,pw,ph)
+				local mine=Celebs.BY_KEY[(manager.celebs or {}).pick or ""] or Celebs.MOVES[1]
+				local view=Instance.new("ViewportFrame")
+				view.Name="CelebrationPicture"
+				view.BackgroundTransparency=1
+				view.Size=UDim2.fromOffset(pw,ph)
+				view.Parent=b
+				local man=meEntry or ownedEntries()[1]
+				if man then task.spawn(function() pcall(CardPlayer.celebrate,view,man,{kit=Data.strip(t,"home")},mine,{still=3,noTurf=true,turn=20}) end) end
+			end)
+		end
 	end
 	-- your badge as it stands, the ground's name, and APPLY DESIGN
 	local function preview(parent,x,y,w,h)
 		local p=box(parent,x,y,w,h,THEME.panel,"PreviewSection")
-		corner(p,6)
+		if not p:FindFirstChild("CardEdge") then THEME.cardEdge(p) end
+		if PHONE then -- (the badge is on its card above) one line: the ground's name and the button
+			local v=fitText(p,manager.groundName or Data.venue(t),14,0,math.floor(w*0.5)-20,h,17,THEME.text,Enum.Font.GothamBold)
+			v.Name="VenueName"
+			v.TextWrapped=false
+			yellow(opt(p,"APPLY DESIGN",math.floor(w*0.5),math.floor((h-BH)/2),math.floor(w*0.5)-12,function()
+				local r=action("style",t)
+				show("DESIGN",t,r.message)
+			end)).Name="ApplyDesign"
+			return
+		end
 		local size=math.min(w-40,h-HEAD-24-8-BH-24)
 		Badge.mount(p,t,math.floor((w-size)/2),HEAD,size)
-		local head=fitText(p,"YOUR BADGE",12,4,w-24,HEAD-6,PHONE and 15 or 17,THEME.accent,Enum.Font.GothamBlack)
+		local head=fitText(p,"HOW IT LOOKS",14,5,w-28,HEAD-6,PHONE and 15 or 17,THEME.accent,Enum.Font.GothamBlack)
 		head.TextWrapped=false
 		local venue=fitText(p,manager.groundName or Data.venue(t),12,HEAD+size+4,w-24,24,PHONE and 15 or 17,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		venue.Name="VenueName"
@@ -11736,15 +11885,17 @@ screens.DESIGN=function(t,msg)
 	local note=msg or unsaved and "Not saved yet: press APPLY DESIGN to keep your changes." or "Change the ground, then press APPLY DESIGN."
 
 	if not PHONE then
-		-- left: YOUR CLUB over KITS; middle: GROUND over EXTRAS; right: your badge
-		local colW,gap,top=360,16,56
-		local y1=top+yourClub(content,16,top,colW)+12
-		local yEnd=y1+kits(content,16,y1,colW)
-		local mx=16+colW+gap
-		local y2=top+ground(content,mx,top,colW)+12
-		local gEnd=y2+extras(content,mx,y2,colW)
-		local px=16+(colW+gap)*2
-		preview(content,px,top,CW-16-px,math.max(yEnd,gEnd)-top)
+		-- the picture cards along the top, NAMES and YOUR GROUND under them, and how it looks on the right
+		local gap,top=18,64
+		local left=870
+		local cardsH=CH-top-HEAD-3*STEP-8-22-62
+		cards(content,16,top,left,cardsH)
+		local y1=top+cardsH+22
+		local colW=math.floor((left-gap)/2)
+		local yEnd=y1+yourClub(content,16,y1,colW)
+		local gEnd=y1+ground(content,16+colW+gap,y1,colW)
+		local px=16+left+gap+4
+		preview(content,px,top,CW-18-px,math.max(yEnd,gEnd)-top)
 		local m=fitText(content,note,16,math.max(yEnd,gEnd)+12,CW-32,40,17,THEME.accent,Enum.Font.GothamBold)
 		m.Name="StudioMessage"
 		return
@@ -11764,16 +11915,14 @@ screens.DESIGN=function(t,msg)
 	scroll.ScrollingDirection=Enum.ScrollingDirection.Y
 	scroll.Parent=content
 	local inner=CW-8-10
-	local colW=math.floor((inner-8)/2)
-	local y1=yourClub(scroll,0,0,colW)+8
-	y1=y1+kits(scroll,0,y1,colW)+8
-	local e=extras(scroll,0,y1,colW)
-	y1=y1+e
-	local y2=ground(scroll,colW+8,0,colW)+8
-	local ph=math.max(230,y1-y2)
-	preview(scroll,colW+8,y2,colW,ph)
-	y2=y2+ph
-	scroll.CanvasSize=UDim2.fromOffset(0,math.max(y1,y2)+6)
+	local colW=math.floor((inner-14)/2)
+	cards(scroll,0,8,inner,128)
+	local y1=146
+	local y2=y1+ground(scroll,colW+11,y1,colW)
+	y1=y1+yourClub(scroll,3,y1,colW)
+	y1=math.max(y1,y2)+10
+	preview(scroll,3,y1,inner-6,56)
+	scroll.CanvasSize=UDim2.fromOffset(0,y1+56+8)
 end
 -- GOAL CELEBRATIONS: all 36 cards. Owned = tap to pick (the picked one says IN USE).
 -- Locked = greyed with a padlock; the next one shows how many goals to go, and any locked
@@ -12033,6 +12182,9 @@ screens.KITS=function(original,slot,draft,message,screenState)
   if typeof(dressingRoom)=="string" and dressingRoom:match("^rbxassetid://[1-9]%d*$") then
    room=picture(board,dressingRoom,0,0,w,h,"KitStudioBackdrop")
    room.ScaleType=Enum.ScaleType.Crop
+   local round=Instance.new("UICorner")
+   round.CornerRadius=UDim.new(0,PHONE and 10 or 16)
+   round.Parent=room
   end
   local view=Instance.new("ViewportFrame")
   view.Name="KitPreview"
@@ -14332,7 +14484,9 @@ end)()
 		end
 		tabButton(PHONE and "NEXT GAME" or "NEXT OPPONENT", "OPPONENT", CW - (PHONE and 250 or 420), PHONE and 112 or 200)
 		tabButton(PHONE and "PROSPECTS" or "YOUNG PROSPECTS", "PROSPECTS", CW - (PHONE and 132 or 212), PHONE and 124 or 188)
-		local y0 = PHONE and 51 or 56
+		local y0 = PHONE and 51 or 62
+		-- everything sits on one white-edged sheet
+		box(content, PHONE and 4 or 14, y0 - (PHONE and 1 or 4), CW - (PHONE and 8 or 28), CH - y0 - (PHONE and 3 or 8), THEME.panel, "ScoutSheet").BackgroundTransparency = 0.08
 		if screens.scoutTab == "PROSPECTS" then prospectsPage(y0, message) else opponentPage(y0) end
 	end
 end)()
@@ -14365,6 +14519,7 @@ end)()
 		for _, t in ipairs(g.tabs) do
 			local b = btn(sidebar, t[1], 0, 0, 140, 44, THEME.tab, 15, THEME.text)
 			b.Name = "Tab" .. t[2]
+			b:SetAttribute("CardTab", true) -- its colours are the cards', not one of THEME's
 			b.TextWrapped = true
 			b.Visible = false
 			tabs[t[2]] = b
@@ -14373,6 +14528,8 @@ end)()
 			end)
 		end
 	end
+	-- each part's colour: its card on the home screen, its lit tab and its screens' titles
+	local COLOURS = { PLAY = Color3.fromRGB(215, 110, 30), TEAM = Color3.fromRGB(24, 130, 170), CARDS = Color3.fromRGB(120, 60, 190), MYCLUB = Color3.fromRGB(40, 150, 90) }
 	-- which part of the game a screen belongs to, and which tab is lit
 	local function where(name)
 		for _, g in ipairs(GROUPS) do
@@ -14384,6 +14541,7 @@ end)()
 		end
 		return GROUPS[1], nil
 	end
+	THEME.partColour = function(name) return COLOURS[where(name).key] or COLOURS.MYCLUB end
 	-- your badge and name along the top open EDIT CLUB (they're there on the home screen)
 	local headEdit = Instance.new("TextButton")
 	headEdit.Name = "HeaderEditClub"
@@ -14440,8 +14598,10 @@ end)()
 			b.Text = PHONE and t[3] or t[1]
 			b.TextSize = PHONE and 12 or 15
 			local sel = t[2] == lit
-			b.BackgroundColor3 = sel and THEME.sel or THEME.tab
-			b.TextColor3 = sel and THEME.header or THEME.text
+			b:SetAttribute("Lit", sel or nil)
+			b.BackgroundColor3 = sel and COLOURS[g.key] or THEME.tab
+			b.TextColor3 = sel and Color3.new(1, 1, 1) or THEME.text
+			b.Font = sel and Enum.Font.GothamBlack or Enum.Font.GothamBold
 			if not PHONE then
 				screens.btnIcon(b, "act", t[2])
 			else
@@ -14483,22 +14643,7 @@ end)()
 	local handCard = screens.handCard -- one card in the hand (set up by the BACK RULE, near the top)
 
 	screens.CLUB = function()
-		-- behind the hand: your club's picture
-		pcall(function()
-			local art = HEADER_ART._clubHome
-			local pic, tint = PHONE and art.phone or art.desk, PHONE and art.phoneTint or art.deskTint
-			if pic == "" then return end
-			local plate = content:FindFirstChild("ScenePlate")
-			if plate then plate:Destroy() end
-			for i, id in ipairs({ pic, tint }) do
-				local bg = image(content, id, 0, 0, CW, CH, true)
-				if bg then
-					bg.Name = i == 1 and "ClubBackdrop" or "ClubBackdropTint"
-					bg.ZIndex = 0
-					bg.ImageColor3 = i == 1 and Color3.fromRGB(150, 155, 170) or THEME.sel:Lerp(Color3.new(0, 0, 0), 0.3)
-				end
-			end
-		end)
+		screens.clubRoom(Color3.fromRGB(150, 155, 170)) -- behind the hand: your club's picture
 
 		-- along the top: how you're doing (left), the small things (right)
 		local topY, topH = PHONE and 4 or 12, 44
@@ -14610,7 +14755,7 @@ end)()
 		best = best or meEntry
 		local hurt = 0
 		for _, k in ipairs(team and team.slots or {}) do if (injuries[k] or 0) > 0 then hurt += 1 end end
-		side("MenuTEAM", 1, Color3.fromRGB(24, 130, 170), "YOUR TEAM", "Pick who plays", hurt > 0 and hurt .. " CAN'T PLAY" or nil, function() show("TACTICS") end, function(b, w, h)
+		side("MenuTEAM", 1, COLOURS.TEAM, "YOUR TEAM", "Pick who plays", hurt > 0 and hurt .. " CAN'T PLAY" or nil, function() show("TACTICS") end, function(b, w, h)
 			if not best then return end
 			local ch = math.floor(h * 0.92)
 			local cw = math.floor(ch * 2 / 3)
@@ -14623,7 +14768,7 @@ end)()
 		-- PACKS
 		local waiting = 0
 		for _, n in pairs(tierPacks) do waiting += n end
-		side("MenuCARDS", 2, Color3.fromRGB(120, 60, 190), "PACKS", "New players", waiting > 0 and waiting .. " TO OPEN!" or nil, function() show("PACKS") end, function(b, w, h)
+		side("MenuCARDS", 2, COLOURS.CARDS, "PACKS", "New players", waiting > 0 and waiting .. " TO OPEN!" or nil, function() show("PACKS") end, function(b, w, h)
 			local burst = image(b, PACK_ART.burstShiny, -math.floor(w * 0.1), 0, math.floor(w * 1.2), h)
 			if burst then burst.ImageTransparency = 0.45 end
 			image(b, PACK_ART.wrapper, 6, 6, w - 12, h - 10)
@@ -14634,14 +14779,14 @@ end)()
 			if u.id == "stands" then lv = u.level or 0 end
 			all = all and (u.level or 0) >= (u.max or 0)
 		end
-		side("MenuMYCLUB", 4, Color3.fromRGB(40, 150, 90), "YOUR CLUB", "Ground, kit, badge", nil, function() show("GROUND") end, function(b, w, h)
+		side("MenuMYCLUB", 4, COLOURS.MYCLUB, "YOUR CLUB", "Ground, kit, badge", nil, function() show("GROUND") end, function(b, w, h)
 			local g = image(b, Data.art("ground-" .. (all and 6 or math.clamp(lv, 0, 4) + 1)), 0, 0, w, h, true)
 			if g then corner(g, PHONE and 10 or 16) end
 			local size = math.floor(math.min(w, h) * 0.56)
 			Badge.mount(b, Data.style(manager.style), math.floor((w - size) / 2), math.floor((h - size) / 2), size)
 		end)
 		-- MORE GAMES
-		side("MenuPLAY", 5, Color3.fromRGB(215, 110, 30), "MORE GAMES", "Cups and friendlies", nil, function() show("HUB") end, function(b, w, h)
+		side("MenuPLAY", 5, COLOURS.PLAY, "MORE GAMES", "Cups and friendlies", nil, function() show("HUB") end, function(b, w, h)
 			image(b, Data.art("hub-cups"), 6, 6, w - 12, h - 10)
 		end)
 

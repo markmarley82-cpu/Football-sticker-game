@@ -601,6 +601,13 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### MENUS IN THE NEW STYLE + GOAL CELEBRATIONS THAT MOVE (PC Claude, 24 Dec). Mark: "menus need to be brough into line with the new style ... the goal celebrations the look wooden now"
+- Menus: every screen now looks like it belongs with the home screen's hand of cards. White-edged card panels, rounder buttons, a coloured title plate for each part (blue team, purple packs, green club, orange games), your club room behind. EDIT CLUB is three big picture cards (badge, kits, celebrations). Squad, League, Friendly, Scout, Pick Team, Ground, Cups and Kit Designer re-laid.
+- Celebrations: all the moves run on one new motion library: he winds up, moves through the pose, lands with some give and keeps breathing, instead of snapping between four poses. Same moves on the pitch, on the Celebrations cards and in the trophy party. Team-mates run in and bounce; his shadow follows him.
+- Checked in Studio: nearly every screen at computer size and 21 at pretend-phone size (iPhone 13); all 37 moves run for odd jumps at normal, fast, calm and short; a 0-0 to full time and two goals in 3D at computer size, no script errors in Output. Tests: 32 of 32 and 4 of 4 (runtime test updated: the badge and kit buttons are picture cards now).
+- Not checked: a real phone, a celebration on the phone view, the trophy party and a booking's card with the new motion in play, a sticker book page with stickers in it.
+- Pictures: docs/qa/menu-restyle.
+
 ### THE PLAY-THROUGH ON A PHONE (PC Claude, 24 Dec). Mark: "Do the play-through"
 - Played on Studio's pretend phone (iPhone 13): four packs, putting men in the team, four matches to full time, subs, shots, saves and quick choices. Then one to full time at computer size.
 - Opening a pack at your own gate: the ground's new sign hung over the camera and filled the top half of the screen. The camera now goes round it.

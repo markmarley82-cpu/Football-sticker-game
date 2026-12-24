@@ -212,4 +212,320 @@ for i, mv in ipairs(C.MOVES) do
 	C.BY_KEY[mv.key] = mv
 end
 C.BY_KEY[C.FINALE.key] = C.FINALE
+for _, mv in pairs(C.BY_KEY) do setmetatable(mv, { __index = { lib = C } }) end -- mv.lib.motion: how CardPlayer plays it
+
+------------------------------------------------------------
+-- NATURAL MOVEMENT (Mark, 24 Dec: "the goal celebrations, they look wooden now"). The moves above are four key poses each;
+-- playing them straight stopped him dead at every one, with stiff knees and a head that never moved. C.motion turns
+-- a move into a performance that MatchDay (the pitch), CardPlayer (the goal pop-up, the celebration cards, the trophy
+-- party) all share: change it here and every one of them follows.
+--   knees and elbows bend by themselves, he crouches before a jump and cushions the landing; he flows through a pose
+--   (curves, not stops), holds the big one for a beat with a wee settle, repeats a dance; his arms trail his body, his
+--   hands trail his arms; his shoulders twist over his hips, his head looks where he's playing to, his boots stay flat;
+--   he breathes, and slides, rolls and flies along the grass instead of on the spot.
+-- C.motion(move, {fast=, seconds=, calm=, loop=}) -> { total = seconds, at = function(s) -> pose, still = function(pose number) -> pose }
+-- C.joints(pose, w, L) -> where each piece goes (body, head, and per limb arm, fore, hip, calf, boot); C.lowest(joints, L).
+------------------------------------------------------------
+C.REST={root={0,0,0},arms={{25,0,-7},{-19,0,7}},legs={{0,0,-3},{0,0,3}},elbows={-18,-18},knees={0,0},lift=0,t=0} -- = CardPlayer's "stand"
+-- dances: the poses to go round again (pose numbers), and how quickly he bounces to it (beats a second)
+C.BEATS={["robot-dance"]={2,3,2,3},["air-guitar"]={2,3,2,3},["air-drums"]={2,3,2,3,2,3},["penguin-waddle"]={2,3,2,3},["double-stomp"]={1,2,3,4},
+	["rock-the-baby"]={3,4,3,4},shadowbox={2,3,2,3},["raise-the-roof"]={2,3,2,3},["disco-point"]={3,4,3,4},sprinkler={2,3,2,3},moonwalk={2,3,2,3}}
+-- no pause at the big pose: he's in the air, or upside down
+C.FLOW={backflip=true,["star-jump"]=true,["heel-click"]=true,cartwheel=true,["forward-roll"]=true,hopscotch=true,["double-stomp"]=true,
+	aeroplane=true,moonwalk=true,["penguin-waddle"]=true}
+-- how far he travels over the move (forward, sideways), in studs
+C.TRAVEL={["knee-slide"]={4.2,0},["belly-flop"]={3,0},["forward-roll"]={3.4,0},aeroplane={2.4,1.6},cartwheel={0,3},moonwalk={-2.6,0},
+	["penguin-waddle"]={1.6,0},hopscotch={2,0},["high-kick"]={.8,0},["one-knee-point"]={1,0}}
+-- his head at the big pose (nod down +, turn, tip)
+C.HEADS={dab={24,-24,-8},["take-a-bow"]={14,0,0},["cup-your-ear"]={-2,-24,-14},["fist-pump"]={-16,0,0},["one-knee-point"]={-24,0,0},["air-guitar"]={16,14,0},
+	["muscle-flex"]={0,34,0},["heart-hands"]={4,0,10},salute={-6,0,0},archer={0,-30,0},["rock-the-baby"]={22,0,8},["raise-the-roof"]={-14,0,0},
+	["knee-slide"]={-16,0,0},shrug={2,0,14},["star-jump"]={-12,0,0},["disco-point"]={-10,18,0},["badge-tap"]={14,-12,0},["high-kick"]={8,0,0},sprinkler={0,16,0}}
+do
+	local rad,sin,pi,exp=math.rad,math.sin,math.pi,math.exp
+	local clamp=function(v,a,b) return math.max(a,math.min(b,v)) end
+	local function n(v,d) return type(v)=="number" and v or d end
+	local function wrap(x) return (x+180)%360-180 end
+	local function smooth(u) return u*u*(3-2*u) end
+	-- a pose as one row of 25 numbers, so every joint moves on its own curve
+	-- 1-3 root, 4-9 arms, 10-15 legs, 16-17 elbows, 18-19 knees, 20 lift, 21 forward, 22 sideways, 23-25 head
+	local function row(p)
+		p=type(p)=="table" and p or {}
+		local R=C.REST
+		local out={}
+		local function add(v,d) v=type(v)=="table" and v or {} for i=1,#d do out[#out+1]=n(v[i],d[i]) end end
+		local arms,legs=type(p.arms)=="table" and p.arms or {},type(p.legs)=="table" and p.legs or {}
+		add(p.root,R.root) add(arms[1],R.arms[1]) add(arms[2],R.arms[2]) add(legs[1],R.legs[1]) add(legs[2],R.legs[2])
+		add(p.elbows,R.elbows) add(p.knees,R.knees)
+		out[20]=n(p.lift,0)
+		for i=21,25 do out[i]=0 end
+		return out
+	end
+	local function unrow(k)
+		return {root={k[1],k[2],k[3]},arms={{k[4],k[5],k[6]},{k[7],k[8],k[9]}},legs={{k[10],k[11],k[12]},{k[13],k[14],k[15]}},
+			elbows={k[16],k[17]},knees={k[18],k[19]},lift=k[20],x=k[22],z=k[21],nod={k[23],k[24],k[25]}}
+	end
+	-- the bends the drawings left out: -18 and 0 mean "nobody said"
+	local function loosen(k)
+		local lying=math.abs(wrap(k[1]))>50
+		local running=math.abs(k[10]-k[13])>28
+		for i=0,1 do
+			local ax,az=k[4+i*3],math.abs(k[6+i*3])
+			if k[16+i]==-18 then
+				k[16+i]=(ax<-118 or lying) and -14 or az>60 and -12 or running and -62 or -30-math.min(28,math.abs(ax)*.35)
+			end
+			local lx=k[10+i*3]
+			if k[18+i]<3 then
+				k[18+i]=lying and 14 or lx>8 and math.min(72,lx*1.15+8) or lx<-8 and math.min(48,-lx*.6+7) or 9
+				if math.abs(lx)<=8 and not lying then k[10+i*3]=lx-4 end
+			end
+			if math.abs(k[12+i*3])<4 then k[12+i*3]=i==0 and -5 or 5 end -- feet apart, not a soldier
+		end
+		return k
+	end
+	local function bend(k,hip,knee,lean)
+		for i=0,1 do
+			k[10+i*3]=math.min(k[10+i*3],-hip)
+			k[18+i]=math.max(k[18+i],knee)
+		end
+		if math.abs(k[1])<45 then k[1]=math.max(k[1],lean) end
+		return k
+	end
+	local function copy(k) local o={} for i=1,#k do o[i]=k[i] end return o end
+	function C.motion(move,opts)
+		opts=opts or {}
+		local src=type(move)=="table" and type(move.poses)=="table" and move.poses or {}
+		local key=type(move)=="table" and move.key or ""
+		local snap=key=="robot-dance" -- a robot is meant to be wooden: quick, square moves and dead stops
+		local big=math.min(3,#src)
+		local P={}
+		for i,p in ipairs(src) do
+			local k=row(p)
+			if not snap then loosen(k) end
+			P[i]=k
+		end
+		if #P==0 then P[1]=loosen(row(C.REST)) end
+		-- down before a jump, and down again to soak up the landing
+		local cushioned=false
+		if not snap then
+			for i,k in ipairs(P) do
+				if P[i+1] and P[i+1][20]-k[20]>=.3 then bend(k,44,66,18) end
+				if i>1 and P[i-1][20]-k[20]>=.4 and math.abs(wrap(k[1]))<45 then bend(k,38,62,16) cushioned=i==#P end
+			end
+		end
+		local head=C.HEADS[key]
+		if head and P[big] then P[big][23],P[big][24],P[big][25]=head[1],head[2],head[3] end
+		-- the order and the timing: standing, through the poses, the dance again, the pause on the big one
+		local fast=opts.fast
+		local lastT=math.max(.3,n(src[#src] and src[#src].t,.8))
+		local slow=move.finale and (fast and .5 or 1) or fast and .6/lastT or 1.6
+		local into=fast and .12 or .3
+		local first=loosen(row(C.REST))
+		local K,T,held={first},{0},{}
+		local function add(k,t) K[#K+1]=k T[#T+1]=math.max(T[#T]+.05,t) end
+		local bigAt=1
+		for i,k in ipairs(P) do
+			add(k,into+n(src[i] and src[i].t,0)*slow+(bigAt>1 and T[bigAt+1] and held.extra or 0))
+			if i==big then
+				bigAt=#K
+				if not fast and not move.finale then
+					local again=C.BEATS[key]
+					if again and not opts.calm then
+						local step=key=="air-drums" and .2 or key=="shadowbox" and .24 or .34
+						local t0=T[#T]
+						for a,b in ipairs(again) do if P[b] then add(copy(P[b]),t0+a*step) end end
+						held.extra=T[#T]-t0
+					elseif C.FLOW[key]==nil then
+						held.from,held.till=T[#T],T[#T]+.55
+						add(copy(k),held.till)
+						held.extra=.55
+					end
+				end
+			end
+		end
+		-- a landing or a kneel: up on to his feet at the end
+		local last=K[#K]
+		if not move.finale and (cushioned or math.max(last[18],last[19])>30 or math.abs(wrap(last[1]))>18) then
+			local up=loosen(row(C.REST))
+			for i=1,3 do up[i]=last[i]-wrap(last[i]) end
+			up[4],up[6],up[7],up[9]=-30,-34,-30,34 -- arms out, delighted
+			add(up,T[#T]+(fast and .2 or .5))
+		end
+		-- along the grass: most of it in the middle of the move
+		local go=C.TRAVEL[key]
+		local moveEnd=T[#T]
+		if go and not opts.calm then
+			for i=1,#K do
+				local u=smooth(clamp(T[i]/moveEnd*1.25,0,1))
+				K[i][21],K[i][22]=(u-1)*go[1],(key=="aeroplane" and sin(u*pi*2) or u-.5)*go[2]
+			end
+		end
+		-- the curves: a joint only slows where it turns back, so nothing stops all at once
+		local M={}
+		for i=1,#K do
+			M[i]={}
+			for c=1,25 do
+				local m=0
+				if i>1 and i<#K then
+					local a,b=(K[i][c]-K[i-1][c])/(T[i]-T[i-1]),(K[i+1][c]-K[i][c])/(T[i+1]-T[i])
+					if a*b>0 then
+						local h1,h2=T[i]-T[i-1],T[i+1]-T[i]
+						m=(a*h2+b*h1)/(h1+h2)
+						local top=3*math.min(math.abs(a),math.abs(b))
+						m=clamp(m,-top,top)
+					end
+				end
+				M[i][c]=m
+			end
+		end
+		local function value(c,s)
+			if s<=0 then return K[1][c] end
+			local i=1
+			while i<#K and s>=T[i+1] do i+=1 end
+			if i>=#K then return K[#K][c] end
+			local h=T[i+1]-T[i]
+			local u=(s-T[i])/h
+			if snap then u=smooth(math.min(1,u*2.4)) return K[i][c]+(K[i+1][c]-K[i][c])*u end
+			local u2,u3=u*u,u*u*u
+			return (2*u3-3*u2+1)*K[i][c]+(u3-2*u2+u)*h*M[i][c]+(3*u2-2*u3)*K[i+1][c]+(u3-u2)*h*M[i+1][c]
+		end
+		-- the pieces trail each other: body first, then arms, then hands (tighter when it's quick)
+		local lagArm,lagFore,lagHead=.05,.1,.07
+		if fast then lagArm,lagFore,lagHead=.02,.04,.03 end
+		if snap then lagArm,lagFore,lagHead=0,0,0 end
+		local lag={}
+		for c=1,25 do lag[c]=(c>=4 and c<=9) and lagArm or (c==16 or c==17) and lagFore or c>=23 and lagHead or 0 end
+		-- a natural finish on a raw row: shoulders over hips, head up, breathing
+		local function finish(k,s)
+			local q=unrow(k)
+			local rx,rz=wrap(k[1]),wrap(k[3])
+			local up=clamp((85-math.abs(rx))/40,0,1)*clamp((75-math.abs(rz))/35,0,1) -- 0 = upside down or flat out
+			local still=clamp(1-math.max(k[18],k[19])/45,0,1)*clamp(1-k[20]/.12,0,1)*up
+			if s and not snap and not opts.calm then
+				local dance=C.BEATS[key]~=nil
+				local sway=sin(s*2*pi*(dance and 2.6 or .95))
+				local dip=(dance and 7 or 3.5)*(1+sway)*still
+				for i=1,2 do q.legs[i][1]-=dip*.5 q.knees[i]+=dip end
+				q.root[3]+=1.6*sin(s*4.1)*still
+				for i=1,2 do
+					q.arms[i][1]+=3*sin(s*5.3+i*1.7)*up
+					q.elbows[i]=math.min(-2,q.elbows[i]+4*sin(s*6.1+i*2.3)*up)
+				end
+				if dance then q.nod[1]+=7*sin(s*2*pi*2.6+.6)*up end
+				if held.from and s>held.from then -- the big pose lands with a wee bounce, not a stop
+					local x=s-held.from
+					local w=exp(-7*x)*sin(17*x)*5*clamp((held.till+.1-s)/.2,0,1)
+					for i=1,2 do q.arms[i][1]-=w q.arms[i][3]+=(i==1 and -1 or 1)*w q.elbows[i]=math.min(-2,q.elbows[i]+w) end
+					q.root[1]-=w*.4
+				end
+			end
+			-- his shoulders turn further than his hips
+			local yaw=wrap(q.root[2])
+			local share=.6*clamp((70-math.abs(yaw))/25,0,1)
+			q.waist=yaw*share
+			q.root[2]-=yaw*share
+			local look=clamp((100-math.abs(yaw))/40,0,1)*up
+			q.head={-5+clamp(-rx*.55,-24,24)*up+q.nod[1],7*up+clamp(-yaw*.6,-34,34)*look+q.nod[2],clamp(-rz*.6,-16,16)*up+q.nod[3]}
+			if snap then q.head={-5,7,0} end
+			return q
+		end
+		local out={keys=K,times=T,total=T[#T]+(fast and .2 or .35),moveEnd=moveEnd}
+		-- squeezed into the time there is, but never so quick that it's a blur
+		local rate=1
+		local room=tonumber(opts.seconds)
+		if room and not move.finale and not opts.loop and out.total>room then rate=math.min(1.5,out.total/room) end
+		out.total=out.total/rate
+		-- going round again: he eases from the last pose back to the first (his turns unwound, so he doesn't spin back)
+		local loopIn=.45
+		out.cycle=out.total+loopIn
+		local function at(s)
+			s=s*rate
+			local k={}
+			for c=1,25 do k[c]=value(c,s-lag[c]) end
+			return k
+		end
+		function out.at(s)
+			local shown=s
+			if opts.loop then s=s%out.cycle end
+			if opts.loop and s>out.total then
+				local u=smooth((s-out.total)/loopIn)
+				local a,b=at(out.total),K[1]
+				local k={}
+				for c=1,25 do
+					local v=a[c]
+					if c<=3 then v=wrap(v) end
+					k[c]=v+(b[c]-v)*u
+				end
+				return finish(k,shown)
+			end
+			return finish(at(s),shown)
+		end
+		function out.still(i)
+			local k=copy(P[clamp(n(i,big),1,#P)])
+			k[21],k[22]=0,0
+			return finish(k,nil)
+		end
+		return out
+	end
+	local function deg(x,y,z) return CFrame.Angles(rad(x),rad(y),rad(z)) end
+	function C.joints(q,w,L)
+		local root=deg(q.root[1],q.root[2],q.root[3])
+		local body=root*CFrame.Angles(0,rad(q.waist or 0),0)*CFrame.new(0,.76,0)
+		local h=q.head or {-5,7,0}
+		-- the head turns on the neck, not on its middle
+		local j={body=body,head=body*CFrame.new(0,.95,.04)*deg(h[1],h[2],h[3])*CFrame.new(0,.53,.04)}
+		for k,i in ipairs({-1,1}) do
+			local arm=body*CFrame.new(i*(w/2+.21),.47,0)*deg(q.arms[k][1],q.arms[k][2],q.arms[k][3])
+			local hip=root*CFrame.new(i*.392,0,0)*deg(q.legs[k][1],q.legs[k][2],q.legs[k][3])
+			local calf=hip*CFrame.new(0,-.84,0)*deg(q.knees[k],0,0)
+			-- the boot stays flat on the grass while the shin leans over it; toes point once he's kneeling or in the air
+			local tip=wrap(q.root[1]+q.legs[k][1]+q.knees[k])
+			local flat=clamp((88-math.abs(tip))/38,0,1)*clamp(1-(q.lift or 0)/.5,0,1)
+			j[k]={arm=arm,fore=arm*CFrame.new(0,-.61,0)*deg(q.elbows[k],0,0),hip=hip,calf=calf,
+				boot=calf*CFrame.new(0,-L,0)*deg(clamp(-tip,-42,42)*flat+22*(1-flat),0,0)}
+		end
+		return j
+	end
+	-- lowest point of boots, knees, hands, head and body, so he can be kept on the turf
+	function C.lowest(j)
+		local y=math.huge
+		local function pt(cf,x,py,z) y=math.min(y,(cf*Vector3.new(x,py,z)).Y) end
+		for k=1,2 do
+			pt(j[k].boot,0,-.37,-.4) pt(j[k].boot,0,-.37,.72) pt(j[k].calf,0,0,0) pt(j[k].calf,0,-.35,.2) pt(j[k].fore,0,-1.2,0)
+		end
+		pt(j.head,0,.83,0) pt(j.head,0,-.7,0) pt(j.body,0,-.8,0) pt(j.body,0,.8,0)
+		return y
+	end
+	-- a man's parts sorted on to those joints. parts = { {part, name, CFrame standing} }, heads and limbs = the caller's name
+	-- lists. Returns pose(q) -> { [part number] = CFrame about his hips }, and how high his hips stand off the grass
+	function C.rig(parts,heads,limbs)
+		local w,L=1.62,1.04
+		for _,r in ipairs(parts) do
+			if r[2]=="Jersey" then w=r[1].Size.X end
+			if r[2]=="Sock" then L=r[1].Size.Y end
+		end
+		local base={root=C.REST.root,arms=C.REST.arms,legs=C.REST.legs,elbows=C.REST.elbows,knees=C.REST.knees,lift=1}
+		local rest=C.joints(base,w,L)
+		for k=1,2 do rest[k].boot=rest[k].calf*CFrame.new(0,-L,0) end -- as he's built: boot in line with the shin
+		local feet={Boot=true,Sole=true,Stud=true}
+		local limb=0
+		for _,r in ipairs(parts) do
+			if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
+			local group=heads[r[2]] and "head" or (limb>0 and limbs[r[2]]) or "body"
+			if group=="calf" and feet[r[2]] then group="boot" end
+			r.limb=(group=="head" or group=="body") and 0 or limb
+			r.group=group
+			r.rel=(r.limb==0 and rest[group] or rest[r.limb][group]):Inverse()*r[3]
+		end
+		local ground=C.lowest(rest)
+		return {ground=ground,w=w,L=L,
+			-- where every part goes for the pose at time s (m = C.motion): on the grass, unless he's jumping
+			place=function(q,near)
+				local j=C.joints(q,w,L)
+				local low=C.lowest(j)
+				-- (which bit of him is lowest changes as he rolls: averaged over a few hundredths, so he doesn't jolt)
+				if near then low=(low*2+C.lowest(C.joints(near[1],w,L))+C.lowest(C.joints(near[2],w,L)))/4 end
+				return j,ground-low+q.lift
+			end}
+	end
+end
 return C

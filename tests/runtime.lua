@@ -41,6 +41,7 @@ local function new(kind)
  o.GetPivot=function(self) return self.CFrame or v() end
  all[#all+1]=o
  function o:GetChildren() local list={};for _,p in ipairs(all)do if p.Parent==self then list[#list+1]=p end end;return list end
+ function o:FindFirstChild(name) for _,p in ipairs(all)do if p.Parent==self and p.Name==name then return p end end end -- (a button asks if it has its round corners)
  if kind=="Camera" then cam=o end
  if kind=="Part" then parts[#parts+1]=o end
  return setmetatable(o,{__index=function(p,k)if k=="Position"then return p.CFrame end end})
@@ -345,6 +346,7 @@ local function press(label)
  if b.kind=="TextLabel" then b=b.Parent end
  assert(b.Activated.cb,label)()
 end
+local function pressName(name) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return assert(o.Activated.cb,name)() end end error("Missing button "..name) end -- a picture card
 remotes.ClubAction={InvokeServer=function(_,k,value) return act(a,k,value) end}
 -- the scout's counter button calls SetTeam: let the client find the mocked remotes
 remotes.WaitForChild=function(self,k) return rawget(self,k) or k end
@@ -379,7 +381,7 @@ assert(resultStyle.symbol==0x41ACFE and resultStyle.badge==16 and resultStyle.sh
 assert(resultStyle.edge==2 and resultStyle.plate==2 and original.badge==1)
 api.save(a,api.p[a],true)
 assert(badge.key(resultStyle)==badge.key(api.load(a).style))
-press("DESIGN CLUB BADGE")
+pressName("DesignBadge")
 press("NO LOGO")
 press("CANCEL")
 assert(api.p[a].style.badge==16)
@@ -425,7 +427,7 @@ print("PASS editor buttons, preset, hex colour, undo, apply, mock reload and can
 
 -- Confirm the classic selector, letter and date controls reach the saved style.
 t=t+10
-press("DESIGN CLUB BADGE")
+pressName("DesignBadge")
 press("CLASSIC") -- the editor no longer opens on the CLASSIC tab
 press("HARBOUR")
 press("EMBLEMS")
@@ -1411,7 +1413,7 @@ do
  t=t+8
  local start=D.style({home=1,away=5,crest=1})
  show("DESIGN",start)
- press("DESIGN TEAM KITS")
+ pressName("DesignKits")
  local view=assert(findAlive("KitPreview"))
  assert(view.CurrentCamera and findAlive("Club Crest"))
  assert(findAlive("Kit_shirt")).Activated.cb() -- home: scarlet
