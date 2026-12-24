@@ -601,6 +601,17 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### THE SAME PROBLEMS ON OTHER SCREENS (PC Claude, 24 Dec). Mark: "look for simillar problems"
+Went round every menu at phone size, and the main ones at computer size, for: things off the bottom, too many loud buttons, tiny pictures, the same thing said twice.
+- YOUR GROUND: four big picture cards on one screen (on a phone the pictures were tiny and the burger van was off the bottom). Green BUILD, a small Robux button, and what it earns.
+- EDIT CLUB on a phone: APPLY DESIGN is always on the screen, and goes yellow when there's something to save (it was off the bottom).
+- CELEBRATIONS: the Robux buttons aren't bright yellow any more. Goals still unlock them free.
+- CLUB INFO: counts every kind of pack (it said 3 with 4 to open), PLAY is the one yellow button, and the words match it.
+- Empty sticker book: an OPEN A PACK button. CUPS: CHAMPIONS LEAGUE moved into the corner, no longer yellow. Academy on a phone says 30 COINS, not just 30.
+- Prices and what things do haven't changed.
+- Checked in Studio by pressing: two builds, change the pitch and apply it, book to packs; no errors. 36 of 36 tests. Pictures: docs/qa/similar-screens.
+- Not checked: a real phone; the Robux buttons (no real purchases); a level that was bought with Robux.
+
 ### PACK CHOOSING (PC Claude, 24 Dec). Mark: "look at pack choosing"
 - All five packs on one screen on a phone too (Legendary and Classic were below the bottom), with much bigger pack pictures on coloured cards.
 - One big button a pack: yellow OPEN if you've got one, green BUY if you haven't. A yellow x3 on the pack says how many you have. BUY MORE and ODDS are small underneath.

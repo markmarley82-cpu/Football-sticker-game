@@ -2706,10 +2706,12 @@ screens.OVERVIEW = function()
 				Badge.mount(info, Data.style(manager.style), cx - math.floor(size / 2), cy - math.floor(size / 2), size)
 			end
 		end)
-		local more = fitText(info, string.format("Squad %d  ·  Stickers %d/%d  ·  Packs %d", #ownedEntries(), collectedCount(), #ALL, packs),
+		local toOpen = 0 -- every kind of pack, like the bar at the top
+		for _, n in pairs(tierPacks) do toOpen += n end
+		local more = fitText(info, string.format("Squad %d  ·  Stickers %d/%d  ·  Packs %d", #ownedEntries(), collectedCount(), #ALL, toOpen),
 			10, h - moreH - 2, w - 20, moreH - editH - 6, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
 		more.Name = "ClubMore"
-		local edit = btn(info, PHONE and "EDIT CLUB" or "EDIT NAME, BADGE & KIT", 10, h - editH - 8, w - 20, editH, THEME.accent, 16, THEME.header)
+		local edit = btn(info, PHONE and "EDIT CLUB" or "EDIT NAME, BADGE & KIT", 10, h - editH - 8, w - 20, editH, THEME.panel2, 16)
 		edit.Name = "EditClub"
 		edit.Activated:Connect(function()
 			if not locked then show("DESIGN") end
@@ -2761,7 +2763,7 @@ screens.OVERVIEW = function()
 		local y2 = top + chh + 8
 		fitText(you, levelLine(meEntry.key), 10, y2, w - 20, 34, 14, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "YourPlayerLevel"
 		xpBar(you, 20, y2 + 42, w - 40)
-		local go = btn(you, "YOUR PLAYER", 20, y2 + 66, w - 40, 40, THEME.accent, 16, THEME.header)
+		local go = btn(you, "YOUR PLAYER", 20, y2 + 66, w - 40, 40, THEME.panel2, 16)
 		go.Name = "YourPlayerButton"
 		go.MouseButton1Click:Connect(function()
 			if not locked then show("YOURPLAYER") end
@@ -2828,7 +2830,7 @@ screens.OVERVIEW = function()
 		local firstY = PHONE and 32 or 38
 		local rowH, badgeS = PHONE and 28 or 32, PHONE and 22 or 26
 		if #history == 0 then
-			fitText(results, "No matches yet. Tap PLAY NEXT FIXTURE to start.", pad, firstY, w - pad * 2, 36, PHONE and 14 or 16, THEME.dim, Enum.Font.Gotham)
+			fitText(results, "No matches yet. Press the yellow PLAY button to start.", pad, firstY, w - pad * 2, 36, PHONE and 14 or 16, THEME.dim, Enum.Font.Gotham)
 		end
 		local scoreW = PHONE and 52 or 64
 		for i, m in ipairs(history) do
@@ -4241,7 +4243,7 @@ end
 screens.CUPS = function(message)
 	title(content, "CUPS")
 	screens.backButton(content, "CupsBack", function() show("PLAY") end)
-	local clB = btn(content, "CHAMPIONS LEAGUE", PHONE and CW-330 or CW-428, 5, PHONE and 214 or 260, PHONE and 44 or 40, THEME.accent, 16, THEME.header)
+	local clB = btn(content, "CHAMPIONS LEAGUE", PHONE and CW-222 or CW-284, 5, PHONE and 214 or 260, PHONE and 44 or 40, THEME.panel2, 16)
 	clB.Name = "ChampionsLeague"
 	clB.Activated:Connect(function()
 		if not locked then
@@ -10828,32 +10830,26 @@ end)()
 -- GROUND: upgrade your stadium with coins
 ------------------------------------------------------------
 screens.GROUND = function()
+	-- four picture cards in a row like PACKS and SHOP (24 Dec, Mark: "look for simillar problems"): on a phone the
+	-- pictures were tiny and the last one was off the bottom. Green = BUILD with coins; Robux is the small button.
 	title(content, "YOUR GROUND")
-	local closeHint = "Close this window and walk round your ground to see it."
-	local msg
 	-- how many turned up, which goes by how good your picked team is
 	local folder = workspace:FindFirstChild("Grounds")
 	local home = folder and folder:FindFirstChild("Ground_" .. localPlayer.UserId)
 	local fans = home and string.format("%d / %d", home:GetAttribute("Attendance") or 0, home:GetAttribute("Capacity") or 0) or "-"
-	if not PHONE then
-		text(content, "FANS  " .. fans, CW - 324, 10, 300, 36, 19, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
-	end
-	if PHONE then
-		msg = text(content, string.format("Fans: %s    Coins: %d", fans, coins), 150, 4, CW - 292, 30, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
-	else
-		msg = text(content, closeHint, 24, CH - 40, 900, 28, 15, THEME.dim, Enum.Font.GothamBold)
-	end
+	local x0 = PHONE and 8 or 24
+	local topY, topH, looksW = PHONE and 3 or 8, PHONE and 44 or 42, PHONE and 118 or 190
 	-- LOOKS SHOP: paint, lights, signs, mascots... (screens.LOOKS, src/LooksShop.lua)
-	local looksB = btn(content, PHONE and "LOOKS SHOP" or "★ LOOKS SHOP", PHONE and CW - 132 or CW - 284, PHONE and 4 or 42, PHONE and 124 or 260, PHONE and 30 or 34, THEME.accent, PHONE and 13 or 16, THEME.header)
+	local looksB = btn(content, "LOOKS SHOP", CW - x0 - looksW, topY, looksW, topH, THEME.panel2, PHONE and 13 or 17)
 	looksB.Name = "OpenLooksShop"
 	looksB.Activated:Connect(function() if not locked and screens.LOOKS then show("LOOKS") end end)
+	local noteX = PHONE and 212 or 300
+	local msg = text(content, "Fans: " .. fans .. (PHONE and "" or ".  Close this window and walk round to see your ground."), noteX, topY,
+		CW - x0 - looksW - 10 - noteX, topH, PHONE and 14 or 17, THEME.text, Enum.Font.GothamBold)
+	msg.TextWrapped = true
 	local looksMod = ReplicatedStorage:FindFirstChild("LooksShop")
 	local LS = looksMod and select(2, pcall(require, looksMod))
 	if type(LS) ~= "table" then LS = nil end
-	local list = PHONE and scroller(content, 8, 38, CW - 12, CH - 42) or content
-	if PHONE then
-		list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
-	end
 	-- GPT's round 10 previews of each level (512x384, see-through background; uploaded 19 Dec 2026)
 	local preview = {
 		stands = { "rbxassetid://133386426578849", "rbxassetid://87908446446323", "rbxassetid://126775656650621", "rbxassetid://81523020644628" },
@@ -10861,80 +10857,96 @@ screens.GROUND = function()
 		screen = { "rbxassetid://131936070103999" },
 		shop = { "rbxassetid://85754823014380", "rbxassetid://71728044049980" },
 	}
+	local BACKS = { stands = Color3.fromRGB(24, 104, 150), lights = Color3.fromRGB(52, 62, 120), screen = Color3.fromRGB(104, 48, 170), shop = Color3.fromRGB(190, 96, 28) }
+	local gap, pad, r = PHONE and 6 or 18, PHONE and 5 or 12, PHONE and 10 or 16
+	local y0 = topY + topH + (PHONE and 7 or 14)
+	local n = math.max(1, #upgrades)
+	local colH = CH - y0 - (PHONE and 6 or 14)
+	local colW = math.floor((CW - x0 * 2 - gap * (n - 1)) / n)
+	local inner = colW - pad * 2
+	local mainH, lowH = PHONE and 44 or 54, PHONE and 38 or 44
+	local nameH, pipH, saysH = PHONE and 19 or 32, PHONE and 8 or 14, PHONE and 30 or 66
+	local lowY = colH - pad - lowH
+	local mainY = lowY - (PHONE and 4 or 8) - mainH
+	local saysY = mainY - (PHONE and 3 or 8) - saysH
+	local pipY = saysY - pipH - (PHONE and 3 or 8)
+	local nameY = pipY - nameH - (PHONE and 1 or 4)
+	local picH = nameY - (PHONE and 2 or 8)
 	for i, u in ipairs(upgrades) do
-		local w = PHONE and CW - 24 or CW - 48
-		local panel = box(list, 24, 80 + (i - 1) * 118, w, PHONE and 92 or 106, THEME.panel, "Upgrade_" .. u.id)
-		corner(panel, 10)
-		panel.LayoutOrder = i
-		local x = PHONE and 12 or 20
-		-- a picture of the NEXT level (the top level once it's fully built), on the left of the row
+		local panel = box(content, x0 + (i - 1) * (colW + gap), y0, colW, colH, THEME.panel, "Upgrade_" .. u.id)
+		if not panel:FindFirstChild("CardEdge") then THEME.cardEdge(panel) end
+		local colour = BACKS[u.id] or BACKS.stands
+		local well = box(panel, 0, 0, colW, picH, colour, "UpgradePreview")
+		corner(well, r)
+		box(well, 0, picH - r, colW, r, colour, "Square") -- only the top corners are round
+		-- a picture of the NEXT level (the top level once it's fully built)
 		local pics = preview[u.id]
 		local lv = u.cost and (u.level or 0) + 1 or (u.level or u.max)
 		local pic = pics and pics[math.clamp(lv, 1, #pics)]
 		if pic then
-			local pw, ph = PHONE and 96 or 128, PHONE and 72 or 96
-			local well = box(panel, PHONE and 6 or 10, PHONE and 10 or 5, pw, ph, THEME.panel2, "UpgradePreview")
-			corner(well, 6)
-			picture(well, pic, 0, 0, pw, ph, "Picture")
-			text(well, u.cost and "NEXT" or "BUILT", 4, ph - 18, pw - 8, 16, PHONE and 10 or 12, u.cost and THEME.accent or THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Right).Name = "PreviewTag"
-			x = (PHONE and 6 or 10) + pw + (PHONE and 8 or 12)
+			local m = PHONE and 5 or 12
+			picture(well, pic, m, m, colW - m * 2, picH - m * 2, "Picture").ZIndex = 2
 		end
-		text(panel, string.upper(u.name), x, PHONE and 4 or 8, PHONE and w - 170 - x + 12 or 420 - x, PHONE and 26 or 30, PHONE and 17 or 20, THEME.accent, Enum.Font.GothamBlack)
-		-- level pips
+		local tw, th = PHONE and 48 or 76, PHONE and 18 or 28
+		local tag = text(well, u.cost and "NEXT" or "BUILT", colW - tw - (PHONE and 5 or 10), PHONE and 5 or 10, tw, th, PHONE and 11 or 16, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		tag.Name = "PreviewTag"
+		tag.BackgroundTransparency = 0
+		tag.BackgroundColor3 = u.cost and THEME.accent or THEME.good
+		tag.ZIndex = 3
+		corner(tag, th / 2)
+		local label, size = string.upper(u.name), PHONE and 15 or 21
+		while size > 9 and TextService:GetTextSize(label, size, Enum.Font.GothamBlack, Vector2.new(9999, 100)).X > colW - 12 do size -= 1 end
+		text(panel, label, 4, nameY, colW - 8, nameH, size, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).TextWrapped = false
+		-- how many levels there are, and how many you've built
+		local pipW, pipGap = PHONE and 24 or 34, PHONE and 5 or 8
+		local pipX = math.floor((colW - u.max * pipW - (u.max - 1) * pipGap) / 2)
 		for k = 1, u.max do
-			local pip = box(panel, x + (k - 1) * 30, PHONE and 34 or 44, 24, PHONE and 12 or 14, k <= u.level and THEME.good or THEME.panel2)
-			corner(pip, 3)
+			local pip = box(panel, pipX + (k - 1) * (pipW + pipGap), pipY, pipW, pipH, k <= u.level and THEME.good or THEME.panel2, "Pip")
+			corner(pip, math.floor(pipH / 2))
 		end
-		local details = u.cost and "Next: " .. u.next or u.perk
-		if u.cost and u.nextCapacity then
-			details ..= "  •  " .. u.nextCapacity .. " capacity"
-		end
-		-- the stands, burger van and club shop earn (Mark, 24 Dec): what they take now, and with the next level
-		local perk = u.perk
-		if (u.earns or 0) > 0 then perk = string.format("Earns %d coins every home league and cup game", u.earns) end
-		if u.earns == 0 and (u.level or 0) > 0 then perk = "Bigger ground, bigger crowds. Levels bought with Robux don't earn coins." end
+		-- the stands, burger van and club shop earn (Mark, 24 Dec): what the next level will take, or what it takes now
+		local earns
 		if u.nextEarns and u.nextEarns > (u.earns or 0) then
-			details ..= string.format("  •  earns %d coins a home game", u.nextEarns)
-		elseif not u.cost then
-			details = perk
-		end
-		if PHONE then
-			text(panel, details, x, 50, w - 158 - x, 38, 14, THEME.text)
-		else
-			text(panel, perk, x, 62, 430 - x, 40, 15, (u.earns or 0) > 0 and THEME.good or THEME.dim, Enum.Font.GothamBold)
-		end
-		local bx, by, bw, bh = w - 230, 28, 210, 50
-		if PHONE then
-			bx, by, bw, bh = w - 148, 20, 138, 52
+			earns = string.format("Earns %d coins a home game", u.nextEarns)
+		elseif (u.earns or 0) > 0 then
+			earns = string.format("Earns %d coins a home game", u.earns)
 		end
 		local robux, buyable, offer = nil, false, nil -- the same level for Robux (Data.LOOKS.upgrades)
 		if LS and u.cost then
 			robux, buyable, offer = LS.upgradeCaption(u.id, u.level)
 			if robux and LS.state and LS.state.tester then robux, buyable = "FREE (TESTER)", true end
 		end
+		local says = u.cost and u.next or u.perk or ""
+		if u.cost and u.nextCapacity then says ..= ", room for " .. u.nextCapacity end
+		if robux and earns then says ..= ". " .. earns end
+		local st = text(panel, says, pad, saysY, inner, saysH, PHONE and 12 or 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		st.TextWrapped = true
 		if robux then
-			by, bh = PHONE and 4 or 6, PHONE and 40 or 46
 			if buyable then
-				local rb = btn(panel, "or " .. robux, bx, by + bh + 4, bw, PHONE and 38 or 46, THEME.panel2, PHONE and 13 or 15)
+				local rb = btn(panel, "or " .. robux, pad, lowY, inner, lowH, THEME.panel2, PHONE and 12 or 15)
 				rb.Name = "BuildRobux_" .. u.id
 				if offer and robux == "CHECK" then bindPrice(rb, offer, false, "or ") end
 				rb.Activated:Connect(function()
 					if locked then return end
-					local r = LS.ask("upgrade", u.id)
-					msg.Text = r and r.message ~= "" and r.message or "Roblox's purchase box is open. Ask a grown-up first!"
+					local res = LS.ask("upgrade", u.id)
+					msg.Text = res and res.message ~= "" and res.message or "Roblox's purchase box is open. Ask a grown-up first!"
 					msg.TextColor3 = THEME.accent
 				end)
 			else
-				text(panel, "or " .. robux, bx, by + bh + 4, bw, PHONE and 38 or 46, PHONE and 12 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "RobuxPrice_" .. u.id
+				text(panel, "or " .. robux, pad, lowY, inner, lowH, PHONE and 12 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "RobuxPrice_" .. u.id
 			end
+		elseif earns then
+			local e = text(panel, earns, pad, lowY, inner, lowH, PHONE and 12 or 16, THEME.good, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			e.Name = "Earns_" .. u.id
+			e.TextWrapped = true
+		elseif u.earns == 0 and (u.level or 0) > 0 then
+			text(panel, "Levels bought with Robux don't earn coins.", pad, lowY, inner, lowH, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).TextWrapped = true
 		end
 		if u.cost then
-			if not PHONE then
-				text(panel, details, 440, 10, 330, 55, 16, THEME.text, Enum.Font.GothamBold)
-			end
 			local afford = coins >= u.cost
-			local b = btn(panel, string.format(PHONE and "BUILD\n%d coins" or "BUILD  %d coins", u.cost), bx, by, bw, bh,
-				afford and THEME.accent or THEME.panel2, 16, afford and THEME.header or THEME.dim)
+			local b = btn(panel, string.format("BUILD  %d coins", u.cost), pad, mainY, inner, mainH,
+				afford and THEME.good or THEME.panel2, PHONE and 14 or 19, afford and THEME.header or THEME.dim)
+			b.Font = Enum.Font.GothamBlack
 			b.Name = "Build_" .. u.id
 			b.MouseButton1Click:Connect(function()
 				local ok, state = pcall(function()
@@ -10944,12 +10956,12 @@ screens.GROUND = function()
 					applyState(state)
 					show("GROUND")
 				else
-					msg.Text = PHONE and "Not enough coins yet!" or "Not enough coins yet. Win some matches!"
+					msg.Text = "Not enough coins yet. Win some matches!"
 					msg.TextColor3 = THEME.draw
 				end
 			end)
 		else
-			text(panel, "FULLY BUILT", bx, by, bw, bh, 18, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			text(panel, "FULLY BUILT", pad, mainY, inner, mainH, PHONE and 16 or 20, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		end
 	end
 end
@@ -11126,7 +11138,10 @@ screens.BOOK = function(page,featured)
 	avatarQueue = nil
 	buildAsSeen(scroll, waiting)
 	if order == 0 then
-		text(content, "No stickers yet. Go to PACKS and open one!", 24, 120, PHONE and CW - 48 or 600, 40, 18, THEME.dim, Enum.Font.GothamBold)
+		text(content, "No stickers yet. Open a pack to get your first five!", 24, 120, PHONE and CW - 48 or 600, 40, 18, THEME.text, Enum.Font.GothamBold)
+		local go = btn(content, "OPEN A PACK", 24, 170, PHONE and 200 or 260, PHONE and 50 or 58, THEME.accent, PHONE and 18 or 22, THEME.header)
+		go.Name = "BookOpenPack"
+		go.Activated:Connect(function() if not locked then show("PACKS") end end)
 		if not PHONE then
 			picture(content, BOOK_IMAGE, 660, 70, 330, 495, "BookArt")
 		end
@@ -11628,7 +11643,7 @@ local function phoneSeason(s,message)
 	heading(rx,124,rw,"ACADEMY")
 	local nextCard=Data.academy[s.youth+1]
 	if nextCard then
-		local b=option("TRAIN "..nextCard.player.name.." → "..nextCard.player.ovr.." / 30",rx,152,rw,function()
+		local b=option("TRAIN "..nextCard.player.name.." → "..nextCard.player.ovr.."  /  30 COINS",rx,152,rw,function()
 			local r=action("train") show("SEASON",r.message)
 		end)
 		b.TextSize=14
@@ -11804,7 +11819,7 @@ screens.DESIGN=function(t,msg)
 			if #nameBox.Text>24 then nameBox.Text=nameBox.Text:sub(1,24) end
 			typed.club=nameBox.Text
 		end)
-		local rename=yellow(opt(s,"RENAME",12+bw-renameW,row(1),renameW,function()
+		local rename=(opt(s,"RENAME",12+bw-renameW,row(1),renameW,function()
 			-- (the same name again would use up the one try a minute)
 			if nameBox.Text==manager.clubName then show("DESIGN",t,"That's your club's name already. Type a new one first.") return end
 			local r=action("clubName",nameBox.Text)
@@ -11819,7 +11834,7 @@ screens.DESIGN=function(t,msg)
 			show("DESIGN",t,r.message)
 		end)
 		wear.Name="WearKit"
-		if wearing then yellow(wear) end
+		if wearing then wear.BackgroundColor3=THEME.good wear.TextColor3=THEME.header end
 		-- Mark 21 Dec: type your own ground name (Roblox's filter checks it on the server, one try a minute).
 		-- Empty + NAME IT = back to the picked name below. The two pickers share the second row.
 		local nameW=PHONE and 96 or 104
@@ -11847,7 +11862,7 @@ screens.DESIGN=function(t,msg)
 			if #gBox.Text>24 then gBox.Text=gBox.Text:sub(1,24) end
 			typed.ground=gBox.Text
 		end)
-		yellow(opt(s,"NAME IT",12+bw-nameW,row(2),nameW,function()
+		local nameIt=opt(s,"NAME IT",12+bw-nameW,row(2),nameW,function()
 			if gBox.Text==(manager.groundName or "") then
 				show("DESIGN",t,manager.groundName and "That's your ground's name already. Type a new one first." or "Type a ground name first.")
 				return
@@ -11855,7 +11870,8 @@ screens.DESIGN=function(t,msg)
 			local r=action("groundName",gBox.Text)
 			if r.applied then typed.ground=nil end
 			show("DESIGN",t,r.message)
-		end)).Name="RenameGround"
+		end)
+		nameIt.Name="RenameGround"
 		return h
 	end
 	local function ground(parent,x,y,w)
@@ -11904,16 +11920,6 @@ screens.DESIGN=function(t,msg)
 	local function preview(parent,x,y,w,h)
 		local p=box(parent,x,y,w,h,THEME.panel,"PreviewSection")
 		if not p:FindFirstChild("CardEdge") then THEME.cardEdge(p) end
-		if PHONE then -- (the badge is on its card above) one line: the ground's name and the button
-			local v=fitText(p,manager.groundName or Data.venue(t),14,0,math.floor(w*0.5)-20,h,17,THEME.text,Enum.Font.GothamBold)
-			v.Name="VenueName"
-			v.TextWrapped=false
-			yellow(opt(p,"APPLY DESIGN",math.floor(w*0.5),math.floor((h-BH)/2),math.floor(w*0.5)-12,function()
-				local r=action("style",t)
-				show("DESIGN",t,r.message)
-			end)).Name="ApplyDesign"
-			return
-		end
 		local size=math.min(w-40,h-HEAD-24-8-BH-24)
 		Badge.mount(p,t,math.floor((w-size)/2),HEAD,size)
 		local head=fitText(p,"HOW IT LOOKS",14,5,w-28,HEAD-6,PHONE and 15 or 17,THEME.accent,Enum.Font.GothamBlack)
@@ -11945,8 +11951,17 @@ screens.DESIGN=function(t,msg)
 		return
 	end
 
-	-- phone: two columns in a scrolling sheet, the message on top so it's always seen
-	local m=fitText(content,note,8,34,CW-16,26,14,THEME.accent,Enum.Font.GothamBold)
+	-- phone: two columns in a scrolling sheet; the message and APPLY DESIGN on top so they're always seen
+	-- (the button was at the bottom of the sheet, off the screen)
+	local applyW=150
+	local m=fitText(content,note,8,34,CW-16-applyW-8,26,14,THEME.accent,Enum.Font.GothamBold)
+	local apply=btn(content,"APPLY DESIGN",CW-8-applyW,3,applyW,50,unsaved and THEME.accent or THEME.panel2,15,unsaved and THEME.header or THEME.dim)
+	apply.Name="ApplyDesign"
+	apply.Activated:Connect(function()
+		if locked then return end
+		local r=action("style",t)
+		show("DESIGN",t,r.message)
+	end)
 	m.Name="StudioMessage"
 	local top=62
 	local scroll=Instance.new("ScrollingFrame")
@@ -11964,9 +11979,7 @@ screens.DESIGN=function(t,msg)
 	local y1=146
 	local y2=y1+ground(scroll,colW+11,y1,colW)
 	y1=y1+yourClub(scroll,3,y1,colW)
-	y1=math.max(y1,y2)+10
-	preview(scroll,3,y1,inner-6,56)
-	scroll.CanvasSize=UDim2.fromOffset(0,y1+56+8)
+	scroll.CanvasSize=UDim2.fromOffset(0,math.max(y1,y2)+8)
 end
 -- GOAL CELEBRATIONS: all 36 cards. Owned = tap to pick (the picked one says IN USE).
 -- Locked = greyed with a padlock; the next one shows how many goals to go, and any locked
@@ -12182,7 +12195,8 @@ screens.CELEBS=function(message)
 			most.MaxTextSize = small
 			most.Parent = w
 			if buyW > 0 then
-				local b = btn(card, priceText, pad + rowW - buyW, rowY, buyW, rowH, THEME.accent, small, THEME.header)
+				-- (navy: a wall of yellow Robux buttons looked like that's what you're meant to press; goals unlock them free)
+				local b = btn(card, priceText, pad + rowW - buyW, rowY, buyW, rowH, THEME.panel2, small, THEME.text)
 				if not c.free then bindPrice(b, item, false) end
 				b.Name = "Buy_" .. mv.key
 				b.Activated:Connect(function() if not locked then buy(mv.key) end end)
