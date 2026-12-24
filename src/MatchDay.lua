@@ -63,9 +63,9 @@ MatchDay.TACKLES={
 	poke={secs=.6,quick=.13,up=.28,way=.5,legs={{60,3},{-26,40}},arms={{26,52,-14},{-34,30,-20}},lean=8},
 	intercept={secs=.56,quick=.14,up=.28,way=.7,legs={{44,6},{-16,26}},arms={{14,64,-10},{-14,58,-12}},lean=3,roll=5},
 	shoulder={secs=.6,quick=.14,up=.3,way=1.2,arms={{-8,8,-72},{-8,8,-72}},lean=9,roll=13},
-	slide={secs=1.05,quick=.17,up=.4,way=.62,legs={{20,2},{36,124}},arms={{42,34,-12},{-30,58,-20}},roll=16,down={56,.93}},
-	last={secs=1.25,quick=.16,up=.44,way=.68,legs={{16,0},{34,128}},arms={{-20,128,-8},{-20,128,-8}},roll=8,down={64,.83}},
-	miss={secs=1.3,quick=.17,up=.5,way=.6,legs={{20,2},{36,124}},arms={{30,62,-26},{-40,80,-16}},roll=-10,down={52,.96}},
+	slide={secs=1.05,quick=.17,up=.4,way=.62,legs={{20,2},{36,124}},arms={{42,34,-12},{-30,58,-20}},roll=16,down={56,1.02}},
+	last={secs=1.25,quick=.16,up=.44,way=.68,legs={{16,0},{34,128}},arms={{-20,128,-8},{-20,128,-8}},roll=8,down={64,.96}},
+	miss={secs=1.3,quick=.17,up=.5,way=.6,legs={{20,2},{36,124}},arms={{30,62,-26},{-40,80,-16}},roll=-10,down={52,1.05}},
 	lunge={secs=.8,quick=.14,up=.42,way=.5,legs={{64,2},{-30,46}},arms={{-20,84,-10},{20,70,-14}},lean=18},
 	-- the man who loses it: over the leg, or knocked off his stride
 	hurdle={secs=.46,quick=.14,up=.24,way=1.2,legs={{52,78},{-6,58}},arms={{-24,56,-40},{18,50,-40}},lean=10,hop=.55},
@@ -678,7 +678,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		o.lean+=((k.lean or 0)-(k.down and o.lean or 0))*w
 		if k.down then
-			o.hip+=(k.down[2]-o.hip)*w
+			o.hip+=(k.down[2]-o.hip)*w+.72*w*(1-w) -- (a wee lift half way, while his back leg tucks under him)
 			o.twist*=1-w o.bank*=1-w
 		end
 		o.tilt=CFrame.Angles(math.rad(k.down and k.down[1] or 0)*w,0,math.rad(k.roll or 0)*w*(act.s1 or 1))

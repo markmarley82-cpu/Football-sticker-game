@@ -830,7 +830,10 @@ do
    end
    return stillFrames()
   end
-  for n=1,3 do
+  local played=0
+  for n=1,10 do -- three, and on until he's had a dive and a shot (the matches are random)
+   if n>3 and dives>0 and shots>0 then break end
+   played=n
    t=t+200
    local first
    ctx.show=function(who,out) if who==a then first=out end end
@@ -872,7 +875,7 @@ do
   ctx.wait,ctx.show=realWait,realShow
   frames.Wait=stillFrames
   modules.MatchDay.start=realStart duelView=nil
-  print("PASS live match against another player: 3 on the real match screen (as owner and as visitor), score right each time; he pressed "..dives.." dives and "..shots.." targets (SHOOT "..pressedShoot.." times), the other player made "..spots.." picks")
+  print("PASS live match against another player: "..played.." on the real match screen (as owner and as visitor), score right each time; he pressed "..dives.." dives and "..shots.." targets (SHOOT "..pressedShoot.." times), the other player made "..spots.." picks")
   assert(dives>0 and shots>0 and pressedShoot>0,"the real dive and target buttons were used")
   for _,o in ipairs(showed.save) do assert(o.outcome and o.keeperCol and o.col,"every dive is acted out") end
   local own=0 for _,o in ipairs(showed.save) do if o.keeperCol==1 and o.keeperRow==1 then own+=1 end end

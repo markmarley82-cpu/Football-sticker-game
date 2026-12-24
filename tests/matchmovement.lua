@@ -485,11 +485,11 @@ for _,phone in ipairs({false,true}) do
 	local scene=start(phone) scene.enter()
 	local a=scene._actors[10]
 	for _,o in ipairs(scene._actors) do if o~=a then scene._move(o,o.p+Vector3.new(0,0,-60),0) end end
-	for kind,T in pairs(scene._tackles) do
+	for kind,T in pairs(scene._tackles) do for _,side in ipairs({1,-1}) do -- (leaning either way)
 		local x=-5
 		scene._move(a,Vector3.new(x,1.5,0),0)
 		for _=1,20 do x+=.15 scene._move(a,Vector3.new(x,1.5,0),clock+1/HZ,false,nil,nil,-math.pi/2) go(1/HZ) end
-		a.act={kind=kind,t=T,secs=T.secs,s=0,w=0,s1=1}
+		a.act={kind=kind,t=T,secs=T.secs,s=0,w=0,s1=side}
 		local low,most,was,jump=99,0,nil,0
 		for _=1,math.ceil(T.secs*HZ)+3 do
 			x+=.05
@@ -502,8 +502,9 @@ for _,phone in ipairs({false,true}) do
 				was=was or {} was[b]=q
 			end
 		end
-		if SHOWLOW then print(kind,low) end ok(SHOWLOW or low>1.2,kind..": a boot under the grass "..low) ok(most>.98,kind.." is seen") ok(not a.act,kind.." is over")
+		ok(low>1.2,kind..": a boot under the grass "..low) ok(most>.98,kind.." is seen") ok(not a.act,kind.." is over")
 		ok(jump<45,kind..": a boot jumps "..jump)
+		end
 	end
 	scene=start(phone) scene.enter()
 	local seen,last,down,left={},{},{},0
