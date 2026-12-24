@@ -3010,6 +3010,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local dist=math.max(flat.Magnitude,CC.closest+1)
 		local dir=flat.Magnitude>.01 and flat.Unit or V(0,0,1)
 		local chest,head=spot+V(0,2.9,0),spot+V(0,4.6,0)
+		local choosing=not near
 		if not near then
 			near={}
 			local reach=dist+4
@@ -3017,15 +3018,33 @@ function MatchDay.start(parent,result,soundIds,layout)
 				if (p.Position-spot).Magnitude-p.Size.Magnitude/2<reach then table.insert(near,p) end
 			end
 		end
+		-- how many men stand between him and there (choosing the side, not on the rechecks: by then they've moved off)
+		local function men(there,dv)
+			local n=0
+			for _,a in ipairs(actors) do
+				if a~=skip and a.shown and a.line~="BENCH" then
+					local off=V(a.shown.X-spot.X,0,a.shown.Z-spot.Z)
+					local along=off:Dot(dv)
+					if along>1 and along<dist+1 and (off-dv*along).Magnitude<2.2 then n+=1 end
+				end
+			end
+			return n
+		end
+		local fewest,free,freeDir=math.huge,nil,nil
 		local bestU,bestSpot,bestDir=-1,nil,dir
 		for _,angle in ipairs({0,35,-35,70,-70,110,-110,180}) do
 			local r=math.rad(angle)
 			local dv=V(dir.X*math.cos(r)-dir.Z*math.sin(r),0,dir.X*math.sin(r)+dir.Z*math.cos(r))
 			local there=V(spot.X,CC.height,spot.Z)+dv*dist
 			local u=math.min(clearTo(chest,there,near,skip),clearTo(head,there,near,skip))
-			if u>=.999 then return there,dv,near end
+			if u>=.999 then
+				local n=choosing and men(there,dv) or 0
+				if n==0 then return there,dv,near end
+				if n<fewest then fewest,free,freeDir=n,there,dv end
+			end
 			if u>bestU then bestU,bestSpot,bestDir=u,there,dv end
 		end
+		if free then return free,freeDir,near end
 		-- boxed in: come in closer (not nearer than CC.closest), stopping 1.5 studs short of what's in the way
 		local want=(bestSpot-chest).Magnitude
 		local u=math.max(CC.closest/want,bestU-1.5/want)
@@ -3263,7 +3282,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				camera(spot,false,true)
 				cam.FieldOfView=cam.FieldOfView+(TV_FOV-cam.FieldOfView)*.1
 			else
-				local c=smooth(math.min(1,f/.35))
+				local c=smooth(math.min(1,s/math.min(.5,total*.35))) -- (quick: slower, and he was hidden behind men on the way in)
 				cam.CFrame=camFrom:Lerp(CFrame.lookAt(camPos,focus),c)
 				cam.FieldOfView=fovFrom+(CC.fov-fovFrom)*c
 			end

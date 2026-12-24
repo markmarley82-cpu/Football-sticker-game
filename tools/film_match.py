@@ -16,6 +16,12 @@ FILMS = {
     "play": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false go(5) s.onBall("Red7","home","Blue6",3) go(3) s.onBall("Red10","home","Blue3",2.5) go(2.5)
  s.onBall("Blue4","away",nil,2.5) go(2) s.minute(2,"away",0.01) go(5) end""",
+    # GOALS and their celebrations, both teams
+    "goals": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end s.noPip=true
+ HUSH=true s.enter() s.minute(1,"home",0) go(1)
+ for i,e in ipairs({{"home","Red10","knee-slide",3},{"home","Red11","backflip",4},{"away","Blue10","aeroplane",5},{"home","Red7","robot-dance",6}}) do
+  s.minute(e[4],e[1],0) go(2) s.cutTo(e[1]) go(1) HUSH=false s.shot({kind="goal",side=e[1],shooter=e[2],who=e[2],against=e[1]=="home" and "Blue1" or "Red1",minute=e[4],step="end"},false,false)
+  s.celebrate({kind="goal",side=e[1],shooter=e[2],who=e[2]},e[3],false,2.6) HUSH=true end end""",
     # one man from the side: walk, jog, run, sprint
     "run": """CLOSE=1 function FILM(s) HUSH=true s.enter() HUSH=false
  local a=s._actors[10] CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2

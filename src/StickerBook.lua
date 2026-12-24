@@ -2587,7 +2587,7 @@ screens.OVERVIEW = function()
 			{ "Formation", team and team.formation or "-", "FactFormation" },
 			-- played, won/drawn/lost and coins are in the bar along the top (five-menu: no repeats)
 			{ "Login streak", (streak.count or 0) == 1 and "1 day" or string.format("%d days", streak.count or 0), "FactStreak" },
-			{ "Trophies (Cup / CL)", string.format("%d / %d", trophies.serverCups or 0, trophies.championsLeagues or 0), "FactTrophies" },
+			{ "Trophies", string.format("%d / %d", trophies.serverCups or 0, trophies.championsLeagues or 0), "FactTrophies" },
 			-- DERBY ROW: the derby record line goes here, as its own fact, e.g.
 			-- { "Derby v " .. rivalName, string.format("%d-%d-%d", w, d, l), "DerbyRow" },
 		}
@@ -3510,13 +3510,13 @@ screens.TACTICS = function(pickSlot)
 	local wrongCount, hurtCount, tiredCount, keeperSwap, banCount, nearCount = 0, 0, 0, false, 0, 0
 
 	-- a small label on a card: one line, shrinks to fit, never under 10
-	local function cardText(parent, s, x, y, w, h, maxSize, colour, font, align, name)
+	local function cardText(parent, s, x, y, w, h, maxSize, colour, font, align, name, minSize)
 		local t = text(parent, s, x, y, w, h, maxSize, colour, font or Enum.Font.GothamBlack, align or Enum.TextXAlignment.Center)
 		t.Name = name or "CardText"
 		t.TextWrapped = false
 		t.TextScaled = true
 		local cap = Instance.new("UITextSizeConstraint")
-		cap.MaxTextSize, cap.MinTextSize = maxSize, 10
+		cap.MaxTextSize, cap.MinTextSize = maxSize, minSize or 10
 		cap.Parent = t
 		return t
 	end
@@ -3633,7 +3633,7 @@ screens.TACTICS = function(pickSlot)
 		local surname = e.me and p.name or (p.name:match("(%S+)$") or p.name)
 		local plate = box(over, math.floor((spotW - nameW) / 2), cardH - nameH, nameW, nameH, NAVY, "NamePlate")
 		corner(plate, 3)
-		cardText(plate, string.upper(surname), 2, 0, nameW - 4, nameH, PHONE and 12 or 14, THEME.text, nil, nil, "PlayerName")
+		cardText(plate, string.upper(surname), 2, 0, nameW - 4, nameH, PHONE and 12 or 14, THEME.text, nil, nil, "PlayerName", 8) -- (8: SLIDETACKLE lost its E on a phone)
 		local bottom = cardH - nameH - 1
 		if stripC then
 			local sx = math.floor((spotW - stripW) / 2)
@@ -8704,7 +8704,15 @@ screens.MATCH = function(result)
 						pop.BackgroundTransparency = 1
 						pop.Size = UDim2.fromOffset(bw, popH)
 						pop.AnchorPoint = Vector2.new(0.5, 0)
-						pop.Position = UDim2.fromOffset(math.floor(W / 2), top)
+						-- (phone: right of the score box, so the new score and who it's against can be read)
+						local clear = bug.x + bug.w + 8
+						if banner and PHONE and W - clear > 200 then
+							bw = W - clear - 8
+							pop.Size = UDim2.fromOffset(bw, popH)
+							pop.Position = UDim2.fromOffset(clear + math.floor(bw / 2), top)
+						else
+							pop.Position = UDim2.fromOffset(math.floor(W / 2), top)
+						end
 						pop.ZIndex = 49 -- over the pitch, dots and names (Sibling layering); under a quick-choice card (50)
 						pop.Parent = content
 						local scale = Instance.new("UIScale")

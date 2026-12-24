@@ -806,4 +806,30 @@ do
 	for p,cf in pairs(where) do ok(p.CFrame==cf and p.Parent,"the "..p.Name.." moved") end
 	LEVEL,LIGHTS=old,oldLights
 end
+-- GOALS: once the camera has swung in, nobody stands between it and the scorer, and none of the other team is in the hug
+do
+	local worst=0
+	for n,o in ipairs({{"home","Red9","aeroplane",true},{"away","Blue10","knee-slide",true},{"home","Red7","backflip",false}}) do
+		local scene=start(o[4]) scene.noPip=true scene.enter()
+		scene.minute(n+3,o[1],0) go(1) scene.cutTo(o[1]) go(1)
+		scene.shot({kind="goal",side=o[1],shooter=o[2],who=o[2],against=o[1]=="home" and "Blue1" or "Red1",minute=n+3,step="end"},false,false)
+		local him for _,a in ipairs(scene._actors) do if a.name==o[2] then him=a end end
+		local cam,t,hidden,n2=cams[#cams],0,0,0
+		onFrame=function(dt) t+=dt n2+=1
+			local c,p=cam.CFrame.Position,him.shown
+			local l=vec(p.X-c.X,0,p.Z-c.Z) local far=l.Magnitude l=l/far
+			local hit=false
+			for _,a in ipairs(scene._actors) do if a~=him and a.shown and a.line~="BENCH" then
+				local off=vec(a.shown.X-c.X,0,a.shown.Z-c.Z) local ahead=off:Dot(l)
+				if ahead>1 and ahead<far-1.2 and (off-l*ahead).Magnitude<1.1+ahead*.02 then hit=true end
+				if t>1.2 and a.side~=him.side then ok((a.shown-p).Magnitude>=4,"one of the other team in the celebration: "..tostring(a.name)) end
+			end end
+			if hit then hidden+=1 ok(t<.75,o[2]..": somebody in front of the scorer after "..t.." s") end
+		end
+		scene.celebrate({kind="goal",side=o[1],shooter=o[2],who=o[2]},o[3],false,2.6)
+		onFrame=nil ok(n2>60,"the celebration ran") worst=math.max(worst,hidden)
+	end
+	ok(worst<=30,"the scorer is hidden too long: "..worst.." frames")
+	print("PASS goals: scorer hidden "..worst.." frames at most")
+end
 print("ALL MATCH MOVEMENT CHECKS PASS: "..checks)

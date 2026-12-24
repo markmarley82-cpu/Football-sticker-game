@@ -50,6 +50,13 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+GOAL POLISH (Mark, 24 Dec: "Polish"; phone Claude, on top of your 6113211). Load MatchDay and StickerBook with the RELEASE load below; no new modules.
+- Celebrations: the camera picks the side with the fewest men between it and the scorer, and swings in quicker (the big back of a head in goal-phone.png).
+- Phone: the GOAL! banner sits right of the score box, not on top of it. LOOK: iPhone size, a goal by each team, long scorer name; the burst must not touch
+  MATCH CONTROLS, the X or the edge.
+- Pick team on a phone: long surnames shrink instead of losing a letter (SLIDETACKLE). Club info: "Trophies" fits on one line.
+NOT CHECKED in Roblox.
+
 RELEASE: THE NEXT VERSION (Mark, 24 Dec: "i want to get the next version out"; phone Claude). DO ONLY THIS, IN THIS ORDER. Nothing new goes in until it's out:
 new ideas and polish go on a list for the version after.
 1. LOAD: every one of the 40 scripts from main into the REAL place, evening matches, tackles and club colours included (v253 left those out). Compare all
