@@ -407,21 +407,22 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local f=CardPlayer.features(name,look)
 			-- the rounded player's head and hair (the shapes face +Z, he faces -Z), and soft edges on the rest of him
 			a.turned=CFrame.Angles(0,math.pi,0)
-			local function piece(n,shape,c)
+			local function piece(n,shape,c,out,tall)
+				out,tall=out or 0,tall or 1
 				local m,k=f.shapes[shape],.92
-				local size=V(m.s[1]*k,m.s[2]*k,m.s[3]*k)
+				local size=V(m.s[1]*k,m.s[2]*k*tall,m.s[3]*k)
 				local p=part(n,size.X,size.Y,size.Z,rgb(c))
 				CardPlayer.dress(p,shape,size)
-				table.insert(a.extra,{p,CF(0,4.34,0)*a.turned*CF(m.c[1]*k,m.c[2]*k,m.c[3]*k)})
+				table.insert(a.extra,{p,CF(0,4.34,0)*a.turned*CF(m.c[1]*k,m.c[2]*k,m.c[3]*k+out)})
 			end
 			local h=f.shapes.head
 			CardPlayer.dress(a.head,"head",V(h.s[1]*.92,h.s[2]*.92,h.s[3]*.92))
 			a.headAt=CF(0,4.34,0)*a.turned*CF(h.c[1]*.92,h.c[2]*.92,h.c[3]*.92)
 			CardPlayer.dress(a.body,"torso",a.body.Size)
 			piece("Eye","eyes",{17,19,36})
-			piece("Brow",f.face=="smile" and "brow_up" or "brow_cross",f.brow)
+			piece("Brow",f.face=="smile" and "brow_up" or "brow_cross",f.brow,.08,1.4)
 			if f.face=="focus" then piece("Mouth","smirk",{70,24,28}) else piece("Mouth","mouth",{84,20,30}) piece("Teeth","teeth",{255,255,251}) end
-			if f.beard=="full" then piece("Beard","beard",f.dim) end
+			if f.beard=="full" then piece("Beard","beard",f.dim,.05) end
 			if a.hair then a.hair:Destroy() a.hair=nil end
 			if f.style=="shaved" then piece("Lock","hair_buzz",{f.skin[1]*.5,f.skin[2]*.5,f.skin[3]*.5})
 			elseif f.style~="bald" then piece("Lock",f.shapes["hair_"..f.style] and "hair_"..f.style or "hair_short",f.hair) end

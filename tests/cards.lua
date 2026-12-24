@@ -1,6 +1,7 @@
 -- Evaluate the same joint transforms as the card renderer without Studio.
 local D=dofile('FootballData.lua')
 local P=dofile('CardPlayer.lua')
+P.useShapes(nil) -- the round men made of Roblox's own shapes first; the sculpted ones have their own check below
 local C=dofile('ClubCrests.lua')
 local mt={}
 local function frame(x,y,z,m)

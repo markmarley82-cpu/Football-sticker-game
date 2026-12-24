@@ -69,24 +69,6 @@ TACKLES, CLUB COLOURS, BLACK BOOTS, SMOOTHER PLAY (Mark, 24 Dec; phone Claude, j
    pitch no longer stops kits saving. Try each on the phone size.
 NOT CHECKED: anything in Roblox. Don't publish: Mark does that.
 
-THE PLAYERS MUST LOOK LIKE THE PROMO (Mark, 23 Dec; target picture docs/art/rounded-player/promo-and-game.jpg):
-33 sculpted shapes (heads, hair, faces, shirts, fists, boots) for cards, celebrations, the trophy party and the match. Code is in; until EVERY id
-is in src/PlayerShapes.lua the game draws block players (those got bigger faces and pointed hair, and the card lights no longer bleach faces white).
-BUILDER, 24 Dec: JOINED WITH THE BUILDER'S OWN ROUND PLAYERS (note under DONE). Until every id is in, the game now draws round men made of Roblox's own
-shapes, on computers and phones, not the square blocks. With every id in, your sculpted men take over by themselves. Step 1 done (v249). LEFT: steps 2 to 5, and look
-at the kit buttons (CardPlayer.kit) with the sculpted shapes. hair_afro is never used by any name in the book ("never used" in tests/cards.lua).
-1. Load src/PlayerShapes.lua (NEW ModuleScript in ReplicatedStorage), CardPlayer.lua and MatchDay.lua. Check the block players work.
-2. Import assets/player-shapes/player-shapes.obj with the 3D Importer (one file, 33 named objects, no textures; scale 1, no rotation). Mark presses
-   Import / Confirm. If it comes in as ONE mesh, import the 33 single .obj files instead (their names are the shape names).
-3. Select the imported model, paste tools/read_player_shapes.lua in the command bar. No WRONG SIZE and no MISSING. Copy its lines into
-   src/PlayerShapes.lua (repo and Studio). Take the imported model out of the place again: only the ids are used.
-4. CHECK, with screenshots: a card (face forward, not backwards: the shapes face +Z), a keeper, bald, beard, long hair, hoops and sash kits, badge and
-   number showing, a celebration, a trophy party, a match on computer and on the phone size, feet on the grass, your shot and your save.
-   Shapes must take the part's colour (SpecialMesh, no texture) and draw inside the card's ViewportFrame.
-5. FRAME RATE before and after in a match, computer and a real phone. By count about 7,800 triangles a man on computers, 5,400 on phones. If it
-   drops, lower the last number of each shape in tools/sculpt_players.py, run it and import again.
-Offline checks: every name in the book builds both ways, all movement parts pass both ways, films drawn with the real shapes. NOT CHECKED: Roblox.
-
 GPT ART: WAITING FOR MARK'S IMPORT (builder, 23 Dec). Everything in "ARTWORK GAPS", rounds 14-17, #73, #55, #50, CLUB HOME BACKGROUND, FCG TV and
 the boot mesh further down is WIRED: don't build it again. Left: Mark imports the 83 files, then ids into Data.ART, look at the real pictures.
 
@@ -573,6 +555,36 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+
+24 Dec 2026, builder: THE SCULPTED PROMO PLAYERS ARE IN (the phone Claude's 33 shapes). NOT PUBLISHED. Pictures: docs/qa/branding-players/sculpted-*.
+- IMPORT: Studio's Asset Manager turned player-shapes.obj into ONE mesh, so tools/pack_player_shapes.py (plain Python, nothing to install) packs the
+  33 shapes into assets/player-shapes/player-shapes.glb, each its own object. Mark imported that: 33 of 33, all 1 x 1 x 1. Ids are in src/PlayerShapes.lua.
+  Next time a shape changes: run that tool, import the .glb. Both imported models were taken out of the place again (only the ids are used).
+- The .glb import turns every shape back to front, so CardPlayer.dress uses a minus X and Z scale (half a turn). An .obj import wouldn't need that.
+- Seen in Studio and fixed: the eyebrows and moustache sat half inside the head. They come forward and the brows are thicker, cards and phone men.
+- tests/cards.lua starts with useShapes(nil), as the ids are filled in now.
+CHECKED IN STUDIO: heads (short, swept, curly, twists, long, slick, shaved, beards, keeper), stripes, hoops, band and sash, pack cards, YOUR CLUB, match
+60 fps on this PC (slowest frame 20 ms), YOUR SHOT, trophy party, two celebrations (CardPlayer.celebrate), iPhone 13 size match 60 fps on this PC.
+No script errors. TESTS: all 29 files pass; the match movement one ran with the sculpted men (ROUNDED=true), in three parts.
+NOT CHECKED: a real phone's frame rate; a bald man and the bun up close; YOUR SAVE; a celebration out on the pitch (MatchDay).
+>>> The job as it was:
+>>> THE PLAYERS MUST LOOK LIKE THE PROMO (Mark, 23 Dec; target picture docs/art/rounded-player/promo-and-game.jpg):
+>>> 33 sculpted shapes (heads, hair, faces, shirts, fists, boots) for cards, celebrations, the trophy party and the match. Code is in; until EVERY id
+>>> is in src/PlayerShapes.lua the game draws block players (those got bigger faces and pointed hair, and the card lights no longer bleach faces white).
+>>> BUILDER, 24 Dec: JOINED WITH THE BUILDER'S OWN ROUND PLAYERS (note under DONE). Until every id is in, the game now draws round men made of Roblox's own
+>>> shapes, on computers and phones, not the square blocks. With every id in, your sculpted men take over by themselves. Step 1 done (v249). LEFT: steps 2 to 5, and look
+>>> at the kit buttons (CardPlayer.kit) with the sculpted shapes. hair_afro is never used by any name in the book ("never used" in tests/cards.lua).
+>>> 1. Load src/PlayerShapes.lua (NEW ModuleScript in ReplicatedStorage), CardPlayer.lua and MatchDay.lua. Check the block players work.
+>>> 2. Import assets/player-shapes/player-shapes.obj with the 3D Importer (one file, 33 named objects, no textures; scale 1, no rotation). Mark presses
+>>>    Import / Confirm. If it comes in as ONE mesh, import the 33 single .obj files instead (their names are the shape names).
+>>> 3. Select the imported model, paste tools/read_player_shapes.lua in the command bar. No WRONG SIZE and no MISSING. Copy its lines into
+>>>    src/PlayerShapes.lua (repo and Studio). Take the imported model out of the place again: only the ids are used.
+>>> 4. CHECK, with screenshots: a card (face forward, not backwards: the shapes face +Z), a keeper, bald, beard, long hair, hoops and sash kits, badge and
+>>>    number showing, a celebration, a trophy party, a match on computer and on the phone size, feet on the grass, your shot and your save.
+>>>    Shapes must take the part's colour (SpecialMesh, no texture) and draw inside the card's ViewportFrame.
+>>> 5. FRAME RATE before and after in a match, computer and a real phone. By count about 7,800 triangles a man on computers, 5,400 on phones. If it
+>>>    drops, lower the last number of each shape in tools/sculpt_players.py, run it and import again.
+>>> Offline checks: every name in the book builds both ways, all movement parts pass both ways, films drawn with the real shapes. NOT CHECKED: Roblox.
 
 24 Dec 2026, builder: ROUND PLAYERS LIKE THE PROMO, NEW KIT SCREEN, NEW SHOOTING TARGETS (Mark: "make the game characters look like the
 branding more", "round off the rest of the body not just the heads and make sure they match the promo art", "the shooting targets im not sure
