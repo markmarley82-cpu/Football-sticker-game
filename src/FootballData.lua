@@ -2266,6 +2266,40 @@ local function giveRoles(squad, prefix, formation)
 	-- forwards: the better passers play on the wing
 	share(f, function(p) return p.pas - p.att end, wideFor("FWD", f, "ST"), "LW", "RW", "ST")
 end
+
+-- A LOOK OF HIS OWN (23 Dec): everybody without a description above was the same dark-haired lad, so half a match
+-- looked like one man copied. Made-up players (your lads and the wee local clubs) get any mix; for a nod to a real
+-- player only the haircut changes. Worked out from his name, so he always looks the same, on every screen.
+do
+	local WEE = { ["Linfeeld"] = true, ["Glentoe-Ran"] = true, ["Crustaders"] = true, ["Cliftonvillains"] = true,
+		["Larne-ing Curve"] = true, ["Coleraine-Coat"] = true, ["Ballymeanies"] = true, ["Portadoon"] = true,
+		["Glenavoid"] = true, ["Dungannon Swiftlets"] = true }
+	local SKINS = { "light skin", "tan skin", "light skin", "brown skin", "dark skin" }
+	local CUTS = { "short", "swept", "curly", "short", "slicked", "shaved", "short", "long", "swept" }
+	local TINTS = { "brown hair", "dark hair", "blond hair", "black hair", "light brown hair", "ginger hair" }
+	local BEARDS = { "", "", ", stubble", "", ", beard" }
+	local NOD_CUTS = { "short", "swept", "slicked", "curly", "short" }
+	local NOD_TINTS = { "dark hair", "brown hair", "black hair" }
+	local function dressUp(squad, madeUp)
+		for _, p in ipairs(squad) do
+			if p.look == "standard look" then
+				local h = 7
+				for i = 1, #p.name do h = (h * 33 + p.name:byte(i)) % 1000003 end
+				local function pick(list, n) return list[math.floor(h / n) % #list + 1] end
+				if madeUp then
+					local skin = pick(SKINS, 1)
+					local pale = skin == "light skin"
+					p.look = skin .. ", " .. pick(CUTS, 5) .. " " .. (pale and pick(TINTS, 47) or pick(NOD_TINTS, 47)) .. pick(BEARDS, 311)
+				else
+					p.look = "tan skin, " .. pick(NOD_CUTS, 5) .. " " .. pick(NOD_TINTS, 47)
+				end
+			end
+		end
+	end
+	dressUp(MY_SQUAD, true)
+	for _, club in ipairs(CLUBS) do dressUp(club.squad, WEE[club.name] == true) end
+end
+
 giveRoles(MY_SQUAD, "MY", "4-4-2")
 for _, club in ipairs(CLUBS) do
 	giveRoles(club.squad, club.name, club.formation)
@@ -2722,6 +2756,12 @@ function Data.meEntry(info)
 	local level = Data.meLevelOf(xp)
 	local ovr = Data.meOverall(level)
 	local skin = cleanRGB(info.skin) or { 211, 143, 86 }
+	-- a plain white or grey Roblox head made a chalk-white player (Mark, 23 Dec): those get the nearest natural tone.
+	-- A head with a real colour (any skin, or a daft green one) stays exactly as it is.
+	local hi, lo = math.max(skin[1], skin[2], skin[3]), math.min(skin[1], skin[2], skin[3])
+	if hi - lo < 25 then
+		skin = table.clone(ME_SKIN_WORDS[hi > 170 and 1 or hi > 120 and 2 or hi > 80 and 3 or 4][2])
+	end
 	local hair = Data.ME_HAIR[2]
 	for _, h in ipairs(Data.ME_HAIR) do
 		if h.name == info.hair then hair = h end

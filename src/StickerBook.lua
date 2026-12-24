@@ -5537,10 +5537,10 @@ screens.MATCH = function(result)
 		local picked
 		local pickedAt = 0
 		local spots = {}
-		-- Mark's play test 21 Dec: the six yellow boxes "looks like Sudoku", needs pizzazz. Now round bullseye targets
-		-- (white and red rings, a gold middle) floating over the real goal, each gently pulsing out of step with the
-		-- others (no flashing; Reduced Motion: still), "PICK YOUR SPOT!" over the goal; once picked, the others go
-		-- and yours turns into a gold crosshair.
+		-- THE AIMING SIGHTS (Mark, 23 Dec: "the shooting targets im not sure about"): the red bullseyes hid the keeper
+		-- and the goal. Now the glowing teal sight off the Free Kicks poster: two thin rings and four ticks you can see
+		-- straight through, breathing gently (no flashing; Reduced Motion: still). Once picked, the others go and yours
+		-- turns gold.
 		local calmShot = GuiService.ReducedMotionEnabled
 		local pulses = {}
 		local ts = math.floor(math.min(spotW, spotH) * 0.95)
@@ -5551,36 +5551,51 @@ screens.MATCH = function(result)
 				b.Name = "Spot" .. col .. row
 				b.AnchorPoint = Vector2.new(0.5, 0.5)
 				b.Position = UDim2.fromScale(at.X, at.Y)
-				b.BackgroundColor3 = Color3.fromRGB(235, 40, 40)
-				b.BackgroundTransparency = 0.35
+				b.BackgroundColor3 = Color3.fromRGB(8, 40, 60)
+				b.BackgroundTransparency = 0.72 -- a faint dark glass, so the teal shows on grass, net and white kits
 				for _, c in ipairs(b:GetChildren()) do
-					if c:IsA("ImageLabel") or c:IsA("TextLabel") then c.Visible = false end -- no button skin on a target
+					if c:IsA("ImageLabel") or c:IsA("TextLabel") then c.Visible = false end -- no button skin on a sight
 				end
 				b:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
-				local ring = Instance.new("UIStroke")
-				ring.Color = Color3.new(1, 1, 1)
-				ring.Thickness = PHONE and 3 or 4
-				ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				ring.Parent = b
-				for k, ringCol in ipairs({ Color3.new(1, 1, 1), Color3.fromRGB(235, 40, 40), THEME.accent }) do
+				local NEON = Color3.fromRGB(60, 245, 255)
+				local function sightRing(size, thick, clear)
 					local r = Instance.new("Frame")
-					r.Name = "Ring" .. k
+					r.Name = "Ring"
 					r.Active = false
-					r.BorderSizePixel = 0
+					r.BackgroundTransparency = 1
 					r.AnchorPoint = Vector2.new(0.5, 0.5)
 					r.Position = UDim2.fromScale(0.5, 0.5)
-					r.Size = UDim2.fromScale(0.72 - (k - 1) * 0.22, 0.72 - (k - 1) * 0.22)
-					r.BackgroundColor3 = ringCol
-					r.BackgroundTransparency = k == 3 and 0 or 0.2
+					r.Size = UDim2.fromScale(size, size)
 					r.ZIndex = b.ZIndex + 1
 					r.Parent = b
 					Instance.new("UICorner", r).CornerRadius = UDim.new(0.5, 0)
+					local st = Instance.new("UIStroke")
+					st.Color = NEON
+					st.Thickness = thick
+					st.Transparency = clear
+					st.Parent = r
+				end
+				local line = PHONE and 2 or 3
+				sightRing(0.8, line * 3, 0.72) -- the glow
+				sightRing(0.8, line, 0)
+				sightRing(0.4, line, 0)
+				for k = 0, 3 do -- the four ticks across the big ring
+					local up = k % 2 == 0
+					local t = Instance.new("Frame")
+					t.Name = "Tick"
+					t.Active = false
+					t.BorderSizePixel = 0
+					t.BackgroundColor3 = NEON
+					t.AnchorPoint = Vector2.new(0.5, 0.5)
+					t.Position = UDim2.fromScale(up and 0.5 or (k == 1 and 0.89 or 0.11), up and (k == 0 and 0.11 or 0.89) or 0.5)
+					t.Size = up and UDim2.new(0, line, 0.22, 0) or UDim2.new(0.22, 0, 0, line)
+					t.ZIndex = b.ZIndex + 1
+					t.Parent = b
 				end
 				local sc = Instance.new("UIScale")
 				sc.Parent = b
 				table.insert(pulses, { sc = sc, phase = (col * 2 + row) * 0.9 })
 				spots[col .. row] = b
-				-- (the old square target picture under it is gone: it showed round the bullseye, 21 Dec big test)
 				b.MouseButton1Click:Connect(function()
 					if not picked then
 						picked = { col = col, row = row }
@@ -5673,21 +5688,12 @@ screens.MATCH = function(result)
 			b.Active = false
 			b.AutoButtonColor = false
 			local mine = key == picked.col .. picked.row
-			b.Visible = mine -- the others go: just your target left, a gold crosshair
+			b.Visible = mine -- the others go: just your sight left, now gold
 			if mine then
-				b.BackgroundColor3 = THEME.accent
-				b.BackgroundTransparency = 0.1
-				b:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(20, 24, 40)
-				for _, w in ipairs({ { 1, 0.12 }, { 0.12, 1 } }) do
-					local hair = Instance.new("Frame")
-					hair.Name = "Crosshair"
-					hair.BorderSizePixel = 0
-					hair.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
-					hair.AnchorPoint = Vector2.new(0.5, 0.5)
-					hair.Position = UDim2.fromScale(0.5, 0.5)
-					hair.Size = UDim2.fromScale(w[1] * 1.3, w[2] * 0.5)
-					hair.ZIndex = b.ZIndex + 3
-					hair.Parent = b
+				b.BackgroundTransparency = 0.6
+				for _, x in ipairs(b:GetDescendants()) do
+					if x.Name == "Tick" then x.BackgroundColor3 = THEME.accent
+					elseif x:IsA("UIStroke") and x.Parent.Name == "Ring" then x.Color = THEME.accent end
 				end
 			end
 		end
@@ -12408,6 +12414,15 @@ end
 	local function wears(home, k)
 		return home.shirt == k[1] and home.trim == k[2] and home.shorts == k[3] and home.pattern == k[4]
 	end
+	-- GPT's dressing room behind the player (the Kit Designer's picture)
+	local function dressingRoom(parent, w, h)
+		parent.ClipsDescendants = true
+		local room = picture(parent, "rbxassetid://104309081151528", 0, 0, w, h, "WizardRoom")
+		if room then
+			room.ScaleType = Enum.ScaleType.Crop
+			corner(room, 10)
+		end
+	end
 	local function quickClub()
 		local w, t = wiz, wiz.draft
 		local pad, gap = PHONE and 8 or 24, PHONE and 6 or 14
@@ -12426,8 +12441,10 @@ end
 		local pw = PHONE and math.floor(CW * 0.3) or 400
 		local preview = box(content, pad, y0, pw, bodyH, THEME.panel, "WizardPreview")
 		corner(preview, 10)
+		dressingRoom(preview, pw, bodyH)
 		local view = Instance.new("ViewportFrame")
 		view.Name = "WizardKit"
+		view.ZIndex = preview.ZIndex + 2
 		view.Size = UDim2.fromOffset(pw, bodyH)
 		view.BackgroundTransparency = 1
 		view.Parent = preview
@@ -12435,7 +12452,7 @@ end
 		local cam, focus, distance = CardPlayer.mount(view, meEntry or { key = "Kit Preview", player = { pos = "MID", look = "brown hair" }, club = { kit = strip } },
 			{ kit = strip, keeper = false, pose = "stand", ball = false, orbit = true, crest = Badge.rects(t, 14), crestSamples = 14 })
 		if cam and not GuiService.ReducedMotionEnabled then
-			kitOrbit = { camera = cam, focus = focus, distance = distance, start = os.clock() }
+			kitOrbit = { camera = cam, focus = focus, distance = distance, start = os.clock(), sway = true }
 		end
 		local x = pad + pw + gap
 		local rw = CW - x - pad
@@ -12490,18 +12507,29 @@ end
 			b.Text = ""
 			b.AutoButtonColor = true
 			b.BorderSizePixel = 0
-			b.BackgroundColor3 = on and THEME.accent or Color3.fromRGB(84, 98, 134) -- (light enough for navy shorts)
+			b.BackgroundColor3 = Color3.fromRGB(84, 98, 134) -- (light enough for navy shorts)
 			b.Position = UDim2.fromOffset(x + col * (kw + gap), ky + row * (kh + gap))
 			b.Size = UDim2.fromOffset(kw, kh)
 			b.Parent = content
 			corner(b, 8)
-			-- shirt with two sleeves and a trim band, shorts under it (pictures only: they never take the tap)
-			local u = math.floor(math.min((kw - 12) / 10, (kh - 10) / 11))
-			local sx, sy = math.floor(kw / 2), math.floor((kh - u * 11) / 2)
-			local shirt, trim, shorts = rgb(Data.kitPalette[k[1]]), rgb(Data.kitPalette[k[2]]), rgb(Data.kitPalette[k[3]])
-			for _, part in ipairs({ { -5, 0, 10, 3, shirt }, { -3, 0, 6, 8, shirt }, { -3, 4, 6, 2, trim },
-				{ -1, 0, 2, 1, trim }, { -3, 8, 6, 1, shorts }, { -3, 9, 2.6, 2, shorts }, { 0.4, 9, 2.6, 2, shorts } }) do
-				box(b, sx + math.floor(part[1] * u), sy + part[2] * u, math.floor(part[3] * u), part[4] * u, part[5], "KitBit").Active = false
+			-- the real strip, in 3D (a picture only: it never takes the tap)
+			local wear = { kits = { home = { shirt = k[1], sleeves = k[1], socks = k[1], trim = k[2], shorts = k[3], pattern = k[4],
+				collar = t.kits.home.collar, sponsor = 1 } } }
+			local strip3 = Instance.new("ViewportFrame")
+			strip3.Name = "KitView"
+			strip3.Active = false
+			strip3.BackgroundTransparency = 1
+			strip3.Position = UDim2.fromOffset(2, 2)
+			strip3.Size = UDim2.new(1, -4, 1, -4)
+			strip3.ZIndex = b.ZIndex + 1
+			strip3.Parent = b
+			CardPlayer.kit(strip3, Data.strip(wear, "home"))
+			if on then
+				local ring = Instance.new("UIStroke")
+				ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				ring.Color = THEME.accent
+				ring.Thickness = PHONE and 3 or 5
+				ring.Parent = b
 			end
 			b.Activated:Connect(function()
 				if locked or w.busy then return end
@@ -12640,7 +12668,7 @@ end
 			local cam, focus, distance = CardPlayer.mount(view, who,
 				{ kit = strip, keeper = false, pose = "stand", ball = false, orbit = true, crest = Badge.rects(t, 14), crestSamples = 14 })
 			if cam and not GuiService.ReducedMotionEnabled then
-				kitOrbit = { camera = cam, focus = focus, distance = distance, start = os.clock() }
+				kitOrbit = { camera = cam, focus = focus, distance = distance, start = os.clock(), sway = true }
 			end
 			return view
 		end
@@ -15679,6 +15707,7 @@ RunService.RenderStepped:Connect(function()
  local o=kitOrbit
  if not o or not gui.Enabled then return end
  local a=(os.clock()-o.start)*.85
+ if o.sway then a=math.sin(a)*.62 end -- facing you, turning a little each way (never side on)
  local d=o.distance
  o.camera.CFrame=CFrame.lookAt(o.focus+Vector3.new(math.sin(a)*d,d*.035,math.cos(a)*d),o.focus)
 end)
