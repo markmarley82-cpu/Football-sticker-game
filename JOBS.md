@@ -595,6 +595,15 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### THE BURGER VAN AND CLUB SHOP EARN COINS (PC Claude, 24 Dec). Mark: "Why would you build a burger van if you weren't going to make money from a burger van"
+- The old Tea Hut & Club Shop upgrade is now BURGER VAN & CLUB SHOP: 10 coins (level 1, costs 150) or 25 (level 2, costs 350 more) at every HOME league
+  and cup game, win or lose. Away games, friendlies and challenges pay nothing from it, so skipping friendlies can't farm it. Tune: earns in Builder.UPGRADES.
+- Coins only, no Robux button any more (Data.LOOKS.coinsOnly). A receipt already on its way still builds the level, but a level paid for with Robux earns nothing.
+- YOUR GROUND says what it earns now and what the next level earns; full time says "+75 coins (10 from your burger van)".
+- Checked in Studio (Edit): 31 checks on the real server code with stand-in players (6 home games paid, 5 away and a friendly didn't, 149 coins refused); the real
+  GROUND screen at computer and phone size with every word fitting (docs/qa/burger-van). The same checks are in tests/looksshop.lua (3b).
+- NOT CHECKED: a real play test, the full-time line on screen, a real phone, the rest of tests/ (PC signed out of Roblox).
+
 ### CELEBRATION CARDS SHOW THE REAL PLAYERS (PC Claude, 24 Dec). Mark: "the player graphics need updated on those celebration cards."
 - The 36 cards + THE GRAND FINALE no longer use the uploaded pictures (old block man). Each one draws your player-manager in your own kit and badge, holding
   the move (CardPlayer.celebrate with still = pose; which pose and which way he faces: screens.CELEB_VIEW in StickerBook). The one IN USE keeps moving; on a

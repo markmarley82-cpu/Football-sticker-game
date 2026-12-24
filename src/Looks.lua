@@ -155,7 +155,7 @@ end
 function Looks.upgradeOffer(ground, id, Data, maxLevel)
 	local levels = Data.LOOKS.upgrades[id]
 	local level = (tonumber(ground and ground[id]) or 0) + 1
-	if not levels or level > (maxLevel or #levels) or not levels[level] then return nil end
+	if Data.LOOKS.coinsOnly[id] or not levels or level > (maxLevel or #levels) or not levels[level] then return nil end
 	return { id = levels[level].id, price = levels[level].price, level = level }
 end
 

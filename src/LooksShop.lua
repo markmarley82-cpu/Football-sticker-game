@@ -636,7 +636,7 @@ end
 function LooksShop.upgradeCaption(id, level)
 	local levels = L.upgrades[id]
 	local x = levels and levels[level + 1]
-	if not x then return nil end
+	if not x or L.coinsOnly[id] then return nil end
 	if (tonumber(x.id) or 0) == 0 then return "SOON", false end
 	return "CHECK", true, x
 end

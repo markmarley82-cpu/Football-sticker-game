@@ -92,8 +92,10 @@ Builder.UPGRADES = {
 		about = { "Two floodlight towers", "Four floodlight towers" }, perk = "Big lights round the pitch" },
 	{ id = "screen", name = "Big Screen", max = 1, costs = { 400 },
 		about = { "Live match feed and last result" }, perk = "Your matches live on the big screen" },
-	{ id = "shop", name = "Tea Hut & Club Shop", max = 2, costs = { 150, 350 },
-		about = { "Tea hut and burger van", "A club shop" }, perk = "Somewhere for the fans to get a pie" },
+	-- earns = coins a home league or cup game at each level (Mark, 24 Dec: "why would you build a burger van if you weren't
+	-- going to make money from a burger van"). Built with coins only, never Robux (Data.LOOKS.coinsOnly).
+	{ id = "shop", name = "Burger Van & Club Shop", max = 2, costs = { 150, 350 }, earns = { 10, 25 },
+		about = { "Tea hut and burger van", "A club shop" }, perk = "Hungry fans spend coins at every home game" },
 }
 
 -- Club chant pictures for the big screen: one table, Data.CHANT_ART in FootballData (21 clubs).

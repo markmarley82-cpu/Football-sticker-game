@@ -3216,6 +3216,8 @@ Data.LOOKS={
 		screen={{id=3747986753,price=75}},
 		shop={{id=3747986820,price=49},{id=3747986825,price=75}},
 	},
+	-- never sold for Robux, because it earns coins (its products above stay listed so a receipt already on its way still counts)
+	coinsOnly={shop=true},
 	TRY_SECONDS=45, -- TRY: see it at your ground (or on you) this long before buying
 	WORDS_MIN=3,WORDS_MAX=28, -- your own words on ad boards / a stand
 	-- Filled in by the client (StickerBook / LooksShop): draws your card frame on a sticker.

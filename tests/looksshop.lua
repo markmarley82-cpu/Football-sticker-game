@@ -218,6 +218,41 @@ ok(built.friendly and built.gateMoney>=5 and built.gateMoney==bare.gateMoney and
 	"friendly gate the same on a built ground and a bare one ("..built.gateMoney.." v "..bare.gateMoney..")")
 print("PASS no gate money from upgrades: 3 league fixtures on a fully built ground, a friendly's gate the same built or bare")
 
+-- 3b. THE BURGER VAN AND CLUB SHOP (Mark, 24 Dec): coins at home league and cup games only, built with coins only
+do
+	local S=modules.Season
+	local LK=dofile('Looks.lua')
+	ok(LK.upgradeOffer({shop=0},"shop",D,2)==nil and LK.upgradeOffer({stands=0},"stands",D,4)~=nil,"the shop is never sold for Robux, the stands still are")
+	local homes,aways,want=0,0,{[0]=0,10,25}
+	for n=1,14 do
+		local level=n%3
+		pr.ground.shop=level
+		local mode=S.nextFixture(pr.season,D.CLUBS)
+		if not mode then break end
+		local home=select(2,S.fixture(pr.season,mode,D.CLUBS))==true
+		t+=46
+		local before=pr.coins
+		local out=advance(api.match(kid,"","next"))
+		local pays=home and want[level] or 0
+		ok((out.stalls or 0)==pays,"level "..level..(home and " at home" or " away").." pays "..pays..", got "..tostring(out.stalls))
+		ok(out.coinsEarned>=10+pays and pr.coins-before>=out.coinsEarned,"and it's in the coins")
+		if home then homes+=1 else aways+=1 end
+	end
+	ok(homes>=2 and aways>=2,"saw home and away games")
+	pr.ground.shop=2
+	t+=46
+	ok(advance(api.match(kid,D.CLUBS[#D.CLUBS].name)).stalls==nil,"a friendly pays nothing from the stalls")
+	local function shopRow() for _,u in ipairs(api.state(pr).upgrades) do if u.id=="shop" then return u end end end
+	ok(shopRow().earns==25 and shopRow().nextEarns==nil,"the ground screen says 25 at the top")
+	pr.ground.shop=0
+	ok(shopRow().earns==0 and shopRow().nextEarns==10,"and 10 for the first level")
+	local looks=pr.looks
+	pr.looks={robuxGround={shop=1}} pr.ground.shop=1
+	ok(shopRow().earns==0,"a level paid for with Robux before the change earns nothing")
+	pr.looks=looks pr.ground.shop=2
+	print("PASS burger van and club shop: "..homes.." home games paid, "..aways.." away games didn't")
+end
+
 -- 4. THE LOOKS SHOP SERVER (src/LooksServer.lua) with mock products
 local Looks=dofile('Looks.lua')
 modules.Looks=Looks

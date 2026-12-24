@@ -236,6 +236,19 @@ function FAIR_PAY.friendlyGate(mine, theirs)
 	end
 	return math.floor(FAIR_PAY.gateMin + (FAIR_PAY.gateMax - FAIR_PAY.gateMin) * (pop(mine) + pop(theirs)) / 2 + 0.5)
 end
+-- THE BURGER VAN AND CLUB SHOP (Mark, 24 Dec: "why would you build a burger van if you weren't going to make money from a
+-- burger van"): coins at every HOME league or cup game, win or lose; never a friendly or a challenge, so skipping friendlies
+-- can't farm it. How much is in Builder.UPGRADES (earns). A level someone paid Robux for before it went coins only earns nothing.
+function FAIR_PAY.stalls(profile, level)
+	for _, u in ipairs(Builder.UPGRADES) do
+		if u.earns then
+			local paid = not profile.tester and type(profile.looks) == "table" and type(profile.looks.robuxGround) == "table"
+				and tonumber(profile.looks.robuxGround[u.id]) or 0
+			return u.earns[(level or profile.ground[u.id] or 0) - paid] or 0
+		end
+	end
+	return 0
+end
 -- the coins a match pays (playing + draw/win + goals; gate money is added separately).
 -- fair = FAIR_PAY.multiplier (1 for anything that isn't a normal match against a league club)
 function FAIR_PAY.coins(goalsFor, goalsAgainst, fair)
@@ -1443,6 +1456,8 @@ local function upgradeList(profile)
 			next = u.about[level + 1],
 			nextCapacity=u.id=="stands" and level<u.max and Builder.capacity(level+1) or nil,
 			perk = u.perk,
+			earns = u.earns and FAIR_PAY.stalls(profile) or nil, -- coins a home game now, and once the next level is up
+			nextEarns = u.earns and level < u.max and FAIR_PAY.stalls(profile, level + 1) or nil,
 		})
 	end
 	return list
@@ -2028,6 +2043,9 @@ local function fullTime(player, profile)
 			fairNews = string.format("Big win: %s are stronger than your team, so +%d bonus coins!", opponent.name, diff)
 		end
 	end
+	local stalls = live.homeFixture and FAIR_PAY.stalls(profile) or 0 -- the burger van and club shop's takings
+	coins += stalls
+	profile.coins += stalls
 	-- Champions League points for this week: SEASON FIXTURES only (league and cup, live.mode, set by the
 	-- server in PlayMatch). Anything picked from PLAY MATCH is a friendly: coins and XP, no points, no table.
 	local clNews
@@ -2067,6 +2085,7 @@ local function fullTime(player, profile)
 	out.missionNews = #missionNews > 0 and missionNews or nil
 	out.coinsEarned = coins
 	out.gateMoney = gate
+	out.stalls = stalls > 0 and stalls or nil
 	out.welcomePack = welcomePack
 	out.fairPay = live.fair and not live.friendly and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
 	out.fairPayNews = fairNews
@@ -2156,7 +2175,9 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	if wait then
 		return { tooSoon = wait }
 	end
+	local homeFixture = mode and select(2, Season.fixture(profile.season, mode, Data.CLUBS)) == true or false
 	local live = kickOff(player, profile, club, true, mode, true)
+	live.homeFixture = homeFixture -- (kickOff's atHome is true for every match picked here, away ones too)
 	live.matchLabel = mode and Season.label(profile.season, mode, Data.CLUBS) or FRIENDLY_LABEL
 	live.friendly = not mode
 	return respond(player, profile)

@@ -301,6 +301,7 @@ function LooksServer.action(player, kind, value)
 		local u = upgradeDef(value)
 		local offer = u and Looks.upgradeOffer(p.ground, value, Data, u.max)
 		if not u then message = "That isn't an upgrade."
+		elseif Data.LOOKS.coinsOnly[value] then message = "That one earns you coins, so it's built with coins only."
 		elseif not offer then message = u.name .. " is fully built."
 		elseif tester(player) then
 			Looks.grantLevel(looks, p.ground, value, u.max)
