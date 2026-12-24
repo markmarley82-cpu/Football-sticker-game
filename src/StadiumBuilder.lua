@@ -85,9 +85,10 @@ end
 -- Coins OR Robux (Data.LOOKS.upgrades, one developer product a level). No gate money since
 -- looks-shop (19 Dec 2026): a ground is pride and looks only.
 Builder.UPGRADES = {
-	{ id = "stands", name = "Stands", max = 4, costs = { 150, 300, 600, 1000 },
+	-- (Mark, 24 Dec: "The better the stands, too, more money": earns, coins only, the same as the burger van below)
+	{ id = "stands", name = "Stands", max = 4, costs = { 150, 300, 600, 1000 }, earns = { 5, 10, 20, 30 },
 		about = { "A covered terrace down one side", "A second stand and practice pitch", "Goal stands, suites and trophy display", "Five rows with glowing roof edges" },
-		perk = "Bigger crowds and a bigger ground (looks only)" },
+		perk = "More fans, more coins at every home game" },
 	{ id = "lights", name = "Floodlights", max = 2, costs = { 200, 500 },
 		about = { "Two floodlight towers", "Four floodlight towers" }, perk = "Big lights round the pitch" },
 	{ id = "screen", name = "Big Screen", max = 1, costs = { 400 },

@@ -8734,7 +8734,7 @@ screens.MATCH = function(result)
 	end
 	-- cup matches pay their prizes separately, so no coins line
 	local pay = (result.coinsEarned or 0) > 0 and string.format("+%d coins%s", result.coinsEarned,
-		result.friendly and " gate money" or result.stalls and string.format(" (%d from your %s)", result.stalls, (result.state and result.state.ground and result.state.ground.shop or 0) > 1 and "van and shop" or "burger van")
+		result.friendly and " gate money" or result.stalls and string.format(" (%d from your ground)", result.stalls)
 			or (result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or "") or ""
 	local news = {}
 	for _, s in ipairs(result.injuryNews or {}) do
@@ -10622,7 +10622,7 @@ screens.GROUND = function()
 		if u.cost and u.nextCapacity then
 			details ..= "  •  " .. u.nextCapacity .. " capacity"
 		end
-		-- the burger van and club shop earn (Mark, 24 Dec): what they take now, and with the next level
+		-- the stands, burger van and club shop earn (Mark, 24 Dec): what they take now, and with the next level
 		local perk = u.perk
 		if (u.earns or 0) > 0 then perk = string.format("Earns %d coins every home league and cup game", u.earns) end
 		if u.nextEarns and u.nextEarns > (u.earns or 0) then

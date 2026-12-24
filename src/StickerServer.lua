@@ -236,18 +236,20 @@ function FAIR_PAY.friendlyGate(mine, theirs)
 	end
 	return math.floor(FAIR_PAY.gateMin + (FAIR_PAY.gateMax - FAIR_PAY.gateMin) * (pop(mine) + pop(theirs)) / 2 + 0.5)
 end
--- THE BURGER VAN AND CLUB SHOP (Mark, 24 Dec: "why would you build a burger van if you weren't going to make money from a
+-- THE STANDS, BURGER VAN AND CLUB SHOP (Mark, 24 Dec: "why would you build a burger van if you weren't going to make money from a
 -- burger van"): coins at every HOME league or cup game, win or lose; never a friendly or a challenge, so skipping friendlies
 -- can't farm it. How much is in Builder.UPGRADES (earns). A level someone paid Robux for before it went coins only earns nothing.
-function FAIR_PAY.stalls(profile, level)
+-- No id = the whole ground; id (and level) = just that one, at that level.
+function FAIR_PAY.stalls(profile, id, level)
+	local total = 0
 	for _, u in ipairs(Builder.UPGRADES) do
-		if u.earns then
+		if u.earns and (not id or u.id == id) then
 			local paid = not profile.tester and type(profile.looks) == "table" and type(profile.looks.robuxGround) == "table"
 				and tonumber(profile.looks.robuxGround[u.id]) or 0
-			return u.earns[(level or profile.ground[u.id] or 0) - paid] or 0
+			total += u.earns[(level or profile.ground[u.id] or 0) - paid] or 0
 		end
 	end
-	return 0
+	return total
 end
 -- the coins a match pays (playing + draw/win + goals; gate money is added separately).
 -- fair = FAIR_PAY.multiplier (1 for anything that isn't a normal match against a league club)
@@ -1456,8 +1458,8 @@ local function upgradeList(profile)
 			next = u.about[level + 1],
 			nextCapacity=u.id=="stands" and level<u.max and Builder.capacity(level+1) or nil,
 			perk = u.perk,
-			earns = u.earns and FAIR_PAY.stalls(profile) or nil, -- coins a home game now, and once the next level is up
-			nextEarns = u.earns and level < u.max and FAIR_PAY.stalls(profile, level + 1) or nil,
+			earns = u.earns and FAIR_PAY.stalls(profile, u.id) or nil, -- coins a home game now, and once the next level is up
+			nextEarns = u.earns and level < u.max and FAIR_PAY.stalls(profile, u.id, level + 1) or nil,
 		})
 	end
 	return list
@@ -2043,7 +2045,7 @@ local function fullTime(player, profile)
 			fairNews = string.format("Big win: %s are stronger than your team, so +%d bonus coins!", opponent.name, diff)
 		end
 	end
-	local stalls = live.homeFixture and FAIR_PAY.stalls(profile) or 0 -- the burger van and club shop's takings
+	local stalls = live.homeFixture and FAIR_PAY.stalls(profile) or 0 -- what the stands, burger van and club shop took
 	coins += stalls
 	profile.coins += stalls
 	-- Champions League points for this week: SEASON FIXTURES only (league and cup, live.mode, set by the

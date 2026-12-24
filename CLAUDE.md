@@ -91,8 +91,8 @@ Game Settings > Security > Enable Studio Access to API Services.
 - 6 plots (two rows of three). Each player gets one on joining, their stadium is built
   from parts by StadiumBuilder, and they spawn there. Plot freed when they leave.
 - Upgrades (saved): Stands 0-4, Floodlights 0-2, Big Screen 0-1, Tea Hut & Club Shop 0-2.
-  Since 24 Dec 2026 the last one is BURGER VAN & CLUB SHOP: coins only (never Robux) and earns 10 / 25 coins at every home league
-  or cup game (FAIR_PAY.stalls; live.homeFixture). The rest:
+  Since 24 Dec 2026 the last one is BURGER VAN & CLUB SHOP (earns 10 / 25) and the stands earn too (5 / 10 / 20 / 30): coins at every
+  home league or cup game, so both are coins only, never Robux (FAIR_PAY.stalls; live.homeFixture; Data.LOOKS.coinsOnly). The rest:
   Costs in StadiumBuilder.UPGRADES. Coins or Robux (looks-shop branch); no gate money any more
   (was +5 coins per home match for each stands, screen and shop level).
 - StadiumBuilder was drawn by ChatGPT (branch stadium-art). Stands 0-4 go from wooden benches

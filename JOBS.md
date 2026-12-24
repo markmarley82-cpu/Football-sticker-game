@@ -595,6 +595,14 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### BETTER STANDS EARN MORE (PC Claude, 24 Dec). Mark: "The better the stands, too, more money."
+- Stands level 1-4 = 5 / 10 / 20 / 30 coins every HOME league and cup game, on top of the burger van and club shop (full ground = 55). Same rules: never away,
+  friendlies or challenges; coins only, so the stands' Robux button is gone too (Data.LOOKS.coinsOnly). Floodlights and big screen are still looks only.
+- A stand level someone already paid Robux for stays built but doesn't count for the money. Full time now says "(35 from your ground)".
+- Checked in Studio (Edit): the sum at all 15 mixes of stands and shop; the GROUND screen at every stand level, computer and phone, every word fits
+  (docs/qa/burger-van/stands-earn.png). The match code that pays it is the one checked for the burger van, just below; not re-run with stands.
+- NOT CHECKED: a play test, a real phone, tests/ (tests/looksshop.lua changed to match, not run).
+
 ### THE BURGER VAN AND CLUB SHOP EARN COINS (PC Claude, 24 Dec). Mark: "Why would you build a burger van if you weren't going to make money from a burger van"
 - The old Tea Hut & Club Shop upgrade is now BURGER VAN & CLUB SHOP: 10 coins (level 1, costs 150) or 25 (level 2, costs 350 more) at every HOME league
   and cup game, win or lose. Away games, friendlies and challenges pay nothing from it, so skipping friendlies can't farm it. Tune: earns in Builder.UPGRADES.

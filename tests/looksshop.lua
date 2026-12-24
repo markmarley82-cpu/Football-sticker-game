@@ -222,24 +222,24 @@ print("PASS no gate money from upgrades: 3 league fixtures on a fully built grou
 do
 	local S=modules.Season
 	local LK=dofile('Looks.lua')
-	ok(LK.upgradeOffer({shop=0},"shop",D,2)==nil and LK.upgradeOffer({stands=0},"stands",D,4)~=nil,"the shop is never sold for Robux, the stands still are")
-	local homes,aways,want=0,0,{[0]=0,10,25}
+	ok(LK.upgradeOffer({shop=0},"shop",D,2)==nil and LK.upgradeOffer({stands=0},"stands",D,4)==nil and LK.upgradeOffer({lights=0},"lights",D,2)~=nil,"the shop and stands earn, so never sold for Robux; the lights still are")
+	local homes,aways,want,seats=0,0,{[0]=0,10,25},{[0]=0,5,10,20,30}
 	for n=1,14 do
 		local level=n%3
-		pr.ground.shop=level
+		pr.ground.shop,pr.ground.stands=level,n%5
 		local mode=S.nextFixture(pr.season,D.CLUBS)
 		if not mode then break end
 		local home=select(2,S.fixture(pr.season,mode,D.CLUBS))==true
 		t+=46
 		local before=pr.coins
 		local out=advance(api.match(kid,"","next"))
-		local pays=home and want[level] or 0
+		local pays=home and want[level]+seats[n%5] or 0
 		ok((out.stalls or 0)==pays,"level "..level..(home and " at home" or " away").." pays "..pays..", got "..tostring(out.stalls))
 		ok(out.coinsEarned>=10+pays and pr.coins-before>=out.coinsEarned,"and it's in the coins")
 		if home then homes+=1 else aways+=1 end
 	end
 	ok(homes>=2 and aways>=2,"saw home and away games")
-	pr.ground.shop=2
+	pr.ground.shop,pr.ground.stands=2,4
 	t+=46
 	ok(advance(api.match(kid,D.CLUBS[#D.CLUBS].name)).stalls==nil,"a friendly pays nothing from the stalls")
 	local function shopRow() for _,u in ipairs(api.state(pr).upgrades) do if u.id=="shop" then return u end end end
@@ -407,12 +407,14 @@ L.upgrades.lights[1].id=0 -- the real levels are made now: blank one to check an
 r=act(kid,"upgrade","lights")
 L.upgrades.lights[1].id=lightsId
 ok(r.message:find("Build it with coins") and #prompts==1,"Robux level not made yet: build with coins")
-r=act(kid,"upgrade","stands")
+pr.ground.lights=2
+r=act(kid,"upgrade","lights")
 ok(r.message:find("fully built"),"maxed: nothing to buy")
-pr.ground.stands=0
 r=act(kid,"upgrade","stands")
-ok(#prompts==2 and prompts[2].id==9101,"the purchase box for the next level")
-pr.ground.stands=4
+ok(r.message:find("coins only") and #prompts==1,"the stands earn coins, so no Robux")
+pr.ground.lights=0
+r=act(kid,"upgrade","lights")
+ok(#prompts==2 and prompts[2].id==lightsId,"the purchase box for the next level")
 r=act(kid,"upgrade","rubbish")
 ok(r.message:find("isn't an upgrade"),"made-up upgrade refused")
 -- picking
