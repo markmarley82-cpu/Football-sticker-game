@@ -34,7 +34,7 @@ local function check(path,levels)
  assert(math.abs(a.X)+s.X/2<=90.01 and math.abs(a.Z)+s.Z/2<=82.01,p.Name)
  if p.CanCollide~=false and a.Y+s.Y/2>1.6 and a.Y-s.Y/2<5.9 and a.Z+s.Z/2>=32 and a.Z-s.Z/2<76 then assert(math.abs(a.X)-s.X/2>3,p.Name)end
  end
- assert(seen.ClubSign and seen.SpawnSpot)
+ assert(seen.ClubSign and seen.SpawnSpot and seen.Arch and seen.GateDisc)
  if levels then
  assert((seen.BigScreen or false)==(levels.screen>0))
  assert((seen.ClubShop or false)==(levels.shop==2))
@@ -117,7 +117,7 @@ for level=0,4 do
   kit=D.MY_KIT,record={played=0,won=0,drawn=0,lost=0},rating=75,crest=key,crestRects=Badge.rects(style,12)})
  local found={}
  for _,part in ipairs(parts) do found[part.Name]=(found[part.Name] or 0)+1 end
- assert(not found.CentreCrest and found.CentreSpot==1 and found.EntranceCrest==1,"no badge on the pitch, one on the sign")
+ assert(not found.CentreCrest and found.CentreSpot==1 and found.EntranceCrest==1 and found.GateCrest==1,"no badge on the pitch, one each side over the gate")
  assert((found.StandCrest or 0)==(level>0 and 2 or 0),"two stand carriers")
  local onPart={}
  for _,g in ipairs(guis) do

@@ -595,6 +595,13 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### NEW ENTRANCE SIGN (PC Claude, 24 Dec). Mark: "the entrance to the stadiums looks balls", the ground's name is "big and crap looking"
+- The flat name board is gone. The ground's name curves round a slim arch in small, clean letters, the club badge sits on top, and the club's own sign is a
+  slim board hanging under it (name, manager, record), so you see the pitch through the gate. The old sign filled the whole gateway.
+- Checked in Studio: looked at close up (docs/qa/stadium-look/entrance-new-sign.png, and a 25-letter name in entrance-long-name.png); the real builder made
+  110 grounds (your ground at every stand level in the world, match and phone views, plus all the clubs): no problems, the way in clear, both prompts there.
+- NOT CHECKED: tests/testgrounds.lua and tests/runtime.lua (updated, not run) and a play test: the PC is signed out of Roblox, so test copies won't open.
+
 ### NO BADGE ON THE PITCH (PC Claude, 24 Dec). Mark: "There shouldn't be a badge in the middle of the pitch. That's American football shit."
 - The badge in the centre circle is gone at every ground and in every match (same code draws both); a white centre spot instead. Badges stay on the stands and sign.
 - Checked in Studio with the real builder, off the map: all 5 stand levels, world and match view, nothing but the centre spot in the middle.

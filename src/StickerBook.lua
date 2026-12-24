@@ -15847,16 +15847,7 @@ end)
 local crowd={}
 local groundOf=setmetatable({},{__mode="k"})
 local function track(p)
-	-- Construct the sign locally so the server only replicates ten numbers.
-	if p.Name=="SignGui" and p:IsA("SurfaceGui") then
-		local design=p:GetAttribute("CrestDesign")
-		if design and not p:FindFirstChild("ClubCrest") then
-			local style=Badge.decode(design)
-			if style then Badge.mount(p,Data.style(style),8,9,132) end
-		end
-		return
-	end
-	-- Your real badge on the pitch, stands, back of the sign and scoreboard (branch crest-surfaces):
+	-- Your real badge on the stands, over the gate and on the scoreboard (branch crest-surfaces):
 	-- the ground only sends the badge key; draw the same picture as the Club screen here.
 	-- Classic (lettered) badges at 112 squares a side, the others at 56, as the screens do.
 	local key=p:GetAttribute("BadgeKey")

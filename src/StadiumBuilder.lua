@@ -504,22 +504,49 @@ function Builder.build(parent, origin, levels, info)
 				ball("GateTip",gx,tall+.1,gz,.38,gold)
 			end
 		end
-		-- the arch, from tower to tower
-		local n,last=info.lite and 6 or 10,nil
-		for i=0,n do
-			local a=math.pi*(1-i/n)
-			local at=V(math.cos(a)*8.6,12.5+math.sin(a)*3.7,60.6)
-			if last then
-				bar("Arch",last,at,1.1,.75,club)
-				bar("ArchTrim",V(last.X,last.Y+.45,60.6),V(at.X,at.Y+.45,60.6),1.4,.22,trim)
+		-- the arch, from tower to tower: a slim curved band with the ground's name along it, a letter at a time, and the
+		-- badge on top (Mark, 24 Dec: the flat name board was "big and crap looking"). Under it you see the ground.
+		local R,half,middle=12.2,math.rad(41),3.19
+		local function onArch(a,r) return math.sin(a)*(R+(r or 0)),middle+math.cos(a)*(R+(r or 0)) end
+		local n=info.lite and 8 or 14
+		for i=1,n do
+			local a,b=half*(2*(i-1)/n-1)-.006,half*(2*i/n-1)+.006 -- (they overlap a hair: no slits)
+			for _,k in ipairs({{"Arch",0,.6,1.55,navy},{"ArchTrim",.86,.8,.2,trim},{"ArchTrim",-.86,.8,.2,trim}}) do
+				local x1,y1=onArch(a,k[2]) local x2,y2=onArch(b,k[2])
+				bar(k[1],V(x1,y1,60.6),V(x2,y2,60.6),k[3],k[4],k[5])
 			end
-			last=at
 		end
-		piece("ArchKey",0,16.4,60.6,1.5,1.7,1.6,STONE)
-		piece("ArchFace",0,13.1,60.6,15.4,1.9,.5,navy)
-		if info.venue then
-			lettering(piece("GroundName",0,13.1,60.95,11.4,1.5,.2,navy),string.upper(info.venue),nil,Enum.Font.FredokaOne)
+		if info.venue and not info.viewport then
+			local letters={}
+			for _,c in utf8.codes(string.upper(info.venue)) do letters[#letters+1]=utf8.char(c) end
+			local gap=math.min(1.12/R,half*1.8/math.max(1,#letters)) -- a long name closes up
+			for i,c in ipairs(letters) do
+				if c~=" " then
+					local a=(i-(#letters+1)/2)*gap
+					local x,y=onArch(a)
+					local p=piece("GroundName",x,y,60.96,1.5,1.5,.06,navy)
+					p.Transparency=1
+					p.CastShadow=false
+					p.CFrame=p.CFrame*CFrame.Angles(0,0,-a)
+					local gui=Instance.new("SurfaceGui")
+					gui.Face=Enum.NormalId.Back
+					gui.CanvasSize=Vector2.new(100,100)
+					gui.MaxDistance=250
+					gui.Parent=p
+					local t=Instance.new("TextLabel")
+					t.Size=UDim2.fromScale(1,1)
+					t.BackgroundTransparency=1
+					t.TextColor3=WHITE
+					t.Font=Enum.Font.GothamBold
+					t.TextSize=math.min(74,74*gap*R/1.12+8)
+					t.Text=c
+					t.Parent=gui
+				end
+			end
 		end
+		rod("GateDisc",0,18.2,60.6,4.9,.5,"z",trim)
+		rod("GateDisc",0,18.2,60.6,4.5,.66,"z",navy)
+		if info.crest and not info.viewport then badge("GateCrest",0,18.2,61,4.4,Enum.NormalId.Back) end
 		-- the wall along the front of the ground: low brick at first, railings on top once there are stands
 		for _,dir in ipairs({-1,1}) do
 			local z,tall=53.7,s>=2 and 2.6 or 1.9
@@ -1140,41 +1167,33 @@ function Builder.build(parent, origin, levels, info)
 
 	-- the club sign at the entrance, with the prompts to challenge or manage
 	local signPos = Vector3.new(0, 0, W / 2 + 30)
-	-- hung from the arch between the towers, clear of both (it used to stand behind the pillars)
-	local board = block("ClubSign", Vector3.new(14.9, 3.8, 0.5), signPos + Vector3.new(0, 10.1, -1), club)
+	-- the club's own sign: a slim board hanging from the arch, so it doesn't hide the ground (it used to fill the whole gate)
+	local board = block("ClubSign", Vector3.new(9.4, 1.9, 0.3), signPos + Vector3.new(0, 10.6, -1), navy)
 	board.CanCollide = false
-	for _,y in ipairs({8.1,12.1}) do piece("SignFrame",0,y,signPos.Z-1,15.3,.3,.8,trim) end
- -- The public face still has the text and crest GUI; the pitch-facing enamel
- -- plaque is geometry so the ground keeps its identity in the 3D match view.
- piece("EntranceCrestPlate",0,10.2,signPos.Z-1.36,5,4.6,.2,navy)
+	for _,y in ipairs({9.6,11.6}) do piece("SignFrame",0,y,signPos.Z-1,9.7,.16,.5,trim) end
+	for _,x in ipairs({-3.9,3.9}) do rod("SignHanger",x,12.7,signPos.Z-1.2,.14,2.3,"y",IRON,Enum.Material.Metal) end
  -- Front = -Z, the pitch side: reads the right way round from inside the ground
- if info.crest or info.crestRects then badge("EntranceCrest",0,10.2,signPos.Z-1.51,4.4,Enum.NormalId.Front,true)
- else panelLettering("EntranceInitial",initials,0,10.2,signPos.Z-1.51,.44,WHITE,true) end
+ if info.crest or info.crestRects then badge("EntranceCrest",0,18.2,signPos.Z-1.8,4.4,Enum.NormalId.Front,true)
+ else panelLettering("EntranceInitial",initials,0,18.2,signPos.Z-1.8,.36,WHITE,true) end
 	local sg = Instance.new("SurfaceGui")
 	sg.Name = "SignGui"
 	sg.Face = Enum.NormalId.Back -- faces away from the pitch (+Z), towards visitors
 	sg.PixelsPerStud = 40
-	if info.crest then sg:SetAttribute("CrestDesign",info.crest) end
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	sg.Parent = board
-	local t = Instance.new("TextLabel")
-	t.Name = "SignText"
-	if info.crest then
-		t.Position=UDim2.fromOffset(152,12)
-		t.Size=UDim2.fromOffset(432,128) -- beside the badge
-	else
-		t.Size = UDim2.fromScale(1, 1)
-	end
-	t.BackgroundTransparency = 1
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.Font = Enum.Font.GothamBlack
-	t.TextScaled = true
 	local r = info.record
-	t.Text = string.format("%s\nManager: %s\nP%d  W%d  D%d  L%d", string.upper(info.clubName), info.ownerName, r.played, r.won, r.drawn, r.lost)
-	t.Parent = sg
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Parent = t
+	for i,name in ipairs({"SignText","SignRecord"}) do
+		local t = Instance.new("TextLabel")
+		t.Name = name
+		t.Position = UDim2.fromOffset(12,i==1 and 5 or 47)
+		t.Size = UDim2.fromOffset(352,i==1 and 40 or 23)
+		t.BackgroundTransparency = 1
+		t.TextColor3 = i==1 and WHITE or C(190,200,216)
+		t.Font = Enum.Font.GothamBold
+		t.TextScaled = true
+		t.Text = i==1 and string.upper(info.clubName) or string.format("Manager: %s   P%d  W%d  D%d  L%d",info.ownerName,r.played,r.won,r.drawn,r.lost)
+		t.Parent = sg
+	end
 
 	local challenge = Instance.new("ProximityPrompt")
 	challenge.Name = "ChallengePrompt"

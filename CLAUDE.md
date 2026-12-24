@@ -274,7 +274,7 @@ Game Settings > Security > Enable Studio Access to API Services.
   middle pitch-side boards carry your club name in club colours (ClubBoard, so MatchDay's
   ad cycling leaves them alone), corner flags in club colour with a trim stripe. Already
   there before: crest plates on the stands and entrance, pennants, dugouts, gate, fans.
-- Entrance: a brick gatehouse since 24 Dec 2026 (GateFoot, GateBand and GateRoof towers, ArchFace name, ClubSign between them, open gates). Keep
+- Entrance: a brick gatehouse since 24 Dec 2026 (GateFoot, GateBand and GateRoof towers, open gates; the ground's name in single GroundName letters round a curved Arch, badge on top, slim ClubSign hung under it). Keep
   X -3..3 clear at Z 32-76 so players can walk in (tests/testgrounds.lua checks it).
 - Season table: every club has its badge, yours is your own design.
 - The menus keep the game's navy/yellow look (not your club colours) so they stay readable.

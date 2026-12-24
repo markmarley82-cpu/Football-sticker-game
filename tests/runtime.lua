@@ -269,8 +269,8 @@ B.build(new(),v(),{stands=1,shop=0,lights=0,screen=0},{
  record={played=0,won=0,drawn=0,lost=0},venue="Belfast Park",crest=packed,
 })
 local sign
-for _,o in ipairs(all) do if o.Name=="SignGui" then sign=o end end
-assert(sign and sign.CrestDesign==packed)
+for _,o in ipairs(all) do if o.Name=="BadgeGui" and o.Parent.Name=="GateCrest" then sign=o end end
+assert(sign and sign.BadgeKey==packed)
 function sign:IsA(kind) return kind=="SurfaceGui" end
 function sign:FindFirstChild(name)
  for _,o in ipairs(all) do if o.Parent==self and o.Name==name then return o end end
@@ -279,8 +279,8 @@ local trackSrc=io.open("StickerBook.lua"):read("*a"):match("(local function trac
 local track=assert(load("local Badge,Data=...\n"..trackSrc.."return track"))(modules.BadgeDesigner,D)
 track(sign)
 local mark=assert(sign:FindFirstChild("ClubCrest"))
-local signText=assert(sign:FindFirstChild("SignText"))
-assert(mark.Position.X.Offset+mark.Size.X.Offset<signText.Position.X.Offset)
+local words={} for _,o in ipairs(all) do if o.Parent and o.Parent.Name=="SignGui" then words[o.Name]=o.Text end end
+assert(words.SignText=="TEST CLUB" and words.SignRecord=="Manager: Test Manager   P0  W0  D0  L0")
 local before=#all
 track(sign)
 assert(#all==before)

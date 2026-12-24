@@ -2457,9 +2457,10 @@ updateGround = function(player, rebuild)
 		end
 		return
 	end
+	local sign = model:FindFirstChild("ClubSign"):FindFirstChild("SignGui")
+	sign:FindFirstChild("SignText").Text = string.upper(profile.clubName)
 	local r = profile.record
-	local signText = model:FindFirstChild("ClubSign"):FindFirstChild("SignGui"):FindFirstChild("SignText")
-	signText.Text = string.format("%s\nManager: %s\nP%d  W%d  D%d  L%d", string.upper(profile.clubName), player.DisplayName, r.played, r.won, r.drawn, r.lost)
+	sign:FindFirstChild("SignRecord").Text = string.format("Manager: %s   P%d  W%d  D%d  L%d", player.DisplayName, r.played, r.won, r.drawn, r.lost) -- (as StadiumBuilder writes it)
 	local screen = model:FindFirstChild("BigScreen")
 	if screen then
 		local sg = screen:FindFirstChild("ScreenGui")

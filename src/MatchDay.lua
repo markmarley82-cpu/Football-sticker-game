@@ -107,7 +107,7 @@ MatchDay.EVENING={
 -- After that these are outside, behind a wall or too small to see from the pitch, so they're taken away for the rest of the match.
 MatchDay.OUTSIDE={}
 for name in ([[Coach RoadPaint Pavement EntrancePath PathEdge GateBar GateTip GateRail GateFoot GateBand Lantern LanternCap WallCap WallBall WallRail WallBar
-	WallPier LampFoot LampHat LampPost LampGlobe EntranceInitial EntranceCrest Window WindowFrame BackBand BackStripe Cone PracticeLine PracticeBar PracticePost Training
+	WallPier LampFoot LampHat LampPost LampGlobe EntranceInitial EntranceCrest GateDisc SignHanger Window WindowFrame BackBand BackStripe Cone PracticeLine PracticeBar PracticePost Training
 	Burger BurgerTop Seed Awning Van VanStripe VanRoof Cab Headlight Hub Wheel Windshield Hatch Menu ServingWindow Counter TeaBoard TeaAwning TeaGable Chimney
 	ChimneyPot ShopAwning ShopFoot ParapetCap Display Replica Sleeves Collar StoreSign Honours Plinth Stem Cup]]):gmatch("%S+") do MatchDay.OUTSIDE[name]=true end
 -- The evening round the match view's own ground: the sky, the town behind, darker surroundings, greener grass and
