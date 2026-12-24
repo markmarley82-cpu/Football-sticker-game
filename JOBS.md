@@ -51,14 +51,16 @@ GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older on
 
 ## OPEN
 EVENING MATCHES (Mark, 24 Dec: "do it", closer to the promo picture; phone Claude):
-1. Load MatchDay only (compare with git, save, write the version here). No new modules, no ids.
-2. Every 3D match is now in the evening. No floodlights bought: golden sunset. Floodlights bought: deeper sky, whiter light and a glow round each
+1. Load MatchDay and StadiumBuilder (compare with git, save, write the version here). No new modules, no ids.
+2. FLOODLIGHTS (Mark, from your match-ground.png: "they should point at the pitch"): each tower's head now turns to the middle of the pitch and tilts
+   down, in the town and in matches. Same picture again please, plus a ground in the turned south row.
+3. Every 3D match is now in the evening. No floodlights bought: golden sunset. Floodlights bought: deeper sky, whiter light and a glow round each
    lamp. A town with lit windows behind the ground, a pool of light on the grass, people standing at the rail where there's no stand. All of it is
    parts made once by MatchDay.dusk; numbers are in MatchDay.EVENING. Still no rain, snow or dark night. WATCH ON PITCH isn't changed.
-3. Screenshot, computer and iPhone size, beside docs/art/rounded-player/promo-and-game.jpg: kick off, open play, your shot, your save, a goal party, at
+4. Screenshot, computer and iPhone size, beside docs/art/rounded-player/promo-and-game.jpg: kick off, open play, your shot, your save, a goal party, at
    a ground with no floodlights and one with them. Look for: Neon sky coming out grey or shaded, gaps or stripes in the sky, lamp glow showing as hard
    balls, faces or grass too orange or too dark, the glow along the top covering the scoreboard or words, people standing in a fence, a board or a stand.
-4. Frame rate: play one match on the iPhone size with Stats open, before and after. About 190 more still parts on a phone at a small ground, up to 690
+5. Frame rate: play one match on the iPhone size with Stats open, before and after. About 190 more still parts on a phone at a small ground, up to 690
    on a computer. If it's slower, thin the people out first (gap in MatchDay.dusk).
 NOT CHECKED: anything in Roblox. Don't publish: Mark does that.
 

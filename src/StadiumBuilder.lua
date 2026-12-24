@@ -938,7 +938,6 @@ function Builder.build(parent, origin, levels, info)
 	end
 	for _, c in ipairs(corners) do
 		-- a lattice tower with six round lamps turned to the pitch
-		local lampZ=c.Z>0 and -1 or 1
 		for _,i in ipairs({-1,1}) do
 			local leg=bar("FloodlightPole",V(c.X+i*1.7,1,c.Z),V(c.X+i*.7,39.5,c.Z),.55,.55,CONCRETE,Enum.Material.Metal)
 			leg.CanCollide=true
@@ -950,13 +949,20 @@ function Builder.build(parent, origin, levels, info)
 			local y=1.6+i*step
 			bar("LightBrace",at(y,i%2==0 and -1 or 1),at(math.min(y+step,39.4),i%2==0 and 1 or -1),.26,.26,CONCRETE,Enum.Material.Metal)
 		end
-		piece("LampFrame",c.X,42,c.Z,9.4,6.2,.7,steel)
-		for i=-1,1 do piece("LampStrut",c.X+i*3.6,42,c.Z-lampZ*.5,.4,6.6,.4,CONCRETE) end
-		piece("LampHood",c.X,45.3,c.Z+lampZ*.6,9.8,.35,2,club)
+		-- the head: turned to the middle of the pitch and tilted down at it (Mark: "they should point at the pitch")
+		local top=out(V(c.X,42,c.Z))
+		local head=CFrame.lookAt(origin+top,origin+V(0,1.4,0)) -- its front (-Z) is the lamp side
+		local function on(p,x,y,z,round)
+			p.CFrame=head*CFrame.new(x,y,z)*CFrame.Angles(0,round and math.pi/2 or 0,0)
+			return p
+		end
+		on(piece("LampFrame",c.X,42,c.Z,9.4,6.2,.7,steel),0,0,0)
+		for i=-1,1 do on(piece("LampStrut",c.X,42,c.Z,.4,6.6,.4,CONCRETE),i*3.6,0,.5) end
+		on(piece("LampHood",c.X,42,c.Z,9.8,.35,2,club),0,3.3,-.6)
 		for i=-1,1 do
 			for _,j in ipairs({-1,1}) do
-				rod("LampRim",c.X+i*3,42+j*1.45,c.Z+lampZ*.5,2.7,.5,"z",steel)
-				local lamp=rod("FloodlightLamp",c.X+i*3,42+j*1.45,c.Z+lampZ*.8,2.2,.4,"z",Color3.fromRGB(255,250,220),neon)
+				on(rod("LampRim",c.X,42,c.Z,2.7,.5,"x",steel),i*3,j*1.45,-.5,true)
+				local lamp=on(rod("FloodlightLamp",c.X,42,c.Z,2.2,.4,"x",Color3.fromRGB(255,250,220),neon),i*3,j*1.45,-.8,true)
 				if i==0 and j==1 then
 					local glow=Instance.new("PointLight")
 					glow.Brightness=3

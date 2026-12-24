@@ -156,9 +156,12 @@ function MatchDay.dusk(stadium,evening,o)
 	end
 	-- the town at dusk: dark roofs against the glow, a few windows lit
 	local dark=skyAt(.62)
+	for k=1,sides do -- a low row of roofs all round, just past the ground, so there's no bare land in front of the town
+		part("Town",V(2*150*math.tan(math.pi/sides)+3,10,3),CFrame.Angles(0,(k-1)*2*math.pi/sides,0)*CF(0,4.5,-150),Color3.new(dark.R*.34,dark.G*.4,dark.B*.44),true)
+	end
 	for k=1,lite and 16 or 30 do
 		local a=(k+random()*.6)*2*math.pi/(lite and 16 or 30)
-		local w,h,far=16+random()*20,9+random()*15,190+random()*40
+		local w,h,far=20+random()*24,15+random()*17,190+random()*40
 		local cf=CFrame.Angles(0,a,0)*CF(0,h/2,-far)
 		part("Town",V(w,h,8),cf,Color3.new(dark.R*.42,dark.G*.42,dark.B*.5),true)
 		for i=1,lite and 1 or 3 do
@@ -168,7 +171,7 @@ function MatchDay.dusk(stadium,evening,o)
 	-- lamps that glow
 	for _,p in ipairs(lamps) do
 		for i,d in ipairs(lite and {15} or {11,18,28}) do
-			local ball=part("LampGlow",V(d,d,d),p.CFrame,C(255,246,214),true,({.72,.86,.93})[lite and 2 or i])
+			local ball=part("LampGlow",V(d,d,d),p.CFrame,C(255,246,214),true,({.8,.9,.955})[lite and 2 or i])
 			ball.Shape=Enum.PartType.Ball
 		end
 	end

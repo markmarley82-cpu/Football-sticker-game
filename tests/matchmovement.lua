@@ -712,6 +712,15 @@ do
 				ok((n.LampGlow or 0)<=12,at..": one glow a tower, not one a lamp")
 				local extra=(n.Sky or 0)+(n.Town or 0)+(n.TownWindow or 0)+(n.LampGlow or 0)
 				ok(extra<=(phone and 95 or 260),at..": too many parts, "..extra)
+				-- every floodlight head looks at the middle of the pitch, lamps on the pitch side of it
+				for _,p in ipairs(partsMade) do if p.Parent and p.Name=="LampFrame" then
+					local cf=p.CFrame local to=(vec(0,1.4,0)-cf.Position).Unit
+					ok((cf*CFrame.new(0,0,-1)).Position:Dot(to)-cf.Position:Dot(to)>.999,at..": a floodlight isn't pointing at the pitch")
+					local lit=0
+					for _,l in ipairs(partsMade) do if l.Parent and l.Name=="FloodlightLamp" and (l.CFrame.Position-cf.Position).Magnitude<6 then
+						lit+=1 ok((l.CFrame.Position-cf.Position):Dot(to)>.7,at..": a lamp is on the back of its frame") end end
+					ok(lit==6,at..": six lamps a tower")
+				end end
 				local glow=v:FindFirstChild("EveningGlow")
 				ok(glow and glow.ZIndex==v.ZIndex,at..": no glow along the top")
 				for _,f in ipairs(rail) do

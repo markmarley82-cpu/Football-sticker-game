@@ -10,7 +10,7 @@ mt.__mul=function(a,b)
 end
 mt.__index=function(a,k) if k=="Position" then return a end end
 local parts
-Vector3={new=v};Color3={fromRGB=v,new=v};CFrame={new=function(p,y,z)return type(p)=="table" and p or v(p,y,z) end,Angles=function(_,a)return a end}
+Vector3={new=v};Color3={fromRGB=v,new=v};CFrame={new=function(p,y,z)return type(p)=="table" and p or v(p,y,z) end,Angles=function(_,a)return a end,lookAt=function(a) return a end}
 Vector2={new=v};UDim2={fromScale=v,fromOffset=v}
 Enum=setmetatable({},{__index=function()return {}end})
 local guis={}

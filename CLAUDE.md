@@ -2640,3 +2640,4 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - Mark's "no weather, no night" still stands: keep it bright. tests/matchmovement.lua (THE EVENING) checks how bright it is, the number of parts,
   that nobody stands on the pitch and that nothing moves. The real ground (WATCH ON PITCH) isn't touched.
 - python3 tools/film_match.py out.mp4 look [--stands 0-4] [--lights 0-2] draws six stills in the match's own light.
+- Floodlight heads (StadiumBuilder, `head`) are built facing the middle of the pitch: hang anything new on a tower with on(part, x, y, z), front = -Z.
