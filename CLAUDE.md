@@ -2671,3 +2671,10 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - kitBody (StickerServer): ApplyDescription fails until the character is in workspace (CharacterAppearanceLoaded is too early). It waits, retries and checks.
 - Pop-up cards need Active = true (and a shade if a big button is behind), or taps go through to PLAY.
 - BADGES has its own phone layout: tabs on top, options shrunk into BadgeChoices, buttons pinned. Test both boards when adding a tab.
+
+## The play-through (24 Dec 2026)
+- PackShow.view also checks nothing hangs just in front of the lens (rays up and to the sides from the camera), not only the line to the player.
+- New match pictures go in screens.CHOICE_ART / POPUP_ART / COACH_ART (StickerBook): screens.loadMatchArt fetches those tables as the first match opens.
+- PreloadAsync with a plain id string reports Failure even for good pictures: hand it an ImageLabel. "No asset content representation" lines in Studio's
+  Output were harmless each time looked at (the pictures did show).
+- Studio's screenshots don't draw BillboardGuis that are AlwaysOnTop.

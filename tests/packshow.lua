@@ -395,6 +395,16 @@ do
 	blocked=function(d) if d.Z<-0.5 then return 2 end end -- his club sign right in front
 	w=S.view(root,false,{})
 	ok(w.dist==S.VIEW.dist and w.dir.Z>-0.5,"sign in front: camera goes to a clear side")
+	-- the ground's sign hanging just over the lens (24 Dec: it filled the top half of the screen at your own gate)
+	local plain=workspace.Raycast
+	local lens=root.Position+v(0,S.VIEW.up+S.VIEW.rise,-S.VIEW.dist)
+	workspace.Raycast=function(_,from,dirv)
+		if (from-lens).Magnitude<0.1 and dirv.Unit.Y>0.2 then return {Position=from+dirv.Unit*1,Instance={Transparency=0,CanCollide=true}} end
+		return nil
+	end
+	w=S.view(root,false,{})
+	ok(w.dist==S.VIEW.dist and w.dir.Z>-0.99 and w.dir.Z<-0.5,"sign over the lens: camera moves round it")
+	workspace.Raycast=plain
 	blocked=function() return 7 end -- boxed in
 	w=S.view(root,true,{})
 	ok(w.dist>=S.VIEW.closest and w.dist<=7,"boxed in: comes in closer ("..w.dist.." studs)")

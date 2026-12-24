@@ -601,6 +601,17 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### THE PLAY-THROUGH ON A PHONE (PC Claude, 24 Dec). Mark: "Do the play-through"
+- Played on Studio's pretend phone (iPhone 13): four packs, putting men in the team, four matches to full time, subs, shots, saves and quick choices. Then one to full time at computer size.
+- Opening a pack at your own gate: the ground's new sign hung over the camera and filled the top half of the screen. The camera now goes round it.
+- After a pack the camera was left staring through the gate bars. Now it goes back behind you.
+- Phones: the SPRINT button was hidden under JUMP. It has its own place now.
+- Quick-choice cards, the half-time wheel and the pop-ups came up with blank pictures the first time. They load as the match opens now.
+- The big pop-ups (WHAT A SAVE, FREE KICK...) ran over the score, and on phones over the commentary too. Clear now on both sizes.
+- Half-time subs: the hint was cut off on phones, the booked mark was white (now yellow), and a sub can be taken back (tap him again: UNDO).
+- Tests on the final build: 32 of 32 and 4 of 4. Not checked: a real phone, two real players, leaving and coming back with saving on, a red card, penalty or
+  injury pop-up in its new place (same code, not seen).
+  Pictures: docs/qa/phone-play-through.
 ### LOOK FOR ISSUES AND FIX (PC Claude, 24 Dec). Mark: "look for issues and fix"
 - Kit pattern floated off the shirt again after every respawn: the square body was asked for before the character was in the world. Now it waits and
   checks. Studio: joining, respawning and dying, square body and kit right each time; WEAR KIT OFF / ON gives your own body and clothes back / the kit.

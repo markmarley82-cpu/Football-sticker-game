@@ -4728,7 +4728,50 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 	return board
 end
 
+-- THE MATCH'S OWN PICTURES, fetched when the first match opens. They used to start loading only as they came up, so
+-- the first quick choice, half-time wheel and BOOKED! of a visit were blank for a second or two (24 Dec, phone).
+screens.CHOICE_ART = { SHOOT = 90268296980714, CROSS = 73832723922540, SHORT = 80723430506354, NEAR = 129171127720954,
+	FAR = 72447166455689, RUN = 71456670392295, WIDE = 107510520573926, WAIT = 98703344582817, PLAYOUT = 76537631861954,
+	HOOF = 85473770537529, ALLOUT = 118285098397936, CALM = 102566707522578, ATTACK = 75668639136149, TIGHT = 87925819517390 }
+screens.POPUP_ART = {
+	yellow = { burst = "rbxassetid://111684831955843", head = "rbxassetid://75587782282554", hand = "rbxassetid://131357492106300" },
+	red = { burst = "rbxassetid://106486199269621", head = "rbxassetid://72537194764231", hand = "rbxassetid://106061610708270" --[[ the clean red card (league-art match/red.png; Mark 21 Dec: red-hand.png looked messy) ]] },
+	injury = { burst = "rbxassetid://108810922717480", head = "rbxassetid://129180119425612" },
+	sub = { burst = "rbxassetid://89089229791452", head = "rbxassetid://126624725631250", wide = true, headH = 160 },
+	penalty = { burst = "rbxassetid://102133315383606", head = "rbxassetid://125134329251530" },
+	-- FREE KICK (Mark, 21 Dec play test: "the referee blows his whistle and then it just happens. There should be a
+	-- notification"): the penalty burst, the words written live (no headline picture drawn for it yet)
+	freekick = { burst = "rbxassetid://102133315383606", head = "", words = "FOUL!  FREE KICK" },
+	-- GPT's finishing touches (PR #48, assets/league-extras/moments)
+	hattrick = { burst = "rbxassetid://86245872089053", head = "rbxassetid://121515823893940", headH = 186 },
+	late = { burst = "rbxassetid://94634080456109", head = "rbxassetid://73435840152186", headH = 186 },
+	save = { burst = "rbxassetid://84234103942486", head = "rbxassetid://81829396297075", headH = 186 },
+}
+screens.loadMatchArt = function()
+	if screens.matchArtAsked then return end
+	screens.matchArtAsked = true
+	task.spawn(function()
+		local list, seen = {}, {}
+		local function add(v)
+			if type(v) == "table" then
+				for _, x in pairs(v) do add(x) end
+				return
+			end
+			local id = tostring(v):match("%d%d%d%d%d%d%d%d%d%d+$")
+			if id and not seen[id] then
+				seen[id] = true
+				local i = Instance.new("ImageLabel")
+				i.Image = "rbxassetid://" .. id
+				table.insert(list, i)
+			end
+		end
+		for _, t in ipairs({ "CHOICE_ART", "COACH_ART", "POPUP_ART" }) do add(screens[t]) end
+		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
+		for _, i in ipairs(list) do i:Destroy() end
+	end)
+end
 screens.MATCH = function(result)
+	screens.loadMatchArt()
 	locked = true
 	local W, H = CW, CH
 	local pad = PHONE and 8 or 24
@@ -6425,9 +6468,7 @@ screens.MATCH = function(result)
 		local picked
 		local buttons = {}
 		-- GPT's quick-choice diagrams (art/match-decisions, choices/<key>.png): the picture on each card
-		local CHOICE_ART = { SHOOT = 90268296980714, CROSS = 73832723922540, SHORT = 80723430506354, NEAR = 129171127720954,
-			FAR = 72447166455689, RUN = 71456670392295, WIDE = 107510520573926, WAIT = 98703344582817, PLAYOUT = 76537631861954,
-			HOOF = 85473770537529, ALLOUT = 118285098397936, CALM = 102566707522578, ATTACK = 75668639136149, TIGHT = 87925819517390 }
+		local CHOICE_ART = screens.CHOICE_ART
 		local COLOURS = { Color3.fromRGB(24, 130, 170), Color3.fromRGB(232, 120, 34), Color3.fromRGB(40, 150, 84) }
 		for i, o in ipairs(options) do
 			local at = i - (n + 1) / 2 -- where in the hand: -1, 0, 1
@@ -6500,20 +6541,7 @@ screens.MATCH = function(result)
 		local calm = GuiService.ReducedMotionEnabled
 		local kind = ev.kind or "card"
 		local red, second = ev.card == "red", ev.second == true
-		local ART = {
-			yellow = { burst = "rbxassetid://111684831955843", head = "rbxassetid://75587782282554", hand = "rbxassetid://131357492106300" },
-			red = { burst = "rbxassetid://106486199269621", head = "rbxassetid://72537194764231", hand = "rbxassetid://106061610708270" --[[ the clean red card (league-art match/red.png; Mark 21 Dec: red-hand.png looked messy) ]] },
-			injury = { burst = "rbxassetid://108810922717480", head = "rbxassetid://129180119425612" },
-			sub = { burst = "rbxassetid://89089229791452", head = "rbxassetid://126624725631250", wide = true, headH = 160 },
-			penalty = { burst = "rbxassetid://102133315383606", head = "rbxassetid://125134329251530" },
-			-- FREE KICK (Mark, 21 Dec play test: "the referee blows his whistle and then it just happens. There should be a
-			-- notification"): the penalty burst, the words written live (no headline picture drawn for it yet)
-			freekick = { burst = "rbxassetid://102133315383606", head = "", words = "FOUL!  FREE KICK" },
-			-- GPT's finishing touches (PR #48, assets/league-extras/moments)
-			hattrick = { burst = "rbxassetid://86245872089053", head = "rbxassetid://121515823893940", headH = 186 },
-			late = { burst = "rbxassetid://94634080456109", head = "rbxassetid://73435840152186", headH = 186 },
-			save = { burst = "rbxassetid://84234103942486", head = "rbxassetid://81829396297075", headH = 186 },
-		}
+		local ART = screens.POPUP_ART
 		local look = kind == "card" and ((red and not second) and ART.red or ART.yellow) or ART[kind] or ART.yellow
 		local bw = math.floor(math.min(midH * (PHONE and 1.08 or 1.3), W * 0.62))
 		if look.wide then bw = math.floor(math.min(bw * 1.35, W * 0.8)) end
@@ -6543,8 +6571,8 @@ screens.MATCH = function(result)
 			return i
 		end
 		local burst = img("Burst", look.burst, 0.5, 0.5, bw, look.wide and math.floor(bw / 2) or bw, 30)
-		local headW = math.floor(bw * (look.wide and 0.7 or 0.86))
-		local head = img("Headline", look.head, 0.5, look.wide and 0.1 or 0.12, headW, math.floor(headW * (look.headH or 224) / 1024), 34)
+		local headW = math.floor(bw * (look.wide and 0.7 or PHONE and 0.86 or 0.8))
+		local head = img("Headline", look.head, 0.5, look.wide and 0.1 or PHONE and 0.2 or 0.215, headW, math.floor(headW * (look.headH or 224) / 1024), 34)
 		if look.words then
 			local words = text(head, look.words, 0, 0, headW, head.Size.Y.Offset, PHONE and 30 or 48, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			words.Name = "Words"
@@ -6554,6 +6582,8 @@ screens.MATCH = function(result)
 		end
 		-- a sticker card in a holder, with a shade (dimming) and a name tag under it
 		local function cardAt(name, side, cx, cy, cw, tag, tagColour)
+			-- phones: a bit smaller and higher, so the headline clears the score strip and the name the commentary line
+			if PHONE and not look.wide then cw, cy = math.floor(cw * 0.88), cy - 0.04 end
 			local ch = math.floor(cw / 0.692)
 			local holder = Instance.new("Frame")
 			holder.Name = "Card"
@@ -7235,7 +7265,7 @@ screens.MATCH = function(result)
 			-- your team: tap a man to take him off
 			local left = #changes.subs < subsLeft
 			text(panel, left and (offSlot and "Now pick who comes on →" or string.format("Tap a player to take him off (%d subs left)", subsLeft - #changes.subs)) or "No subs left",
-				hx + 6, 40, PW / 2 - hx, 24, size, THEME.dim, Enum.Font.GothamBold)
+				PHONE and 12 or hx + 6, 40, PHONE and PW / 2 - 20 or PW / 2 - hx, 24, size, THEME.dim, Enum.Font.GothamBold)
 			local coming = {}
 			for _, sub in ipairs(changes.subs) do
 				coming[sub.slot] = sub
@@ -7253,15 +7283,27 @@ screens.MATCH = function(result)
 					swap and THEME.good or (x.hurt or x.card == "red") and THEME.bad or THEME.text, Enum.Font.GothamBold)
 				who.TextWrapped = false
 				who.TextTruncate = Enum.TextTruncate.AtEnd
-				if x.card == "red" then
+				if x.card == "yellow" and not swap then -- the booked mark in yellow (it came out white)
+					who.RichText = true
+					who.Text = (x.hurt and "✚ " or "") .. x.name:gsub("&", "&amp;"):gsub("<", "&lt;") .. '  <font color="#FFD23C">■</font>'
+				end
+				if swap then
+					text(row, "UNDO", PW / 2 - 136, 0, 104, rowH, 13, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Right)
+				elseif x.card == "red" then
 					text(row, "SENT OFF", PW / 2 - 136, 0, 104, rowH, 13, THEME.bad, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
-				elseif not swap then
+				else
 					text(row, x.hurt and "INJURED" or ((x.energy and "LEGS " or "FIT ") .. fit .. "%"), PW / 2 - 136, 0, 104, rowH, 13, x.hurt and THEME.bad or fitColour(fit), Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 				end
 				row.MouseButton1Click:Connect(function()
-					if swap or not left or x.card == "red" then -- nobody can replace a man sent off
+					if swap then -- changed your mind (or tapped the wrong man): tap him again and the sub is off
+						for k, sub in ipairs(changes.subs) do
+							if sub == swap then table.remove(changes.subs, k) break end
+						end
+						touched, offSlot = true, nil
+						draw()
 						return
 					end
+					if not left or x.card == "red" then return end -- nobody can replace a man sent off
 					touched = true
 					offSlot = (offSlot ~= i) and i or nil
 					draw()

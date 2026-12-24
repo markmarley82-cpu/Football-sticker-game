@@ -241,6 +241,18 @@ function PackShow.view(root, phone, ignore)
 			local spot = focus + dir * want + Vector3.new(0, V.rise, 0)
 			-- room from the player out to the camera, and from the camera to the card (+1 stud to spare)
 			local room = math.min(clear(focus, spot + dir), clear(card, spot + dir))
+			-- and nothing hanging close in front of the lens (24 Dec: the ground's sign over the gate filled the top
+			-- half of the screen, just above the line the two checks above look along)
+			local look = (focus - spot).Unit
+			local right = Vector3.new(-look.Z, 0, look.X).Unit
+			local top = Vector3.new(-right.Z * look.Y, right.Z * look.X - right.X * look.Z, right.X * look.Y)
+			for _, up2 in ipairs({ 0.6, 0.35, 0 }) do
+				for _, side in ipairs({ 0, 0.5, -0.5 }) do
+					local ray = (look + top * up2 + right * side) * (want * 0.7)
+					local got = clear(spot, spot + ray)
+					if got < ray.Magnitude - 0.01 then room = math.min(room, want - got - 0.5) end
+				end
+			end
 			if room >= want + 0.9 then
 				best = { dir = dir, dist = want, up = up, rise = V.rise }
 				return
@@ -589,6 +601,7 @@ function PackShow.play(opts)
 			end)
 		end
 		if cam and oldCam then
+			cam.CFrame = oldCam.cf -- look the way he was looking before (it was left staring through the gate's bars)
 			cam.CameraType = Enum.CameraType.Custom
 			cam.CameraSubject = oldCam.subject
 		end
