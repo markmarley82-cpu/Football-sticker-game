@@ -46,6 +46,18 @@ function Player.shapes()
 	return parts
 end
 function Player.useShapes(list) found,parts=true,list end -- (tests: with or without them)
+-- Fetches every shape as the game opens, so nobody is invisible while his pieces load.
+function Player.preload()
+	local list={}
+	for _,m in pairs(Player.shapes() or {}) do
+		local mesh=Instance.new("SpecialMesh")
+		mesh.MeshType=Enum.MeshType.FileMesh mesh.MeshId=m.id
+		table.insert(list,mesh)
+	end
+	if #list>0 then game:GetService("ContentProvider"):PreloadAsync(list) end
+	for _,mesh in ipairs(list) do mesh:Destroy() end
+	return #list
+end
 -- Gives a plain Part one of the shapes, stretched to size.
 function Player.dress(p,shape,size)
 	local m=parts and parts[shape]

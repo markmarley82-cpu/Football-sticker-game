@@ -280,6 +280,41 @@ function Builder.build(parent, origin, levels, info)
 		p.CanQuery=false
 		return p
 	end
+	-- THE GROUND'S BUILDING BLOCKS (24 Dec 2026, Mark: the stadium in the game must look better):
+	-- a round post or wheel (axis "x", "y" or "z"), a ball, a bar between two points and a wedge.
+	local BRICK, STONE, IRON = C(158,84,64), C(226,214,190), C(28,32,42)
+	local brickwork = Enum.Material.Brick
+	local function rod(name,x,y,z,across,long,axis,color,material)
+		local p=piece(name,x,y,z,long,across,across,color,material)
+		p.Shape=Enum.PartType.Cylinder
+		if axis=="y" then p.CFrame=p.CFrame*CFrame.Angles(0,0,math.pi/2)
+		elseif axis=="z" then p.CFrame=p.CFrame*CFrame.Angles(0,math.pi/2,0) end
+		return p
+	end
+	local function ball(name,x,y,z,size,color,material)
+		local p=piece(name,x,y,z,size,size,size,color,material)
+		p.Shape=Enum.PartType.Ball
+		return p
+	end
+	local function bar(name,a,b,w,h,color,material)
+		a,b=out(a),out(b)
+		local x,y,z=b.X-a.X,b.Y-a.Y,b.Z-a.Z
+		local p=piece(name,0,0,0,w,h,math.sqrt(x*x+y*y+z*z),color,material)
+		local mid=origin+V((a.X+b.X)/2,(a.Y+b.Y)/2,(a.Z+b.Z)/2)
+		p.CFrame=CFrame.lookAt and CFrame.lookAt(mid,origin+b) or CFrame.new(mid)
+		return p
+	end
+	local function wedge(name,x,y,z,w,h,d,yaw,color,material) -- its tall side is +Z before the turn
+		local p=Instance.new("WedgePart")
+		p.Name=name
+		p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery=true,false,false,false
+		p.Size=V(w,h,d)
+		p.CFrame=CFrame.new(origin+out(V(x,y,z)))*CFrame.Angles(0,yaw,0)
+		p.Color=color
+		p.Material=material or Enum.Material.SmoothPlastic
+		p.Parent=model
+		return p
+	end
 	-- ChatGPT's club flags, banners and parody boards (Supporters FLAGS / BANNERS / BOARDS) go on as Decals,
 	-- which (unlike SurfaceGuis) also draw in the 3D match view's ViewportFrame. id nil/0 = nothing.
 	local function decal(p,id,face)
@@ -294,7 +329,7 @@ function Builder.build(parent, origin, levels, info)
 	local gear=FanArt and FanArt.FLAGS and FanArt or nil
 	local awayFlag=gear and info.awayClub and gear.FLAGS[info.awayClub]
 	local homeFlag=gear and not info.crestRects and info.clubName and gear.FLAGS[info.clubName]
-	local function lettering(p,words,face)
+	local function lettering(p,words,face,font)
 		local gui=Instance.new("SurfaceGui")
 		gui.Face=face or Enum.NormalId.Back
 		gui.CanvasSize=Vector2.new(600,100)
@@ -303,7 +338,7 @@ function Builder.build(parent, origin, levels, info)
 		t.Size=UDim2.fromScale(1,1)
 		t.BackgroundTransparency=1
 		t.TextColor3=WHITE
-		t.Font=Enum.Font.GothamBlack
+		t.Font=font or Enum.Font.GothamBlack
 		t.TextScaled=true
 		t.Text=words
 		t.Parent=gui
@@ -384,24 +419,24 @@ function Builder.build(parent, origin, levels, info)
 	block("Ground",V(180+2*growX,1,164+2*growZ),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
 	piece("Street",0,1,76,180+2*growX,.09,12,steel)
 	piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE)
-	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(175,181,182))
+	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(196,186,170),Enum.Material.Pavement)
 	-- (real grass in the pitch's own green: it was a flat bright strip behind the goals)
 	piece("Runoff",0,1.07,0,113+2*growX,.16,76+2*growZ,C(56,128,58),Enum.Material.Grass)
-	piece("EntrancePath",0,1.16,44,11,.1,20,CONCRETE)
+	piece("EntrancePath",0,1.16,50,11,.1,32,C(182,130,108),Enum.Material.Cobblestone)
+	for _,x in ipairs({-5.8,5.8}) do piece("PathEdge",x,1.2,50,.6,.14,32,STONE) end
 	for x=-84,84,12 do piece("RoadPaint",x,1.07,76,6,.025,.3,WHITE) end
 	for _,x in ipairs({-81,-69,-54,54,69,81}) do
 		for _,z in ipairs({63,-72}) do
 			local h=5+(x+z+variant)%4
-			piece("Trunk",x,3,z,1.4,4,1.4,WOOD)
-			piece("Tree",x,4+h/2,z,6,h,6,C(37,119+(x%7)*7,73))
-			piece("Canopy",x,4+h,z,4,2,4,C(72,166,80))
+			local leaf=Enum.Material.SmoothPlastic
+			rod("Trunk",x,3.4,z,1.3,5,"y",WOOD,Enum.Material.Wood)
+			ball("Tree",x,4.6+h/2,z,6.6,C(62,142+(x%7)*4,68),leaf)
+			ball("Tree",x+1.9,5.6+h/2,z+1.1,4.6,C(80,166,76),leaf)
+			ball("Canopy",x-1.2,7+h/2,z-.6,4.8,C(108,190,88),leaf)
 		end
 	end
 	for _,dir in ipairs({-1,1}) do
 		-- Access lane through the south stand is always clear.
-		piece("GateWing",dir*15,5,62,14,1,1,trim)
-		piece("GatePier",dir*8,6,62,1.6,10,2,navy)
-		piece("GateCap",dir*8,12.4,62,2,1,2,trim,neon)
 		for _,endZ in ipairs({-1,1}) do
 			piece("CornerPole",dir*50,3.6,endZ*32,.15,4.5,.15,WHITE)
 			piece("CornerFlag",dir*51,5.25,endZ*32,2,1.15,.12,club)
@@ -423,9 +458,6 @@ function Builder.build(parent, origin, levels, info)
 			for _,edge in ipairs({-5.8,5.8}) do piece("EndPanel",x+edge,3.5,35,.3,4.4,2.6,navy) end
 		end
 	end
-	if info.venue then
-		lettering(piece("GroundName",0,14.2,62,22,2.6,.55,navy),info.venue)
-	end
 	-- Arriving coach. The client offsets these pieces along the street.
 	if info.matchAway then
 		local paint=rgb(info.matchAway)
@@ -433,11 +465,84 @@ function Builder.build(parent, origin, levels, info)
 		piece("Coach",38,7.7,77,22,.45,6,WHITE)
 		for i=-1,1,2 do
 			for j=0,5 do piece("Coach",29+j*3.55,5.8,77+i*3,3,2.35,.15,navy) end
-			for _,x in ipairs({30,45}) do piece("Coach",x,2.35,77+3*i,2.6,2.6,.6,navy) end
+			piece("Coach",38,3.6,77+i*3,22,.5,.2,WHITE)
+			for _,x in ipairs({31,45}) do
+				rod("Coach",x,2.35,77+3*i,2.8,.7,"z",IRON)
+				rod("Coach",x,2.35,77+3.1*i,1.3,.7,"z",CONCRETE)
+			end
+			ball("Coach",27,3.3,77+i*2.1,.8,C(255,244,200))
 		end
 		piece("Coach",27,5.6,77,.2,2.5,5.5,navy)
 	end
-	piece("Arch",0,12.6,62,19,.6,2,trim)
+	-- THE GATEHOUSE: two brick towers with stone bands and club-coloured roofs, an arch between them with the
+	-- ground's name, and iron gates standing open. The club sign hangs under the arch (further down).
+	do
+		local iron=Enum.Material.Metal
+		for _,dir in ipairs({-1,1}) do
+			local x=dir*9.1
+			piece("GateFoot",x,1.8,60.6,3.4,1.6,3.4,STONE,Enum.Material.Limestone)
+			piece("GatePier",x,7.2,60.6,2.9,9.4,2.9,BRICK,brickwork)
+			for _,y in ipairs({5.2,8.6}) do piece("GateBand",x,y,60.6,3.05,.4,3.05,STONE) end
+			piece("GateBand",x,12.1,60.6,3.5,.6,3.5,STONE)
+			for i=0,2 do piece("GateRoof",x,12.75+i*.65,60.6,3.3-i*1,.66,3.3-i*1,club) end
+			ball("GateCap",x,15.1,60.6,.9,trim)
+			-- a lantern on the street side
+			piece("Lantern",x,7,62.4,.9,1.3,.8,C(255,226,150),neon)
+			for _,y in ipairs({6.25,7.75}) do piece("LanternCap",x,y,62.4,1.15,.22,1.05,IRON) end
+			-- the gate itself, folded back
+			local hx,hz,ex,ez=dir*7.5,60.4,dir*5.7,54.6
+			for _,y in ipairs({1.7,4.4,6.6}) do bar("GateRail",V(hx,y,hz),V(ex,y,ez),.2,.26,IRON,iron) end
+			for i=0,7 do
+				local k=i/7
+				local gx,gz=hx+(ex-hx)*k,hz+(ez-hz)*k
+				local tall=6.6+1.5*(1-k)
+				rod("GateBar",gx,(1.4+tall)/2,gz,.2,tall-1.4,"y",IRON,iron)
+				ball("GateTip",gx,tall+.1,gz,.38,gold)
+			end
+		end
+		-- the arch, from tower to tower
+		local n,last=info.lite and 6 or 10,nil
+		for i=0,n do
+			local a=math.pi*(1-i/n)
+			local at=V(math.cos(a)*8.6,12.5+math.sin(a)*3.7,60.6)
+			if last then
+				bar("Arch",last,at,1.1,.75,club)
+				bar("ArchTrim",V(last.X,last.Y+.45,60.6),V(at.X,at.Y+.45,60.6),1.4,.22,trim)
+			end
+			last=at
+		end
+		piece("ArchKey",0,16.4,60.6,1.5,1.7,1.6,STONE)
+		piece("ArchFace",0,13.1,60.6,15.4,1.9,.5,navy)
+		if info.venue then
+			lettering(piece("GroundName",0,13.1,60.95,11.4,1.5,.2,navy),string.upper(info.venue),nil,Enum.Font.FredokaOne)
+		end
+		-- the wall along the front of the ground: low brick at first, railings on top once there are stands
+		for _,dir in ipairs({-1,1}) do
+			local z,tall=53.7,s>=2 and 2.6 or 1.9
+			piece("WallReturn",dir*10,1+tall/2,56.4,.8,tall,5.4,BRICK,brickwork)
+			piece("FrontWall",dir*47,1+tall/2,z,74,tall,.8,BRICK,brickwork)
+			piece("WallCoping",dir*47,1.12+tall,z,74.3,.28,1.15,STONE)
+			for i=0,6 do
+				local x=dir*(10+i*12.2)
+				piece("WallPier",x,1+(tall+.8)/2,z,1.5,tall+.8,1.5,BRICK,brickwork)
+				piece("WallCap",x,1.95+tall,z,1.9,.35,1.9,STONE)
+				if s>=2 then ball("WallBall",x,2.6+tall,z,1.05,i%2==0 and club or trim) end
+			end
+			if s>=2 then
+				piece("WallRail",dir*47,3.1+tall,z,73,.18,.18,IRON,iron)
+				if not info.lite and not info.viewport then
+					for i=0,35 do if i%6~=0 then rod("WallBar",dir*(10+i*2.033),2.1+tall,z,.16,2.1,"y",IRON,iron) end end
+				end
+			end
+			-- street lamps
+			for _,x in ipairs({dir>0 and 31 or 26.5,50}) do
+				rod("LampPost",dir*x,4.6,66.6,.34,7.2,"y",IRON,iron)
+				piece("LampFoot",dir*x,1.4,66.6,.9,.7,.9,IRON)
+				ball("LampGlobe",dir*x,8.7,66.6,1.35,C(255,236,186),neon)
+				piece("LampHat",dir*x,9.4,66.6,1,.2,1,IRON)
+			end
+		end
+	end
 	-- An independent five-a-side practice pitch behind the main stand.
 	if s>=2 then
 		piece("Training",0,1.13,-66,44,.22,22,C(54,148,100))
@@ -724,6 +829,30 @@ function Builder.build(parent, origin, levels, info)
     badge("StandCrest",10,3.55,z+.27,3.12,Enum.NormalId.Back)
    end
   end
+		-- finished off: smooth sloping ends and a proper wall behind (brick below, club cladding above)
+		if s>=1 then
+			local yaw=ends and side*math.pi/2 or (side>0 and 0 or math.pi)
+			for _,i in ipairs({-1,1}) do
+				local a,b=mid+i*(len/2+.3),side*(base+depth/2)
+				wedge("StandEnd",ends and b or a,1+rows*1.65/2+.3,ends and a or b,.6,rows*1.65+.6,depth,yaw,C(176,172,164))
+			end
+			local back=depth+((s>=3 and not ends and side<0) and 2.7 or .3)
+			local wall=covered and top-1 or rows*1.65+3
+			local low=math.min(5,wall*.5)
+			slab("BackWall",0,1+low/2,back,len+1.2,low,.6,BRICK,brickwork)
+			slab("BackBand",0,1.15+low,back,len+1.4,.4,.8,STONE)
+			slab("BackClad",0,1+(low+wall)/2,back,len+1.2,wall-low,.5,club)
+			if wall-low>4 then -- a row of windows, and a stripe in the second colour
+				slab("BackStripe",0,wall-.6,back+.1,len+1.3,.7,.6,WHITE)
+				local n=math.max(2,math.floor(len/6))
+				for i=1,n do
+					local u=(i-.5)*len/n-len/2
+					slab("WindowFrame",u,1+low+(wall-low)*.45,back+.1,3.1,2.5,.6,WHITE)
+					slab("Window",u,1+low+(wall-low)*.45,back+.16,2.6,2,.6,C(120,196,220),Enum.Material.Glass)
+				end
+			end
+			for i=0,bays do slab("BackRib",(i/bays-.5)*(len+.6),1+wall/2,back+.15,.7,wall,.7,trim) end
+		end
 		if s>=3 and not ends and side<0 then
 			slab("Suites",0,top-2.9,depth+1,len*.82,5,3,navy)
 			for j=-3,3 do slab("SuiteGlass",j*10*len/94,top-2.9,depth-.56,9,3,.15,C(109,206,223)) end
@@ -733,6 +862,20 @@ function Builder.build(parent, origin, levels, info)
 				slab("Pillar",i*(len/2-1),top/2,depth-.4,.75,top,.75,navy)
 			end
 			local reach=depth*(.62+.1*(variant%3))
+			-- masts behind the stand with ties down to the front of the roof
+			if s>=3 then
+				for _,i in ipairs(len>70 and {-1,-.34,.34,1} or {-1,1}) do
+					local u=i*(len/2-3)
+					local function at(y,r)
+						local a,b=mid+u,side*(base+r)
+						return V(ends and b or a,y,ends and a or b)
+					end
+					local behind=depth+(ends and .9 or side<0 and 3.2 or .9)
+					bar("Mast",at(1,behind),at(top+7,behind),.7,.7,WHITE,Enum.Material.Metal)
+					bar("MastTie",at(top+6.6,behind),at(top+.9,depth-reach),.24,.24,WHITE,Enum.Material.Metal)
+					bar("MastTie",at(top+6.6,behind),at(top+.9,depth-reach*.45),.24,.24,WHITE,Enum.Material.Metal)
+				end
+			end
 			local count=math.ceil(len/13)
 			for i=1,count do
 				local lift=variant%4==0 and 0 or ((i+variant)%3)*.45
@@ -794,13 +937,34 @@ function Builder.build(parent, origin, levels, info)
 		table.insert(corners, Vector3.new(-L / 2 - 10, 0, W / 2 + 24))
 	end
 	for _, c in ipairs(corners) do
-		block("FloodlightPole", Vector3.new(1.5, 40, 1.5), c + Vector3.new(0, 21, 0), CONCRETE, Enum.Material.Metal)
-		piece("LampFrame",c.X,42,c.Z,8,5,1.3,navy)
-		local lamp = block("FloodlightLamp", Vector3.new(7, 4, 1.5), c + Vector3.new(0, 42, 0), Color3.fromRGB(255, 250, 220), Enum.Material.Neon)
-		local glow = Instance.new("PointLight")
-		glow.Brightness = 3
-		glow.Range = 60
-		glow.Parent = lamp
+		-- a lattice tower with six round lamps turned to the pitch
+		local lampZ=c.Z>0 and -1 or 1
+		for _,i in ipairs({-1,1}) do
+			local leg=bar("FloodlightPole",V(c.X+i*1.7,1,c.Z),V(c.X+i*.7,39.5,c.Z),.55,.55,CONCRETE,Enum.Material.Metal)
+			leg.CanCollide=true
+		end
+		piece("LightFoot",c.X,1.6,c.Z,5,1.2,2.4,CONCRETE)
+		for i=0,info.lite and 2 or 5 do
+			local step=info.lite and 12.6 or 6.3
+			local function at(y,side) return V(c.X+side*(1.7-(y-1)/38.5),y,c.Z) end
+			local y=1.6+i*step
+			bar("LightBrace",at(y,i%2==0 and -1 or 1),at(math.min(y+step,39.4),i%2==0 and 1 or -1),.26,.26,CONCRETE,Enum.Material.Metal)
+		end
+		piece("LampFrame",c.X,42,c.Z,9.4,6.2,.7,steel)
+		for i=-1,1 do piece("LampStrut",c.X+i*3.6,42,c.Z-lampZ*.5,.4,6.6,.4,CONCRETE) end
+		piece("LampHood",c.X,45.3,c.Z+lampZ*.6,9.8,.35,2,club)
+		for i=-1,1 do
+			for _,j in ipairs({-1,1}) do
+				rod("LampRim",c.X+i*3,42+j*1.45,c.Z+lampZ*.5,2.7,.5,"z",steel)
+				local lamp=rod("FloodlightLamp",c.X+i*3,42+j*1.45,c.Z+lampZ*.8,2.2,.4,"z",Color3.fromRGB(255,250,220),neon)
+				if i==0 and j==1 then
+					local glow=Instance.new("PointLight")
+					glow.Brightness=3
+					glow.Range=60
+					glow.Parent=lamp
+				end
+			end
+		end
 	end
 
 	-- big screen behind the west goal, showing your last result
@@ -845,13 +1009,26 @@ function Builder.build(parent, origin, levels, info)
 	if shop >= 1 then
 		local hut = Vector3.new(L / 2 - 10, 0, W / 2 + 26)
 		block("TeaHut", Vector3.new(10, 7, 8), hut + Vector3.new(0, 4.5, 0), Color3.fromRGB(230, 220, 190), Enum.Material.WoodPlanks)
-		block("TeaHutRoof", Vector3.new(12, 1, 10), hut + Vector3.new(0, 8.5, 0), Color3.fromRGB(180, 50, 40))
-		block("TeaHutSign", Vector3.new(6, 2, 0.4), hut + Vector3.new(0, 6, 4.2), WHITE)
+		-- a pitched roof, a chimney and a striped awning
+		for _,i in ipairs({-1,1}) do
+			bar("TeaHutRoof",V(hut.X,11.1,hut.Z),V(hut.X+i*6.4,8,hut.Z),10.6,.5,C(172,56,44))
+		end
+		for _,i in ipairs({-1,1}) do
+			local w=wedge("TeaGable",hut.X+i*2.5,9.4,hut.Z,7.9,2.7,5,-i*math.pi/2,C(230,220,190),Enum.Material.WoodPlanks)
+			w.CanCollide=false
+		end
+		piece("Chimney",hut.X+3,11.2,hut.Z-2,1.3,3,1.3,BRICK,brickwork)
+		piece("ChimneyPot",hut.X+3,12.9,hut.Z-2,.8,.6,.8,C(196,110,76))
+		for i=0,6 do bar("TeaAwning",V(hut.X-4.2+i*1.4,6.1,hut.Z+4.1),V(hut.X-4.2+i*1.4,5.3,hut.Z+6),1.4,.16,i%2==0 and club or WHITE) end
 	end
 	if shop >= 2 then
 		local store = Vector3.new(-L / 2 + 14, 0, W / 2 + 26)
-		block("ClubShop", Vector3.new(16, 9, 10), store + Vector3.new(0, 5.5, 0), club)
-		block("ClubShopRoof", Vector3.new(18, 1, 12), store + Vector3.new(0, 10.5, 0), trim)
+		block("ClubShop", Vector3.new(16, 9, 10), store + Vector3.new(0, 5.5, 0), BRICK, brickwork)
+		block("ClubShopRoof", Vector3.new(17, .7, 11), store + Vector3.new(0, 10.3, 0), STONE)
+		piece("ShopFoot",store.X,1.6,store.Z,16.4,1.2,10.4,STONE)
+		piece("ShopParapet",store.X,11.4,store.Z+4.9,10,1.6,.7,club)
+		piece("ParapetCap",store.X,12.3,store.Z+4.9,10.4,.3,1,STONE)
+		for i=0,9 do bar("ShopAwning",V(store.X-7.2+i*1.6,7.7,store.Z+5.1),V(store.X-7.2+i*1.6,6.7,store.Z+7.4),1.6,.18,i%2==0 and club or WHITE) end
 		block("ClubShopDoor", Vector3.new(3, 6, 0.4), store + Vector3.new(0, 4, 5.2), Color3.fromRGB(60, 40, 30))
 	end
 
@@ -864,21 +1041,36 @@ function Builder.build(parent, origin, levels, info)
 		piece("Cab",15.5,4,58,4,4,5.9,gold)
 		piece("Windshield",15.5,4.6,61.1,3,2,.18,navy)
 		piece("Hatch",22,4.5,61.1,8,2.4,.2,navy)
-		for _,x in ipairs({16,25}) do piece("Wheel",x,2,61,2.2,2,.65,navy) end
+		for _,x in ipairs({16,25}) do
+			rod("Wheel",x,2.1,61,2.3,.7,"z",IRON)
+			rod("Hub",x,2.1,61.3,1.1,.25,"z",WHITE)
+		end
+		piece("VanStripe",21,2.9,61.02,13,.5,.1,WHITE)
+		piece("VanRoof",21,6.4,58,13.3,.3,6.3,WHITE)
+		for _,z in ipairs({56,60}) do rod("Headlight",13.45,3.2,z,.8,.2,"x",C(255,240,190),neon) end
 		for i=1,7 do piece("Awning",17+i*1.3,6,62,1.3,.45,2.4,i%2==0 and WHITE or gold) end
-		for i,c in ipairs({gold,WOOD,C(79,196,72),gold}) do piece("Burger",21,6.1+i*.55,58,5,.55,4,c) end
+		for i,c in ipairs({{C(222,156,72),4.6},{C(104,60,38),4.9},{C(250,196,60),4.7},{C(92,190,76),5.2},{C(222,156,72),4.7}}) do
+			rod("Burger",21,6.55+i*.5,58,c[2],i==1 and .7 or .45,"y",c[1])
+		end
+		local bun=piece("BurgerTop",21,9.2,58,4.6,2.6,4.6,C(232,168,82))
+		local dome=Instance.new("SpecialMesh")
+		dome.MeshType=Enum.MeshType.Sphere
+		dome.Parent=bun
+		for i=0,6 do ball("Seed",21+math.cos(i*2.4)*(.5+i*.16),10.3-i*.07,58+math.sin(i*2.4)*(.5+i*.16),.3,C(255,240,200)) end
 		lettering(piece("Menu",22,3.2,61.3,8,1.3,.15,navy),"BURGER LEAGUE")
 	end
 	if shop==2 then
-		lettering(piece("StoreSign",-36,9,63.5,16,2,.4,navy),"CLUB SHOP")
+		lettering(piece("StoreSign",-36,8.7,63.5,14,1.6,.4,navy),"CLUB SHOP")
 		for _,x in ipairs({-41,-31}) do
-			piece("Display",x,5,63.2,5,5,.2,navy)
-			piece("Replica",x,5,63.5,2.4,3,.3,trim)
-			piece("Sleeves",x,6,63.5,4,1,.35,trim)
+			piece("Display",x,4.4,63.2,5,4,.2,C(255,238,200),neon)
+			piece("Replica",x,4.1,63.5,1.9,2.5,.3,club)
+			piece("Sleeves",x,5,63.5,3.2,.8,.32,club)
+			piece("Collar",x,5.25,63.6,.8,.35,.3,trim)
 		end
 	end
 	if s>=3 then
-		piece("Gallery",-20,4.6,59,10,7,6,navy)
+		piece("Gallery",-20,4.6,59,10,7,6,BRICK,brickwork)
+		piece("GalleryRoof",-20,8.3,59,10.8,.6,6.8,STONE)
 		lettering(piece("Honours",-20,7,62.4,10,2,.3,club),"HONOURS")
 		if TrophyArt then
 			-- GPT's trophy cabinet in front of the Honours room, facing the street (+Z), with every trophy
@@ -933,27 +1125,28 @@ function Builder.build(parent, origin, levels, info)
 
 	-- the club sign at the entrance, with the prompts to challenge or manage
 	local signPos = Vector3.new(0, 0, W / 2 + 30)
-	block("SignPost", Vector3.new(1, 8, 1), signPos + Vector3.new(-7, 4.5, 0), WOOD)
-	block("SignPost", Vector3.new(1, 8, 1), signPos + Vector3.new(7, 4.5, 0), WOOD)
-	local board = block("ClubSign", Vector3.new(18, 6, 0.6), signPos + Vector3.new(0, 9, 0), club)
+	-- hung from the arch between the towers, clear of both (it used to stand behind the pillars)
+	local board = block("ClubSign", Vector3.new(14.9, 3.8, 0.5), signPos + Vector3.new(0, 10.1, -1), club)
+	board.CanCollide = false
+	for _,y in ipairs({8.1,12.1}) do piece("SignFrame",0,y,signPos.Z-1,15.3,.3,.8,trim) end
  -- The public face still has the text and crest GUI; the pitch-facing enamel
  -- plaque is geometry so the ground keeps its identity in the 3D match view.
- piece("EntranceCrestPlate",0,9,signPos.Z-.35,6,5,.26,navy)
+ piece("EntranceCrestPlate",0,10.2,signPos.Z-1.36,5,4.6,.2,navy)
  -- Front = -Z, the pitch side: reads the right way round from inside the ground
- if info.crest or info.crestRects then badge("EntranceCrest",0,9,signPos.Z-.51,4.4,Enum.NormalId.Front,true)
- else panelLettering("EntranceInitial",initials,0,9,signPos.Z-.51,.44,WHITE,true) end
+ if info.crest or info.crestRects then badge("EntranceCrest",0,10.2,signPos.Z-1.51,4.4,Enum.NormalId.Front,true)
+ else panelLettering("EntranceInitial",initials,0,10.2,signPos.Z-1.51,.44,WHITE,true) end
 	local sg = Instance.new("SurfaceGui")
 	sg.Name = "SignGui"
 	sg.Face = Enum.NormalId.Back -- faces away from the pitch (+Z), towards visitors
-	sg.PixelsPerStud = 25
+	sg.PixelsPerStud = 40
 	if info.crest then sg:SetAttribute("CrestDesign",info.crest) end
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	sg.Parent = board
 	local t = Instance.new("TextLabel")
 	t.Name = "SignText"
 	if info.crest then
-		t.Position=UDim2.fromOffset(150,14)
-		t.Size=UDim2.fromOffset(250,122) -- clear of the gate pillars in front
+		t.Position=UDim2.fromOffset(152,12)
+		t.Size=UDim2.fromOffset(432,128) -- beside the badge
 	else
 		t.Size = UDim2.fromScale(1, 1)
 	end
