@@ -584,6 +584,10 @@ CHECKED IN STUDIO: every fan and street person close up, a full ground, a Play t
 parade, a far ground dropping its shapes and getting them back (twice), 60 fps close to a full ground on Mark's PC. No script errors.
 TESTS: 30 of the 31 files pass, with new checks for the rounded fans and street people. tests/matchmovement.lua still fails only its phone
   tackle count (7 kinds, it wants 8), as before; everything after it passes with the count at 7.
+ON TOP OF THE EVENING MATCHES (phone Claude, same night): the people at the rail got the same rounded look, with trousers (MatchDay.dusk).
+  One evening match played in Studio on the computer size, no script errors; the evening job itself (floodlit, iPhone, your shot/save) is STILL OPEN.
+LOADED into the real place: CardPlayer (6ed8def + dressAs), Supporters, MatchdayStreets, StadiumBuilder, StickerBook (6ed8def + the far-ground lines).
+  Not loaded yet: the evening matches and the tackles/club colours job.
 NOT CHECKED: a real phone's frame rate; the phone match view was built and looked at, not played.
 
 24 Dec 2026, builder: THE GROUNDS LOOK LIKE FOOTBALL GROUNDS (Mark, by voice: "The stadium in the game to look better, not in

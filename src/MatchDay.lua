@@ -201,14 +201,20 @@ function MatchDay.dusk(stadium,evening,o)
 		local at=CF(x+(random()-.5)*.9,0,z+(random()-.5)*.9)*CFrame.Angles(0,yaw+(random()-.5)*.5,0)
 		local cheer=not lite and n%6==0 -- (only these move, and none on a phone: every part moved costs)
 		local h=.9+random()*.2
-		local function bit(name,w,t,d,y,c,dx)
-			local p=part(cheer and "Cheer"..name or "Supporter",V(w,t,d),at*CF(dx or 0,y*h,0),c)
+		local function bit(name,w,t,d,y,c,look,mesh) -- (look, mesh: the players' own shapes, as the fans in the seats)
+			local p=part(cheer and "Cheer"..name or "Supporter",V(w,t,d),at*CF(0,y*h,0),c)
 			p:SetAttribute("Seat",at.Position) p:SetAttribute("Visitors",false)
+			if o.people and look then o.people.dressAs(p,look,mesh,true) end
 		end
-		bit("Shirt",1.7,3.5,1.1,2.7,COAT[1+math.floor(random()*5)])
-		bit("Head",1.25,1.25,1.25,5.05,SKIN[1+math.floor(random()*4)])
+		local coat=COAT[1+math.floor(random()*5)]
+		if o.people and not lite then -- a shirt and trousers (a phone keeps the one long coat)
+			bit("Shirt",1.7,1.75,1.1,3.55,coat,"torso",{1.7,1.85,1.04})
+			bit("Trousers",1.4,1.9,1,1.75,C(34,42,66),"shorts",{1.42,2.1,.95})
+		else bit("Shirt",1.7,3.5,1.1,2.7,coat) end
+		bit("Head",1.25,1.25,1.25,5.05,SKIN[1+math.floor(random()*4)],"head",{1.46,1.43,1.36})
 		if not lite then
-			bit("Hair",1.35,.5,1.35,5.75,HAIR[1+math.floor(random()*4)])
+			local hair=HAIR[1+math.floor(random()*4)]
+			if o.people then bit("Hair",1.35,.9,1.35,5.23,hair,"hair_buzz",{1.56,1.19,1.42}) else bit("Hair",1.35,.5,1.35,5.75,hair) end
 		end
 	end
 	local gap=lite and 4.6 or 3
@@ -331,7 +337,7 @@ function MatchDay.start(parent,result,soundIds,layout)
   matchAway=(result.challenge and result.homeKit or result.awayKit).shirt,
   matchAwayTrim=(result.challenge and result.homeKit or result.awayKit).trim})
  end
-	if evening then MatchDay.dusk(stadium,evening,{GX=GX,GZ=GZ,lite=layout.phone==true,kit=result.stadium and result.stadium.kit or result.homeKit}) end
+	if evening then MatchDay.dusk(stadium,evening,{GX=GX,GZ=GZ,lite=layout.phone==true,people=cardOk and CardPlayer.dressAs and CardPlayer.shapes() and CardPlayer or nil,kit=result.stadium and result.stadium.kit or result.homeKit}) end
 	local fans,coach,ads={},{},{}
 	for _,p in ipairs(stadium:GetChildren()) do
 		if p.Name=="Coach" then table.insert(coach,{p,p.CFrame}) end
