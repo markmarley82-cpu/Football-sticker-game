@@ -305,6 +305,7 @@ local StreakEvent = remotes:WaitForChild("Streak")
 
 ------------------------------------------------------------
 local CardPlayer=require(ReplicatedStorage:WaitForChild("CardPlayer"))
+task.spawn(function() pcall(CardPlayer.preload) end)
 local Badge=require(ReplicatedStorage:WaitForChild("BadgeDesigner"))
 local Crests=require(ReplicatedStorage:WaitForChild("ClubCrests"))
 -- The sticker book can hold hundreds of cards, so it sets this to a list and
