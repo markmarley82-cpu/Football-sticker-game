@@ -874,7 +874,8 @@ Coins only: no Robux anywhere in the market. Testers pay like anyone.
 - Screen: "NEW LIST IN 3h 12m" (changes at most every 20 s, no flashing; a new list loads by itself at 0),
   REFRESH NOW 150 COINS, a note line (answers from the server), then a scrolling grid of cards (makeCard) with
   NEW/OWNED badge, name, club, stars and price, BUY n (yellow if you can afford it) or SOLD.
-  Note: the fair play rule says "no countdown timers"; this one was asked for by Mark's brief and only says when
+  GONE 24 Dec 2026 (Mark: "I don't like the timer. It makes me feel predatory."): the market clock and FREE PACK IN in the header. Don't add one back.
+  Note (old): the fair play rule says "no countdown timers"; this one was asked for by Mark's brief and only says when
   the next list comes. Remove MarketClock if it feels like pressure.
 - TRADE & SELL tab = everything TRADES did (post a spare = OFFER, REQUEST/ACCEPT on the board, REFRESH,
   WITHDRAW; tradeOk/swapBlocked/SWAP_BLOCKED unchanged; only plain spares can be offered; ME cards never) plus

@@ -48,6 +48,9 @@ MatchDay.MOVE={walk=4,jog=8,run=12,sprint=16,accel=22,ease=42,brake=30,maxSteps=
 	-- apart = team-mates off the ball leave each other this much room
 	-- lock = how far (studs) a foot may stay behind on the grass before it's dragged along
 	spin=6.5,twist=9,apart=7,lock=.6,
+	-- side = how far a foot goes out in a sidestep, sideSteps = how many more strides a second he may take doing it; out = how far
+	-- a keeper comes off his line while the ball is up the other end
+	side=.28,sideSteps=1.5,out=3,
 	-- room = nobody but the man on the ball stands nearer a keeper than this; mark = how far goal side a marker stands
 	room=4.6,mark=2.7,
 	hold={.6,1.8},pass={30,40},lob=24,reach=1.9,dribble=11,press=2.7,runners=3,
@@ -92,8 +95,8 @@ function MatchDay.shot(e,x,z)
 	return from,boot,target,d
 end
 -- EVENING KICK OFF (Mark, 24 Dec: closer to the promo picture). Every 3D match is played under an evening sky, still bright
--- enough to see everybody. No floodlights at the ground: golden sunset. Floodlights bought: whiter light, a deeper sky and a glow
--- round each lamp. sky = from the horizon up; the last one is also the background. dim = how dark it gets off the pitch (0-1).
+-- enough to see everybody. No floodlights at the ground: golden sunset. Floodlights bought: whiter light and a deeper sky.
+-- sky = from the horizon up; the last one is also the background. dim = how dark it gets off the pitch (0-1).
 MatchDay.EVENING={
 	sunset={ambient={158,152,170},light={255,232,192},dim=.16,grass={1.42,1.5,1.12},ground={1.1,1.12,.85},land={78,122,60},haze={255,168,128},
 		sky={{255,196,104},{255,152,92},{236,104,108},{170,76,128},{104,62,132},{58,50,112}}},
@@ -107,7 +110,7 @@ for name in ([[Coach RoadPaint Pavement EntrancePath PathEdge GateBar GateTip Ga
 	WallPier LampFoot LampHat LampPost LampGlobe EntranceInitial EntranceCrest Window WindowFrame BackBand BackStripe Cone PracticeLine PracticeBar PracticePost Training
 	Burger BurgerTop Seed Awning Van VanStripe VanRoof Cab Headlight Hub Wheel Windshield Hatch Menu ServingWindow Counter TeaBoard TeaAwning TeaGable Chimney
 	ChimneyPot ShopAwning ShopFoot ParapetCap Display Replica Sleeves Collar StoreSign Honours Plinth Stem Cup]]):gmatch("%S+") do MatchDay.OUTSIDE[name]=true end
--- The evening round the match view's own ground: the sky, the town behind, lamp glow, darker surroundings, greener grass and
+-- The evening round the match view's own ground: the sky, the town behind, darker surroundings, greener grass and
 -- people standing at the rail where there's no stand. Parts only (a ViewportFrame draws no lights, sky or SurfaceGuis), all still.
 function MatchDay.dusk(stadium,evening,o)
 	local lite=o.lite
@@ -124,7 +127,7 @@ function MatchDay.dusk(stadium,evening,o)
 	local function random() rng=(rng*48271)%2147483647 return rng/2147483647 end -- (the same evening every time)
 	-- what's there already
 	local g,dim=evening.grass,1-evening.dim
-	local terraces,lamps={},{}
+	local terraces={}
 	local OFF={Tree=true,Canopy=true,Trunk=true,Street=true,Pavement=true,Forecourt=true,Fence=true,FencePost=true,Training=true}
 	for _,p in ipairs(stadium:GetChildren()) do
 		local n=p.Name
@@ -142,7 +145,6 @@ function MatchDay.dusk(stadium,evening,o)
 		elseif OFF[n] then p.Color=Color3.new(p.Color.R*dim*.9,p.Color.G*dim*.86,math.min(1,p.Color.B*dim*1.12))
 		elseif n=="SuiteGlass" then p.Color=C(255,214,132) p.Material=Enum.Material.Neon -- lights on in the boxes
 		elseif n=="Terrace" then terraces[#terraces+1]=p
-		elseif n=="LampFrame" then lamps[#lamps+1]=p -- (one a tower: the glow goes round all six lamps)
 		elseif n=="FloodlightLamp" then p.Color=C(255,253,240) end
 	end
 	local sky=evening.sky
@@ -152,7 +154,8 @@ function MatchDay.dusk(stadium,evening,o)
 		local a,b,f=sky[i],sky[i+1],x-(i-1)
 		return Color3.fromRGB(a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f)
 	end
-	-- the land goes on to the horizon, then the sky in bands all round
+	-- the land goes on to the horizon, then the sky in bands all round. Plain, not Neon: in a ViewportFrame Neon is pushed up to full
+	-- brightness (132,66,140 came out 250,60,255: a hot pink sky), and plain comes out as the colour it's given, whichever way it faces
 	local FAR,sides,bands=280,8,lite and 4 or 8
 	part("Land",V(FAR*2.2,1,FAR*2.2),CF(0,-.1,0),rgb(evening.land))
 	local wide=2*FAR*math.tan(math.pi/sides)+4
@@ -161,30 +164,24 @@ function MatchDay.dusk(stadium,evening,o)
 		local c=skyAt((b-.5)/bands)
 		for k=1,sides do
 			local a=(k-1)*2*math.pi/sides
-			part("Sky",V(wide,high-low+.4,1),CFrame.Angles(0,a,0)*CF(0,(low+high)/2,-FAR),c,true)
+			part("Sky",V(wide,high-low+.4,1),CFrame.Angles(0,a,0)*CF(0,(low+high)/2,-FAR),c)
 		end
 	end
 	-- the town at dusk: dark roofs against the glow, a few windows lit
 	local dark=skyAt(.62)
 	for k=1,sides do -- a low row of roofs all round, just past the ground, so there's no bare land in front of the town
-		part("Town",V(2*150*math.tan(math.pi/sides)+3,10,3),CFrame.Angles(0,(k-1)*2*math.pi/sides,0)*CF(0,4.5,-150),Color3.new(dark.R*.34,dark.G*.4,dark.B*.44),true)
+		part("Town",V(2*150*math.tan(math.pi/sides)+3,10,3),CFrame.Angles(0,(k-1)*2*math.pi/sides,0)*CF(0,4.5,-150),Color3.new(dark.R*.34,dark.G*.4,dark.B*.44))
 	end
 	for k=1,lite and 14 or 22 do
 		local a=(k+random()*.6)*2*math.pi/(lite and 14 or 22)
 		local w,h,far=20+random()*24,15+random()*17,190+random()*40
 		local cf=CFrame.Angles(0,a,0)*CF(0,h/2,-far)
-		part("Town",V(w,h,8),cf,Color3.new(dark.R*.42,dark.G*.42,dark.B*.5),true)
+		part("Town",V(w,h,8),cf,Color3.new(dark.R*.42,dark.G*.42,dark.B*.5))
 		for i=1,lite and k%2 or 1+k%2 do
 			part("TownWindow",V(1.6,1.9,.3),cf*CF((i-2)*w*.27+random()*2,h*(.08+random()*.2),4.2),C(255,206,112),true)
 		end
 	end
-	-- lamps that glow
-	for _,p in ipairs(lamps) do
-		for i,d in ipairs(lite and {15} or {11,18,28}) do
-			local ball=part("LampGlow",V(d,d,d),p.CFrame,C(255,246,214),true,({.8,.9,.955})[lite and 2 or i])
-			ball.Shape=Enum.PartType.Ball
-		end
-	end
+	-- (no glow round the lamps: a see-through ball shows as a hard ring in a ViewportFrame. The lamps are Neon: bright enough)
 	-- people at the rail wherever there's no stand: more of them the better your side (as the seats)
 	local seats=stadium:GetAttribute("Capacity") or 0
 	local full=seats>0 and (stadium:GetAttribute("Attendance") or 0)/seats or .5
@@ -503,8 +500,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		a.phase,a.v=math.random(),V() -- where he is in his stride (0 to 1), and how fast he's going
 		a.shadow=shadow(MV.manShadow)
 		if a.shadow then a.shadow.high=(#actors%8)*.004 end -- (two shadows that cross never share a plane: that flickers)
-		-- the ref stays a plain block man (21 Dec): a card-man ref has no arm parts, so his yellow/red card and whistle arm never showed
-		if cardMen and kit and line~="BENCH" and line~="REF" then a.card=cardMan(a,kit,crest,shirtNumber) end
+		-- (the referee too since 24 Dec: he was the only one still made the old way, so he ran differently. His arm goes up with a.signal)
+		if cardMen and kit and line~="BENCH" then a.card=cardMan(a,kit,crest,shirtNumber) end
 		if a.card then
 			a.body=a.card.jersey
 			tagKit(a)
@@ -548,7 +545,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 		end
 		for _,d in ipairs({-1,1}) do
-			local bare=line=="REF" or line=="BENCH" -- (long sleeves and trousers)
+			local bare=line=="BENCH" -- (long sleeves and trousers)
 			a.limbs[d]={part("Sleeve",.66,.96,.8,kit and rgb(kit.sleeves or kit.shirt) or shirt),part("Sock",.66,.84,.76,kit and rgb(kit.socks or kit.shirt) or shirt),part("Boot",.72,.45,1.14,boots),
 				part("Forearm",.6,.96,.66,bare and shirt or skin),part("Thigh",.76,.86,.84,shorts)}
 			for _,p in ipairs(a.limbs[d]) do soft(p,"cap") end
@@ -660,7 +657,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		refLook=#looks>0 and looks[math.random(#looks)] or "dark brown hair, tan skin, short"
 	end
-	local REF_KIT={shirt={38,40,46},sleeves={38,40,46},trim={240,240,240},shorts={16,17,22},socks={16,17,22},pattern="plain"}
+	local REF_KIT={shirt={38,40,46},sleeves={38,40,46},trim={240,240,240},shorts={16,17,22},socks={16,17,22},boots={26,29,43},pattern="plain"}
 	local ref=actor("Referee",C(38,40,46),C(16,17,22),refLook,pose(0,31+GZ),pose(-3,-9),0,"REF",REF_KIT) -- charcoal (GPT's ref look), so a yellow card shows
 	for _,d in ipairs(simple and {} or {-1,1}) do
 		for i=0,3 do
@@ -731,7 +728,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		return math.deg(thigh),math.deg(knee)
 	end
 	-- how far he goes in one whole stride at this speed
-	local function reachOf(a,g) return g[2]*math.max(a.gait or 0,.2)*(a.card and 1 or .76) end -- (plain men have shorter legs)
+	-- (a.sideways: -1 to 1, how much of his step goes across him and not forwards: short quick steps, feet never crossing)
+	local function reachOf(a,g)
+		local ahead=g[2]*math.max(a.gait or 0,.2)*(a.card and 1 or .76) -- (plain men have shorter legs)
+		return ahead+(math.min(ahead,MV.side)-ahead)*math.abs(a.sideways or 0)
+	end
 	local function strideLength(a,g) return 2*reachOf(a,g)/g[3] end
 	-- T, S: thigh and shin. Returns { hip = height, lean, legs = {{thigh, knee, foot}, ...}, arms = {{swing}, ...}, elbow }
 	-- W = half the width of his hips
@@ -740,9 +741,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local w=a.gait or 0 -- 0 standing, 1 moving
 		local reach,down=w>.02 and reachOf(a,g) or 0,g[3]
 		local stand=T+S+ANKLE-.012
-		local o={legs={},arms={},lean=g[8]*w,elbow=-18+(g[7]+18)*w}
+		local across=a.sideways or 0
+		local ahead=math.sqrt(math.max(0,1-across*across))
+		local ready=a.ready or 0 -- a keeper on his toes: knees bent, feet apart
+		local wide=1+.35*math.max(math.abs(across)*w,ready)
+		local o={legs={},arms={},lean=g[8]*w*ahead+9*ready,elbow=-18+(g[7]+18)*w}
 		local mid=a.phase-down/2
-		o.hip=stand-w*(g[9]+g[10]*math.cos(4*math.pi*mid)*.5) -- lowest with a foot under him, highest between steps
+		o.hip=stand-.15*ready-w*(g[9]+g[10]*math.cos(4*math.pi*mid)*.5) -- lowest with a foot under him, highest between steps
 		local feet=a.feet or {{dx=0,dz=0},{dx=0,dz=0}}
 		a.feet=feet
 		local now=os.clock()
@@ -757,8 +762,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- the stride alone would have it (dz sideways). In the air it goes back to nothing.
 			local ft=feet[k]
 			local grounded=f<down
-			local fx=grounded and reach*(1-2*f/down) or 0
-			local hx=(k==1 and -W or W)
+			local along=grounded and reach*(1-2*f/down) or 0
+			local fx=along*ahead
+			local out=(k==1 and -W or W)
+			local hx=out*wide+along*across
 			if loose then ft.dx,ft.dz,ft.x=0,0,nil
 			elseif grounded and ft.x then
 				local ox,oz=ft.x-a.shown.X,ft.z-a.shown.Z
@@ -775,18 +782,19 @@ function MatchDay.start(parent,result,soundIds,layout)
 				foot=0
 			else
 				local u=(f-down)/(1-down)
-				local t0,k0=plant(-reach+ft.dx,0,o.hip,T,S)
-				local t1,k1=plant(reach+ft.dx,0,o.hip,T,S)
+				local t0,k0=plant(-reach*ahead+ft.dx,0,o.hip,T,S)
+				local t1,k1=plant(reach*ahead+ft.dx,0,o.hip,T,S)
 				local e=u*u*(3-2*u)
 				thigh=t0+(t1-t0)*e+w*g[5]*math.sin(math.pi*u^1.25)
 				knee=k0+(k1-k0)*u+w*g[4]*math.sin(math.pi*u^.82)
+				hx+=reach*across*(2*e-1)
 				foot=math.min(1,u*5,(1-u)*4) -- the boot goes with the shin in the air, flat to land
 			end
-			o.legs[k]={thigh,knee,foot*w,math.deg(math.asin(math.clamp(ft.dz/(T+S),-.6,.6)))}
-			o.arms[k]=g[6]*math.cos(2*math.pi*(f-down*.5+.12))*w -- against his own leg
+			o.legs[k]={thigh,knee,foot*w,math.deg(math.asin(math.clamp((hx-out+ft.dz)/(T+S),-.6,.6)))}
+			o.arms[k]=g[6]*math.cos(2*math.pi*(f-down*.5+.12))*w*(.3+.7*ahead) -- against his own leg
 		end
 		-- the shoulders turn with the arms, and the body goes with a bend or a burst of speed (the feet don't)
-		o.twist=MV.twist*w*math.min(1,(a.speed or 0)/8)*math.cos(2*math.pi*(a.phase-down*.5+.12))
+		o.twist=MV.twist*w*ahead*math.min(1,(a.speed or 0)/8)*math.cos(2*math.pi*(a.phase-down*.5+.12))
 		o.lean=o.lean+(a.push or 0)*w
 		o.bank=(a.bank or 0)*w
 		return o
@@ -807,6 +815,15 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local l=o.legs[k]
 			local v=math.sin(u*math.pi)*.6+u*.55
 			l[1]+=(want[1]-l[1])*math.min(1,v) l[2]+=(want[2]-l[2])*math.min(1,v) l[3]=1
+		end
+	end
+	-- a keeper's dive: he pushes off the leg nearer the grass and the other knee comes up (he used to go over stiff as a plank)
+	local function diveLegs(o,dive)
+		if not dive then return end
+		local u=math.min(1,math.abs(dive)/1.39)
+		for k,l in ipairs(o.legs) do
+			local want=(k==1)==(dive>0) and {50,82} or {-10,16}
+			l[1]+=(want[1]-l[1])*u l[2]+=(want[2]-l[2])*u l[3]+=(1-l[3])*u l[4]=(l[4] or 0)*(1-u)
 		end
 	end
 	-- a tackle (a.act, MatchDay.TACKLES), over whatever his legs were doing. w = how far into it he is.
@@ -844,6 +861,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local o=strideOf(a,.84,c.L,.392)
 		kickLeg(o,swing)
 		tripLegs(a,o)
+		diveLegs(o,dive)
 		tackleLegs(a,o,.84,c.L,.392)
 		local w=a.gait or 0
 		local reachUp=dive and math.min(1,math.abs(dive)*1.6) or 0
@@ -854,7 +872,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local ra=REST.arms[k]
 			local rx,rz=ra[1]*(1-w)+o.arms[k],ra[3]
 			local elbow=o.elbow
-			if celebrate then rx,rz,elbow=0,i*150,-18
+			local ready=a.ready or 0 -- hands out in front, ready for it
+			rx,rz,elbow=rx+(-26-rx)*ready,rz+(i*24-rz)*ready,elbow+(-46-elbow)*ready
+			if a.signal and k==1 then -- the referee's arm straight up (a card, the whistle)
+				rx,rz,elbow=rx*(1-a.signal),rz+(i*168-rz)*a.signal,elbow*(1-a.signal)
+			elseif celebrate then rx,rz,elbow=0,i*150,-18
 			elseif reachUp>0 then rx,rz,elbow=rx*(1-reachUp),rz+(i*168-rz)*reachUp,elbow*(1-reachUp)
 			elseif a.hold then rx,rz,elbow=-30,i*-6,-62
 			elseif a.appeal and k==1 then rx,rz,elbow=-8,i*160,-10
@@ -890,6 +912,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local o=strideOf(a,T,S,.44)
 		kickLeg(o,swing)
 		tripLegs(a,o)
+		diveLegs(o,dive)
 		tackleLegs(a,o,T,S,.44)
 		local lean=CF(0,o.hip,0)*o.tilt*CFrame.Angles(math.rad(-o.lean),math.rad(o.twist),math.rad(-o.bank))*CF(0,-1.61,0)
 		if a.rig and a.rig.PivotTo then
@@ -899,8 +922,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local body=here*deg(o.lean,o.twist,o.bank)
 		for d,l in pairs(a.limbs) do
 			local k=d==1 and 1 or 2
-			local up=celebrate and 2.65 or dive and math.abs(dive)*2.02 or a.appeal and d==1 and 2.8 or 0
+			local up=celebrate and 2.65 or dive and math.abs(dive)*2.02 or a.signal and d==1 and 2.95*a.signal or a.appeal and d==1 and 2.8 or 0
 			local fwd,bend=up>0 and 0 or a.hold and -.52 or a.fall and (a.fallBack and .6 or -1.8)*math.min(1,a.fall) or math.rad(o.arms[k]),up>0 and 0 or a.hold and -62 or o.elbow
+			if (a.ready or 0)>0 and up==0 and not a.hold then fwd,up,bend=fwd+(-.45-fwd)*a.ready,.42*a.ready,bend+(-46-bend)*a.ready end
 			if a.mood and (a.moodU or 0)>0 and up==0 then
 				local u=a.moodU
 				if a.mood=="cheer" then up,fwd,bend=(2.55+.14*math.sin(os.clock()*11+(a.phase or 0)*6))*u,fwd*(1-u),bend*(1-u)
@@ -921,10 +945,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 			l[3].CFrame=calf*CF(0,-S,0)*deg((g[1]-g[2])*(1-g[3]),0,0)*CF(0,0,.15)
 		end
 	end
-	-- the referee's arm straight up (a card, the whistle): shoulder = its frame
-	local function straightArm(l,shoulder)
-		l[1].CFrame=shoulder*CF(0,-.4,0)
-		if l[4] then l[4].CFrame=shoulder*CF(0,-1.2,0) end
+	-- where a card in his raised hand goes
+	local function inHand(a)
+		if a.card then return (a.card.fores[1].WorldPivot*CF(0,-1.75,0)).Position end
+		return (a.limbs[1][4].CFrame*CF(0,-1.15,0)).Position
 	end
 	-- Draw a man heading for p. SMOOTHING (MatchDay.SMOOTH): in live play the drawn man (a.shown) eases
 	-- towards p every frame, so a change of plan (a new chaser, a new attack) never makes him jump; in a
@@ -957,11 +981,22 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- one stride = the ground a stride covers, so his feet keep up with him (backwards when he backs off)
 			local back=a.yaw and (drawn.X-shown.X)*-math.sin(a.yaw)+(drawn.Z-shown.Z)*-math.cos(a.yaw)<-.5*step
 			a.gait=gait
-			local go=math.min(step/strideLength(a,gaitAt(a.speed)),MV.maxSteps*dt)
+			-- across him: sidesteps (yaw 0 = facing -Z, so his other hip is that way)
+			if step>1e-4 and speed>.3 then
+				local s1=((drawn.X-shown.X)*-math.cos(a.yaw or 0)+(drawn.Z-shown.Z)*math.sin(a.yaw or 0))/step
+				s1=math.clamp(back and -s1 or s1,-1,1)
+				a.sideways=(a.sideways or 0)+(s1-(a.sideways or 0))*(1-math.exp(-12*dt))
+			end
+			local go=math.min(step/strideLength(a,gaitAt(a.speed)),(MV.maxSteps+MV.sideSteps*math.abs(a.sideways or 0))*dt)
 			a.phase=((a.phase or 0)+(back and -go or go))%1
 		elseif t==0 then gait,a.speed=0,0 end
+		if snap then a.sideways=0 end
 		if dive then gait=0 end
 		a.gait=gait
+		if a.line=="GK" then -- on his toes when the ball is anywhere near his half
+			local set=not dive and not a.hold and not a.fall and not celebrate and math.abs(pos.X-drawn.X)<45 and 1-math.clamp(((a.speed or 0)-3)/4,0,1) or 0 -- (up off his toes to run)
+			a.ready=snap and set or (a.ready or 0)+(set-(a.ready or 0))*(1-math.exp(-7*dt))
+		end
 		-- which way he faces: told (face), where he's going, or (standing about) the ball
 		local want,rate=face,face and SM.turn*1.6 or SM.turn
 		if not want then
@@ -1511,9 +1546,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 					top=flat(goal-a.p)>5 and MV.sprint or MV.dribble
 				elseif a.line=="GK" then
 					-- on his line, a step across with the ball; if he's been drawn away he runs home
-					goal=pose(a.base.X,pos.Z*.18)
+					-- (24 Dec: and a few steps off it while the ball is up the other end, so he's on the move like everybody else)
+					goal=pose(a.base.X-a.side*MV.out*math.clamp((math.abs(pos.X-a.base.X)-28)/45,0,1),pos.Z*.18)
 					local out=flat(goal-a.p)
-					top=out>9 and MV.sprint or out>4.5 and MV.jog or MV.walk
+					top=out>9 and MV.sprint or out>2.5 and MV.jog or MV.walk
 				elseif a.line=="REF" then
 					-- the referee follows play from about 9 studs across from the ball, never on it
 					goal=pose(math.clamp(pos.X*.8-4,-40-GX,40+GX),math.clamp(pos.Z+(pos.Z>0 and -9 or 9),-26-GZ,26+GZ))
@@ -2156,7 +2192,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 					swing=swingAt((now-hitPass)/.17)
 					if now>hitPass-.3 then face=feedYaw end
 				elseif a==keeper then
-					face=d*math.pi/2
+					-- (a way to go: he turns and runs there, then sets himself; a step or two he takes sideways)
+					if now>contact*.6 or flat(initial[i]-pose(d*(47+GX),0))<3 then face=d*math.pi/2 end
 					local leap=math.max(0,(shot-.12)/.88)
 					local reach=math.sin(leap*math.pi/2)
 					dive=d*flank*reach*1.39
@@ -3324,12 +3361,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		card.Parent=view
 		local base=world or CF()
 		local function arm(up)
-			-- his right arm swings up over his head; the card sits in his hand
-			local l=ref.limbs and ref.limbs[1]
-			if not l or not ref.cf then return end
-			local shoulder=base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*up)
-			straightArm(l,shoulder)
-			card.CFrame=shoulder*CF(0,-2.8,0)*CFrame.Angles(0,0,-2.95*up)
+			-- his right arm swings up over his head; the card is in his hand
+			if not ref.cf then return end
+			ref.signal=up
+			move(ref,stand,0,false,nil,nil,faceRef)
+			local here=base*ref.cf card.CFrame=here*CF((here:Inverse()*CF(inHand(ref))).Position) -- flat on to the camera
 			card.Transparency=up>.35 and 0 or 1
 		end
 		local jog=math.min(total*.3,.9)
@@ -3342,7 +3378,6 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local swapAt=second and (total-jog)*.5 or nil
 		frame(total-jog,function(f)
 			local s=f*(total-jog)
-			move(ref,stand,0,false,nil,nil,faceRef)
 			arm(math.min(1,s/up))
 			if swapAt and s>=swapAt then card.Color=C(226,38,38) end
 			-- a booked man protests (arms out); a red: head down, still
@@ -3350,6 +3385,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			cam.CFrame=CFrame.lookAt(camPos,look)
 		end)
 		card:Destroy()
+		ref.signal=nil
 		if red then
 			-- off he goes towards the tunnel, then he's gone for the rest of the match
 			local off=pose(spot.X,36+GZ)
@@ -3534,19 +3570,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 				end
 			end
 		end
-		local base=world or CF()
 		local up=fast and .15 or .25
 		frame(total,function(f)
 			local s2=f*total
+			ref.signal=s2>total-up and math.max(0,(total-s2)/up) or math.min(1,s2/up)
 			move(ref,at,0,false,nil,nil,face)
-			local l=ref.limbs and ref.limbs[1]
-			if l and ref.cf then
-				local u=math.min(1,s2/up)
-				if s2>total-up then u=math.max(0,(total-s2)/up) end
-				straightArm(l,base*ref.cf*CF(1.12,3.48,0)*CFrame.Angles(0,0,2.95*u))
-			end
 			cam.CFrame=CFrame.lookAt(camPos,look)
 		end)
+		ref.signal=nil
 		move(ref,at,0)
 		live.held=wasHeld
 	end

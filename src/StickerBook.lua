@@ -1247,7 +1247,6 @@ end
 
 -- All of this comes from the server
 local packs = 0
-local secondsToNext = 0
 local collection = {} -- key -> { count = n, shiny = n }
 local saving = true
 local coins = 0
@@ -1297,11 +1296,11 @@ end
 clubLabel:GetPropertyChangedSignal("Text"):Connect(fitClubName)
 
 local function refreshHeader()
-	local left = math.max(0, secondsToNext)
+	-- (no clock for the next free pack: Mark, 24 Dec, "I don't like the timer. It makes me feel predatory.")
 	if PHONE then
 		-- one short line on a phone; the record is on the Club screen
-		statusLabel.Text = string.format("COINS %d   PACKS %d   FREE %d:%02d%s",
-			coins, packs, math.floor(left / 60), math.floor(left % 60), saving and "" or "   NOT SAVING!")
+		statusLabel.Text = string.format("COINS %d   PACKS %d%s",
+			coins, packs, saving and "" or "   NOT SAVING!")
 		-- it's lined up on the right, so when it's too long it runs over the club's name: shrink it to its own space
 		local size, room = 14, statusLabel.Size.X.Offset
 		while size > 9 and TextService:GetTextSize(statusLabel.Text, size, statusLabel.Font, Vector2.new(4000, 200)).X > room - 4 do
@@ -1310,8 +1309,8 @@ local function refreshHeader()
 		statusLabel.TextSize = size
 		return
 	end
-	statusLabel.Text = string.format("COINS  %d     PACKS  %d     FREE PACK IN  %d:%02d     P %d  W %d  D %d  L %d%s",
-		coins, packs, math.floor(left / 60), math.floor(left % 60), record.played, record.won, record.drawn, record.lost,
+	statusLabel.Text = string.format("COINS  %d     PACKS  %d     P %d  W %d  D %d  L %d%s",
+		coins, packs, record.played, record.won, record.drawn, record.lost,
 		saving and "" or "     (NOT SAVING!)")
 end
 
@@ -1469,7 +1468,6 @@ local function applyState(state)
 		clubKey=design
 	end
 	packs = state.packs
-	secondsToNext = state.secondsToNext
 	collection = state.collection
 	saving = state.saving
 	coins = state.coins or coins
@@ -9456,7 +9454,7 @@ screens.PACKS = function()
 	oddsB.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS") end end)
 	local coinW = PHONE and 108 or 200
 	text(content, string.format("Coins: %d", coins), x0, infoY, coinW, infoH, PHONE and 14 or 22, THEME.text, Enum.Font.GothamBlack).Name = "PackCoins"
-	local msg = text(content, "A free pack every hour you play.", x0 + coinW + 4, infoY, shopX - x0 - coinW - 10, infoH, PHONE and 12 or 16, THEME.dim, Enum.Font.GothamBold)
+	local msg = text(content, "You get free packs just for playing.", x0 + coinW + 4, infoY, shopX - x0 - coinW - 10, infoH, PHONE and 12 or 16, THEME.dim, Enum.Font.GothamBold)
 	msg.Name = "PackNote"
 	local canSell = manager and manager.shop and manager.shop.randomOk
 	-- the columns
@@ -9498,7 +9496,7 @@ screens.PACKS = function()
 			local low = 5
 			for _, k in ipairs(tier.kinds or {}) do if type(k[1]) == "number" then low = math.min(low, k[1]) end end
 			local about = tier.about or tier.kinds and string.format("%d★ and up. One %d★+ every pack.", low, tier.promise)
-				or "Free every hour you play."
+				or "Free just for playing."
 			text(col, about, pad, aboutY, inner, aboutH, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
 		end
 		text(col, price == 0 and "FREE (TESTER)" or (price .. " coins"), pad, priceY, inner, priceH, PHONE and 12 or 18, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackPrice"
@@ -9728,7 +9726,7 @@ screens.ODDS = function(back, which)
 	local introWords = PHONE and string.format("%s, %d coins (coins only): 5 cards, each drawn on its own; %s cards come out SHINY.%s",
 			tier.name, price, shinyWords(tier.shiny, true), rows.promiseKind and " At least one CLASSIC (below)." or rows.promise and string.format(" At least one %d-star+ (below).", rows.promise) or "")
 		or string.format("%s: %d coins (coins only%s). 5 cards, each drawn on its own with these chances, then %s cards come out SHINY.%s",
-			tier.name, price, tier.id == "normal" and "; a free one every hour you play" or "", shinyWords(tier.shiny, true),
+			tier.name, price, tier.id == "normal" and "; free ones just for playing" or "", shinyWords(tier.shiny, true),
 			rows.promiseKind and " At least one card is a CLASSIC (see below)." or rows.promise and string.format(" At least one card is %d-star or better (see below).", rows.promise) or "")
 	local intro = text(content, introWords, x0, top, w, PHONE and 30 or 44, size, THEME.text, Enum.Font.GothamBold)
 	intro.Name = "OddsIntro"
@@ -12855,7 +12853,7 @@ startTutorial = (function()
 			art = ART[2],
 			title = "WELCOME, BOSS!",
 			body = function()
-				return packs > 0 and "Open your free pack!" or "You get a free pack every hour you play."
+				return packs > 0 and "Open your free pack!" or "You get free packs just for playing."
 			end,
 			targets = function()
 				return { packs > 0 and named(content, "OpenPack") or menuButtons.CARDS }
@@ -13293,14 +13291,6 @@ end)()
 -- "request", "accept", "cancel", "sell", "sellall"); every answer carries the list again.
 ------------------------------------------------------------
 local marketTab = "BUY"
-local function marketWait(seconds)
-	seconds = math.max(0, math.floor(seconds))
-	if seconds < 60 then
-		return "UNDER A MINUTE"
-	end
-	local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
-	return h > 0 and string.format("%dh %dm", h, m) or string.format("%dm", m)
-end
 -- NEW SIGNING (GPT's matchday show card, 1024 x 576): his card and name for 3 seconds after you buy him; a tap clears it
 screens.newSigning = function(e)
 	local k = math.min((CW - 40) / 1024, (CH - 30) / 576, 0.85)
@@ -13349,10 +13339,10 @@ screens.MARKET = function(tab, response)
 			text(content, message or "The market isn't open just now. Try again in a moment.", PHONE and 8 or 24, y0, CW - 48, 40, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold)
 			return
 		end
-		-- when the next list comes (a calm clock: it changes once a minute at most, no flashing)
+		-- the next list just turns up when it's due (no clock on the screen: Mark, 24 Dec, "I don't like the timer")
 		local due = os.clock() + m.secondsLeft
-		local clock = text(content, "", PHONE and 8 or 24, y0, PHONE and 220 or 360, rowH, PHONE and 14 or 17, THEME.accent, Enum.Font.GothamBold)
-		clock.Name = "MarketClock"
+		local clock = text(content, "PLAYERS FOR SALE", PHONE and 8 or 24, y0, PHONE and 220 or 360, rowH, PHONE and 14 or 17, THEME.accent, Enum.Font.GothamBold)
+		clock.Name = "MarketTitle"
 		local function tick()
 			if clock.Parent == nil or currentScreen ~= "MARKET" or marketTab ~= "BUY" then return end
 			local left = due - os.clock()
@@ -13360,7 +13350,6 @@ screens.MARKET = function(tab, response)
 				if not locked then show("MARKET", "BUY") end
 				return
 			end
-			clock.Text = "NEW LIST IN " .. marketWait(left)
 			task.delay(math.min(20, left + 0.5), tick)
 		end
 		tick()
@@ -15642,7 +15631,6 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(1)
-		secondsToNext -= 1
 		refreshHeader()
 		if relayout() and currentScreen then
 			if currentScreen == "KITS" and redrawKit then redrawKit() else show(currentScreen) end

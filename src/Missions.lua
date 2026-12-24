@@ -27,7 +27,7 @@ M.POOL = {
 	easy = {
 		{ id = "play-2", name = "Play 2 matches", about = "Any match counts: win, lose or draw.", need = 2 },
 		{ id = "goals-3", name = "Score 3 goals", about = "Goals in any of your matches today.", need = 3 },
-		{ id = "open-pack", name = "Open a pack", about = "Any pack: your free hourly one counts.", need = 1 },
+		{ id = "open-pack", name = "Open a pack", about = "Any pack: a free one counts.", need = 1 },
 	},
 	medium = {
 		{ id = "win", name = "Win a match", about = "Beat anyone in PLAY MATCH.", need = 1 },

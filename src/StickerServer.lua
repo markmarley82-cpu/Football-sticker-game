@@ -4141,6 +4141,7 @@ task.spawn(function()
 				profile.packs += 1
 				profile.dirty = true
 				StateChanged:FireClient(player, stateFor(profile))
+				NoticeEvent:FireClient(player, "You got a free pack for playing! It's in CARDS.")
 			end
 		end
 		if sinceSave >= AUTOSAVE_SECONDS then

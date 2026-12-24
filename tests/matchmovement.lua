@@ -235,6 +235,50 @@ local function planted(a,k) -- is this foot in the "on the grass" part of his st
 	return (a.phase+(k==2 and .5 or 0))%1<down
 end
 local function dist(a,b) return math.sqrt((a.X-b.X)^2+(a.Z-b.Z)^2) end
+-- THE KEEPER AND THE REFEREE MOVE LIKE THE PLAYERS (Mark, 24 Dec: "the keeper hasnt got the same movement as the rest of the players",
+-- then "no sorry the referee, check the keeper too"): the referee has a player's body, and a keeper's feet stay put as he steps across
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",0) go(1)
+	local ref,gks,men=nil,{},0
+	for _,a in ipairs(scene._actors) do if a.line=="REF" then ref=a elseif a.line=="GK" then gks[#gks+1]=a end if a.line~="BENCH" and a.card then men+=1 end end
+	ok(men==0 or ref.card,"the referee is made like the players")
+	local function slips(who,least,secs,each) -- how much his planted feet slide, as a share of his speed; and how fast his legs go
+		local prev,slide,n,across={},0,0,0
+		go(secs,function() if each then each() end for _,a in ipairs(who) do
+			local now={p=a.shown,f={}}
+			local v=prev[a] and dist(a.shown,prev[a].p)*HZ or 0
+			for k,bt in ipairs(boots(scene,a)) do
+				now.f[k]={bt.CFrame.Position,planted(a,k)}
+				local w=prev[a] and prev[a].f[k]
+				if w and w[2] and now.f[k][2] and v>least and v<17 then slide+=dist(bt.CFrame.Position,w[1])*HZ/v n+=1 if math.abs(a.sideways or 0)>.6 then across+=1 end end
+			end
+			prev[a]=now
+		end end)
+		return slide/math.max(n,1),n,across
+	end
+	local frames,side=0,"home"
+	local function play() frames+=1 if frames%(HZ*7)==0 then side=side=="home" and "away" or "home" scene.minute(1,side,0) end end
+	local gs,gn,gx=slips(gks,1,30,play)
+	print(string.format("keepers: planted boot slips %.0f%% (%d samples, %d sideways)",gs*100,gn,gx))
+	ok(gn>200 and gx>60 and gs<.2,"a keeper's feet stay put, sideways too")
+	local rs,rn=slips({ref},2,30,play)
+	print(string.format("referee: planted boot slips %.0f%% (%d samples)",rs*100,rn))
+	ok(rn>200 and rs<.15,"so do the referee's")
+	-- the whistle and a card: his hand goes up over his head
+	local function hand() return ref.card and (ref.card.fores[1].WorldPivot*CFrame.new(0,-.8,0)).Position.Y or ref.limbs[1][4].CFrame.Position.Y end
+	local top,cardTop=0,0
+	onFrame=function() top=math.max(top,hand()) end scene.whistle(false) onFrame=nil
+	ok(top>6,"the whistle: his arm goes up, "..top) go(.3) ok(hand()<5,"and down again, "..hand())
+	onFrame=function() for _,p in ipairs(partsMade) do if p.Name=="RefCard" and p.Parent and p.Transparency<.5 then cardTop=math.max(cardTop,p.Position.Y) end end end
+	scene.booking({side="home",who="Red7",card="yellow",minute=3},false) onFrame=nil
+	ok(cardTop>6.5 and cardTop<9.5,"the card is over his head: "..cardTop)
+	-- a dive: one knee comes up, he isn't a plank
+	local g=nil for _,a in ipairs(gks) do if a.side==-1 then g=a end end
+	local most=0
+	onFrame=function() local th=g.card and g.card.legs or nil if th and g.shown then local r=th[1].WorldPivot:Inverse()*th[2].WorldPivot most=math.max(most,math.deg(math.acos(math.clamp(r.UpVector.Y,-1,1)))) end end
+	scene.shot({kind="save",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,step="end"},false,false) onFrame=nil
+	ok(not g.card or most>35,"his legs dive too: "..most)
+end
 -- KEEPERS STAY HOME (Mark, 23 Dec: "the keeper is getting way out of position and then sliding back super fast"): once play is
 -- back after your shot or your save both are in their goals, and in a chance neither is ever dragged along
 do
@@ -713,9 +757,10 @@ do
 				local at=(phone and "phone" or "computer").." stands "..level.." lights "..lights
 				ok(bright(v.Ambient)>.52 and bright(v.LightColor)>.85,at..": too dark to see the players")
 				ok((n.Sky or 0)>=32 and (n.Town or 0)>=16,at..": no sky or town")
-				ok((n.LampGlow or 0)>0==(lights>0),at..": lamps glow only when they've been bought")
-				ok((n.LampGlow or 0)<=12,at..": one glow a tower, not one a lamp")
-				local extra=(n.Sky or 0)+(n.Town or 0)+(n.TownWindow or 0)+(n.LampGlow or 0)
+				ok((n.FloodlightLamp or 0)>0==(lights>0),at..": lamps only when they've been bought")
+				ok(not n.LampGlow,at..": glow balls show as hard rings")
+				for _,p in ipairs(partsMade) do if p.Parent and (p.Name=="Sky" or p.Name=="Town") then ok(not(p.Material and p.Material.Name=="Neon"),at..": a Neon sky comes out hot pink") end end
+				local extra=(n.Sky or 0)+(n.Town or 0)+(n.TownWindow or 0)
 				ok(extra<=(phone and 70 or 145),at..": too many parts, "..extra)
 				-- every floodlight head looks at the middle of the pitch, lamps on the pitch side of it
 				for _,p in ipairs(partsMade) do if p.Parent and p.Name=="LampFrame" then

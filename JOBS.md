@@ -595,6 +595,16 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### REFEREE AND KEEPER MOVE LIKE THE PLAYERS, TIMERS OUT, EVENING SKY (PC Claude, 24 Dec). LOADED WITHOUT THE FULL CHECKS: Mark, "skip testing for now"
+- Mark: "the keeper hasnt got the same movement as the rest of the players", "no sorry the referee, check the keeper too". The referee was the last man
+  still made of the old plain blocks: he's a card man now (black boots, bare arms), and his arm goes up through the pose (a.signal). The keeper steps
+  sideways with his feet on the grass (a.sideways), stands ready with bent knees (a.ready), dives with a knee up, comes up to 3 studs off his line.
+- Mark: "I don't like the timer. It makes me feel predatory." FREE PACK IN and NEW LIST IN are gone. Free packs still come every hour of play; a notice says so.
+- Evening: the sky is plain plastic (Neon came out hot pink) and the glow balls round the lamps are gone (they showed as hard rings).
+- Seen in Studio before this last merge: computer size, small and full ground, open play, a save, a goal, a booking, the sunset and floodlit skies, PACKS and MARKET
+  with no clocks; iPhone 13 size, a full ground at 60 frames a second (330b57d: 60 too). 31 + 4 tests passed before the referee and keeper change.
+- NOT CHECKED: the tests after the referee/keeper change (one failed: a keeper's knees bent too far at a sprint; changed since, not run again), the brighter
+  grass with all this, whole matches start to finish, an old save, rejoining, two players, white/yellow/dark menus, a real phone. RELEASE 2-7 are still open.
 
 24 Dec 2026, builder: THE FANS MATCH THE PLAYERS (Mark, by voice: "All the fans and stuff aren't the same as the players anymore").
 NOT PUBLISHED. Pictures: docs/qa/fans-match-players/. Looks only.
