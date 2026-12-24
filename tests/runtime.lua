@@ -314,6 +314,17 @@ Instance.new=function(kind)
  nodes[#nodes+1]=o
  return o
 end
+-- Screens that are gone keep only their name, words and picture (some checks count them later): kept whole, they filled
+-- Studio's 3 GB and the test stopped half way with "not enough memory"
+do local due=40000
+ function SWEEP(list,alive)
+  if #list<due then return end
+  due=#list+40000
+  for i,o in ipairs(list) do
+   if not rawget(o,"stub") and not alive(o) then list[i]={stub=true,dead=true,Name=o.Name,kind=o.kind,Image=o.Image,Text=o.Text} end
+  end
+ end
+end
 local function alive(o)
  while o do
   if o.dead then return false end
@@ -694,7 +705,7 @@ do
   return co
  end
  local function step(n)
-  t=t+n;assert(t<100000,"mock match clock exceeded") if BREATHE then BREATHE() end -- (inside Studio: lets it draw, or it stops the test)
+  t=t+n;assert(t<100000,"mock match clock exceeded") SWEEP(nodes,alive) if BREATHE then BREATHE() end -- (inside Studio: lets it draw, or it stops the test)
   for _,f in ipairs(table.clone(beats)) do f(n) end
   -- wake the paused threads whose time has come (they set current[co] again when they next wait)
   local list=threads

@@ -556,6 +556,21 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+24 Dec 2026, builder: THE GROUNDS LOOK LIKE FOOTBALL GROUNDS (Mark, by voice: "The stadium in the game to look better, not in
+the menus"). NOT PUBLISHED. Pictures: docs/qa/stadium-look/ (before-and-now.png first). All in src/StadiumBuilder.lua, looks only.
+- ENTRANCE: two brick towers, an arch with the ground's name, the club sign centred under it, iron gates standing open, a brick
+  wall, paving and street lamps. The old pillars covered part of the sign and the old gate ran through the burger van.
+- STANDS: brick and club-colour backs with windows and a stripe, sloping ends, roof masts and ties at stands 3 and 4.
+- FLOODLIGHTS are lattice towers with six round lamps. TREES are round. The tea hut, club shop, honours room, burger van and
+  the away team's bus (round wheels, stripe, headlights) are all redrawn.
+CHECKED IN STUDIO: stands 0 to 4 built, a red club and a turned (south row) ground, the bigger match ground, and one Play test:
+the entrance, the badge on the sign, walking in through the gate. No script errors. TESTS: 30 of the
+  31 files pass. tests/runtime.lua ran out of memory at first; it now lets go of finished screens (147 s, was 450). tests/matchmovement.lua FAILS
+  its phone tackle count (7 kinds seen, it wants 8), exactly the same with the old ground, so it's luck in the new tackles, not this. Everything
+  after that line passes with the count at 7. NOT FIXED: the phone Claude's test needs a longer look or a lower number.
+NOT CHECKED: a real phone's frame rate (a full ground is about 3,200 parts); the bus driving in. (A match ran to FULL TIME, but mostly on SKIP.)
+Left alone: the club badge in the centre circle, and the blocky trees in the town itself.
+
 24 Dec 2026, builder: THE SCULPTED PROMO PLAYERS ARE IN (the phone Claude's 33 shapes). NOT PUBLISHED. Pictures: docs/qa/branding-players/sculpted-*.
 - IMPORT: Studio's Asset Manager turned player-shapes.obj into ONE mesh, so tools/pack_player_shapes.py (plain Python, nothing to install) packs the
   33 shapes into assets/player-shapes/player-shapes.glb, each its own object. Mark imported that: 33 of 33, all 1 x 1 x 1. Ids are in src/PlayerShapes.lua.
