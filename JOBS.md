@@ -588,7 +588,7 @@ ON TOP OF THE EVENING MATCHES (phone Claude, same night): the people at the rail
   One evening match played in Studio on the computer size, no script errors; the evening job itself (floodlit, iPhone, your shot/save) is STILL OPEN.
 JOINED WITH 7def74f (lighter matches): your part limits pass with room (phone 1323 / 2427 drawn, computer 2001 / 2769). Your cut of the
   rail scarves is kept. Floodlights seen in Studio at a normal and a turned (south row) ground: all four heads face the pitch.
-GOING INTO the real place: CardPlayer (6ed8def + dressAs), Supporters, MatchdayStreets, StadiumBuilder, StickerBook (6ed8def + the far-ground
+SAVED IN THE REAL PLACE, version 253 (not published; one match played there on test saves, 60 fps in the town on a PC, no script errors): CardPlayer (6ed8def + dressAs), Supporters, MatchdayStreets, StadiumBuilder, StickerBook (6ed8def + the far-ground
   lines). Not going in with it: MatchDay (the evening matches) and the tackles/club colours job, both STILL OPEN.
 NOT CHECKED: a real phone's frame rate; the phone match view was built and looked at, not played.
 
