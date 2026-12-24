@@ -92,6 +92,7 @@ function Player.resolve(entry,custom)
 	local kit=merge({},entry.club.kit)
 	if a.keeper then merge(kit,entry.club.keeperKit or {shirt={61,218,105},trim={16,58,64},shorts={17,36,58},pattern="band"}) end
 	a.kit=merge(kit,a.kit)
+	if a.kit.boots then a.boots=a.kit.boots end -- your team: black, or the pair you bought (Data.strip)
 	a.shapes=Player.shapes()
 	return a
 end

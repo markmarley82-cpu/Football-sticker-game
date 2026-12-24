@@ -479,6 +479,55 @@ for _,phone in ipairs({false,true}) do
 	scene.lineUpSave("Blue10",1) scene.endShot() ok(alive("MyGlove")==0,"gloves gone when it's skipped")
 	scene.backToMatch() go(1)
 end
+-- TACKLES (24 Dec): each one on its own (nothing under the grass, up again after), then open play: every kind turns up,
+-- a man who misses doesn't get the ball, and nobody is left lying about
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter()
+	local a=scene._actors[10]
+	for _,o in ipairs(scene._actors) do if o~=a then scene._move(o,o.p+Vector3.new(0,0,-60),0) end end
+	for kind,T in pairs(scene._tackles) do for _,side in ipairs({1,-1}) do -- (leaning either way)
+		local x=-5
+		scene._move(a,Vector3.new(x,1.5,0),0)
+		for _=1,20 do x+=.15 scene._move(a,Vector3.new(x,1.5,0),clock+1/HZ,false,nil,nil,-math.pi/2) go(1/HZ) end
+		a.act={kind=kind,t=T,secs=T.secs,s=0,w=0,s1=side}
+		local low,most,was,jump=99,0,nil,0
+		for _=1,math.ceil(T.secs*HZ)+3 do
+			x+=.05
+			scene._move(a,Vector3.new(x,1.5,0),clock+1/HZ,false,nil,nil,-math.pi/2) go(1/HZ)
+			most=math.max(most,a.act and a.act.w or 0)
+			for _,b in ipairs(boots(scene,a)) do
+				local q=b.CFrame.Position
+				low=math.min(low,(b.CFrame*vec(0,-b.Size.Y/2,0)).Y)
+				if was and was[b] then jump=math.max(jump,(q-was[b]).Magnitude*HZ) end
+				was=was or {} was[b]=q
+			end
+		end
+		ok(low>1.2,kind..": a boot under the grass "..low) ok(most>.98,kind.." is seen") ok(not a.act,kind.." is over")
+		ok(jump<45,kind..": a boot jumps "..jump)
+		end
+	end
+	scene=start(phone) scene.enter()
+	local seen,last,down,left={},{},{},0
+	onFrame=function()
+		for _,m in ipairs(scene._actors) do
+			if m.act and m.act~=last[m] then
+				last[m]=m.act seen[m.act.kind]=(seen[m.act.kind] or 0)+1
+				if m.act.kind=="miss" or m.act.kind=="lunge" then ok(scene._live.owner~=m,"he missed: it isn't his") end
+				ok(m.line~="GK" and m.line~="REF" and m.line~="BENCH","only players tackle: "..m.line)
+			end
+			down[m]=m.act and (down[m] or 0)+1/HZ or 0
+			ok(down[m]<1.7,"he gets up: "..tostring(m.act and m.act.kind))
+		end
+	end
+	for m=1,45 do scene.minute(m,m%2==0 and "away" or "home",.01) go(4) end
+	onFrame=nil
+	local kinds,words=0,{}
+	for k,n in pairs(seen) do kinds+=1 words[#words+1]=k.." "..n end
+	table.sort(words)
+	ok(kinds>=8,"not enough kinds of tackle: "..table.concat(words,", "))
+	ok(seen.intercept and seen.slide and (seen.miss or seen.lunge) and (seen.block or seen.poke),"the usual ones: "..table.concat(words,", "))
+	print("PASS tackles ("..(phone and "phone" or "computer").."), 3 minutes of open play: "..table.concat(words,", "))
+end
 -- FOULS YOU CAN SEE: they meet, he goes down (once), stays down, gets up when play goes on
 for _,phone in ipairs({false,true}) do
 	local scene=start(phone) scene.enter()
@@ -501,7 +550,10 @@ for _,phone in ipairs({false,true}) do
 				for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.shown then heads=math.max(heads,20-dist(a.shown,cam.CFrame.Position)) end end
 			end
 			local t0=clock
-			scene.foul({side=c[1],who=c[2],by=c[3],spot=c[4]},fast)
+			hows=(hows or 0)+1
+			local how=({"trip","slide","pull","push"})[hows%4+1] -- (they come round differently for each foul)
+			scene.foul({side=c[1],who=c[2],by=c[3],spot=c[4],how=how},fast)
+			ok(scene._live.foulHow==how,"the foul it was told")
 			onFrame=nil
 			local took=clock-t0
 			ok(took<(fast and 1.35 or 2.8) and took>.8,"over in time: "..took)

@@ -338,6 +338,26 @@ ok(r.message:find("already have everything") and #prompts==0,"bundle you own ref
 for _,k in ipairs({"bootsCherry","bootsCitrus","bootsCobalt","bootsOnyx","bootsOrchid","bootsPearl"}) do LS.get(pr).owned[k]=true end
 r=act(kid,"buy","bundleBoots")
 ok(r.message:find("cheaper to buy the rest") and #prompts==0,"bundle not worth it any more refused: "..r.message)
+-- YOUR TEAM'S BOOTS: black until you've bought a pair and put them on; then the whole team wears them (24 Dec)
+do
+	local function same(c,want) return c and c[1]==want[1] and c[2]==want[2] and c[3]==want[3] end
+	local black=D.BLACK_BOOTS
+	for _,slot in ipairs({"home","away","keeper"}) do ok(same(D.strip(D.style(),slot).boots,black),"black to start: "..slot) end
+	ok(same(D.MY_KIT.boots,black),"black on the first kit")
+	ok(same(D.strip(D.style({boots="bootsNonsense"}),"home").boots,black) and same(D.strip(D.style({boots="goalSmoke"}),"home").boots,black)
+		and same(D.strip(D.style({boots={1,2,3}}),"home").boots,black),"made-up boots stay black")
+	local before=LS.get(pr).pick.boots
+	LS.get(pr).pick.boots="bootsCherry" LS.apply(kid)
+	for _,slot in ipairs({"home","away","keeper"}) do ok(same(D.strip(D.style(pr.style),slot).boots,L.BY_KEY.bootsCherry.boots),"the pair he bought: "..slot) end
+	LS.get(pr).pick.boots="bootsGlowLime" LS.get(pr).owned.bootsGlowLime=nil LS.apply(kid)
+	ok(same(D.strip(pr.style,"home").boots,black),"not his: black")
+	LS.get(pr).pick.boots="bootsCherry" LS.apply(kid)
+	L.BY_KEY.bootsCherry.soon=true
+	ok(same(D.strip(pr.style,"home").boots,black),"shop shut: black")
+	L.BY_KEY.bootsCherry.soon=nil
+	LS.get(pr).pick.boots=before LS.apply(kid)
+	ok(same(D.strip(pr.style,"home").boots,black),"taken off: black again")
+end
 L.BY_KEY.mascotBear.id=9005
 r=act(kid,"buy","mascotBear")
 ok(#prompts==1 and prompts[1].id==9005 and prompts[1].who==kid and r.message=="","Roblox's purchase box for a real product")

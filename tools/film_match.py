@@ -1,7 +1,7 @@
 """Film MatchDay's 3D play without Studio: runs src/MatchDay.lua in the Luau CLI (tests/matchmovement.lua's real 3D
 maths), draws every part with three.js in Chromium and writes an mp4. A stand-in for looking at movement only: plain
 ground, no Roblox lighting or materials.
-  python3 tools/film_match.py out.mp4 play|run|follow|highlights|chances|shot|yours|foul [--src DIR] [--phone] [--rounded]
+  python3 tools/film_match.py out.mp4 play|run|follow|highlights|chances|shot|yours|foul|fouls|tackles [--src DIR] [--phone] [--rounded]
 Needs LUAU (the luau binary), THREE (folder holding three.module.js), node with playwright, ffmpeg."""
 import json, os, pathlib, subprocess, sys, tempfile
 out, what = sys.argv[1], sys.argv[2]
@@ -54,6 +54,22 @@ FILMS = {
  HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false
  for _,o in ipairs({{3,2,1,"goal"},{1,1,1,"save"}}) do s.lineUp("Red10",false,false) go(1) s.kick({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4]}) s.backToMatch() end
  for _,o in ipairs({{1,2,1,"save"},{3,1,1,"goal"}}) do s.lineUpSave("Blue10",o[1]) go(.8) s.reach(o[3],o[2]) s.runUp(1.2) s.save({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4],timing="good"}) s.backToMatch() end end""",
+    # THE FOULS: the four ways he's brought down
+    "fouls": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false
+ for _,k in ipairs({"trip","slide","pull","push"}) do s.foul({side="home",who="Red10",by="Blue3",how=k},false) end end""",
+    # every TACKLE on its own, from the side: a red man goes in on a blue one
+    "tackles": """CLOSE=9 function FILM(s) HUSH=true s.enter() HUSH=false
+ local M,V3={TACKLES=s._tackles},Vector3.new local a,b=s._actors[10],s._actors[20]
+ for _,o in ipairs(s._actors) do if o~=a and o~=b then s._move(o,o.p+V3(0,0,-60),0) end end
+ CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2
+ for _,k in ipairs({{"block",4,3},{"poke",6,2.6},{"intercept",6,30},{"shoulder",9,0},{"slide",11,2.6},{"last",13,2.6},{"miss",11,2.6},{"lunge",5,2.8},{"pull",8,2},{"push",8,2}}) do
+  local x,v,t=-6,k[2],M.TACKLES[k[1]] local side=k[1]=="shoulder"
+  s._move(a,V3(x,1.5,0),0) s._move(b,side and V3(x,1.5,-2.4) or V3(k[3],1.5,-1),0)
+  for i=1,130 do
+   if i==34 then a.act={kind=k[1],t=t,secs=t.secs,s=0,w=0,s1=side and -1 or 1} b.act=(side or i<0) and {kind="rocked",t=M.TACKLES.rocked,secs=.55,s=0,w=0,s1=1} or nil end
+   if i>=34 then v=math.max(a.act and 0 or 3,v-k[2]/(t.secs*math.min(1,t.way or 1)*60)) end
+   x+=v/60 s._move(a,V3(x,1.5,0),os.clock()+1/60,false,nil,nil,-math.pi/2) if side then s._move(b,V3(x,1.5,-2.4),os.clock()+1/60,false,nil,nil,-math.pi/2) end services_step() end end end""",
     # A PENALTY from the foul to the net, then a free kick's foul and a booking's
     "foul": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false go(1)

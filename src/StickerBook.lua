@@ -850,6 +850,9 @@ local THEME = {
 	draw = Color3.fromRGB(230, 170, 60),
 	pitch = Color3.fromRGB(38, 118, 58),
 	pitchLine = Color3.fromRGB(200, 235, 200),
+	tab = Color3.fromRGB(34, 48, 88), -- the smaller buttons under a menu group
+	sel = Color3.fromRGB(64, 200, 190), -- the one you're on
+	alt = Color3.fromRGB(32, 120, 110), -- FEEDBACK
 }
 
 local StarterGui = game:GetService("StarterGui")
@@ -971,33 +974,24 @@ local function text(parent, s, x, y, w, h, size, color, font, align)
 	return t
 end
 
--- GPT's button skins (assets/ui/illustrated-menu/controls, 320 x 96, nine-slice).
--- A yellow (accent) button wears the yellow skin, a navy (panel2) one the navy skin,
--- and the selected side-menu button the teal one. Other colours stay plain.
-local SKINS = {
-	primary = { "rbxassetid://110215761846034", "rbxassetid://111468547270777", "rbxassetid://73179387541125" },
-	nav = { "rbxassetid://111763534618294", "rbxassetid://105408490192390", "rbxassetid://72035423606000" },
-	navOn = { "rbxassetid://129263747286526", "rbxassetid://129263747286526", "rbxassetid://72035423606000" },
-	-- GPT's sub-menu skins (assets/ui/submenu-actions), by the button's own colour
-	more = (function()
-		local out = {}
-		for name, c in pairs({ navy = Color3.fromRGB(34, 48, 88), mint = Color3.fromRGB(64, 200, 190), petrol = Color3.fromRGB(32, 120, 110),
-			red = THEME.bad, green = THEME.good, slate = THEME.rowB }) do
-			local a, b, d = Data.art("skin-" .. name .. "-1"), Data.art("skin-" .. name .. "-2"), Data.art("skin-" .. name .. "-3")
-			if a ~= "" and b ~= "" and d ~= "" then out[tostring(c)] = { a, b, d } end
-		end
-		return out
-	end)(),
-}
+-- The buttons' own look, drawn here (24 Dec: GPT's yellow / navy / teal button pictures can't take your club's colours):
+-- rounded, a lighter edge, a soft shade down the button; a bit lighter under the mouse, darker when pressed.
+-- Buttons in any other colour (kit colours, tackle pads...) stay plain.
 local function skin(b)
 	local art = Instance.new("ImageLabel")
 	art.Name = "Skin"
 	art.Size = UDim2.fromScale(1, 1)
 	art.BackgroundTransparency = 1
-	art.ScaleType = Enum.ScaleType.Slice
-	art.SliceCenter = Rect.new(24, 24, 296, 72)
-	art.SliceScale = 0.5
+	art.BorderSizePixel = 0
 	art.ZIndex = -5 -- under anything else put on the button
+	corner(art, 8)
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 1.5
+	edge.Parent = art
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(222, 222, 222))
+	shade.Parent = art
 	art.Parent = b
 	-- the words sit on top of the picture; they copy the button's own text
 	local label = Instance.new("TextLabel")
@@ -1016,16 +1010,19 @@ local function skin(b)
 	local expected, own = b.BackgroundTransparency, false
 	local function look()
 		local c = b.BackgroundColor3
-		local set = not own and ((c == THEME.accent and (b:GetAttribute("Nav") and SKINS.navOn or SKINS.primary))
-			or (c == THEME.panel2 and SKINS.nav) or SKINS.more[tostring(c)]) or nil
-		art.Visible, label.Visible = set ~= nil, set ~= nil
+		local set = not own and not b:GetAttribute("NoSkin") and (c == THEME.accent or c == THEME.panel2 or c == THEME.tab or c == THEME.sel or c == THEME.alt or c == THEME.bad)
+		art.Visible, label.Visible = set, set
 		if own then return end
 		expected = set and 1 or 0
 		b.TextTransparency = expected
 		b.BackgroundTransparency = expected
 		if set then
 			local state = b.GuiState
-			art.Image = set[state == Enum.GuiState.Press and 3 or state == Enum.GuiState.Hover and 2 or 1]
+			local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+			if c == THEME.accent and b:GetAttribute("Nav") then c = THEME.sel end
+			edge.Color = c:Lerp(white, 0.35)
+			art.BackgroundTransparency = 0
+			art.BackgroundColor3 = state == Enum.GuiState.Press and c:Lerp(black, 0.2) or state == Enum.GuiState.Hover and c:Lerp(white, 0.12) or c
 		end
 	end
 	for _, prop in ipairs({ "Text", "TextColor3", "TextSize", "Font", "TextScaled", "TextWrapped", "RichText", "TextXAlignment", "TextYAlignment", "TextTruncate" }) do
@@ -1218,6 +1215,36 @@ openStroke.Parent = openB
 local content = box(app, SIDE_W, HEAD_H, CW, CH, THEME.bg, "Content")
 content.ClipsDescendants = true
 
+-- YOUR CLUB'S COLOURS on the menus (Mark, 24 Dec), from your home kit. Screens read THEME as they're drawn (saving a kit
+-- redraws yours); what stays up the whole time (header, side menu, MANAGER button) is recoloured here, part by part.
+function THEME.wear(style)
+	local kit = Data.strip(style, "home")
+	local key = table.concat(kit.shirt, " ") .. "/" .. table.concat(kit.trim, " ")
+	if key == THEME.worn then return end
+	THEME.worn = key
+	local new = {}
+	for name, c in pairs(Data.menuColours(kit.shirt, kit.trim)) do
+		local fresh = rgb(c)
+		new[tostring(THEME[name])] = fresh
+		THEME[name] = fresh
+	end
+	local function paint(o)
+		for _, prop in ipairs(o:IsA("UIStroke") and { "Color" } or o:IsA("GuiObject") and { "BackgroundColor3", "TextColor3" } or {}) do
+			if prop ~= "TextColor3" or o:IsA("TextLabel") or o:IsA("TextButton") then
+				local c = new[tostring(o[prop])]
+				if c then o[prop] = c end
+			end
+		end
+	end
+	for _, top in ipairs({ header, sidebar, openGui }) do
+		paint(top)
+		for _, o in ipairs(top:GetDescendants()) do
+			if not (clubMark and o:IsDescendantOf(clubMark)) then paint(o) end -- (your badge keeps its own colours)
+		end
+	end
+	content.BackgroundColor3 = THEME.bg
+end
+
 -- All of this comes from the server
 local packs = 0
 local secondsToNext = 0
@@ -1275,6 +1302,12 @@ local function refreshHeader()
 		-- one short line on a phone; the record is on the Club screen
 		statusLabel.Text = string.format("COINS %d   PACKS %d   FREE %d:%02d%s",
 			coins, packs, math.floor(left / 60), math.floor(left % 60), saving and "" or "   NOT SAVING!")
+		-- it's lined up on the right, so when it's too long it runs over the club's name: shrink it to its own space
+		local size, room = 14, statusLabel.Size.X.Offset
+		while size > 9 and TextService:GetTextSize(statusLabel.Text, size, statusLabel.Font, Vector2.new(4000, 200)).X > room - 4 do
+			size -= 1
+		end
+		statusLabel.TextSize = size
 		return
 	end
 	statusLabel.Text = string.format("COINS  %d     PACKS  %d     FREE PACK IN  %d:%02d     P %d  W %d  D %d  L %d%s",
@@ -1427,6 +1460,7 @@ local function applyState(state)
 		if not ok then warn("[LeagueTV] " .. tostring(err)) end
 	end)
 	local style=Data.style(state.style)
+	THEME.wear(style)
 	local design=Badge.key(style)
 	if design~=clubKey then
 		if clubMark then clubMark:Destroy() end
@@ -5338,12 +5372,10 @@ screens.MATCH = function(result)
 	local function subsAlert(on)
   if PHONE then phoneHud.subsAlert=on;phoneHud.refresh() end
 		-- Mark, 21 Dec: "sub button is wrong when its red". A plain red colour has no button skin, so the skin and its
-		-- words hid and the button's own centred text sat over the icon. Keep a skin (the yellow one) and tint it red.
-		subsB.BackgroundColor3 = on and THEME.accent or THEME.panel2
+		-- words hid and the button's own centred text sat over the icon. (THEME.bad has the drawn button look now.)
+		subsB.BackgroundColor3 = on and THEME.bad or THEME.panel2
 		subsB.TextColor3 = on and Color3.new(1, 1, 1) or THEME.text
 		subsB.Text = on and "SUBS!" or "SUBS"
-		local sk = subsB:FindFirstChild("Skin")
-		if sk then sk.ImageColor3 = on and Color3.fromRGB(255, 70, 70) or Color3.new(1, 1, 1) end
 	end
 	local goB = btn(controls, "2ND HALF", W - pad * 2 - goW, 0, goW, btnH, THEME.accent, PHONE and 17 or 20, THEME.header)
 	goB.Name = "Continue"
@@ -5367,10 +5399,8 @@ screens.MATCH = function(result)
    toggler.Text=phoneHud.open and "CLOSE CONTROLS" or phoneHud.finished and "MATCH DETAILS"
     or phoneHud.subsAlert and "CONTROLS  /  SUBS !" or "MATCH CONTROLS"
    local red=phoneHud.subsAlert and not phoneHud.finished
-   toggler.BackgroundColor3=red and THEME.accent or THEME.panel2 -- keep a skin, tinted red (a plain red hid the words)
+   toggler.BackgroundColor3=red and THEME.bad or THEME.panel2
    toggler.TextColor3=red and Color3.new(1,1,1) or THEME.text
-   local tsk=toggler:FindFirstChild("Skin")
-   if tsk then tsk.ImageColor3=red and Color3.fromRGB(255,70,70) or Color3.new(1,1,1) end
   end
   phoneHud.setBlocked=function(on)
    phoneHud.blocked=on
@@ -6198,6 +6228,7 @@ screens.MATCH = function(result)
 			icon.Visible = false -- the plate has the coin on it
 			local skin = b:FindFirstChild("Skin")
 			if skin then skin.Visible = false end
+			b:SetAttribute("NoSkin", true)
 			b.BackgroundTransparency = 1
 			bPad.PaddingLeft = UDim.new(0.22, 0) -- word centred at 61% of the width
 			if bLabel then bLabel.ZIndex = b.ZIndex + 3 end
@@ -7745,6 +7776,9 @@ screens.MATCH = function(result)
 	-- The next bit is ready: the minute runs on to it, the caption hands over, and the two colours part again
 	-- THE FOUL, seen once in 3D before the whistle and the pop-up (scene.foul); the clock stops for it. SKIP ends it.
 	function mclock.foul(foul)
+		-- the foul you see is the one in the words
+		local said = tostring(foul.text or "")
+		foul.how = said:find("hauls down") and "pull" or said:find("late on") and "slide" or said:find("trips") and "trip" or said:find("clatters") and "push" or nil
 		if not (in3D() and scene and scene.foul) then return end
 		mclock.stop()
 		-- (the last line stayed up under it: "Nothing given!" while a man was being brought down)
@@ -8055,7 +8089,7 @@ screens.MATCH = function(result)
 				end
 				if not skipping and ev.step == "setup" and (ev.call == "freekick" or ev.call == "penalty") then
 					-- WHISTLE AT OTHER STOPS: the foul. The ref blows up in 3D (penalty: its pop-up has the whistle sound)
-					mclock.foul({ side = ev.side, who = ev.fouled or ev.who, by = ev.by, spot = ev.call })
+					mclock.foul({ side = ev.side, who = ev.fouled or ev.who, by = ev.by, spot = ev.call, text = ev.text })
 					if ev.call == "freekick" and not skipping then sounds.on("whistle") end
 					if not skipping and in3D() and scene and scene.whistle then
 						local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
@@ -8122,7 +8156,7 @@ screens.MATCH = function(result)
 					man.dot.Visible = false
 				end
 				if not skipping and ev.against then -- the foul he's booked for, then the card
-					mclock.foul({ side = ev.side == "home" and "away" or "home", who = ev.against, by = ev.who })
+					mclock.foul({ side = ev.side == "home" and "away" or "home", who = ev.against, by = ev.who, text = ev.text })
 				end
 				if not skipping then
 					spotlight(red and "SENT OFF!" or "BOOKED!", ev.who, ev.side, cardColour)
@@ -11027,6 +11061,7 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 		local L=art.L
 		local k=math.min(w/L.ref[1],h/L.ref[2]) -- keep the art's own shape (no stretching), centred in the button
 		local sx,sy,sq=k,k,k
+		b:SetAttribute("NoSkin",true) -- (nor when the mouse goes over it)
 		b.BackgroundTransparency=1
 		for _,c in ipairs(b:GetChildren()) do if c:IsA("GuiObject") then c.Visible=false end end -- no button skin under the art
 		local holder=Instance.new("Frame")
@@ -11129,7 +11164,7 @@ screens.playNextFixture=function(parent,x,y,w,h,size)
 				actionLabel=words(go,A[1]+6,A[2]+4,A[3]-12,A[4]-10,THEME.header,nil,art.kind=="season_desktop" and 17 or 13)
 			end
 		elseif art.kind=="club_desktop" then
-			words(round,A[1],6,A[3],18,THEME.accent2 or Color3.fromRGB(120,230,220),Enum.Font.GothamBold,18)
+			words(round,A[1],6,A[3],18,THEME.sel,Enum.Font.GothamBold,18)
 			words("NEXT FIXTURE",A[1]+8,28,A[3]-16,30,Color3.new(1,1,1),nil,30)
 			words("VS",A[1],62,A[3],26,THEME.accent,nil,24)
 			words(homeName,30,128,166,22,Color3.new(1,1,1),nil,20)
@@ -11329,7 +11364,22 @@ end
 -- ending, pitch, seats) and EXTRAS (goal celebrations); your badge, ground name and
 -- APPLY DESIGN on the right. A phone gets the same sections in a scrolling list.
 screens.DESIGN=function(t,msg)
-	t=t or Data.style(manager.style)
+	-- a badge or ground you changed but didn't apply is still here when you come back (manager.designDraft), and what
+	-- you typed in a name box stays while the screen redraws or a name is turned down (manager.typedNames)
+	if not t then manager.typedNames=nil end
+	t=t or manager.designDraft or Data.style(manager.style)
+	local typed=manager.typedNames or {}
+	manager.typedNames=typed
+	local function same(a,b)
+		for k,v in pairs(a) do
+			if type(v)=="table" then
+				if type(b[k])~="table" or not same(v,b[k]) then return false end
+			elseif b[k]~=v then return false end
+		end
+		return true
+	end
+	local unsaved=not same(Data.style(t),Data.style(manager.style))
+	manager.designDraft=unsaved and t or nil
 	-- a line of words that shrinks to fit its box (never bigger than max)
 	local function fitText(parent,s,x,y,w,h,max,color,font,align)
 		local tl=text(parent,s,x,y,w,h,max,color,font,align)
@@ -11404,7 +11454,7 @@ screens.DESIGN=function(t,msg)
 		nameBox.TextSize=PHONE and 15 or 16
 		nameBox.ClearTextOnFocus=false
 		nameBox.TextTruncate=Enum.TextTruncate.AtEnd
-		nameBox.Text=manager.clubName or ""
+		nameBox.Text=typed.club or manager.clubName or ""
 		nameBox.Parent=s
 		local edge=Instance.new("UIStroke")
 		edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
@@ -11413,9 +11463,13 @@ screens.DESIGN=function(t,msg)
 		edge.Parent=nameBox
 		nameBox:GetPropertyChangedSignal("Text"):Connect(function()
 			if #nameBox.Text>24 then nameBox.Text=nameBox.Text:sub(1,24) end
+			typed.club=nameBox.Text
 		end)
 		local rename=yellow(opt(s,"RENAME",12+bw-renameW,row(1),renameW,function()
+			-- (the same name again would use up the one try a minute)
+			if nameBox.Text==manager.clubName then show("DESIGN",t,"That's your club's name already. Type a new one first.") return end
 			local r=action("clubName",nameBox.Text)
+			if r.applied then typed.club=nil end
 			show("DESIGN",t,r.message)
 		end))
 		rename.Name="RenameClub"
@@ -11453,7 +11507,7 @@ screens.DESIGN=function(t,msg)
 		gBox.TextSize=PHONE and 15 or 16
 		gBox.ClearTextOnFocus=false
 		gBox.TextTruncate=Enum.TextTruncate.AtEnd
-		gBox.Text=manager.groundName or ""
+		gBox.Text=typed.ground or manager.groundName or ""
 		gBox.Parent=s
 		local gEdge=Instance.new("UIStroke")
 		gEdge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
@@ -11462,9 +11516,15 @@ screens.DESIGN=function(t,msg)
 		gEdge.Parent=gBox
 		gBox:GetPropertyChangedSignal("Text"):Connect(function()
 			if #gBox.Text>24 then gBox.Text=gBox.Text:sub(1,24) end
+			typed.ground=gBox.Text
 		end)
 		yellow(opt(s,"NAME IT",12+bw-nameW,row(1),nameW,function()
+			if gBox.Text==(manager.groundName or "") then
+				show("DESIGN",t,manager.groundName and "That's your ground's name already. Type a new one first." or "Type a ground name first.")
+				return
+			end
 			local r=action("groundName",gBox.Text)
+			if r.applied then typed.ground=nil end
 			show("DESIGN",t,r.message)
 		end)).Name="RenameGround"
 		local half=math.floor((bw-8)/2)
@@ -11497,7 +11557,7 @@ screens.DESIGN=function(t,msg)
 			show("DESIGN",t,r.message)
 		end)).Name="ApplyDesign"
 	end
-	local note=msg or "Change the ground, then press APPLY DESIGN."
+	local note=msg or unsaved and "Not saved yet: press APPLY DESIGN to keep your changes." or "Change the ground, then press APPLY DESIGN."
 
 	if not PHONE then
 		-- left: YOUR CLUB over KITS; middle: GROUND over EXTRAS; right: your badge
@@ -11802,6 +11862,7 @@ screens.KITS=function(original,slot,draft,message,screenState)
   tapButton(content,"SAVE ALL KITS",CW-inset-footerW,footerY,footerW,function()
    local response=action("kitStyle",t)
    if response.applied then
+    manager.designDraft=nil
     show("KITS",Data.style(manager.style),slot,nil,response.message,state)
    else
     state.scroll=pane and pane.CanvasPosition.Y or 0
@@ -11956,7 +12017,7 @@ screens.KITS=function(original,slot,draft,message,screenState)
  option("BACK WITHOUT SAVING",24,484,280,function() show("DESIGN",original) end)
  local save=option("SAVE ALL THREE KITS",330,484,287,function()
   local r=action("kitStyle",t)
-  if r.applied then show("KITS",Data.style(manager.style),slot,nil,r.message)
+  if r.applied then manager.designDraft=nil show("KITS",Data.style(manager.style),slot,nil,r.message)
   else show("KITS",original,slot,t,r.message) end
  end)
  save.BackgroundColor3=THEME.accent
@@ -14026,11 +14087,11 @@ end)()
 			show(g.go)
 		end)
 		for _, t in ipairs(g.tabs) do
-			local tb = btn(sidebar, t[1], 28, 0, 160, 34, Color3.fromRGB(34, 48, 88), 14, THEME.text)
+			local tb = btn(sidebar, t[1], 28, 0, 160, 34, THEME.tab, 14, THEME.text)
 			tb.Name = "Tab" .. t[2]
 			local edge = Instance.new("UIStroke")
 			edge.Name = "TabEdge"
-			edge.Color = Color3.fromRGB(64, 200, 190)
+			edge.Color = THEME.sel
 			edge.Thickness = 1.5
 			edge.Transparency = 0.5
 			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -14120,7 +14181,7 @@ end)()
 					place(tb, PHONE and 0 or 10, PHONE and step or 46)
 					tb.TextSize = PHONE and 14 or 16
 					local sel = t[2] == t0
-					tb.BackgroundColor3 = sel and Color3.fromRGB(64, 200, 190) or Color3.fromRGB(34, 48, 88)
+					tb.BackgroundColor3 = sel and THEME.sel or THEME.tab
 					tb.TextColor3 = sel and THEME.header or THEME.text
 					local worn = tb:FindFirstChild("Skin")
 					local edge = tb:FindFirstChild("TabEdge")
@@ -14135,7 +14196,7 @@ end)()
 			y = PHONE and APP_H - HEAD_H - 4 - 2 * step or 446
 			place(shop, 0, step)
 			shop.TextSize = PHONE and 15 or 19
-			shop.BackgroundColor3 = currentScreen == "LOOKS" and Color3.fromRGB(64, 200, 190) or THEME.accent
+			shop.BackgroundColor3 = currentScreen == "LOOKS" and THEME.sel or THEME.accent
 		end
 		if PHONE then
 			local left = math.floor((w - 4) / 2)
@@ -14197,7 +14258,7 @@ menuExtras.footer = text(sidebar, "FCG League", 70, 548, 118, 48, 12, THEME.dim,
 
 	-- the button: computer = beside the FCG logo under MARKET (where the "FCG League" words were);
 	-- phone = one more slot at the bottom of the side menu (relayout leaves room for it)
-	local fb = btn(sidebar, "💬 FEEDBACK", 70, 552, 118, 40, Color3.fromRGB(32, 120, 110), 14)
+	local fb = btn(sidebar, "💬 FEEDBACK", 70, 552, 118, 40, THEME.alt, 14)
 	fb.Name = "FeedbackButton"
 	fb.TextWrapped = true
 	if menuExtras.footer then

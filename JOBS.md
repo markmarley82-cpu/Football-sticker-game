@@ -50,6 +50,25 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+TACKLES, CLUB COLOURS, BLACK BOOTS, SMOOTHER PLAY (Mark, 24 Dec; phone Claude, joined on top of your round players, 8ad55a6 / 9c44ae7):
+1. Load MatchDay, StickerBook, FootballData, CardPlayer, StickerServer, LooksServer. No new modules. Compare every script with git, save, write the version here.
+2. TACKLES ("need some different tackle types"): block, poke, slide, shoulder, interception, last-ditch slide, missed tackle, plus four fouls (trip, late
+   slide, shirt pull, push), the foul you see matching the words. Only for show: results, fouls and cards are untouched. Watch two whole matches in 3D
+   (computer and iPhone size) and screenshot each kind you catch. Look for: boots in the grass, men facing the wrong way, anybody lying about too long.
+   MatchDay.TACKLES has every number.
+3. SUDDEN STOPS: men no longer stop dead behind a team-mate or a defender. Watch open play for anybody walking through anybody.
+4. MENUS IN YOUR CLUB'S COLOURS ("change the menu colour scheme to the team colours"): panels, side menu, buttons and headings come from your HOME shirt
+   and second colour (Data.menuColours; THEME.wear in StickerBook) and change when you save a kit. Buttons are drawn in code now: the skin-* button
+   pictures are no longer needed from the 83 to import. Check a dark kit, a bright kit, a white kit; computer and phone; that every word is easy to
+   read; the MATCH CONTROLS / SUBS red warning; GPT's title-bar pictures next to the new colours (they keep their own).
+5. BLACK BOOTS ("colour boots are a no on your team, all black until you buy them"): everyone in your team wears black boots on cards, in the match and at
+   the party. A bought pair that's put on is worn by the whole team. The looks shop is shut (ALL_SOON), so for now every player's team is in black.
+   League clubs keep the boots on their stickers. Check your lads' cards, a match, and that an old save still loads.
+6. EDIT YOUR CLUB: the coins line no longer runs over the club name on phones; a typed club or ground name isn't lost when the screen redraws; an unsaved
+   badge or ground is kept when you leave and come back ("Not saved yet"); pressing RENAME with the same name doesn't use your try; trying a star
+   pitch no longer stops kits saving. Try each on the phone size.
+NOT CHECKED: anything in Roblox. Don't publish: Mark does that.
+
 GPT ART: WAITING FOR MARK'S IMPORT (builder, 23 Dec). Everything in "ARTWORK GAPS", rounds 14-17, #73, #55, #50, CLUB HOME BACKGROUND, FCG TV and
 the boot mesh further down is WIRED: don't build it again. Left: Mark imports the 83 files, then ids into Data.ART, look at the real pictures.
 

@@ -2617,3 +2617,16 @@ Not checked in Studio yet. No new modules.
   1 TROPHY". Trophies = league title or FCG Cup, for everyone who played in the match that won it (Server Cups and the
   Champions League aren't in it). Friendlies don't count. Games start from this update; goals go back further. A grown
   prospect or trained academy lad keeps his career.
+
+## Tackles, club colours, black boots (24 Dec 2026)
+Not checked in Studio yet. No new modules.
+- TACKLES: MatchDay.TACKLES (poses and times), `tackleFor` picks one from where they are, speed and side; a.act = the one he's
+  doing. Only for show: who wins the ball, fouls and cards never change. Fouls: scene.foul's `how` = trip / slide / pull / push,
+  set by mclock.foul in StickerBook from the engine's words (MatchEngine FOULS): change one, change the other.
+- MENU COLOURS: Data.menuColours(shirt, trim) and THEME.wear in StickerBook. The menus are no longer always navy and yellow: they
+  follow your home kit. Red still means a warning. New screens: use THEME, not fixed colours. tests/menucolours.lua checks all 256
+  kits can be read. Button pictures (skin-*) aren't used any more.
+- BOOTS: Data.strip gives every strip of yours `boots`: Data.BLACK_BOOTS, or the pair bought and put on (style.boots, set only by
+  LooksServer.apply). CardPlayer and MatchDay wear kit.boots; clubs without it keep the boots on their stickers.
+- SMOOTHNESS: MOVE.ease 42 and KEEP APART only takes off speed towards the man in front, not all of it.
+- python3 tools/film_match.py out.mp4 tackles|fouls films them.

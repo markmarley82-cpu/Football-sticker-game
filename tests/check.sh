@@ -8,7 +8,7 @@ if ! command -v "$runner" >/dev/null 2>&1; then
 fi
 temp="$(mktemp -d)"
 trap 'rm -rf "$temp"' EXIT
-for suite in feedback roster testgrounds testcareer cards badges competitions playermanager legendpack packtiers packshow market derby achievements choices coach missions matchsounds fairpay fixtures trading looksshop livepitch streets halloffame cardtypes sessionlock runtime; do
+for suite in feedback roster testgrounds testcareer cards badges competitions playermanager legendpack packtiers packshow market derby achievements choices coach missions matchsounds fairpay fixtures trading looksshop livepitch streets halloffame cardtypes sessionlock menucolours runtime; do
  python3 tests/bundle.py "tests/$suite.lua" >"$temp/$suite.luau"
  "$runner" "$temp/$suite.luau"
 done

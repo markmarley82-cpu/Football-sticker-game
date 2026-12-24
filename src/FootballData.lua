@@ -11,7 +11,10 @@ local Data = {}
 -- pattern can be "plain", "sash", "band", "stripe", "stripes" or "hoops"
 ------------------------------------------------------------
 Data.MY_TEAM_NAME = "My Team FC"
-Data.MY_KIT = { shirt = {0,190,190}, trim = {255,214,0}, shorts = {20,30,80}, pattern = "sash" }
+-- YOUR TEAM'S BOOTS (Mark, 24 Dec: "all black until you buy them"): everyone in your team wears black boots, or the
+-- coloured pair you've bought in the looks shop and put on. Clubs from the league keep the boots on their stickers.
+Data.BLACK_BOOTS = {26,29,43}
+Data.MY_KIT = { shirt = {0,190,190}, trim = {255,214,0}, shorts = {20,30,80}, pattern = "sash", boots = Data.BLACK_BOOTS }
 
 ------------------------------------------------------------
 -- PLAYER STATS (all 1 to 100):
@@ -3403,6 +3406,9 @@ function Data.style(raw)
   t.kits[slot]=cleanKit(kits[slot],{shirt=c,trim=keeper and 6 or t.trim,shorts=6,socks=c,sleeves=c,
    pattern=keeper and 4 or t.pattern,collar=1,sponsor=1})
  end
+ -- the boots you've bought and put on (their key in the looks shop): only the server's word counts (LooksServer.apply)
+ local boots=type(raw)=="table" and type(raw.boots)=="string" and Data.LOOKS.BY_KEY[raw.boots]
+ if boots and boots.boots and not boots.soon then t.boots=boots.key end
  return t
 end
 function Data.strip(t,slot)
@@ -3410,10 +3416,65 @@ function Data.strip(t,slot)
  if not t.kits then t=Data.style(t) end
  local k=t.kits[slot] or t.kits.home
  local pattern=Data.kitPatterns[k.pattern]
- return {shirt=Data.kitPalette[k.shirt],trim=Data.kitPalette[k.trim],shorts=Data.kitPalette[k.shorts],
+ local boots=t.boots and Data.LOOKS.BY_KEY[t.boots]
+ return {boots=boots and boots.boots and not boots.soon and boots.boots or Data.BLACK_BOOTS,shirt=Data.kitPalette[k.shirt],trim=Data.kitPalette[k.trim],shorts=Data.kitPalette[k.shorts],
   socks=Data.kitPalette[k.socks],sleeves=Data.kitPalette[k.sleeves],pattern=pattern,
   panels=Data.kitPanels(pattern),collar=k.collar,sponsor=k.sponsor>1 and Data.kitSponsors[k.sponsor] or nil,
   sponsorMark=Data.kitSponsorMark(k.sponsor)}
+end
+-- THE MENUS IN YOUR CLUB'S COLOURS (Mark, 24 Dec): your home shirt and second colour. The darker one makes the panels,
+-- the brighter one the main buttons and headings. How dark or bright each part is stays as it always was (measured the
+-- way eyes see it), so writing reads the same on every kit. Returns { name = {r,g,b} }.
+Data.MENU_LIGHT={bg=.009,rowB=.0133,panel=.0185,rowA=.0205,header=.0275,panel2=.032,tab=.029,alt=.12}
+function Data.colourLight(c)
+ local function l(x) x=x/255 return x<=.03928 and x/12.92 or ((x+.055)/1.055)^2.4 end
+ return .2126*l(c[1])+.7152*l(c[2])+.0722*l(c[3])
+end
+function Data.menuColours(shirt,trim)
+ local light=Data.colourLight
+ local function mix(c,to,u) return {c[1]+(to[1]-c[1])*u,c[2]+(to[2]-c[2])*u,c[3]+(to[3]-c[3])*u} end
+ local function apart(a,b) return math.abs(a[1]-b[1])+math.abs(a[2]-b[2])+math.abs(a[3]-b[3]) end
+ -- the same colour, made exactly this light: darker = towards black; lighter = as bright as it goes, then towards white
+ local function at(c,want)
+  local top=math.max(c[1],c[2],c[3],1)
+  local full={c[1]*255/top,c[2]*255/top,c[3]*255/top}
+  local from,to={0,0,0},full
+  if light(full)<want then from,to=full,{255,255,255} end
+  local lo,hi=0,1
+  for _=1,18 do
+   local mid=(lo+hi)/2
+   if light(mix(from,to,mid))<want then lo=mid else hi=mid end
+  end
+  return mix(from,to,hi)
+ end
+ local WHITE={246,247,250}
+ local base,accent=shirt,trim
+ if light(shirt)>light(trim) then base,accent=trim,shirt end
+ if light(accent)<.28 then accent=at(accent,.28) end
+ -- one colour twice, or a red/green that would look like the game's "wrong" and "good" colours: white does the shouting
+ local r,g,b=accent[1],accent[2],accent[3]
+ local alarm=(r>g*1.7 and r>b*1.7 and light(accent)<.36) or (g>r*1.45 and g>b*1.45)
+ if apart(shirt,trim)<70 or alarm then
+  base=alarm and accent or base
+  accent=WHITE
+ end
+ -- a hint of the colour is enough in the dark parts: a pure red or yellow glares
+ local grey=(base[1]+base[2]+base[3])/3
+ local soft=mix(base,{grey,grey,grey},.1)
+ local out={accent=accent,sel=light(base)<.3 and at(base,.3) or light(base)>.6 and at(base,.6) or base}
+ for k,want in pairs(Data.MENU_LIGHT) do out[k]=at(soft,want) end
+ -- the picked button must never look like an ordinary one
+ if apart(out.sel,out.accent)<100 then out.sel=accent==WHITE and at(base,.35) or WHITE end
+ -- whole numbers, no two the same (the buttons are told apart by their colour)
+ local used={}
+ for _,k in ipairs({"accent","bg","panel","panel2","rowA","rowB","header","tab","alt","sel"}) do
+  local c=out[k]
+  local n={math.clamp(math.floor(c[1]+.5),0,255),math.clamp(math.floor(c[2]+.5),0,255),math.clamp(math.floor(c[3]+.5),0,255)}
+  while used[table.concat(n," ")] do n[3]=n[3]<255 and n[3]+1 or 0 end
+  used[table.concat(n," ")]=true
+  out[k]=n
+ end
+ return out
 end
 -- Choose a match variant without ever mutating a club template or saved design.
 local function shirtDistance(a,b)

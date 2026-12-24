@@ -3269,11 +3269,14 @@ ClubAction.OnServerInvoke=function(player,action,value)
   end
 	elseif action=="style" or action=="kitStyle" then
 		local t=Data.style(value)
+		t.boots=p.style.boots -- (what you've bought, never what the screen sent)
+		-- a ★ pitch only being tried out in EDIT YOUR CLUB must not stop your kits being saved
+		if action=="kitStyle" and not p.passes.pitch and t.pitch>Data.FREE_PITCHES then t.pitch=p.style.pitch end
 		if t.kits.home.shirt==t.kits.away.shirt then message="Choose different home and away shirts."
 		elseif action=="kitStyle" and (t.kits.keeper.shirt==t.kits.home.shirt or t.kits.keeper.shirt==t.kits.away.shirt) then message="Choose a different goalkeeper shirt."
 		elseif not p.passes.goldKit and paidKitColour(t) then message="★ colours need GOLD KIT COLOURS from the SHOP (on the PACKS screen)."
 		elseif not p.passes.pitch and t.pitch>Data.FREE_PITCHES then message="★ pitches need PITCH PATTERNS from the SHOP (on the PACKS screen)."
-		elseif os.clock()<(p.styleTime or 0) then message="Wait a moment before changing the ground."
+		elseif os.clock()<(p.styleTime or 0) then message=string.format("Wait a moment: you can save again in %d seconds.",math.ceil(p.styleTime-os.clock()))
 		else
 			p.style=t
 			applied=true
