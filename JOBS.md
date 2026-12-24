@@ -54,7 +54,7 @@ THE PLAYERS MUST LOOK LIKE THE PROMO (Mark, 23 Dec; target picture docs/art/roun
 33 sculpted shapes (heads, hair, faces, shirts, fists, boots) for cards, celebrations, the trophy party and the match. Code is in; until EVERY id
 is in src/PlayerShapes.lua the game draws block players (those got bigger faces and pointed hair, and the card lights no longer bleach faces white).
 BUILDER, 24 Dec: JOINED WITH THE BUILDER'S OWN ROUND PLAYERS (note under DONE). Until every id is in, the game now draws round men made of Roblox's own
-shapes, on computers and phones, not the square blocks. With every id in, your sculpted men take over by themselves. LEFT: steps 2 to 5, and look
+shapes, on computers and phones, not the square blocks. With every id in, your sculpted men take over by themselves. Step 1 done (v249). LEFT: steps 2 to 5, and look
 at the kit buttons (CardPlayer.kit) with the sculpted shapes. hair_afro is never used by any name in the book ("never used" in tests/cards.lua).
 1. Load src/PlayerShapes.lua (NEW ModuleScript in ReplicatedStorage), CardPlayer.lua and MatchDay.lua. Check the block players work.
 2. Import assets/player-shapes/player-shapes.obj with the 3D Importer (one file, 33 named objects, no textures; scale 1, no rotation). Mark presses
@@ -570,6 +570,7 @@ CHECKED IN STUDIO, joined code, brand new player: computer (pack cards, match 60
 iPhone 13 size (kit screen, match 58 fps on this PC), no script errors. On my code just before joining: phone YOUR SHOT, trophy party, shaved, bald,
 long hair and beard from behind and the side. TESTS: all 29 files
 pass on the joined code; the first movement part also passes with the sculpted men (made-up ids).
+IN THE REAL STUDIO FILE (24 Dec): 8ad55a6, 40 of 40 scripts match git (PlayerShapes is new), saved as version 249, not published.
 NOT CHECKED: a real phone's frame rate; the sculpted shapes in Roblox (not imported); MORE KIT CHOICES; a goal celebration in 3D with these men.
 ALSO ANSWERED, "BEFORE MARK IMPORTS THE 83 PICTURES": (1) the fixed art_comedy-2.png is in the import folder. (2) 2d3e256 went into the real Studio
 file on 23 Dec, all 39 scripts matched git, saved as version 248, not published. (3) [First five], a script pressing the buttons as fast as it can,
