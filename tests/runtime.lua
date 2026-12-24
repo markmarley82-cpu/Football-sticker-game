@@ -165,6 +165,7 @@ for key,rec in pairs(api.p[a].collection) do
  assert(restored.collection[key].count==rec.count and restored.collection[key].shiny==rec.shiny)
 end
 print("PASS trade, forged acceptance rejected, replay rejected, academy, team, pack, season, mock save")
+NumberSequence=Vector2 -- (the evening glow's gradient)
 local md=dofile('MatchDay.lua')
 local goal
 for i=1,60 do

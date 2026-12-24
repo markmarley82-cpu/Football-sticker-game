@@ -102,6 +102,7 @@ const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSi
 const s=new T.Scene();s.background=new T.Color(0x93c7e2);const amb=new T.AmbientLight(0xffffff,1.7);s.add(amb);const l=new T.DirectionalLight(0xffedd2,2.2);l.position.set(-25,100,35);s.add(l)
 const cam=new T.PerspectiveCamera(40,1074/474,.1,500);cam.matrixAutoUpdate=false
 const geo={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,20,14),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2)}
+{const w=new T.BoxGeometry(1,1,1).toNonIndexed(),q=w.attributes.position;for(let i=0;i<q.count;i++)if(q.getY(i)>0&&q.getZ(i)<0)q.setY(i,-.5);w.computeVertexNormals();geo.Wedge=w} // tall side at +Z
 for(const [k,o] of Object.entries(await (await fetch('shapes.json')).json())){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(o.v,3));b.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));b.setIndex(o.f);geo[k]=b}
 const m={};const frames=('\\n'+await (await fetch('film.txt')).text()).split('\\nF ').slice(1)
 window.count=frames.length

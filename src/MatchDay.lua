@@ -132,7 +132,8 @@ function MatchDay.dusk(stadium,evening,o)
 		elseif OFF[n] then p.Color=Color3.new(p.Color.R*dim*.9,p.Color.G*dim*.86,math.min(1,p.Color.B*dim*1.12))
 		elseif n=="SuiteGlass" then p.Color=C(255,214,132) p.Material=Enum.Material.Neon -- lights on in the boxes
 		elseif n=="Terrace" then terraces[#terraces+1]=p
-		elseif n=="FloodlightLamp" then lamps[#lamps+1]=p end
+		elseif n=="LampFrame" then lamps[#lamps+1]=p -- (one a tower: the glow goes round all six lamps)
+		elseif n=="FloodlightLamp" then p.Color=C(255,253,240) end
 	end
 	local sky=evening.sky
 	local function skyAt(u) -- 0 = horizon, 1 = the top
@@ -166,7 +167,6 @@ function MatchDay.dusk(stadium,evening,o)
 	end
 	-- lamps that glow
 	for _,p in ipairs(lamps) do
-		p.Color=C(255,253,240)
 		for i,d in ipairs(lite and {15} or {11,18,28}) do
 			local ball=part("LampGlow",V(d,d,d),p.CFrame,C(255,246,214),true,({.72,.86,.93})[lite and 2 or i])
 			ball.Shape=Enum.PartType.Ball

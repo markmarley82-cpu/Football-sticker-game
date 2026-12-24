@@ -211,7 +211,7 @@ if DUMP then
 			if gone then s="gone" else
 				local q=p.CFrame local r=q.m
 				s=string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %.2f %s",q.X,q.Y,q.Z,r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],
-					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255,p.Color.G*255,p.Color.B*255,p.Transparency or 0,p.Shape and p.Shape.Name or "Block")
+					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255,p.Color.G*255,p.Color.B*255,p.Transparency or 0,p.ClassName=="WedgePart" and "Wedge" or p.Shape and p.Shape.Name or "Block")
 				if p.Material and p.Material.Name=="Neon" then s..=" neon" end local mesh=p.kids[1] if mesh and mesh.MeshId then s..=string.format(" %s %.3f %.3f %.3f",mesh.MeshId,math.abs(mesh.Scale.X),mesh.Scale.Y,math.abs(mesh.Scale.Z)) end -- (abs: a minus only undoes the .glb import's half turn)
 			end
 			if last[p]~=s then last[p]=s print("P "..p.id.." "..s) end
@@ -709,6 +709,7 @@ do
 				ok(bright(v.Ambient)>.52 and bright(v.LightColor)>.85,at..": too dark to see the players")
 				ok((n.Sky or 0)>=48 and (n.Town or 0)>=16,at..": no sky or town")
 				ok((n.LampGlow or 0)>0==(lights>0),at..": lamps glow only when they've been bought")
+				ok((n.LampGlow or 0)<=12,at..": one glow a tower, not one a lamp")
 				local extra=(n.Sky or 0)+(n.Town or 0)+(n.TownWindow or 0)+(n.LampGlow or 0)
 				ok(extra<=(phone and 95 or 260),at..": too many parts, "..extra)
 				local glow=v:FindFirstChild("EveningGlow")
