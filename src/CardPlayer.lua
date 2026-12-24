@@ -53,7 +53,7 @@ function Player.dress(p,shape,size)
 	local mesh=Instance.new("SpecialMesh")
 	mesh.MeshType=Enum.MeshType.FileMesh
 	mesh.MeshId=m.id
-	mesh.Scale=size
+	mesh.Scale=Vector3.new(-size.X,size.Y,-size.Z) -- (the .glb import turned every shape back to front: both minus = half a turn)
 	mesh.Parent=p
 end
 function Player.resolve(entry,custom)
@@ -162,8 +162,9 @@ local function rounded(a,part)
 	local cross=a.face~="smile"
 	put("Eye",head,"eyes",ink)
 	put("Glint",head,"glints",white)
-	put("Brow",head,cross and "brow_cross" or "brow_up",shade(h,.7))
-	if a.beard~="none" then put("Jaw",head,a.beard=="full" and "beard" or "stubble",a.beard=="full" and shade(h,.8) or shade(s,.7)) end
+	-- (seen in Studio: the brows and moustache sat half inside his head, so they come forward, and the brows are thicker)
+	put("Brow",head*at(0,cross and -.10 or -.12,.085),cross and "brow_cross" or "brow_up",shade(h,.7),1,1.4)
+	if a.beard~="none" then put("Jaw",head*at(0,0,a.beard=="full" and .055 or 0),a.beard=="full" and "beard" or "stubble",a.beard=="full" and shade(h,.8) or shade(s,.7)) end
 	if a.face=="focus" then put("Smile",head,"smirk",{70,24,28})
 	else
 		put("Mouth",head,"mouth",{84,20,30})
