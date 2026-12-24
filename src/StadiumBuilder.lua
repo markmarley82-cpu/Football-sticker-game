@@ -20,6 +20,17 @@ do
 		if ok then FanArt = art end
 	end
 end
+-- The players' sculpted shapes, so the fans match them (CardPlayer; missing or not uploaded = GPT's block fans)
+local Looks, RoundFans
+do
+	local storage = game:GetService("ReplicatedStorage")
+	local module = storage:FindFirstChild("CardPlayer")
+	if module and FanArt and FanArt.rounded then
+		local ok, art = pcall(require, module)
+		local shapes = ok and type(art) == "table" and art.shapes and art.dressAs and art.shapes()
+		if shapes then Looks, RoundFans = art, FanArt.rounded(shapes) end
+	end
+end
 
 -- ChatGPT's dugouts and scoreboard casing (a ModuleScript "GroundArt" in ReplicatedStorage).
 -- Without it the old benches and plain big screen are built instead.
@@ -692,8 +703,11 @@ function Builder.build(parent, origin, levels, info)
 						if FanArt then
 							-- Near (full pose) on the front two rows of the side stands, the light
 							-- Far look everywhere else. Cheering poses are kept to one fan in five.
+							-- The players' rounded shapes, but a phone's match view only has them on the front three rows (24 Dec: a
+							-- full ground of round fans is about nine times the triangles; the parts are the same)
+							local art=RoundFans and (not info.lite or row<=3) and RoundFans or FanArt
 							-- info.lite (phones' 3D match view): the light Far look everywhere, ~3 parts a fan, not 15-21
-							local set=(not ends and row<=2 and not info.lite) and FanArt.NEAR or FanArt.FAR
+							local set=(not ends and row<=2 and not info.lite) and art.NEAR or art.FAR
 							local flag=visitors and slot==2
 							local pick=flag and 6 or cheer and (id%2==0 and 3 or 6) or ({1,2,4,5,7,8})[1+(id*7+variant)%6]
 							cheer=cheer or flag
@@ -707,6 +721,7 @@ function Builder.build(parent, origin, levels, info)
 							local seat=CFrame.new(origin+V(ends and b or a,y+.5,ends and a or b))*CFrame.Angles(0,yaw,0)
 							local parts={}
 							for _,d in ipairs(set[pick].parts) do
+								if d.face and info.viewport then continue end -- (his eyes: too small to see in the match view)
 								local role=d[1]
 								local p=Instance.new("Part")
 								p.Name=cheer and "Cheer"..role or "Supporter"
@@ -719,6 +734,7 @@ function Builder.build(parent, origin, levels, info)
 								p.TopSurface=Enum.SurfaceType.Smooth
 								p.BottomSurface=Enum.SurfaceType.Smooth
 								p.Size=V(d[2][1],d[2][2],d[2][3])
+								if d.look and not (info.lite and d.look=="torso") then Looks.dressAs(p,d.look,d.mesh,true) end
 								-- dot faces (Mark's play test 21 Dec: "just stick a couple of dots on their face"): the near
 								-- fans' wee eye cubes were 0.095 and navy, too small to see, so bigger and black; the far
 								-- fans (3 parts) get a face picture on the front of the head (a Decal, no extra parts)

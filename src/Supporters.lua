@@ -548,6 +548,67 @@ pcall(function()
 		if id then table.insert(Supporters.BOARDS,id) end
 	end
 end)
+-- THE FANS MATCH THE PLAYERS (Mark 24 Dec: "All the fans and stuff aren't the same as the players anymore").
+-- Supporters.rounded(shapes) = the same eight fans in the players' own sculpted shapes (shapes = PlayerShapes.PARTS), as
+-- { NEAR, FAR }. A piece gets look = the shape ("ball" = Roblox's own sphere) and mesh = the shape's true size; its part size
+-- stays small for hair and faces, so isDetail still takes them away far off. Never more pieces than the block fan, but a
+-- far fan has one extra (his eyes, face = true: left out of the match view). Fans face -Z; the shapes face +Z.
+Supporters.HAIR={["Clapping Fan"]="hair_short",["Raised Scarf"]="hair_curly",["Folded Arms"]="hair_slick"}
+local roundCache
+function Supporters.rounded(shapes)
+	if roundCache then return roundCache end
+	local function build(art,far)
+		local head
+		for _,d in ipairs(art.parts) do if d[1]=="Skin" and d[2][1]>1 then head=d end end
+		local hy=head[3][2]
+		local k=head[2][1]/1.16*.97 -- the wee lad's head is smaller
+		local out,seen={},{}
+		local function add(d,role,look,mesh,at,size,colour)
+			table.insert(out,{role or d[1],size or d[2],at or d[3],colour or d[4],look=look,mesh=mesh})
+		end
+		local function onHead(d,role,look,grow,size,colour)
+			local m=shapes[look]
+			local g=k*(grow or 1)
+			add(d,role,look,{m.s[1]*g,m.s[2]*g,m.s[3]*g},{-m.c[1]*k,hy+m.c[2]*k,-m.c[3]*k},size,colour)
+			return out[#out]
+		end
+		local INK,TOP={12,12,16},{1.2,.9,1.1}
+		local hat=art.name=="Beanie & Scarf" or art.name=="Knit Bobble Hat" or art.name=="Flag Waver" or art.name=="Young Supporter"
+		for _,d in ipairs(art.parts) do
+			local role,w,h,z,y=d[1],d[2][1],d[2][2],d[2][3],d[3][2]
+			if h==1.5 then add(d,nil,"torso",{w,1.64,1.04})
+			elseif d==head then onHead(d,nil,"head",nil,d[2])
+			elseif far then -- his cap: a woolly hat in the club's colour, or his own hair
+				onHead(d,(hat or art.name=="Flat Cap & Coat") and "KitTrim" or "Hair","hair_buzz",hat and 1.06 or 1.02,TOP)
+				onHead(d,"Fixed","eyes",nil,{.8,.36,.07},INK).face=true
+			elseif role=="Fixed" and w==.095 then -- two dots become his real eyes
+				if not seen.eyes then seen.eyes=true onHead(d,nil,"eyes",nil,{.8,.36,.07},INK) end
+			elseif role=="Fixed" and w==.26 then onHead(d,nil,"smirk",nil,{.54,.14,.07})
+			elseif role=="Fixed" and w==1.59 then add(d,nil,"shorts",{1.62,.62,1.35})
+			elseif role=="Fixed" and w==.52 then add(d,nil,"ball",{.56,.4,.8})
+			elseif role=="Hair" then
+				if not seen.hair then
+					seen.hair=true
+					local cap=art.name=="Flat Cap & Coat"
+					onHead(d,cap and "KitTrim" or nil,cap and "hair_buzz" or Supporters.HAIR[art.name] or "hair_short",cap and 1.06 or 1,TOP)
+				end
+			elseif role=="KitPrimary" and h==.38 then onHead(d,nil,"hair_buzz",1.06,TOP) -- woolly hat
+			elseif role=="KitTrim" and h==.14 and w>1.2 and z>1 then add(d,nil,"band",{1.68*k,.26,1.54*k},{0,hy+.4*k,0})
+			elseif role=="KitTrim" and h==.14 then add(d,nil,"ball",{1.25*k,.16,.95},{0,hy+.36*k,-.62}) -- the peak of the flat cap
+			elseif role=="KitTrim" and w<=.42 and h>=.2 and h<=.42 and y>hy+.5 and art.name~="Raised Scarf" then add(d,nil,"ball",{.5,.46,.5},{0,hy+.92*k,0}) -- bobble
+			elseif role=="KitTrim" and w==1.32 and z==.86 then add(d,nil,"band",{1.42,.36,1.2},{0,hy-.72*k,-.02}) -- scarf
+			elseif role=="KitPrimary" and w==.79 then add(d,nil,"ball",{.95,.44,.46}) -- folded arms
+			elseif role=="KitPrimary" and w<.4 and h>.9 and z>.4 then add(d,nil,"sleeve",{.54,h*1.08,.62})
+			elseif role=="Skin" then add(d,nil,"ball",{.42,math.max(.44,h*1.1),.44})
+			else table.insert(out,d) end -- flags, scarves held up, scarf tails
+		end
+		return {name=art.name,parts=out}
+	end
+	roundCache={NEAR={},FAR={}}
+	for i,art in ipairs(Supporters.NEAR) do roundCache.NEAR[i]=build(art,false) end
+	for i,art in ipairs(Supporters.FAR) do roundCache.FAR[i]=build(art,true) end
+	return roundCache
+end
 -- FAR-GROUND DETAIL (Mark 21 Dec, "optimised so everyone can play"): each player's own screen takes a far ground's
 -- fans down to body and head (StickerBook's ground watcher). A fan's wee pieces (eyes, mouth, hands, scarves, caps,
 -- hair, shoes) are the parts thinner than 1 stud across or high; the body, head and flag cloth stay.

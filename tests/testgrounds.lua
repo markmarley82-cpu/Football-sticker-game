@@ -156,6 +156,27 @@ for _,part in ipairs(parts) do
 end
 print("PASS badge surfaces: "..surfaces.." BadgeGuis over 5 levels with key "..key.."; viewport "..#rects.." blocks a crest")
 
+-- the fans in the players' own shapes (24 Dec): every fan has a rounded body, head and face, and no more pieces than the block one
+do
+ local S,P=modules.Supporters,dofile("PlayerShapes.lua")
+ local R=S.rounded(P.PARTS)
+ assert(P.ready() and #R.NEAR==#S.NEAR and #R.FAR==#S.FAR)
+ for _,set in ipairs({"NEAR","FAR"}) do for i,a in ipairs(R[set]) do
+  local n={}
+  for _,d in ipairs(a.parts) do
+   if d.look then
+    n[d.look]=(n[d.look] or 0)+1
+    assert(d.look=="ball" or P.PARTS[d.look],d.look)
+    for j=1,3 do assert(d.mesh[j]>0 and d[2][j]>0) end
+    if d.look=="torso" or d.look=="head" then assert(not S.isDetail("Supporter",{X=d[2][1],Y=d[2][2]}),a.name) else assert(S.isDetail("Supporter",{X=d[2][1],Y=d[2][2]}) or d.look=="shorts",a.name.." "..d.look) end
+   end
+  end
+  assert(n.torso==1 and n.head==1 and n.eyes==1,a.name)
+  assert(#a.parts<=#S[set][i].parts+(set=="FAR" and 1 or 0),a.name)
+ end end
+ print("PASS rounded fans: 8 near, 8 far")
+end
+
 -- far-ground detail (each player's screen keeps only fans' bodies and heads at a far ground)
 do
  local S=modules.Supporters

@@ -68,6 +68,19 @@ function Player.dress(p,shape,size)
 	mesh.Scale=Vector3.new(-size.X,size.Y,-size.Z) -- (the .glb import turned every shape back to front: both minus = half a turn)
 	mesh.Parent=p
 end
+-- The same for people who aren't players (fans, stall holders): size = {x,y,z}; "ball" = a plain sphere (needs no upload);
+-- back = he faces -Z.
+function Player.dressAs(p,shape,size,back)
+	if shape=="ball" then
+		local mesh=Instance.new("SpecialMesh")
+		mesh.MeshType=Enum.MeshType.Sphere
+		mesh.Scale=Vector3.new(size[1]/p.Size.X,size[2]/p.Size.Y,size[3]/p.Size.Z)
+		mesh.Parent=p
+	else
+		local s=back and -1 or 1
+		Player.dress(p,shape,Vector3.new(size[1]*s,size[2],size[3]*s))
+	end
+end
 function Player.resolve(entry,custom)
 	local p=entry.player
 	local t=string.lower(p.look or "")

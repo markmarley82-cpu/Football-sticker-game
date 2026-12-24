@@ -242,6 +242,32 @@ for name, t in pairs(Art.TRACKS) do
 end
 ok(tracks == 20, "20 loops")
 
+------------------------------------------------------------ the people in the players' own shapes (24 Dec)
+do
+	local shapes = dofile("PlayerShapes.lua").PARTS
+	local people = 0
+	for name, m in pairs(Art.MODELS) do
+		local r = S.rounded(name, m, shapes)
+		if r ~= m.parts then
+			people += 1
+			local n = {}
+			for _, p in ipairs(r) do
+				if p.look then
+					n[p.look] = (n[p.look] or 0) + 1
+					ok(p.look == "ball" or shapes[p.look], name .. " " .. p.look)
+				end
+				for _, q in ipairs(m.parts) do -- arms and legs stay where the loops turn them
+					if q[1] == p[1] and q.g == p.g and p.g:find("Arm") then ok(q[3] == p[3] and q[2] == p[2], name .. " " .. p[1]) end
+				end
+			end
+			ok(n.torso == 1 and n.head == 1 and n.arm == 2 and n.sleeve == 4 and n.boot == 2, name .. " is whole")
+			ok(n.eyes == 1, name .. " has eyes")
+			ok(#r <= #m.parts, name .. " has no extra parts")
+		end
+	end
+	ok(people == 12, "12 people (got " .. people .. ")")
+end
+
 ------------------------------------------------------------ build every forecourt
 local KIT = { shirt = { 200, 30, 40 }, trim = { 250, 250, 250 } }
 -- the ground's own things the stalls must keep out of (StadiumBuilder coordinates, x1, x2, z1, z2)

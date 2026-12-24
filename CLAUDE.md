@@ -236,6 +236,10 @@ Game Settings > Security > Enable Studio Access to API Services.
 
 ## Supporters and league TV (branch supporters-tv)
 - From GPT's art/football-town-tv-supporters (the town/road part is NOT done yet).
+- SINCE 24 DEC the fans and street people wear the players' sculpted shapes (PlayerShapes): Supporters.rounded and
+  MatchdayStreets' Streets.rounded re-dress GPT's block data, CardPlayer.dressAs puts the mesh on. Names, roles, Seat and part
+  sizes for isDetail are unchanged. Far grounds drop the meshes (StickerBook's ground watcher); a phone's match view rounds
+  the front three rows only. Change a player's shape and the fans follow.
 - Supporters: GPT's eight fan models turned into data (src/Supporters.lua, ModuleScript in
   ReplicatedStorage). StadiumBuilder builds them on each filled seat: full pose (Near) on the
   front two rows of the side stands, the 3-part Far look elsewhere. Home fans wear the club

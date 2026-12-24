@@ -15737,6 +15737,9 @@ task.spawn(function()
 							p.Parent=nil
 							n=n+1
 							if n%400==0 then task.wait() end -- spread a big ground over a few frames
+						elseif p:IsA("BasePart") and p:GetAttribute("Seat") then -- (24 Dec) from there his rounded body and head may as well be blocks
+							local mesh=p:FindFirstChildOfClass("SpecialMesh")
+							if mesh then st.hidden[mesh]=p mesh.Parent=nil n=n+1 if n%400==0 then task.wait() end end
 						end
 					end
 				elseif not far and st.far then

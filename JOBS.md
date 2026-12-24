@@ -573,6 +573,19 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 ## DONE
 
+24 Dec 2026, builder: THE FANS MATCH THE PLAYERS (Mark, by voice: "All the fans and stuff aren't the same as the players anymore").
+NOT PUBLISHED. Pictures: docs/qa/fans-match-players/. Looks only.
+- The crowd, the queue, stall holders, Jules, Paddy, the kids, the freestyler, the selfie fan, Rocket the fox and the fans on the
+  cup bus now have the players' own rounded heads, faces, hair, shirts, arms and boots, in club colours.
+- To keep it quick: a ground far away goes back to blocks on your screen, and a phone's match view rounds only the front three
+  rows (no body mesh). Close up, a full ground is about 490,000 triangles for the view tried (53,000 with block fans).
+- Also: the food stalls' names were tiny; now they fill the sign.
+CHECKED IN STUDIO: every fan and street person close up, a full ground, a Play test: a match in 3D, the street people moving, the cup
+parade, a far ground dropping its shapes and getting them back (twice), 60 fps close to a full ground on Mark's PC. No script errors.
+TESTS: 30 of the 31 files pass, with new checks for the rounded fans and street people. tests/matchmovement.lua still fails only its phone
+  tackle count (7 kinds, it wants 8), as before; everything after it passes with the count at 7.
+NOT CHECKED: a real phone's frame rate; the phone match view was built and looked at, not played.
+
 24 Dec 2026, builder: THE GROUNDS LOOK LIKE FOOTBALL GROUNDS (Mark, by voice: "The stadium in the game to look better, not in
 the menus"). NOT PUBLISHED. Pictures: docs/qa/stadium-look/ (before-and-now.png first). All in src/StadiumBuilder.lua, looks only.
 - ENTRANCE: two brick towers, an arch with the ground's name, the club sign centred under it, iron gates standing open, a brick

@@ -45,6 +45,7 @@ Streets.QUEUE_Z = { 65.6, 67.75, 69.9 }
 Streets.GATE_Z = 64.4 -- where walkers go in / come out
 Streets.STREET_Z = 74 -- where walkers start / finish (pavement 66-70, road 70-82)
 
+local Looks -- CardPlayer, once the sculpted shapes are there
 local Art -- StreetArt, loaded on first use
 local function art()
 	if Art == nil then
@@ -52,10 +53,94 @@ local function art()
 		local ok, a = false, nil
 		if m then ok, a = pcall(require, m) end
 		Art = ok and type(a) == "table" and a or false
+		-- everyone on the street in the players' own shapes (server and client alike: the loops go by part number)
+		local cards = ReplicatedStorage:FindFirstChild("CardPlayer")
+		if Art and cards then
+			local ok2, c = pcall(require, cards)
+			local shapes = ok2 and type(c) == "table" and c.dressAs and c.shapes and c.shapes()
+			if shapes then
+				Looks = c
+				for kind, m in pairs(Art.MODELS) do m.parts = Streets.rounded(kind, m, shapes) end
+			end
+		end
 	end
 	return Art or nil
 end
 Streets.art = art
+
+-- THE STREET PEOPLE MATCH THE PLAYERS (Mark 24 Dec: "All the fans and stuff aren't the same as the players anymore").
+-- GPT's block people re-dressed in PlayerShapes: a part gets look = the shape ("ball" = a sphere) and mesh = its true size.
+-- Arms and legs keep their part size and place, so every loop turns about the same joints. Pieces the sculpted head
+-- already has (ears, second eye, corners of the mouth, extra hair) are left out. Carts, coaches and flags are untouched.
+Streets.HAIR = { Home = "hair_short", Away = "hair_swept", Cheer = "hair_curly", Disappointed = "hair_slick", Freestyler = "hair_twists", Selfie = "hair_long", Nia = "hair_slick" }
+function Streets.rounded(kind, m, shapes)
+	local head
+	for _, p in ipairs(m.parts) do if p[1]:sub(1, 5) == "Head_" and p.g == "Head" then head = p end end
+	if not head or #m.signs > 0 then return m.parts end
+	local s = head[2][1] / 1.31 -- the kids are smaller
+	local k = s * 0.97
+	local hat
+	for _, p in ipairs(m.parts) do if p.g == "Head" and p[2][1] / s > 1.5 and p[2][2] / s > 0.2 then hat = true end end
+	local out, eyes = {}, false
+	local function add(p, look, mesh, at)
+		local n = table.clone(p)
+		n.look = look
+		n.mesh = { mesh[1] * s, mesh[2] * s, mesh[3] * s }
+		if at then n[3] = at end
+		table.insert(out, n)
+	end
+	local function onHead(p, look, grow)
+		local a, g = shapes[look], 0.97 * (grow or 1)
+		add(p, look, { a.s[1] * g, a.s[2] * g, a.s[3] * g }, { a.c[1] * k, head[3][2] + a.c[2] * k, a.c[3] * k })
+	end
+	local function out_(p, dz) -- a flat piece on his face comes forward: the sculpted head is deeper
+		local n = table.clone(p)
+		n[3] = table.clone(p[3])
+		n[3][3] += dz * s
+		return n
+	end
+	for _, p in ipairs(m.parts) do
+		local name, w, h, z = p[1], p[2][1] / s, p[2][2] / s, p[2][3] / s
+		local function is(a, b) return math.abs(w - a) < 0.012 and math.abs(h - b) < 0.012 end
+		local limb = p.g and p.g:match("^%a+")
+		if limb == "Torso" then
+			if name:sub(1, 11) == "KitPrimary_" then add(p, "torso", { 1.62, 1.62, 0.93 })
+			elseif is(0.55, 0.22) then add(p, "collar", { 0.87, 0.44, 0.32 }, { 0, p[3][2] - 0.05 * s, 0.34 * s })
+			elseif is(1.5, 0.14) then -- (no hem: it poked through the rounded shirt)
+			elseif is(1.42, 0.25) then add(p, "shorts", { 1.46, 0.5, 0.92 })
+			else table.insert(out, out_(p, 0.02)) end
+		elseif limb == "Head" then
+			if p == head then onHead(p, "head")
+			elseif is(1.38, 0.29) then if not hat then onHead(p, Streets.HAIR[kind] or "hair_short") end
+			elseif is(0.4, 0.44) or is(0.84, 0.23) or is(0.16, 0.27) or is(0.08, 0.12) then -- (his own head has these)
+			elseif is(0.103, 0.19) then if not eyes then eyes = true onHead(p, "eyes") end
+			elseif is(0.4, 0.1) then onHead(p, "smirk")
+			elseif w > 1.5 and h > 0.2 then onHead(p, "hair_buzz", 1.07) -- hat
+			elseif w > 1.5 then add(p, "ball", { 1.3, 0.16, 1.05 }, { 0, head[3][2] + 0.42 * k, 0.66 * s }) -- its peak
+			elseif is(0.29, 0.45) then add(p, "ball", { 0.42, 0.62, 0.62 }, { p[3][1], p[3][2] - 0.08 * s, p[3][3] }) -- Jules's daft hat
+			elseif is(0.48, 0.539) then add(p, "ball", { 0.58, 0.58, 0.58 }) -- Nia's bunches
+			elseif kind == "Rocket" then
+				if is(0.41, 0.53) then add(p, "ball", { 0.52, 0.95, 0.4 })
+				elseif is(0.21, 0.31) then add(p, "ball", { 0.28, 0.55, 0.14 }, { p[3][1], p[3][2], 0.17 })
+				elseif is(0.6, 0.47) then add(p, "ball", { 0.74, 0.58, 0.66 })
+				elseif is(0.31, 0.22) then add(p, "ball", { 0.34, 0.27, 0.27 }, { 0, p[3][2] + 0.06, 0.97 })
+				else add(p, "ball", { 0.24, 0.7, 0.16 }, { 0, p[3][2] + 0.05, 0.64 }) end
+			elseif is(0.51, 0.4) then add(p, "ball", { 0.54, 0.46, 0.14 }, { p[3][1], p[3][2], 0.7 }) -- Paddy's glasses
+			elseif is(0.39, 0.28) then add(p, "ball", { 0.4, 0.33, 0.1 }, { p[3][1], p[3][2], 0.745 })
+			elseif is(0.66, 0.14) then add(p, "ball", { 0.72, 0.2, 0.2 }, { 0, p[3][2] - 0.03, 0.7 }) -- moustache
+			else table.insert(out, out_(p, 0.1)) end
+		elseif limb == "LeftLeg" or limb == "RightLeg" then
+			if name:sub(1, 4) == "Leg_" then add(p, "sleeve", { 0.72, 1.32, 0.76 })
+			elseif name:sub(1, 5) == "Boot_" then add(p, "boot", { 0.72, 0.46, 1.1 })
+			elseif is(0.68, 0.1) then add(p, "sole", { 0.72, 0.18, 1.1 })
+			else table.insert(out, p) end
+		elseif name:sub(1, 6) == "Arm_0_" then add(p, "sleeve", { 0.62, 0.88, 0.7 })
+		elseif name:sub(1, 6) == "Arm_1_" then add(p, "cuff", { 0.62, 0.16, 0.7 })
+		elseif name:sub(1, 6) == "Arm_2_" then add(p, "arm", { 0.56, 1.02, 0.68 })
+		else table.insert(out, p) end
+	end
+	return out
+end
 
 local V = Vector3.new
 local function rgb(t)
@@ -132,6 +217,7 @@ function Streets.place(kind, parent, cf, colours, opts)
 		if suffix == "Glass" then part.Transparency = 0.35 end
 		if p.shape == "Ball" then part.Shape = Enum.PartType.Ball
 		elseif p.shape == "Cylinder" then part.Shape = Enum.PartType.Cylinder end
+		if p.look then Looks.dressAs(part, p.look, { p.mesh[1] * scale, p.mesh[2] * scale, p.mesh[3] * scale }) end
 		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
 		if opts.fan then part.CastShadow = false end
@@ -186,7 +272,7 @@ function Streets.place(kind, parent, cf, colours, opts)
 				icon.Parent = gui
 				t.Position = UDim2.fromScale(0.22, 0.05)
 				t.Size = UDim2.fromScale(0.76, 0.9)
-				t.TextWrapped = false
+				t.TextWrapped = true -- (false switches TextScaled off: the stall names were tiny)
 			end
 			t.Parent = gui
 			gui.Parent = part
