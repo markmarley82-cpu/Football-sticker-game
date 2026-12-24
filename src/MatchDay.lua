@@ -95,9 +95,9 @@ end
 -- enough to see everybody. No floodlights at the ground: golden sunset. Floodlights bought: whiter light, a deeper sky and a glow
 -- round each lamp. sky = from the horizon up; the last one is also the background. dim = how dark it gets off the pitch (0-1).
 MatchDay.EVENING={
-	sunset={ambient={158,152,170},light={255,232,192},dim=.16,grass={.96,1.1,.88},haze={255,176,96},
+	sunset={ambient={158,152,170},light={255,232,192},dim=.16,grass={1.42,1.5,1.12},ground={1.1,1.12,.85},land={78,122,60},haze={255,168,128},
 		sky={{255,196,104},{255,152,92},{236,104,108},{170,76,128},{104,62,132},{58,50,112}}},
-	floodlit={ambient={142,150,184},light={255,250,232},dim=.34,grass={.9,1.1,.9},haze={196,120,190},
+	floodlit={ambient={142,150,184},light={255,250,232},dim=.34,grass={1.25,1.5,1.2},ground={.72,.86,.82},land={48,92,62},haze={196,120,190},
 		sky={{246,132,96},{206,88,122},{132,66,140},{74,52,124},{38,40,96},{22,28,70}}},
 }
 -- FRAME RATE (Mark: "make sure the changes don't mess with the frames and speed"): what's only worth drawing while the bus pulls in.
@@ -125,7 +125,7 @@ function MatchDay.dusk(stadium,evening,o)
 	-- what's there already
 	local g,dim=evening.grass,1-evening.dim
 	local terraces,lamps={},{}
-	local OFF={Ground=true,Tree=true,Canopy=true,Trunk=true,Street=true,Pavement=true,Forecourt=true,Fence=true,FencePost=true,Training=true}
+	local OFF={Tree=true,Canopy=true,Trunk=true,Street=true,Pavement=true,Forecourt=true,Fence=true,FencePost=true,Training=true}
 	for _,p in ipairs(stadium:GetChildren()) do
 		local n=p.Name
 		if n=="Pitch" or n=="Runoff" then
@@ -136,6 +136,9 @@ function MatchDay.dusk(stadium,evening,o)
 				k=1.1-.2*math.min(1,d)
 			end
 			p.Color=Color3.new(math.min(1,p.Color.R*g[1]*k),math.min(1,p.Color.G*g[2]*k),math.min(1,p.Color.B*g[3]*k))
+		elseif n=="Ground" then -- (Roblox's Grass draws about a third darker than its colour, so both greens are written brighter)
+			local k=evening.ground
+			p.Color=Color3.new(math.min(1,p.Color.R*k[1]),math.min(1,p.Color.G*k[2]),math.min(1,p.Color.B*k[3]))
 		elseif OFF[n] then p.Color=Color3.new(p.Color.R*dim*.9,p.Color.G*dim*.86,math.min(1,p.Color.B*dim*1.12))
 		elseif n=="SuiteGlass" then p.Color=C(255,214,132) p.Material=Enum.Material.Neon -- lights on in the boxes
 		elseif n=="Terrace" then terraces[#terraces+1]=p
@@ -151,7 +154,7 @@ function MatchDay.dusk(stadium,evening,o)
 	end
 	-- the land goes on to the horizon, then the sky in bands all round
 	local FAR,sides,bands=280,8,lite and 4 or 8
-	part("Land",V(FAR*2.2,1,FAR*2.2),CF(0,-.1,0),C(62*dim+18,96*dim+14,66*dim+24))
+	part("Land",V(FAR*2.2,1,FAR*2.2),CF(0,-.1,0),rgb(evening.land))
 	local wide=2*FAR*math.tan(math.pi/sides)+4
 	for b=1,bands do
 		local low,high=-1+(b-1)*108/bands,-1+b*108/bands
@@ -262,7 +265,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	haze.Size=UDim2.fromScale(1,.42)
 	local fade=Instance.new("UIGradient")
 	fade.Rotation=90
-	fade.Transparency=NumberSequence.new(.74,1)
+	fade.Transparency=NumberSequence.new(.82,1)
 	fade.Parent=haze
 	haze.Parent=view
 	view.Parent=parent

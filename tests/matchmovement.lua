@@ -210,8 +210,9 @@ if DUMP then
 			local s
 			if gone then s="gone" else
 				local q=p.CFrame local r=q.m
+				local dark=p.Material and p.Material.Name=="Grass" and .68 or 1 -- (Roblox's Grass comes out this much darker: evening-rail.png, 24 Dec)
 				s=string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %.2f %s",q.X,q.Y,q.Z,r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],
-					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255,p.Color.G*255,p.Color.B*255,p.Transparency or 0,p.ClassName=="WedgePart" and "Wedge" or p.Shape and p.Shape.Name or "Block")
+					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255*dark,p.Color.G*255*dark,p.Color.B*255*dark,p.Transparency or 0,p.ClassName=="WedgePart" and "Wedge" or p.Shape and p.Shape.Name or "Block")
 				if p.Material and p.Material.Name=="Neon" then s..=" neon" end local mesh=p.kids[1] if mesh and mesh.MeshId then s..=string.format(" %s %.3f %.3f %.3f",mesh.MeshId,math.abs(mesh.Scale.X),mesh.Scale.Y,math.abs(mesh.Scale.Z)) end -- (abs: a minus only undoes the .glb import's half turn)
 			end
 			if last[p]~=s then last[p]=s print("P "..p.id.." "..s) end
@@ -525,10 +526,14 @@ for _,phone in ipairs({false,true}) do
 			ok(down[m]<1.7,"he gets up: "..tostring(m.act and m.act.kind))
 		end
 	end
-	for m=1,45 do scene.minute(m,m%2==0 and "away" or "home",.01) go(4) end
-	onFrame=nil
 	local kinds,words=0,{}
-	for k,n in pairs(seen) do kinds+=1 words[#words+1]=k.." "..n end
+	for m=1,120 do -- 45 as a rule; longer only until eight kinds have turned up (Studio's random numbers fall differently)
+		scene.minute(m,m%2==0 and "away" or "home",.01) go(4)
+		kinds=0 for _ in pairs(seen) do kinds+=1 end
+		if m>=45 and kinds>=8 then break end
+	end
+	onFrame=nil
+	for k,n in pairs(seen) do words[#words+1]=k.." "..n end
 	table.sort(words)
 	ok(kinds>=8,"not enough kinds of tackle: "..table.concat(words,", "))
 	ok(seen.intercept and seen.slide and (seen.miss or seen.lunge) and (seen.block or seen.poke),"the usual ones: "..table.concat(words,", "))

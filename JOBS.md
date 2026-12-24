@@ -50,6 +50,29 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+RELEASE: THE NEXT VERSION (Mark, 24 Dec: "i want to get the next version out"; phone Claude). DO ONLY THIS, IN THIS ORDER. Nothing new goes in until it's out:
+new ideas and polish go on a list for the version after.
+1. LOAD: every one of the 40 scripts from main into the REAL place, evening matches, tackles and club colours included (v253 left those out). Compare all
+   40 with git, write the number that differ (must be 0) and the saved version here. Stores stay StickerBook_v3, CLPoints_v3, CLTeams_v3,
+   Competitions_v3, HallOfFame_v2, HallOfFameInfo_v2: nobody loses a save. No test code. Do the checks below on test stores, never on a real save.
+2. FRAME RATE FIRST, 3D match, Shift+F5: small ground and full ground, computer and iPhone size, open play and a goal, now and on f293fcc (the live one).
+   Write the numbers. Pass = never under 55 on your PC, and the iPhone size no more than a tenth slower than live. The round fans are nine times the triangles
+   near a full ground: also stand outside a full ground at iPhone size. Too slow = on a phone use the block fans (Looks = nil when lite), then thin
+   the rail people. Don't take the evening out.
+3. ONE WHOLE MATCH each, computer and iPhone size, no skipping: arrival, kick off, tackles, a foul, YOUR SHOT, YOUR SAVE, half time and a sub, a goal and its
+   celebration, full time. One at a ground with floodlights, one without. Grass and the strip behind the crowd were too dark in your
+   evening-rail.png: brightened in this commit, so take that same picture again. Every word on the match screen easy to read.
+4. A BRAND NEW PLAYER on the iPhone size: make a club, first pack, first match, pay-out.
+5. AN OLD SAVE (a copy, on test stores): loads with its coins, stickers, team and kit; lads in black boots; menus in the club's colours and readable
+   (try a white, a yellow and a dark kit).
+6. Leave and rejoin inside 30 seconds: coins kept. In a two-player Studio test: one trade, and one player v player match to the end (new since the live
+   version). Say so if Studio won't do it.
+7. Output clean through all of it.
+BLOCKERS (fix or tell me): an error, lost coins or stickers, a stuck screen, words you can't read, frame rate under the pass mark. Anything else: write it down
+for next time and carry on. Then save, write PASS or FAIL beside 1-7 and tell Mark in one line: "Ready, version N: press Alt+P". Only Mark publishes.
+AFTER MARK PUBLISHES: he joins on his phone, plays a match, checks his coins are still there. If it's bad: Creator Hub, the game's Version History, put the
+last one back. The two jobs under this one are covered by it: move them to DONE when it passes.
+
 EVENING MATCHES (Mark, 24 Dec: "do it", closer to the promo picture; phone Claude):
 1. Load MatchDay and StadiumBuilder (compare with git, save, write the version here). No new modules, no ids.
 2. FLOODLIGHTS (Mark, from your match-ground.png: "they should point at the pitch"): each tower's head now turns to the middle of the pitch and tilts
