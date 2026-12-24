@@ -1029,8 +1029,9 @@ local function skin(b)
 	-- a moment late, so compare with what the skin last set rather than using a flag.
 	local expected, own = b.BackgroundTransparency, false
 	local function look()
+		if b:GetAttribute("NoSkin") then art.Visible = false return end -- a picture button (coin toss, next match): its screen looks after it, words too
 		local c = b.BackgroundColor3
-		local set = not own and not b:GetAttribute("NoSkin") and (c == THEME.accent or c == THEME.panel2 or c == THEME.tab or c == THEME.sel or c == THEME.alt or c == THEME.bad or b:GetAttribute("CardTab") or b.Text ~= "" and c ~= THEME.header)
+		local set = not own and (c == THEME.accent or c == THEME.panel2 or c == THEME.tab or c == THEME.sel or c == THEME.alt or c == THEME.bad or b:GetAttribute("CardTab") or b.Text ~= "" and c ~= THEME.header)
 		art.Visible, label.Visible = set, set
 		if own then return end
 		expected = set and 1 or 0

@@ -601,6 +601,10 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### HEADS AND TAILS LOST THEIR WORDS UNDER THE MOUSE (PC Claude, 24 Dec). Mark: "heads and tales buttons the text disapears when you mouse over"
+- The buttons' hover look hid the words and drew plain ones behind the coin picture. Buttons with their own picture (heads, tails, PLAY NEXT FIXTURE) are left alone by it now.
+- Checked in Studio at computer size: mouse on and off HEADS, then on TAILS, words there every time; PLAY NEXT FIXTURE under the mouse too. Phones have no mouse. Picture: docs/qa/coin-toss-words.
+
 ### MENUS IN THE NEW STYLE + GOAL CELEBRATIONS THAT MOVE (PC Claude, 24 Dec). Mark: "menus need to be brough into line with the new style ... the goal celebrations the look wooden now"
 - Menus: every screen now looks like it belongs with the home screen's hand of cards. White-edged card panels, rounder buttons, a coloured title plate for each part (blue team, purple packs, green club, orange games), your club room behind. EDIT CLUB is three big picture cards (badge, kits, celebrations). Squad, League, Friendly, Scout, Pick Team, Ground, Cups and Kit Designer re-laid.
 - Celebrations: all the moves run on one new motion library: he winds up, moves through the pose, lands with some give and keeps breathing, instead of snapping between four poses. Same moves on the pitch, on the Celebrations cards and in the trophy party. Team-mates run in and bounce; his shadow follows him.
