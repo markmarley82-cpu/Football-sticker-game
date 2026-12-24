@@ -931,7 +931,10 @@ function Player.party(viewport,team,cup,dances,opts)
 		part("Spot",Vector3.new(.6,.22,.6),CFrame.new(0,g0+.02,-4),white)
 		local shirt=typeof(opts.stadium.shirt)=="Color3" and opts.stadium.shirt or Color3.fromRGB(0,150,140)
 		local trim=typeof(opts.stadium.trim)=="Color3" and opts.stadium.trim or Color3.new(1,1,1)
-		part("AdBoard",Vector3.new(110,1.4,.4),CFrame.new(0,g0+.7,-21),shirt,Enum.Material.Neon).Transparency=.25
+		part("AdBoard",Vector3.new(110,1.4,.4),CFrame.new(0,g0+.7,-21),shirt:Lerp(Color3.new(0,0,0),.25))
+		local hairs={Color3.fromRGB(40,28,24),Color3.fromRGB(92,56,32),Color3.fromRGB(214,170,84),Color3.fromRGB(176,72,36)}
+		local function round(p) p.Shape=Enum.PartType.Cylinder return p end -- round heads like the players', not boxes
+		local flat=CFrame.Angles(0,0,math.pi/2)
 		local skins={Color3.fromRGB(255,214,170),Color3.fromRGB(226,172,120),Color3.fromRGB(170,112,70),Color3.fromRGB(110,70,45)}
 		local seed=7
 		local function rnd() seed=(seed*16807)%2147483647 return seed/2147483647 end
@@ -944,19 +947,26 @@ function Player.party(viewport,team,cup,dances,opts)
 				local fx=x+(r%2)*1
 				local col=rnd()<.6 and shirt or (rnd()<.5 and trim or Color3.fromRGB(40,50,80))
 				local body=part("Fan",Vector3.new(1.3,1.5,.8),CFrame.new(fx,y+.75,z+.3),col)
-				local head=part("FanHead",Vector3.new(.9,.9,.9),CFrame.new(fx,y+1.95,z+.3),skins[1+math.floor(rnd()*#skins)])
+				local head=round(part("FanHead",Vector3.new(.9,1,1),CFrame.new(fx,y+1.95,z+.3)*flat,skins[1+math.floor(rnd()*#skins)]))
+				local hair=round(part("FanHair",Vector3.new(.34,1.1,1.1),CFrame.new(fx,y+2.4,z+.22)*flat,rnd()<.2 and trim or hairs[1+math.floor(rnd()*#hairs)]))
 				local eyes={}
 				if r<=(opts.lite and 2 or 3) then -- the dot faces (Mark: "just stick a couple of dots on their face")
 					for e=-1,1,2 do
-						table.insert(eyes,part("FanEye",Vector3.new(.14,.14,.05),CFrame.new(fx+e*.2,y+2.05,z+.3+.47),Color3.fromRGB(20,20,20)))
+						table.insert(eyes,part("FanEye",Vector3.new(.14,.14,.05),CFrame.new(fx+e*.2,y+2.02,z+.3+.47),Color3.fromRGB(20,20,20)))
 					end
 				end
 				if rnd()<.34 then
-					table.insert(fans,{parts={body,head,eyes[1],eyes[2]},phase=rnd()*6})
+					local up={body,head,hair,eyes[1],eyes[2]} -- the ones bouncing have their arms in the air
+					if not opts.lite then
+						for e=-1,1,2 do
+							table.insert(up,part("FanArm",Vector3.new(.34,1.3,.4),CFrame.new(fx+e*.85,y+1.9,z+.3)*CFrame.Angles(0,0,-e*.35),col))
+						end
+					end
+					table.insert(fans,{parts=up,phase=rnd()*6})
 				end
 			end
 		end
-		part("Roof",Vector3.new(112,.6,16),CFrame.new(0,g0+rows*1.7+5,-22-rows*1.1)*CFrame.Angles(math.rad(-8),0,0),Color3.fromRGB(30,34,46))
+		part("Roof",Vector3.new(112,.6,16),CFrame.new(0,g0+rows*1.7+5,-22-rows*1.1)*CFrame.Angles(math.rad(-8),0,0),shirt:Lerp(Color3.fromRGB(12,20,34),.72))
 		for x=-36,36,24 do
 			part("Floodlight",Vector3.new(4,1.2,.4),CFrame.new(x,g0+rows*1.7+7,-20),Color3.fromRGB(255,248,220),Enum.Material.Neon)
 		end
@@ -967,7 +977,8 @@ function Player.party(viewport,team,cup,dances,opts)
 	end
 	local cam=Instance.new("Camera")
 	cam.FieldOfView=tonumber(opts.fov) or 42
-	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+4.8,18.5),Vector3.new(0,ground+3,-3))
+	-- (looking a bit over their heads, so the cup is clear of the words at the top)
+	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+4.8,18.5),Vector3.new(0,ground+(type(opts.stadium)=="table" and (opts.lite and 5.6 or 4.4) or 3),-3))
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
 	viewport.Ambient=Color3.fromRGB(145,146,164)
@@ -983,6 +994,21 @@ function Player.party(viewport,team,cup,dances,opts)
 		end
 		return m.keys[#m.keys]
 	end
+	for _,m in ipairs(men) do -- a soft shadow under each man: without it they seemed to float
+		local s=Instance.new("Part")
+		s.Name="Shadow"
+		s.Anchored=true
+		s.CanCollide=false
+		s.CastShadow=false
+		s.Shape=Enum.PartType.Cylinder
+		s.Size=Vector3.new(.04,3,3)
+		s.Color=Color3.fromRGB(8,20,16)
+		s.Material=Enum.Material.SmoothPlastic
+		s.Transparency=.5
+		s.CFrame=m.base*CFrame.new(0,ground+.05,0)*CFrame.Angles(0,0,math.pi/2)
+		s.Parent=model
+		m.shadow=s
+	end
 	local function place(m,q,s)
 		local j,here
 		if m.dance then -- the natural way to move (Celebrations.motion)
@@ -991,6 +1017,7 @@ function Player.party(viewport,team,cup,dances,opts)
 			local high
 			j,high=m.dance.rig.place(p,s and {play.at(math.max(0,s-.05)),play.at(s+.05)})
 			here=m.base*CFrame.new(p.x*.4,high,p.z*.4)
+			m.shadow.CFrame=m.base*CFrame.new(p.x*.4,ground+.05,p.z*.4)*CFrame.Angles(0,0,math.pi/2)
 		else
 			j=joints(q,m.w)
 			here=m.base*CFrame.new(0,m.ground-lowest(j,m.L)+q.lift,0)

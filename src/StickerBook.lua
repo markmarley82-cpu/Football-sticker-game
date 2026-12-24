@@ -1332,6 +1332,8 @@ end
 clubLabel:GetPropertyChangedSignal("Text"):Connect(fitClubName)
 
 local function refreshHeader()
+	local packs = 0 -- every kind of pack you have, like the PACKS card (it only counted the free ones)
+	for _, n in pairs(tierPacks) do packs += n end
 	-- (no clock for the next free pack: Mark, 24 Dec, "I don't like the timer. It makes me feel predatory.")
 	if THEME.navOn then -- HOME and the tabs are in the header: just the coins and packs beside them
 		statusLabel.TextSize = PHONE and 12 or 16
@@ -1657,6 +1659,7 @@ screens.mdsPic = function(parent, folder, name, x, y, w, h, nameOf)
 end
 -- folder "act" = GPT's action sheet (128 px cells): name = one of these
 screens.ACT = { SEASON = 0, PLAY = 1, CUPS = 2, TACTICS = 3, SQUAD = 4, PACKS = 5, BOOK = 6, MARKET = 7, GROUND = 8, DESIGN = 9, CELEBS = 10, SCOUT = 11,
+	TOUR = 8, ALBUM = 6, SHOP = 5, ODDS = 5, TRADES = 7, -- (the nearest picture there is)
 	close = 12, done = 13, block = 14, help = 15, feedback = 16, waiting = 17, incoming = 18, undo = 19 }
 THEME.act = function(name)
 	local cell, sheet = screens.ACT[name], Data.art("act-icons")
@@ -4859,6 +4862,7 @@ screens.POPUP_ART = {
 	late = { burst = "rbxassetid://94634080456109", head = "rbxassetid://73435840152186", headH = 186 },
 	save = { burst = "rbxassetid://84234103942486", head = "rbxassetid://81829396297075", headH = 186 },
 }
+task.delay(8, function() screens.loadMatchArt() end) -- early, while they look round the menus
 screens.loadMatchArt = function()
 	if screens.matchArtAsked then return end
 	screens.matchArtAsked = true
@@ -4877,6 +4881,9 @@ screens.loadMatchArt = function()
 				table.insert(list, i)
 			end
 		end
+		-- the coin toss comes first (its TOSS and COIN_ART)
+		add({ 86329724695545, 106472330932109, 117512390811259, 71521188554178, 140640891218668, 76346759413019, 81849539852695, 85758443703513,
+			128769471790461, 88120775484898, 98155482478412 })
 		for _, t in ipairs({ "CHOICE_ART", "COACH_ART", "POPUP_ART" }) do add(screens[t]) end
 		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
 		for _, i in ipairs(list) do i:Destroy() end
@@ -6474,10 +6481,17 @@ screens.MATCH = function(result)
 			plate.Size = UDim2.fromScale(1, 1)
 			plate.ScaleType = Enum.ScaleType.Stretch
 			icon.Visible = false -- the plate has the coin on it
-			local skin = b:FindFirstChild("Skin")
-			if skin then skin.Visible = false end
-			b:SetAttribute("NoSkin", true)
-			b.BackgroundTransparency = 1
+			-- (until the plate's picture arrives on a slow phone it stays a plain yellow button: the words were dark on black)
+			local function dress() b:SetAttribute("NoSkin", true) local sk = b:FindFirstChild("Skin") if sk then sk.Visible = false end end
+			if plate.IsLoaded == false then
+				task.spawn(function()
+					while b.Parent and not plate.IsLoaded do task.wait(0.05) end
+					if b.Parent then dress() end
+				end)
+			else
+				dress()
+				b.BackgroundTransparency = 1
+			end
 			bPad.PaddingLeft = UDim.new(0.22, 0) -- word centred at 61% of the width
 			if bLabel then bLabel.ZIndex = b.ZIndex + 3 end
 			b.MouseButton1Click:Connect(function()
@@ -9424,6 +9438,7 @@ screens.trophyParty = function(result, done)
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 8
+	gui.ScreenInsets = Enum.ScreenInsets.None -- right to the edges of a phone with a notch
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 	local closed = false
@@ -9492,7 +9507,7 @@ screens.trophyParty = function(result, done)
 	local line = Instance.new("TextLabel")
 	line.Name = "Line"
 	line.BackgroundColor3 = THEME.header
-	line.BackgroundTransparency = 0.25
+	line.BackgroundTransparency = 0.1
 	line.BorderSizePixel = 0
 	line.AnchorPoint = Vector2.new(0.5, 0)
 	line.Position = UDim2.fromScale(0.5, PHONE and 0.205 or 0.19)
@@ -9500,10 +9515,10 @@ screens.trophyParty = function(result, done)
 	line.Font = Enum.Font.GothamBold
 	line.TextScaled = true
 	line.TextColor3 = Color3.new(1, 1, 1)
-	line.Text = string.upper(tostring(result.home or "")) .. ":  " .. tostring(party.line or "")
+	line.Text = string.upper(tostring(result.home or "")) .. ":  " .. (tostring(party.line or ""):gsub("%s+You win", "\nYou win")) -- the prize on its own line
 	line.ZIndex = 5
 	line.Parent = gui
-	corner(line, 8)
+	THEME.cardEdge(line, PHONE and 9 or 14, PHONE and 2 or 3)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
@@ -9528,7 +9543,7 @@ screens.trophyParty = function(result, done)
 	local goMax = Instance.new("UITextSizeConstraint")
 	goMax.MaxTextSize = PHONE and 22 or 30
 	goMax.Parent = go
-	corner(go, 10)
+	THEME.cardEdge(go, PHONE and 10 or 14, PHONE and 2 or 3)
 	go.Activated:Connect(close)
 	-- confetti in the club's colours and gold, and flowers thrown from the stands
 	local kit = type(result.homeKit) == "table" and result.homeKit or {}
@@ -9841,89 +9856,79 @@ local function bindPrice(button, item, isPass, prefix)
 	end)
 end
 
+-- SHOP (24 Dec): four cards in a row like the home screen: the LOOKS SHOP and the three extras. Coins and packs are won by
+-- playing and never sold for Robux, so there's nothing here about them but one line.
 screens.SHOP = function(message)
 	title(content, "SHOP")
 	local shop = manager and manager.shop or {}
-	local root = content
-	local content = PHONE and screens.pane(root,"ShopScroll",0,48,CW,CH-48,0,math.max(372,82+#Data.SHOP.passes*108)) or root
-	local gap = PHONE and 8 or 16
-	local x0, top = PHONE and 8 or 24, PHONE and 2 or 60
-	local colW = math.floor((CW - x0 * 2 - gap * 2) / 3)
-	local rowH = PHONE and 108 or 96
-	local nameSize, aboutSize = PHONE and 14 or 18, PHONE and 11 or 14
-	local function column(i, heading)
-		local x = x0 + (i - 1) * (colW + gap)
-		text(content, heading, x, top, colW, PHONE and 22 or 30, PHONE and 15 or 20, THEME.accent, Enum.Font.GothamBlack)
-		return x
-	end
-	local function item(x, y, thing, isPass, about, owned, blocked)
-		local panel = box(content, x, y, colW, rowH - 6, THEME.panel)
-		corner(panel, 8)
-		local bw = PHONE and 74 or 96
-		text(panel, thing.name, 6, PHONE and 2 or 8, colW - bw - 16, PHONE and 40 or 26, nameSize, THEME.text, Enum.Font.GothamBlack)
-		-- GPT's round 7 shop icons (256x256, uploaded 19 Dec 2026): phone and computer
-		local icon = ({ goldKit = "rbxassetid://110418538185713", pitch = "rbxassetid://88889970030123",
-			fireworks = "rbxassetid://102199671798990" })[thing.key]
-		local ax = 10
-		if icon then
-			picture(panel, icon, 8, PHONE and 48 or 36, 48, 48, "ShopIcon")
-			ax = 62
+	local gap, x0, top = PHONE and 8 or 22, PHONE and 10 or 26, PHONE and 56 or 72 -- (a phone: clear of BACK)
+	local foot = PHONE and 38 or 48 -- the two buttons along the bottom
+	local noteH = PHONE and 20 or 30
+	local h = CH - top - foot - noteH - (PHONE and 14 or 34)
+	local w = math.floor((CW - x0 * 2 - gap * 3) / 4)
+	local picH = math.floor(h * (PHONE and 0.38 or 0.46))
+	local btnH = PHONE and 38 or 50
+	local r = PHONE and 10 or 16
+	local function card(i, name, label, about, colour, pic, rect)
+		local x = x0 + (i - 1) * (w + gap)
+		local c = box(content, x, top, w, h, THEME.panel, name)
+		if not c:FindFirstChild("CardEdge") then THEME.cardEdge(c) end
+		local p = box(c, 0, 0, w, picH, colour, "Picture")
+		corner(p, r)
+		box(p, 0, picH - r, w, r, colour, "Square") -- only the top corners are round
+		local s = math.floor(math.min(picH - 12, w - 20))
+		local i2 = picture(p, pic, math.floor((w - s) / 2), math.floor((picH - s) / 2), s, s, "ShopIcon")
+		if i2 then
+			i2.ZIndex = 3
+			if rect then i2.ImageRectOffset, i2.ImageRectSize = rect, Vector2.new(128, 128) else corner(i2, r) end
 		end
-		local a = text(panel, about, ax, PHONE and 48 or 36, colW - (PHONE and 0 or bw) - 10 - ax, rowH - (PHONE and 56 or 48), icon and not PHONE and aboutSize - 1 or aboutSize, THEME.dim, Enum.Font.GothamBold)
+		local nameH = PHONE and 22 or 36
+		local size = PHONE and 15 or 21
+		while size > 10 and TextService:GetTextSize(label, size, Enum.Font.GothamBlack, Vector2.new(9999, 100)).X > w - 14 do size -= 1 end
+		text(c, label, 6, picH + (PHONE and 2 or 8), w - 12, nameH, size, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).TextWrapped = false
+		local aboutY = picH + nameH + (PHONE and 2 or 10)
+		local a = text(c, about, 8, aboutY, w - 16, h - aboutY - btnH - (PHONE and 6 or 16), PHONE and 11 or 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		a.TextWrapped = true
-		a.TextYAlignment = Enum.TextYAlignment.Top
-		if owned then
-			text(panel, "OWNED", colW - bw - 8, 0, bw, PHONE and 44 or rowH - 6, PHONE and 13 or 16, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		elseif not blocked then
-			local b = btn(panel, shop.tester and "FREE" or "CHECK", colW - bw - 8, PHONE and 1 or (rowH - 6) / 2 - 24, bw, PHONE and 44 or 48, THEME.accent, PHONE and 14 or 18, THEME.header)
-			b.Name = "Buy_" .. thing.key
-			if not shop.tester then bindPrice(b, thing, isPass) end
+		return c
+	end
+	local pad = PHONE and 6 or 12
+	local sheet = THEME.act("DESIGN")
+	local looks = card(1, "ShopLooks", "LOOKS SHOP", "Paint, lights, mascots and card frames.", Color3.fromRGB(120, 60, 190), sheet and sheet[1] or "", sheet and sheet[2])
+	local open = btn(looks, "OPEN", pad, h - btnH - pad, w - pad * 2, btnH, THEME.accent, PHONE and 15 or 20, THEME.header)
+	open.Name = "OpenLooksShop"
+	open.MouseButton1Click:Connect(function() if not locked and screens.LOOKS then show("LOOKS") end end)
+	-- GPT's round 7 shop icons (256x256, uploaded 19 Dec 2026)
+	local ICONS = { goldKit = "rbxassetid://110418538185713", pitch = "rbxassetid://88889970030123", fireworks = "rbxassetid://102199671798990" }
+	local HUES = { Color3.fromRGB(215, 110, 30), Color3.fromRGB(40, 150, 90), Color3.fromRGB(24, 130, 170) }
+	for i, pass in ipairs(Data.SHOP.passes) do
+		local c = card(i + 1, "Shop_" .. pass.key, pass.name, pass.about, HUES[(i - 1) % #HUES + 1], ICONS[pass.key] or "")
+		if shop.passes and shop.passes[pass.key] then
+			text(c, "✓ YOURS", pad, h - btnH - pad, w - pad * 2, btnH, PHONE and 15 or 20, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		else
+			local b = btn(c, shop.tester and "FREE" or "CHECK", pad, h - btnH - pad, w - pad * 2, btnH, THEME.accent, PHONE and 15 or 20, THEME.header)
+			b.Name = "Buy_" .. pass.key
+			if not shop.tester then bindPrice(b, pass, true) end
 			b.MouseButton1Click:Connect(function()
 				if locked then return end
-				local r = action("buy", thing.key)
-				if r and r.message ~= "" then show("SHOP", r.message) end
+				local res = action("buy", pass.key)
+				if res and res.message ~= "" then show("SHOP", res.message) end
 			end)
 		end
 	end
-	local blocked = false -- nothing random is sold for Robux any more (packs and coins retired, looks-shop)
-	local cols = {column(1, "STICKER PACKS"), column(2, "LOOKS"), column(3, "EXTRAS")}
-	-- coins are earned by playing, never bought: the middle column is the way into the LOOKS SHOP
-	text(content, "Coins come from playing, never Robux. Robux buys looks only: paint, lights, mascots, frames...", cols[2], top + (PHONE and 26 or 38), colW, rowH, PHONE and 12 or 15, THEME.dim, Enum.Font.GothamBold).TextWrapped = true
-	local looksB = btn(content, "OPEN LOOKS SHOP", cols[2], top + (PHONE and 26 or 38) + rowH, colW, 48, THEME.accent, PHONE and 13 or 18, THEME.header)
-	looksB.Name = "OpenLooksShop"
-	looksB.MouseButton1Click:Connect(function() if not locked and screens.LOOKS then show("LOOKS") end end)
-	local y = top + (PHONE and 26 or 38)
-	-- packs are bought with coins on the PACKS screen, never with Robux
-	text(content, "Packs are bought with coins on the PACKS screen. Win matches to earn them!", cols[1], y, colW, rowH * 2, PHONE and 13 or 17, THEME.dim, Enum.Font.GothamBold).TextWrapped = true
-	for i, thing in ipairs(Data.SHOP.products) do
-		if thing.retired then continue end
-		local col = thing.packs and 1 or 2
-		local row = thing.packs and thing.packs > 1 and 1 or (thing.coins and thing.coins > 500 and 1 or 0)
-		local about = thing.packs and ("5 random cards a pack. Check the odds first.")
-			or "Coins buy packs and ground upgrades."
-		item(cols[col], y + row * rowH, thing, false, about, false, blocked)
-	end
-	for i, pass in ipairs(Data.SHOP.passes) do
-		item(cols[3], y + (i - 1) * rowH, pass, true, pass.about, shop.passes and shop.passes[pass.key], false)
-	end
-	local below = y + rowH * 2 + (PHONE and 2 or 8)
-	local w2 = colW * 2 + gap
-	if blocked then
-		local sorry = text(content, "Sorry, packs and coins for Robux aren't available where you live. You can still win them by playing!", x0, below, w2, PHONE and 40 or 54, PHONE and 13 or 16, THEME.draw, Enum.Font.GothamBold)
-		sorry.TextWrapped = true
-		below += PHONE and 42 or 58
-	end
-	local odds = btn(content, "PACK ODDS / DETAILS: see every card's chance", x0, below, w2, PHONE and 36 or 46, THEME.panel2, PHONE and 13 or 17)
+	local y = top + h + (PHONE and 6 or 12)
+	local note = message or (shop.canSave == false and "Saving is off just now, so the shop is closed.")
+		or "Coins and packs are won by playing, never bought with Robux. Ask a grown-up before buying."
+	text(content, note, x0, y, CW - x0 * 2, noteH, PHONE and 12 or 17, message and THEME.accent or THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	y += noteH + (PHONE and 2 or 8)
+	local half = math.floor((CW - x0 * 2 - gap) / 2)
+	local odds = btn(content, "PACK ODDS: see every card's chance", x0, y, half, foot, THEME.panel2, PHONE and 13 or 17)
 	odds.Name = "OddsButton"
 	odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "SHOP") end end)
-	-- AUDIO CREDITS (CC BY crowd recordings): small, in the third column under the three passes
-	local credits = btn(content, "CREDITS", cols[3], y + #Data.SHOP.passes * rowH, colW, PHONE and 44 or 40, THEME.panel2, PHONE and 13 or 16)
+	-- AUDIO CREDITS (CC BY crowd recordings)
+	local credits = btn(content, "CREDITS", x0 + half + gap, y, half, foot, THEME.panel2, PHONE and 13 or 17)
 	credits.Name = "CreditsButton"
 	credits.MouseButton1Click:Connect(function() if not locked and screens.CREDITS then show("CREDITS", "SHOP") end end)
-	screens.backButton(root, "ShopBack", function() show("PACKS") end)
-	local note = message or (shop.canSave == false and "Saving is off just now, so the shop is closed." or "Ask a grown-up before buying. Purchases are made in Roblox's own box.")
-	local m = text(content, note, x0, below + (PHONE and 40 or 54), w2, PHONE and 30 or 40, PHONE and 13 or 16, message and THEME.accent or THEME.dim, Enum.Font.GothamBold)
-	m.TextWrapped = true
+	screens.backButton(content, "ShopBack", function() show("PACKS") end)
 end
 
 -- Every kind of card and its chance, as Roblox's rules want: percentages that add up to 100,
@@ -11130,7 +11135,10 @@ screens.ALBUM=function(index)
 		scroll.ScrollBarThickness=8
 		scroll.Parent=content
 		local grid=Instance.new("UIGridLayout")
-		grid.CellSize=UDim2.fromOffset(250,62)
+		-- as many as fill the width (it was four with a big gap on the right)
+		local across=PHONE and 3 or 4
+		local tileW=math.floor((CW-24-14-(across-1)*10)/across)
+		grid.CellSize=UDim2.fromOffset(tileW,62)
 		grid.CellPadding=UDim2.fromOffset(10,10)
 		grid.SortOrder=Enum.SortOrder.LayoutOrder
 		grid.Parent=scroll
@@ -11144,13 +11152,16 @@ screens.ALBUM=function(index)
 			tile.BackgroundColor3=done and Color3.fromRGB(120,92,10) or THEME.panel
 			tile.BorderSizePixel=0
 			tile.Parent=scroll
-			corner(tile,6)
-			local crestBox=box(tile,8,11,40,40,rgb(club.kit.shirt))
+			corner(tile,12)
+			local crestBox=box(tile,8,8,44,44,rgb(club.kit.shirt))
+			corner(crestBox,10)
 			Crests.mount(crestBox,club,CREST_IMAGES)
-			text(tile,club.name,56,4,190,30,15,THEME.text,Enum.Font.GothamBold)
-			text(tile,done and "★ GOLD STAR WON" or string.format("%d / %d",have,total),56,32,190,24,14,done and THEME.accent or THEME.dim,Enum.Font.GothamBold)
-			local barBack=box(tile,56,54,186,4,THEME.rowB)
-			box(barBack,0,0,math.max(1,186*have/math.max(1,total)),4,done and THEME.accent or THEME.good)
+			local inner=tileW-60-12
+			text(tile,club.name,60,3,inner,28,PHONE and 14 or 17,Color3.new(1,1,1),Enum.Font.GothamBlack)
+			text(tile,done and "★ GOLD STAR WON" or string.format("%d / %d",have,total),60,28,inner,20,14,(done or have>0) and THEME.accent or THEME.dim,Enum.Font.GothamBold)
+			local barBack=box(tile,60,50,inner,6,THEME.rowB)
+			corner(barBack,3)
+			if have>0 then corner(box(barBack,0,0,math.max(6,math.floor(inner*have/math.max(1,total))),6,done and THEME.accent or THEME.good),3) end
 			tile.Activated:Connect(function() show("ALBUM",n) end)
 		end
 		return
@@ -11166,7 +11177,7 @@ screens.ALBUM=function(index)
 	screens.backButton(content,"AlbumPageBack",function() show("ALBUM") end)
 	-- the gold star prize on the left
 	local prizeParent=PHONE and screens.pane(content,"PrizeScroll",12,52,208,CH-60,0,536) or content
-	local prize=box(prizeParent,PHONE and 0 or 12,PHONE and 0 or 52,200,PHONE and 536 or CH-64,won and Color3.fromRGB(120,92,10) or THEME.panel,"GoldPrize")
+	local prize=box(prizeParent,PHONE and 0 or 12,PHONE and 0 or 62,200,PHONE and 536 or CH-74,won and Color3.fromRGB(120,92,10) or THEME.panel,"GoldPrize")
 	corner(prize,8)
 	text(prize,won and "GOLD STAR WON!" or "GOLD STAR PRIZE",0,6,200,28,17,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 	if gold then
@@ -11207,7 +11218,10 @@ screens.ALBUM=function(index)
 	scroll.Parent=content
 	local grid=Instance.new("UIGridLayout")
 	grid.CellSize=UDim2.fromOffset(144,208)
-	grid.CellPadding=UDim2.fromOffset(12,30)
+	-- spread across the whole page
+	local room=CW-236-16
+	local across=math.max(2,math.floor((room+12)/156))
+	grid.CellPadding=UDim2.fromOffset(math.floor((room-across*144)/(across-1)),PHONE and 16 or 24)
 	grid.SortOrder=Enum.SortOrder.LayoutOrder
 	grid.Parent=scroll
 	for n,k in ipairs(Data.CLUB_KEYS[club.name] or {}) do
@@ -11241,6 +11255,9 @@ screens.ALBUM=function(index)
 			local nm=text(empty,entry.player.name,11,135,122,42,15,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 			nm.ZIndex=empty.ZIndex+2
 			nm.TextWrapped=true
+			for word in entry.player.name:gmatch("%S+") do -- a long name gets smaller, not cut off
+				while nm.TextSize>9 and TextService:GetTextSize(word,nm.TextSize,nm.Font,Vector2.new(9999,99)).X>118 do nm.TextSize-=1 end
+			end
 			nm.TextTruncate=Enum.TextTruncate.AtEnd
 			local rs=text(empty,role.."  "..string.rep("★",entry.stars),14,183,116,15,12,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 			rs.ZIndex=empty.ZIndex+2
@@ -13876,19 +13893,21 @@ screens.MARKET = function(tab, response)
 				card.Position = UDim2.fromOffset((L.w - L.cw) / 2, 0)
 				card.Parent = holder
 				local isNew = not item.owned and collection[item.key] == nil
-				local tag = label(holder, isNew and "NEW" or "OWNED", UDim2.fromOffset(PHONE and 50 or 64, PHONE and 18 or 22),
-					UDim2.fromOffset(L.w - (PHONE and 52 or 66), 2), isNew and THEME.header or THEME.text)
+				-- on the picture (at the top it hid the club's name)
+				local tag = label(holder, isNew and "NEW" or "OWNED", UDim2.fromOffset(PHONE and 40 or 50, PHONE and 16 or 20),
+					UDim2.fromOffset(math.floor((L.w + L.cw) / 2) - (PHONE and 34 or 42), math.floor(L.ch * 0.6)), isNew and THEME.header or THEME.text)
 				tag.Name = "MarketBadge"
 				tag.BackgroundTransparency = 0
 				tag.BackgroundColor3 = isNew and Color3.fromRGB(60, 220, 200) or THEME.panel2
 				tag.ZIndex = 9
-				corner(tag, 4)
+				tag.Rotation = -4
+				THEME.cardEdge(tag, 6, PHONE and 1 or 2)
 				local y = L.ch + 2
 				local nameT = text(holder, e.player.name, 0, y, L.w, L.name, L.s1, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 				nameT.TextWrapped = false
 				nameT.TextTruncate = Enum.TextTruncate.AtEnd
 				y += L.name
-				local clubT = text(holder, e.club.name, 0, y, L.w, L.club, L.s2, THEME.dim, Enum.Font.Gotham, Enum.TextXAlignment.Center)
+				local clubT = text(holder, e.club.name, 0, y, L.w, L.club, L.s2, THEME.text, Enum.Font.Gotham, Enum.TextXAlignment.Center)
 				clubT.TextWrapped = false
 				clubT.TextTruncate = Enum.TextTruncate.AtEnd
 				y += L.club
@@ -16020,7 +16039,7 @@ StreakEvent.OnClientEvent:Connect(function(info)
 	end
 	local count = info.count or 1
 	text(card, count == 1 and "DAILY STREAK STARTED!" or string.format("%d DAY STREAK!", count), 0, 14, W, 44, 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-	text(card, "Come back every day for a bigger reward. Miss a day and it starts again.", 20, 58, W - 40, 24, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	text(card, "Play a few days in a row and the reward gets bigger.", 20, 58, W - 40, 24, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 	-- the week: done days ticked, today lit up, the big day 7 at the end
 	local rewards = info.rewards or {}
 	local n = math.max(1, #rewards)

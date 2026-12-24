@@ -601,6 +601,17 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### POLISH ROUND (PC Claude, 24 Dec). Mark: "ok check what else could be polished and work on it"
+- SHOP: four big picture cards (Looks Shop, gold kit colours, pitch patterns, goal fireworks) instead of loose words on a dark wall.
+- Trophy party: shadows under the players (they seemed to float), fans with round heads and hair, the bouncing ones with their arms up, the cup clear of the words, the prize on its own line, right to the edges of a phone with a notch.
+- Album: tiles fill the width, clearer names, progress bar only once you have one; a club's page spreads out and long names shrink instead of being cut off.
+- Market: the NEW tag sits on the picture (it hid the club's name).
+- PACKS at the top counts every kind of pack (it said 3 when there were 4). TOUR tab and some titles got their pictures.
+- Coin toss: HEADS and TAILS are readable before their pictures arrive (dark words on black on a slow phone), and the match pictures load early.
+- Daily streak: no more "Miss a day and it starts again" (how it works is the same).
+- Checked in Studio at computer and phone size (pictures: docs/qa/polish-24dec), a goal and its celebration on the phone view, 36 of 36 tests on a clean copy.
+- Not checked: a real phone; the shop's price buttons (the test copy owns the three passes); the party after a real title win (opened by hand with a made-up result); the party on the computer after its last camera nudge.
+
 ### HEADS AND TAILS LOST THEIR WORDS UNDER THE MOUSE (PC Claude, 24 Dec). Mark: "heads and tales buttons the text disapears when you mouse over"
 - The buttons' hover look hid the words and drew plain ones behind the coin picture. Buttons with their own picture (heads, tails, PLAY NEXT FIXTURE) are left alone by it now.
 - Checked in Studio at computer size: mouse on and off HEADS, then on TAILS, words there every time; PLAY NEXT FIXTURE under the mouse too. Phones have no mouse. Picture: docs/qa/coin-toss-words.
