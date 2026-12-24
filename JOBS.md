@@ -606,7 +606,7 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Menu colours: a blue shirt with orange trim got a brown menu. It's blue and orange now: the panels never take the second colour just because it's red-ish.
 - The knee test (120 frames a second) found a knee bent to 140 degrees: 136 is the most now.
 - Also seen at computer size: KITS, BADGES, ODDS, CHAMPIONS LEAGUE, HELP's first three cards.
-- Tests: the 36 parts (30 files, matchmovement in 6) run in Studio on the finished files: all 36 OK.
+- Tests: the 36 parts (30 files, matchmovement in 6) run in Studio on the finished files: all 36 OK. LOADED in Mark's game from be8b2d3 (all 40 scripts match), saved as version 255, not played there, not published.
 - NOT CHECKED: a real phone, every club colour by eye, ROBUX SHOP / ALBUM / TRADE & SELL / FEEDBACK under the new top bar, whole matches without skipping, an old save, rejoining, two players.
 
 ### REFEREE AND KEEPER MOVE LIKE THE PLAYERS, TIMERS OUT, EVENING SKY (PC Claude, 24 Dec). LOADED WITHOUT THE FULL CHECKS: Mark, "skip testing for now"
