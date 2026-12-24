@@ -595,6 +595,17 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### PROPER GATES AND A FOOTBALL STREET (PC Claude, 24 Dec). Mark: "the gates. They don't look like gates... update everything else around it as well. Give the place a bit of character"
+- GATES: two big iron leaves standing half open, climbing to the hinge, with a panel in club colours, gold spikes and a round boss; club banners on the
+  towers and tubs of flowers in club colours. Players walk straight through the middle (nothing at the gate is solid within 3 studs of it).
+- TOWN (src/TownArt.lua): round trees for the cube ones, rolling hills for the stepped ones, pitched slate roofs, real grass, tarmac and paving.
+- FOOTBALL STREET: 20 terraced houses and shops in the gaps between the grounds along the main road (CROSSBAR CAFE, TOP BINS SWEETS, OFFSIDE CHIPPY...), scarves
+  out of the windows, lamp posts with hanging baskets, bunting, phone boxes, post boxes, goods on the market stalls. No club's colours.
+- Checked in Studio: seen from above, in the street, at the gates from both sides (docs/qa/stadium-look/new-gates, football-street, football-street-shops,
+  town-from-above .png); 110 grounds built, 0 problems; nothing in the roads, link roads or grounds. The town is 1780 parts (was 787), 529 cast shadows (was 787).
+- NOT CHECKED: a play test, frame rate (computer or phone) with the bigger town, tests/ not run: the PC is signed out of Roblox.
+- NOT DONE: East Town, League Arch and the shop row there keep their old look.
+
 ### BIG SCREEN BETWEEN MATCHES (PC Claude, 24 Dec). Mark: "the scoreboard underneath looks terrible and off center"
 - The board under the ground's name was off centre in the live game (its words sat beside the badge): centred by the new entrance sign, below.
 - The big screen inside had your badge alone on the left when no match was on. Now: big badge, club name and last result down the middle (IdleGui);

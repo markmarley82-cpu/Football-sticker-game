@@ -477,7 +477,7 @@ function Builder.build(parent, origin, levels, info)
  end
 	-- Street edge, gate forecourt and turf apron
 	block("Ground",V(180+2*growX,1,164+2*growZ),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
-	piece("Street",0,1,76,180+2*growX,.09,12,steel)
+	piece("Street",0,1,76,180+2*growX,.09,12,C(74,84,102),Enum.Material.Asphalt)
 	piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE)
 	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(196,186,170),Enum.Material.Pavement)
 	-- (real grass in the pitch's own green: it was a flat bright strip behind the goals)
@@ -549,15 +549,41 @@ function Builder.build(parent, origin, levels, info)
 			-- a lantern on the street side
 			piece("Lantern",x,7,62.4,.9,1.3,.8,C(255,226,150),neon)
 			for _,y in ipairs({6.25,7.75}) do piece("LanternCap",x,y,62.4,1.15,.22,1.05,IRON) end
-			-- the gate itself, folded back
-			local hx,hz,ex,ez=dir*7.5,60.4,dir*5.7,54.6
-			for _,y in ipairs({1.7,4.4,6.6}) do bar("GateRail",V(hx,y,hz),V(ex,y,ez),.2,.26,IRON,iron) end
-			for i=0,7 do
-				local k=i/7
-				local gx,gz=hx+(ex-hx)*k,hz+(ez-hz)*k
-				local tall=6.6+1.5*(1-k)
-				rod("GateBar",gx,(1.4+tall)/2,gz,.2,tall-1.4,"y",IRON,iron)
-				ball("GateTip",gx,tall+.1,gz,.38,gold)
+			-- a club banner down the tower
+			piece("GateBanner",x,10.35,62.12,2,3.1,.12,club)
+			piece("GateBanner",x,10.35,62.2,.6,3.1,.08,trim)
+			-- the gate itself, a big iron leaf standing half open (Mark, 24 Dec: "They don't look like gates"): it climbs to its hinge,
+			-- with a solid panel in club colours at the bottom, gold spikes and a round boss in the middle
+			local hx,hz,ex,ez=dir*7.4,60.6,dir*3.35,55
+			local function on(k) return hx+(ex-hx)*k,hz+(ez-hz)*k end -- k: 0 = hinge, 1 = the free end
+			local function top(k) return 7+3*(1-k)*(1-k) end
+			local function rail(name,k1,y1,k2,y2,w,h,color,material)
+				local x1,z1=on(k1) local x2,z2=on(k2)
+				return bar(name,V(x1,y1,z1),V(x2,y2,z2),w,h,color,material)
+			end
+			rod("GateBar",hx,5.8,hz,.55,9.6,"y",IRON,iron)
+			ball("GateTip",hx,10.8,hz,.9,gold)
+			rod("GateBar",ex,4.2,ez,.42,6.2,"y",IRON,iron)
+			rail("GateRail",0,1.5,1,1.5,.34,.34,IRON,iron)
+			rail("GateRail",0,4.2,1,4.2,.34,.34,IRON,iron)
+			rail("GatePanel",.02,2.85,.98,2.85,.16,2.4,club)
+			rail("GatePanel",.02,2.85,.98,2.85,.24,.5,trim)
+			for i=0,4 do rail("GateRail",i/5,top(i/5),(i+1)/5,top((i+1)/5),.34,.34,IRON,iron) end
+			for i=1,7 do
+				local k=i/8
+				local gx,gz=on(k)
+				rod("GateBar",gx,(4.2+top(k)+.7)/2,gz,.26,top(k)-3.5,"y",IRON,iron)
+				if not info.lite then ball("GateTip",gx,top(k)+.85,gz,.5,gold) end
+			end
+			for _,b in ipairs({{.17,.4,trim},{.13,.56,navy}}) do rail("GateRoundel",.5-b[1],6,.5+b[1],6,b[2],b[1]*2*6.9,b[3]).Shape=Enum.PartType.Cylinder end
+			rail("GateLatch",.95,4.9,1.02,4.9,.6,.8,gold)
+			-- a tub of flowers in club colours
+			local tx,tz=dir*6.1,63.6
+			rod("FlowerTub",tx,1.75,tz,2.1,1.4,"y",C(126,84,54),Enum.Material.Wood)
+			ball("FlowerLeaves",tx,2.6,tz,1.9,C(66,146,70),Enum.Material.Grass)
+			for i=0,5 do
+				local a=i/6*2*math.pi
+				ball("Flower",tx+math.cos(a)*.68,3.05+(i%2)*.25,tz+math.sin(a)*.68,.6,i%3==0 and WHITE or i%3==1 and trim or club)
 			end
 		end
 		-- the arch, from tower to tower: a slim curved band with the ground's name along it, a letter at a time, and the

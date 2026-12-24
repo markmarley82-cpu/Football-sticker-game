@@ -4,6 +4,9 @@
 -- bridges and the ground underlay are solid; the rest is see-only scenery.
 -- Each part: {name, {size}, {x,y,z [, 9 rotation numbers]}, {r,g,b}, mat=, shape=, solid=}
 local TownArt={}
+-- 24 Dec 2026 (Mark: "we've updated the players, I think we should update everything else around it as well. Give the
+-- place a bit of character"): cube trees, stepped hills and stepped roofs became round trees, rolling hills and pitched
+-- roofs (TREES, HILLS, ROOFS), and the main road is a football street (TownArt.street below).
 TownArt.PARTS={
 	{"Town spine",{708,0.18,16},{0,0.92,0},{91,105,130},mat="Plastic",solid=true},
 	{"Spine footway",{708,0.18,4},{0,0.95,-10},{186,198,200},mat="Plastic",solid=true},
@@ -62,10 +65,6 @@ TownArt.PARTS={
 	{"Paver stripe",{3.8,0.18,0.22},{43,1.047,21},{197,170,125},mat="Plastic",solid=true},
 	{"Townhouse brickwork",{13,14,15},{-295,8,-210},{173,92,80},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-295,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-295,16.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-295,17.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-295,19.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-295,20.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-290.97,20.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-290.97,22.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-298.25,3.17,-202.35},{119,62,81},mat="Plastic"},
@@ -80,10 +79,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-292.14,10.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,15,15},{-277,8.5,-210},{173,92,80},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-277,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-277,17.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-277,18.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-277,20.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-277,21.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-272.97,21.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-272.97,23.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-280.25,3.17,-202.35},{56,98,145},mat="Plastic"},
@@ -98,10 +93,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-274.14,11.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,16,15},{-259,9,-210},{193,133,100},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-259,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-259,18.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-259,19.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-259,21.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-259,22.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-254.97,22.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-254.97,24.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-262.25,3.17,-202.35},{119,62,81},mat="Plastic"},
@@ -116,10 +107,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-256.14,12.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,14,15},{-241,8,-210},{184,108,84},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-241,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-241,16.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-241,17.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-241,19.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-241,20.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-236.97,20.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-236.97,22.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-244.25,3.17,-202.35},{218,141,56},mat="Plastic"},
@@ -134,10 +121,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-238.14,10.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,16,15},{-223,9,-210},{184,108,84},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-223,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-223,18.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-223,19.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-223,21.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-223,22.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-218.97,22.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-218.97,24.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-226.25,3.17,-202.35},{56,98,145},mat="Plastic"},
@@ -152,10 +135,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-220.14,12.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,15,15},{-205,8.5,-210},{193,133,100},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-205,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-205,17.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-205,18.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-205,20.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-205,21.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-200.97,21.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-200.97,23.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-208.25,3.17,-202.35},{62,144,109},mat="Plastic"},
@@ -170,10 +149,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-202.14,11.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,15,15},{-187,8.5,-210},{193,133,100},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-187,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-187,17.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-187,18.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-187,20.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-187,21.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-182.97,21.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-182.97,23.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-190.25,3.17,-202.35},{56,98,145},mat="Plastic"},
@@ -188,10 +163,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-184.14,11.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,14,15},{-169,8,-210},{173,92,80},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-169,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-169,16.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-169,17.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-169,19.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-169,20.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-164.97,20.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-164.97,22.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-172.25,3.17,-202.35},{56,98,145},mat="Plastic"},
@@ -206,10 +177,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-166.14,10.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{13,14,15},{-151,8,-210},{193,133,100},mat="Plastic"},
 	{"Stone sill band",{13.15,0.4,15},{-151,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{14.1,2.5,16.5},{-151,16.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{13.25,1.9,14},{-151,17.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{12.45,1.6,11},{-151,19.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{11.85,1.35,8.2},{-151,20.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-146.97,20.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-146.97,22.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-154.25,3.17,-202.35},{218,141,56},mat="Plastic"},
@@ -222,43 +189,6 @@ TownArt.PARTS={
 	{"Cream window frame",{2.85,3.05,0.4},{-148.14,10.85,-202.32},{241,220,182},mat="Plastic"},
 	{"Blue glass",{2.32,2.52,0.12},{-148.14,10.85,-202.086},{117,141,158},mat="Plastic"},
 	{"Mullion",{0.17,2.52,0.075},{-148.14,10.85,-202.009},{243,228,209},mat="Plastic"},
-	{"Tree trunk",{1.7,7.04,1.7},{-302,4.42,-205},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{5.72,4.51,4.976},{-302,8.16,-205},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{4.176,3.74,3.832},{-302,10.69,-205},{110,195,92},mat="Plastic"},
-	{"Tree trunk",{1.7,7.04,1.7},{-129,4.42,-205},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{5.72,4.51,4.976},{-129,8.16,-205},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{4.176,3.74,3.832},{-129,10.69,-205},{110,195,92},mat="Plastic"},
-	{"Stepped hill tier",{112,4.75,33},{-97,1.975,-231},{87,142,87},mat="Plastic"},
-	{"Stepped hill tier",{95.2,4.75,28.05},{-97,6.725,-232.7},{106,163,92},mat="Plastic"},
-	{"Stepped hill tier",{78.4,4.75,23.1},{-97,11.475,-234.4},{123,180,100},mat="Plastic"},
-	{"Stepped hill tier",{61.6,4.75,18.15},{-97,16.225,-236.1},{139,192,104},mat="Plastic"},
-	{"Stepped hill tier",{123,6,41},{-12,2.6,-241},{87,142,87},mat="Plastic"},
-	{"Stepped hill tier",{104.55,6,34.85},{-12,8.6,-242.7},{106,163,92},mat="Plastic"},
-	{"Stepped hill tier",{86.1,6,28.7},{-12,14.6,-244.4},{123,180,100},mat="Plastic"},
-	{"Stepped hill tier",{67.65,6,22.55},{-12,20.6,-246.1},{139,192,104},mat="Plastic"},
-	{"Stepped hill tier",{104,4.25,34},{82,1.725,-231},{87,142,87},mat="Plastic"},
-	{"Stepped hill tier",{88.4,4.25,28.9},{82,5.975,-232.7},{106,163,92},mat="Plastic"},
-	{"Stepped hill tier",{72.8,4.25,23.8},{82,10.225,-234.4},{123,180,100},mat="Plastic"},
-	{"Stepped hill tier",{57.2,4.25,18.7},{82,14.475,-236.1},{139,192,104},mat="Plastic"},
-	{"Stepped hill tier",{79,8,26},{12,3.6,-254},{87,142,87},mat="Plastic"},
-	{"Stepped hill tier",{67.15,8,22.1},{12,11.6,-255.7},{106,163,92},mat="Plastic"},
-	{"Stepped hill tier",{55.3,8,18.2},{12,19.6,-257.4},{123,180,100},mat="Plastic"},
-	{"Stepped hill tier",{43.45,8,14.3},{12,27.6,-259.1},{139,192,104},mat="Plastic"},
-	{"Tree trunk",{1.7,8.32,1.7},{-73,5.06,-207},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{6.76,5.33,5.881},{-73,9.48,-207},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{4.935,4.42,4.529},{-73,12.47,-207},{123,201,94},mat="Plastic"},
-	{"Tree trunk",{1.7,8.32,1.7},{-47,5.06,-205},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{6.76,5.33,5.881},{-47,9.48,-205},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{4.935,4.42,4.529},{-47,12.47,-205},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,8.32,1.7},{47,5.06,-205},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{6.76,5.33,5.881},{47,9.48,-205},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{4.935,4.42,4.529},{47,12.47,-205},{123,201,94},mat="Plastic"},
-	{"Tree trunk",{1.7,8.32,1.7},{72,5.06,-208},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{6.76,5.33,5.881},{72,9.48,-208},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{4.935,4.42,4.529},{72,12.47,-208},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,8.32,1.7},{92,5.06,-211},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{6.76,5.33,5.881},{92,9.48,-211},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{4.935,4.42,4.529},{92,12.47,-211},{110,195,92},mat="Plastic"},
 	{"Canal bed",{28,1,180},{366,0.02,-106},{81,123,137},mat="Plastic"},
 	{"Canal surface",{26,0.12,178},{366,0.58,-106},{65,168,196},mat="Plastic"},
 	{"Stone canal coping",{2.25,1.35,180},{351,1.25,-106},{162,170,163},mat="Plastic"},
@@ -295,10 +225,6 @@ TownArt.PARTS={
 	{"Roof chimney",{0.5,1.1,0.5},{368,3.54,-84},{56,73,86},mat="Plastic"},
 	{"Townhouse brickwork",{15,14,13},{187,8,-210},{206,129,106},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,13},{187,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,14.5},{187,16.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,12},{187,17.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,9},{187,19.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,6.2},{187,20.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{191.65,20.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{191.65,22.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{183.25,3.17,-203.35},{51,125,144},mat="Plastic"},
@@ -313,10 +239,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{190.3,10.85,-203.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,13,13},{207,7.5,-210},{206,129,106},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,13},{207,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,14.5},{207,15.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,12},{207,16.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,9},{207,18.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,6.2},{207,19.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{211.65,19.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{211.65,21.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{203.25,3.17,-203.35},{51,125,144},mat="Plastic"},
@@ -331,10 +253,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{210.3,9.85,-203.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,15,13},{228,8.5,-210},{206,129,106},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,13},{228,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,14.5},{228,17.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,12},{228,18.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,9},{228,20.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,6.2},{228,21.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{232.65,21.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{232.65,23.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{224.25,3.17,-203.35},{51,125,144},mat="Plastic"},
@@ -349,10 +267,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{231.3,11.85,-203.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,13,13},{250,7.5,-210},{219,162,116},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,13},{250,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,14.5},{250,15.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,12},{250,16.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,9},{250,18.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,6.2},{250,19.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{254.65,19.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{254.65,21.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{246.25,3.17,-203.35},{51,125,144},mat="Plastic"},
@@ -367,10 +281,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{253.3,9.85,-203.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,15,13},{273,8.5,-210},{206,129,106},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,13},{273,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,14.5},{273,17.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,12},{273,18.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,9},{273,20.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,6.2},{273,21.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{277.65,21.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{277.65,23.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{269.25,3.17,-203.35},{51,125,144},mat="Plastic"},
@@ -385,10 +295,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{276.3,11.85,-203.009},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,13,13},{294,7.5,-210},{206,129,106},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,13},{294,6.6,-209.72},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,14.5},{294,15.13,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,12},{294,16.57,-210},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,9},{294,18.01,-210},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,6.2},{294,19.45,-210},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{298.65,19.15,-210},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{298.65,21.07,-210},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{290.25,3.17,-203.35},{51,125,144},mat="Plastic"},
@@ -401,27 +307,6 @@ TownArt.PARTS={
 	{"Cream window frame",{2.85,3.05,0.4},{297.3,9.85,-203.32},{241,220,182},mat="Plastic"},
 	{"Blue glass",{2.32,2.52,0.12},{297.3,9.85,-203.086},{117,141,158},mat="Plastic"},
 	{"Mullion",{0.17,2.52,0.075},{297.3,9.85,-203.009},{243,228,209},mat="Plastic"},
-	{"Tree trunk",{1.7,8.96,1.7},{-353,5.38,49},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{7.28,5.74,6.334},{-353,10.14,49},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{5.314,4.76,4.878},{-353,13.36,49},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,9.6,1.7},{-372,5.7,62},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{7.8,6.15,6.786},{-372,10.8,62},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{5.694,5.1,5.226},{-372,14.25,62},{110,195,92},mat="Plastic"},
-	{"Tree trunk",{1.7,9.6,1.7},{-350,5.7,83},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{7.8,6.15,6.786},{-350,10.8,83},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{5.694,5.1,5.226},{-350,14.25,83},{123,201,94},mat="Plastic"},
-	{"Tree trunk",{1.7,12.16,1.7},{-374,6.98,108},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{9.88,7.79,8.596},{-374,13.44,108},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{7.212,6.46,6.62},{-374,17.81,108},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,12.8,1.7},{-354,7.3,133},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{10.4,8.2,9.048},{-354,14.1,133},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{7.592,6.8,6.968},{-354,18.7,133},{123,201,94},mat="Plastic"},
-	{"Tree trunk",{1.7,10.24,1.7},{-370,6.02,157},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{8.32,6.56,7.238},{-370,11.46,157},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{6.074,5.44,5.574},{-370,15.14,157},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,11.52,1.7},{-348,6.66,173},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{9.36,7.38,8.143},{-348,12.78,173},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{6.833,6.12,6.271},{-348,16.92,173},{110,195,92},mat="Plastic"},
 	{"Park walk",{13,0.18,22},{-353,0.82,61},{206,173,130},mat="Plastic",solid=true},
 	{"Park bench seat",{7.5,0.48,2},{-353,2.31,61},{165,110,83},mat="Plastic"},
 	{"Bench leg",{0.36,1.4,0.36},{-355.5,1.6,61},{63,92,96},mat="Plastic"},
@@ -436,10 +321,6 @@ TownArt.PARTS={
 	{"Bench leg",{0.36,1.4,0.36},{-350.5,1.6,147},{63,92,96},mat="Plastic"},
 	{"Townhouse brickwork",{15,15,15},{-290,8.5,211},{214,179,139},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,15},{-290,6.6,211.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,16.5},{-290,17.13,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,14},{-290,18.57,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,11},{-290,20.01,211},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,8.2},{-290,21.45,211},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-285.35,21.15,211},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-285.35,23.07,211},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-293.75,3.17,218.65},{87,137,91},mat="Plastic"},
@@ -454,10 +335,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-286.7,11.85,218.991},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,12,15},{-269,7,211},{214,179,139},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,15},{-269,6.6,211.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,16.5},{-269,14.13,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,14},{-269,15.57,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,11},{-269,17.01,211},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,8.2},{-269,18.45,211},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-264.35,18.15,211},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-264.35,20.07,211},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-272.75,3.17,218.65},{87,137,91},mat="Plastic"},
@@ -472,10 +349,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-265.7,8.85,218.991},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,15,15},{-248,8.5,211},{214,179,139},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,15},{-248,6.6,211.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,16.5},{-248,17.13,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,14},{-248,18.57,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,11},{-248,20.01,211},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,8.2},{-248,21.45,211},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-243.35,21.15,211},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-243.35,23.07,211},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-251.75,3.17,218.65},{87,137,91},mat="Plastic"},
@@ -490,10 +363,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-244.7,11.85,218.991},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,13,15},{-227,7.5,211},{214,179,139},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,15},{-227,6.6,211.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,16.5},{-227,15.13,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,14},{-227,16.57,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,11},{-227,18.01,211},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,8.2},{-227,19.45,211},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-222.35,19.15,211},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-222.35,21.07,211},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-230.75,3.17,218.65},{87,137,91},mat="Plastic"},
@@ -508,10 +377,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-223.7,9.85,218.991},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{15,15,15},{-206,8.5,211},{214,179,139},mat="Plastic"},
 	{"Stone sill band",{15.15,0.4,15},{-206,6.6,211.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{16.1,2.5,16.5},{-206,17.13,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.25,1.9,14},{-206,18.57,211},{83,98,123},mat="Plastic"},
-	{"Roof course",{14.45,1.6,11},{-206,20.01,211},{76,93,119},mat="Plastic"},
-	{"Roof course",{13.85,1.35,8.2},{-206,21.45,211},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-201.35,21.15,211},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-201.35,23.07,211},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-209.75,3.17,218.65},{87,137,91},mat="Plastic"},
@@ -573,13 +438,9 @@ TownArt.PARTS={
 	{"Striped awning",{0.79,0.4,5.1},{32.6,6.76,-19},{250,241,218},mat="Plastic"},
 	{"Striped awning",{0.79,0.4,5.1},{33.4,6.76,-19},{125,101,207},mat="Plastic"},
 	{"Low plaza planter",{4.2,1.65,3.8},{-34,1.4,-24},{119,143,133},mat="Plastic"},
-	{"Planter leaves",{3.51,1.5,3},{-34,2.5,-24},{100,173,112},mat="Plastic"},
 	{"Low plaza planter",{4.2,1.65,3.8},{34,1.4,-24},{119,143,133},mat="Plastic"},
-	{"Planter leaves",{3.51,1.5,3},{34,2.5,-24},{100,173,112},mat="Plastic"},
 	{"Low plaza planter",{4.2,1.65,3.8},{15,1.4,24},{119,143,133},mat="Plastic"},
-	{"Planter leaves",{3.51,1.5,3},{15,2.5,24},{100,173,112},mat="Plastic"},
 	{"Low plaza planter",{4.2,1.65,3.8},{46,1.4,24},{119,143,133},mat="Plastic"},
-	{"Planter leaves",{3.51,1.5,3},{46,2.5,24},{100,173,112},mat="Plastic"},
 	{"Allotment bed",{12,0.8,15},{348,1.08,51},{119,100,76},mat="Plastic"},
 	{"Row of greens",{1.4,0.8,12.2},{345,1.74,51},{119,170,86},mat="Plastic"},
 	{"Row of greens",{1.4,0.8,12.2},{348,1.74,51},{145,186,91},mat="Plastic"},
@@ -626,27 +487,8 @@ TownArt.PARTS={
 	{"Row of greens",{1.4,0.8,12.2},{367,1.74,151},{100,152,73},mat="Plastic"},
 	{"Allotment post",{0.37,2.3,0.38},{338,1.75,151},{128,101,72},mat="Plastic"},
 	{"Allotment fence",{0.18,0.2,106},{338,2.15,101},{158,121,80},mat="Plastic"},
-	{"Tree trunk",{1.7,11.52,1.7},{185,6.66,210},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{9.36,7.38,8.143},{185,12.78,210},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{6.833,6.12,6.271},{185,16.92,210},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,11.52,1.7},{208,6.66,213},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{9.36,7.38,8.143},{208,12.78,213},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{6.833,6.12,6.271},{208,16.92,213},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,11.52,1.7},{252,6.66,219},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{9.36,7.38,8.143},{252,12.78,219},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{6.833,6.12,6.271},{252,16.92,219},{110,195,92},mat="Plastic"},
-	{"Tree trunk",{1.7,11.52,1.7},{275,6.66,212},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{9.36,7.38,8.143},{275,12.78,212},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{6.833,6.12,6.271},{275,16.92,212},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,11.52,1.7},{298,6.66,217},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{9.36,7.38,8.143},{298,12.78,217},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{6.833,6.12,6.271},{298,16.92,217},{139,212,105},mat="Plastic"},
 	{"Townhouse brickwork",{16,20,15},{-59,11,212},{206,174,130},mat="Plastic"},
 	{"Stone sill band",{16.15,0.4,15},{-59,6.6,212.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{17.1,2.5,16.5},{-59,22.13,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{16.25,1.9,14},{-59,23.57,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.45,1.6,11},{-59,25.01,212},{76,93,119},mat="Plastic"},
-	{"Roof course",{14.85,1.35,8.2},{-59,26.45,212},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-54.04,26.15,212},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-54.04,28.07,212},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-63,3.17,219.65},{138,88,92},mat="Plastic"},
@@ -661,10 +503,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-55.48,16.85,219.991},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{16,19,15},{-39,10.5,212},{206,174,130},mat="Plastic"},
 	{"Stone sill band",{16.15,0.4,15},{-39,6.6,212.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{17.1,2.5,16.5},{-39,21.13,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{16.25,1.9,14},{-39,22.57,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.45,1.6,11},{-39,24.01,212},{76,93,119},mat="Plastic"},
-	{"Roof course",{14.85,1.35,8.2},{-39,25.45,212},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-34.04,25.15,212},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-34.04,27.07,212},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-43,3.17,219.65},{138,88,92},mat="Plastic"},
@@ -679,10 +517,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-35.48,15.85,219.991},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{16,15,15},{-19,8.5,212},{206,174,130},mat="Plastic"},
 	{"Stone sill band",{16.15,0.4,15},{-19,6.6,212.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{17.1,2.5,16.5},{-19,17.13,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{16.25,1.9,14},{-19,18.57,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.45,1.6,11},{-19,20.01,212},{76,93,119},mat="Plastic"},
-	{"Roof course",{14.85,1.35,8.2},{-19,21.45,212},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{-14.04,21.15,212},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{-14.04,23.07,212},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-23,3.17,219.65},{138,88,92},mat="Plastic"},
@@ -697,10 +531,6 @@ TownArt.PARTS={
 	{"Mullion",{0.17,2.52,0.075},{-15.48,11.85,219.991},{243,228,209},mat="Plastic"},
 	{"Townhouse brickwork",{16,19,15},{1,10.5,212},{206,174,130},mat="Plastic"},
 	{"Stone sill band",{16.15,0.4,15},{1,6.6,212.28},{234,209,170},mat="Plastic"},
-	{"Roof course",{17.1,2.5,16.5},{1,21.13,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{16.25,1.9,14},{1,22.57,212},{83,98,123},mat="Plastic"},
-	{"Roof course",{15.45,1.6,11},{1,24.01,212},{76,93,119},mat="Plastic"},
-	{"Roof course",{14.85,1.35,8.2},{1,25.45,212},{67,87,112},mat="Plastic"},
 	{"Chimney",{2.1,4,2.3},{5.96,25.15,212},{147,75,73},mat="Plastic"},
 	{"Chimney cap",{2.55,0.52,2.7},{5.96,27.07,212},{84,59,75},mat="Plastic"},
 	{"Door",{2.55,4.35,0.3},{-3,3.17,219.65},{138,88,92},mat="Plastic"},
@@ -725,73 +555,37 @@ TownArt.PARTS={
 	{"Landscape strip",{40,0.54,164},{110,0.29,-110},{115,168,95},mat="Plastic",solid=true},
 	{"Landscape strip",{40,0.54,164},{110,0.29,110},{115,168,95},mat="Plastic",solid=true},
 	{"Tree square",{3.7,0.34,4.2},{-99,1,47},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{-99,3.652,47},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{-99,6.576,47},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{-99,8.554,47},{123,201,94},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{-99,1,123},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{-99,3.652,123},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{-99,6.576,123},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{-99,8.554,123},{110,195,92},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{-99,1,151},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{-99,3.652,151},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{-99,6.576,151},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{-99,8.554,151},{110,195,92},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{-121,1,47},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{-121,3.652,47},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{-121,6.576,47},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{-121,8.554,47},{123,201,94},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{-121,1,76},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{-121,3.652,76},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{-121,6.576,76},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{-121,8.554,76},{110,195,92},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{-121,1,123},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{-121,3.652,123},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{-121,6.576,123},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{-121,8.554,123},{139,212,105},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{-121,1,151},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{-121,3.652,151},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{-121,6.576,151},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{-121,8.554,151},{123,201,94},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{99,1,47},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{99,3.652,47},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{99,6.576,47},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{99,8.554,47},{110,195,92},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{99,1,76},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{99,3.652,76},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{99,6.576,76},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{99,8.554,76},{139,212,105},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{99,1,123},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{99,3.652,123},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{99,6.576,123},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{99,8.554,123},{139,212,105},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{99,1,151},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{99,3.652,151},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{99,6.576,151},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{99,8.554,151},{110,195,92},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{121,1,47},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{121,3.652,47},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{121,6.576,47},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{121,8.554,47},{139,212,105},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{121,1,123},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{121,3.652,123},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{121,6.576,123},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{121,8.554,123},{123,201,94},mat="Plastic"},
 	{"Tree square",{3.7,0.34,4.2},{121,1,151},{168,194,136},mat="Plastic"},
-	{"Tree trunk",{1.7,5.504,1.7},{121,3.652,151},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{4.472,3.526,3.891},{121,6.576,151},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{3.265,2.924,2.996},{121,8.554,151},{123,201,94},mat="Plastic"},
-	{"Tree trunk",{1.7,6.592,1.7},{-270,4.196,-20},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{5.356,4.223,4.66},{-270,7.698,-20},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{3.91,3.502,3.589},{-270,10.067,-20},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,6.592,1.7},{-188,4.196,-20},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{5.356,4.223,4.66},{-188,7.698,-20},{91,174,97},mat="Plastic"},
-	{"Canopy upper",{3.91,3.502,3.589},{-188,10.067,-20},{110,195,92},mat="Plastic"},
-	{"Tree trunk",{1.7,6.592,1.7},{184,4.196,-20},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{5.356,4.223,4.66},{184,7.698,-20},{82,166,93},mat="Plastic"},
-	{"Canopy upper",{3.91,3.502,3.589},{184,10.067,-20},{139,212,105},mat="Plastic"},
-	{"Tree trunk",{1.7,6.592,1.7},{272,4.196,-20},{128,98,71},mat="Plastic"},
-	{"Canopy lower",{5.356,4.223,4.66},{272,7.698,-20},{77,155,88},mat="Plastic"},
-	{"Canopy upper",{3.91,3.502,3.589},{272,10.067,-20},{123,201,94},mat="Plastic"},
+}
+TownArt.TREES={ -- x, foot y, z, trunk height
+	{-302,0.9,-205,7.04},{-129,0.9,-205,7.04},{-73,0.9,-207,8.32},{-47,0.9,-205,8.32},{47,0.9,-205,8.32},{72,0.9,-208,8.32},{92,0.9,-211,8.32},{-353,0.9,49,8.96},{-372,0.9,62,9.6},{-350,0.9,83,9.6},{-374,0.9,108,12.16},{-354,0.9,133,12.8},{-370,0.9,157,10.24},{-348,0.9,173,11.52},{185,0.9,210,11.52},{208,0.9,213,11.52},{252,0.9,219,11.52},{275,0.9,212,11.52},{298,0.9,217,11.52},{-99,0.9,47,5.5},{-99,0.9,123,5.5},{-99,0.9,151,5.5},{-121,0.9,47,5.5},{-121,0.9,76,5.5},{-121,0.9,123,5.5},{-121,0.9,151,5.5},{99,0.9,47,5.5},{99,0.9,76,5.5},{99,0.9,123,5.5},{99,0.9,151,5.5},{121,0.9,47,5.5},{121,0.9,123,5.5},{121,0.9,151,5.5},{-270,0.9,-20,6.59},{-188,0.9,-20,6.59},{184,0.9,-20,6.59},{272,0.9,-20,6.59}
+}
+TownArt.HILLS={ -- width, height, depth, x, z
+	{112,19,33,-97,-231},{123,24,41,-12,-241},{104,17,34,82,-231},{79,32,26,12,-254}
+}
+TownArt.ROOFS={ -- x, wall top, z, width, depth
+	{-295,15,-210,13,15},{-277,16,-210,13,15},{-259,17,-210,13,15},{-241,15,-210,13,15},{-223,17,-210,13,15},{-205,16,-210,13,15},{-187,16,-210,13,15},{-169,15,-210,13,15},{-151,15,-210,13,15},{187,15,-210,15,13},{207,14,-210,15,13},{228,16,-210,15,13},{250,14,-210,15,13},{273,16,-210,15,13},{294,14,-210,15,13},{-290,16,211,15,15},{-269,13,211,15,15},{-248,16,211,15,15},{-227,14,211,15,15},{-206,16,211,15,15},{-59,21,212,16,15},{-39,20,212,16,15},{-19,16,212,16,15},{1,20,212,16,15}
+}
+-- what the ground is made of (the drawing had one flat plastic for everything)
+local GRASS,ROAD,PATH={100,160,83},{74,84,102},{196,203,204}
+TownArt.LOOK={
+	["North lawns"]={"Grass",GRASS},["South lawns"]={"Grass",GRASS},["West verge"]={"Grass",GRASS},["West park base"]={"Grass",GRASS},
+	["Canal verge"]={"Grass",GRASS},["Allotment base"]={"Grass",GRASS},["Square and spine base"]={"Grass",GRASS},["Landscape strip"]={"Grass",GRASS},
+	["Town spine"]={"Asphalt",ROAD},["Street link"]={"Asphalt",ROAD},["Zebra crossing base"]={"Asphalt",ROAD},
+	["Spine footway"]={"Pavement",PATH},["Link footway"]={"Pavement",PATH},["League square south apron"]={"Pavement"},["League square north apron"]={"Pavement"},
+	["Townhouse brickwork"]={"Brick"},["Chimney"]={"Brick"},["Market counter"]={"WoodPlanks"},["Canal bridge deck"]={"WoodPlanks"},["Park bench seat"]={"WoodPlanks"},
 }
 function TownArt.build(parent)
 	local model=Instance.new("Model")
@@ -808,13 +602,209 @@ function TownArt.build(parent)
 		p.CFrame=#c>3 and CFrame.new(c[1],c[2],c[3],c[4],c[5],c[6],c[7],c[8],c[9],c[10],c[11],c[12]) or CFrame.new(c[1],c[2],c[3])
 		p.Color=Color3.fromRGB(d[4][1],d[4][2],d[4][3])
 		p.Material=d.mat and Enum.Material[d.mat] or Enum.Material.SmoothPlastic
+		p.CastShadow=d[2][1]*d[2][2]*d[2][3]>6 -- (not the window bars)
+		local look=TownArt.LOOK[d[1]]
+		if look then
+			p.Material=Enum.Material[look[1]]
+			if look[2] then p.Color=Color3.fromRGB(look[2][1],look[2][2],look[2][3]) end
+		end
 		if d.shape then p.Shape=({[0]=Enum.PartType.Ball,[1]=Enum.PartType.Block,[2]=Enum.PartType.Cylinder,[3]=Enum.PartType.Wedge,[4]=Enum.PartType.CornerWedge})[d.shape] or Enum.PartType.Block end
 		p.TopSurface=Enum.SurfaceType.Smooth
 		p.BottomSurface=Enum.SurfaceType.Smooth
 		p.Parent=model
 		if i%200==0 then task.wait() end
 	end
+	TownArt.green(model)
+	TownArt.street(model)
 	model.Parent=parent
 	return model
+end
+
+local V,C=Vector3.new,Color3.fromRGB
+local function maker(model)
+	return function(name,cf,size,color,material,shape)
+		local p=Instance.new(shape=="Wedge" and "WedgePart" or "Part")
+		p.Name=name
+		p.Anchored=true
+		p.CanCollide,p.CanTouch,p.CanQuery=false,false,false
+		p.Size=size
+		p.CFrame=cf
+		p.Color=color
+		p.Material=material or Enum.Material.SmoothPlastic
+		p.TopSurface,p.BottomSurface=Enum.SurfaceType.Smooth,Enum.SurfaceType.Smooth
+		if shape=="Egg" then -- a ball that needn't be round
+			local mesh=Instance.new("SpecialMesh")
+			mesh.MeshType=Enum.MeshType.Sphere
+			mesh.Parent=p
+		elseif shape and shape~="Wedge" then p.Shape=Enum.PartType[shape] end
+		p.CastShadow=size.X*size.Y*size.Z>6 -- (little things cost more than their shadow's worth)
+		p.Parent=model
+		return p
+	end
+end
+local UPRIGHT=CFrame.Angles(0,0,math.pi/2)
+-- a pitched roof: two wedges, ridge along X. cf = the middle of the wall tops
+local function pitched(make,cf,w,d,high,color)
+	for _,back in ipairs({0,math.pi}) do -- a wedge's tall side is +Z
+		make("Slate roof",cf*CFrame.Angles(0,back,0)*CFrame.new(0,high/2,-(d/4+.2)),V(w,high,d/2+.4),color,Enum.Material.Slate,"Wedge")
+	end
+end
+
+-- the trees, hills and far roofs
+function TownArt.green(model)
+	local make=maker(model)
+	for i,t in ipairs(TownArt.TREES) do
+		local x,y,z,h=t[1],t[2],t[3],t[4]
+		local s=math.clamp(h*.95,5.6,9.5)
+		local top=y+h
+		make("Tree trunk",CFrame.new(x,y+h/2,z)*UPRIGHT,V(h,s*.17,s*.17),C(120,84,56),Enum.Material.Wood,"Cylinder")
+		local g=(i*7)%4*7
+		make("Tree leaves",CFrame.new(x,top+s*.18,z),V(s,s,s),C(58+g,138+g,66),Enum.Material.Grass,"Ball")
+		make("Tree leaves",CFrame.new(x+s*.36,top-s*.02,z+s*.2),V(s*.66,s*.66,s*.66),C(74+g,156+g,72),Enum.Material.Grass,"Ball")
+		make("Tree leaves",CFrame.new(x-s*.34,top+s*.02,z+s*.14),V(s*.6,s*.6,s*.6),C(50+g,126+g,62),Enum.Material.Grass,"Ball")
+	end
+	for i,h in ipairs(TownArt.HILLS) do
+		make("Hill",CFrame.new(h[4],0,h[5]-6),V(h[1]*1.05,h[2]*1.9,h[3]*1.7),C(92+i*7,150+i*6,80),Enum.Material.Grass,"Egg")
+	end
+	for _,r in ipairs(TownArt.ROOFS) do
+		pitched(make,CFrame.new(r[1],r[2],r[3]),r[4]+.8,r[5],5.4,C(72,86,110))
+	end
+	task.wait()
+end
+
+-- FOOTBALL STREET: terraces and wee shops in the gaps between the grounds, lamp posts, bunting by the crossings, phone boxes and
+-- post boxes. Town colours, nobody's club. Everything stands on the verge (Z 12 to 28), clear of the gates.
+TownArt.SHOPS={"CROSSBAR CAFE","TOP BINS SWEETS","THE BOOT ROOM","NUTMEG BAKERY","OFFSIDE CHIPPY","SHORT BACK & SLIDES","EXTRA TIME CLOCKS","HAT-TRICK HATS"}
+local SCARF={C(214,58,58),C(48,104,206),C(250,196,48),C(56,156,92),C(240,126,48),C(126,82,190)}
+local function words(p,text,color,face)
+	local gui=Instance.new("SurfaceGui")
+	gui.Face=face or Enum.NormalId.Back
+	gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud=40
+	gui.MaxDistance=180
+	gui.Parent=p
+	local t=Instance.new("TextLabel")
+	t.Size=UDim2.fromScale(.94,.76)
+	t.Position=UDim2.fromScale(.03,.12)
+	t.BackgroundTransparency=1
+	t.TextColor3=color
+	t.Font=Enum.Font.GothamBold
+	t.TextScaled=true
+	t.Text=text
+	t.Parent=gui
+end
+function TownArt.street(model)
+	local make=maker(model)
+	local BRICKS={C(168,88,66),C(186,112,82),C(150,78,64),C(202,140,104),C(226,214,190)}
+	local DOORS={C(200,48,52),C(34,92,160),C(38,120,84),C(244,184,48),C(92,60,140)}
+	local STONE,GLASS,CREAM,IRON=C(232,222,200),C(150,206,232),C(248,244,232),C(30,34,44)
+	local W,D,floor=12.4,11,.5
+	local shop,house=0,0
+	local function terrace(cf,i,row) -- local +Z = the front
+		house=house+1
+		local tall=11+((i*3+row)%3)*.8
+		local brick=BRICKS[(i+row*2)%#BRICKS+1]
+		local function at(x,y,z) return cf*CFrame.new(x,floor+y,z) end
+		local front=D/2
+		make("Terrace wall",at(0,tall/2,0),V(W,tall,D),brick,Enum.Material.Brick).CanCollide=true
+		make("Terrace foot",at(0,.5,0),V(W+.1,1,D+.3),STONE)
+		make("Terrace eaves",at(0,tall,0),V(W+.3,.5,D+.9),CREAM)
+		pitched(make,at(0,tall+.2,0),W+.1,D+.8,4.2,(i+row)%2==0 and C(70,82,106) or C(150,82,66))
+		make("Terrace chimney",at(W/2-1.1,tall+4,0),V(1.7,3.4,2.2),brick,Enum.Material.Brick)
+		for _,z in ipairs({-.5,.5}) do make("Chimney pot",at(W/2-1.1,tall+6.1,z)*UPRIGHT,V(1,.6,.6),C(196,110,72),nil,"Cylinder") end
+		for _,x in ipairs({-3,3}) do -- upstairs, front; and the back, which the grounds see
+			make("Terrace window frame",at(x,tall-2.9,front+.05),V(3,3.2,.3),CREAM)
+			make("Terrace window",at(x,tall-2.9,front+.2),V(2.4,2.6,.12),GLASS)
+			make("Terrace window frame",at(x,tall-3.1,-front-.05),V(2.6,3,.3),CREAM)
+			make("Terrace window",at(x,tall-3.1,-front-.2),V(2,2.4,.12),GLASS)
+		end
+		if i%2==0 then -- a shop: big window, striped awning and its name
+			shop=shop%#TownArt.SHOPS+1
+			local paint=DOORS[shop%#DOORS+1]
+			make("Shop front",at(0,2.9,front+.12),V(W-.6,4.6,.4),paint)
+			make("Shop window",at(-1.7,2.9,front+.32),V(7.2,3.2,.16),GLASS)
+			make("Shop door",at(4.2,2.7,front+.36),V(2.3,4,.16),CREAM)
+			words(make("Shop sign",at(0,6,front+.35),V(W-.6,1.5,.4),C(22,34,58)),TownArt.SHOPS[shop],C(255,236,190))
+			for k=0,5 do
+				make("Shop awning",at(-5+k*2,4.75,front+1.35)*CFrame.Angles(math.rad(24),0,0),V(2,.16,2.5),k%2==0 and paint or CREAM)
+			end
+		else -- a house: bay window, bright door, and a scarf out of the window
+			local mirror=row%2==0 and 1 or -1
+			make("Terrace bay",at(-2.7*mirror,2.6,front+.55),V(4.8,4,1.1),CREAM)
+			make("Terrace bay window",at(-2.7*mirror,2.9,front+1.12),V(4,2.5,.12),GLASS)
+			make("Terrace bay roof",at(-2.7*mirror,4.8,front+.65),V(5.1,.4,1.5),C(70,82,106))
+			make("Terrace door",at(3.4*mirror,2.7,front+.12),V(2.5,4.4,.3),DOORS[(i+row)%#DOORS+1])
+			make("Terrace door light",at(3.4*mirror,5.3,front+.12),V(2.5,.7,.3),GLASS)
+			make("Terrace step",at(3.4*mirror,.35,front+.7),V(3.2,.7,1.4),STONE).CanCollide=true
+			make("Door knob",at(3.4*mirror-.8,2.6,front+.36),V(.3,.3,.3),C(255,200,60),nil,"Ball")
+			local a=SCARF[house%#SCARF+1]
+			for k=0,4 do make("Window scarf",at(-3*mirror+(k-2)*.55,tall-5.1,front+.32),V(.55,1.5,.12),k%2==0 and a or CREAM) end
+		end
+	end
+	for row,r in ipairs({{-110,-18.9,0},{110,-18.9,0},{-110,18.9,math.pi},{110,18.9,math.pi}}) do
+		for i=1,5 do terrace(CFrame.new(r[1]+(i-3)*W,0,r[2])*CFrame.Angles(0,r[3],0),i,row) end
+		task.wait()
+	end
+	-- the white line down the middle, but not over the zebra crossings
+	for x=-344,344,16 do
+		if math.abs(x)>8 and math.abs(math.abs(x)-220)>8 then make("Road line",CFrame.new(x,1.02,0),V(7,.03,.4),CREAM) end
+	end
+	-- lamp posts both sides, each with a round lamp and a hanging basket
+	for k,x in ipairs({-330,-250,-168,-62,-46,62,168,250,330}) do
+		for _,s in ipairs({-1,1}) do
+			if not(s==1 and x==62) then -- (the League Arch pad stands there)
+				make("Town lamp post",CFrame.new(x,5.6,s*11.3)*UPRIGHT,V(9.4,.36,.36),IRON,Enum.Material.Metal,"Cylinder")
+				make("Town lamp foot",CFrame.new(x,1.5,s*11.3)*UPRIGHT,V(1,1,1),IRON,Enum.Material.Metal,"Cylinder")
+				make("Town lamp",CFrame.new(x,10.9,s*11.3),V(1.6,1.6,1.6),C(255,238,196),Enum.Material.Neon,"Ball")
+				make("Town lamp arm",CFrame.new(x+.9,8.2,s*11.3),V(1.8,.14,.14),IRON)
+				make("Hanging basket",CFrame.new(x+1.6,7.2,s*11.3),V(1.5,1.1,1.5),C(70,146,70),Enum.Material.Grass,"Egg")
+				for j=0,2 do make("Basket flower",CFrame.new(x+1.15+j*.45,7.6,s*11.3+(j%2==0 and .35 or -.35)),V(.5,.5,.5),SCARF[(k+j)%#SCARF+1],nil,"Ball") end
+			end
+		end
+	end
+	-- bunting over the road, either side of each crossing
+	for k,x in ipairs({-238,-202,-20,20,202,238}) do
+		for _,s in ipairs({-1,1}) do make("Bunting pole",CFrame.new(x,7.4,s*11.3)*UPRIGHT,V(13,.3,.3),CREAM,nil,"Cylinder") end
+		local last
+		for j=0,14 do
+			local u=j/14*2-1
+			local at=V(x,11.4+2.2*u*u,u*11.3)
+			if last then
+				local mid=(last+at)/2
+				make("Bunting line",CFrame.lookAt(mid,at),V(.08,.08,(at-last).Magnitude),CREAM)
+				make("Bunting flag",CFrame.lookAt(mid,at)*CFrame.new(0,-.62,0)*CFrame.Angles(math.pi,0,0),V(.08,1.2,1.1),SCARF[(j+k)%#SCARF+1],nil,"Wedge")
+			end
+			last=at
+		end
+	end
+	-- something to buy on the market stalls, and flowers in the square's planters
+	for k,x in ipairs({-31,-20,20,31}) do
+		for j=0,3 do
+			local cx=x-1.8+j*1.2
+			make("Stall crate",CFrame.new(cx,3.25,-18.4),V(1.05,.5,1.3),C(176,126,78),Enum.Material.WoodPlanks)
+			for m=0,1 do make("Stall fruit",CFrame.new(cx-.24+m*.48,3.6,-18.2),V(.52,.52,.52),SCARF[(k+j+m)%#SCARF+1],nil,"Ball") end
+		end
+	end
+	for k,b in ipairs({{-34,-24},{34,-24},{15,24},{46,24}}) do
+		make("Planter bush",CFrame.new(b[1],2.7,b[2]),V(4.3,2.8,3.9),C(66,142,70),Enum.Material.Grass,"Egg")
+		for j=0,6 do
+			local a=j/7*2*math.pi
+			make("Planter flower",CFrame.new(b[1]+math.cos(a)*1.25,3.75,b[2]+math.sin(a)*1.1),V(.65,.65,.65),SCARF[(j+k)%#SCARF+1],nil,"Ball")
+		end
+	end
+	-- red phone boxes and post boxes
+	local RED=C(206,40,44)
+	for _,b in ipairs({{-72,-14.4},{72,-14.4},{-72,14.4},{148,14.4}}) do
+		local x,z=b[1],b[2]
+		local s=z<0 and 1 or -1
+		make("Phone box",CFrame.new(x,4.2,z),V(2.8,6.8,2.8),RED).CanCollide=true
+		make("Phone box top",CFrame.new(x,7.8,z),V(3.1,.5,3.1),RED)
+		make("Phone box dome",CFrame.new(x,8,z),V(2.6,1,2.6),RED,nil,"Egg")
+		make("Phone box glass",CFrame.new(x,4.2,z+s*1.42),V(2,5,.1),GLASS)
+		for _,y in ipairs({3,4.2,5.4}) do make("Phone box bar",CFrame.new(x,y,z+s*1.5),V(2,.16,.1),RED) end
+		make("Post box",CFrame.new(x+5,2.8,z)*UPRIGHT,V(4,1.9,1.9),RED,nil,"Cylinder").CanCollide=true
+		make("Post box cap",CFrame.new(x+5,4.8,z),V(2.2,.9,2.2),RED,nil,"Egg")
+		make("Post box slot",CFrame.new(x+5,4,z+s*.92),V(1,.16,.14),IRON)
+	end
 end
 return TownArt
