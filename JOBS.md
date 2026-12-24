@@ -60,8 +60,11 @@ EVENING MATCHES (Mark, 24 Dec: "do it", closer to the promo picture; phone Claud
 4. Screenshot, computer and iPhone size, beside docs/art/rounded-player/promo-and-game.jpg: kick off, open play, your shot, your save, a goal party, at
    a ground with no floodlights and one with them. Look for: Neon sky coming out grey or shaded, gaps or stripes in the sky, lamp glow showing as hard
    balls, faces or grass too orange or too dark, the glow along the top covering the scoreboard or words, people standing in a fence, a board or a stand.
-5. Frame rate: play one match on the iPhone size with Stats open, before and after. About 190 more still parts on a phone at a small ground, up to 690
-   on a computer. If it's slower, thin the people out first (gap in MatchDay.dusk).
+5. FRAME RATE (Mark: "make sure the changes dont mess with the frames and speed"). DO THIS ONE FIRST. Stats open (Shift+F5), one match each at a small
+   ground and a full one, computer and iPhone size, on 330b57d (before the new grounds and the evening), 576d0da (your grounds) and main: write down
+   frames a second and render time in open play and at a goal. Counted offline, main draws less than 576d0da on a phone, and at a full ground
+   on a computer. MatchDay.OUTSIDE (street, bus, shop bits, back windows, gate badge) is taken away once the bus has pulled in: look at that cut
+   and the kick off camera for anything vanishing in view. If main is slower than 330b57d, thin out the rail people first (gap in MatchDay.dusk).
 NOT CHECKED: anything in Roblox. Don't publish: Mark does that.
 
 TACKLES, CLUB COLOURS, BLACK BOOTS, SMOOTHER PLAY (Mark, 24 Dec; phone Claude, joined on top of your round players, 8ad55a6 / 9c44ae7):

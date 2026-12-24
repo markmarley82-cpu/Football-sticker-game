@@ -583,7 +583,7 @@ function Builder.build(parent, origin, levels, info)
 			local size=cross and V(L,.4,W/stripes) or V(L/stripes,.4,W/strips)
 			-- soft wide stripes with a grain: each one is laid in patches a shade apart (looks only, so not on squares or bands)
 			local at,colour=cross and V(0,1.2,(i-.5)*W/stripes-W/2) or V(x,1.2,z),(i+j)%2==1 and GRASS_A or GRASS_B
-			local grain=strips==1 and 6 or 1
+			local grain=strips==1 and (info.lite and 3 or 6) or 1
 			for g=1,grain do
 				local off=((g-.5)/grain-.5)
 				local shade=grain==1 and 0 or ((i*7+g*5)%5-2)*1.3

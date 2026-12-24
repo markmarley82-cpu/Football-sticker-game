@@ -100,6 +100,13 @@ MatchDay.EVENING={
 	floodlit={ambient={142,150,184},light={255,250,232},dim=.34,grass={.9,1.1,.9},haze={196,120,190},
 		sky={{246,132,96},{206,88,122},{132,66,140},{74,52,124},{38,40,96},{22,28,70}}},
 }
+-- FRAME RATE (Mark: "make sure the changes don't mess with the frames and speed"): what's only worth drawing while the bus pulls in.
+-- After that these are outside, behind a wall or too small to see from the pitch, so they're taken away for the rest of the match.
+MatchDay.OUTSIDE={}
+for name in ([[Coach RoadPaint Pavement EntrancePath PathEdge GateBar GateTip GateRail GateFoot GateBand Lantern LanternCap WallCap WallBall WallRail WallBar
+	WallPier LampFoot LampHat LampPost LampGlobe EntranceInitial EntranceCrest Window WindowFrame BackBand BackStripe Cone PracticeLine PracticeBar PracticePost Training
+	Burger BurgerTop Seed Awning Van VanStripe VanRoof Cab Headlight Hub Wheel Windshield Hatch Menu ServingWindow Counter TeaBoard TeaAwning TeaGable Chimney
+	ChimneyPot ShopAwning ShopFoot ParapetCap Display Replica Sleeves Collar StoreSign Honours Plinth Stem Cup]]):gmatch("%S+") do MatchDay.OUTSIDE[name]=true end
 -- The evening round the match view's own ground: the sky, the town behind, lamp glow, darker surroundings, greener grass and
 -- people standing at the rail where there's no stand. Parts only (a ViewportFrame draws no lights, sky or SurfaceGuis), all still.
 function MatchDay.dusk(stadium,evening,o)
@@ -143,7 +150,7 @@ function MatchDay.dusk(stadium,evening,o)
 		return Color3.fromRGB(a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f)
 	end
 	-- the land goes on to the horizon, then the sky in bands all round
-	local FAR,sides,bands=280,lite and 8 or 10,lite and 6 or 10
+	local FAR,sides,bands=280,8,lite and 4 or 8
 	part("Land",V(FAR*2.2,1,FAR*2.2),CF(0,-.1,0),C(62*dim+18,96*dim+14,66*dim+24))
 	local wide=2*FAR*math.tan(math.pi/sides)+4
 	for b=1,bands do
@@ -159,12 +166,12 @@ function MatchDay.dusk(stadium,evening,o)
 	for k=1,sides do -- a low row of roofs all round, just past the ground, so there's no bare land in front of the town
 		part("Town",V(2*150*math.tan(math.pi/sides)+3,10,3),CFrame.Angles(0,(k-1)*2*math.pi/sides,0)*CF(0,4.5,-150),Color3.new(dark.R*.34,dark.G*.4,dark.B*.44),true)
 	end
-	for k=1,lite and 16 or 30 do
-		local a=(k+random()*.6)*2*math.pi/(lite and 16 or 30)
+	for k=1,lite and 14 or 22 do
+		local a=(k+random()*.6)*2*math.pi/(lite and 14 or 22)
 		local w,h,far=20+random()*24,15+random()*17,190+random()*40
 		local cf=CFrame.Angles(0,a,0)*CF(0,h/2,-far)
 		part("Town",V(w,h,8),cf,Color3.new(dark.R*.42,dark.G*.42,dark.B*.5),true)
-		for i=1,lite and 1 or 3 do
+		for i=1,lite and k%2 or 1+k%2 do
 			part("TownWindow",V(1.6,1.9,.3),cf*CF((i-2)*w*.27+random()*2,h*(.08+random()*.2),4.2),C(255,206,112),true)
 		end
 	end
@@ -192,7 +199,7 @@ function MatchDay.dusk(stadium,evening,o)
 		if random()>.38+full*.6 then return end
 		n+=1
 		local at=CF(x+(random()-.5)*.9,0,z+(random()-.5)*.9)*CFrame.Angles(0,yaw+(random()-.5)*.5,0)
-		local cheer=n%4==0
+		local cheer=not lite and n%6==0 -- (only these move, and none on a phone: every part moved costs)
 		local h=.9+random()*.2
 		local function bit(name,w,t,d,y,c,dx)
 			local p=part(cheer and "Cheer"..name or "Supporter",V(w,t,d),at*CF(dx or 0,y*h,0),c)
@@ -202,13 +209,12 @@ function MatchDay.dusk(stadium,evening,o)
 		bit("Head",1.25,1.25,1.25,5.05,SKIN[1+math.floor(random()*4)])
 		if not lite then
 			bit("Hair",1.35,.5,1.35,5.75,HAIR[1+math.floor(random()*4)])
-			if n%3==0 then bit("Scarf",1.8,.4,1.3,4.3,trim) end
 		end
 	end
-	local gap=lite and 3.6 or 2.7
-	for x=-(50+o.GX),50+o.GX,gap do stand(x,-(37.6+o.GZ),math.pi) if not lite then stand(x+1.3,-(40+o.GZ),math.pi) end end
+	local gap=lite and 4.6 or 3
+	for x=-(50+o.GX),50+o.GX,gap do stand(x,-(37.6+o.GZ),math.pi) if not lite and n%2==0 then stand(x+1.3,-(40+o.GZ),math.pi) end end
 	for _,side in ipairs({-1,1}) do
-		for z=-(30+o.GZ),30+o.GZ,gap do stand(side*(60.4+o.GX),z,side*math.pi/2) if not lite then stand(side*(62.8+o.GX),z+1.3,side*math.pi/2) end end
+		for z=-(30+o.GZ),30+o.GZ,gap do stand(side*(60.4+o.GX),z,side*math.pi/2) if not lite and n%2==0 then stand(side*(62.8+o.GX),z+1.3,side*math.pi/2) end end
 	end
 end
 -- layout is optional: { x, y, w, h } in pixels inside parent
@@ -1064,8 +1070,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for i,p in ipairs(sky) do
 			p.CFrame=CF((i*23+t*4)%108-54,36-(i*17+t*(result.weather=="RAIN" and 45 or 8))%34,i*19%65-32)
 		end
-		-- phones: the fans move at most 15 times a second (each move makes the view redraw)
-		if layout.phone==true and fansAt and t-fansAt<1/15 and t>=fansAt then return end
+		-- the fans move at most 15 times a second on a phone, 30 on a computer (each part moved costs, and nobody can tell)
+		if fansAt and t-fansAt<(layout.phone==true and 1/15 or 1/31) and t>=fansAt then return end
 		fansAt=t
 		local visitorScored=side==(result.challenge and 1 or -1)
 		for _,f in ipairs(fans) do
@@ -1685,6 +1691,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if live.settle then return end
 		for _,a in ipairs(actors) do if a.line~="BENCH" then move(a,a.base,0) end end
 	end
+	local shed=world and function() end or function() -- once a match
+		for _,p in ipairs(stadium:GetChildren()) do if MatchDay.OUTSIDE[p.Name] then p:Destroy() end end
+		coach={}
+	end
 	function scene.enter()
 		for _,a in ipairs(actors) do move(a,a.p,0) end
 		ball.CFrame=CF(0,2.2,0)
@@ -1694,6 +1704,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			for _,c in ipairs(coach) do c[1].CFrame=c[2]+V(x,0,0) end
 			cam.CFrame=CFrame.lookAt(V(17+x*.4,17,105+GZ),V(35+x*.65,6,73+GZ))
 		end)
+		shed()
 		sound("chant")
 		local starts={}
 		for i,a in ipairs(actors) do starts[i]=a.p end

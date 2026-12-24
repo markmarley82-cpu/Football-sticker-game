@@ -2641,3 +2641,5 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
   that nobody stands on the pitch and that nothing moves. The real ground (WATCH ON PITCH) isn't touched.
 - python3 tools/film_match.py out.mp4 look [--stands 0-4] [--lights 0-2] draws six stills in the match's own light.
 - Floodlight heads (StadiumBuilder, `head`) are built facing the middle of the pitch: hang anything new on a tower with on(part, x, y, z), front = -Z.
+- FRAME RATE: MatchDay.OUTSIDE names what's taken away after the bus arrives (outside, behind walls, too small to see): add new outside detail to it.
+  Fans move 30 times a second at most (15 on a phone). THE EVENING test has a limit on parts drawn and parts moved a frame: don't raise it, cut something.

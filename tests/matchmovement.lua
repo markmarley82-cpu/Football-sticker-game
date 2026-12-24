@@ -707,11 +707,11 @@ do
 				local v,n,terraces,rail=look(phone,level,lights)
 				local at=(phone and "phone" or "computer").." stands "..level.." lights "..lights
 				ok(bright(v.Ambient)>.52 and bright(v.LightColor)>.85,at..": too dark to see the players")
-				ok((n.Sky or 0)>=48 and (n.Town or 0)>=16,at..": no sky or town")
+				ok((n.Sky or 0)>=32 and (n.Town or 0)>=16,at..": no sky or town")
 				ok((n.LampGlow or 0)>0==(lights>0),at..": lamps glow only when they've been bought")
 				ok((n.LampGlow or 0)<=12,at..": one glow a tower, not one a lamp")
 				local extra=(n.Sky or 0)+(n.Town or 0)+(n.TownWindow or 0)+(n.LampGlow or 0)
-				ok(extra<=(phone and 95 or 260),at..": too many parts, "..extra)
+				ok(extra<=(phone and 70 or 145),at..": too many parts, "..extra)
 				-- every floodlight head looks at the middle of the pitch, lamps on the pitch side of it
 				for _,p in ipairs(partsMade) do if p.Parent and p.Name=="LampFrame" then
 					local cf=p.CFrame local to=(vec(0,1.4,0)-cf.Position).Unit
@@ -731,6 +731,22 @@ do
 			end
 		end
 		if not phone then print("people at the rail by stand level",people[0],people[1],people[2],people[3],people[4]) end
+	end
+	-- FRAME RATE (Mark: "make sure the changes don't mess with the frames and speed"): a limit on what's drawn and what's moved a frame.
+	-- Over it? Take something else out, don't raise it.
+	for _,c in ipairs({{true,0,0,1500,720},{true,4,2,2620,760},{false,0,0,2720,1600},{false,4,2,3600,1660}}) do
+		LEVEL,LIGHTS=c[2],c[3]
+		local scene=start(c[1]) scene.enter()
+		local drawn,moved=0,0
+		for _,p in ipairs(partsMade) do if p.Parent then drawn+=1 ok(p.Name~="Coach" and p.Name~="Window","the bus and back windows go once it has pulled in") end end
+		scene.minute(1,"home",.01) for _=1,30 do step(1/60) end
+		local set=IM.__newindex
+		IM.__newindex=function(o,k,v) if k=="CFrame" and o.isPart then moved+=1 end set(o,k,v) end
+		for _=1,60 do step(1/60) end
+		IM.__newindex=set
+		local what=(c[1] and "phone" or "computer").." stands "..c[2]
+		ok(drawn<=c[4],what..": too much to draw, "..drawn) ok(moved/60<=c[5],what..": too much moving, "..moved/60)
+		print(what,"drawn "..drawn,"moved a frame "..math.floor(moved/60))
 	end
 	-- still: nothing of the evening moves once it's built
 	local _,_,_,_,scene=look(false,0,2)
