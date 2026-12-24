@@ -2666,3 +2666,8 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - style.badgeText only ever comes from ClubAction "badgeText" (filtered); the client's copy is ignored. Logos 33+ are Badge.marks: add to the END only.
 - Roblox draws each R15 limb in one colour whatever its parts say, so socks, boots and arms are painted with SurfaceGuis (dressKit), on a square body (kitBody).
 - Text is never drawn over 100 pixels (UIScale doesn't help).
+
+## Issue hunt (24 Dec 2026)
+- kitBody (StickerServer): ApplyDescription fails until the character is in workspace (CharacterAppearanceLoaded is too early). It waits, retries and checks.
+- Pop-up cards need Active = true (and a shade if a big button is behind), or taps go through to PLAY.
+- BADGES has its own phone layout: tabs on top, options shrunk into BadgeChoices, buttons pinned. Test both boards when adding a tab.

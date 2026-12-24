@@ -601,6 +601,15 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### LOOK FOR ISSUES AND FIX (PC Claude, 24 Dec). Mark: "look for issues and fix"
+- Kit pattern floated off the shirt again after every respawn: the square body was asked for before the character was in the world. Now it waits and
+  checks. Studio: joining, respawning and dying, square body and kit right each time; WEAR KIT OFF / ON gives your own body and clothes back / the kit.
+- Tapping the daily streak card pressed PLAY underneath and started a match. Not any more; nor do near misses on notices.
+- Old saves get one card, "SORRY IT'S LATE, GAFFER!", saying you won, went up and what pack you've got (it was two notices on top of each other).
+- Phone badge screen: it was the computer board you had to drag about, with APPLY off the screen. Now all of it fits; only the choices scroll.
+- Badge words typed but USE not pressed were lost: APPLY DESIGN saves them too.
+- Season news says if there are still cup games to play.
+- Not checked: a real phone, two real players, Mark's own save, R6, two notices at once. Pictures: docs/qa/look-for-issues.
 ### WHOLE-SEASON PLAY TEST, 6 FIXED + HAIR (PC Claude, 24 Dec). Mark: "just played a whole season many bugs"
 - Smooth matches: the men and camera are drawn by one steady clock (top of MatchDay.lua). The computer's own clock is read a bit early or late each frame, so
   men lurched. Sudden speed changes (over 2 studs a second in one frame): 16% of frames before, 0.8% after, still 60 frames a second.

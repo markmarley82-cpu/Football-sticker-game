@@ -205,7 +205,7 @@ function Season.finish(s,mode,r,lookup,simulate)
 				if place==1 then trophy(s,"Division "..s.division.." champions") end
 				s.place=place
 				s.nextDivision=math.clamp(s.division+(place<=2 and -1 or place==6 and 1 or 0),1,3)
-				s.news="Finished #"..place..". Next season: Division "..s.nextDivision
+				s.news="Finished #"..place..". Next season: Division "..s.nextDivision..(s.cup<=3 and ". Play your last cup games first." or "")
 				-- TROPHY PARTY (Mark, 21 Dec: "if you win the league... or if you go up the league, you get a big
 				-- celebration"): champions of any division, or promoted (2nd outside Division 1)
 				local up=s.nextDivision<s.division
@@ -228,6 +228,9 @@ end
 function Season.advance(s)
 	if s.round~=(s.length or Season.ROUNDS)+1 or s.cup<=3 then return false end
 	local from,place=s.division,s.place
+	if not place then -- a save from before s.place: the trophy list knows if he won it
+		for _,t in ipairs(s.trophies) do if t=="Season "..s.number.."  /  Division "..from.." champions" then place=1 end end
+	end
 	s.division=s.nextDivision or s.division
 	s.last={number=s.number,division=from,place=place,to=s.division}
 	s.number=s.number+1

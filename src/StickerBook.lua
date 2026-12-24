@@ -2164,9 +2164,11 @@ end
 		f.BorderSizePixel = 0
 		f.Parent = layer
 		corner(f, 14)
+		if info.season then f.AnchorPoint, f.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.42) end
 		local def = mod and info.id and mod.BY_ID[info.id]
 		local tier = mod and mod.TIERS[(def and def.tier) or info.tier or "gold"]
 		local ring = Instance.new("UIStroke")
+		ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border -- (the summary is a button: without this its edge didn't show)
 		ring.Color = tier and rgb(tier.rim) or THEME.accent
 		ring.Thickness = 3
 		ring.Parent = f
@@ -2178,6 +2180,28 @@ end
 		fit.Parent = f
 		if not GuiService.ReducedMotionEnabled then
 			TweenService:Create(fit, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = scale }):Play()
+		end
+		if info.summary and info.season then -- a season finished before seasons paid out: the pack and the move up, late
+			text(f, info.won and "SORRY IT'S LATE, GAFFER!" or "NEW SEASON!", 0, 10, W, 30, 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			local t = text(f, table.concat(info.lines or {}, "\n"), 16, 44, W - 32, 92, 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			t.Name = "SeasonLines"
+			t.TextScaled = true
+			local tc = Instance.new("UITextSizeConstraint")
+			tc.MaxTextSize = 16
+			tc.Parent = t
+			if info.won then
+				local r = text(f, "+1 " .. string.gsub(info.won, " %+ ", "  +1 "), 16, 142, W - 32, 28, 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				r.Name = "SeasonWon"
+				r.TextScaled = true
+				local rc = Instance.new("UITextSizeConstraint")
+				rc.MaxTextSize = 20
+				rc.Parent = r
+			end
+			local see = btn(f, info.won and "MY PACKS" or "THE TABLE", W / 2 - 170, H - 52, 160, 40, THEME.accent, 16, THEME.header)
+			see.Name = "SeasonSee"
+			local ok = btn(f, "GREAT!", W / 2 + 10, H - 52, 160, 40, THEME.panel2, 16)
+			ok.Name = "SeasonOK"
+			return f, see, ok
 		end
 		if info.summary then
 			local list = info.list or {}
@@ -2233,14 +2257,14 @@ end
 						close()
 						if not locked then
 							setWindowOpen(true)
-							show("ACHIEVEMENTS")
+							show(info.season and (info.won and "PACKS" or "SEASON") or "ACHIEVEMENTS")
 						end
 					end)
 				end
 				-- a tutorial card, match or pack that comes up while this shows hides it (paused), and it
 				-- comes back after: it used to sit over HOW TO PLAY card 1 on a brand-new save (21 Dec)
 				local shown = 0
-				local life = info.summary and 12 or #queue > 0 and 2.5 or 4.5 -- (quicker when there are more to come)
+				local life = info.season and 40 or info.summary and 12 or #queue > 0 and 2.5 or 4.5 -- (quicker when there are more to come)
 				while not done and shown < life and f.Parent do
 					task.wait(0.1)
 					local now = free()
@@ -12211,20 +12235,10 @@ screens.KITS=function(original,slot,draft,message,screenState)
 end
 -- The badge draft stays local until Apply. Cancel preserves unsaved kit choices.
 screens.BADGES=function(original)
-	local outerContent=content
-	local content=PHONE and screens.pane(content,"BadgeCanvas",0,0,CW,CH,1080,600) or content
-	-- phone: the board scrolls both ways, so the big badge scrolls away from the options and APPLY (22 Dec):
-	-- a small live copy sits in the top-right corner once it has gone
-	local mini
-	if PHONE then
-		mini=box(outerContent,CW-104,6,98,98,THEME.panel,"BadgeMini")
-		mini.ZIndex=20
-		mini.Visible=false
-		content:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-			local at=content.CanvasPosition
-			mini.Visible=at.X>150 or at.Y>200
-		end)
-	end
+	-- phone (24 Dec): it used to be the computer board in a pane you dragged both ways, with APPLY and half the tabs off the
+	-- screen. Now the badge stays on the left, the tabs are along the top, only the choices scroll and APPLY is always there.
+	local PW=PHONE and CW-140 or 687 -- the room for the choices
+	local typed -- words in the box that USE hasn't been pressed for: APPLY takes them too
 	original=original or manager.designDraft or manager.style -- (redrawn with nothing: your own design, never the plain one)
 	local t=Data.style(original)
 	local history={}
@@ -12232,21 +12246,33 @@ screens.BADGES=function(original)
 	local tab=10
 	local choices={}
 	local preview
-	local panel=box(content,24,64,324,391,THEME.panel)
+	local panel=PHONE and box(content,4,4,124,124,THEME.panel,"BadgeMini") or box(content,24,64,324,391,THEME.panel)
 	corner(panel,14)
-	title(content,"BADGE STUDIO")
-	local status=text(content,"Choose a shape, backdrop, logo, finish and colours.",24,548,1020,35,17,THEME.dim)
-	local caption=text(panel,"",10,303,304,36,19,THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	if not PHONE then title(content,"BADGE STUDIO") end
+	local status=PHONE and text(content,"",4,214,124,CH-216,11,THEME.dim) or text(content,"Choose a shape, backdrop, logo, finish and colours.",24,548,1020,35,17,THEME.dim)
+	if PHONE then status.TextYAlignment=Enum.TextYAlignment.Top end
+	local caption=not PHONE and text(panel,"",10,303,304,36,19,THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center) or nil
 	local swatches={}
-	for i=1,5 do
+	for i=1,PHONE and 0 or 5 do
 		swatches[i]=box(panel,34+(i-1)*53,353,44,15,THEME.text)
 		corner(swatches[i],5)
 	end
 	local tabs={}
-	local options=box(content,369,122,687,337,THEME.bg)
+	local options,choicePane
+	if PHONE then
+		local s=(PW-8)/687
+		choicePane=screens.pane(content,"BadgeChoices",136,86,PW,CH-134,PW-8,math.ceil(337*s)+6)
+		local fit=box(choicePane,0,0,687,337,THEME.bg,"BadgeFit")
+		local scale=Instance.new("UIScale")
+		scale.Scale=s
+		scale.Parent=fit
+		options=box(fit,0,0,687,337,THEME.bg)
+	else
+		options=box(content,369,122,687,337,THEME.bg)
+	end
 	local refresh
-	local function button(parent,labelText,x,y,w,h,click)
-		local b=btn(parent,labelText,x,y,w,h,THEME.panel2,16)
+	local function button(parent,labelText,x,y,w,h,click,size)
+		local b=btn(parent,labelText,x,y,w,h,THEME.panel2,size or 16)
 		b.Activated:Connect(function() if not locked then click() end end)
 		return b
 	end
@@ -12371,14 +12397,18 @@ screens.BADGES=function(original)
 		own.BackgroundColor3=THEME.panel
 		own.PlaceholderText="Type your own"
 		own.PlaceholderColor3=THEME.dim
-		own.Text=t.badgeText or ""
+		own.Text=typed or t.badgeText or ""
 		own.ClearTextOnFocus=false
 		own.Parent=options
 		corner(own,8)
-		own:GetPropertyChangedSignal("Text"):Connect(function() if #own.Text>16 then own.Text=own.Text:sub(1,16) end end)
+		own:GetPropertyChangedSignal("Text"):Connect(function()
+			if #own.Text>16 then own.Text=own.Text:sub(1,16) end
+			typed=own.Text~=(t.badgeText or "") and own.Text or nil
+		end)
 		local function useWords(words)
 			local r=action("badgeText",words)
 			if r and r.applied then
+				typed=nil
 				t.badgeText=manager.style and manager.style.badgeText or nil
 				if t.badgeText and t.lettering==1 then t.lettering=2 end
 				refresh()
@@ -12406,16 +12436,11 @@ screens.BADGES=function(original)
 		end
 	end
 	refresh=function(reuse)
-		status.Text="Apply saves the whole club design. Keep Draft returns to the kit and stadium controls."
+		status.Text=PHONE and "APPLY saves your badge." or "Apply saves the whole club design. Keep Draft returns to the kit and stadium controls."
 		if preview then preview:Destroy() end
-		preview=Badge.mount(panel,t,22,14,280)
-		if mini then
-			mini:ClearAllChildren()
-			corner(mini,12)
-			Badge.mount(mini,t,5,5,88)
-		end
-		caption.Text=string.upper(Badge.shapes[t.shape].."  /  "..Data.mascots[t.badge])
-		for i,k in ipairs(Badge.layers) do swatches[i].BackgroundColor3=Badge.colour(t[k]) end
+		preview=PHONE and Badge.mount(panel,t,6,6,112) or Badge.mount(panel,t,22,14,280)
+		if caption then caption.Text=string.upper(Badge.shapes[t.shape].."  /  "..Data.mascots[t.badge]) end
+		for i,k in ipairs(Badge.layers) do if swatches[i] then swatches[i].BackgroundColor3=Badge.colour(t[k]) end end
 		for i,b in ipairs(tabs) do highlight(b,i==tab) end
 		if reuse then
 			for _,choice in ipairs(choices) do
@@ -12481,19 +12506,32 @@ screens.BADGES=function(original)
 		end
 	end
 	for i,name in ipairs({"SHAPE","BACKDROP","LOGO","FINISH","COLOURS","PRESETS"}) do
-		tabs[i]=button(content,name,369+(i-1)*115,64,108,46,function() tab=i refresh() end)
+		local w=PHONE and (PW-20)/6 or 108
+		tabs[i]=button(content,name,PHONE and 136+(i-1)*(w+4) or 369+(i-1)*115,PHONE and 44 or 64,w,PHONE and 37 or 46,function()
+			tab=i
+			if choicePane then choicePane.CanvasPosition=Vector2.zero end
+			refresh()
+		end,PHONE and 12 or nil)
 	end
 	for i,name in ipairs({"CLASSIC","EMBLEMS","YOUR WORDS","CLUB PRESETS","MORE LOGOS"}) do
-		tabs[6+i]=button(content,name,369+(i-1)*138,9,132,43,function()
+		local w=PHONE and (PW-16)/5 or 132
+		tabs[6+i]=button(content,name,PHONE and 136+(i-1)*(w+4) or 369+(i-1)*138,PHONE and 4 or 9,w,PHONE and 37 or 43,function()
 			tab=6+i
+			if choicePane then choicePane.CanvasPosition=Vector2.zero end
 			if tab==9 and t.shape<13 and not t.badgeText then
 				remember()
 				t.shape=14
 			end
 			refresh()
-		end)
+		end,PHONE and 12 or nil)
 	end
-	button(content,"SHUFFLE",24,480,154,48,function()
+	-- the bottom row: { x, y, wide, high } on the computer, or pinned on a phone
+	local function place(name,x,w,px,py,pw,click)
+		if PHONE then return button(content,name,px,py,pw,40,click,13) end
+		return button(content,name,x,480,w,48,click)
+	end
+	local by,bw=CH-43,(PW-12)/9
+	place("SHUFFLE",24,154,4,132,124,function()
 		remember()
 		for _,key in ipairs({"shape","backdrop","edge","plate","badge"}) do t[key]=math.random(Data.options[key]) end
 		local palette={}
@@ -12501,15 +12539,23 @@ screens.BADGES=function(original)
 		for _,key in ipairs(Badge.layers) do t[key]=table.remove(palette,math.random(#palette)) end
 		refresh()
 	end)
-	button(content,"UNDO",190,480,158,48,function()
+	place("UNDO",190,158,4,174,124,function()
 		if #history==0 then status.Text="No earlier changes in this edit." return end
 		t=table.remove(history)
 		refresh()
 	end)
-	button(content,"NO LOGO",369,480,144,48,function() set("badge",17) end)
-	button(content,"CANCEL",523,480,138,48,function() show("DESIGN",original) end)
-	button(content,"KEEP DRAFT",671,480,167,48,function() show("DESIGN",t) end)
-	local apply=button(content,"APPLY DESIGN",849,480,202,48,function()
+	place("NO LOGO",369,144,136,by,bw*2,function() set("badge",17) end)
+	place("CANCEL",523,138,140+bw*2,by,bw*2,function() show("DESIGN",original) end)
+	place("KEEP DRAFT",671,167,144+bw*4,by,bw*2,function() show("DESIGN",t) end)
+	local apply=place("APPLY DESIGN",849,202,148+bw*6,by,bw*3,function()
+		if typed then
+			local w=action("badgeText",typed)
+			if not (w and w.applied) then status.Text=w and w.message or "Couldn't ask the server. Try again." return end
+			typed=nil
+			t.badgeText=manager.style and manager.style.badgeText or nil
+			if t.badgeText and t.lettering==1 then t.lettering=2 end
+			task.wait(.35) -- (the server takes one request every quarter of a second)
+		end
 		local r=action("style",t)
 		if r.applied then show("DESIGN",t,r.message) else status.Text=r.message end
 	end)
@@ -14876,10 +14922,27 @@ screens.noticeArt = function(f, words, kind, x, y, size)
 	cap.Parent = words
 end
 local function notice(message)
+	-- the first free place down the side: two that came together used to land on top of each other, hiding the first
+	local used, oldest = {}, nil
+	for _, n in ipairs(noticeGui:GetChildren()) do
+		if n.Name == "Notice" then
+			used[n:GetAttribute("Place") or 0] = true
+			if n:GetAttribute("Place") == 0 then oldest = n end
+		elseif n.Name == "ActionNotice" then
+			used[1], used[2] = true, true
+		end
+	end
+	local place, places = 0, math.max(1, math.floor((noticeGui.AbsoluteSize.Y - 16) / 96))
+	while used[place] and place < places do place += 1 end
+	if place >= places then
+		place = 0
+		if oldest then oldest:Destroy() end
+	end
 	local f = Instance.new("Frame")
 	f.Name = "Notice"
+	f:SetAttribute("Place", place)
 	f.AnchorPoint = Vector2.new(1, 0)
-	f.Position = UDim2.new(1, -16, 0, 16)
+	f.Position = UDim2.new(1, -16, 0, 16 + place * 96)
 	f.Size = UDim2.fromOffset(380, 90)
 	f.BackgroundColor3 = THEME.header
 	f.BorderSizePixel = 0
@@ -14899,6 +14962,7 @@ NoticeEvent.OnClientEvent:Connect(notice)
 local function actionNotice(message, label, go, seconds, kind)
 	local f = Instance.new("Frame")
 	f.Name = "ActionNotice"
+	f.Active = true -- a near miss on its buttons doesn't press what's behind
 	f.AnchorPoint = Vector2.new(1, 0)
 	f.Position = UDim2.new(1, -16, 0, 116)
 	f.Size = UDim2.fromOffset(380, 124)
@@ -15048,6 +15112,7 @@ task.spawn(function()
 		dropRequest()
 		local f = Instance.new("Frame")
 		f.Name = "TradeRequest"
+		f.Active = true
 		f.AnchorPoint = isPhone() and Vector2.new(.5,.5) or Vector2.new(1, 0)
 		f.Position = isPhone() and UDim2.fromScale(.5,.5) or UDim2.new(1, -16, 0, 250)
 		f.Size = UDim2.fromOffset(380, 132)
@@ -15719,7 +15784,19 @@ StreakEvent.OnClientEvent:Connect(function(info)
 		task.wait(1)
 	end
 	local W, H = 620, 330
+	-- the screen behind is dimmed and doesn't take taps until the card has gone (24 Dec: a tap on the card pressed PLAY under it)
+	local shade = Instance.new("Frame")
+	shade.Name = "StreakShade"
+	shade.Position = UDim2.fromOffset(-200, -200)
+	shade.Size = UDim2.new(1, 400, 1, 400)
+	shade.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade.BackgroundTransparency = 0.5
+	shade.BorderSizePixel = 0
+	shade.Active = true
+	shade.Parent = noticeGui
 	local card = Instance.new("Frame")
+	card.Active = true
+	card.Destroying:Connect(function() shade:Destroy() end)
 	card.Name = "StreakCard"
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
@@ -15843,6 +15920,7 @@ end)
 		drop()
 		local f = Instance.new("Frame")
 		f.Name = name
+		f.Active = true
 		f.AnchorPoint = Vector2.new(0.5, 0)
 		f.Position = UDim2.new(0.5, 0, 0, 12)
 		f.Size = UDim2.fromOffset(440, 148)

@@ -232,6 +232,7 @@ c=S.clean(mark)
 local owed=S.owed(c)
 ok(#owed==1 and owed[1].reward.field=="silverPacks" and #S.owed(c)==0,"the missed Division 3 title pays one Silver Pack, once")
 ok(S.advance(c) and c.division==2 and c.number==2 and #S.owed(S.clean(c))==0,"and he goes up to Division 2")
+ok(c.news:find("you won Division 3",1,true) and c.news:find("PROMOTED",1,true),"an old save's news says he won it: "..c.news)
 mark.trophies,mark.paid,mark.round,mark.cup,mark.number,mark.division,mark.nextDivision={},nil,11,4,1,3,2
 owed=S.owed(S.clean(mark))
 ok(#owed==1 and owed[1].reward.field=="packs","second place going up is owed a Matchday Pack")

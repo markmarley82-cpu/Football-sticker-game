@@ -1360,11 +1360,12 @@ local function loadProfile(player)
 	-- your own words on the badge: filtered again every join, like the club name
 	profile.style.badgeText = type(profile.badgeTyped) == "string" and filterName(profile.badgeTyped, player) or nil
 	-- SEASONS THAT NEVER PAID OR MOVED ON (Mark, 24 Dec): the packs for titles already won, and a finished season goes on to the next
-	local seasonNews = {}
+	local seasonNews, won = {}, nil
 	for _, x in ipairs(Season.owed(profile.season)) do
 		profile[x.reward.field] = (profile[x.reward.field] or 0) + 1
 		profile.dirty = true
 		table.insert(seasonNews, string.format("Season %d, Division %d: here's the %s you won!", x.season, x.division, x.reward.name))
+		won = won and won .. " + " .. x.reward.name or x.reward.name
 	end
 	if Season.advance(profile.season) then
 		Season.setup(profile.season, Data.CLUBS, profile.clubName)
@@ -1375,6 +1376,7 @@ local function loadProfile(player)
 		profile.team = autoTeam(profile, "4-4-2")
 	end
 	profile.goldNews = checkGold(profile) -- anyone who completed a page before gold stars existed
+	seasonNews.won = won
 	profile.seasonNews = seasonNews
 	if Ach and profile.achRetro then Ach.seed(profile) end -- an old save: counters start from what it shows
 	if Missions then
@@ -2822,12 +2824,23 @@ local function kitBody(player, character, humanoid)
 	if humanoid.RigType ~= Enum.HumanoidRigType.R15 or character:GetAttribute("KitBody") then return false end
 	character:SetAttribute("KitBody", true)
 	task.spawn(function()
-		local ok, err = pcall(function()
-			local desc = humanoid:GetAppliedDescription()
-			for _, k in ipairs({ "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Shirt", "Pants", "GraphicTShirt" }) do desc[k] = 0 end
-			desc.BodyTypeScale, desc.ProportionScale = 0, 0
-			humanoid:ApplyDescription(desc)
-		end)
+		-- after a respawn "appearance loaded" comes before he's in the world, and Roblox refuses then (24 Dec: the pattern
+		-- floated again after every reset): wait until he's in, and check it took
+		local ok, err
+		for _ = 1, 5 do
+			local t0 = os.clock()
+			while not character:IsDescendantOf(workspace) and os.clock() - t0 < 10 do task.wait() end
+			local p = profiles[player]
+			if player.Character ~= character or not p or not p.wearKit then character:SetAttribute("KitBody", nil) return end
+			ok, err = pcall(function()
+				local desc = humanoid:GetAppliedDescription()
+				for _, k in ipairs({ "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Shirt", "Pants", "GraphicTShirt" }) do desc[k] = 0 end
+				desc.BodyTypeScale, desc.ProportionScale = 0, 0
+				humanoid:ApplyDescription(desc)
+			end)
+			if ok and humanoid:GetAppliedDescription().Torso == 0 then break end
+			task.wait(0.5)
+		end
 		if not ok then warn("[Stickers] Kit body: " .. tostring(err)) end
 		if player.Character == character then dressKit(player) end
 	end)
@@ -3826,8 +3839,13 @@ local function onJoin(player)
 		for _, line in ipairs(profile.goldNews or {}) do
 			NoticeEvent:FireClient(player, line)
 		end
-		for _, line in ipairs(profile.seasonNews or {}) do
-			NoticeEvent:FireClient(player, line)
+		local sn = profile.seasonNews
+		if sn and #sn > 0 then -- one card of its own, after the streak card (a corner notice was hidden behind it)
+			if AchievementEvent then
+				AchievementEvent:FireClient(player, { summary = true, season = true, won = sn.won, lines = { table.unpack(sn) } })
+			else
+				for _, line in ipairs(sn) do NoticeEvent:FireClient(player, line) end
+			end
 		end
 		claimPlot(player)
 		watchKit(player)
