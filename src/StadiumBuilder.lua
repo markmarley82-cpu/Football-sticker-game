@@ -322,8 +322,11 @@ function Builder.build(parent, origin, levels, info)
 	local club = rgb(info.kit.shirt)
 	local trim = rgb(info.kit.trim)
 
+	-- (24 Dec, frame rate: wee bits and anything lying flat cast no shadow, as in TownArt. A ground with everything built cast 1354)
+	local function shades(size) return size.Y > .2 and size.X * size.Y * size.Z > 6 end
 	local function block(name, size, offset, color, material, transparency)
 		local p = Instance.new("Part")
+		p.CastShadow = name ~= "Pitch" and shades(size)
 		p.Name = name
 		p.Anchored = true
 		p.Size = size
@@ -379,6 +382,7 @@ function Builder.build(parent, origin, levels, info)
 		p.Name=name
 		p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery=true,false,false,false
 		p.Size=V(w,h,d)
+		p.CastShadow=shades(p.Size)
 		p.CFrame=CFrame.new(origin+out(V(x,y,z)))*CFrame.Angles(0,yaw,0)
 		p.Color=color
 		p.Material=material or Enum.Material.SmoothPlastic
@@ -848,7 +852,11 @@ function Builder.build(parent, origin, levels, info)
 								p.TopSurface=Enum.SurfaceType.Smooth
 								p.BottomSurface=Enum.SurfaceType.Smooth
 								p.Size=V(d[2][1],d[2][2],d[2][3])
-								if d.look and not (info.lite and d.look=="torso") then Looks.dressAs(p,d.look,d.mesh,true) end
+								if d.look and not (info.lite and d.look=="torso") then
+									Looks.dressAs(p,d.look,d.mesh,true)
+									-- (a phone turns these back into blocks: StickerBook's ground watcher; his eyes stay)
+									if row>1 and not d.face and d.look~="ball" then p:SetAttribute("BackRow",true) end
+								end
 								-- dot faces (Mark's play test 21 Dec: "just stick a couple of dots on their face"): the near
 								-- fans' wee eye cubes were 0.095 and navy, too small to see, so bigger and black; the far
 								-- fans (3 parts) get a face picture on the front of the head (a Decal, no extra parts)

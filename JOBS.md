@@ -55,6 +55,13 @@ GOAL POLISH (Mark, 24 Dec: "Polish"; phone Claude, on top of your 6113211). Load
 - Phone: the GOAL! banner sits right of the score box, not on top of it. LOOK: iPhone size, a goal by each team, long scorer name; the burst must not touch
   MATCH CONTROLS, the X or the edge.
 - Pick team on a phone: long surnames shrink instead of losing a letter (SLIDETACKLE). Club info: "Trophies" fits on one line.
+
+FRAME RATE IN THE TOWN (same load: StadiumBuilder, StickerBook, plus the two above).
+- Small and flat bits of a ground cast no shadow: a full ground 1354 -> 387 (live game 656). LOOK: nothing should seem to float; trees, stands, masts keep theirs.
+- iPhone size: fans behind the front row are blocks with eyes in the town (about 726,000 -> 354,000 triangles at a full ground, counted offline). LOOK: a full
+  ground from inside and from the gate, iPhone size, with frame rate. Too blocky and fast enough? Raise `row>1` in StadiumBuilder to 2 or 3.
+OLD SAVES (part of RELEASE 5): 480 made-up players saved by the live commit f293fcc's own server load in this version with every coin, sticker, kit, name and
+  level the same, owed packs paid once, and load again in the live version after a roll-back. Still try one real copy in Studio.
 NOT CHECKED in Roblox.
 
 RELEASE: THE NEXT VERSION (Mark, 24 Dec: "i want to get the next version out"; phone Claude). DO ONLY THIS, IN THIS ORDER. Nothing new goes in until it's out:

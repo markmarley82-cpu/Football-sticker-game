@@ -2685,3 +2685,6 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - skin() styles any button with words, except ones in the header colour (table headings).
 - Celebrations.motion(move, {fast, seconds, calm, loop}) and Celebrations.rig drive every celebration (MatchDay, CardPlayer, trophy party):
   change how a move flows there (REST, BEATS, FLOW, TRAVEL, HEADS), not in the callers.
+- FRAME RATE IN THE TOWN (24 Dec): StadiumBuilder's `shades` = what casts a shadow (not small bits, not anything flat); testgrounds has a limit on it.
+  On phones StickerBook's ground watcher turns fans behind the front row back into blocks (attribute BackRow).
+- Saves: `python3 tests/oldsaves.py f293fcc` plays on the live commit's own server, loads those saves in this version and back again. Run it before every release.

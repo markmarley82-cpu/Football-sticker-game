@@ -189,6 +189,11 @@ do
    assert(n~="Fan" and n~="CheerHead")
   end
  end end
+ -- FRAME RATE: wee bits cast no shadow (the live game's full ground cast about 660, 1354 before this limit). Over? Turn some off, don't raise it
+ local shade=0
+ for _,p in ipairs(parts) do if not p.dead and p.CFrame and p.Size and p.CastShadow~=false then shade=shade+1 end end
+ assert(shade<=560,"too many shadows: "..shade)
+ print("PASS shadows at a full ground: "..shade)
  -- every fan keeps at least two parts (body and head)
  assert(fans-detail>=2*mm.Attendance, (fans-detail).." "..mm.Attendance)
  assert(detail>fans/2)

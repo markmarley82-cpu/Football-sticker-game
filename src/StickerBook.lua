@@ -16419,9 +16419,9 @@ task.spawn(function()
 	local state={} -- ground -> { far, dirty, centre, hidden = {part -> parent} }
 	local function watch(g)
 		if state[g] or not g:IsA("Model") then return end
-		local st={far=false,dirty=false,hidden={}}
+		local st={far=false,dirty=false,hidden={},fans=true}
 		state[g]=st
-		g.ChildAdded:Connect(function() st.dirty=true end)
+		g.ChildAdded:Connect(function() st.dirty,st.fans=true,true end)
 		g.Destroying:Connect(function() state[g]=nil end)
 	end
 	for _,g in ipairs(grounds:GetChildren()) do watch(g) end
@@ -16436,6 +16436,18 @@ task.spawn(function()
 				if not st.centre then local okB,box=pcall(g.GetBoundingBox,g) st.centre=okB and box.Position or nil end
 				local d=st.centre and (st.centre-eye).Magnitude or 0
 				local far=d>(st.far and FAR-20 or FAR) -- a little give, so standing on the line doesn't flip it
+				-- PHONES: only the front row keeps the rounded shapes, the rest are blocks with eyes (a full ground: about 726,000
+				-- triangles before, 354,000 after, 24 Dec; which rows: BackRow in StadiumBuilder). Gone for good on this screen; new fans get the same.
+				if PHONE and st.fans then
+					st.fans=false
+					local n=0
+					for _,p in ipairs(g:GetChildren()) do
+						if p:GetAttribute("BackRow") then
+							local mesh=p:FindFirstChildOfClass("SpecialMesh")
+							if mesh then mesh:Destroy() n=n+1 if n%400==0 then task.wait() end end
+						end
+					end
+				end
 				if far and (not st.far or st.dirty) then
 					st.far,st.dirty=true,false
 					local n=0

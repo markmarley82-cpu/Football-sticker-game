@@ -360,6 +360,7 @@ has(md, "if cardMen and kit and line~=\"BENCH\" then a.card=cardMan(a,kit,crest,
 has(md, "if a.card then poseCard(a,cf,celebrate,swing,dive) return end", "card men posed on joints")
 has(md, "a.rig:PivotTo(cf*lean)", "plain men: one PivotTo for the rigid parts")
 has(md, "local camPos,toCam,near=celebCam(spot,d,scorer)", "celebration camera picks a clear side")
+has(book, "if p:GetAttribute(\"BackRow\") then", "phones: the back rows' rounded shapes go")
 has(book, "local clear = bug.x + bug.w + 8", "a phone's GOAL! banner sits right of the score box, not over it")
 has(md, "local focus=(here*j.body).Position+V(0,.4,0)", "celebration camera aims at him every frame")
 has(md, "if clearTo(focus,camGoal,near,scorer)<.999 then camGoal=celebCam(spot,d,scorer,near) end", "re-checks the view")
