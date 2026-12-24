@@ -39,7 +39,7 @@ M.POOL = {
 		{ id = "your-shot", name = "Score with YOUR SHOT", about = "Take a shot yourself in a match and score.", need = 1 },
 		{ id = "your-save", name = "Make a save in YOUR SAVE", about = "Dive the right way and keep it out.", need = 1 },
 		{ id = "me-score", name = "Score as the player-manager", about = "Put yourself in the team and get on the scoresheet.", need = 1 },
-		{ id = "celebrate", name = "Show off a celebration", about = "Pick a goal celebration in CLUB STUDIO, then score.", need = 2 },
+		{ id = "celebrate", name = "Show off a celebration", about = "Pick one in YOUR CLUB, CELEBRATIONS, then score.", need = 2 },
 		{ id = "new-formation", name = "Try a new formation and win", about = "Win with a different formation from this morning's.", need = 1 },
 		{ id = "market-buy", name = "Sign a player", about = "Buy any player from the MARKET.", need = 1 },
 	},

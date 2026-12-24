@@ -294,7 +294,7 @@ local function connect() return {Connect=function(self,cb) self.cb=cb end} end
 services.RunService.Heartbeat=connect()
 Enum.TextXAlignment={Center="center"}
 Instance.new=function(kind)
- local o={kind=kind,ZIndex=1,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect(),AbsoluteSize=v(1280,720),AbsolutePosition=v()}
+ local o={kind=kind,ZIndex=1,Activated=connect(),FocusLost=connect(),MouseButton1Click=connect(),MouseEnter=connect(),MouseLeave=connect(),AbsoluteSize=v(1280,720),AbsolutePosition=v()}
  if kind=="AudioPlayer" then o.Play=function()end;o.Stop=function()end end
  function o:GetPropertyChangedSignal() return connect() end
  function o:GetAttributeChangedSignal() return connect() end
@@ -351,7 +351,7 @@ remotes.WaitForChild=function(self,k) return rawget(self,k) or k end
 remotes.SetTeam={InvokeServer=function(_,f,sl,st) return api.team(a,f,sl,st) end}
 local whole=io.open("StickerBook.lua"):read("*a")
 local scriptSrc=whole:match("^(.-)screens%.TRADES=function")
-local scoutSrc=whole:sub(whole:find("-- SCOUT (Mark",1,true),whole:find("-- THE SIDE MENU (branch",1,true)-1)
+local scoutSrc=whole:sub(whole:find("-- SCOUT (Mark",1,true),select(2,whole:find("\nend)()",whole:find("-- THE HAND OF CARDS (Mark",1,true),true)))
 assert(scoutSrc)
 local show,content,SCOUTENV=assert(load(scriptSrc.."\n"..scoutSrc.."\n return show,content,function() return manager,collection,team,action end"))()
 local original=D.style()
@@ -1228,7 +1228,7 @@ do
    assert(np.packs==1 and np.welcomePacks==1 and named("Continue").Text=="OPEN YOUR PACK","a pack for the first match")
    named("Continue").MouseButton1Click.cb()
    assert(cur()=="OPENING" and np.packs==0) named("PackNext").Activated.cb()
-   assert(cur()=="HUB" and named("PlayNextFixture"),"then the next match")
+   assert(cur()=="CLUB" and named("PlayNextFixture"),"then the next match")
    -- the second one is a normal match, and brings the last of the three
    t=t+30 local r2=real(nil,"","next") assert(r2 and r2.events and not r2.first,"only the first one is short")
    show5("MATCH",r2)

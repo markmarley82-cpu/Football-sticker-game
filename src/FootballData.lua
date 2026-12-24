@@ -3453,9 +3453,9 @@ function Data.menuColours(shirt,trim)
  if light(accent)<.28 then accent=at(accent,.28) end
  -- one colour twice, or a red/green that would look like the game's "wrong" and "good" colours: white does the shouting
  local r,g,b=accent[1],accent[2],accent[3]
- local alarm=(r>g*1.7 and r>b*1.7 and light(accent)<.36) or (g>r*1.45 and g>b*1.45)
+ local alarm=(r>g*1.7 and r>b*1.7 and g<110 and light(accent)<.36) or (g>r*1.45 and g>b*1.45)
  if apart(shirt,trim)<70 or alarm then
-  base=alarm and accent or base
+  base=alarm and shirt or base -- your shirt's colour, never the second one's (24 Dec: blue shirts with orange got a brown menu)
   accent=WHITE
  end
  -- a hint of the colour is enough in the dark parts: a pure red or yellow glares

@@ -2649,3 +2649,10 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - Roblox's Grass draws about a third darker than its colour: EVENING's grass and ground numbers allow for it, and film_match.py now darkens Grass by .68 to match.
 - FRAME RATE: MatchDay.OUTSIDE names what's taken away after the bus arrives (outside, behind walls, too small to see): add new outside detail to it.
   Fans move 30 times a second at most (15 on a phone). THE EVENING test has a limit on parts drawn and parts moved a frame: don't raise it, cut something.
+
+## The hand of cards (24 Dec 2026): how the menu works now
+- No side menu any more (older notes that say "side menu" are out of date). screens.CLUB = five cards; the header holds HOME and the tabs
+  everywhere else (screens.placeMenu, GROUPS in THE HAND OF CARDS block of StickerBook: a new screen needs a line there).
+- screens.handCard(name, cx, cy, w, h, turn, colour, parent) draws a card: home, MORE GAMES and the match's quick choices all use it. Use it for new menus.
+- screens.OVERVIEW is the old club facts page (YOUR CLUB > CLUB INFO). Button names: MenuCLUB = HOME, MenuTEAM, MenuCARDS, MenuMYCLUB, MenuPLAY, Tab<SCREEN>, PlayNextFixture = PLAY.
+- Pop-ups go bottom left and let taps through. Never put one over the header: the tabs are there.

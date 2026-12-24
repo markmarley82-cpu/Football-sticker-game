@@ -595,6 +595,20 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### THE NEW MENU: A HAND OF CARDS (PC Claude, 24 Dec). Mark: "they all have a menu down the left hand side with buttons", "this needs the new menu update"
+- The side menu is gone. HOME is five big sticker cards: YOUR NEXT MATCH in the middle (tap it to play), YOUR TEAM, PACKS, YOUR CLUB, MORE GAMES.
+  Everywhere else: a HOME button top left with that part's own tabs beside it.
+- MATCH SCREEN: the quick choices (corner, free kick...) are the same cards, held over the bottom of the pitch with no box behind; a slimmer commentary bar and
+  white-edged buttons. Phone: the commentary line hides while you pick.
+- MORE GAMES is four cards (LEAGUE, FRIENDLY, CUPS, TOUR). After a new player's first pack, NEXT MATCH goes home, where PLAY is.
+- Medal and mission pop-ups sat on the new tabs and ate the taps for about 40 seconds after a first match: bottom left now, smaller, taps go through, quicker in a queue.
+- Seen in Studio, pictures in docs/qa/hand-of-cards: computer and iPhone 13 size, new club to first pack-out, a choice picked by tapping, most screens.
+- Menu colours: a blue shirt with orange trim got a brown menu. It's blue and orange now: the panels never take the second colour just because it's red-ish.
+- The knee test (120 frames a second) found a knee bent to 140 degrees: 136 is the most now.
+- Also seen at computer size: KITS, BADGES, ODDS, CHAMPIONS LEAGUE, HELP's first three cards.
+- Tests: the 36 parts (30 files, matchmovement in 6) run in Studio on the finished files: all 36 OK.
+- NOT CHECKED: a real phone, every club colour by eye, ROBUX SHOP / ALBUM / TRADE & SELL / FEEDBACK under the new top bar, whole matches without skipping, an old save, rejoining, two players.
+
 ### REFEREE AND KEEPER MOVE LIKE THE PLAYERS, TIMERS OUT, EVENING SKY (PC Claude, 24 Dec). LOADED WITHOUT THE FULL CHECKS: Mark, "skip testing for now"
 - Mark: "the keeper hasnt got the same movement as the rest of the players", "no sorry the referee, check the keeper too". The referee was the last man
   still made of the old plain blocks: he's a card man now (black boots, bare arms), and his arm goes up through the pose (a.signal). The keeper steps

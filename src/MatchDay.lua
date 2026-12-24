@@ -790,7 +790,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				hx+=reach*across*(2*e-1)
 				foot=math.min(1,u*5,(1-u)*4) -- the boot goes with the shin in the air, flat to land
 			end
-			o.legs[k]={thigh,knee,foot*w,math.deg(math.asin(math.clamp((hx-out+ft.dz)/(T+S),-.6,.6)))}
+			o.legs[k]={thigh,math.min(knee,136),foot*w,math.deg(math.asin(math.clamp((hx-out+ft.dz)/(T+S),-.6,.6)))}
 			o.arms[k]=g[6]*math.cos(2*math.pi*(f-down*.5+.12))*w*(.3+.7*ahead) -- against his own leg
 		end
 		-- the shoulders turn with the arms, and the body goes with a bend or a burst of speed (the feet don't)
