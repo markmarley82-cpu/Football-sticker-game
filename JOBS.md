@@ -594,6 +594,12 @@ as PNG (small, max 1280 wide) and push them with the DONE note, so Mark can see 
 save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
+## LATER (Mark, 24 Dec: "Yes, add them for later." Ideas only: don't build any until he says so)
+- Training ground
+- Youth academy
+- Kit sponsor
+- Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
+
 ## DONE
 ### BETTER STANDS EARN MORE (PC Claude, 24 Dec). Mark: "The better the stands, too, more money."
 - Stands level 1-4 = 5 / 10 / 20 / 30 coins every HOME league and cup game, on top of the burger van and club shop (full ground = 55). Same rules: never away,
