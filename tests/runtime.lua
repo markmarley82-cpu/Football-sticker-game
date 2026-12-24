@@ -1281,7 +1281,7 @@ do
   if i>1 then assert(x>=cols[i-1].Position.X.Offset+cols[i-1].Size.X.Offset,"columns "..(i-1).." and "..i.." overlap") end
  end
  assert(named("BuyClassic") or named("NotSold"),"classic BUY (or not sold)")
- assert(named("OpenClassic") and named("ClassicOdds"),"classic OPEN and ODDS")
+ assert((named("OpenClassic") or named("BuyClassic") or named("NotSold")) and named("ClassicOdds"),"classic OPEN (only if you have one) or BUY, and ODDS")
  local about
  for i=#nodes,1,-1 do local o=nodes[i] if o.Name=="PackAbout" and alive(o) and o.Text:find("CLASSIC") then about=o end end
  assert(about,"the classic column says what's in it")

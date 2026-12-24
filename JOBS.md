@@ -601,6 +601,15 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### PACK CHOOSING (PC Claude, 24 Dec). Mark: "look at pack choosing"
+- All five packs on one screen on a phone too (Legendary and Classic were below the bottom), with much bigger pack pictures on coloured cards.
+- One big button a pack: yellow OPEN if you've got one, green BUY if you haven't. A yellow x3 on the pack says how many you have. BUY MORE and ODDS are small underneath.
+- Tapping the pack itself opens it, or shows its odds if you haven't got one.
+- Price and coins are only said once. Legendary now says what makes it dearer than Gold (12% of cards are LEGENDS, worked out from the odds). ROBUX SHOP is now a plain SHOP button.
+- Prices, odds and what's in the packs haven't changed.
+- Checked in Studio at computer and phone size: buying, opening, odds, "not enough coins" (docs/qa/pack-choosing). 36 of 36 tests (one test changed: OPEN only shows when you own that pack).
+- Not checked: a real phone; the "Not sold where you live" version on screen.
+
 ### POLISH ROUND (PC Claude, 24 Dec). Mark: "ok check what else could be polished and work on it"
 - SHOP: four big picture cards (Looks Shop, gold kit colours, pitch patterns, goal fireworks) instead of loose words on a dark wall.
 - Trophy party: shadows under the players (they seemed to float), fans with round heads and hair, the bouncing ones with their arms up, the cup clear of the words, the prize on its own line, right to the edges of a phone with a notch.

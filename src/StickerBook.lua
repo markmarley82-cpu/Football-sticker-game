@@ -9722,74 +9722,108 @@ end
 ------------------------------------------------------------
 screens.PACKS = function()
 	title(content, "PACKS")
-	-- Four pack levels in a row, cheapest to dearest (Data.PACK_TIERS). All bought with COINS only.
-	-- MATCHDAY is the old normal pack (free every hour, streak packs). SILVER, GOLD and LEGENDARY
-	-- aren't sold where Roblox's paid random item rules say no (coins can be bought with Robux);
-	-- opening one you already own is still allowed. The odds are one tap away on every pack.
+	-- One card a pack level, cheapest to dearest (Data.PACK_TIERS), all on one screen (24 Dec, Mark: "look at pack choosing").
+	-- One big button each: OPEN (yellow) if you've got one, BUY (green) if you haven't. All bought with COINS only.
+	-- MATCHDAY is the old normal pack (free every hour, streak packs). The others aren't sold where Roblox's paid
+	-- random item rules say no (coins can be bought with Robux); opening one you already own is still allowed.
+	-- The odds are one tap away on every pack.
 	local x0 = PHONE and 8 or 24
-	local infoY, infoH = PHONE and 36 or 52, 44
-	local oddsW, shopW = PHONE and 96 or 220, PHONE and 96 or 170
-	local oddsB = btn(content, PHONE and "ALL ODDS" or "PACK ODDS / DETAILS", CW - x0 - oddsW, infoY, oddsW, infoH, THEME.panel2, PHONE and 12 or 16)
+	local topY, topH, topW = PHONE and 3 or 8, PHONE and 44 or 42, PHONE and 88 or 150
+	local oddsB = btn(content, "ALL ODDS", CW - x0 - topW, topY, topW, topH, THEME.panel2, PHONE and 13 or 17)
 	oddsB.Name = "OddsButton"
-	local shopX = CW - x0 - oddsW - (PHONE and 6 or 12) - shopW
-	local shopB = btn(content, "ROBUX SHOP", shopX, infoY, shopW, infoH, THEME.accent, PHONE and 12 or 18, THEME.header)
+	local shopX = CW - x0 - topW * 2 - (PHONE and 6 or 12)
+	local shopB = btn(content, "SHOP", shopX, topY, topW, topH, THEME.panel2, PHONE and 13 or 17)
 	shopB.Name = "ShopButton"
 	shopB.MouseButton1Click:Connect(function() if not locked then show("SHOP") end end)
 	oddsB.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS") end end)
-	local coinW = PHONE and 108 or 200
-	text(content, string.format("Coins: %d", coins), x0, infoY, coinW, infoH, PHONE and 14 or 22, THEME.text, Enum.Font.GothamBlack).Name = "PackCoins"
-	local msg = text(content, "You get free packs just for playing.", x0 + coinW + 4, infoY, shopX - x0 - coinW - 10, infoH, PHONE and 12 or 16, THEME.dim, Enum.Font.GothamBold)
+	local noteX = PHONE and 134 or 200
+	local msg = text(content, "You get free packs just for playing.", noteX, topY, shopX - noteX - 10, topH, PHONE and 13 or 17, THEME.text, Enum.Font.GothamBold)
 	msg.Name = "PackNote"
+	msg.TextWrapped = true
 	local canSell = manager and manager.shop and manager.shop.randomOk
-	-- the columns
-	local gap = PHONE and 6 or 16
-	local y0 = infoY + infoH + (PHONE and 4 or 8)
-	local cols = PHONE and 3 or #Data.PACK_TIERS
-	local colH = PHONE and math.clamp(CH-y0-12,232,270) or CH-y0-10
-	local colW = math.floor((CW-x0*2-gap*(cols-1)-(PHONE and 8 or 0))/cols)
-	local list = PHONE and screens.pane(content,"PackListScroll",0,y0,CW,CH-y0,0,math.ceil(#Data.PACK_TIERS/cols)*(colH+gap)+6) or content
-	local pad = PHONE and 4 or 10
-	local nameH, oddsH, buyH = PHONE and 18 or 30, PHONE and 44 or 34, PHONE and 44 or 46
-	local priceH, ownH, aboutH = PHONE and 15 or 26, PHONE and 15 or 22, PHONE and 0 or 34
+	local BACKS = { normal = Color3.fromRGB(24, 104, 150), silver = Color3.fromRGB(66, 84, 124), gold = Color3.fromRGB(150, 88, 16),
+		legend = Color3.fromRGB(104, 48, 170), classic = Color3.fromRGB(122, 30, 44) }
+	local gap, pad = PHONE and 6 or 16, PHONE and 5 or 12
+	local y0 = topY + topH + (PHONE and 7 or 14)
+	local cols = #Data.PACK_TIERS
+	local colH = CH - y0 - (PHONE and 6 or 14)
+	local colW = math.floor((CW - x0 * 2 - gap * (cols - 1)) / cols)
+	local inner = colW - pad * 2
+	local mainH, lowH, between = PHONE and 44 or 54, PHONE and 44 or 44, PHONE and 4 or 8
+	local nameH, aboutH = PHONE and 17 or 32, PHONE and 14 or 40
+	local lowY = colH - pad - lowH
+	local mainY = lowY - between - mainH
+	local aboutY = mainY - (PHONE and 3 or 6) - aboutH
+	local nameY = aboutY - nameH
+	local picH = nameY - (PHONE and 2 or 6)
 	local oldNames = { normal = { "PackArt", "BuyPack", "OpenPack", "PackOdds" }, legend = { "LegendPackArt", "BuyLegend", "OpenLegend", "LegendOdds" } }
 	for i, tier in ipairs(Data.PACK_TIERS) do
 		local look = TIER_LOOK[tier.id] or TIER_LOOK.normal
 		local id = tier.id
-		local names = oldNames[id] or { tier.short:sub(1, 1) .. tier.short:sub(2):lower() .. "PackArt", "Buy" .. tier.short:sub(1, 1) .. tier.short:sub(2):lower(),
-			"Open" .. tier.short:sub(1, 1) .. tier.short:sub(2):lower(), tier.short:sub(1, 1) .. tier.short:sub(2):lower() .. "Odds" }
+		local proper = tier.short:sub(1, 1) .. tier.short:sub(2):lower()
+		local names = oldNames[id] or { proper .. "PackArt", "Buy" .. proper, "Open" .. proper, proper .. "Odds" }
 		local owned = tierPacks[id] or 0
 		local price = tierPrices[id] or tier.price
-		local col = box(list, x0 + ((i-1)%cols)*(colW+gap), PHONE and 3+math.floor((i-1)/cols)*(colH+gap) or y0, colW, colH, THEME.panel, "Pack_" .. id)
-		corner(col, 8)
-		local edge = Instance.new("UIStroke")
-		edge.Color = look.edge or look.colour
-		edge.Thickness = 2
-		edge.Parent = col
-		local inner = colW - pad * 2
-		text(col, tier.name, pad, PHONE and 3 or 6, inner, nameH, PHONE and 12 or 20, look.colour, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackName"
-		-- from the bottom up: ODDS, BUY + OPEN, owned, price, what's in it
-		local oddsY = colH - pad - oddsH
-		local buyY = oddsY - (PHONE and 4 or 6) - buyH
-		local ownY = buyY - (PHONE and 2 or 4) - ownH
-		local priceY = ownY - priceH
-		local aboutY = priceY - aboutH
-		local artY = (PHONE and 3 or 6) + nameH + (PHONE and 2 or 4)
-		local art = picture(col, look.art, pad, artY, inner, aboutY - artY - (PHONE and 2 or 4), names[1])
-		if art and look.tint then art.ImageColor3 = look.tint end
-		if aboutH > 0 then
-			local low = 5
-			for _, k in ipairs(tier.kinds or {}) do if type(k[1]) == "number" then low = math.min(low, k[1]) end end
-			local about = tier.about or tier.kinds and string.format("%d★ and up. One %d★+ every pack.", low, tier.promise)
-				or "Free just for playing."
-			text(col, about, pad, aboutY, inner, aboutH, 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
+		local col = box(content, x0 + (i - 1) * (colW + gap), y0, colW, colH, THEME.panel, "Pack_" .. id)
+		if not col:FindFirstChild("CardEdge") then THEME.cardEdge(col) end
+		local r = PHONE and 10 or 16
+		local back = box(col, 0, 0, colW, picH, BACKS[id] or BACKS.normal, "Picture")
+		corner(back, r)
+		box(back, 0, picH - r, colW, r, BACKS[id] or BACKS.normal, "Square") -- only the top corners are round
+		local m = PHONE and 5 or 14
+		local art = picture(back, look.art, m, m, colW - m * 2, picH - m * 2, names[1])
+		if art then
+			art.ZIndex = 2
+			if look.tint then art.ImageColor3 = look.tint end
 		end
-		text(col, price == 0 and "FREE (TESTER)" or (price .. " coins"), pad, priceY, inner, priceH, PHONE and 12 or 18, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackPrice"
-		text(col, string.format(PHONE and "You have %d" or "You have %d to open", owned), pad, ownY, inner, ownH, PHONE and 12 or 15, owned > 0 and THEME.good or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackOwned"
-		local half = math.floor((inner - (PHONE and 4 or 8)) / 2)
+		local function openIt()
+			if (tierPacks[id] or 0) > 0 and not locked then
+				show("OPENING", id ~= "normal" and id or nil)
+			end
+		end
+		local function seeOdds() if not locked then show("ODDS", "PACKS", id) end end
+		-- the pack itself can be tapped: opens it, or shows what could be inside
+		local tap = Instance.new("TextButton")
+		tap.Name = "Tap_" .. id
+		tap.BackgroundTransparency = 1
+		tap.Text = ""
+		tap.Size = UDim2.fromScale(1, 1)
+		tap.ZIndex = 4
+		tap.Parent = back
+		tap.MouseButton1Click:Connect(function() if (tierPacks[id] or 0) > 0 then openIt() else seeOdds() end end)
+		if owned > 0 then
+			local bw, bh = PHONE and 38 or 62, PHONE and 24 or 36
+			local badge = box(back, colW - bw - (PHONE and 5 or 10), PHONE and 5 or 10, bw, bh, THEME.accent, "PackCount")
+			THEME.cardEdge(badge, bh / 2, PHONE and 2 or 3)
+			badge.ZIndex = 3
+			text(badge, "x" .. owned, 0, 0, bw, bh, PHONE and 15 or 22, THEME.header, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).ZIndex = 3
+		end
+		text(col, PHONE and tier.short or tier.name, 4, nameY, colW - 8, nameH, PHONE and 14 or 20, look.colour, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).Name = "PackName"
+		local low = 5
+		for _, k in ipairs(tier.kinds or {}) do if type(k[1]) == "number" then low = math.min(low, k[1]) end end
+		-- the dearer packs are about the LEGENDs: say how likely, straight from the odds
+		local legends, all = 0, 0
+		for _, k in ipairs(tier.kinds or {}) do all += k[2] if k[1] == "LEGEND" then legends += k[2] end end
+		local legendPct = all > 0 and string.format("%g%%", math.floor(legends / all * 1000 + 0.5) / 10) or ""
+		local about = id == "legend" and (PHONE and ("LEGEND: " .. legendPct .. " a card") or ("One " .. tier.promise .. "★+ every pack. " .. legendPct .. " of cards are LEGENDS."))
+			or PHONE and (tier.promiseKind and ("One " .. tier.promiseKind .. " in it") or tier.kinds and string.format("One %d★+ in it", tier.promise))
+			or tier.about or tier.kinds and string.format("%d★ and up. One %d★+ every pack.", low, tier.promise) or "Free for playing"
+		text(col, about, pad, aboutY, inner, aboutH, PHONE and 12 or 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
+		local half = math.floor((inner - between) / 2)
 		local sold = id == "normal" or canSell
+		if owned > 0 then
+			local open = btn(col, "OPEN", pad, mainY, inner, mainH, THEME.accent, PHONE and 17 or 24, THEME.header)
+			open.Name = names[3]
+			open.MouseButton1Click:Connect(openIt)
+		end
 		if sold then
 			local afford = coins >= price
-			local buy = btn(col, price == 0 and "FREE" or (PHONE and "BUY" or ("BUY\n" .. price)), pad, buyY, half, buyH, afford and look.colour or THEME.panel2, PHONE and 13 or 16, afford and THEME.header or THEME.dim)
+			local small = owned > 0
+			local words = price == 0 and "FREE" or small and ("BUY\n" .. price) or PHONE and ("BUY " .. price) or ("BUY  " .. price .. " coins")
+			local buy = btn(col, words, pad, small and lowY or mainY, small and half or inner, small and lowH or mainH,
+				(small or not afford) and THEME.panel2 or THEME.good, small and (PHONE and 12 or 14) or (PHONE and 15 or 18),
+				afford and (small and THEME.text or THEME.header) or THEME.dim)
+			if not small then buy.Font = Enum.Font.GothamBlack end
 			buy.Name = names[2]
 			buy.MouseButton1Click:Connect(function()
 				if locked then return end
@@ -9804,21 +9838,13 @@ screens.PACKS = function()
 					msg.TextColor3 = THEME.draw
 				end
 			end)
-		else
-			local no = text(col, PHONE and "Not sold here" or "Not sold where you live", pad, buyY, half, buyH, PHONE and 10 or 12, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-			no.Name = "NotSold"
+		elseif owned == 0 then
+			text(col, "Not sold where you live", pad, mainY, inner, mainH, PHONE and 11 or 15, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "NotSold"
 		end
-		local open = btn(col, owned > 0 and (PHONE and ("OPEN " .. owned) or ("OPEN\n(" .. owned .. ")")) or "OPEN", pad + inner - half, buyY, half, buyH,
-			owned > 0 and THEME.accent or THEME.panel2, PHONE and 13 or 16, owned > 0 and THEME.header or THEME.dim)
-		open.Name = names[3]
-		open.MouseButton1Click:Connect(function()
-			if (tierPacks[id] or 0) > 0 and not locked then
-				show("OPENING", id ~= "normal" and id or nil)
-			end
-		end)
-		local odds = btn(col, "ODDS", pad, oddsY, inner, oddsH, THEME.panel2, PHONE and 12 or 15, look.colour)
+		local shared = owned > 0 and sold
+		local odds = btn(col, "ODDS", shared and pad + inner - half or pad, lowY, shared and half or inner, lowH, THEME.panel2, PHONE and 13 or 16)
 		odds.Name = names[4]
-		odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "PACKS", id) end end)
+		odds.MouseButton1Click:Connect(seeOdds)
 	end
 	if not canSell then
 		msg.Text = "Silver, Gold, Legendary and Classic packs aren't sold where you live."
