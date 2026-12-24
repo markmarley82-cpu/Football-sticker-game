@@ -11665,6 +11665,74 @@ local function padlock(parent, cx, cy, size)
 	local hole = box(body, size * 0.4, size * 0.2, size * 0.1, size * 0.25, THEME.bg, "Keyhole")
 	hole.ZIndex = 6
 end
+-- THE CELEBRATION CARDS SHOW THE REAL PLAYERS (Mark, 24 Dec: "the player graphics need updated on those celebration cards"):
+-- GPT's pictures had the old block man, so now it's you (your player-manager, else your first man) in your own kit, holding the
+-- move. The one IN USE keeps doing it; on a computer so does the one the mouse is on. Drawn only near the screen.
+-- turn = which way he faces, pose = which of the move's poses shows it best (3 unless it says).
+screens.CELEB_VIEW = {
+	["knee-slide"] = { turn = 50 }, backflip = { turn = 62 }, ["belly-flop"] = { turn = 55, pose = 2 }, ["take-a-bow"] = { turn = 50 },
+	["forward-roll"] = { turn = 62, pose = 3 }, ["high-kick"] = { turn = 48 }, ["take-a-seat"] = { turn = 48 }, moonwalk = { turn = 38 },
+	["one-knee-point"] = { turn = 40 }, archer = { turn = 0 }, ["spin-and-point"] = { turn = 0 }, cartwheel = { turn = 0, pose = 2 },
+	["grand-finale"] = { turn = 0, pose = 7 },
+}
+screens.celebMan = function()
+	local entry = meEntry
+	if not entry then
+		for _, e in ipairs(Data.STARTERS) do if e.player.pos ~= "GK" then entry = e break end end
+	end
+	if not entry then return nil end
+	local strip, _, style = ourStrip(entry)
+	return entry, { kit = strip, keeper = false, crest = Badge.rects(style, 12), crestSamples = 12 }
+end
+-- one picture: the coloured backing now, the man when asked (draw(true) = he does the move, draw(false) = he holds it)
+screens.celebPicture = function(pic, mv, owned, hue)
+	local top = owned and Color3.fromHSV(hue, 0.5, 0.95) or Color3.fromRGB(78, 86, 106)
+	local bottom = owned and Color3.fromHSV(hue, 0.75, 0.5) or Color3.fromRGB(38, 44, 60)
+	pic.BackgroundColor3 = Color3.new(1, 1, 1)
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new(top, bottom)
+	shade.Parent = pic
+	local glow = Instance.new("Frame")
+	glow.Name = "Glow"
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(1.05, 1.05)
+	glow.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	glow.BackgroundColor3 = Color3.new(1, 1, 1)
+	glow.BackgroundTransparency = owned and 0.72 or 0.9
+	glow.BorderSizePixel = 0
+	glow.Parent = pic
+	corner(glow, 200)
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Man"
+	view.BackgroundTransparency = 1
+	view.Size = UDim2.fromScale(1, 1)
+	view.ZIndex = 2
+	if not owned then view.ImageColor3 = Color3.fromRGB(150, 158, 180) end
+	view.Parent = pic
+	local look = screens.CELEB_VIEW[mv.key] or {}
+	local turn = look.turn or 18
+	local go = 0
+	return function(live)
+		go += 1
+		local mine = go
+		view:ClearAllChildren()
+		if live == nil then return end
+		local entry, custom = screens.celebMan()
+		if not entry then return end
+		if live then
+			task.spawn(function()
+				local ok, err = pcall(CardPlayer.celebrate, view, entry, custom, mv, { noTurf = true, shadow = true, turn = turn * 0.6, fov = 44, aim = 3.2, seconds = 1e6,
+					stop = function() return go ~= mine or not view:IsDescendantOf(game) end })
+				if not ok then warn("[Celebrations] " .. tostring(err)) end
+			end)
+		else
+			local ok, err = pcall(CardPlayer.celebrate, view, entry, custom, mv, { noTurf = true, shadow = true, turn = turn, still = look.pose or 3 })
+			if not ok then warn("[Celebrations] " .. tostring(err)) end
+		end
+	end
+end
 screens.CELEBS=function(message)
 	title(content, "GOAL CELEBRATIONS")
 	if not Celebs then
@@ -11726,6 +11794,7 @@ screens.CELEBS=function(message)
 		r = action("buy", item.key)
 		show("CELEBS", r and r.message ~= "" and r.message or "Finish buying in Roblox's own box.")
 	end
+	local pictures = {} -- { draw, row, live, built } a card
 	-- the 36 moves, then THE GRAND FINALE (own all 36 to get it; never sold)
 	local cards = table.clone(Celebs.MOVES)
 	if Celebs.FINALE then table.insert(cards, Celebs.FINALE) end
@@ -11745,34 +11814,20 @@ screens.CELEBS=function(message)
 		edge.Thickness = inUse and 3 or 1
 		edge.Color = inUse and THEME.accent or (owned and THEME.dim or THEME.panel2)
 		edge.Parent = card
-		-- the picture: GPT's card art, or a coloured tile with the name until it's uploaded
+		-- the picture: the real player doing the move
 		local pad = PHONE and 4 or 6
 		local pic = box(card, pad, pad, cardW - pad * 2, picH, Color3.fromHSV((i * 0.137) % 1, 0.55, 0.8), "Picture")
 		pic.ClipsDescendants = true
 		corner(pic, 6)
-		local image = (not owned and tonumber(mv.locked) or 0) ~= 0 and mv.locked or mv.image
-		if (tonumber(image) or 0) ~= 0 then
-			local art = Instance.new("ImageLabel")
-			art.BackgroundTransparency = 1
-			art.Size = UDim2.fromScale(1, 1)
-			art.Image = "rbxassetid://" .. image
-			art.ScaleType = Enum.ScaleType.Crop
-			-- GPT's cards are 512 square with their own name plate along the bottom (y 400+); the name is written under
-			-- the picture already, so show the part above the plate (21 Dec: the plate was cut in half by the crop)
-			art.ImageRectOffset = Vector2.new(0, 68)
-			art.ImageRectSize = Vector2.new(512, 328)
-			art.ImageColor3 = owned and Color3.new(1, 1, 1) or Color3.fromRGB(95, 100, 115)
-			art.Parent = pic
-		else
-			local tile = text(pic, mv.name, 4, 0, cardW - pad * 2 - 8, picH, PHONE and 14 or 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			outline(tile)
-			if not owned then
-				pic.BackgroundColor3 = Color3.fromRGB(70, 76, 92)
-				tile.TextColor3 = Color3.fromRGB(160, 166, 180)
-			end
+		local calm = GuiService.ReducedMotionEnabled
+		local shot = { draw = screens.celebPicture(pic, mv, owned, (i * 0.137) % 1), row = math.floor((i - 1) / cols), live = inUse and not calm }
+		pictures[i] = shot
+		if owned and not inUse and not calm and not PHONE then
+			card.MouseEnter:Connect(function() if shot.built then shot.draw(true) end end)
+			card.MouseLeave:Connect(function() if shot.built then shot.draw(false) end end)
 		end
-		if not owned and not (mv.finale and (tonumber(mv.locked) or 0) ~= 0) then -- the finale's locked art has its own padlock
-			padlock(pic, (cardW - pad * 2) / 2, picH / 2 + (PHONE and 4 or 6), PHONE and 22 or 32)
+		if not owned then -- the padlock in the corner, so you can see what you're playing for
+			padlock(pic, cardW - pad * 2 - (PHONE and 13 or 18), PHONE and 15 or 20, PHONE and 16 or 22)
 		end
 		local nameT = text(card, mv.name, pad, pad + picH + 2, cardW - pad * 2, nameH, PHONE and 12 or 15, owned and THEME.text or THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		nameT.TextWrapped = false
@@ -11808,6 +11863,26 @@ screens.CELEBS=function(message)
 			end
 		end
 	end
+	-- the men are made a few at a time, the ones on the screen first, and put away again when they're well off it
+	task.spawn(function()
+		while grid:IsDescendantOf(game) do
+			local y = grid.CanvasPosition.Y
+			local made = 0
+			for _, shot in ipairs(pictures) do
+				local at = shot.row * (cardH + gap)
+				local off = math.max(y - (at + cardH), at - (y + gridH))
+				if not shot.built and off < cardH * 0.5 and made < 2 then
+					shot.built = true
+					made += 1
+					shot.draw(shot.live)
+				elseif shot.built and off > cardH * 2.5 then
+					shot.built = false
+					shot.draw(nil)
+				end
+			end
+			if made > 0 then RunService.RenderStepped:Wait() else task.wait(0.1) end
+		end
+	end)
 end
 screens.KITS=function(original,slot,draft,message,screenState)
  original=original or Data.style(manager.style)

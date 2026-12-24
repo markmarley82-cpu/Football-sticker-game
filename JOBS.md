@@ -595,6 +595,15 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### CELEBRATION CARDS SHOW THE REAL PLAYERS (PC Claude, 24 Dec). Mark: "the player graphics need updated on those celebration cards."
+- The 36 cards + THE GRAND FINALE no longer use the uploaded pictures (old block man). Each one draws your player-manager in your own kit and badge, holding
+  the move (CardPlayer.celebrate with still = pose; which pose and which way he faces: screens.CELEB_VIEW in StickerBook). The one IN USE keeps moving; on a
+  computer so does an owned one under the mouse. Locked = dimmed, padlock in the corner. Reduced Motion = all still. No uploads needed.
+- Men are made two a frame near the screen and put away when scrolled off (about 15 at once).
+- Checked in Studio (Edit, stand-in data): all 37 poses, the real CELEBS screen at computer and phone size, scrolling makes and clears them.
+- NOT CHECKED: the sculpted shapes on these cards (the PC is signed out of Roblox so they don't download; the pictures in docs/qa/celebration-cards show the
+  blockier stand-in body), a play test, tapping / mouse-over, frame rate, a real phone, tests/ not run.
+
 ### THE BUSES (PC Claude, 24 Dec). Mark: "The bus needs fixed too."
 - One rounded coach (Streets.coach in src/MatchdayStreets.lua) replaces all four square ones: the one that pulls in before a match, the away fans' and the
   team's coaches outside your ground, and the open-top cup bus. Club colours, passengers smiling out of the windows, a driver, a scarf out of the window,

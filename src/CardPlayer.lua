@@ -615,6 +615,8 @@ end
 -- the joints below, the same ones MatchDay uses in the 3D view) in the kit given in custom (today's strip).
 -- Builds into `viewport`, plays for about `seconds` (or the move's own length), loops until opts.stop() says
 -- so or the time is up, then leaves him standing. Looks only. Returns false if it couldn't build.
+-- opts.still = n: no moving, he holds the move's pose n and the camera fits him (the CELEBRATIONS cards);
+-- opts.turn = degrees he's turned from the camera; opts.shadow = a soft shadow under him; opts.fov, opts.aim = how wide and how high the camera looks.
 local CREST={Face=true,Eye=true,Glint=true,Brow=true,Sideburn=true,Jaw=true,Mouth=true,Teeth=true,
 	Tongue=true,Smile=true,Dimple=true,Crown=true,Nape=true,Temple=true,Lock=true,Bun=true,Fringe=true,Headband=true,
 	Cheek=true,Ear=true,Nose=true,Freckle=true}
@@ -720,9 +722,20 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	turf.Material=Enum.Material.SmoothPlastic
 	turf.Transparency=opts.noTurf and 1 or 0
 	turf.Parent=model
+	if opts.shadow then
+		local s=Instance.new("Part")
+		s.Name="Shadow"
+		s.Anchored=true
+		s.Shape=Enum.PartType.Cylinder
+		s.Size=Vector3.new(.04,3.4,3.4)
+		s.CFrame=CFrame.new(0,ground,0)*CFrame.Angles(0,0,math.pi/2)
+		s.Color=Color3.fromRGB(10,14,28)
+		s.Transparency=.55
+		s.Parent=model
+	end
 	local cam=Instance.new("Camera")
-	cam.FieldOfView=40
-	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+3.2,11),Vector3.new(0,ground+2.4,0))
+	cam.FieldOfView=tonumber(opts.fov) or 40
+	cam.CFrame=CFrame.lookAt(Vector3.new(0,ground+num(opts.aim,2.4)+.8,11),Vector3.new(0,ground+num(opts.aim,2.4),0))
 	cam.Parent=viewport
 	viewport.CurrentCamera=cam
 	viewport.Ambient=Color3.fromRGB(132,136,152)
@@ -750,11 +763,29 @@ function Player.celebrate(viewport,entry,custom,move,opts)
 	end
 	local function place(q)
 		local j=joints(q,w)
-		local here=CFrame.new(0,ground-lowest(j,L)+q.lift,0)
+		local here=CFrame.new(0,ground-lowest(j,L)+q.lift,0)*CFrame.Angles(0,math.rad(num(opts.turn,0)),0)
 		for _,r in ipairs(parts) do
 			local joint=r.limb==0 and j[r.group] or j[r.limb][r.group]
 			r[1].CFrame=here*joint*r.rel
 		end
+	end
+	if opts.still then
+		place(tidy(move.poses[opts.still] or move.poses[#move.poses]))
+		local far=11
+		local x1,x2,y1,y2=100,-100,ground-.15,-100
+		for _,r in ipairs(parts) do
+			local cf,h=r[1].CFrame,r[1].Size/2
+			for x=-1,1,2 do for y=-1,1,2 do for z=-1,1,2 do
+				local v=cf*Vector3.new(x*h.X,y*h.Y,z*h.Z)
+				local f=far/(far-v.Z)
+				x1,x2,y1,y2=math.min(x1,v.X*f),math.max(x2,v.X*f),math.min(y1,v.Y*f),math.max(y2,v.Y*f)
+			end end end
+		end
+		cam.CFrame=CFrame.new((x1+x2)/2,(y1+y2)/2,far)
+		local size=viewport.AbsoluteSize
+		local ratio=size.Y>0 and size.X/size.Y or 1
+		cam.FieldOfView=math.clamp(math.deg(2*math.atan(math.max(4.2,y2-y1,(x2-x1)/ratio)*.54/far)),1,120)
+		return true
 	end
 	local seconds=tonumber(opts.seconds) or cycle
 	local start=os.clock()
