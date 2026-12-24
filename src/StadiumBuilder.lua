@@ -519,7 +519,16 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
 	-- Arriving coach. The client offsets these pieces along the street.
-	if info.matchAway then
+	if info.matchAway and Streets and Streets.coach then
+		local colours={Away=rgb(info.matchAway),AwayTrim=info.matchAwayTrim and rgb(info.matchAwayTrim) or WHITE}
+		for _,p in ipairs(Streets.coach("Arrival").parts) do
+			local size,at=p[2],p[3]
+			local q=piece("Coach",38+at[1],1+at[2],77+at[3],size[1],size[2],size[3],colours[p[1]:match("_(%a+)$")] or rgb(p[4]))
+			if #at>=12 then q.CFrame=q.CFrame*CFrame.new(0,0,0,at[4],at[5],at[6],at[7],at[8],at[9],at[10],at[11],at[12]) end
+			if p.shape then q.Shape=Enum.PartType[p.shape] end
+			if p.flat then q.CastShadow=false end
+		end
+	elseif info.matchAway then
 		local paint=rgb(info.matchAway)
 		piece("Coach",38,4.7,77,22,5.8,6,paint)
 		piece("Coach",38,7.7,77,22,.45,6,WHITE)

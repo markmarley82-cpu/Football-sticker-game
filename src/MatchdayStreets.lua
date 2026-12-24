@@ -45,6 +45,146 @@ Streets.QUEUE_Z = { 65.6, 67.75, 69.9 }
 Streets.GATE_Z = 64.4 -- where walkers go in / come out
 Streets.STREET_Z = 74 -- where walkers start / finish (pavement 66-70, road 70-82)
 
+-- THE COACHES (Mark 24 Dec: "The bus needs fixed too"): one proper rounded coach for the away fans, the team, the open-top
+-- parade and the one that pulls in before a match ("Arrival", StadiumBuilder). It replaces GPT's square ones, in the same
+-- format: nose to -X, wheels on y 0, 22 x 6 studs, the open top's deck still at 8.04. flat = too small to cast a shadow.
+Streets.COACHES = { AwayCoach = "AWAY FANS", TeamCoach = "TEAM", OpenTop = "CUP WINNERS" }
+function Streets.coach(kind)
+	local arrival, open = kind == "Arrival", kind == "OpenTop"
+	local away = arrival or kind == "AwayCoach"
+	local MAIN, TRIM = away and "Away" or "Home", away and "AwayTrim" or "Trim"
+	local club, trim = away and { 242, 63, 73 } or { 6, 192, 189 }, away and { 255, 242, 203 } or { 255, 205, 35 }
+	local NAVY, GLASS, BLACK, WHITE = { 19, 35, 67 }, { 26, 44, 74 }, { 21, 23, 42 }, { 246, 246, 240 }
+	local parts, signs = {}, {}
+	local function add(name, suffix, size, at, color, flat, shape)
+		table.insert(parts, { name .. "_" .. #parts .. "_" .. suffix, size, at, color, g = "body", shape = shape, flat = flat })
+		return #parts
+	end
+	local function box(suffix, x, y, z, w, h, d, color) return add("Part", suffix, { w, h, d }, { x, y, z }, color, true) end
+	-- a round disc facing out of the side (axis z) or out of the end (axis x)
+	local function disc(suffix, axis, x, y, z, across, thick, color)
+		return add("Disc", suffix, { thick, across, across }, axis == "z" and { x, y, z, 0, 0, 1, 0, 1, 0, -1, 0, 0 } or { x, y, z }, color, true, "Cylinder")
+	end
+	-- a stripe leaning along the side
+	local function slant(suffix, x, y, z, w, h, d, lean, color)
+		local c, s = math.cos(lean), math.sin(lean)
+		return add("Stripe", suffix, { w, h, d }, { x, y, z, c, -s, 0, s, c, 0, 0, 0, 1 }, color, true)
+	end
+	-- one layer of the coach, its corners rounded
+	local function layer(suffix, y1, y2, long, wide, r, color, hollow)
+		local y, h = (y1 + y2) / 2, y2 - y1
+		if hollow then -- the open deck's sides
+			for _, s in ipairs({ -1, 1 }) do
+				add("Body", suffix, { long - 2 * r, h, hollow }, { 0, y, s * (wide - hollow) / 2 }, color)
+				add("Body", suffix, { hollow, h, wide - 2 * r }, { s * (long - hollow) / 2, y, 0 }, color)
+			end
+		else
+			add("Body", suffix, { long - 2 * r, h, wide }, { 0, y, 0 }, color)
+			add("Body", suffix, { long, h, wide - 2 * r }, { 0, y, 0 }, color)
+		end
+		for _, sx in ipairs({ -1, 1 }) do for _, sz in ipairs({ -1, 1 }) do
+			add("Corner", suffix, { h, 2 * r, 2 * r }, { sx * (long / 2 - r), y, sz * (wide / 2 - r), 0, -1, 0, 1, 0, 0, 0, 0, 1 }, color, false, "Cylinder")
+		end end
+	end
+	layer("Fixed", 0.7, 1.5, 21.5, 5.6, 1, NAVY)
+	layer(MAIN, 1.5, 4.4, 22, 6, 1.1, club)
+	layer(TRIM, 4.4, 4.62, 22.08, 6.08, 1.12, trim)
+	layer("Fixed", 4.62, 7.1, 21.7, 5.8, 1.05, GLASS)
+	if open then
+		layer(MAIN, 7.1, 7.8, 22, 6, 1.1, club)
+		layer("Fixed", 7.8, 8.04, 21.7, 5.7, 1, WHITE)
+		layer(MAIN, 7.8, 9.36, 22, 6, 1.1, club, 0.2)
+		layer(TRIM, 9.36, 9.55, 22.14, 6.14, 1.15, trim, 0.3)
+	else
+		layer(MAIN, 7.1, 7.5, 22, 6, 1.1, club)
+		layer("Fixed", 7.5, 7.82, 21.5, 5.5, 1, WHITE)
+		layer("Fixed", 7.82, 8.04, 20.5, 4.5, 0.9, WHITE)
+		add("Body", "Fixed", { 5.4, 0.5, 2.8 }, { 3.6, 8.25, 0 }, { 214, 220, 226 })
+		for i = -2, 2 do box("Fixed", 3.6 + i * 0.9, 8.52, 0, 0.3, 0.06, 2.2, { 120, 132, 148 }) end
+		box("Fixed", -5, 8.1, 0, 1.6, 0.25, 1.6, { 214, 220, 226 })
+	end
+	local SKIN = { { 236, 188, 150 }, { 161, 91, 54 }, { 206, 150, 108 } }
+	local HAIR = { { 92, 56, 34 }, { 28, 24, 28 }, { 214, 160, 70 } }
+	for _, s in ipairs({ 1, -1 }) do
+		local near = not arrival or s == 1 -- (the side nobody sees before a match goes without its details)
+		for _, x in ipairs({ -7, 6.2 }) do
+			disc("Fixed", "z", x, 1.25, s * 2.75, 3.1, 0.58, BLACK)
+			disc("Fixed", "z", x, 1.2, s * 2.86, 2.4, 0.52, { 40, 42, 52 })
+			disc("Metal", "z", x, 1.2, s * 2.9, 1.5, 0.52, { 196, 206, 218 })
+			disc(TRIM, "z", x, 1.2, s * 2.93, 0.62, 0.52, trim)
+		end
+		if near then
+			for i = 0, 6 do box("Fixed", -7.5 + i * 2.6, 5.86, s * 2.9, 0.16, 2.48, 0.1, NAVY) end
+			for i, seat in ipairs({ 0, 1, 3 }) do -- the passengers, looking out
+				local x = -6.2 + (s == 1 and seat or seat + 1) * 2.6
+				local z = s * 2.9
+				disc(MAIN, "z", x, 4.45, z, 1.8, 0.08, club)
+				disc("Fixed", "z", x, 5.92, z, 1.24, 0.06, HAIR[i])
+				local skin = SKIN[(i + (s == 1 and 0 or 1)) % 3 + 1]
+				disc("Fixed", "z", x, 5.72, z, 1.1, 0.1, skin)
+				for _, e in ipairs({ -0.2, 0.2 }) do disc("Fixed", "z", x + e, 5.78, z, 0.17, 0.14, BLACK) end
+				disc("Fixed", "z", x, 5.53, z, 0.46, 0.12, { 120, 52, 44 }) -- a smile
+				disc("Fixed", "z", x, 5.62, z, 0.46, 0.14, skin)
+			end
+			for _, x in ipairs({ -8.6, 4.6 }) do slant("Fixed", x, 5.86, s * 2.89, 0.26, 2, 0.1, -0.35, { 96, 132, 172 }) end
+			for k = 0, 4 do -- a scarf out of the window
+				box(k % 2 == 0 and TRIM or "Fixed", 6.2 + k * 0.32, 3.95, s * 3.02, 0.32, 1.3, 0.12, k % 2 == 0 and trim or NAVY)
+			end
+			for k = 0, 1 do slant(TRIM, 8.5 + k * 0.75, 2.95, s * 2.99, 0.42, 2.5, 0.08, -0.35, trim) end
+			if arrival then
+				for k = 0, 4 do slant(k % 2 == 0 and TRIM or "Fixed", -3.6 + k * 1.5, 2.95, s * 2.99, 0.35 + k * 0.16, 2.35, 0.08, -0.35, k % 2 == 0 and trim or WHITE) end
+			else
+				local sign = add("Sign", "Fixed", { 7, 1.4, 0.12 }, s == 1 and { -1.6, 3, 3.02 } or { -1.6, 3, -3.02, -1, 0, 0, 0, 1, 0, 0, 0, -1 }, NAVY, true)
+				table.insert(signs, { part = sign, face = 2, canvas = { 640, 128 }, text = Streets.COACHES[kind], font = 4, ink = { 255, 255, 255 } })
+				disc(TRIM, "z", 3.1, 3, s * 2.98, 1.9, 0.1, trim)
+				add("ClubBadge", TRIM, { 1.3, 1.3, 0.1 }, { 3.1, 3, s * 3 }, trim, true)
+			end
+		end
+		-- the driver's mirrors, like ears
+		add("Mirror", MAIN, { 1, 0.18, 0.18 }, { -11.2, 7.2, s * 2.5 }, club, true)
+		add("Mirror", MAIN, { 0.42, 1.35, 0.75 }, { -11.7, 6.65, s * 2.6 }, club, true)
+		-- head and tail lights
+		disc("Fixed", "x", -10.99, 2.55, s * 1.4, 1.06, 0.1, BLACK)
+		disc("Fixed", "x", -11.02, 2.55, s * 1.4, 0.8, 0.1, { 255, 246, 206 })
+		disc("Fixed", "x", -11, 1.85, s * 1.62, 0.34, 0.1, { 255, 170, 50 })
+		if not arrival then
+			box("Fixed", 11, 3.1, s * 1.55, 0.1, 1.1, 0.42, { 226, 48, 56 })
+			box("Fixed", 11, 2.15, s * 1.55, 0.1, 0.4, 0.42, { 255, 170, 50 })
+		end
+	end
+	-- the door, on the pavement side
+	box("Fixed", -9.2, 4.2, -2.99, 1.3, 5.2, 0.12, GLASS)
+	box(TRIM, -9.2, 4.2, -3.03, 0.1, 5.2, 0.1, trim)
+	-- the front: a deep windscreen, the driver, a grille, wipers and where it's going
+	box("Fixed", -11.02, 4.15, 0, 0.12, 1.1, 3.8, GLASS)
+	disc("Fixed", "x", -10.85, 4.75, 1.15, 1.5, 0.1, WHITE)
+	disc("Fixed", "x", -10.85, 5.75, 1.15, 1.05, 0.12, SKIN[3])
+	box("Fixed", -10.86, 6.22, 1.15, 0.16, 0.34, 1.1, NAVY)
+	for _, e in ipairs({ -0.2, 0.2 }) do disc("Fixed", "x", -10.87, 5.72, 1.15 + e, 0.17, 0.14, BLACK) end
+	for _, z in ipairs({ -1.1, 0.5 }) do
+		local c, s = math.cos(0.9), math.sin(0.9)
+		add("Wiper", "Fixed", { 0.08, 1.7, 0.09 }, { -11.1, 4.2, z, 1, 0, 0, 0, c, -s, 0, s, c }, BLACK, true)
+	end
+	local board = add("Sign", "Fixed", { 0.14, 0.62, 3.7 }, { -10.88, 6.72, 0 }, BLACK, true)
+	if arrival then -- (no lettering in the match view's picture: a lit board)
+		for i, w in ipairs({ 0.7, 0.4, 0.9 }) do box("Fixed", -10.94, 6.72, -2 + i, 0.08, 0.24, w, { 255, 190, 70 }) end
+	else
+		table.insert(signs, { part = board, face = 3, canvas = { 512, 86 }, text = Streets.COACHES[kind], font = 4, ink = { 255, 200, 80 } })
+	end
+	for i = 0, 2 do box("Fixed", -11, 2.35 + i * 0.26, 0, 0.1, 0.13, 1.3, NAVY) end
+	box("Metal", -10.9, 1.4, 0, 0.36, 0.32, 3.9, { 196, 206, 218 })
+	box("Fixed", -11.02, 1.85, 0, 0.1, 0.36, 1.2, { 250, 250, 244 })
+	if not arrival then
+		box("Fixed", 11.02, 1.85, 0, 0.1, 0.36, 1.2, { 255, 214, 60 })
+		for i = 0, 3 do box("Fixed", 11, 2.6 + i * 0.28, 0, 0.1, 0.13, 1.9, NAVY) end
+	end
+	if open then
+		local top = add("Sign", "Fixed", { 11, 1.14, 0.12 }, { 0, 8.6, 3.02 }, NAVY, true)
+		table.insert(signs, { part = top, face = 2, canvas = { 640, 128 }, text = "CHAMPIONS", font = 4, ink = { 255, 255, 255 } })
+	end
+	return { parts = parts, signs = signs }
+end
+
 local Looks -- CardPlayer, once the sculpted shapes are there
 local Art -- StreetArt, loaded on first use
 local function art()
@@ -53,6 +193,10 @@ local function art()
 		local ok, a = false, nil
 		if m then ok, a = pcall(require, m) end
 		Art = ok and type(a) == "table" and a or false
+		if Art then for kind in pairs(Streets.COACHES) do
+			local c = Streets.coach(kind)
+			if Art.MODELS[kind] then Art.MODELS[kind].parts, Art.MODELS[kind].signs = c.parts, c.signs end
+		end end
 		-- everyone on the street in the players' own shapes (server and client alike: the loops go by part number)
 		local cards = ReplicatedStorage:FindFirstChild("CardPlayer")
 		if Art and cards then
@@ -220,7 +364,7 @@ function Streets.place(kind, parent, cf, colours, opts)
 		if p.look then Looks.dressAs(part, p.look, { p.mesh[1] * scale, p.mesh[2] * scale, p.mesh[3] * scale }) end
 		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
-		if opts.fan then part.CastShadow = false end
+		if opts.fan or p.flat then part.CastShadow = false end
 		part.Parent = model
 		parts[i] = part
 		-- your badge (drawn on each player's screen by StickerBook from the key, like the ground's crests)

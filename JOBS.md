@@ -595,6 +595,14 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 
 
 ## DONE
+### THE BUSES (PC Claude, 24 Dec). Mark: "The bus needs fixed too."
+- One rounded coach (Streets.coach in src/MatchdayStreets.lua) replaces all four square ones: the one that pulls in before a match, the away fans' and the
+  team's coaches outside your ground, and the open-top cup bus. Club colours, passengers smiling out of the windows, a driver, a scarf out of the window,
+  round headlights, mirrors, wheel arches. The deck of the cup bus is at the same height, so the fans and the cup still stand on it.
+- Checked in Studio (standing still): the match one from its own camera, the other three from the front, side and back (docs/qa/stadium-look/new-bus*.png).
+- Parts: match coach 136 (was 27, gone once it has pulled in), street coaches 180-184 (was 83-90). Small pieces cast no shadow.
+- NOT CHECKED: driving in a real match, the parade with the fans and cup on top, badges on the team coach, a phone, tests/ not run (PC signed out of Roblox).
+
 ### PROPER GATES AND A FOOTBALL STREET (PC Claude, 24 Dec). Mark: "the gates. They don't look like gates... update everything else around it as well. Give the place a bit of character"
 - GATES: two big iron leaves standing half open, climbing to the hinge, with a panel in club colours, gold spikes and a round boss; club banners on the
   towers and tubs of flowers in club colours. Players walk straight through the middle (nothing at the gate is solid within 3 studs of it).
