@@ -174,7 +174,7 @@ local function kit(s,t,h) return {shirt=s,trim=t,shorts=h,sleeves=s,socks=s,patt
 local function result() return {home="REDS",away="BLUES",weather="SUN",homeXI=eleven("Red"),awayXI=eleven("Blue"),
 	homeKit=kit({214,40,48},{250,250,250},{250,250,250}),awayKit=kit({36,92,200},{255,225,90},{20,40,110}),
 	homeKeeperKit=kit({255,190,40},{30,30,30},{30,30,30}),awayKeeperKit=kit({70,200,110},{20,40,40},{20,40,40}),
-	homeGoals=0,awayGoals=0,strength=70,stadium={levels={stands=LEVEL or 2},clubName="REDS",ownerName="Boss",kit={shirt={214,40,48},trim={250,250,250}},pitch=1,record={played=0,won=0,drawn=0,lost=0}}} end
+	homeGoals=0,awayGoals=0,strength=70,stadium={levels={stands=LEVEL or 2,lights=LIGHTS},clubName="REDS",ownerName="Boss",kit={shirt={214,40,48},trim={250,250,250}},pitch=1,record={played=0,won=0,drawn=0,lost=0}}} end
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
 local function start(phone)
@@ -191,6 +191,12 @@ if DUMP then
 	local function out()
 		n+=1
 		print("F "..n)
+		local v=cam.Parent
+		if v and v.Ambient then
+			local function c(x) return string.format("%d %d %d",x.R*255,x.G*255,x.B*255) end
+			print("L "..c(v.BackgroundColor3).." "..c(v.Ambient).." "..c(v.LightColor)..string.format(" %.3f %.3f %.3f",v.LightDirection.X,v.LightDirection.Y,v.LightDirection.Z))
+			for _,k in ipairs(v.kids) do if k.Name=="EveningGlow" then print("H "..c(k.BackgroundColor3)) end end
+		end
 		local c,m=cam.CFrame,cam.CFrame.m
 		if CLOSE then -- a close camera running beside one man
 			local a=scene._actors and scene._actors[CLOSE] or nil
@@ -206,7 +212,7 @@ if DUMP then
 				local q=p.CFrame local r=q.m
 				s=string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %.2f %s",q.X,q.Y,q.Z,r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],
 					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255,p.Color.G*255,p.Color.B*255,p.Transparency or 0,p.Shape and p.Shape.Name or "Block")
-				local mesh=p.kids[1] if mesh and mesh.MeshId then s..=string.format(" %s %.3f %.3f %.3f",mesh.MeshId,mesh.Scale.X,mesh.Scale.Y,mesh.Scale.Z) end
+				if p.Material and p.Material.Name=="Neon" then s..=" neon" end local mesh=p.kids[1] if mesh and mesh.MeshId then s..=string.format(" %s %.3f %.3f %.3f",mesh.MeshId,math.abs(mesh.Scale.X),mesh.Scale.Y,math.abs(mesh.Scale.Z)) end -- (abs: a minus only undoes the .glb import's half turn)
 			end
 			if last[p]~=s then last[p]=s print("P "..p.id.." "..s) end
 		end
@@ -679,5 +685,49 @@ services.GuiService.ReducedMotionEnabled=true
 do
 	local scene=start(false) scene.enter() scene.minute(1,"home",.01)
 	go(20,function() ok(scene._live.view=="TV" or scene._live.view==nil,"Reduced Motion: TV only") end)
+end
+-- THE EVENING: sky all round, lamps, people at the rail, never too dark
+do
+	local old,oldLights=LEVEL,LIGHTS
+	local function look(phone,level,lights)
+		LEVEL,LIGHTS=level,lights
+		local scene=start(phone)
+		local view=cams[#cams].Parent
+		local n={} local terraces,rail={},{}
+		for _,p in ipairs(partsMade) do if p.Parent then n[p.Name]=(n[p.Name] or 0)+1
+			if p.Name=="Terrace" then terraces[#terraces+1]=p end
+			if p:GetAttribute("Seat") and p.Name:find("Head") then rail[#rail+1]=p end end end
+		return view,n,terraces,rail,scene
+	end
+	local function bright(c) return c.R*.3+c.G*.59+c.B*.11 end
+	for _,phone in ipairs({false,true}) do
+		local people={}
+		for level=0,4 do
+			for _,lights in ipairs({0,2}) do
+				local v,n,terraces,rail=look(phone,level,lights)
+				local at=(phone and "phone" or "computer").." stands "..level.." lights "..lights
+				ok(bright(v.Ambient)>.52 and bright(v.LightColor)>.85,at..": too dark to see the players")
+				ok((n.Sky or 0)>=48 and (n.Town or 0)>=16,at..": no sky or town")
+				ok((n.LampGlow or 0)>0==(lights>0),at..": lamps glow only when they've been bought")
+				local extra=(n.Sky or 0)+(n.Town or 0)+(n.TownWindow or 0)+(n.LampGlow or 0)
+				ok(extra<=(phone and 95 or 260),at..": too many parts, "..extra)
+				local glow=v:FindFirstChild("EveningGlow")
+				ok(glow and glow.ZIndex==v.ZIndex,at..": no glow along the top")
+				for _,f in ipairs(rail) do
+					local q=f.CFrame.Position
+					ok(math.abs(q.X)>math.min(56,99) or math.abs(q.Z)>34,at..": somebody's standing on the pitch")
+				end
+				if lights==0 then people[level]=#rail end
+			end
+		end
+		if not phone then print("people at the rail by stand level",people[0],people[1],people[2],people[3],people[4]) end
+	end
+	-- still: nothing of the evening moves once it's built
+	local _,_,_,_,scene=look(false,0,2)
+	local where={}
+	for _,p in ipairs(partsMade) do if p.Name=="Sky" or p.Name=="Town" or p.Name=="LampGlow" then where[p]=p.CFrame end end
+	scene.enter() scene.minute(1,"home",.01) for _=1,120 do step(1/60) end
+	for p,cf in pairs(where) do ok(p.CFrame==cf and p.Parent,"the "..p.Name.." moved") end
+	LEVEL,LIGHTS=old,oldLights
 end
 print("ALL MATCH MOVEMENT CHECKS PASS: "..checks)

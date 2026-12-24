@@ -7,6 +7,7 @@ import json, os, pathlib, subprocess, sys, tempfile
 out, what = sys.argv[1], sys.argv[2]
 src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else "."
 phone = "--phone" in sys.argv
+level, lights = (sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d for k, d in (("--stands", "2"), ("--lights", "0")))
 rounded = "true" if "--rounded" in sys.argv else "false"  # the uploaded shapes, as if they were in
 here = pathlib.Path(__file__).resolve().parent.parent
 luau, three = os.environ["LUAU"], os.environ["THREE"]
@@ -70,6 +71,9 @@ FILMS = {
    if i==34 then a.act={kind=k[1],t=t,secs=t.secs,s=0,w=0,s1=side and -1 or 1} b.act=(side or i<0) and {kind="rocked",t=M.TACKLES.rocked,secs=.55,s=0,w=0,s1=1} or nil end
    if i>=34 then v=math.max(a.act and 0 or 3,v-k[2]/(t.secs*math.min(1,t.way or 1)*60)) end
    x+=v/60 s._move(a,V3(x,1.5,0),os.clock()+1/60,false,nil,nil,-math.pi/2) if side then s._move(b,V3(x,1.5,-2.4),os.clock()+1/60,false,nil,nil,-math.pi/2) end services_step() end end end""",
+    # stills of the ground: kick off, open play, close up, a chance from behind him, the other end
+    "look": """function FILM(s) local function snap() HUSH=false services_step() services_step() HUSH=true end local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() go(.5) snap() s.minute(1,"home",0.01) go(4) snap() go(2) snap() s.cutTo("home") go(.7) snap() s.cutTo("away") go(1) snap() s.lineUp("Red10",false,false) go(1) snap() end""",
     # A PENALTY from the foul to the net, then a free kick's foul and a booking's
     "foul": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false go(1)
@@ -79,7 +83,7 @@ FILMS = {
 }
 tmp = pathlib.Path(tempfile.mkdtemp())
 suite = (here / "tests/matchmovement.lua").read_text().replace("FILM(scene,", "services_step=function() step(1/HZ) end FILM(scene,")
-(tmp / "suite.lua").write_text(f'ROUNDED={rounded}\nDUMP={json.dumps("phone" if phone else "computer")}\n{FILMS[what]}\n' + suite)
+(tmp / "suite.lua").write_text(f'ROUNDED={rounded}\nLEVEL={level}\nLIGHTS={lights}\nDUMP={json.dumps("phone" if phone else "computer")}\n{FILMS[what]}\n' + suite)
 code = subprocess.run([sys.executable, str(here / "tests/bundle.py"), str(tmp / "suite.lua")], cwd=src, capture_output=True, text=True, check=True).stdout
 (tmp / "film.luau").write_text(code)
 run = subprocess.run([luau, str(tmp / "film.luau")], capture_output=True, text=True)
@@ -95,19 +99,23 @@ for f in (here / "assets/player-shapes").glob("*.obj") if "--rounded" in sys.arg
 (tmp / "index.html").write_text("""<body style="margin:0;background:#93c7e2"><script type=module>
 import * as T from './three.module.js'
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1074,474);const out=document.createElement('canvas');out.width=1074;out.height=474;const g=out.getContext('2d')
-const s=new T.Scene();s.background=new T.Color(0x93c7e2);s.add(new T.AmbientLight(0xffffff,1.7));const l=new T.DirectionalLight(0xffedd2,2.2);l.position.set(-25,100,35);s.add(l)
+const s=new T.Scene();s.background=new T.Color(0x93c7e2);const amb=new T.AmbientLight(0xffffff,1.7);s.add(amb);const l=new T.DirectionalLight(0xffedd2,2.2);l.position.set(-25,100,35);s.add(l)
 const cam=new T.PerspectiveCamera(40,1074/474,.1,500);cam.matrixAutoUpdate=false
 const geo={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,20,14),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2)}
 for(const [k,o] of Object.entries(await (await fetch('shapes.json')).json())){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(o.v,3));b.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));b.setIndex(o.f);geo[k]=b}
 const m={};const frames=('\\n'+await (await fetch('film.txt')).text()).split('\\nF ').slice(1)
 window.count=frames.length
-window.draw=i=>{for(const line of frames[i].split('\\n')){const a=line.split(' ');if(a[0]=='C'){const n=a.slice(1).map(Number);
+const srgb=(a)=>new T.Color().setRGB(a[0]/255,a[1]/255,a[2]/255,T.SRGBColorSpace)
+window.draw=i=>{for(const line of frames[i].split('\\n')){const a=line.split(' ');
+ if(a[0]=='L'){const n=a.slice(1).map(Number);s.background=srgb(n.slice(0,3));amb.color.copy(srgb(n.slice(3,6)));amb.intensity=3.1;l.color.copy(srgb(n.slice(6,9)));l.intensity=2.2;l.position.set(-n[9]*100,-n[10]*100,-n[11]*100);continue}
+ const neon=a[22]=='neon';if(neon)a.splice(22,1);if(a[0]=='C'){const n=a.slice(1).map(Number);
  cam.matrix.set(n[3],n[4],n[5],n[0],n[6],n[7],n[8],n[1],n[9],n[10],n[11],n[2],0,0,0,1);cam.matrixWorldNeedsUpdate=true;cam.fov=n[12];cam.updateProjectionMatrix()}
  if(a[0]=='P'){const id=a[1];if(a[2]=='gone'){if(m[id])m[id].visible=false;continue}const n=a.slice(2,21).map(Number);let o=m[id];
- if(!o){o=m[id]=new T.Mesh(geo[a[21]]||geo.Block,new T.MeshLambertMaterial());o.matrixAutoUpdate=false;s.add(o)}
+ if(!o){o=m[id]=new T.Mesh(geo[a[21]]||geo.Block,neon?new T.MeshBasicMaterial():new T.MeshLambertMaterial());o.matrixAutoUpdate=false;s.add(o)}
  o.visible=true;o.geometry=geo[a[22]]||geo[a[21]]||geo.Block;if(a[22]){n[12]=+a[23];n[13]=+a[24];n[14]=+a[25]};o.material.color.setRGB(n[15]/255,n[16]/255,n[17]/255,T.SRGBColorSpace);o.material.transparent=n[18]>0;o.material.opacity=1-n[18];o.material.depthWrite=n[18]==0
  const [w,h,d]=[n[12],n[13],n[14]];o.matrix.set(n[3]*w,n[4]*h,n[5]*d,n[0],n[6]*w,n[7]*h,n[8]*d,n[1],n[9]*w,n[10]*h,n[11]*d,n[2],0,0,0,1);o.matrixWorldNeedsUpdate=true}}
  r.render(s,cam);g.drawImage(r.domElement,0,0,1074,474)
+ const hz=frames[i].match(/^H (\\d+) (\\d+) (\\d+)$/m);if(hz){const q=g.createLinearGradient(0,0,0,199),k=hz.slice(1).join(',');q.addColorStop(0,`rgba(${k},.26)`);q.addColorStop(1,`rgba(${k},0)`);g.fillStyle=q;g.fillRect(0,0,1074,199)}
  const w=(frames[i].match(/^W .*$/gm)||[]).pop();if(w){const [,u,...p]=w.split(' '),t=p.join(' ');g.fillStyle='#b02026';g.fillRect(-537*(1-u),0,537,474);g.fillStyle='#1d48a8';g.fillRect(1074-537*u,0,538,474)
   g.fillStyle='#ffd23c';g.fillRect(537*u-4,0,4,474);g.fillRect(1074-537*u,0,4,474)
   if(t){const [m,c]=t.split('|');g.fillStyle='#141c30';g.fillRect(442,181,190,112);g.textAlign='center';g.fillStyle='#ffd23c';g.font='900 48px sans-serif';g.fillText(m,537,235);g.fillStyle='#fff';g.font='900 28px sans-serif';g.fillText(c,537,277)}}}

@@ -2630,3 +2630,12 @@ Not checked in Studio yet. No new modules.
   LooksServer.apply). CardPlayer and MatchDay wear kit.boots; clubs without it keep the boots on their stickers.
 - SMOOTHNESS: MOVE.ease 42 and KEEP APART only takes off speed towards the man in front, not all of it.
 - python3 tools/film_match.py out.mp4 tackles|fouls films them.
+
+## Evening matches (24 Dec 2026)
+Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo picture).
+- MatchDay.EVENING has two looks: sunset (no floodlights) and floodlit (levels.lights 1+). MatchDay.dusk(stadium, evening, o) builds the sky, town, lamp
+  glow and people at the rail once, and recolours the grass and what's round it. A ViewportFrame has no sky, real lights or shadows, so it's all still
+  parts (Neon = its own colour) plus one see-through gradient (EveningGlow). lite (phones) = fewer.
+- Mark's "no weather, no night" still stands: keep it bright. tests/matchmovement.lua (THE EVENING) checks how bright it is, the number of parts,
+  that nobody stands on the pitch and that nothing moves. The real ground (WATCH ON PITCH) isn't touched.
+- python3 tools/film_match.py out.mp4 look [--stands 0-4] [--lights 0-2] draws six stills in the match's own light.

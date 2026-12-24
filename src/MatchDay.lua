@@ -91,6 +91,123 @@ function MatchDay.shot(e,x,z)
 	local target=V(d*((e.kind=="save" and 47 or 52)+x),e.kind=="goal" and 4.8 or 3,flank*(e.kind=="miss" and 10 or e.kind=="goal" and 4.7 or 3.35))
 	return from,boot,target,d
 end
+-- EVENING KICK OFF (Mark, 24 Dec: closer to the promo picture). Every 3D match is played under an evening sky, still bright
+-- enough to see everybody. No floodlights at the ground: golden sunset. Floodlights bought: whiter light, a deeper sky and a glow
+-- round each lamp. sky = from the horizon up; the last one is also the background. dim = how dark it gets off the pitch (0-1).
+MatchDay.EVENING={
+	sunset={ambient={158,152,170},light={255,232,192},dim=.16,grass={.96,1.1,.88},haze={255,176,96},
+		sky={{255,196,104},{255,152,92},{236,104,108},{170,76,128},{104,62,132},{58,50,112}}},
+	floodlit={ambient={142,150,184},light={255,250,232},dim=.34,grass={.9,1.1,.9},haze={196,120,190},
+		sky={{246,132,96},{206,88,122},{132,66,140},{74,52,124},{38,40,96},{22,28,70}}},
+}
+-- The evening round the match view's own ground: the sky, the town behind, lamp glow, darker surroundings, greener grass and
+-- people standing at the rail where there's no stand. Parts only (a ViewportFrame draws no lights, sky or SurfaceGuis), all still.
+function MatchDay.dusk(stadium,evening,o)
+	local lite=o.lite
+	local function part(name,size,cf,c,neon,clear)
+		local p=Instance.new("Part")
+		p.Name=name
+		p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
+		p.Material=neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		p.Size=size p.CFrame=cf p.Color=c p.Transparency=clear or 0
+		p.Parent=stadium
+		return p
+	end
+	local rng=1
+	local function random() rng=(rng*48271)%2147483647 return rng/2147483647 end -- (the same evening every time)
+	-- what's there already
+	local g,dim=evening.grass,1-evening.dim
+	local terraces,lamps={},{}
+	local OFF={Ground=true,Tree=true,Canopy=true,Trunk=true,Street=true,Pavement=true,Forecourt=true,Fence=true,FencePost=true,Training=true}
+	for _,p in ipairs(stadium:GetChildren()) do
+		local n=p.Name
+		if n=="Pitch" or n=="Runoff" then
+			local k=n=="Runoff" and (1+dim)/2 or 1
+			if n=="Pitch" then -- a pool of light: brightest in the middle, going off towards the corners
+				local at=p.CFrame.Position
+				local d=(at.X/(50+o.GX))^2*.5+(at.Z/(32+o.GZ))^2*.5
+				k=1.1-.2*math.min(1,d)
+			end
+			p.Color=Color3.new(math.min(1,p.Color.R*g[1]*k),math.min(1,p.Color.G*g[2]*k),math.min(1,p.Color.B*g[3]*k))
+		elseif OFF[n] then p.Color=Color3.new(p.Color.R*dim*.9,p.Color.G*dim*.86,math.min(1,p.Color.B*dim*1.12))
+		elseif n=="SuiteGlass" then p.Color=C(255,214,132) p.Material=Enum.Material.Neon -- lights on in the boxes
+		elseif n=="Terrace" then terraces[#terraces+1]=p
+		elseif n=="FloodlightLamp" then lamps[#lamps+1]=p end
+	end
+	local sky=evening.sky
+	local function skyAt(u) -- 0 = horizon, 1 = the top
+		local x=math.clamp(u,0,1)*(#sky-1)
+		local i=math.min(#sky-1,math.floor(x)+1)
+		local a,b,f=sky[i],sky[i+1],x-(i-1)
+		return Color3.fromRGB(a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f)
+	end
+	-- the land goes on to the horizon, then the sky in bands all round
+	local FAR,sides,bands=280,lite and 8 or 10,lite and 6 or 10
+	part("Land",V(FAR*2.2,1,FAR*2.2),CF(0,-.1,0),C(62*dim+18,96*dim+14,66*dim+24))
+	local wide=2*FAR*math.tan(math.pi/sides)+4
+	for b=1,bands do
+		local low,high=-1+(b-1)*108/bands,-1+b*108/bands
+		local c=skyAt((b-.5)/bands)
+		for k=1,sides do
+			local a=(k-1)*2*math.pi/sides
+			part("Sky",V(wide,high-low+.4,1),CFrame.Angles(0,a,0)*CF(0,(low+high)/2,-FAR),c,true)
+		end
+	end
+	-- the town at dusk: dark roofs against the glow, a few windows lit
+	local dark=skyAt(.62)
+	for k=1,lite and 16 or 30 do
+		local a=(k+random()*.6)*2*math.pi/(lite and 16 or 30)
+		local w,h,far=16+random()*20,9+random()*15,190+random()*40
+		local cf=CFrame.Angles(0,a,0)*CF(0,h/2,-far)
+		part("Town",V(w,h,8),cf,Color3.new(dark.R*.42,dark.G*.42,dark.B*.5),true)
+		for i=1,lite and 1 or 3 do
+			part("TownWindow",V(1.6,1.9,.3),cf*CF((i-2)*w*.27+random()*2,h*(.08+random()*.2),4.2),C(255,206,112),true)
+		end
+	end
+	-- lamps that glow
+	for _,p in ipairs(lamps) do
+		p.Color=C(255,253,240)
+		for i,d in ipairs(lite and {15} or {11,18,28}) do
+			local ball=part("LampGlow",V(d,d,d),p.CFrame,C(255,246,214),true,({.72,.86,.93})[lite and 2 or i])
+			ball.Shape=Enum.PartType.Ball
+		end
+	end
+	-- people at the rail wherever there's no stand: more of them the better your side (as the seats)
+	local seats=stadium:GetAttribute("Capacity") or 0
+	local full=seats>0 and (stadium:GetAttribute("Attendance") or 0)/seats or .5
+	local club,trim=C(214,60,60),C(245,245,245)
+	if o.kit then club=rgb(o.kit.shirt) trim=rgb(o.kit.trim) end
+	local SKIN={C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)}
+	local HAIR={C(39,27,28),C(92,58,34),C(176,110,52),C(222,190,120)}
+	local COAT={club,club,trim,C(44,52,84),C(84,60,96)}
+	local n=0
+	local function stand(x,z,yaw)
+		for _,t in ipairs(terraces) do
+			local d=t.CFrame.Position
+			if math.abs(d.X-x)<t.Size.X/2+2.4 and math.abs(d.Z-z)<t.Size.Z/2+2.4 then return end
+		end
+		if random()>.38+full*.6 then return end
+		n+=1
+		local at=CF(x+(random()-.5)*.9,0,z+(random()-.5)*.9)*CFrame.Angles(0,yaw+(random()-.5)*.5,0)
+		local cheer=n%4==0
+		local h=.9+random()*.2
+		local function bit(name,w,t,d,y,c,dx)
+			local p=part(cheer and "Cheer"..name or "Supporter",V(w,t,d),at*CF(dx or 0,y*h,0),c)
+			p:SetAttribute("Seat",at.Position) p:SetAttribute("Visitors",false)
+		end
+		bit("Shirt",1.7,3.5,1.1,2.7,COAT[1+math.floor(random()*5)])
+		bit("Head",1.25,1.25,1.25,5.05,SKIN[1+math.floor(random()*4)])
+		if not lite then
+			bit("Hair",1.35,.5,1.35,5.75,HAIR[1+math.floor(random()*4)])
+			if n%3==0 then bit("Scarf",1.8,.4,1.3,4.3,trim) end
+		end
+	end
+	local gap=lite and 3.6 or 2.7
+	for x=-(50+o.GX),50+o.GX,gap do stand(x,-(37.6+o.GZ),math.pi) if not lite then stand(x+1.3,-(40+o.GZ),math.pi) end end
+	for _,side in ipairs({-1,1}) do
+		for z=-(30+o.GZ),30+o.GZ,gap do stand(side*(60.4+o.GX),z,side*math.pi/2) if not lite then stand(side*(62.8+o.GX),z+1.3,side*math.pi/2) end end
+	end
+end
 -- layout is optional: { x, y, w, h } in pixels inside parent
 -- LIVE PITCH (branch live-pitch, src/LivePitch.lua): layout.world = a CFrame (the real ground's pitch centre,
 -- turned like the ground) plays the same match on the real pitch in the workspace instead of a ViewportFrame:
@@ -106,6 +223,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- moves the men at most MatchDay.PHONE_VIEW_HZ times a second (a ViewportFrame redraws everything when anything moves)
 	local hz=world and tonumber(layout.hz) or (not world and layout.phone==true and MatchDay.PHONE_VIEW_HZ) or nil
 	local view=Instance.new(world and "Folder" or "ViewportFrame")
+	local evening
 	view.Name=world and "LivePitchMatch" or "MatchDay"
 	local cam=Instance.new("Camera")
 	cam.FieldOfView=42
@@ -114,11 +232,24 @@ function MatchDay.start(parent,result,soundIds,layout)
 	else
 	view.Position=UDim2.fromOffset(layout[1],layout[2])
 	view.Size=UDim2.fromOffset(layout[3],layout[4])
-	local dark=result.weather=="NIGHT"
-	view.BackgroundColor3=dark and C(14,23,53) or C(147,199,226)
-	view.Ambient=dark and C(108,125,175) or C(174,186,190)
-	view.LightColor=dark and C(197,220,255) or C(255,237,210)
-	view.LightDirection=V(.25,-1,-.35)
+	local levels=(result.stadium or {}).levels or (result.state or {}).ground or {}
+	evening=(levels.lights or 0)>0 and MatchDay.EVENING.floodlit or MatchDay.EVENING.sunset
+	view.BackgroundColor3=rgb(evening.sky[#evening.sky])
+	view.Ambient=rgb(evening.ambient)
+	view.LightColor=rgb(evening.light)
+	view.LightDirection=V(.34,-1,-.52)
+	-- a soft glow along the top of the picture (the play camera looks down, so the sky itself is mostly out of shot)
+	local haze=Instance.new("Frame")
+	haze.Name="EveningGlow"
+	haze.BackgroundColor3=rgb(evening.haze)
+	haze.BorderSizePixel=0
+	haze.ZIndex=view.ZIndex
+	haze.Size=UDim2.fromScale(1,.42)
+	local fade=Instance.new("UIGradient")
+	fade.Rotation=90
+	fade.Transparency=NumberSequence.new(.74,1)
+	fade.Parent=haze
+	haze.Parent=view
 	view.Parent=parent
 	cam.Parent=view
 	view.CurrentCamera=cam
@@ -191,6 +322,7 @@ function MatchDay.start(parent,result,soundIds,layout)
   matchAway=(result.challenge and result.homeKit or result.awayKit).shirt,
   matchAwayTrim=(result.challenge and result.homeKit or result.awayKit).trim})
  end
+	if evening then MatchDay.dusk(stadium,evening,{GX=GX,GZ=GZ,lite=layout.phone==true,kit=result.stadium and result.stadium.kit or result.homeKit}) end
 	local fans,coach,ads={},{},{}
 	for _,p in ipairs(stadium:GetChildren()) do
 		if p.Name=="Coach" then table.insert(coach,{p,p.CFrame}) end

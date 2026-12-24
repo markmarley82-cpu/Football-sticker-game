@@ -50,6 +50,18 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+EVENING MATCHES (Mark, 24 Dec: "do it", closer to the promo picture; phone Claude):
+1. Load MatchDay only (compare with git, save, write the version here). No new modules, no ids.
+2. Every 3D match is now in the evening. No floodlights bought: golden sunset. Floodlights bought: deeper sky, whiter light and a glow round each
+   lamp. A town with lit windows behind the ground, a pool of light on the grass, people standing at the rail where there's no stand. All of it is
+   parts made once by MatchDay.dusk; numbers are in MatchDay.EVENING. Still no rain, snow or dark night. WATCH ON PITCH isn't changed.
+3. Screenshot, computer and iPhone size, beside docs/art/rounded-player/promo-and-game.jpg: kick off, open play, your shot, your save, a goal party, at
+   a ground with no floodlights and one with them. Look for: Neon sky coming out grey or shaded, gaps or stripes in the sky, lamp glow showing as hard
+   balls, faces too orange or too dark, the glow along the top covering the scoreboard or words, people standing in a fence, a board or a stand.
+4. Frame rate: play one match on the iPhone size with Stats open, before and after. About 190 more still parts on a phone at a small ground, up to 690
+   on a computer. If it's slower, thin the people out first (gap in MatchDay.dusk).
+NOT CHECKED: anything in Roblox. Don't publish: Mark does that.
+
 TACKLES, CLUB COLOURS, BLACK BOOTS, SMOOTHER PLAY (Mark, 24 Dec; phone Claude, joined on top of your round players, 8ad55a6 / 9c44ae7):
 1. Load MatchDay, StickerBook, FootballData, CardPlayer, StickerServer, LooksServer. No new modules. Compare every script with git, save, write the version here.
 2. TACKLES ("need some different tackle types"): block, poke, slide, shoulder, interception, last-ditch slide, missed tackle, plus four fouls (trip, late
