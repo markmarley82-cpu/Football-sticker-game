@@ -77,7 +77,7 @@ local PLOT_ORIGINS = {
 	Vector3.new(-220, 0, -110), Vector3.new(0, 0, -110), Vector3.new(220, 0, -110),
 	Vector3.new(-220, 0, 110), Vector3.new(0, 0, 110), Vector3.new(220, 0, 110),
 }
-local STORE_NAME = "StickerBook_v3" -- BETA fresh start (Mark 22 Dec 2026: "reset all saves"); v1/v2 are not read
+local STORE_NAME = "StickerBook_v4" -- fresh start (Mark 25 Dec 2026: "wipe saves"); v1, v2 and v3 are not read (and not deleted)
 
 ------------------------------------------------------------
 local Players = game:GetService("Players")

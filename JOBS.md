@@ -60,11 +60,18 @@ LOOK, computer and iPhone size: long club names, scrolling down PICK AN OPPONENT
   the first row of cards clear of the title, pitch corners clean, waiting places not over the OPEN A PACK button.
 NOT CHECKED in Roblox.
 
+REAL POSITIONS AND RATINGS + SAVES WIPED (Mark, 25 Dec: "put them in and then wipe saves"; phone Claude). Part of RELEASE, comes in with step 1's load:
+FootballData, StickerServer, Competitions, HallOfFame.
+- 1,375 players have the position they really play (about 480 were wrong: Kaneine was a right winger, Hakeemee a left back). 76 ratings moved nearer real ones.
+  21 clubs changed formation to suit the men they have; every club can field its own eleven in position.
+- LOOK: Pick Team with a few of them (Kaneine at ST: no red card), Bayern Munchies and Liverpuddle in a 3D match (right men in the right places), an odds screen.
+NOT CHECKED in Roblox.
+
 RELEASE: THE NEXT VERSION (Mark, 24 Dec: "i want to get the next version out"; phone Claude). DO ONLY THIS, IN THIS ORDER. Nothing new goes in until it's out:
 new ideas and polish go on a list for the version after.
 1. LOAD: every one of the 40 scripts from main into the REAL place, evening matches, tackles and club colours included (v253 left those out). Compare all
-   40 with git, write the number that differ (must be 0) and the saved version here. Stores stay StickerBook_v3, CLPoints_v3, CLTeams_v3,
-   Competitions_v3, HallOfFame_v2, HallOfFameInfo_v2: nobody loses a save. No test code. Do the checks below on test stores, never on a real save.
+   40 with git, write the number that differ (must be 0) and the saved version here. SAVES ARE WIPED (Mark, 25 Dec: "wipe saves"): the stores are
+   now StickerBook_v4, CLPoints_v4, CLTeams_v4, Competitions_v4, HallOfFame_v3, HallOfFameInfo_v3; Feedback_v1 stays. Nothing is deleted from Roblox. No test code. Do the checks below on test stores, never on a real save.
 2. FRAME RATE FIRST, 3D match, Shift+F5: small ground and full ground, computer and iPhone size, open play and a goal, now and on f293fcc (the live one).
    Write the numbers. Pass = never under 55 on your PC, and the iPhone size no more than a tenth slower than live. The round fans are nine times the triangles
    near a full ground: also stand outside a full ground at iPhone size. Too slow = on a phone use the block fans (Looks = nil when lite), then thin
@@ -73,14 +80,14 @@ new ideas and polish go on a list for the version after.
    celebration, full time. One at a ground with floodlights, one without. Grass and the strip behind the crowd were too dark in your
    evening-rail.png: brightened in this commit, so take that same picture again. Every word on the match screen easy to read.
 4. A BRAND NEW PLAYER on the iPhone size: make a club, first pack, first match, pay-out.
-5. AN OLD SAVE (a copy, on test stores): loads with its coins, stickers, team and kit; lads in black boots; menus in the club's colours and readable
-   (try a white, a yellow and a dark kit).
+5. FRESH START: on a test copy of the stores, someone who played the live version comes in as brand new (club wizard, starter packs, no old coins, empty Hall
+   of Fame), and nothing from _v3 is read. Lads in black boots; menus in the club's colours and readable (try a white, a yellow and a dark kit).
 6. Leave and rejoin inside 30 seconds: coins kept. In a two-player Studio test: one trade, and one player v player match to the end (new since the live
    version). Say so if Studio won't do it.
 7. Output clean through all of it.
 BLOCKERS (fix or tell me): an error, lost coins or stickers, a stuck screen, words you can't read, frame rate under the pass mark. Anything else: write it down
 for next time and carry on. Then save, write PASS or FAIL beside 1-7 and tell Mark in one line: "Ready, version N: press Alt+P". Only Mark publishes.
-AFTER MARK PUBLISHES: he joins on his phone, plays a match, checks his coins are still there. If it's bad: Creator Hub, the game's Version History, put the
+AFTER MARK PUBLISHES: he joins on his phone (everyone starts again), plays a match, leaves, comes back: his new coins are still there. If it's bad: Creator Hub, the game's Version History, put the
 last one back. The two jobs under this one are covered by it: move them to DONE when it passes.
 
 EVENING MATCHES (Mark, 24 Dec: "do it", closer to the promo picture; phone Claude):
@@ -124,7 +131,7 @@ the boot mesh further down is WIRED: don't build it again. Left: Mark imports th
 
 LIVE (Mark, 22 Dec ~05:40: "It's live already"): the beta build (f293fcc, saved as v236) is published by his account; the live
 version number wasn't checked from here. The "THEN PUBLISH" steps further down are USED UP: don't publish from them again, and their
-_v2 store names are out of date (now StickerBook_v3, CLPoints_v3, CLTeams_v3, Competitions_v3, HallOfFame_v2, HallOfFameInfo_v2).
+_v2 store names are out of date (since 25 Dec: StickerBook_v4, CLPoints_v4, CLTeams_v4, Competitions_v4, HallOfFame_v3, HallOfFameInfo_v3).
 Still to do from them: step f on the live game. Tests brought up to date with the beta: 28 of 28 pass.
 BOOT GRAPHICS job below: with the shop shut (Data.LOOKS.ALL_SOON) no boots are worn, so check them with it false in a test copy only.
 

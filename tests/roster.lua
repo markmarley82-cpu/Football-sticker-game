@@ -59,6 +59,20 @@ for name,cell in pairs(C.cells) do
 	used[id]=true
 	assert(cell[2]%256==0 and cell[3]%256==0 and cell[2]<=768 and cell[3]<=768)
 end
+-- the hand-written positions (WHERE in FootballData): each name is a real sticker, and he ends up in that role
+do
+	local n,at=0,{}
+	for _,club in ipairs(D.CLUBS) do for _,p in ipairs(club.squad) do at[club.name.."|"..p.name]=p end end
+	for key,role in pairs(D.ROLE_OVERRIDES) do
+		if key:sub(1,3)~="MY|" then
+			n+=1
+			assert(at[key],"a position for a sticker that isn't in the game: "..key)
+			assert(at[key].role==role,key.." should be a "..role..", is a "..tostring(at[key].role))
+		end
+	end
+	assert(n>1300,"only "..n.." positions set")
+	for key,role in pairs({["Bayern Munchies|Harry Kaneine"]="ST",["Paris Saint-Germaine|Achraf Hakeemee"]="RB",["Barcelonely|Lamine Yummyal"]="RW",["Liverpuddle|Virgil van Dyke"]="CB"}) do assert(at[key].role==role,key) end
+end
 for name in pairs(B.VENUES) do assert(clubNames[name],"VENUES line for a club that isn't in the game: "..name) end
 
 -- pack odds add up and match the draw
