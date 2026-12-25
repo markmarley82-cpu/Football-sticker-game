@@ -1,0 +1,512 @@
+[
+  {
+    "sheet": "grounds.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "regions": [
+      {
+        "name": "grassroots",
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 341
+      },
+      {
+        "name": "amateur",
+        "x": 768,
+        "y": 0,
+        "width": 768,
+        "height": 341
+      },
+      {
+        "name": "semi-pro",
+        "x": 0,
+        "y": 341,
+        "width": 768,
+        "height": 342
+      },
+      {
+        "name": "professional",
+        "x": 768,
+        "y": 341,
+        "width": 768,
+        "height": 342
+      },
+      {
+        "name": "elite",
+        "x": 0,
+        "y": 683,
+        "width": 768,
+        "height": 341
+      },
+      {
+        "name": "world-class",
+        "x": 768,
+        "y": 683,
+        "width": 768,
+        "height": 341
+      }
+    ]
+  },
+  {
+    "sheet": "walkouts.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "regions": [
+      {
+        "name": "tunnel",
+        "x": 0,
+        "y": 0,
+        "width": 627,
+        "height": 627
+      },
+      {
+        "name": "floodlights",
+        "x": 627,
+        "y": 0,
+        "width": 627,
+        "height": 627
+      },
+      {
+        "name": "legendary",
+        "x": 0,
+        "y": 627,
+        "width": 627,
+        "height": 627
+      },
+      {
+        "name": "classic",
+        "x": 627,
+        "y": 627,
+        "width": 627,
+        "height": 627
+      }
+    ]
+  },
+  {
+    "sheet": "stands.png",
+    "size": [
+      1774,
+      887
+    ],
+    "regions": [
+      {
+        "name": "flag-wave",
+        "x": 0,
+        "y": 0,
+        "width": 887,
+        "height": 296
+      },
+      {
+        "name": "flag-cross",
+        "x": 887,
+        "y": 0,
+        "width": 887,
+        "height": 296
+      },
+      {
+        "name": "drape-scallop",
+        "x": 0,
+        "y": 296,
+        "width": 887,
+        "height": 195
+      },
+      {
+        "name": "drape-stripe",
+        "x": 887,
+        "y": 296,
+        "width": 887,
+        "height": 195
+      },
+      {
+        "name": "mosaic-rays",
+        "x": 0,
+        "y": 491,
+        "width": 887,
+        "height": 197
+      },
+      {
+        "name": "mosaic-check",
+        "x": 887,
+        "y": 491,
+        "width": 887,
+        "height": 197
+      },
+      {
+        "name": "fans-rest",
+        "x": 0,
+        "y": 688,
+        "width": 887,
+        "height": 199
+      },
+      {
+        "name": "fans-cheer",
+        "x": 887,
+        "y": 688,
+        "width": 887,
+        "height": 199
+      }
+    ]
+  },
+  {
+    "sheet": "heritage.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "regions": [
+      {
+        "name": "cabinet",
+        "x": 0,
+        "y": 0,
+        "width": 627,
+        "height": 627
+      },
+      {
+        "name": "historic-xi",
+        "x": 627,
+        "y": 0,
+        "width": 627,
+        "height": 627
+      },
+      {
+        "name": "promotion",
+        "x": 0,
+        "y": 627,
+        "width": 627,
+        "height": 627
+      },
+      {
+        "name": "legends",
+        "x": 627,
+        "y": 627,
+        "width": 627,
+        "height": 627
+      }
+    ]
+  },
+  {
+    "sheet": "awards.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "regions": [
+      {
+        "name": "boot",
+        "x": 0,
+        "y": 0,
+        "width": 446,
+        "height": 412
+      },
+      {
+        "name": "glove",
+        "x": 446,
+        "y": 0,
+        "width": 361,
+        "height": 412
+      },
+      {
+        "name": "cup",
+        "x": 807,
+        "y": 0,
+        "width": 447,
+        "height": 412
+      },
+      {
+        "name": "star",
+        "x": 0,
+        "y": 412,
+        "width": 392,
+        "height": 410
+      },
+      {
+        "name": "hat-trick",
+        "x": 392,
+        "y": 412,
+        "width": 411,
+        "height": 410
+      },
+      {
+        "name": "milestone",
+        "x": 803,
+        "y": 412,
+        "width": 451,
+        "height": 410
+      },
+      {
+        "name": "legend-frame",
+        "x": 0,
+        "y": 822,
+        "width": 363,
+        "height": 432
+      },
+      {
+        "name": "result-frame",
+        "x": 363,
+        "y": 822,
+        "width": 476,
+        "height": 432
+      },
+      {
+        "name": "album",
+        "x": 839,
+        "y": 822,
+        "width": 415,
+        "height": 432
+      }
+    ]
+  },
+  {
+    "sheet": "terrace-comedy.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "regions": [
+      {
+        "name": "dinner",
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 341
+      },
+      {
+        "name": "bottle",
+        "x": 768,
+        "y": 0,
+        "width": 768,
+        "height": 341
+      },
+      {
+        "name": "hats",
+        "x": 0,
+        "y": 341,
+        "width": 768,
+        "height": 342
+      },
+      {
+        "name": "mascot",
+        "x": 768,
+        "y": 341,
+        "width": 768,
+        "height": 342
+      },
+      {
+        "name": "pigeons",
+        "x": 0,
+        "y": 683,
+        "width": 768,
+        "height": 341
+      },
+      {
+        "name": "offside",
+        "x": 768,
+        "y": 683,
+        "width": 768,
+        "height": 341
+      }
+    ]
+  },
+  {
+    "sheet": "tv.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "regions": [
+      {
+        "name": "ident",
+        "x": 0,
+        "y": 0,
+        "width": 481,
+        "height": 439
+      },
+      {
+        "name": "score",
+        "x": 481,
+        "y": 0,
+        "width": 773,
+        "height": 439
+      },
+      {
+        "name": "goal",
+        "x": 0,
+        "y": 439,
+        "width": 1254,
+        "height": 282
+      },
+      {
+        "name": "yellow",
+        "x": 0,
+        "y": 721,
+        "width": 625,
+        "height": 212
+      },
+      {
+        "name": "red",
+        "x": 625,
+        "y": 721,
+        "width": 629,
+        "height": 212
+      },
+      {
+        "name": "motm",
+        "x": 0,
+        "y": 933,
+        "width": 1254,
+        "height": 321
+      }
+    ]
+  },
+  {
+    "sheet": "effects.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "regions": [
+      {
+        "name": "tear1",
+        "x": 0,
+        "y": 0,
+        "width": 413,
+        "height": 327
+      },
+      {
+        "name": "tear2",
+        "x": 413,
+        "y": 0,
+        "width": 417,
+        "height": 327
+      },
+      {
+        "name": "tear3",
+        "x": 830,
+        "y": 0,
+        "width": 424,
+        "height": 327
+      },
+      {
+        "name": "light",
+        "x": 0,
+        "y": 327,
+        "width": 434,
+        "height": 426
+      },
+      {
+        "name": "smoke",
+        "x": 434,
+        "y": 327,
+        "width": 368,
+        "height": 426
+      },
+      {
+        "name": "sparks",
+        "x": 802,
+        "y": 327,
+        "width": 452,
+        "height": 426
+      },
+      {
+        "name": "silhouette",
+        "x": 0,
+        "y": 753,
+        "width": 376,
+        "height": 501
+      },
+      {
+        "name": "confetti",
+        "x": 376,
+        "y": 753,
+        "width": 437,
+        "height": 501
+      },
+      {
+        "name": "rays",
+        "x": 813,
+        "y": 753,
+        "width": 441,
+        "height": 501
+      }
+    ]
+  },
+  {
+    "sheet": "press.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "regions": [
+      {
+        "name": "lineup",
+        "x": 0,
+        "y": 0,
+        "width": 627,
+        "height": 614
+      },
+      {
+        "name": "final-whistle",
+        "x": 627,
+        "y": 0,
+        "width": 627,
+        "height": 614
+      },
+      {
+        "name": "howler",
+        "x": 0,
+        "y": 614,
+        "width": 627,
+        "height": 640
+      },
+      {
+        "name": "complete",
+        "x": 627,
+        "y": 614,
+        "width": 627,
+        "height": 640
+      }
+    ]
+  },
+  {
+    "sheet": "sponsors.png",
+    "size": [
+      2172,
+      724
+    ],
+    "regions": [
+      {
+        "name": "pie",
+        "x": 0,
+        "y": 0,
+        "width": 2172,
+        "height": 184
+      },
+      {
+        "name": "var",
+        "x": 0,
+        "y": 187,
+        "width": 2172,
+        "height": 187
+      },
+      {
+        "name": "shin",
+        "x": 0,
+        "y": 376,
+        "width": 2172,
+        "height": 177
+      },
+      {
+        "name": "thyme",
+        "x": 0,
+        "y": 556,
+        "width": 2172,
+        "height": 168
+      }
+    ]
+  }
+]
