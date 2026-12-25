@@ -868,4 +868,25 @@ do
 	ok(jolts[#jolts*99//100]<4 and jolts[#jolts*999//1000]<10,"his hands don't jolt: "..jolts[#jolts*999//1000])
 	print("PASS alive: "..math.floor(near/seen*100).."% watching the ball, "..traps.." frames of first touches, hands' worst jolts "..math.floor(jolts[#jolts*999//1000]*10)/10)
 end
+-- NO CROWDING (Mark, 25 Dec: "stop them crowding round the ball"): the man on it, one opponent, seldom a third; and no knots elsewhere
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",.01) go(4)
+	local n,busy3,busy5,knots=0,0,0,0
+	local f=0
+	onFrame=function() f+=1 if f%6>0 then return end n+=1
+		local b,near=scene.ball(),0
+		local men={} for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.line~="GK" and a.shown then table.insert(men,a) end end
+		for _,a in ipairs(men) do
+			if a.line~="REF" and dist(a.shown,b)<6 then near+=1 end
+			local k=0 for _,c in ipairs(men) do if c~=a and dist(a.shown,c.shown)<5 then k+=1 end end
+			if k>=2 then knots+=1 end
+		end
+		if near>=3 then busy3+=1 end if near>=5 then busy5+=1 end
+	end
+	for m=2,8 do go(14) scene.minute(m,m%2==0 and "away" or "home",.01) end
+	onFrame=nil
+	ok(n>500 and busy3/n<.22,"three or more round the ball: "..busy3.." of "..n) ok(busy5/n<.02,"five round the ball: "..busy5)
+	ok(knots/n<1.1,"men standing in knots: "..knots/n)
+	print("PASS no crowding: 3 or more round the ball "..math.floor(busy3/n*100).."% of the time, men in knots "..math.floor(knots/n*100)/100)
+end
 print("ALL MATCH MOVEMENT CHECKS PASS: "..checks)

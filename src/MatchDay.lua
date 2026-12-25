@@ -75,15 +75,19 @@ MatchDay.MOVE={walk=4,jog=8,run=12,sprint=16,accel=22,ease=42,brake=30,maxSteps=
 	-- leave = back to the TV camera once the ball is this near halfway (or has gone the other way), after at least cutBack seconds
 	leave=20,cutBack=1.2,
 	-- spin = the fastest he turns in open play (radians a second); twist = how far his shoulders turn as he runs (degrees);
-	-- apart = team-mates off the ball leave each other this much room
+	-- apart = team-mates off the ball leave each other this much room; clear = and the other side's men (bar the one marking him)
 	-- lock = how far (studs) a foot may stay behind on the grass before it's dragged along
-	spin=6.5,twist=9,apart=7,lock=.6,
+	spin=6.5,twist=9,apart=10,clear=6,lock=.6,
 	-- side = how far a foot goes out in a sidestep, sideSteps = how many more strides a second he may take doing it; out = how far
 	-- a keeper comes off his line while the ball is up the other end
 	side=.28,sideSteps=1.5,out=3,
 	-- room = nobody but the man on the ball stands nearer a keeper than this; mark = how far goal side a marker stands
 	room=4.6,mark=2.7,
-	hold={.6,1.8},pass={30,40},lob=24,reach=1.9,dribble=11,press=2.7,runners=3,
+	-- ROUND THE BALL (Mark, 25 Dec: "stop them crowding round the ball"): only the man on it, the man it's going to and one opponent go near it.
+	-- space = how far off everybody else keeps: his own side, the other side, a marker, the referee. jockey = how far off the one closing him
+	-- down stands, until he goes in for it (goIn seconds before the ball is played, or a dive in)
+	space={mate=12,opp=10,marker=7.5,ref=12},jockey=4.4,goIn=.35,
+	hold={.8,2.1},pass={30,40},lob=24,reach=1.9,dribble=11,press=2.7,runners=3,
 	GAIT={{0,.42,.62,28,4,10,-14,0,.02,.02},{4,.6,.6,42,10,20,-26,2,.05,.04},{8,.78,.36,70,24,32,-66,5,.09,.1},
 		{12,.84,.28,92,36,42,-80,9,.11,.13},{16,.86,.22,106,46,52,-88,13,.13,.16}}}
 -- TACKLES (Mark, 24 Dec: "need some different tackle types"). Only for show: who wins the ball, the fouls and the cards are
@@ -1411,10 +1415,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,a in ipairs(actors) do
 			if plays(a) and a.side==o.side and a~=o and a.line~="GK" then
 				local d=flat(a.p-o.p)
-				if d>5 and d<(keeper and 60+GX or 34+GX*.5) then
+				if d>8 and d<(keeper and 60+GX or 34+GX*.5) then
 					local _,mark=nearestTo(a.p,-o.side)
 					local on=(a.p.X-o.p.X)*o.side
-					local v=on*(keeper and .3 or .32)+math.min(mark or 9,8)*1.1-math.abs(d-13)*(keeper and 0 or .3)
+					local v=on*(keeper and .3 or .32)+math.min(mark or 9,8)*1.1-math.abs(d-17)*(keeper and 0 or .3)
 						-flat(a.p-live.target)*.22+math.random()*9
 					if a==live.last then v-=6 end -- not straight back, most of the time
 					if live.runs[a] then v+=3 end
@@ -1673,7 +1677,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 				elseif a==presser and a.line~="GK" then
 					-- goal side of him, close enough to bother him
 					local m=o and o.p or pos
-					goal=pose(m.X-a.side*MV.press,m.Z*.97)
+					local near=(not o or t>live.holdUntil-MV.goIn or t>=(live.missAt or 0)-.4) and MV.press or MV.jockey
+					goal=pose(m.X-a.side*near,m.Z*.97)
 					top=flat(goal-a.p)>5 and MV.sprint or MV.dribble
 				elseif a.line=="GK" then
 					-- on his line, a step across with the ball; if he's been drawn away he runs home
@@ -1683,7 +1688,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					top=out>9 and MV.sprint or out>2.5 and MV.jog or MV.walk
 				elseif a.line=="REF" then
 					-- the referee follows play from about 9 studs across from the ball, never on it
-					goal=pose(math.clamp(pos.X*.8-4,-40-GX,40+GX),math.clamp(pos.Z+(pos.Z>0 and -9 or 9),-26-GZ,26+GZ))
+					goal=pose(math.clamp(pos.X*.8-4,-40-GX,40+GX),math.clamp(pos.Z+(pos.Z>0 and -13 or 13),-26-GZ,26+GZ))
 				elseif live.marks[a] and plays(live.marks[a]) then
 					-- goal side of his man, a step towards the ball
 					local m=live.marks[a]
@@ -1704,10 +1709,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 				if plays(a) and a.line~="GK" and a~=o and a~=chaser and a~=presser and not live.marks[a] then
 					-- room between team-mates
 					for _,b in ipairs(actors) do
-						if b~=a and b.side==a.side and plays(b) and b.p then
+						if b~=a and plays(b) and b.p and live.marks[b]~=a then
+							local room=b.side==a.side and MV.apart or MV.clear
 							local off=V(goal.X-b.p.X,0,goal.Z-b.p.Z)
 							local m=off.Magnitude
-							if m<MV.apart and m>.1 then goal=goal+off/m*(MV.apart-m)*.6 end
+							if m<room and m>.1 then goal=goal+off/m*(room-m)*.6 end
 						end
 					end
 				end
@@ -1722,6 +1728,27 @@ function MatchDay.start(parent,result,soundIds,layout)
 								goal=pose(b.p.X+off.X*(MV.room+.6),b.p.Z+off.Z*(MV.room+.6))
 							end
 						end
+					end
+				end
+				-- room round the ball: where it is, or where it's on its way to
+				if a.line~="GK" and a~=o and a~=chaser and a~=presser and a~=f and not (fly and a==fly.kicker and t<fly.at+.4) then
+					local hub=fly and fly.to or o and o.p or pos
+					local K=MV.space
+					local keep=a.line=="REF" and K.ref or live.marks[a] and K.marker or a.side==withIt and K.mate or K.opp
+					local off=V(goal.X-hub.X,0,goal.Z-hub.Z)
+					if off.Magnitude<keep then
+						local mine=V(a.p.X-hub.X,0,a.p.Z-hub.Z) -- the way out is the side he's already on, never through the middle
+						if mine.Magnitude<.5 then mine=V(a.base.X-hub.X,0,a.base.Z-hub.Z) end
+						if mine.Magnitude<.5 then mine=V(-(a.side or 1),0,1) end
+						local way=mine.Unit*.7+off/keep
+						if way.Magnitude<.1 then way=mine end
+						way=way.Unit
+						local out=onPitch(pose(hub.X+way.X*keep,hub.Z+way.Z*keep),44,28)
+						if flat(out-hub)<keep*.8 then -- the line's in the way: along it, towards his own half
+							out=onPitch(pose(hub.X-(a.side or 1)*keep,hub.Z*.8),44,28)
+						end
+						goal=out
+						if flat(a.p-hub)<keep-2 then a.moving=true top=top and math.max(top,MV.jog) end
 					end
 				end
 				local kicking=a.kickAt and a.kickYaw and t<a.kickAt+STRIKE+.1

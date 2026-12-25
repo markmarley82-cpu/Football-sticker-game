@@ -64,6 +64,8 @@ SMOOTHER PLAYERS (Mark, 25 Dec, with a recording of another football game: "smoo
 1's load: MatchDay only.
 - Heads turn to the ball on their own; standing about they've soft knees and shift their weight; shoulders go into a turn first; a pass is hit with arms, shoulders and
   hips and the leg settles instead of snapping back; the foot comes up for a first touch. Numbers: MatchDay.ALIVE. One more PivotTo a man (his head).
+- NO CROWDING (Mark: "stop them crowding round the ball"): only the man on it, whoever it's going to and one opponent go near the ball; everybody else and the
+  referee keep off, and men away from it don't bunch up. Numbers: MatchDay.MOVE.space, jockey, apart, clear.
 - LOOK, computer and iPhone size: a minute of open play, YOUR SHOT, YOUR SAVE, a goal party. No gap at a neck, no head going through a collar or arm through a
   shirt, hair and headband go with the head. FRAME RATE is RELEASE step 2 as before.
 NOT CHECKED in Roblox.
