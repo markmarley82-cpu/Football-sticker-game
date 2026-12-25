@@ -1,0 +1,9 @@
+league,goal_type,goals,percentage_of_all_goals,period,source
+Premier League,Open play,3887,69.90,2021/22-2025/26,Understat
+Premier League,Following a corner,737,13.25,2021/22-2025/26,Understat
+Premier League,Direct free kick,78,1.40,2021/22-2025/26,Understat
+Premier League,Crossed free kick,NOT FOUND,NOT FOUND,2021/22-2025/26,Understat
+Premier League,Other set pieces including indirect free kicks,254,4.57,2021/22-2025/26,Understat
+Premier League,Penalty,400,7.19,2021/22-2025/26,Understat
+Premier League,Own goal,205,3.69,2021/22-2025/26,Understat
+Premier League,Counter-attack or fast break,112,10.04,2024/25,Premier League Opta analysis

@@ -1,0 +1,13 @@
+league,venue,base_matches,goals,shots,shots_on_target,possession_pct,passes_attempted,pass_accuracy_pct,corners,fouls,offsides,yellow_cards,red_cards,penalty_attempts,saves,source
+Premier League,home,1900,1.597,14.159,4.872,50.75,441.09,83.06,5.637,10.568,1.589,1.761,0.057,0.149,2.709,"FD; SM possession/passes/accuracy/offsides; US penalties/saves"
+Premier League,away,1900,1.329,11.711,4.121,49.22,430.53,82.41,4.696,10.941,1.511,2.030,0.058,0.106,3.202,"FD; SM possession/passes/accuracy/offsides; US penalties/saves"
+Championship,home,2760,1.411,13.315,4.371,51.91,415.19,78.89,5.648,10.636,1.832,1.709,0.048,0.082,2.478,"FD; 11F possession/passes/accuracy/offsides/penalties/saves"
+Championship,away,2760,1.124,10.736,3.582,48.09,386.64,77.21,4.543,11.139,1.821,2.051,0.064,0.071,3.069,"FD; 11F possession/passes/accuracy/offsides/penalties/saves"
+League One,home,2760,1.441,12.963,4.367,51.26,NOT FOUND,NOT FOUND,5.464,10.918,1.92,1.700,0.061,NOT FOUND,NOT FOUND,"FD; FF possession; FB offsides"
+League One,away,2760,1.171,10.897,3.645,48.74,NOT FOUND,NOT FOUND,4.625,11.530,1.88,1.975,0.076,NOT FOUND,NOT FOUND,"FD; FF possession; FB offsides"
+League Two,home,2760,1.403,12.872,4.301,51.66,NOT FOUND,NOT FOUND,5.290,10.911,NOT FOUND,1.682,0.065,NOT FOUND,NOT FOUND,"FD; FF possession"
+League Two,away,2760,1.169,10.982,3.665,48.34,NOT FOUND,NOT FOUND,4.534,11.715,NOT FOUND,1.981,0.086,NOT FOUND,NOT FOUND,"FD; FF possession"
+National League,home,2714,1.549,12.94,NOT FOUND,51.24,NOT FOUND,NOT FOUND,5.50,10.94,1.85,1.700,0.070,NOT FOUND,NOT FOUND,"FD; FF shots/possession/corners; FB fouls/offsides"
+National League,away,2714,1.269,11.02,NOT FOUND,48.76,NOT FOUND,NOT FOUND,4.61,11.07,1.82,1.897,0.094,NOT FOUND,NOT FOUND,"FD; FF shots/possession/corners; FB fouls/offsides"
+Northern Irish Premiership,home,228,1.596,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,4.95,11.54,1.85,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,"NI goals; FB corners/fouls/offsides (coverage unspecified)"
+Northern Irish Premiership,away,228,1.329,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,4.49,12.01,2.23,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,"NI goals; FB corners/fouls/offsides (coverage unspecified)"
