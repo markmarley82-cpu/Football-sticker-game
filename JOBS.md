@@ -658,6 +658,7 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - A player who plays on injured limps (and holds the sore bit, that sort of thing), so you can see who needs to come off
 - Headers: only in the words now ("heads it clear"). On the pitch a cross is finished with an ordinary kick: a proper jump, the ball off his head, defenders heading it clear too
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
+- The ball still sometimes bounces off a player who isn't there (Mark saw it in a match, 25 Dec, before version 277)
 
 ## DONE
 ### THE BIGGER PITCH, AWAY GAMES, SIMPLER SHOT AND SAVE (PC Claude, 25 Dec). Mark: "I think the pitch needs to be bigger", then "Halfway between new pitch and real football"
