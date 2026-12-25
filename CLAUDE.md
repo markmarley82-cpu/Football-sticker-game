@@ -2695,3 +2695,9 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - SAVES WIPED (25 Dec, Mark): StickerBook_v4, CLPoints_v4, CLTeams_v4, Competitions_v4, HallOfFame_v3, HallOfFameInfo_v3. Older ones aren't read and weren't deleted.
 - ALIVE (25 Dec): MatchDay.ALIVE = head to the ball (a.gaze / a.nod; a.look is his face and hair, don't reuse it), idle stance, kick and first touch. The card man's head is
   its own piece (rig.head). Things that switch on and off go through soft() so nothing jolts. tools/film_match.py out.mp4 near films it from close by.
+
+## Match pitch, away grounds, shot and save (25 Dec 2026)
+- The match pitch is Builder.MATCH_LENGTH x MATCH_WIDTH (250 x 162), goals Builder.goal(). In MatchDay GX / GZ = how much it grew each way (0 on the town's
+  100 x 64): write a position as town number + GX, never a bare number. MOVE.match = the big pitch's own speeds.
+- Builder.awayGround(club, rating) = a computer club's ground for an away league match (looks only). Data.venue(t, club) needs the club's name.
+- YOUR SHOT and YOUR SAVE share screens.aimRing, goldRing, stepLine, tapSide, timeBar and tapAnywhere: change both by changing those.

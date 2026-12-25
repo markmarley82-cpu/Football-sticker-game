@@ -1880,8 +1880,179 @@ local startTutorial -- HOW TO PLAY: the first-time guided tour (set up further d
 local kitOrbit
 local redrawKit
 
+-- On a computer Roblox's chat box sits top left, over HOME, the club's name and a challenge card's PLAY! button, and its list of players
+-- top right, over the X; both take the clicks (seen with two players, 25 Dec). So they're put away while the window or a challenge card
+-- is up, and back when you're walking about.
+function screens.chatBox()
+	local want = not gui.Enabled and not (screens.duel and screens.duel.card)
+	if screens.chatOn == want then return end
+	screens.chatOn = want
+	for _, what in ipairs({ Enum.CoreGuiType.Chat, Enum.CoreGuiType.PlayerList }) do
+		pcall(function() StarterGui:SetCoreGuiEnabled(what, want) end)
+	end
+end
+-- YOUR SHOT AND YOUR SAVE WORK THE SAME WAY (Mark, 25 Dec: "saving the penalty is confusing ... work both of them in the same style"):
+-- 1. tap one of six rings; 2. tap when the marker is in the green. These are the pieces both use.
+-- a ring you can see through with a picture in it (a football, or a diving keeper); gold = picked, or where he's looking
+function screens.aimRing(parent, x, y, size, picture)
+	local b = btn(parent, "", 0, 0, size, size, THEME.accent)
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.fromScale(x, y)
+	b.BackgroundColor3 = Color3.fromRGB(8, 40, 60)
+	b.BackgroundTransparency = 0.72 -- a faint dark glass, so the teal shows on grass, net and white kits
+	for _, c in ipairs(b:GetChildren()) do
+		if c:IsA("ImageLabel") or c:IsA("TextLabel") then c.Visible = false end -- no button skin on a ring
+	end
+	b:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+	local line = PHONE and 2 or 3
+	for _, look in ipairs({ { line * 3, 0.72 }, { line, 0 } }) do -- the glow, then the line
+		local r = Instance.new("Frame")
+		r.Name = "Ring"
+		r.Active = false
+		r.BackgroundTransparency = 1
+		r.AnchorPoint = Vector2.new(0.5, 0.5)
+		r.Position = UDim2.fromScale(0.5, 0.5)
+		r.Size = UDim2.fromScale(0.86, 0.86)
+		r.ZIndex = b.ZIndex + 1
+		r.Parent = b
+		Instance.new("UICorner", r).CornerRadius = UDim.new(0.5, 0)
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromRGB(60, 245, 255)
+		st.Thickness = look[1]
+		st.Transparency = look[2]
+		st.Parent = r
+	end
+	if picture == "dive" then
+		local s = math.floor(size * 0.56)
+		local pic = screens.mdsPic(b, "controls", "dive", math.floor((size - s) / 2), math.floor((size - s) / 2), s, s, "Picture")
+		if pic then pic.ZIndex = b.ZIndex + 2 end
+	else
+		local t = text(b, "⚽", 0, 0, 0, 0, 20, Color3.new(1, 1, 1), Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		t.Name = "Picture"
+		t.Active = false
+		t.TextScaled = true
+		t.AnchorPoint = Vector2.new(0.5, 0.5)
+		t.Position = UDim2.fromScale(0.5, 0.5)
+		t.Size = UDim2.fromScale(0.58, 0.58)
+		t.ZIndex = b.ZIndex + 2
+	end
+	return b
+end
+function screens.goldRing(b)
+	b.BackgroundTransparency = 0.6
+	for _, x in ipairs(b:GetDescendants()) do
+		if x:IsA("UIStroke") and x.Parent.Name == "Ring" then x.Color = THEME.accent end
+	end
+end
+-- the rings breathe gently until one is picked (Reduced Motion: still)
+function screens.breathe(rings, stage, done)
+	if GuiService.ReducedMotionEnabled then return end
+	local scales = {}
+	for i, b in ipairs(rings) do
+		local sc = Instance.new("UIScale")
+		sc.Parent = b
+		scales[i] = sc
+	end
+	task.spawn(function()
+		while stage.Parent and not done() do
+			for i, sc in ipairs(scales) do sc.Scale = 1 + 0.06 * math.sin(os.clock() * 4 + i * 1.8) end
+			RunService.RenderStepped:Wait()
+		end
+		for _, sc in ipairs(scales) do sc.Scale = 1 end
+	end)
+end
+-- the line across the top that says what to do now
+function screens.stepLine(stage, words, w, h)
+	local t = text(stage, words, 0, 0, w, h, PHONE and 22 or 36, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	t.Name = "ShotStep"
+	t.BackgroundColor3 = THEME.bg
+	t.BackgroundTransparency = 0.25
+	return t
+end
+-- step 1's side: only says where to look (the bar and the button are behind it)
+function screens.tapSide(side, x, w, h, words, small)
+	local f = box(side, 0, 0, side.Size.X.Offset, h, THEME.panel, "Step1")
+	f.Active = true
+	f.ZIndex = 20
+	corner(f, 6)
+	text(f, "◀", x, h * 0.5 - (PHONE and 74 or 116), w, PHONE and 60 or 90, PHONE and 52 or 84, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	text(f, words, x, h * 0.5 - (PHONE and 8 or 14), w, PHONE and 24 or 34, PHONE and 16 or 26, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	text(f, small, x, h * 0.5 + (PHONE and 18 or 24), w, PHONE and 36 or 52, PHONE and 12 or 18, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+	return f
+end
+-- the bar (blue, green, red, with their words) and the big button under it. set(lo, hi) puts the green; move(v) the marker,
+-- and the button goes green with it; hit(fn) = the button
+function screens.timeBar(side, x, w, h, head, words, name)
+	local R = {}
+	local btnH, headH = PHONE and 62 or 84, PHONE and 18 or 26
+	local barH, barW = h - btnH - headH - 16, PHONE and 70 or 112
+	R.head = text(side, head, x, 4, w, headH, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	local bar = box(side, x + (w - barW) / 2, headH + 4, barW, barH, Color3.fromRGB(46, 78, 160), "PowerBar")
+	corner(bar, 6)
+	local edge = Instance.new("UIStroke")
+	edge.Color = Color3.new(1, 1, 1)
+	edge.Thickness = 2
+	edge.Parent = bar
+	local red = box(bar, 0, 0, barW, 0, Color3.fromRGB(196, 52, 52), "Hard")
+	corner(red, 6)
+	local green = box(bar, 0, 0, barW, 0, THEME.good, "Green")
+	local labels = {}
+	for i = 1, 3 do
+		local t = text(bar, words[i], 0, 0, barW, 20, PHONE and 14 or 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		t.AnchorPoint = Vector2.new(0, 0.5)
+		t.TextStrokeTransparency = 0.5
+		t.ZIndex = green.ZIndex + 1
+		labels[i] = t
+	end
+	local marker = box(bar, 0, 0, 0, 0, Color3.new(1, 1, 1), "Marker")
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
+	marker.Size = UDim2.new(1, 16, 0, PHONE and 7 or 10)
+	marker.Position = UDim2.fromScale(0.5, 1)
+	marker.ZIndex = green.ZIndex + 2
+	corner(marker, 4)
+	local dark = Instance.new("UIStroke")
+	dark.Color = Color3.fromRGB(20, 24, 40)
+	dark.Thickness = 2
+	dark.Parent = marker
+	local b = btn(side, "", x + 6, h - btnH - 6, w - 12, btnH, THEME.panel2, PHONE and 17 or 26, THEME.dim)
+	b.Name = name
+	R.button = b
+	local lo, hi, was = 0, 1, nil
+	function R.set(from, to)
+		lo, hi = from, to
+		green.Position, green.Size = UDim2.fromScale(0, 1 - hi), UDim2.fromScale(1, hi - lo)
+		red.Size = UDim2.fromScale(1, 1 - hi)
+		labels[1].Position = UDim2.fromScale(0, 1 - lo / 2)
+		labels[2].Position = UDim2.fromScale(0, 1 - (hi + lo) / 2)
+		labels[3].Position = UDim2.fromScale(0, (1 - hi) / 2)
+	end
+	function R.move(v)
+		marker.Position = UDim2.fromScale(0.5, 1 - v)
+		local now = v >= lo and v <= hi
+		if now ~= was then
+			was = now
+			marker.BackgroundColor3 = now and THEME.accent or Color3.new(1, 1, 1)
+			b.BackgroundColor3 = now and THEME.good or THEME.accent
+		end
+		return now
+	end
+	return R
+end
+-- step 2: a tap anywhere on the pitch counts as the big button too
+function screens.tapAnywhere(area, w, h, fn)
+	local a = btn(area, "", 0, 0, w, h, THEME.bg)
+	a.Name = "TapAnywhere"
+	a.BackgroundTransparency = 1
+	a.AutoButtonColor = false
+	a.ZIndex = 30
+	for _, c in ipairs(a:GetChildren()) do
+		if c:IsA("GuiObject") then c.Visible = false elseif c:IsA("UIStroke") then c.Enabled = false end
+	end
+	a.MouseButton1Click:Connect(fn)
+end
 local function setWindowOpen(open)
 	gui.Enabled = open
+	screens.chatBox()
 	backdrop.Enabled = open
 	openGui.Enabled = not open
 	-- no thumbstick or jump button behind the window on a phone
@@ -2136,7 +2307,7 @@ screens.ACHIEVEMENTS = function()
 	list.Parent = content
 	local cols = PHONE and 3 or 5
 	local gap = PHONE and 6 or 10
-	local tileW = math.floor((sw - (PHONE and 10 or 14) - gap * (cols - 1)) / cols)
+	local tileW = math.floor((sw - (PHONE and 13 or 17) - gap * (cols - 1)) / cols) -- 3 in from the left, or the first one's edge is cut off
 	local tileH = PHONE and 112 or 150
 	local bs = PHONE and 44 or 62
 	local y = 0
@@ -2157,7 +2328,7 @@ screens.ACHIEVEMENTS = function()
 			for i, a in ipairs(inCat) do
 				local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
 				local lit = earned[a.id] ~= nil
-				local tile = box(list, col * (tileW + gap), y + row * (tileH + gap), tileW, tileH, lit and THEME.panel:Lerp(rgb(cat.colour), 0.38) or THEME.panel, "Ach_" .. a.id)
+				local tile = box(list, 3 + col * (tileW + gap), y + row * (tileH + gap), tileW, tileH, lit and THEME.panel:Lerp(rgb(cat.colour), 0.38) or THEME.panel, "Ach_" .. a.id)
 				corner(tile, 12)
 				if lit then
 					local edge = Instance.new("UIStroke")
@@ -4888,14 +5059,16 @@ screens.coachBoard = function(parent, coach, x, y, w, h, style, pick, rightGap)
 		b.Parent = board
 		-- GPT's medallion (sword / scales / shield), its rings for YOU (teal), THEM (red), BEST (gold, star):
 		-- one inside the next when a style is two or three of them
-		local med = art(b, A.style[name] or A.style.NEUTRAL, 0, 0, d, d, "Medallion")
+		local small2 = ((name == style and 1 or 0) + (name == coach.them and 1 or 0) + (name == coach.best and 1 or 0)) > 1 and 0.86 or 1 -- two or three rings: all a bit smaller, clear of the words
+		local md = math.floor(d * small2)
+		local med = art(b, A.style[name] or A.style.NEUTRAL, math.floor((d - md) / 2), math.floor((d - md) / 2), md, md, "Medallion")
 		med.ImageTransparency = #tag > 0 and 0 or 0.35
 		local rings = {}
 		if name == style then table.insert(rings, "YOU") end
 		if name == coach.them then table.insert(rings, "THEM") end
 		if name == coach.best then table.insert(rings, "BEST") end
 		for k, r in ipairs(rings) do
-			local rs = math.floor(d * (1.06 + 0.16 * k))
+			local rs = math.floor(md * (1.06 + 0.16 * k))
 			local ring = art(b, A.ring[r], math.floor((d - rs) / 2), math.floor((d - rs) / 2), rs, rs, "Ring" .. r)
 			ring.ZIndex = med.ZIndex + k
 		end
@@ -5900,12 +6073,10 @@ screens.MATCH = function(result)
 		local stage = box(content, pad, midY, ow, oh, THEME.bg, "YourShot")
 		stage.BackgroundTransparency = 1
 		stage.ZIndex = 50
-		local titleH = PHONE and 26 or 40
-		local title = text(stage, string.format("%s  %s v %s", info.penalty and "PENALTY!" or info.freekick and "FREE KICK!" or "YOUR SHOT!",
-			string.upper(info.who), string.upper(info.keeper)),
-			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		title.BackgroundColor3 = THEME.bg
-		title.BackgroundTransparency = 0.25
+		-- ONE THING AT A TIME (Mark, 25 Dec: "the penalty taking screen is confusing"): one line at the top says what to do now.
+		-- 1 the goal with six balls, nothing else to press; 2 the balls go, and the power bar and SHOOT! come up.
+		local titleH = PHONE and 34 or 54
+		local title = screens.stepLine(stage, "1.  TAP WHERE TO SHOOT", viewW, titleH)
 		if info.penalty then -- PENALTY!: the spot picture at the start of the title bar
 			screens.mdsPic(stage, "penalty", "spot", 4, 0, titleH, titleH, "PenaltySpot")
 		end
@@ -5921,61 +6092,15 @@ screens.MATCH = function(result)
 		-- THE AIMING SIGHTS (Mark, 23 Dec: "the shooting targets im not sure about"): the red bullseyes hid the keeper
 		-- and the goal. Now the glowing teal sight off the Free Kicks poster: two thin rings and four ticks you can see
 		-- straight through, breathing gently (no flashing; Reduced Motion: still). Once picked, the others go and yours
-		-- turns gold.
-		local calmShot = GuiService.ReducedMotionEnabled
-		local pulses = {}
+		-- turns gold. 25 Dec: a football in the ring, not a gun sight: "the ball goes here".
+		local rings = {}
 		local ts = math.floor(math.min(spotW, spotH) * 0.95)
 		for col = 1, 3 do
 			for row = 1, 2 do
 				local at = goalOnScreen.spots[col][row]
-				local b = btn(area, "", 0, 0, ts, ts, THEME.accent)
+				local b = screens.aimRing(area, at.X, at.Y, ts, "ball")
 				b.Name = "Spot" .. col .. row
-				b.AnchorPoint = Vector2.new(0.5, 0.5)
-				b.Position = UDim2.fromScale(at.X, at.Y)
-				b.BackgroundColor3 = Color3.fromRGB(8, 40, 60)
-				b.BackgroundTransparency = 0.72 -- a faint dark glass, so the teal shows on grass, net and white kits
-				for _, c in ipairs(b:GetChildren()) do
-					if c:IsA("ImageLabel") or c:IsA("TextLabel") then c.Visible = false end -- no button skin on a sight
-				end
-				b:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
-				local NEON = Color3.fromRGB(60, 245, 255)
-				local function sightRing(size, thick, clear)
-					local r = Instance.new("Frame")
-					r.Name = "Ring"
-					r.Active = false
-					r.BackgroundTransparency = 1
-					r.AnchorPoint = Vector2.new(0.5, 0.5)
-					r.Position = UDim2.fromScale(0.5, 0.5)
-					r.Size = UDim2.fromScale(size, size)
-					r.ZIndex = b.ZIndex + 1
-					r.Parent = b
-					Instance.new("UICorner", r).CornerRadius = UDim.new(0.5, 0)
-					local st = Instance.new("UIStroke")
-					st.Color = NEON
-					st.Thickness = thick
-					st.Transparency = clear
-					st.Parent = r
-				end
-				local line = PHONE and 2 or 3
-				sightRing(0.8, line * 3, 0.72) -- the glow
-				sightRing(0.8, line, 0)
-				sightRing(0.4, line, 0)
-				for k = 0, 3 do -- the four ticks across the big ring
-					local up = k % 2 == 0
-					local t = Instance.new("Frame")
-					t.Name = "Tick"
-					t.Active = false
-					t.BorderSizePixel = 0
-					t.BackgroundColor3 = NEON
-					t.AnchorPoint = Vector2.new(0.5, 0.5)
-					t.Position = UDim2.fromScale(up and 0.5 or (k == 1 and 0.89 or 0.11), up and (k == 0 and 0.11 or 0.89) or 0.5)
-					t.Size = up and UDim2.new(0, line, 0.22, 0) or UDim2.new(0.22, 0, 0, line)
-					t.ZIndex = b.ZIndex + 1
-					t.Parent = b
-				end
-				local sc = Instance.new("UIScale")
-				sc.Parent = b
-				table.insert(pulses, { sc = sc, phase = (col * 2 + row) * 0.9 })
+				table.insert(rings, b)
 				spots[col .. row] = b
 				b.MouseButton1Click:Connect(function()
 					if not picked then
@@ -5985,8 +6110,9 @@ screens.MATCH = function(result)
 				end)
 			end
 		end
+		screens.breathe(rings, stage, function() return picked end)
 
-		local tag = text(area, "PICK YOUR SPOT!", 0, math.max(titleH + 2, tl.Y * oh - (PHONE and 30 or 44)), viewW, PHONE and 24 or 36,
+		local tag = text(area, "", 0, math.max(titleH + 2, tl.Y * oh - (PHONE and 30 or 44)), viewW, PHONE and 24 or 36,
 			PHONE and 18 or 28, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		tag.Name = "PickTag"
 		do
@@ -5995,61 +6121,23 @@ screens.MATCH = function(result)
 			st.Thickness = PHONE and 2 or 3
 			st.Parent = tag
 		end
-		if not calmShot then
-			task.spawn(function()
-				while stage.Parent and not picked do
-					local now = os.clock()
-					for _, p in ipairs(pulses) do p.sc.Scale = 1 + 0.07 * math.sin(now * 4 + p.phase) end
-					tag.Rotation = math.sin(now * 3) * 2
-					RunService.RenderStepped:Wait()
-				end
-				for _, p in ipairs(pulses) do p.sc.Scale = 1 end
-			end)
-		end
-
 		-- the power bar, and the SHOOT button under it
 		local side = box(stage, viewW, 0, ow - viewW, oh, THEME.panel, "Side")
 		corner(side, 6)
-		local shootH = PHONE and 40 or 56
-		local headH = PHONE and 18 or 26
-		local barH = oh - shootH - headH - 16
-		local barW = PHONE and 28 or 42
-		text(side, "POWER", gap, 4, sideW, headH, PHONE and 13 or 18, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		local bar = box(side, gap + (sideW - barW) / 2, headH + 4, barW, barH, THEME.panel2, "PowerBar")
-		corner(bar, 6)
-		do -- weak (blue) at the bottom to too much (red) at the top, under the green zone
-			bar.BackgroundColor3 = Color3.new(1, 1, 1)
-			local g = Instance.new("UIGradient")
-			g.Rotation = -90
-			g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 70, 150)),
-				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(90, 90, 120)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 50, 50)) })
-			g.Parent = bar
-			local edge = Instance.new("UIStroke")
-			edge.Color = Color3.new(1, 1, 1)
-			edge.Thickness = 2
-			edge.Parent = bar
-		end
-		local green = box(bar, 0, 0, barW, 0, THEME.good, "Green")
+		local bar = screens.timeBar(side, gap, sideW, oh, "POWER", { "SOFT", "SHOOT!", "HARD" }, "Shoot")
 		local lo, hi = info.sweet[1], info.sweet[2]
-		local function showGreen(top)
-			green.Position = UDim2.fromScale(0, 1 - top)
-			green.Size = UDim2.fromScale(1, top - lo)
-		end
-		showGreen(hi)
-		local marker = box(bar, 0, 0, 0, 0, Color3.new(1, 1, 1), "Marker")
-		marker.AnchorPoint = Vector2.new(0.5, 0.5)
-		marker.Size = UDim2.new(1, 12, 0, PHONE and 5 or 7)
-		marker.Position = UDim2.fromScale(0.5, 1)
-		marker.Visible = false
-		local shootB = btn(side, "PICK A SPOT", gap + 6, oh - shootH - 6, sideW - 12, shootH, THEME.panel2, PHONE and 13 or 20, THEME.dim)
-		shootB.Name = "Shoot"
+		bar.set(lo, hi)
+		local shootB = bar.button
+		shootB.Text = "PICK A SPOT"
 		local shot = false
-		shootB.MouseButton1Click:Connect(function()
+		local function shoot()
 			-- a short pause after picking, so one tap can't do both
-			if picked and os.clock() - pickedAt > 0.3 then
+			if picked and os.clock() - pickedAt > 0.4 then
 				shot = true
 			end
-		end)
+		end
+		shootB.MouseButton1Click:Connect(shoot)
+		local step1 = screens.tapSide(side, gap, sideW, oh, "TAP A BALL", "High is harder")
 		local function giveUp()
 			scene.endShot()
 			stage:Destroy()
@@ -6070,17 +6158,13 @@ screens.MATCH = function(result)
 			b.AutoButtonColor = false
 			local mine = key == picked.col .. picked.row
 			b.Visible = mine -- the others go: just your sight left, now gold
-			if mine then
-				b.BackgroundTransparency = 0.6
-				for _, x in ipairs(b:GetDescendants()) do
-					if x.Name == "Tick" then x.BackgroundColor3 = THEME.accent
-					elseif x:IsA("UIStroke") and x.Parent.Name == "Ring" then x.Color = THEME.accent end
-				end
-			end
+			if mine then screens.goldRing(b) end
 		end
-		tag.Text = "NOW SHOOT IN THE GREEN!"
+		title.Text = "2.  SHOOT IN THE GREEN!"
+		step1:Destroy()
+		screens.tapAnywhere(area, viewW, oh, shoot)
 		if picked.row == 2 then
-			showGreen(hi - (info.highCut or 0)) -- high shots are harder to keep down
+			bar.set(lo, hi - (info.highCut or 0)) -- high shots are harder to keep down
 		end
 		caption("Now press SHOOT when the bar is in the green!", picked.row == 2 and "Aiming high: the green is smaller. Too much power and it's over the bar."
 			or "Too much power and it's over the bar. Too little and he'll save it.", THEME.accent, homeColor)
@@ -6088,17 +6172,14 @@ screens.MATCH = function(result)
 		screens.btnIcon(shootB, "controls", "shoot")
 		shootB.BackgroundColor3 = THEME.accent
 		shootB.TextColor3 = THEME.header
-		marker.Visible = true
 
 		-- 2. stop the power bar: up and down, a bit under a second each way
 		local power, t0 = 0, os.clock()
 		started = os.clock()
 		while not shot and not skipping and os.clock() - started < POWER_WAIT do
-			local t = ((os.clock() - t0) / 0.85) % 2
+			local t = ((os.clock() - t0) / (result.first and 1.2 or 0.85)) % 2 -- your first match: slower
 			power = t < 1 and t or 2 - t
-			marker.Position = UDim2.fromScale(0.5, 1 - power)
-			local top = hi - (picked.row == 2 and info.highCut or 0)
-			marker.BackgroundColor3 = power >= lo and power <= top and THEME.accent or Color3.new(1, 1, 1) -- gold while it's in the green
+			bar.move(power)
 			RunService.RenderStepped:Wait()
 		end
 		shootB.Active = false
@@ -6114,6 +6195,7 @@ screens.MATCH = function(result)
 			if lab then lab.Position = UDim2.new() end -- back to the middle (it had moved over for the picture)
 			local top = hi - (picked.row == 2 and info.highCut or 0)
 			local sweet = power >= lo and power <= top
+			title.Text = sweet and "GREAT SHOT!" or power > top and "TOO HARD!" or "TOO SOFT!"
 			shootB.Text = sweet and "SWEET!" or power > top and "TOO HARD!" or "TOO SOFT!"
 			shootB.BackgroundColor3 = sweet and THEME.good or THEME.draw
 			tag.Text = sweet and "WHAT A STRIKE!" or power > top and "HE'S LEANT BACK..." or "NOT MUCH ON IT..."
@@ -6194,7 +6276,7 @@ screens.MATCH = function(result)
 		local hintHeight = info.hintRow == 2 and "TOP" or "BOTTOM"
 		spotlight("SAVE IT!", info.keeper, "home", THEME.accent)
 		caption(string.format("%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
-			"Tap where to dive, high or low, but wait for NOW! Too early and he'll see you go.", THEME.accent, homeColor)
+			"Tap where to dive. Then tap DIVE! when the bar is in the green.", THEME.accent, homeColor)
 		if versus then
 			caption(string.format(info.penalty and "Penalty! %s v you, one against one!" or "%s is through! One against one!", info.who),
 				string.format("%s is choosing where to shoot right now. Guess where, and tap to dive!", result.duel and result.duel.with or "He"), THEME.accent, homeColor)
@@ -6237,130 +6319,132 @@ screens.MATCH = function(result)
 		local stage = box(content, pad, midY, ow, oh, THEME.bg, "YourSave")
 		stage.BackgroundTransparency = 1
 		stage.ZIndex = 50
-		local titleH = PHONE and 26 or 40
-		local title = text(stage, string.format("SAVE IT!  %s v %s", string.upper(info.keeper), string.upper(info.who)),
-			0, 0, viewW, titleH, PHONE and 16 or 26, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		title.BackgroundColor3 = THEME.bg
-		title.BackgroundTransparency = 0.25
-		-- six buttons across the view, you're looking out from your goal: top row
-		-- high, bottom row low; left, middle, right. Same spots as when you shoot.
+		local titleH = PHONE and 34 or 54
+		local title = screens.stepLine(stage, "1.  TAP WHERE TO DIVE", viewW, titleH)
+		-- six rings, you're looking out from your goal: top row high, bottom row low; left, middle, right, the same as when you
+		-- shoot. The gold one is where he's looking (usually right).
 		local area = box(stage, 0, 0, viewW, oh, THEME.bg, "Goal")
 		area.BackgroundTransparency = 1
-		local thirdW = viewW / 3
-		local rowH = (oh - titleH - 8) / 2
+		local viewH = oh - titleH
+		local size = math.floor(math.min(viewW / 3, viewH / 2) * (PHONE and 0.74 or 0.6))
 		local dived, divedRow, divedAt
 		local divers = {}
 		for n = 1, 6 do
 			local col, row = (n - 1) % 3 + 1, n <= 3 and 2 or 1
-			local b = btn(area, (row == 2 and "HIGH " or "LOW ") .. SIDE_WORDS[col], (col - 1) * thirdW + 3, titleH + 4 + (row == 2 and 0 or rowH), thirdW - 6, rowH - 4, THEME.accent, PHONE and 13 or 22, THEME.header)
+			local b = screens.aimRing(area, (col - 0.5) / 3, (titleH + viewH * (row == 2 and 0.27 or 0.74)) / oh, size, "dive")
 			b.Name = "Dive" .. col .. (row == 2 and "High" or "Low")
-			do -- a small target picture in the top right corner, the dive icon top left
-				-- (21 Dec: the targets were 60% of each box, right in the middle, and hid their striker)
-				local tw, th = thirdW - 6, rowH - 4
-				local ts = math.floor(math.min(tw, th) * 0.34)
-				local target = screens.mdsPic(b, "controls", (row == 2 and "high-" or "low-") .. string.lower(SIDE_WORDS[col]), tw - ts - 4, 4, ts, ts, "Target")
-				if target then
-					target.ZIndex = -6
-					target.ImageTransparency = 0.3
-				end
-				screens.mdsPic(b, "controls", "dive", 4, 4, math.floor(ts * 0.6), math.floor(ts * 0.6), "DiveIcon")
-			end
-			b:SetAttribute("Col", col)
-			b:SetAttribute("Row", row)
-			b.BackgroundTransparency = 0.88
-			b.TextYAlignment = Enum.TextYAlignment.Bottom
-			b.TextColor3 = Color3.new(1, 1, 1) -- white with a dark edge: navy was hard to read on the grass
-			b.TextStrokeTransparency = 0
-			b.TextStrokeColor3 = Color3.fromRGB(10, 16, 34)
-			local ring = Instance.new("UIStroke")
-			ring.Color = THEME.accent
-			ring.Thickness = 2
-			ring.Transparency = 0.3
-			ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			ring.Parent = b
 			divers[n] = b
-		end
-		-- the side column: WAIT... then NOW!
-		local side = box(stage, viewW, 0, ow - viewW, oh, THEME.panel, "Side")
-		corner(side, 6)
-		local cue = text(side, "GET READY", gap, 0, sideW, oh, PHONE and 20 or 34, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		cue.Name = "Cue"
-		-- the same cue in the middle of the view, where you're looking
-		local bigCue = text(stage, "", viewW / 2, titleH + oh * 0.12, viewW * 0.6, oh * 0.18, PHONE and 30 or 56, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		bigCue.Name = "BigCue"
-		bigCue.AnchorPoint = Vector2.new(0.5, 0.5)
-		bigCue.TextStrokeTransparency = 0.2
-		local started
-		for n, b in ipairs(divers) do
+			if not versus and col == (info.hint or 2) and row == (info.hintRow == 2 and 2 or 1) then
+				screens.goldRing(b)
+				local look = text(b, "HE'S LOOKING HERE", -40, size - (PHONE and 6 or 8), size + 80, PHONE and 18 or 28, PHONE and 13 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				look.Name = "Hint"
+				look.TextWrapped = false
+				look.TextStrokeTransparency = 0
+				look.TextStrokeColor3 = Color3.fromRGB(10, 16, 34)
+				look.ZIndex = b.ZIndex + 3
+			end
 			b.MouseButton1Click:Connect(function()
-				if not dived and started then
-					dived, divedRow, divedAt = b:GetAttribute("Col"), b:GetAttribute("Row"), os.clock() - started
-					if scene and scene.reach then pcall(scene.reach, dived, divedRow) end -- your gloves go that way
-					for n2, other in ipairs(divers) do
-						other.BackgroundTransparency = n2 == n and 0.55 or 1
-						other.TextTransparency = n2 == n and 0 or 0.8
-					end
+				if dived then return end
+				dived, divedRow = col, row
+				for _, other in ipairs(divers) do
+					other.Visible = other == b -- the others go: just yours left, gold
 				end
+				local look = b:FindFirstChild("Hint")
+				if look then look:Destroy() end
+				screens.goldRing(b)
 			end)
 		end
+		screens.breathe(divers, stage, function() return dived end)
+		-- the side: the same bar as your shot, but the marker is his run-up, going up once
+		local side = box(stage, viewW, 0, ow - viewW, oh, THEME.panel, "Side")
+		corner(side, 6)
+		local bar = screens.timeBar(side, gap, sideW, oh, "HIS RUN-UP", { "WAIT", "DIVE!", "LATE" }, "DiveNow")
+		bar.set(NOW_AT / DIVE_WAIT, LATE_AT / DIVE_WAIT)
+		local cue = bar.button
+		cue.Text = "TAP A RING"
+		local step1 = screens.tapSide(side, gap, sideW, oh, versus and "GUESS!" or "TAP A RING", versus and "Where will he shoot?" or "Gold is where he's looking")
 		local function giveUp()
 			scene.endShot()
 			stage:Destroy()
 			restoreView()
 			return nil, nil
 		end
+		local function pickOver() -- the time to pick is up: no ring can be tapped any more (his stats decide)
+			step1:Destroy()
+			cue.Text = ""
+			if dived then return end
+			title.Text = "TOO SLOW!"
+			for _, b in ipairs(divers) do b.Visible = false end
+		end
+		local function verdict() -- how well you timed it
+			local early, good = divedAt and divedAt < NOW_AT, divedAt and divedAt <= LATE_AT
+			title.Text = not divedAt and "TOO LATE!" or early and "TOO EARLY!" or good and "GREAT TIMING!" or "A BIT LATE!"
+			title.TextColor3 = not early and good and THEME.good or THEME.draw
+		end
 
 		if versus then
 			-- pick any time; the run-up is shown once you've both picked
-			cue.Text, cue.TextColor3 = "PICK A DIVE!", THEME.good
-			started = os.clock()
-			while not dived and not skipping and os.clock() - started < PICK_WAIT do
+			local from = os.clock()
+			while not dived and not skipping and os.clock() - from < PICK_WAIT do
 				task.wait(0.05)
 			end
 			if skipping then
 				return giveUp()
 			end
-			cue.Text = ""
+			title.Text = "LOCKED IN!"
+			pickOver()
+			if dived then pcall(scene.reach, dived, divedRow) end
 		else
-		-- a moment to read the hint, then he runs up
-		task.wait(1.4)
+		-- 1. he waits while you pick
+		local from = os.clock()
+		while not dived and not skipping and os.clock() - from < PICK_WAIT do
+			task.wait(0.05)
+		end
 		if skipping then
 			return giveUp()
+		end
+		-- 2. he runs up: DIVE! in the green
+		local started
+		pickOver()
+		if dived then
+			title.Text = "2.  DIVE IN THE GREEN!"
+			caption("Now tap DIVE! when the bar is in the green!", "Too early and he'll see you go. Too late and it's past you.", THEME.accent, homeColor)
+			cue.TextColor3 = THEME.header
+			local function dive()
+				if started and not divedAt and os.clock() - started > 0.15 then
+					divedAt = os.clock() - started
+					if scene and scene.reach then pcall(scene.reach, dived, divedRow) end -- your gloves go that way
+				end
+			end
+			cue.MouseButton1Click:Connect(dive)
+			screens.tapAnywhere(area, viewW, oh, dive)
+			cue.Text = "WAIT..."
+			bar.move(0)
+			task.wait(0.7) -- a moment to find the button
 		end
 		started = os.clock()
 		task.spawn(scene.runUp, RUN_UP)
 		while not skipping do
 			local t = os.clock() - started
-			if t >= DIVE_WAIT or (dived and t >= RUN_UP) then
+			if t >= DIVE_WAIT or (divedAt and t >= RUN_UP) then
 				break
 			end
-			if dived then -- how well you timed it
-				local early, good = divedAt < NOW_AT, divedAt <= LATE_AT
-				cue.Text = early and "TOO EARLY!" or good and "GREAT TIMING!" or "A BIT LATE!"
-				cue.TextColor3 = not early and good and THEME.good or THEME.bad
-				bigCue.Text = ""
-			elseif t < NOW_AT then
-				cue.Text, cue.TextColor3 = "WAIT...", THEME.dim
-			elseif t < LATE_AT then
-				cue.Text, cue.TextColor3 = "NOW!", THEME.good
-				if bigCue.Text == "" then
-					bigCue.Text = "NOW!"
-					MATCH_PACE.popIn(bigCue, 1.6)
-				end
-			else
-				cue.Text, cue.TextColor3 = "QUICK!", THEME.bad
+			if divedAt then -- (the marker stays where you stopped it)
+				verdict()
+				cue.Text = "DIVE!"
+			elseif dived then
+				cue.Text = bar.move(t / DIVE_WAIT) and "DIVE!" or t < NOW_AT and "WAIT..." or "QUICK!"
 			end
 			RunService.RenderStepped:Wait()
 		end
 		if skipping then
 			return giveUp()
 		end
-		if not dived then cue.Text = "" end
-		bigCue.Text = ""
+		if dived then verdict() end
 		end
 		local aim
 		if dived then
-			aim = { col = dived, row = divedRow, timing = versus and "good" or divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
+			aim = { col = dived, row = divedRow, timing = versus and "good" or not divedAt and "late" or divedAt < NOW_AT and "early" or divedAt <= LATE_AT and "good" or "late" }
 		end
 
 		local acts = {}
@@ -6466,8 +6550,13 @@ screens.MATCH = function(result)
 		end
 		local quick = speed == MATCH_PACE.FAST and 0.5 or 1
 		local calm = GuiService.ReducedMotionEnabled
-		local areaW, areaH = W - pad * 2, capY - gap - midY
-		local f = box(content, pad, midY, areaW, areaH, THEME.bg, "CoinToss")
+		-- the whole screen, the same margin all round, and everything on it dead centre (Mark, 25 Dec: "the graphics should be
+		-- centered in the middle of the screen"). It goes behind the computer's bottom buttons, so SKIP still works.
+		local edge = PHONE and 2 or 4
+		local areaW, areaH = W - edge * 2, H - edge * 2
+		local f = box(content, edge, edge, areaW, areaH, THEME.bg, "CoinToss")
+		local controlsZ, controlsClear = controls.ZIndex, controls.BackgroundTransparency
+		if not PHONE then controls.ZIndex, controls.BackgroundTransparency = 31, 1 end
 		f.ZIndex = 30
 		f.BackgroundTransparency = 0.04
 		corner(f, 10)
@@ -6482,14 +6571,15 @@ screens.MATCH = function(result)
 		fGrad.Rotation = 90
 		fGrad.Parent = f
 		local titleH = PHONE and 30 or 50
-		local tossTitle = text(f, "COIN TOSS", 0, PHONE and 4 or 14, areaW, titleH, PHONE and 20 or 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		-- the group, top to bottom: title, coin, question, buttons
+		local bw2, bh2 = PHONE and 150 or 240, PHONE and 44 or 64
+		local fixedH = titleH + 6 + (PHONE and 4 or 10) + (PHONE and 28 or 42) + bh2
+		local coinS = math.floor(math.max(PHONE and 40 or 60, math.min(areaH - fixedH - 20, PHONE and 96 or 170)))
+		local groupY = math.floor((areaH - fixedH - coinS) / 2)
+		local tossTitle = text(f, "COIN TOSS", 0, groupY, areaW, titleH, PHONE and 20 or 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		tossTitle.ZIndex = f.ZIndex + 3
 		tossTitle.TextStrokeTransparency = 0.3
-		-- everything (title, coin, question, buttons) fits inside the panel: the coin takes what's left
-		local bw2, bh2 = PHONE and 150 or 240, PHONE and 44 or 64
-		local fixedH = (PHONE and 4 or 14) + (PHONE and 30 or 50) + 6 + (PHONE and 4 or 10) + (PHONE and 28 or 42) + bh2 + (PHONE and 6 or 14)
-		local coinS = math.floor(math.max(PHONE and 40 or 60, math.min(areaH - fixedH, PHONE and 96 or 170)))
-		local coinY = (PHONE and 4 or 14) + titleH + 6
+		local coinY = groupY + titleH + 6
 		local holder = box(f, (areaW - coinS) / 2, coinY, coinS, coinS, nil, "CoinHolder")
 		holder.BackgroundTransparency = 1
 		local coin = box(holder, coinS / 2, coinS / 2, coinS, coinS, Color3.fromRGB(240, 190, 60), "Coin")
@@ -6523,7 +6613,7 @@ screens.MATCH = function(result)
 		local ribbonW = math.floor(math.min(areaW * 0.8, titleH * 6.25))
 		local ribbon = tossPic(f, TOSS.title, "TitleRibbon", f.ZIndex + 1)
 		ribbon.Size = UDim2.fromOffset(ribbonW, math.floor(ribbonW * 128 / 800))
-		ribbon.Position = UDim2.fromOffset(math.floor((areaW - ribbonW) / 2), (PHONE and 4 or 14) + math.floor((titleH - ribbonW * 128 / 800) / 2))
+		ribbon.Position = UDim2.fromOffset(math.floor((areaW - ribbonW) / 2), groupY + math.floor((titleH - ribbonW * 128 / 800) / 2))
 		local rays = tossPic(holder, TOSS.landing, "LandingRays", coin.ZIndex - 1)
 		rays.AnchorPoint = Vector2.new(0.5, 0.5)
 		rays.Position = UDim2.fromOffset(coinS / 2, coinS / 2)
@@ -6634,7 +6724,10 @@ screens.MATCH = function(result)
 		local plateH = math.floor(plateW * 104 / 768)
 		local resPlate = tossPic(f, won and TOSS.won or TOSS.lost, "ResultPlate", 1) -- over the picture, under the words
 		resPlate.Size = UDim2.fromOffset(plateW, plateH)
-		resPlate.Position = UDim2.fromOffset(math.floor((areaW - plateW) / 2), ask.Position.Y.Offset + math.floor((ask.Size.Y.Offset - plateH) / 2))
+		-- where the buttons were: clear of the coin, and the group stays centred
+		local plateY = groupY + fixedH + coinS - plateH
+		resPlate.Position = UDim2.fromOffset(math.floor((areaW - plateW) / 2), plateY)
+		ask.Position = UDim2.fromOffset(0, plateY + math.floor((plateH - ask.Size.Y.Offset) / 2))
 		ask.ZIndex = f.ZIndex + 8
 		ask.TextStrokeTransparency = 0.3
 		ask.Text = string.format("IT'S %s!   %s", landed, won and "YOU KICK OFF!" or "THEY KICK OFF") -- short: it sits on GPT's plate
@@ -6644,6 +6737,7 @@ screens.MATCH = function(result)
 			waited += task.wait()
 		end
 		f:Destroy()
+		controls.ZIndex, controls.BackgroundTransparency = controlsZ, controlsClear
 		if PHONE then phoneHud.setBlocked(false) end
 		return won and "home" or "away"
 	end
@@ -7425,8 +7519,14 @@ screens.MATCH = function(result)
 		panel.ZIndex = 9
 		corner(panel, 10)
 		if room then
+			-- the panel's own title has the score; the scoreboard would show half behind it
+			local strip = content:FindFirstChild("Contest")
+			board.Visible = false
+			if strip then strip.Visible = false end
 			panel.Destroying:Connect(function()
 				room:Destroy()
+				board.Visible = true
+				if strip then strip.Visible = true end
 			end)
 		end
 		local rowH, size = PHONE and 34 or 27, PHONE and 15 or 14
@@ -7638,7 +7738,8 @@ screens.MATCH = function(result)
 	spotlight("KICK OFF", captain and captain.name, "home")
 	lineUp()
 	local styles = result.styles or {}
-	caption(result.derby and result.derby.title or string.format("%s v %s. Here we go!", result.home, result.away),
+	local awayAt = result.stadium and result.stadium.theirs and result.stadium.venue
+	caption(result.derby and result.derby.title or awayAt and string.format("AWAY at %s, home of %s!", awayAt, result.away) or string.format("%s v %s. Here we go!", result.home, result.away),
 		string.format("You play %s %s, they play %s %s. You attack to the right.", result.homeFormation or "",
 			-- the same words as the team talk panel (21 Dec: it said PASSING above and NEUTRAL here)
 			({ ATTACK = "ATTACKING", NEUTRAL = "PASSING", DEFEND = "DEFENDING" })[styles.home] or styles.home or "", result.awayFormation or "",
@@ -8092,6 +8193,11 @@ screens.MATCH = function(result)
 	-- a change of scene: shut, do it, open (the opening doesn't hold anything up)
 	-- minute: a restart in this minute. If the next one has a scene of its own, the colours stay shut for it (true)
 	-- sports: a half is starting, so the FCG SPORTS badge is up on the colours for a second
+	function mclock.near(side) -- a chance from too far out on the big pitch is picked up nearer goal
+		if not skipping and in3D() and scene and scene.far and scene.far(side) then
+			mclock.sweep(function() scene.cutTo(side) end)
+		end
+	end
 	function mclock.sweep(fn, minute, sports)
 		if skipping or not in3D() then return fn() end
 		local c = mclock.enter()
@@ -8728,6 +8834,7 @@ screens.MATCH = function(result)
 				mclock.stop() -- the goal and the celebration don't eat the half
 				lastGoal = ev
 				if in3D() and not ev.yours then
+					mclock.near(ev.side)
 					if not MATCH_PACE.crossed(ev) then caption(MATCH_PACE.runLine(ev), nil, nil, stripes[ev.side]) end
 					scene.shot(ev, speed == MATCH_PACE.FAST, false, function()
 						if not skipping then caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side]) end
@@ -8788,6 +8895,13 @@ screens.MATCH = function(result)
 							burstH = PHONE and 62 or 96
 							tagH = PHONE and 24 or 30
 							popH = burstH + tagH + 6
+						elseif not PHONE then
+							-- 2D on a computer: over the flat pitch only (Mark, 25 Dec: "the 2D view seems to mess stuff up": he stood on
+							-- top of the scorer's picture beside the pitch, and his name lay over the buttons)
+							top = 18 + bug.h + 8 + (bug.contest and 34 or 0)
+							popH = midY + midH - top - 6
+							bw = pitchW - 12
+							burstH = math.floor(math.min(popH * 0.3, bw / 2))
 						end
 						local viewY = banner and burstH or math.floor(burstH * 0.7) -- tucked up under the burst (only sky up there)
 						local viewH = banner and 0 or popH - viewY - tagH - 6
@@ -8806,7 +8920,7 @@ screens.MATCH = function(result)
 							pop.Size = UDim2.fromOffset(bw, popH)
 							pop.Position = UDim2.fromOffset(clear + math.floor(bw / 2), top)
 						else
-							pop.Position = UDim2.fromOffset(math.floor(W / 2), top)
+							pop.Position = UDim2.fromOffset(banner and math.floor(W / 2) or PHONE and math.floor(W / 2) or pad + math.floor(pitchW / 2), top)
 						end
 						pop.ZIndex = 49 -- over the pitch, dots and names (Sibling layering); under a quick-choice card (50)
 						pop.Parent = content
@@ -8856,7 +8970,7 @@ screens.MATCH = function(result)
 						words.TextScaled = true
 						words.TextColor3 = ours and THEME.accent or Color3.fromRGB(255, 140, 140)
 						words.TextStrokeTransparency = 0.3
-						words.Text = string.upper(ev.who or "") .. "  ★ " .. string.upper(tostring(mv.name or "")) .. " ★"
+						words.Text = string.upper(ev.who or "") .. "  ★ " .. string.upper(tostring(mv.name or "")) .. ((banner or PHONE) and " ★" or "")
 						words.ZIndex = 32
 						words.Parent = pop
 						corner(words, 8)
@@ -8937,6 +9051,7 @@ screens.MATCH = function(result)
 				if not skipping then
 					-- a save is the keeper's moment, a miss is the shooter's
 					local other = ev.side == "home" and "away" or "home"
+					if not ev.yours then mclock.near(ev.side) end
 					-- first the shot ("X shoots..."), then the result once it's been played out
 					spotlight("SHOT!", ev.who, ev.side)
 					-- (3D: he's still on his way to it, so "shoots..." waits until he hits it)
@@ -12082,7 +12197,7 @@ screens.DESIGN=function(t,msg)
 		local s,h=section(parent,"GroundSection","YOUR GROUND",x,y,w,3)
 		local bw=w-24
 		local half=math.floor((bw-8)/2)
-		cycle(s,"place",PHONE and "PLACE" or "STADIUM",12,row(1),half,Data.places)
+		cycle(s,"place","NAME",12,row(1),half,{"YOUR CLUB",table.unpack(Data.places,2)})
 		cycle(s,"suffix","END",12+half+8,row(1),bw-half-8,Data.ends)
 		cycle(s,"pitch","PITCH",12,row(2),bw,{"BANDS","CHECKS","CROSSWISE","★ DIAGONAL","★ RINGS","★ DIAMONDS"})
 		cycle(s,"seats","SEATS",12,row(3),bw)
@@ -12128,7 +12243,7 @@ screens.DESIGN=function(t,msg)
 		Badge.mount(p,t,math.floor((w-size)/2),HEAD,size)
 		local head=fitText(p,"HOW IT LOOKS",14,5,w-28,HEAD-6,PHONE and 15 or 17,THEME.accent,Enum.Font.GothamBlack)
 		head.TextWrapped=false
-		local venue=fitText(p,manager.groundName or Data.venue(t),12,HEAD+size+4,w-24,24,PHONE and 15 or 17,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		local venue=fitText(p,manager.groundName or Data.venue(t,manager.clubName),12,HEAD+size+4,w-24,24,PHONE and 15 or 17,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		venue.Name="VenueName"
 		venue.TextWrapped=false
 		yellow(opt(p,"APPLY DESIGN",12,h-BH-12,w-24,function()
@@ -16374,6 +16489,7 @@ end)
 	end
 	local function drop()
 		if U.card then U.card:Destroy() U.card = nil end
+		screens.chatBox()
 	end
 	-- a card in the middle of the screen: words and two buttons; goes by itself after secs
 	local function card(name, head, words, yes, no, secs, onYes, onNo)
@@ -16410,6 +16526,7 @@ end)
 			end
 		end
 		U.card = f
+		screens.chatBox()
 		y.Activated:Connect(function() if U.card == f and onYes() ~= false then drop() end end)
 		n.Activated:Connect(function() if U.card == f then drop() if onNo then onNo() end end end)
 		task.delay(secs or 20, function() if U.card == f then drop() end end)

@@ -121,8 +121,16 @@ Builder.PITCH_WIDTH = 64
 -- THE MATCH VIEW'S PITCH (Mark, 22 Dec: "the pitches need to be bigger"): the men and goals stay the same size, the pitch
 -- round them grows and the stands, boards and forecourt move out with it. Only the 3D match window (info.big); the real
 -- grounds in the town stay PITCH_LENGTH by PITCH_WIDTH (their plots and the street have no room).
-Builder.MATCH_LENGTH = 134
-Builder.MATCH_WIDTH = 86
+-- 25 Dec (Mark: "all the players are all standing on top of each other... the pitch needs to be bigger"): twice the grass of 134 by 86.
+-- Then he saw it beside a real-size one (320 by 208 for these men): "Compromise." Halfway.
+Builder.MATCH_LENGTH = 250
+Builder.MATCH_WIDTH = 162
+Builder.MATCH_GOAL = 1.4 -- the match's goals: this much wider, higher and deeper (twice the goal mouth)
+-- a goal's half width, height and depth (match = the big pitch's)
+function Builder.goal(match)
+	local k = match and Builder.MATCH_GOAL or 1
+	return 6 * k, 6 * k, 3 * k
+end
 
 local WHITE = Color3.fromRGB(245, 245, 245)
 local WOOD = Color3.fromRGB(120, 85, 55)
@@ -689,8 +697,8 @@ function Builder.build(parent, origin, levels, info)
 	-- coloured by a pattern (diagonal bands, rings out from the centre spot, diamonds).
 	pushing=false
 	L,W=L+2*growX,W+2*growZ
-	local stripes = growX>0 and 14 or 10
-	local strips=info.pitch==2 and 8 or 1
+	local stripes = growX>0 and 20 or 10
+	local strips=info.pitch==2 and (growX>0 and 13 or 8) or 1
 	local fancy=({[4]=function(x,z) return math.floor((x+z)/9)%2 end,
 		[5]=function(x,z) return math.floor(math.sqrt(x*x+z*z)/7)%2 end,
 		[6]=function(x,z) return math.floor((math.abs(x)+math.abs(z))/8)%2 end})[info.pitch]
@@ -700,7 +708,7 @@ function Builder.build(parent, origin, levels, info)
 		for i=1,nx do
 			for j=1,nz do
 				local x,z=(i-.5)*L/nx-L/2,(j-.5)*W/nz-W/2
-				block("Pitch",V(L/nx,.4,W/nz),V(x,1.2,z),fancy(x,z)==1 and C(98,186,86) or C(44,118,50),Enum.Material.Grass)
+				block("Pitch",V(L/nx,.4,W/nz),V(x,1.2,z),fancy(x*100/L,z*64/W)==1 and C(98,186,86) or C(44,118,50),Enum.Material.Grass)
 			end
 		end
 	end
@@ -741,15 +749,17 @@ function Builder.build(parent, origin, levels, info)
 			segment.CFrame=segment.CFrame*CFrame.Angles(0,at,0)
 		end
 	end
-	local ring,boxD,boxW=growX>0 and 11 or 9,growX>0 and 18 or 16,growX>0 and 38 or 30
-	arc(0,0,ring,0,2*math.pi,24) -- centre circle
+	local ring,boxD,boxW=growX>0 and 22 or 9,growX>0 and 28 or 16,growX>0 and 74 or 30
+	-- (the box and spot are as big as the penalty and free kick views allow: MatchDay's PEN and FREE go with them)
+	local spotAt,dRing=growX>0 and 18.6 or 11,growX>0 and 16 or 9
+	arc(0,0,ring,0,2*math.pi,growX>0 and 32 or 24) -- centre circle
 	for _, side in ipairs({ -1, 1 }) do -- penalty boxes
 		line(Vector3.new(T, 0.1, boxW), Vector3.new(side * (L / 2 - boxD), 0, 0))
 		line(Vector3.new(boxD, 0.1, T), Vector3.new(side * (L / 2 - boxD / 2), 0, -boxW / 2))
 		line(Vector3.new(boxD, 0.1, T), Vector3.new(side * (L / 2 - boxD / 2), 0, boxW / 2))
-		-- the D: 9 studs from the penalty spot (11 from the line), only the part outside the box
-		local half=math.acos((boxD-11)/9)
-		arc(side*(L/2-11),0,9,-side*math.pi/2-half,-side*math.pi/2+half,7)
+		-- the D: a ring round the penalty spot, only the part outside the box
+		local half=math.acos((boxD-spotAt)/dRing)
+		arc(side*(L/2-spotAt),0,dRing,-side*math.pi/2-half,-side*math.pi/2+half,growX>0 and 14 or 7)
 		-- corner arcs
 		for _,z in ipairs({-1,1}) do
 			local mid=math.atan2(-side,-z)
@@ -757,38 +767,55 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
 
-	-- goals
-	for _, side in ipairs({ -1, 1 }) do
-		local x = side * (L / 2 + 0.4)
-		block("GoalPost", Vector3.new(0.5, 6, 0.5), Vector3.new(x, 4.4, -6), WHITE)
-		block("GoalPost", Vector3.new(0.5, 6, 0.5), Vector3.new(x, 4.4, 6), WHITE)
-		block("Crossbar", Vector3.new(0.5, 0.5, 12.5), Vector3.new(x, 7.4, 0), WHITE)
-	end
-
-	-- Net lattice leaves the goal mouth open.
-	for _,side in ipairs({-1,1}) do
-		for i=-6,6,1.5 do -- fine string you can see through
-			piece("Mesh",side*(L/2+3.5),4.4,i,.05,6,.05,WHITE)
-			piece("Mesh",side*(L/2+2),7.4,i,3,.05,.05,WHITE)
+	-- GOALS (Mark, 25 Dec: "make sure the net size is doubled as well", "round off the goalpost", "sort out the net so that
+	-- they'll look like squares"): round posts and bar, and a net of square holes. half, high, deep = the goal's size; hole =
+	-- how far apart the strings are, the same across, up and back.
+	do
+		local half,high,deep=Builder.goal(growX>0)
+		local hole=high/(growX>0 and 6 or 4)
+		local across,up,back=math.floor(2*half/hole+.5),math.floor(high/hole+.5),math.floor(deep/hole+.5)
+		local floorY,topY,cord=1.4,1.4+high,.06
+		for _,side in ipairs({-1,1}) do
+			local x=side*(L/2+.4)
+			for _,z in ipairs({-half,half}) do
+				rod("GoalPost",x,floorY+high/2,z,.55,high,"y",WHITE).CanCollide=true
+				ball("GoalCorner",x,topY,z,.55,WHITE)
+			end
+			rod("Crossbar",x,topY,0,.55,2*half,"z",WHITE).CanCollide=true
+			local rear,mid=x+side*deep,x+side*deep/2
+			for i=0,across do
+				piece("Mesh",rear,floorY+high/2,-half+i*hole,cord,high,cord,WHITE) -- up the back
+				piece("Mesh",mid,topY,-half+i*hole,deep,cord,cord,WHITE) -- over the roof
+			end
+			for j=0,up do
+				piece("Mesh",rear,floorY+j*hole,0,cord,cord,2*half,WHITE) -- across the back
+				if j<up then for _,z in ipairs({-half,half}) do piece("Mesh",mid,floorY+j*hole,z,deep,cord,cord,WHITE) end end -- along the sides
+			end
+			for k=1,back-1 do
+				piece("Mesh",x+side*k*hole,topY,0,cord,cord,2*half,WHITE)
+				for _,z in ipairs({-half,half}) do piece("Mesh",x+side*k*hole,floorY+high/2,z,cord,high,cord,WHITE) end
+			end
+			piece("PenaltySpot",side*(L/2-spotAt),1.47,0,.8,.09,.8,WHITE)
+			local sixD,sixW=growX>0 and 10 or 6,growX>0 and 18 or 9
+			piece("SixYard",side*(L/2-sixD),1.46,0,.36,.08,2*sixW,WHITE)
+			for _,z in ipairs({-sixW,sixW}) do piece("SixYard",side*(L/2-sixD/2),1.46,z,sixD,.08,.36,WHITE) end
 		end
-		for y=1.4,7.4,1 do
-			piece("Mesh",side*(L/2+3.5),y,0,.05,.05,12,WHITE)
-			for _,z in ipairs({-6,6}) do piece("Mesh",side*(L/2+2),y,z,3,.05,.05,WHITE) end
-		end
-		piece("PenaltySpot",side*(L/2-11),1.47,0,.8,.09,.8,WHITE)
-		piece("SixYard",side*(L/2-6),1.46,0,.36,.08,18,WHITE)
-		for _,z in ipairs({-9,9}) do piece("SixYard",side*(L/2-3),1.46,z,6,.08,.36,WHITE) end
 	end
 	-- (no badge on the pitch: Mark, 24 Dec, "That's American football". Just the centre spot.)
 	piece("CentreSpot",0,1.47,0,.8,.09,.8,WHITE)
 	L,W=Builder.PITCH_LENGTH,Builder.PITCH_WIDTH -- (off the pitch again: moved out as it is built)
-	local seats={}
+	local seats,capacity={},0
 	local function terrace(side,ends,mid,len,rows,covered)
 		local base=ends and 57+growX or 38+growZ
-		local bays=bayCount(len) -- (counted before it grows: the same crowd as the ground's capacity says, a little further apart)
+		local bays=bayCount(len) -- (counted before it grows: this many make the ground's capacity)
+		capacity+=rows*bays*4
+		local shown=bays -- (a grown stand shows more, so it looks as full as it did on the 134 x 86 pitch, when it grew by 1.34. Looks only)
 		if growX+growZ>0 then
 			local k=ends and 1+growZ/32 or 1+growX/50
 			mid,len=mid*k,len*k
+			local more=k/1.34
+			if info.lite then more=(more+1)/2 end -- (a phone gets half of the extra people, and no seat backs: less to draw every frame)
+			shown=math.max(bays,math.floor(bays*more+.5))
 		end
 		local function slab(name,u,y,r,w,h,d,color,material)
 			local a,b=mid+u,side*(base+r)
@@ -802,31 +829,34 @@ function Builder.build(parent, origin, levels, info)
 			local terraceBlock=slab("Terrace",0,1+(y-1)/2,r,len,y-1,2.8,s==0 and WOOD or steel)
 			terraceBlock.CanCollide=true
 			terraceBlock.CanQuery=true
-			for j=1,bays do
-				local u=(j-.5)*len/bays-len/2
+			for j=1,shown do
+				local u=(j-.5)*len/shown-len/2
 				local accent=(row+j+variant)%3==0 or (row==rows and j%2==0)
 				local color=s==0 and WOOD or (accent and trim or info.seats and rgb(info.seats) or club)
-				slab("Seat",u,y+.25,r,len/bays-1.6,.5,1.85,color)
-				slab("SeatBack",u,y+.9,r+1,len/bays-1.6,1.45,.28,color)
+				local bench=slab("Seat",u,y+.25,r,len/shown-1.6,.5,1.85,color)
+				local rest=not (shown>bays and info.lite) and slab("SeatBack",u,y+.9,r+1,len/shown-1.6,1.45,.28,color)
+				if shown>bays then bench.CastShadow=false if rest then rest.CastShadow=false end end
 				-- Seat order is stable. A better side keeps its supporters and adds more.
 				for slot=1,4 do
-					local x=u+(slot-2.5)*(len/bays-2)/4
-					local id=#seats+1
+					local x=u+(slot-2.5)*(len/shown-2)/4
+					local id=#seats+1+(shown>bays and row*9 or 0) -- (shifted a bit each row, or the longer rows leave whole columns empty)
+					local at=(j-1)*4+slot
+					local extra=math.floor(at*bays/shown)==math.floor((at-1)*bays/shown) -- (one of the added ones: the light Far look, blocks behind the front two rows and on a phone, and he sits still)
 					local skin=({C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)})[1+(id+variant)%4]
 					local shirt=({club,trim,club,info.seats and rgb(info.seats) or club,WHITE})[1+(id+variant)%5]
-					local visitors=not ends and side<0 and j==bays
+					local visitors=not ends and side<0 and (j-.5)/shown>(bays-1)/bays -- (the same end of the stand as before)
 					if visitors then shirt=info.matchAway and rgb(info.matchAway) or C(233,80,48) end
 					local function sit()
-						local cheer=id%5==0
+						local cheer=not extra and id%5==0
 						if FanArt then
 							-- Near (full pose) on the front two rows of the side stands, the light
 							-- Far look everywhere else. Cheering poses are kept to one fan in five.
 							-- The players' rounded shapes, but a phone's match view only has them on the front three rows (24 Dec: a
 							-- full ground of round fans is about nine times the triangles; the parts are the same)
-							local art=RoundFans and (not info.lite or row<=3) and RoundFans or FanArt
+							local art=RoundFans and (not info.lite or row<=3) and (not extra or row<=2 and not info.lite) and RoundFans or FanArt
 							-- info.lite (phones' 3D match view): the light Far look everywhere, ~3 parts a fan, not 15-21
-							local set=(not ends and row<=2 and not info.lite) and art.NEAR or art.FAR
-							local flag=visitors and slot==2
+							local set=(not ends and row<=2 and not info.lite and not extra) and art.NEAR or art.FAR
+							local flag=visitors and slot==2 and j==shown
 							local pick=flag and 6 or cheer and (id%2==0 and 3 or 6) or ({1,2,4,5,7,8})[1+(id*7+variant)%6]
 							cheer=cheer or flag
 							local primary,second=club,trim
@@ -929,7 +959,7 @@ function Builder.build(parent, origin, levels, info)
 						for _,obj in ipairs(parts) do obj:SetAttribute("Visitors",visitors) end
 						return parts
 					end
-					seats[id]={rank=(id*137+variant*19)%997,sit=sit}
+					seats[#seats+1]={rank=(id*137+variant*19)%997,sit=sit}
 				end
 			end
 		end
@@ -993,7 +1023,7 @@ function Builder.build(parent, origin, levels, info)
 		end
 		if s>=3 and not ends and side<0 then
 			slab("Suites",0,top-2.9,depth+1,len*.82,5,3,navy)
-			for j=-3,3 do slab("SuiteGlass",j*10*len/94,top-2.9,depth-.56,9,3,.15,C(109,206,223)) end
+			for j=-3,3 do slab("SuiteGlass",j*10*len/94,top-2.9,depth-.56,9*math.max(1,len/94),3,.15,C(109,206,223)) end
 		end
 		if covered then
 			for _,i in ipairs({-1,1}) do
@@ -1051,8 +1081,10 @@ function Builder.build(parent, origin, levels, info)
 			local boards=gear and gear.BOARDS
 			local k=((i<0 and 0 or 2)+j-2+variant*4)%((boards and #boards or 8)+4)+1
 			if j>1 and boards and k<=#boards then
-				local panel=piece("SponsorPanel",i*(j*15-7.5)*(1+growX/50),2.38,-35-growZ+.255,10,2.5,.06,navy)
-				decal(panel,boards[k],Enum.NormalId.Back)
+				for _,off in ipairs(growX>0 and {-12,0,12} or {0}) do -- (the match's boards are long: the picture three times, not stretched)
+					local panel=piece("SponsorPanel",i*(j*15-7.5)*(1+growX/50)+off,2.38,-35-growZ+.255,10,2.5,.06,navy)
+					decal(panel,boards[k],Enum.NormalId.Back)
+				end
 			elseif j>1 and WorldArt then
 				WorldArt.adBoard(ad,k-(boards and #boards or 0))
 			else
@@ -1361,15 +1393,16 @@ function Builder.build(parent, origin, levels, info)
 	table.sort(seats,function(a,b) return a.rank<b.rank end)
 	local filled=0
 	local function fill(rating)
-		local target=Builder.expectedCrowd(#seats,rating)
+		local crowd=Builder.expectedCrowd(capacity,rating) -- (the real number; the same share of the seats shown are taken)
+		local target=math.floor(crowd*#seats/capacity+.5)
 		for i=filled+1,target do seats[i].pair=seats[i].sit() end
 		for i=filled,target+1,-1 do
 			for _,part in ipairs(seats[i].pair) do part:Destroy() end
 			seats[i].pair=nil
 		end
 		filled=target
-		model:SetAttribute("Attendance",filled)
-		model:SetAttribute("Capacity",#seats)
+		model:SetAttribute("Attendance",crowd)
+		model:SetAttribute("Capacity",capacity)
 	end
 	fill(info.rating or 75)
 	model.Parent = parent
@@ -1479,10 +1512,22 @@ Builder.VENUES = {
 	["Shamrock Roarers"]={"Four-Leaf Field", 2, 95},
 }
 
+-- a computer club's ground: how big its stands, lights, screen and shop are (1-4)
+function Builder.venueLevels(level)
+	return {stands=level,lights=math.min(2,level),screen=level>=2 and 1 or 0,shop=math.min(2,level)}
+end
+-- AWAY GAMES (Mark, 25 Dec: "I've never seen a game at an away field"): the match view's ground for a league fixture
+-- away to a computer club (StickerServer payload -> result.stadium)
+function Builder.awayGround(club,rating)
+	local v=Builder.VENUES[club.name]
+	if not v then return nil end
+	return {levels=Builder.venueLevels(v[2]),clubName=club.name,kit=club.kit,ownerName=v[1],venue=v[1],variant=v[3],rating=rating,
+		record={played=0,won=0,drawn=0,lost=0},theirs=true}
+end
 function Builder.visit(parent,club,rating)
 	local v=Builder.VENUES[club.name]
 	local level=v[2]
-	return Builder.build(parent,Vector3.new(),{stands=level,lights=math.min(2,level),screen=level>=2 and 1 or 0,shop=math.min(2,level)},
+	return Builder.build(parent,Vector3.new(),Builder.venueLevels(level),
 		{rating=rating,clubName=club.name,kit=club.kit,ownerName=v[1],variant=v[3],record={played=0,won=0,drawn=0,lost=0}})
 end
 return Builder

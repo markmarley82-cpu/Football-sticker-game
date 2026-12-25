@@ -90,7 +90,7 @@ for _,f in ipairs(list) do
 	if f.kind=="league" then
 		count[f.name]=(count[f.name] or 0)+1
 		if f.home then seenHome[f.name]=true else seenAway[f.name]=true end
-		ok(f.home==(f.round<=5),"rounds 1-5 at home, 6-10 away (round "..f.round..")")
+		ok(f.home==(f.round%2==1),"home one week, away the next (round "..f.round..")")
 	end
 end
 local n=0
@@ -214,7 +214,8 @@ local oldSched={{2,3,6,4,5},{3,4,2,5,6},{4,5,3,6,2},{5,6,4,2,3},{6,2,5,3,4}} -- 
 local c=S.clean(old)
 ok(c.length==10 and c.v==S.VERSION and c.round==3,"an old season half way carries on: 10 rounds, still round 3")
 ok(S.fixture(c,"league",D.CLUBS)==c.tableRows[oldSched[3][1]].name,"round 3 is the same opponent as the old schedule")
-for r=1,5 do local p=S.pairings(c,r) ok(p[1][2]==oldSched[r][1] and p[2][1]==oldSched[r][2] and p[3][2]==oldSched[r][5],"first half = the old schedule, round "..r) end
+for r=1,5 do local p,h,a=S.pairings(c,r),1,2 if r%2==0 then h,a=2,1 end -- (even rounds: the same pairs, home and away swapped)
+	ok(p[1][a]==oldSched[r][1] and p[2][h]==oldSched[r][2] and p[3][a]==oldSched[r][5],"first half = the old schedule's pairs, round "..r) end
 local oldDone={division=2,number=4,round=6,cup=4,youth=0,trophies={},nextDivision=1,tableRows={}}
 for j=1,6 do oldDone.tableRows[j]={name="C"..j,points=0,diff=0,played=5} end
 c=S.clean(oldDone)

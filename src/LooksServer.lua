@@ -131,7 +131,7 @@ function LooksServer.apply(player)
 	local on = active(player, profile)
 	player:SetAttribute("CardFrame", on.frame and on.frame.frame or "") -- the trade table reads this
 	profile.standLine = (on.standName and shown[player] and shown[player].stand)
-		and ("Kick off at " .. (profile.groundName or Data.venue(profile.style)) .. ", and " .. stand(shown[player].stand) .. " is in full voice!") or nil
+		and ("Kick off at " .. (profile.groundName or Data.venue(profile.style, profile.clubName)) .. ", and " .. stand(shown[player].stand) .. " is in full voice!") or nil
 	local model = groundOf(player)
 	if model and World then
 		local ok, err = pcall(World.dress, model, on, info(player, profile))

@@ -23,7 +23,9 @@ function Season.pairings(s,round)
 	if round<1 or round>length then return nil end
 	local f=first[(round-1)%#first+1]
 	local list={{1,f[1]},{f[2],f[3]},{f[4],f[5]}}
-	if round>#first then
+	-- home one week, away the next (Mark, 25 Dec: "it should be week by week"; it was five at home, then five away).
+	-- Five rounds a half, so the second game against each club is always at the other ground
+	if round%2==0 then
 		for _,p in ipairs(list) do p[1],p[2]=p[2],p[1] end
 	end
 	return list
