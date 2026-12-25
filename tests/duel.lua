@@ -318,4 +318,34 @@ ok(spot<.2 and half>.3 and half<.7 and wrong>.75,string.format("same spot %.2f, 
 local noDive,noShot,none=stop(L,nil),stop(nil,{col=2,row=1}),stop(nil,nil)
 ok(noDive>.2 and noDive<.9 and noShot>.1 and noShot<.9 and none>.1 and none<.9,"nobody's stuck when one doesn't pick")
 print(string.format("PASS one against one: goals when he dives to the same spot %.0f%%, right side wrong height %.0f%%, wrong side %.0f%%; no dive %.0f%%, no shot %.0f%%",spot*100,half*100,wrong*100,noDive*100,noShot*100))
+-- 8. FREE KICKS (Mark, 25 Dec: "no choice on save with free kicks", "hard to miss the wall"): both pick, aim counts, and
+-- against the computer the shot is still only the shooter's
+local function freekicks(duel,aim,dive)
+ local n,o=0,{goal=0,wall=0}
+ while n<1200 do
+  local m=En.startMatch(D.CLUBS[math.random(#D.CLUBS)],D.CLUBS[math.random(#D.CLUBS)])
+  if duel then m.duel={home={shotsLeft=3,savesLeft=3,choicesLeft=5},away={shotsLeft=3,savesLeft=3,choicesLeft=5}} else m.youShoot,m.youSave,m.youChoose="home","home","home" m.shotsLeft,m.savesLeft,m.choicesLeft=3,3,5 end
+  while m.minute<90 or m.pending do
+   local p=m.pending
+   if p and p.choice then En.takeShot(m,p.choice=="freekick" and {choice="SHOOT"} or nil)
+   elseif p and p.freekick then
+    ok((p.versus==true)==duel and En.pendingFor(m,p.att.side) and (En.pendingFor(m,p.def.side) and true or false)==duel,"two players: the keeper is asked too; the computer: only you")
+    if duel then local k=En.pendingShot(m,p.def.side) ok(k.defend and k.versus and k.freekick and not k.hint,"he dives at a free kick, no hint") end
+    local before=(m.home.goals or 0)+(m.away.goals or 0)
+    En.takeShot(m,aim,duel and dive or nil)
+    local s,k=m.lastShot,m.lastSave
+    if duel then ok(k and k.outcome==s.outcome and k.freekick and k.col==4-s.col,"the same free kick from both ends") if dive then ok(k.keeperCol==dive.col,"his own dive: "..s.outcome) end if aim then ok(s.col==aim.col and s.row==aim.row,"his own spot") end end
+    n+=1 o[s.outcome]=(o[s.outcome] or 0)+1
+   elseif p then En.takeShot(m,nil) else En.playTo(m,90) end
+  end
+ end
+ return o.goal/n,o.wall/n
+end
+local function aimed(row,power) return {col=1,row=row,power=power or .6} end
+local gHigh,wHigh=freekicks(false,aimed(2)) local gLow,wLow=freekicks(false,aimed(1)) local gWeak,wWeak=freekicks(false,aimed(1,.2)) local gNone,wNone=freekicks(false,nil)
+ok(wHigh<.12 and wLow>wHigh and wLow<.35 and wWeak>wLow,string.format("the wall: high %.2f, low %.2f, weak %.2f",wHigh,wLow,wWeak))
+ok(math.abs(gHigh-gNone)<.06 and math.abs(gLow-gNone)<.06,string.format("no more goals against the computer than before: %.2f %.2f %.2f",gHigh,gLow,gNone))
+local gSame=freekicks(true,aimed(2),{col=3,row=2}) local gOther,wDuel=freekicks(true,aimed(2),{col=1,row=2}) freekicks(true,nil,{col=1,row=2}) freekicks(true,aimed(1),nil) freekicks(true,nil,nil)
+ok(gSame<.2 and gOther>.45 and wDuel<.12,string.format("the dive counts: right spot %.2f, wrong side %.2f",gSame,gOther))
+print(string.format("PASS free kicks: wall high %.0f%%, low %.0f%%, weak %.0f%%, nobody aiming %.0f%%; goals v computer %.0f%% / %.0f%% (left alone %.0f%%); two players: right dive %.0f%%, wrong side %.0f%%",wHigh*100,wLow*100,wWeak*100,wNone*100,gHigh*100,gLow*100,gNone*100,gSame*100,gOther*100))
 print("PASS duel: "..checks.." checks")

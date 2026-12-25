@@ -528,6 +528,12 @@ for _,phone in ipairs({false,true}) do
 		ok(alive("MyGlove")+alive("MySleeve")==0,"gloves gone") ok((gk.hold==true)==(out=="save"),"he holds on to a save")
 		scene.backToMatch() go(.5)
 	end
+	for _,out in ipairs({"save","goal","miss","post","wall"}) do -- a free kick to save (player v player)
+		ok(scene.lineUpSave("Blue10",nil,true),"lines up a free kick") go(.4) scene.reach(1,1) scene.runUp(1)
+		scene.save({col=1,row=1,keeperCol=1,keeperRow=1,outcome=out,timing="good"})
+		ok(alive("MyGlove")+alive("MySleeve")==0,"gloves gone") ok((gk.hold==true)==(out=="save"),"free kick: he holds on to a save only")
+		scene.backToMatch() go(.5)
+	end
 	scene.lineUpSave("Blue10",1) scene.endShot() ok(alive("MyGlove")==0,"gloves gone when it's skipped")
 	scene.backToMatch() go(1)
 end

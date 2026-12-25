@@ -104,6 +104,10 @@ local CHOICE_EDGE = 0.80      -- a perfect call: this much more likely to make a
 local CHOICE_FINISH = 0.25    -- ...and this much more likely to go in
 local PRESSURE_SHARE = 0.35   -- their attack comes along while a choice is due: how often it's yours to call
 local PENALTY_SHARE = 0.03    -- of your attacking moments
+-- FREE KICKS (Mark, 25 Dec: "hard to miss the wall": more than half hit it, wherever he aimed). Of the ones that would have
+-- hit it: how many still do, over the top / low / too weak. The rest are saved or go wide, so no more goals than before.
+local WALL_HITS = { high = 0.12, low = 0.45, weak = 0.9 }
+local FREEKICK_VERSUS = 0.7   -- player v player: it's from 25 yards, so it goes in this much less than one against one
 local PENALTY_RATE = 0.76     -- penalties that go in when nobody takes it
 local NUDGE_MINUTES = 10      -- ALL OUT ATTACK! / KEEP IT TIGHT last this long
 local ALL_OUT = { attack = 1.30, defence = 0.80 }
@@ -1090,7 +1094,8 @@ local function resolveChoice(m, c, pick)
 		-- goalOdds); the tap and the power bar only choose where it goes and how it looks, so no new advantage.
 		local taker = people.taker
 		local ch = { minute = minute, att = att, def = def, shooter = taker, passer = taker, defender = defender,
-			keeperE = keeperOf(def.xi), shot = taker.s.att * att.form, keeper = def.r.keeper * def.form, freekick = true }
+			keeperE = keeperOf(def.xi), shot = taker.s.att * att.form, keeper = def.r.keeper * def.form, freekick = true,
+			versus = m.duel ~= nil or nil, finish = FREEKICK_VERSUS * (1 + CHOICE_FINISH * q) } -- (player v player: the keeper picks his dive too. Mark, 25 Dec)
 		if math.random() >= p then
 			ch.fkOutcome = "wall"
 		else
@@ -1290,7 +1295,7 @@ local function pendingShot(m, forSide)
 	end
 	if c.versus and forSide == c.def.side then
 		-- you're the keeper, and he's choosing his spot right now: no hint
-		return { defend = true, versus = true, penalty = c.penalty, minute = c.minute, who = c.shooter.player.name,
+		return { defend = true, versus = true, penalty = c.penalty, freekick = c.freekick, minute = c.minute, who = c.shooter.player.name,
 			keeper = c.keeperE.player.name, att = round(c.shot), gk = round(c.keeper) }
 	end
 	if c.choice then
@@ -1341,13 +1346,25 @@ function takeShot(m, aim, dive)
 		endOfMinute(m, c.minute)
 		return
 	end
-	if c.versus and not aim and dive then
+	local walled = c.freekick and (c.fkOutcome or "wall") == "wall"
+	if walled and aim then
+		-- where he puts it counts: high clears the wall, low or weak might not
+		local kind = (aim.power or 0.7) < 0.33 and "weak" or aim.row == 2 and "high" or "low"
+		if math.random() >= WALL_HITS[kind] then
+			walled = false
+			c.fkOutcome = math.random() < 0.45 and "save" or "miss"
+		end
+	end
+	if c.versus and not aim and dive and not walled then
 		-- he never took his shot: it's an ordinary save, against the computer's shooter
 		aim, dive = { col = dive.col, row = dive.row, timing = "good" }, nil
 		c.saveOnly, c.tell, c.tellRow = true, math.random(1, 3), math.random(1, 2)
 	end
 	local shot = { auto = aim == nil, defend = c.defend, penalty = c.penalty, freekick = c.freekick }
-	if c.freekick then
+	-- one against one, and it's over the wall: his spot against the other one's dive decides, as in any one against one
+	local picked = c.freekick and c.versus and not walled and aim ~= nil
+	if picked then c.att.shots += 1 end
+	if c.freekick and not picked then
 		local out = c.fkOutcome or "wall"
 		local col, row = math.random(1, 3), math.random(1, 2)
 		local power = 0.7
@@ -1357,6 +1374,7 @@ function takeShot(m, aim, dive)
 		if out ~= "wall" then c.att.shots += 1 end
 		if out == "wall" then
 			shot.outcome, shot.keeperCol = "wall", 2
+			if c.versus and dive then shot.keeperCol, shot.keeperRow = 4 - dive.col, dive.row or 1 end -- (he dived, and it never got there)
 			say(m, c.minute, string.format("%s goes for goal... and it's charged down by the wall!", name), c.att.side, "choice",
 				{ step = "end", call = "SHOOT", who = c.defender.player.name })
 		elseif out == "goal" then
@@ -1393,12 +1411,15 @@ function takeShot(m, aim, dive)
 		else
 			local read = kc ~= col and "wrong" or kr ~= row and "half" or "right"
 			-- a better shooter or keeper still counts for a bit
-			local chance = math.min(0.95, VERSUS[quality][read] * (0.8 + 0.4 * edge(c.shot, c.keeper)))
+			local chance = math.min(0.95, VERSUS[quality][read] * (0.8 + 0.4 * edge(c.shot, c.keeper)) * (c.finish or 1))
 			if math.random() < chance then
 				shot.outcome = "goal"
 				finishChance(m, c, "goal", nil, read == "wrong" and string.format("%s went the wrong way!", keeperName)
 					or read == "half" and string.format("%s got the right side but the wrong height!", keeperName)
 					or string.format("%s picked the very spot, and still couldn't keep it out!", keeperName))
+			elseif read == "wrong" and c.freekick and math.random() < 0.6 then
+				shot.outcome = "miss"
+				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... and bends it just wide!", name, keeperName), "So close!")
 			elseif read == "wrong" then -- (never a save: he went the other way)
 				shot.outcome = "post"
 				finishChance(m, c, "miss", string.format(quality == "tame" and "%s sends %s the wrong way... but scuffs it against the post!"
@@ -1516,7 +1537,7 @@ function takeShot(m, aim, dive)
 		-- the keeper's end of it, for his screen (left and right turned round)
 		local function turned(s)
 			return { outcome = s.outcome, col = 4 - (s.col or 2), row = s.row, keeperCol = 4 - (s.keeperCol or 2), keeperRow = s.keeperRow,
-				quality = s.quality, penalty = s.penalty, timing = "good" }
+				quality = s.quality, penalty = s.penalty, freekick = s.freekick, timing = "good" }
 		end
 		if c.saveOnly then -- (worked out from the keeper's end already: turn it for the shooter instead)
 			m.lastSave = shot

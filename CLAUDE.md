@@ -2695,6 +2695,7 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - SAVES WIPED (25 Dec, Mark): StickerBook_v4, CLPoints_v4, CLTeams_v4, Competitions_v4, HallOfFame_v3, HallOfFameInfo_v3. Older ones aren't read and weren't deleted.
 - ALIVE (25 Dec): MatchDay.ALIVE = head to the ball (a.gaze / a.nod; a.look is his face and hair, don't reuse it), idle stance, kick and first touch. The card man's head is
   its own piece (rig.head). Things that switch on and off go through soft() so nothing jolts. tools/film_match.py out.mp4 near films it from close by.
+- FREE KICKS (25 Dec): MatchEngine WALL_HITS (high / low / weak) and FREEKICK_VERSUS (player v player, both pick). Film: tools/film_match.py out.mp4 savefk. Tests: tests/duel.lua part 8.
 - NO CROWDING (25 Dec): MatchDay.MOVE.space / jockey / goIn (round the ball), apart / clear (everywhere else). tests/matchmovement.lua counts them.
 
 ## Match pitch, away grounds, shot and save (25 Dec 2026)

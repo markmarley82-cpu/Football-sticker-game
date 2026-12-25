@@ -2826,17 +2826,17 @@ function MatchDay.start(parent,result,soundIds,layout)
 			for _,a in ipairs(actors) do
 				if a~=shooter and a~=keeper and a.line~="BENCH" and a.line~="REF" then
 					n+=1
-					if a.side==-1 and a.line~="GK" and inWall<4 then
+					if a.side==-1 and a.line~="GK" and inWall<3 then
 						inWall+=1
-						local p=spot+toGoal*7+across*((inWall-2.5)*(GX>0 and MatchDay.ROOM.wall or 1.7))
+						local p=spot+toGoal*7+across*((inWall-2)*(GX>0 and MatchDay.ROOM.wall or 1.7))
 						table.insert(wall,p)
 						move(a,p,0,false,nil,nil,math.pi/2) -- facing the ball
-					elseif a.side==1 and a.line~="GK" and lurk<3 then
+					elseif a.side==1 and a.line~="GK" and lurk<2 then
 						lurk+=1
-						move(a,pose(gx-10-(lurk%2)*2.5,(lurk-2)*7),0,false,nil,nil,-math.pi/2)
+						move(a,pose(gx-12,lurk==1 and -15 or 15),0,false,nil,nil,-math.pi/2)
 					else
 						local zSide=n%2==0 and 1 or -1
-						move(a,pose(gx-36-(n%5)*4,zSide*(6+(n%4)*5)),0,false,nil,nil,-a.side*math.pi/2)
+						move(a,pose(gx-FREE-22-(n%4)*4,zSide*(6+(n%4)*5)),0,false,nil,nil,-a.side*math.pi/2)
 					end
 				elseif a.line=="REF" then
 					move(a,pose(gx-FREE-4,zOff>0 and -12 or 12),0,false,nil,nil,-math.pi/2)
@@ -3030,7 +3030,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- YOUR SAVE: you're the keeper, seeing their shooter through your own eyes (home
 	-- defends -X). tell = 1..3: the side he's eyeing, as you see it. The dive is then
 	-- shown from a TV camera at the side.
-	function scene.lineUpSave(shooterName,tell)
+	function scene.lineUpSave(shooterName,tell,freekick)
 		live.on=false -- your save has the camera now
 		local gx=goalX()
 		local shooter,keeper
@@ -3042,13 +3042,17 @@ function MatchDay.start(parent,result,soundIds,layout)
 			for _,a in ipairs(actors) do if a.side==-1 and a.line=="FWD" then shooter=a break end end
 		end
 		if not shooter or not keeper then return nil end
-		local spot=V(-gx+PEN,1.5,0)
-		local n=0
+		local spot=V(-gx+(freekick and FREE or PEN),1.5,0)
+		local n,wall=0,0
 		for _,a in ipairs(actors) do
 			if a~=shooter and a~=keeper and a.line~="BENCH" then
 				n+=1
 				local zSide=n%2==0 and 1 or -1
-				move(a,GX>0 and pose(-gx+30+(n%3)*3,zSide*(9+math.floor(n/2)*3.4)) or pose(-gx+28+(n%5)*4,zSide*(15+(n%4)*2.5)),0,false,nil,nil,-a.side*math.pi/2)
+				if freekick and a.side==1 and wall<3 then -- your wall, covering one side: he and the ball stay in sight past the end of it
+					wall+=1
+					move(a,pose(spot.X-7,-1.7-(wall-1)*MatchDay.ROOM.wall),0,false,nil,nil,-math.pi/2)
+				elseif freekick then move(a,pose(-gx+50+(n%4)*6,zSide*(12+math.floor(n/2)*4)),0,false,nil,nil,-a.side*math.pi/2) -- (well back and wide: him, the wall and the ball are all there is to see)
+				else move(a,GX>0 and pose(-gx+30+(n%3)*3,zSide*(9+math.floor(n/2)*3.4)) or pose(-gx+28+(n%5)*4,zSide*(15+(n%4)*2.5)),0,false,nil,nil,-a.side*math.pi/2) end
 			end
 		end
 		-- he stands off to one side and looks where he's going to put it
@@ -3086,7 +3090,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				g[1].CFrame=cam.CFrame*CF(g[2]*(.92-math.abs(lean.X)*.35)+lean.X,-.72+bob+lean.Y,-2.5)*CFrame.Angles(-.25,0,-g[2]*.22-lean.X*.4)*g[3]
 			end
 		end
-		saveSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,start=start,swaying=true,gloves=gloves}
+		saveSet={gx=gx,shooter=shooter,keeper=keeper,spot=spot,start=start,swaying=true,gloves=gloves,freekick=freekick}
 		gloveStep(0,0)
 		task.spawn(function()
 			local t0=os.clock()
@@ -3135,12 +3139,15 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local target=V(-gx-.6,SPOT_Y[row],z)
 		if shot.outcome=="save" then target=V(-gx+1.2,SPOT_Y[row],z*.85)
 		elseif shot.outcome=="post" then target=V(-gx,SPOT_Y[row],(z>=0 and 1 or -1)*(HALF-.2))
-		elseif shot.outcome=="miss" then target=V(-gx-4,SPOT_Y[row]*.8,(z>=0 and 1 or -1)*(HALF>6 and 13 or 9)) end
+		elseif shot.outcome=="miss" then target=V(-gx-4,SPOT_Y[row]*.8,(z>=0 and 1 or -1)*(HALF>6 and 13 or 9))
+		elseif shot.outcome=="wall" then target=V(spot.X-6.2,3.2,-2.4) end
 		-- now watch it from the TV camera, out by the side of the box
 		star(keeper)
 		star(shooter)
-		cam.FieldOfView=36
-		cam.CFrame=CFrame.lookAt(V(-gx+19,10,22),V(-gx+4,3,0))
+		local eye,mid,fov=V(-gx+19,10,22),V(-gx+4,3,0),36
+		if set.freekick then eye,mid,fov=V(-gx+30,14,31),V(-gx+15,3,0),46 end -- (from further out: him, the wall and the goal)
+		cam.FieldOfView=fov
+		cam.CFrame=CFrame.lookAt(eye,mid)
 		local keeperFrom=keeper.p
 		local caught=shot.outcome=="save" and HALF>6 -- (in the big goal: he goes just far and high enough to have it at his chest)
 		local diveZ=SPOT_Z[kc]*(caught and .43 or DIVE)
@@ -3148,14 +3155,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local late=shot.timing=="late" and .18 or 0
 		local ballFrom=spot+V(0,.7,0)
 		local struck=false
-		local chase=leanIn(V(-gx+19,10,22),V(-gx+4,3,0),36,28)
-		frame(cut.calm and .75 or 1.1,function(x,t)
+		local chase=leanIn(eye,mid,fov,28)
+		frame(cut.calm and .75 or set.freekick and 1.35 or 1.1,function(x,t)
 			local f=cut.calm and x or hang(x,.14,.2)
 			if not struck and f>=.2 then struck=true sound("kick") end
 			local swing=f<.25 and 1.08*math.sin(f/.25*math.pi) or nil
 			move(shooter,kickAt,t,false,swing,nil,math.pi/2)
 			local fly=math.max(0,(f-.2)/.8)
-			ball.CFrame=CF(ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*.8,0))
+			ball.CFrame=CF(ballFrom:Lerp(target,fly)+V(0,math.sin(fly*math.pi)*(set.freekick and shot.outcome~="wall" and 6 or .8),0))
 			chase(fly)
 			local leap=math.max(0,(f-.15-late)/.6)
 			local reach=math.sin(math.min(1,leap)*math.pi/2)
@@ -3179,8 +3186,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 				atmosphere(t,1)
 			end)
 			landing=keeper.p
-		elseif shot.outcome=="post" then
-			local away=V(-gx+9,2.2,last.Z+(last.Z>=0 and 7 or -7))
+		elseif shot.outcome=="post" or shot.outcome=="wall" then
+			local away=shot.outcome=="wall" and spot+V(5,.7,-8) or V(-gx+9,2.2,last.Z+(last.Z>=0 and 7 or -7))
 			frame(.6,function(f,t)
 				ball.CFrame=CF(last:Lerp(away,f)+V(0,math.sin(f*math.pi)*2.2,0))
 				atmosphere(t,1)

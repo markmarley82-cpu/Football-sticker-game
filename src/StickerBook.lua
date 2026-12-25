@@ -6031,7 +6031,7 @@ screens.MATCH = function(result)
 		end
 		spotlight(info.penalty and "PENALTY!" or info.freekick and "FREE KICK!" or info.versus and "ONE AGAINST ONE!" or "YOUR SHOT!", info.who, "home", THEME.accent)
 		caption(string.format(info.penalty and "%s steps up to take the penalty! Tap where you want to shoot."
-			or info.freekick and "%s stands over the free kick! Tap where you want to bend it." or "%s is through on goal! Tap where you want to shoot.", info.who),
+			or info.freekick and "%s stands over the free kick! High clears the wall. Low is a risk!" or "%s is through on goal! Tap where you want to shoot.", info.who),
 			info.versus and string.format("%s is choosing where to dive right now. Don't be obvious!", result.duel and result.duel.with or "He")
 				or string.format("Attack %d against saving %d. Better shooters get a bigger green zone.", info.att or 0, info.gk or 0), THEME.accent, homeColor)
 		-- the 3D stadium, made big for the shot
@@ -6278,7 +6278,7 @@ screens.MATCH = function(result)
 		caption(string.format("%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
 			"Tap where to dive. Then tap DIVE! when the bar is in the green.", THEME.accent, homeColor)
 		if versus then
-			caption(string.format(info.penalty and "Penalty! %s v you, one against one!" or "%s is through! One against one!", info.who),
+			caption(string.format(info.penalty and "Penalty! %s v you, one against one!" or info.freekick and "Free kick! %s v you, one against one!" or "%s is through! One against one!", info.who),
 				string.format("%s is choosing where to shoot right now. Guess where, and tap to dive!", result.duel and result.duel.with or "He"), THEME.accent, homeColor)
 		end
 		local shut = cuts and cuts.enter(true)
@@ -6309,7 +6309,7 @@ screens.MATCH = function(result)
    if PHONE then phoneHud.setBlocked(false) end
 		end
 		task.wait()
-		local goalOnScreen = scene.lineUpSave(info.who, info.hint)
+		local goalOnScreen = scene.lineUpSave(info.who, info.hint, info.freekick)
 		if shut then task.spawn(cuts.part, shut) end
 		if not goalOnScreen then
 			restoreView()
@@ -6453,7 +6453,7 @@ screens.MATCH = function(result)
 			if out then
 				if versus then scene.runUp(1) end
 				scene.save(out)
-				local words = ({ save = "SAVED!", miss = "MISSED!", post = "OFF THE POST!" })[out.outcome]
+				local words = ({ save = "SAVED!", miss = "MISSED!", post = "OFF THE POST!", wall = "OFF THE WALL!" })[out.outcome]
 				local burstId = ({ miss = "118187655615588", post = "81779972206986" })[out.outcome] -- GPT's result bursts
 				if burstId then
 					local bwide = math.floor(math.min(viewW * 0.7, PHONE and 420 or 640))

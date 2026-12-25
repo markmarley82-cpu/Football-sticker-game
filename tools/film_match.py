@@ -1,7 +1,7 @@
 """Film MatchDay's 3D play without Studio: runs src/MatchDay.lua in the Luau CLI (tests/matchmovement.lua's real 3D
 maths), draws every part with three.js in Chromium and writes an mp4. A stand-in for looking at movement only: plain
 ground, no Roblox lighting or materials.
-  python3 tools/film_match.py out.mp4 play|run|follow|near|highlights|chances|shot|yours|foul|fouls|tackles [--src DIR] [--phone] [--rounded]
+  python3 tools/film_match.py out.mp4 play|run|follow|near|highlights|chances|shot|yours|savefk|foul|fouls|tackles [--src DIR] [--phone] [--rounded]
 Needs LUAU (the luau binary), THREE (folder holding three.module.js), node with playwright, ffmpeg."""
 import json, os, pathlib, subprocess, sys, tempfile
 out, what = sys.argv[1], sys.argv[2]
@@ -66,6 +66,11 @@ FILMS = {
  HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false
  for _,o in ipairs({{3,2,1,"goal"},{1,1,1,"save"}}) do s.lineUp("Red10",false,false) go(1) s.kick({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4]}) s.backToMatch() end
  for _,o in ipairs({{1,2,1,"save"},{3,1,1,"goal"}}) do s.lineUpSave("Blue10",o[1]) go(.8) s.reach(o[3],o[2]) s.runUp(1.2) s.save({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4],timing="good"}) s.backToMatch() end end""",
+    # YOUR SAVE at a free kick (player v player): caught, beaten, and one that never gets past the wall
+    "savefk": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(1) HUSH=false
+ for _,o in ipairs({{3,2,1,"goal"},{1,1,1,"wall"}}) do s.lineUp("Red10",false,true) go(1) s.kick({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4]}) s.backToMatch() end
+ for _,o in ipairs({{1,2,1,"save"},{3,2,1,"goal"},{2,1,3,"wall"}}) do s.lineUpSave("Blue10",nil,true) go(1) s.reach(o[3],o[2]) s.runUp(1) s.save({col=o[1],row=o[2],keeperCol=o[3],outcome=o[4],timing="good"}) s.backToMatch() end end""",
     # THE FOULS: the four ways he's brought down
     "fouls": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false

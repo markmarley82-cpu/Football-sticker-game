@@ -60,10 +60,14 @@ LOOK, computer and iPhone size: long club names, scrolling down PICK AN OPPONENT
   the first row of cards clear of the title, pitch corners clean, waiting places not over the OPEN A PACK button.
 NOT CHECKED in Roblox.
 
-STILL TO LOAD AFTER THE PC'S BIGGER PITCH (phone Claude, 25 Dec): NO CROWDING, in MatchDay only (joined with the bigger pitch: MOVE.match has its own space and clear).
-Load MatchDay and StickerBook, compare all 40 with git, save, and look at two minutes of open play at iPhone and computer size (does the ball still get closed down? is it easier to
+STILL TO LOAD AFTER THE PC'S BIGGER PITCH (phone Claude, 25 Dec): NO CROWDING (in MatchDay) and FREE KICKS (MatchEngine, MatchDay, StickerBook) (joined with the bigger pitch: MOVE.match has its own space and clear).
+Load MatchEngine, MatchDay and StickerBook, compare all 40 with git, save, and look at two minutes of open play at iPhone and computer size (does the ball still get closed down? is it easier to
 follow?), frame rate as before. Then the version number for Mark. NOT CHECKED in Roblox.
 - To win the ball the nearest man now goes in with a real tackle (MOVE.winFrom, winSecs) before anybody cuts the pass out: watch a few.
+- FREE KICKS (Mark, 25 Dec, after a two-player game: "no choice on save with free kicks", "seems crowded and hard to miss the wall"). In PLAYER V PLAYER the
+  other player now picks a dive while the shooter picks his spot, like a penalty. In every match, aim counts: high clears the wall (5% hit it), low 23%, weak 48% (it was
+  54% wherever you aimed). No more goals against the computer than before (17-18%). Three in the wall, two men in the box, everyone else well back.
+  CHECK with two players: a free kick with SHOOT, both screens ask, both see the same shot; one that hits the wall says OFF THE WALL! to the keeper.
 - StickerBook: one line, mclock.part (the colours could shut twice in a row when a chance was picked up nearer goal: tests/runtime.lua caught it).
 - Drawn at a full ground, counted here on your bigger pitch: phone 3,040 pieces (was 2,580), computer 4,600 (was 3,580). More than the 2,920 and 3,850 in your notes, so
   the limits in tests/matchmovement.lua are now 3,100 and 4,650. If a real phone is slow, thin the crowd first (`more` in terrace).
