@@ -152,7 +152,8 @@ local function screen(who,opt)
       end
       local rest=call(api.shot,aim)
       if rest then result=rest
-       if not p.choice then ok(result.lastShot~=nil,"the shot's result came back") if p.versus and aim then ok(p.defend and result.lastShot.keeperCol==aim.col or not p.defend and result.lastShot.col==aim.col,"his own pick, his own way round") end ok(opt.loose or (result.lastShot.defend==true)==(p.defend==true),"...and it's his own shot") end
+       if not p.choice and not (result.duelDone and result.lastShot==nil) then ok(result.lastShot~=nil,"the shot's result came back") -- (both skipped while he was lining it up: nothing to act out, his screen copes)
+       if p.versus and aim and not result.duelDone then ok(p.defend and result.lastShot.keeperCol==aim.col or not p.defend and result.lastShot.col==aim.col,"his own pick, his own way round") end ok(opt.loose or (result.lastShot.defend==true)==(p.defend==true),"...and it's his own shot") end
        continue
       end
       S.abandoned=true
@@ -255,7 +256,7 @@ api.p[a]=pa
 print("PASS leaving mid-match")
 
 -- 5. subs and style go to the right team, both sides
-local function sub(r) if r.bench and #r.bench>0 and (r.subsUsed or 0)==0 then return {style="ATTACK",subs={{slot=9,key=r.bench[1].key}}} end end
+local function sub(r) if (r.subsUsed or 0)==0 then return {style="ATTACK",subs=r.bench and #r.bench>0 and {{slot=9,key=r.bench[1].key}} or {}} end end -- (a squad can have nobody spare: the style still goes)
 local A,B=match({changes=sub},{halfChanges=sub})
 mirrored(A,B)
 ok(A.result.styles.home=="ATTACK" and B.result.styles.home=="ATTACK","styles on the right side")

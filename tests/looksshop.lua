@@ -209,9 +209,11 @@ end
 -- friendlies pay a gate (Mark, 21 Dec) from the two clubs' popularity only: a fully built ground pays no more
 local club=D.CLUBS[#D.CLUBS].name
 t+=46
+pr.injuries,pr.suspended,pr.fitness={},{},{} -- (the same eleven both times)
 local built=advance(api.match(kid,club))
 local saved={} for k,v in pairs(pr.ground) do saved[k]=v if type(v)=="number" then pr.ground[k]=0 end end
 t+=46
+pr.injuries,pr.suspended,pr.fitness={},{},{}
 local bare=advance(api.match(kid,club))
 for k,v in pairs(saved) do pr.ground[k]=v end
 ok(built.friendly and built.gateMoney>=5 and built.gateMoney==bare.gateMoney and built.coinsEarned==built.gateMoney,

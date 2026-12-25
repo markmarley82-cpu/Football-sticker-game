@@ -62,6 +62,8 @@ FRAME RATE IN THE TOWN (same load: StadiumBuilder, StickerBook, plus the two abo
   ground from inside and from the gate, iPhone size, with frame rate. Too blocky and fast enough? Raise `row>1` in StadiumBuilder to 2 or 3.
 OLD SAVES (part of RELEASE 5): 480 made-up players saved by the live commit f293fcc's own server load in this version with every coin, sticker, kit, name and
   level the same, owed packs paid once, and load again in the live version after a roll-back. Still try one real copy in Studio.
+PLAYER V PLAYER, offline: 80 random runs of tests/duel.lua (each over 100 matches) pass. Three tests failed now and then by luck (duel, competitions,
+  looksshop): the tests were wrong, not the game; fixed. RELEASE still needs two real players.
 NOT CHECKED in Roblox.
 
 RELEASE: THE NEXT VERSION (Mark, 24 Dec: "i want to get the next version out"; phone Claude). DO ONLY THIS, IN THIS ORDER. Nothing new goes in until it's out:

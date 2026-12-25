@@ -383,6 +383,7 @@ for _,p in ipairs(ps) do
  local pr=api.p[p]
  if pr and p.UserId<=8 and pr.trophies.championsLeagues==1 then classicCL+=1 ok(pr.classicPacks>=1,"CL winner gets a CLASSIC PACK") end
 end
+if api.p[p7].trophies.championsLeagues==1 then classicCL+=1 ok(api.p[p7].classicPacks>=1,"CL winner gets a CLASSIC PACK, even if he was away") end -- (he rejoined: not in ps)
 ok(classicCL==1,"one CL winner with a CLASSIC PACK")
 local str="" for k,n in pairs(prizeSeen) do str..=k.."x"..n.." " end
 print("PASS Champions League ("..str..")")
