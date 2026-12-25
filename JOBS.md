@@ -60,6 +60,14 @@ LOOK, computer and iPhone size: long club names, scrolling down PICK AN OPPONENT
   the first row of cards clear of the title, pitch corners clean, waiting places not over the OPEN A PACK button.
 NOT CHECKED in Roblox.
 
+STILL TO LOAD AFTER THE PC'S BIGGER PITCH (phone Claude, 25 Dec): NO CROWDING, in MatchDay only (joined with the bigger pitch: MOVE.match has its own space and clear).
+Load MatchDay and StickerBook, compare all 40 with git, save, and look at two minutes of open play at iPhone and computer size (does the ball still get closed down? is it easier to
+follow?), frame rate as before. Then the version number for Mark. NOT CHECKED in Roblox.
+- To win the ball the nearest man now goes in with a real tackle (MOVE.winFrom, winSecs) before anybody cuts the pass out: watch a few.
+- StickerBook: one line, mclock.part (the colours could shut twice in a row when a chance was picked up nearer goal: tests/runtime.lua caught it).
+- Drawn at a full ground, counted here on your bigger pitch: phone 3,040 pieces (was 2,580), computer 4,600 (was 3,580). More than the 2,920 and 3,850 in your notes, so
+  the limits in tests/matchmovement.lua are now 3,100 and 4,650. If a real phone is slow, thin the crowd first (`more` in terrace).
+
 SMOOTHER PLAYERS (Mark, 25 Dec, with a recording of another football game: "smoother movement like this"; phone Claude). Part of RELEASE, comes in with step
 1's load: MatchDay only.
 - Heads turn to the ball on their own; standing about they've soft knees and shift their weight; shoulders go into a turn first; a pass is hit with arms, shoulders and
@@ -626,8 +634,60 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Youth academy
 - Kit sponsor
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
+- Booking pictures and all the in-game pop-ups: look at them again as one set (Mark, 25 Dec: "just put that on the back burner")
+- Keeper's catch: the dive reaches the ball, then it jumps to his stomach instead of staying in his hands (Mark, 25 Dec, back burner)
+
+Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after Christmas"):
+- More like a TV broadcast, with other matches' scores coming in at half time
+- Packs: basic packs give small step-ups on your team, not players far out of its class. Always some chance of a decent player,
+  and a better chance in the dearer packs. You must be able to become the best without spending any money
+- Goal celebrations unlocked by each player's own goals (say 10 goals) and only his to use
+- Boots artwork is still missing from the shop
+- A trail at a top scorer's feet when he attacks (say after 50 goals, a red line). To think about
+- The sound of hitting the post is terrible ("like ping")
+- Coin toss: graphics in the middle of the screen; same logo, but the ref blowing his whistle in place of the footballer
+- Kit builder: very few choices at the very start
+- Your own player starts at 1 star but plays better than that: fit him to the team, then quietly grow with it (experience points?)
+- A very short interview after the match, a couple of questions, reported in the newspaper
+- A TROPHY ROOM button in the CLUB menu (the trophies are there small, and the full list is in LEAGUE under TROPHY MUSEUM)
+- The shadow under players is just a round blob on the phone version
+- Watch other players' matches when two players play each other, by buying a ticket (say 5 coins), then a TV view or a view from the stand
+- Offside rule (there is none now): an attack sometimes stopped, flag up, whistle, free kick to the other side. Rare and very clear, and only when the men on the pitch really look offside
+- A corner that went straight into the net didn't count as a goal (Mark saw it, 25 Dec)
+- Tune matches to real football: the numbers are in pull request 89 (docs/FOOTBALL-MATCH-CALIBRATION.md; players' positions there are estimates). Compared 25 Dec
+  with 3000 simulated matches between random clubs (95 clubs, all strengths): goals 3.2 a match (Premier League 2.9, League Two 2.6), shots 11.7 (about 26 and 24),
+  draws 18.5% (24 to 27%), home wins 41.0% v away 40.5% (about 44 v 31: we have no home advantage), cards 3.2 (about 3.8), goals spread evenly (really more come late)
+- Fouled players lie there looking happy: they should look hurt and roll about in agony, even at the slightest tackle
+- Diving: some players go down with no contact (the ref could book them for it)
+- Injuries need to stand out more; for a really bad one, his leg bent backwards (check Roblox's rules first)
+- The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye
+- Seen in a test match: a player passed the ball, ran at them anyway, then had the ball again
+- The free kick wall isn't always 10 yards back (scale the distance to the pitch)
+- Try the full-size pitch, 320 x 208 (Mark, 25 Dec: halfway size for now)
+- Fitness and tiredness should show in the way a player plays (they already lower his numbers in the match, `energy` and `fitFactor` in MatchEngine; what is missing is seeing it: slower, heavier legs, late to the ball)
+- A player who plays on injured limps (and holds the sore bit, that sort of thing), so you can see who needs to come off
+- Headers: only in the words now ("heads it clear"). On the pitch a cross is finished with an ordinary kick: a proper jump, the ball off his head, defenders heading it clear too
+- VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+### THE BIGGER PITCH, AWAY GAMES, SIMPLER SHOT AND SAVE (PC Claude, 25 Dec). Mark: "I think the pitch needs to be bigger", then "Halfway between new pitch and real football"
+- PITCH in matches: 250 x 162 (was 134 x 86; real scale for our men is 320 x 208: docs/qa/bigger-pitch/size-comparison.png). The town's own pitches are unchanged.
+  Match speeds are MatchDay.MOVE.match. GOALS 1.4 times wider and higher, round posts, square net holes, the net bulges round the ball and the ball stays in it.
+- Room at corners (closest two men 3.75 apart, was 1.42). Nobody but the keeper can stand inside a goal; a miss can't cross the line between the posts.
+- Camera further back in open play. A chance that starts back at half way is picked up nearer goal, under the colours (mclock.near). A man runs on to his mark at the start of a chance, he isn't put on it.
+- CROWD as full a metre as on the old pitch (looks only: Capacity and Attendance still give the real numbers). A phone gets half of the extra people and no seat backs.
+- YOUR SHOT and YOUR SAVE: the same two steps (tap where, then tap in the green). Too slow to pick = TOO SLOW! and the rings go.
+- COIN TOSS in the middle of the screen. The goal picture in 2D view sits over the pitch. Half-time panel tidied.
+- AWAY GAMES: home one week, away the next, at the other club's ground in its colours (looks only, pay is the same). GROUND NAMES start with the club's name.
+JOINED WITH phone Claude's two commits of tonight (real positions + saves wiped, smoother players).
+CHECKED IN STUDIO, joined up: 36 of 36 tests; somebody with an old _v3 save comes in as brand new (club, packs, first match, +45 coins, pack, home screen); whole matches at iPhone and computer size, home and away, no script errors, 60 frames a second (worst frame 24 ms) on this PC.
+TESTS CHANGED: movement limits moved to the new size and speeds; most parts drawn at a full ground went from 2620 to 2920 (phone) and 3600 to 3850 (computer) for the crowd
+  Mark asked for; somebody may cross in front of the scorer for 1.1 s (was 0.75).
+NOT CHECKED: Bayern Munchies / Liverpuddle positions by eye; a real phone (jerky there? thin the crowd first: `more` in StadiumBuilder's terrace), two real people, two-player matches on the new pitch,
+  pitch patterns 4 to 6 and the ad boards by eye, tablets (they get the computer's crowd).
+RELEASE list: 1 LOAD and the version are in the message to Mark; 2 PASS in Studio; 3 PASS in Studio; 4 PASS (first ten minutes, below); 5 PASS (fresh start), but white, yellow and dark
+  menus not tried; 6 PASS on 24/25 Dec, before the bigger pitch; 7 PASS.
+
 ### THE FIRST TEN MINUTES, AND THE GOAL AND TOWN POLISH (PC Claude, 24/25 Dec). Mark: "Yes, do it" (play it as a brand new player and fix what's wrong)
 Played as a new player on a phone: welcome, first pack, club, first match (own shot taken by tapping), reward, second match. Then fixed:
 - START-UP: "Opening the gates..." over the whole window until your save's in (it was an empty dark window with HOME over the club's name).

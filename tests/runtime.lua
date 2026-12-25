@@ -837,7 +837,7 @@ do
    if not inSpawned() and pressed and barFor~=pressed then
     local shoot=named("Shoot")
     local marker=named("Marker")
-    if shoot and alive(shoot) and marker and marker.Visible then
+    if shoot and alive(shoot) and shoot.Text=="SHOOT!" and marker and marker.Visible~=false then
      barAt+=1
      if barAt==11 then barFor,barAt=pressed,0 pressedShoot+=1 shoot.MouseButton1Click.cb() end
     end
@@ -872,7 +872,7 @@ do
     if inSpawned() or not stop or stop.choice or stop==pressed then return plain(s) end
     local dive,spot,shoot=named("Dive1Low"),named("Spot31"),named("Shoot")
     local stage=named("YourSave") or named("YourShot")
-    if dive and alive(dive) and named("Cue") and named("Cue").Text=="PICK A DIVE!" then dives+=1 pressed=stop dive.MouseButton1Click.cb() end
+    if dive and alive(dive) and named("DiveNow") and named("DiveNow").Text=="TAP A RING" then dives+=1 pressed=stop dive.MouseButton1Click.cb() end
     if spot and alive(spot) and shoot and alive(shoot) then
      if shoot.Text~="SHOOT!" then shots+=1 pressed=stop spot.MouseButton1Click.cb() end
     end
@@ -1056,7 +1056,7 @@ do
     for k,f in pairs(man) do if type(f)=="function" and k~="ball" and k~="restarting" and k:sub(1,1)~="_" then man[k]=function(...) LAST=(LAST or ""):sub(-60).." >"..k return f(...) end end end -- (what was going on, for the message below)
     return man end
    local show3=assert(load(src.."\nreturn show,applyState,screens"))()
-   -- somebody playing YOUR SHOT and YOUR SAVE: picks a spot, shoots when the marker is gold, dives on NOW!
+   -- somebody playing YOUR SHOT and YOUR SAVE: picks a spot, shoots when the marker is gold, dives in the green
    local wait2,frames2=0,0
    local function on(name) for i=#btns,math.max(1,#btns-400),-1 do local o=btns[i] if o.Name==name and alive(o) then return o end end end
    local beat=services.RunService.Heartbeat:Connect(function(dt)
@@ -1068,9 +1068,10 @@ do
       if wait2>.5 then shootNow.MouseButton1Click.cb() end
      elseif shootNow and shootNow.Text=="PICK A SPOT" then wait2=0 on("Spot31").MouseButton1Click.cb()
      elseif shootNow and (shootNow.Text=="SWEET!" or shootNow.Text=="TOO HARD!" or shootNow.Text=="TOO SOFT!") then played.shot[shootNow]=true end
-     local cue=on("BigCue")
-     if cue and cue.Text=="NOW!" then on("Dive1High").MouseButton1Click.cb() end
-     local small=cue and on("Cue")
+     local cue=on("DiveNow") -- 1. a ring, 2. DIVE! while it's in the green
+     if cue and cue.Text=="TAP A RING" then on("Dive1High").MouseButton1Click.cb() end
+     if cue and cue.Text=="DIVE!" and cue.MouseButton1Click.cb then cue.MouseButton1Click.cb() end
+     local small=cue and on("ShotStep")
      if small and small.Text=="GREAT TIMING!" then played.save[small]=true end
     end
     local n4,far=0,0

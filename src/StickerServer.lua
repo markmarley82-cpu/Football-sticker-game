@@ -1866,7 +1866,7 @@ end
 local function venueFor(profile,owner,rating)
  return {levels=profile.ground,clubName=profile.clubName,ownerName=owner,
   kit=Data.strip(profile.style,"home"),seats=Data.colours[profile.style.seats],
-  pitch=pitchFor(profile),venue=profile.groundName or Data.venue(profile.style),crest=Badge.key(profile.style),
+  pitch=pitchFor(profile),venue=profile.groundName or Data.venue(profile.style,profile.clubName),crest=Badge.key(profile.style),
   record=profile.record,rating=rating}
 end
 -- After a match: players who played use up fitness, the rest get some back
@@ -1922,7 +1922,9 @@ local function payload(profile, live, r)
 		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
 		homeKeeperKit=myKeeper,awayKeeperKit=theirKeeper,
 		homeCrest=profile.style,awayCrest=opponent.crest,
-		stadium=live.atHome and venueFor(profile,live.ownerName,strength(live.mine.lineup)) or opponent.stadium,
+		-- a league fixture away to a computer club is shown at their ground (looks only: gate money and the rest as ever)
+		stadium=live.mode=="league" and live.homeFixture==false and not opponent.isPlayer and Builder.awayGround(opponent,strength(r.awayXI))
+			or live.atHome and venueFor(profile,live.ownerName,strength(live.mine.lineup)) or opponent.stadium,
 		weather=live.weather,
 		away = opponent.name,
 		homeGoals = r.homeGoals,
@@ -1979,7 +1981,8 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
-	if atHome and type(profile.standLine) == "string" then table.insert(m.notes, 1, profile.standLine) end -- NAME A STAND
+	local awayDay = mode == "league" and select(2, Season.fixture(profile.season, "league", Data.CLUBS)) == false
+	if atHome and not awayDay and type(profile.standLine) == "string" then table.insert(m.notes, 1, profile.standLine) end -- NAME A STAND (it says "Kick off at your ground")
 	local ratings = { home = strength(m.sides[1].xi), away = strength(m.sides[2].xi) } -- for GIANT KILLER, at kick-off
 	Engine.playTo(m, MATCH_STEP)
 	local live = { m = m, ratings = ratings, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName, interactive = interactive,
@@ -2460,7 +2463,7 @@ local function buildGround(player)
 		record = profile.record,
 		lastResult = lastResultText(profile),
 		trophies = profile.trophies, -- GPT's trophy cabinet in the Honours room (stands 3+)
-		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=pitchFor(profile),venue=profile.groundName or Data.venue(profile.style),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
+		kit=Data.strip(profile.style,false),seats=Data.colours[profile.style.seats],pitch=pitchFor(profile),venue=profile.groundName or Data.venue(profile.style,profile.clubName),crest=Badge.key(profile.style),crestRects=Badge.rects(profile.style,12),
 		rating = strength(myTeamForMatch(profile).lineup),
 		turn = plot >= 4 and ReplicatedStorage:FindFirstChild("TownArt") ~= nil, -- south row faces the road
 		streets = true, -- GPT's matchday streets on the forecourt (MatchdayStreets module)
@@ -3517,7 +3520,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 				p.dirty=true
 				applied=true
 				updateGround(player,true)
-				local what=blank and "Ground name back to "..Data.venue(p.style).."." or "Ground renamed."
+				local what=blank and "Ground name back to "..Data.venue(p.style,p.clubName).."." or "Ground renamed."
 				if p.canSave then message=what..(saveProfile(player,p) and " Saved." or " Save not confirmed.")
 				else message=what.." (This session only: saving is off.)" end
 			end

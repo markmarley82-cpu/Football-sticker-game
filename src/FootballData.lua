@@ -3680,7 +3680,15 @@ function Data.shirtNumberRects(n)
  end end
  return out
 end
-function Data.venue(t) return Data.places[t.place].." "..Data.ends[t.suffix] end
+-- YOUR GROUND'S NAME until you type one (Mark, 25 Dec: "the naming convention for the park and stuff is still very confusing": every
+-- new club's ground was HARBOUR PARK): the first choice is now your club's own name, "Marley Rovers Park"
+function Data.venue(t,club)
+	if t.place==1 and type(club)=="string" and club~="" then
+		local short=club:gsub("%s+[Ff]%.?[Cc]%.?$","")
+		return (short~="" and short or club).." "..Data.ends[t.suffix]
+	end
+	return Data.places[t.place].." "..Data.ends[t.suffix]
+end
 
 -- Club chant pictures for the big screen, by club name: 5 from earlier rounds (Woolves, Glentoe-Ran, Manchester
 -- Kitty, Liverpuddle, Manchester Untied) + 16 from matchday-and-supporters. One table for everything:
