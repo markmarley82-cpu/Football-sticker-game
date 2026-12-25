@@ -668,6 +668,8 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - A player who plays on injured limps (and holds the sore bit, that sort of thing), so you can see who needs to come off
 - Headers: only in the words now ("heads it clear"). On the pitch a cross is finished with an ordinary kick: a proper jump, the ball off his head, defenders heading it clear too
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
+- The ball still sometimes bounces off a player who isn't there (Mark saw it in a match, 25 Dec, before version 277)
+- Grass that looks more like grass: a proper grass texture on the pitches, and real grass on the land round the ground (light on phones: check the frame rate)
 
 ## DONE
 ### THE BIGGER PITCH, AWAY GAMES, SIMPLER SHOT AND SAVE (PC Claude, 25 Dec). Mark: "I think the pitch needs to be bigger", then "Halfway between new pitch and real football"
@@ -685,7 +687,7 @@ TESTS CHANGED: movement limits moved to the new size and speeds; most parts draw
   Mark asked for; somebody may cross in front of the scorer for 1.1 s (was 0.75).
 NOT CHECKED: Bayern Munchies / Liverpuddle positions by eye; a real phone (jerky there? thin the crowd first: `more` in StadiumBuilder's terrace), two real people, two-player matches on the new pitch,
   pitch patterns 4 to 6 and the ad boards by eye, tablets (they get the computer's crowd).
-RELEASE list: 1 LOAD and the version are in the message to Mark; 2 PASS in Studio; 3 PASS in Studio; 4 PASS (first ten minutes, below); 5 PASS (fresh start), but white, yellow and dark
+RELEASE list: 1 PASS: all 40 scripts same as main (0 differ), saved as version 277; 2 PASS in Studio; 3 PASS in Studio; 4 PASS (first ten minutes, below); 5 PASS (fresh start), but white, yellow and dark
   menus not tried; 6 PASS on 24/25 Dec, before the bigger pitch; 7 PASS.
 
 ### THE FIRST TEN MINUTES, AND THE GOAL AND TOWN POLISH (PC Claude, 24/25 Dec). Mark: "Yes, do it" (play it as a brand new player and fix what's wrong)
