@@ -36,7 +36,7 @@ local MATCH_PACE = {
 		celebrate = 1.8,    -- your scorer's celebration in the 3D view (at most)
 		halfTime = 10,      -- half time carries on by itself after this, unless you touch the panel
 		coachRead = 6,      -- ...plus this when the HALF-TIME COACH picture is up (time to read it)
-		choice = 8,         -- a quick choice (free kick, corner...): seconds to pick before the safe default
+		choice = 14,        -- a quick choice (free kick, corner...): seconds to pick before the safe default
 		                    -- (Mark 19 Dec: the match clock and the play stand still while the card is up)
 		callHold = 0.75,    -- the line saying what you called stays this part of a normal line...
 		endHold = 0.6,      -- ...and the line saying how it ended (a goal or a save has its own moment)
@@ -61,17 +61,19 @@ local MATCH_PACE = {
 	skipLead = 1,   -- the play is back this many minutes before it happens, with the side it belongs to already on the attack
 	kickOff = 5,    -- seconds of play from each kick off before the first cut (FAST: 3)
 	wipe = { shut = 0.24, stay = 1.25, open = 0.26 }, -- seconds: the colours close, (all together) the minute runs on, they part again
-	teamTalk = 12,  -- the team talk before kick off carries on by itself after this
+	teamTalk = 16,  -- the team talk before kick off carries on by itself after this
 	changes = 20,   -- the SUBS panel mid-match goes back to the match after this, if untouched
-	shotPick = 15,  -- your shot: seconds to tap a spot in the goal before the stats take it for you
-	shotPower = 8,  -- your shot: then seconds to press SHOOT
-	coinCall = 5,   -- coin toss: seconds to call HEADS or TAILS (then it's HEADS for you)
+	shotPick = 20,  -- your shot: seconds to tap a spot in the goal before the stats take it for you
+	shotPower = 12, -- your shot: then seconds to press SHOOT
+	coinCall = 8,   -- coin toss: seconds to call HEADS or TAILS (then it's HEADS for you)
 	coinSpin = 2,   -- the coin spinning in the air (FAST: half)
 }
 -- YOUR VERY FIRST MATCH (result.first; Mark 23 Dec, "plan the first five minutes"): no team talk, no coin toss, and a
 -- bit shorter. Only how long things show: everything not listed is as NORMAL. From the second match on it's the usual.
+-- 24 Dec play-through as a new player: the PLAY is shorter but the waits for YOU are longer (they were the shortest of all:
+-- 6 s to read three free kick cards, 4 s of half time), and your shot waits twice as long.
 MATCH_PACE.FIRST = table.clone(MATCH_PACE.NORMAL)
-for k, v in pairs({ half = 28, halfTime = 4, coachRead = 0, quietEvery = 0, goalSteps = 1, choice = 6 }) do MATCH_PACE.FIRST[k] = v end
+for k, v in pairs({ half = 28, halfTime = 20, coachRead = 5, quietEvery = 0, goalSteps = 1, choice = 25 }) do MATCH_PACE.FIRST[k] = v end
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
@@ -3696,8 +3698,9 @@ screens.TACTICS = function(pickSlot)
 		-- his name, big enough to read, across the bottom of the card (the card's own name is tiny
 		-- at this size and gets cut). A warning ribbon goes just above it. (tidy-screens)
 		local nameH = PHONE and 14 or 17
-		local nameW = math.min(spotW, cardW + (PHONE and 22 or 20))
 		local surname = e.me and p.name or (p.name:match("(%S+)$") or p.name)
+		-- (a long one gets a wider plate: a manager's own username can be 20 letters, and lost its end)
+		local nameW = math.min(spotW, cardW + (PHONE and 22 or 20) + math.max(0, #surname - 10) * 6)
 		local plate = box(over, math.floor((spotW - nameW) / 2), cardH - nameH, nameW, nameH, NAVY, "NamePlate")
 		corner(plate, 3)
 		cardText(plate, string.upper(surname), 2, 0, nameW - 4, nameH, PHONE and 12 or 14, THEME.text, nil, nil, "PlayerName", 8) -- (8: SLIDETACKLE lost its E on a phone)
@@ -5848,7 +5851,7 @@ screens.MATCH = function(result)
 		sc.Parent = o
 		TweenService:Create(sc, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
-	local PICK_WAIT, POWER_WAIT = MATCH_PACE.shotPick, MATCH_PACE.shotPower -- seconds before the stats take it for you
+	local PICK_WAIT, POWER_WAIT = MATCH_PACE.shotPick * (result.first and 2 or 1), MATCH_PACE.shotPower * (result.first and 2 or 1) -- seconds before the stats take it for you
 	local function yourShot(info, cuts) -- cuts: mclock, for the cover over each change of scene
 		if skipping then
 			return nil, nil
@@ -6107,6 +6110,8 @@ screens.MATCH = function(result)
 		do -- how you hit it (the keeper can still get to a good one, so it never says GOAL)
 			local icon = shootB:FindFirstChild("BtnIcon") -- it sat on top of these longer words
 			if icon then icon:Destroy() end
+			local lab = shootB:FindFirstChild("Label")
+			if lab then lab.Position = UDim2.new() end -- back to the middle (it had moved over for the picture)
 			local top = hi - (picked.row == 2 and info.highCut or 0)
 			local sweet = power >= lo and power <= top
 			shootB.Text = sweet and "SWEET!" or power > top and "TOO HARD!" or "TOO SOFT!"
@@ -10584,6 +10589,43 @@ local function revealPack(cards,kind)
 	end
 	heading.Text=string.format((tier.id~="normal" and tier.short.." " or "").."PACK OPENED     %d NEW     %d DUPLICATES     %d SHINY",fresh,#cards-fresh,rare)
 end
+-- the pack's and the cards' pictures, before they're shown (24 Dec: a new player's first card came up as words floating in the
+-- air, its picture still on the way). Waits for them, but never more than 2.5 seconds. No cards = just start loading them all.
+function screens.readyCards(cards,kind)
+	local list,seen={},{}
+	local function add(id)
+		if type(id)~="string" or id=="" or seen[id] then return end
+		seen[id]=true
+		local i=Instance.new("ImageLabel")
+		i.Image=id
+		table.insert(list,i)
+	end
+	local look=TIER_LOOK[kind or "normal"] or TIER_LOOK.normal
+	if cards then
+		for _,pull in ipairs(cards) do
+			local e=Data.BY_KEY[pull.key]
+			if e then add((HEADER_ART._cards.pick(e,pull.shiny))) end
+			if pull.shiny then add(HEADER_ART._cards.ShinyOverlay) end
+		end
+		add(kind=="legend" and PACK_ART.legendWrapper or look.wrapper or PACK_ART.wrapper)
+		add(kind=="legend" and PACK_ART.legendStrip or look.strip or PACK_ART.strip)
+	else
+		add(look.art) add(PACK_ART.wrapper) add(PACK_ART.strip)
+		for _,n in ipairs({"Common","Uncommon","Rare","Epic","Elite","ShinyOverlay"}) do add(HEADER_ART._cards[n]) end
+		for _,id in pairs(CREST_IMAGES) do add(id) end
+		add(PACK_ART.stage)
+	end
+	add(CARD_BACK_IMAGE) add(LOGO_IMAGE) add(PACK_ART.burst)
+	local done=false
+	task.spawn(function()
+		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
+		done=true
+		for _,i in ipairs(list) do i:Destroy() end
+	end)
+	if not cards then return end
+	local started=os.clock()
+	while not done and os.clock()-started<2.5 do task.wait(.05) end
+end
 screens.OPENING = function(kind)
 	locked=true
 	-- where to after it: a new player's first pack leads to making the club, one won in the first matches to the next match
@@ -10602,6 +10644,7 @@ screens.OPENING = function(kind)
 	end
 	applyState(result.state)
 	if nextUp=="NEWCLUB" then screens.mark("first pack open") end
+	screens.readyCards(result.cards,tier.id)
 	local shown,err=false,nil
 	if inWorld then
 		shown,err=pcall(world.play,result.cards,tier.id)
@@ -10668,7 +10711,7 @@ screens.OPENING = function(kind)
 		local rating = fits.after > fits.before and string.format("TEAM %.1f › %.1f", fits.before, fits.after) or ""
 		line(n == 1 and string.format("%s gets in your team at %s for %s: +%d!   %s", e.player.name, top.role, out and out.player.name or "?", top.gain, rating)
 			or string.format("%d of these get in your team! Best: %s at %s, +%d.   %s", n, e.player.name, top.role, top.gain, rating))
-		local put = btn(bar, n == 1 and "PUT HIM IN" or "PUT THEM IN", w - bw - 4, 3, bw, h - 6, THEME.accent, PHONE and 14 or 17, THEME.header)
+		local put = btn(bar, n == 1 and "PUT HIM IN" or "PUT THEM IN", w - bw - 4, 3, bw, h - 6, THEME.good, PHONE and 14 or 17, THEME.header)
 		put.Name = "PutInTeam"
 		put.ZIndex = 5
 		local busy = false
@@ -13135,6 +13178,8 @@ end
 		if art and not GuiService.ReducedMotionEnabled then -- it breathes, slowly
 			local sc = Instance.new("UIScale")
 			sc.Parent = art
+			art.AnchorPoint = Vector2.new(0.5, 0.5) -- from its middle (it slid right and down over the button)
+			art.Position = UDim2.fromOffset(math.floor(CW / 2), top + math.floor((by - top - 8) / 2))
 			TweenService:Create(sc, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
 		end
 		if not PHONE and Data.art("club-ready") ~= "" then -- the gates are open: beside the pack
@@ -16486,6 +16531,20 @@ end)
 refreshHeader()
 task.spawn(function()
 	-- the server may still be loading your save, so keep asking
+	-- (it was an empty dark window meanwhile, HOME sitting over the club's name: this covers it until the first screen's up)
+	local hello = Instance.new("TextLabel")
+	hello.Name = "StartingUp"
+	hello.Size = UDim2.fromScale(1, 1)
+	hello.BackgroundColor3 = THEME.bg
+	hello.BorderSizePixel = 0
+	hello.Text = "Opening the gates..."
+	hello.TextColor3 = THEME.text
+	hello.Font = Enum.Font.GothamBold
+	hello.TextSize = PHONE and 22 or 34
+	hello.ZIndex = 90
+	hello.Active = true
+	hello.Parent = app
+	screens.readyCards()
 	local state
 	repeat
 		local ok, result = pcall(function()
@@ -16497,6 +16556,7 @@ task.spawn(function()
 		end
 	until state
 	applyState(state)
+	task.delay(0.1, function() hello:Destroy() end) -- (whatever happens below, it goes)
 	-- first time (or an old save): pick your player-manager's position first; the guided
 	-- tour then starts when they press DONE (see screens.YOURPLAYER)
 	local function maybeTutorial()
@@ -16596,8 +16656,8 @@ task.spawn(function()
 				if not st.centre then local okB,box=pcall(g.GetBoundingBox,g) st.centre=okB and box.Position or nil end
 				local d=st.centre and (st.centre-eye).Magnitude or 0
 				local far=d>(st.far and FAR-20 or FAR) -- a little give, so standing on the line doesn't flip it
-				-- PHONES: only the front row keeps the rounded shapes, the rest are blocks with eyes (a full ground: about 726,000
-				-- triangles before, 354,000 after, 24 Dec; which rows: BackRow in StadiumBuilder). Gone for good on this screen; new fans get the same.
+				-- PHONES: the front two rows keep the rounded shapes, the rest are blocks with eyes (a full ground: about 726,000
+				-- triangles before, 354,000 with one round row, 24 Dec; which rows: BackRow in StadiumBuilder). Gone for good on this screen; new fans get the same.
 				if PHONE and st.fans then
 					st.fans=false
 					local n=0

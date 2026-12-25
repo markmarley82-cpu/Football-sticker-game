@@ -394,7 +394,8 @@ print(string.format("PASS match view: smooth men, card men switch, celebration c
 -- PART 5: match fixes (branch match-4g; source checks, like parts 3 and 4)
 ------------------------------------------------------------
 -- 1. a quick choice / your shot / your save freezes the clock AND the play until you pick (8 s on NORMAL)
-has(book, "choice = 8,", "NORMAL: 8 s to pick a quick choice")
+has(book, "choice = 14,", "NORMAL: 14 s to pick a quick choice (24 Dec: 8 s was too quick to read three cards)")
+has(book, "choice = 25 })", "a new player's first match: 25 s")
 has(book, "choice = 4,", "FAST: 4 s to pick a quick choice")
 after("local function movePlayers(dt)", "if dots.frozen then", 60)
 after("mclock.stop() -- the game waits for you: so does the clock", "dots.frozen = true", 200)

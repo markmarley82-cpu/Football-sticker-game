@@ -855,7 +855,7 @@ function Builder.build(parent, origin, levels, info)
 								if d.look and not (info.lite and d.look=="torso") then
 									Looks.dressAs(p,d.look,d.mesh,true)
 									-- (a phone turns these back into blocks: StickerBook's ground watcher; his eyes stay)
-									if row>1 and not d.face and d.look~="ball" then p:SetAttribute("BackRow",true) end
+									if row>2 and not d.face and d.look~="ball" then p:SetAttribute("BackRow",true) end
 								end
 								-- dot faces (Mark's play test 21 Dec: "just stick a couple of dots on their face"): the near
 								-- fans' wee eye cubes were 0.095 and navy, too small to see, so bigger and black; the far

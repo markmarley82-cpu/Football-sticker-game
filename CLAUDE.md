@@ -2686,7 +2686,7 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - Celebrations.motion(move, {fast, seconds, calm, loop}) and Celebrations.rig drive every celebration (MatchDay, CardPlayer, trophy party):
   change how a move flows there (REST, BEATS, FLOW, TRAVEL, HEADS), not in the callers.
 - FRAME RATE IN THE TOWN (24 Dec): StadiumBuilder's `shades` = what casts a shadow (not small bits, not anything flat); testgrounds has a limit on it.
-  On phones StickerBook's ground watcher turns fans behind the front row back into blocks (attribute BackRow).
+  On phones StickerBook's ground watcher turns fans behind the front two rows back into blocks (attribute BackRow).
 - Saves: `python3 tests/oldsaves.py f293fcc` plays on the live commit's own server, loads those saves in this version and back again. Run it before every release.
 - MENU COLOURS (25 Dec): THEME.line / THEME.roleChip = one colour per line of the team; THEME.clubColour(club) = a club's colour, dark enough for white words;
   THEME.tiles = a scrolling grid; THEME.markPitch = the pick-team grass. Use these before a plain rowA/rowB list.
