@@ -50,6 +50,16 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+DULL SCREENS (Mark, 25 Dec: "Check for dull areas and polish em"; phone Claude). Load StickerBook only; no new modules, pictures or server changes.
+What it should look like: docs/qa/dull-screens (drawn offline: striped boxes there are pictures the drawing didn't have).
+- PICK AN OPPONENT: a card per club in its colour with its badge (was a spreadsheet). STICKER BOOK > ALBUM: every club's page in its colour.
+- LEAGUE: fills the board; green / red places = going up / down; W D L chips on the fixtures.
+- PICK TEAM: mown pitch with proper lines; team sheet has coloured positions. YOUR PLAYER and TRADE & SELL use the same colours.
+- Empty sticker book: five waiting places. Medals: earned ones in colour. Cups and Champions League: chips, badges, ties you can see. Club info and scout: badges.
+LOOK, computer and iPhone size: long club names, scrolling down PICK AN OPPONENT and ALBUM (smooth?), a tap on a card starts the match, white edges not cut off,
+  the first row of cards clear of the title, pitch corners clean, waiting places not over the OPEN A PACK button.
+NOT CHECKED in Roblox.
+
 GOAL POLISH (Mark, 24 Dec: "Polish"; phone Claude, on top of your 6113211). Load MatchDay and StickerBook with the RELEASE load below; no new modules.
 - Celebrations: the camera picks the side with the fewest men between it and the scorer, and swings in quicker (the big back of a head in goal-phone.png).
 - Phone: the GOAL! banner sits right of the score box, not on top of it. LOOK: iPhone size, a goal by each team, long scorer name; the burst must not touch
