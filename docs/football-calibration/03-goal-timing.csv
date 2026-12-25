@@ -1,0 +1,7 @@
+league,season,matches_with_valid_timing,goals,minutes_0_15_pct,16_30_pct,31_45_pct,45_plus_pct,46_60_pct,61_75_pct,76_90_pct,90_plus_pct,source
+Premier League,2025/26,380,1045,11.58,11.00,16.56,4.11,15.22,15.69,15.89,9.95,Football Charts
+Championship,2025/26,552,1438,14.12,14.53,14.95,2.78,17.25,14.46,16.06,5.84,Football Charts
+League One,2025/26,552,1452,12.95,14.60,13.91,2.27,17.70,17.36,14.05,7.16,Football Charts
+League Two,2025/26,552,1423,13.00,12.93,14.27,4.01,15.32,17.01,15.18,8.29,Football Charts
+National League,2025/26,551,1610,11.80,15.09,14.10,2.61,17.02,14.97,16.15,8.26,Football Charts
+Northern Irish Premiership,2025/26,198,563,10.83,14.03,17.76,1.95,15.63,17.23,16.87,5.68,Playmakerstats

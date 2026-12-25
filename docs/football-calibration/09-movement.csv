@@ -1,0 +1,12 @@
+metric,value,unit,status,league,season,sample,source
+Jogging,2.00-3.97,m/s,Published speed band,Premier League,2005/06,28 matches,Bradley et al
+Running,4.00-5.47,m/s,Published speed band,Premier League,2005/06,28 matches,Bradley et al
+High speed running,5.50-6.97,m/s,Published speed band,Premier League,2005/06,28 matches,Bradley et al
+Sprinting,above 6.97,m/s,Published speed band,Premier League,2005/06,28 matches,Bradley et al
+Short pass under 10m,8.73,m/s,ESTIMATE from event data,Premier League,2015/16,5251 completed passes,StatsBomb
+Medium pass 10-30m,12.86,m/s,ESTIMATE from event data,Premier League,2015/16,15140 completed passes,StatsBomb
+Long pass over 30m,16.06,m/s,ESTIMATE from event data,Premier League,2015/16,2462 completed passes,StatsBomb
+Shot,19.35,m/s,ESTIMATE from event data,Premier League,2015/16,947 shots,StatsBomb
+Completed passes before a shot,5.19,passes,ESTIMATE from event data,Premier League,2015/16,1001 shots,StatsBomb
+Individual ball retention,NOT FOUND,seconds,NOT FOUND,Premier League,NOT FOUND,NOT FOUND,NOT FOUND
+Individual ball retention,1.1,seconds,Measured,Ligue 1,2007-09,28 players in 30 matches,Carling

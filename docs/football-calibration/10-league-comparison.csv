@@ -1,0 +1,7 @@
+league,goals,shots,shots_on_target,pass_accuracy_pct,passes_attempted,long_ball_attempts,tackles,fouls,yellow_cards,red_cards,corners,home_advantage_pp,weaker_team_wins_pct,source
+National League,1.409,11.98,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,11.01,1.799,0.082,5.06,11.57,20.00,FD/FF/FB
+League Two,1.286,11.927,3.983,68.72,347.5,76.92,15.46,11.313,1.832,0.075,4.912,11.67,20.27,FD/FotMob
+League One,1.306,11.930,4.006,73.41,372.6,68.90,15.67,11.224,1.837,0.068,5.045,13.04,18.47,FD/FotMob
+Championship,1.268,12.025,3.976,78.08,401.0,59.16,15.18,10.887,1.880,0.056,5.095,13.15,24.55,FD/FotMob
+Premier League,1.463,12.935,4.497,82.49,437.0,49.69,16.67,10.754,1.896,0.058,5.166,12.21,8.70,FD/FotMob
+Northern Irish Premiership,1.463,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,NOT FOUND,11.78,NOT FOUND,NOT FOUND,4.72,10.53,13.64,NI/FB
