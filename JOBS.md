@@ -675,7 +675,7 @@ TESTS CHANGED: movement limits moved to the new size and speeds; most parts draw
   Mark asked for; somebody may cross in front of the scorer for 1.1 s (was 0.75).
 NOT CHECKED: Bayern Munchies / Liverpuddle positions by eye; a real phone (jerky there? thin the crowd first: `more` in StadiumBuilder's terrace), two real people, two-player matches on the new pitch,
   pitch patterns 4 to 6 and the ad boards by eye, tablets (they get the computer's crowd).
-RELEASE list: 1 LOAD and the version are in the message to Mark; 2 PASS in Studio; 3 PASS in Studio; 4 PASS (first ten minutes, below); 5 PASS (fresh start), but white, yellow and dark
+RELEASE list: 1 PASS: all 40 scripts same as main (0 differ), saved as version 277; 2 PASS in Studio; 3 PASS in Studio; 4 PASS (first ten minutes, below); 5 PASS (fresh start), but white, yellow and dark
   menus not tried; 6 PASS on 24/25 Dec, before the bigger pitch; 7 PASS.
 
 ### THE FIRST TEN MINUTES, AND THE GOAL AND TOWN POLISH (PC Claude, 24/25 Dec). Mark: "Yes, do it" (play it as a brand new player and fix what's wrong)
