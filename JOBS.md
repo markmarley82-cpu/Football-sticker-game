@@ -50,22 +50,6 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
-GOAL POLISH (Mark, 24 Dec: "Polish"; phone Claude, on top of your 6113211). Load MatchDay and StickerBook with the RELEASE load below; no new modules.
-- Celebrations: the camera picks the side with the fewest men between it and the scorer, and swings in quicker (the big back of a head in goal-phone.png).
-- Phone: the GOAL! banner sits right of the score box, not on top of it. LOOK: iPhone size, a goal by each team, long scorer name; the burst must not touch
-  MATCH CONTROLS, the X or the edge.
-- Pick team on a phone: long surnames shrink instead of losing a letter (SLIDETACKLE). Club info: "Trophies" fits on one line.
-
-FRAME RATE IN THE TOWN (same load: StadiumBuilder, StickerBook, plus the two above).
-- Small and flat bits of a ground cast no shadow: a full ground 1354 -> 387 (live game 656). LOOK: nothing should seem to float; trees, stands, masts keep theirs.
-- iPhone size: fans behind the front row are blocks with eyes in the town (about 726,000 -> 354,000 triangles at a full ground, counted offline). LOOK: a full
-  ground from inside and from the gate, iPhone size, with frame rate. Too blocky and fast enough? Raise `row>1` in StadiumBuilder to 2 or 3.
-OLD SAVES (part of RELEASE 5): 480 made-up players saved by the live commit f293fcc's own server load in this version with every coin, sticker, kit, name and
-  level the same, owed packs paid once, and load again in the live version after a roll-back. Still try one real copy in Studio.
-PLAYER V PLAYER, offline: 80 random runs of tests/duel.lua (each over 100 matches) pass. Three tests failed now and then by luck (duel, competitions,
-  looksshop): the tests were wrong, not the game; fixed. RELEASE still needs two real players.
-NOT CHECKED in Roblox.
-
 RELEASE: THE NEXT VERSION (Mark, 24 Dec: "i want to get the next version out"; phone Claude). DO ONLY THIS, IN THIS ORDER. Nothing new goes in until it's out:
 new ideas and polish go on a list for the version after.
 1. LOAD: every one of the 40 scripts from main into the REAL place, evening matches, tackles and club colours included (v253 left those out). Compare all
@@ -617,6 +601,22 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 ## DONE
+### THE FIRST TEN MINUTES, AND THE GOAL AND TOWN POLISH (PC Claude, 24/25 Dec). Mark: "Yes, do it" (play it as a brand new player and fix what's wrong)
+Played as a new player on a phone: welcome, first pack, club, first match (own shot taken by tapping), reward, second match. Then fixed:
+- START-UP: "Opening the gates..." over the whole window until your save's in (it was an empty dark window with HOME over the club's name).
+- FIRST PACK: the cards' pictures load before the show, never more than 2.5 s (the first card was words floating in the air). The pack grows from its middle.
+- WAITS FOR YOU are longer. Quick choices 8 to 14 s, shot 15 to 20 s then 12 s, coin 8 s, team talk 16 s. First match ever: choices 25 s, half time 20 s (was 4),
+  double for your shot. FAST speed is the same as before.
+- PUT THEM IN is green, so it isn't mistaken for the yellow NEXT button. TOO SOFT! and friends sit in the middle of the shot button.
+- PICK TEAM: long names get a wider plate (a manager's own username lost its last letters).
+Loaded and looked at the phone Claude's work with it:
+- GOAL POLISH: on a phone GOAL! sits right of the score, nothing over MATCH CONTROLS, the X or the edge, scorer in clear view (seen for an away goal).
+- FRAME RATE IN THE TOWN: full ground from inside and from the road, iPhone size, nothing floats. The second row looked bald and square up close, so TWO
+  rows stay rounded now (`row>2`). 609 parts cast a shadow in the ground built here (not the 387 counted offline; that one had the matchday streets on too).
+- OLD SAVES: tests/oldsaves.py couldn't run on this PC (needs the luau program), so that result is the phone Claude's.
+CHECKED IN STUDIO: the above, no script errors, 36 of 36 tests. NOT CHECKED: a real phone (61 frames a second is this PC pretending to be one), two real players,
+a home goal and a very long scorer name with the new GOAL! place, a whole first match by hand on the computer. Pictures: docs/qa/first-ten-minutes/.
+
 ### THE SAME PROBLEMS ON OTHER SCREENS (PC Claude, 24 Dec). Mark: "look for simillar problems"
 Went round every menu at phone size, and the main ones at computer size, for: things off the bottom, too many loud buttons, tiny pictures, the same thing said twice.
 - YOUR GROUND: four big picture cards on one screen (on a phone the pictures were tiny and the burger van was off the bottom). Green BUILD, a small Robux button, and what it earns.

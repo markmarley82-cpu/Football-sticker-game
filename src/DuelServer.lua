@@ -14,7 +14,7 @@ local Duel = {}
 
 Duel.ASK_LIFE = 20 -- seconds to answer a challenge
 Duel.ASK_AGAIN = 10 -- seconds before asking the same or another player again
-Duel.WAIT = 75 -- longest wait at one stop (15 s + 8 s for a shot, 20 s for the SUBS panel, and slow talkers)
+Duel.WAIT = 75 -- longest wait at one stop (20 s + 12 s for a shot, 20 s for the SUBS panel, and slow talkers)
 Duel.WAIT_AWAY = 6 -- ...once he's missed two in a row (he's put the phone down); back to normal when he answers
 Duel.SKIP_LIFE = 20 -- a "let's skip" waits this long for the other player to agree
 
