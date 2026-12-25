@@ -202,7 +202,8 @@ if DUMP then
 			local a=scene._actors and scene._actors[CLOSE] or nil
 			local p=CLOSEAT and CLOSEAT(scene) or vec(0,1.5,0)
 			local y=CLOSEYAW or 0
-			c=CFrame.lookAt(p+vec(math.cos(y)*12,2.6,-math.sin(y)*12),p+vec(0,2.2,0)) m=c.m
+			local far,up=CLOSEFAR or 12,CLOSEUP or 2.6
+			c=CFrame.lookAt(p+vec(math.cos(y)*far,up,-math.sin(y)*far),p+vec(0,2.2,0)) m=c.m
 		end
 		print(string.format("C %.3f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.2f",c.X,c.Y,c.Z,m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],CLOSE and 34 or cam.FieldOfView))
 		for _,p in ipairs(partsMade) do
@@ -831,5 +832,40 @@ do
 	end
 	ok(worst<=30,"the scorer is hidden too long: "..worst.." frames")
 	print("PASS goals: scorer hidden "..worst.." frames at most")
+end
+-- ALIVE (Mark, 25 Dec: "smoother movement like this"): heads go to the ball, nobody stands like a post, first touches, and no jolts
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",.01) go(1)
+	local seen,near,traps,kicks,still,bent=0,0,0,0,0,0
+	local jolts,last,f={},{},0
+	onFrame=function() f+=1
+		local b=scene.ball()
+		for i,a in ipairs(scene._actors) do local c=a.card
+			if c and a.line~="BENCH" and a.shown and not a.act and not a.fall then
+				local h=c.head.WorldPivot
+				local to=vec(b.X-a.shown.X,0,b.Z-a.shown.Z)
+				local v=h.LookVector*-1 -- (his face is on +Z)
+				if to.Magnitude>6 then
+					local body=vec(-math.sin(a.yaw),0,-math.cos(a.yaw))
+					if body:Dot(to.Unit)>.55 then seen+=1 if vec(v.X,0,v.Z).Unit:Dot(to.Unit)>.8 then near+=1 end end
+				end
+				ok(math.abs(a.gaze or 0)<=70 and (h.Position-c.body.WorldPivot.Position).Magnitude<1.7,"his head's on his shoulders")
+				if (a.trapA or 0)>.5 then traps+=1 end
+				if math.abs(a.kickA or 0)>.4 then kicks+=1 end
+				if (a.gait or 0)<.05 and (a.idle or 0)>.9 then still+=1 if h.Position.Y-a.shown.Y<c.L+.84+.225+.76+1.48-.04 then bent+=1 end end
+				local q=c.fores[1].WorldPivot.Position-a.shown
+				local l=last[i]
+				if l and l.f==f-1 then local sp=(q-l.p)*60 if l.v then table.insert(jolts,(sp-l.v).Magnitude) end last[i]={p=q,v=sp,f=f} else last[i]={p=q,f=f} end
+			end
+		end
+	end
+	for m=2,5 do go(9) scene.minute(m,m%2==0 and "away" or "home",.01) end
+	onFrame=nil
+	table.sort(jolts)
+	ok(seen>5000 and near/seen>.85,"they watch the ball: "..near.." of "..seen)
+	ok(traps>10,"somebody takes a pass down with a foot up: "..traps) ok(kicks>10,"and hits one with his whole body: "..kicks)
+	ok(still>50 and bent/still>.95,"soft knees standing about: "..bent.." of "..still)
+	ok(jolts[#jolts*99//100]<4 and jolts[#jolts*999//1000]<10,"his hands don't jolt: "..jolts[#jolts*999//1000])
+	print("PASS alive: "..math.floor(near/seen*100).."% watching the ball, "..traps.." frames of first touches, hands' worst jolts "..math.floor(jolts[#jolts*999//1000]*10)/10)
 end
 print("ALL MATCH MOVEMENT CHECKS PASS: "..checks)

@@ -60,6 +60,14 @@ LOOK, computer and iPhone size: long club names, scrolling down PICK AN OPPONENT
   the first row of cards clear of the title, pitch corners clean, waiting places not over the OPEN A PACK button.
 NOT CHECKED in Roblox.
 
+SMOOTHER PLAYERS (Mark, 25 Dec, with a recording of another football game: "smoother movement like this"; phone Claude). Part of RELEASE, comes in with step
+1's load: MatchDay only.
+- Heads turn to the ball on their own; standing about they've soft knees and shift their weight; shoulders go into a turn first; a pass is hit with arms, shoulders and
+  hips and the leg settles instead of snapping back; the foot comes up for a first touch. Numbers: MatchDay.ALIVE. One more PivotTo a man (his head).
+- LOOK, computer and iPhone size: a minute of open play, YOUR SHOT, YOUR SAVE, a goal party. No gap at a neck, no head going through a collar or arm through a
+  shirt, hair and headband go with the head. FRAME RATE is RELEASE step 2 as before.
+NOT CHECKED in Roblox.
+
 REAL POSITIONS AND RATINGS + SAVES WIPED (Mark, 25 Dec: "put them in and then wipe saves"; phone Claude). Part of RELEASE, comes in with step 1's load:
 FootballData, StickerServer, Competitions, HallOfFame.
 - 1,375 players have the position they really play (about 480 were wrong: Kaneine was a right winger, Hakeemee a left back). 76 ratings moved nearer real ones.

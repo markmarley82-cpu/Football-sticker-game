@@ -1,7 +1,7 @@
 """Film MatchDay's 3D play without Studio: runs src/MatchDay.lua in the Luau CLI (tests/matchmovement.lua's real 3D
 maths), draws every part with three.js in Chromium and writes an mp4. A stand-in for looking at movement only: plain
 ground, no Roblox lighting or materials.
-  python3 tools/film_match.py out.mp4 play|run|follow|highlights|chances|shot|yours|foul|fouls|tackles [--src DIR] [--phone] [--rounded]
+  python3 tools/film_match.py out.mp4 play|run|follow|near|highlights|chances|shot|yours|foul|fouls|tackles [--src DIR] [--phone] [--rounded]
 Needs LUAU (the luau binary), THREE (folder holding three.module.js), node with playwright, ffmpeg."""
 import json, os, pathlib, subprocess, sys, tempfile
 out, what = sys.argv[1], sys.argv[2]
@@ -32,6 +32,11 @@ FILMS = {
  HUSH=true s.enter() s.minute(1,"home",0.01) go(2) HUSH=false
  local a=s._actors[10] CLOSEAT=function() return a.shown end CLOSEYAW=-math.pi/2
  go(3) s.minute(2,"away",0.01) go(4) s.minute(3,"home",0.01) go(5) end""",
+    # open play from near the ball and above: standing about, first touches, passes, where they look
+    "near": """CLOSE=10 CLOSEFAR=16 CLOSEUP=9 CLOSEYAW=-math.pi/2 function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(2) HUSH=false
+ local e CLOSEAT=function() local b=s.ball() e=e and e:Lerp(b,.09) or b return Vector3.new(e.X,1.5,e.Z) end
+ go(8) s.minute(2,"away",0.01) go(4) end""",
     # HIGHLIGHTS: the kick off, then cut, a second of the attack, the chance, cut. The cover is drawn by the film (plain
     # colours, no badges) with the match screen's own timings (MATCH_PACE.wipe): shut .24, up 1.25 or not at all, open .26
     "highlights": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end

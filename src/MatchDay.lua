@@ -107,6 +107,13 @@ MatchDay.TACKLES={
 	pull={secs=.8,quick=.16,up=.3,way=1,arms={{-84,4,-6},{10,30,-40}},lean=-4},
 	push={secs=.66,quick=.12,up=.3,way=1,arms={{-86,-4,-4},{-86,-4,-4}},lean=15},
 }
+-- ALIVE (Mark, 25 Dec: "smoother movement like this"): what the rest of him does. look = how far his head turns to the ball and how
+-- far down it goes for one at his feet (degrees), lookRate = how quickly; stand = standing about: how far his hips sink, sway from foot to
+-- foot, one foot in front, and seconds for a whole sway; alert = how far on to his toes he goes with the ball near him (0-1, alertFrom studs);
+-- lead = his shoulders go into a turn first; kick = arms (forward, out), shoulders and hips as he hits it, settle = how gently the leg
+-- comes back; trap = his first touch: thigh and knee of the foot that kills it, seconds before it arrives and after.
+MatchDay.ALIVE={look=62,down=17,lookRate=7,stand={sink=.075,sway=.085,front=.12,secs=5.2},alert=.42,alertFrom=15,
+	lead=3.2,kick={arm=46,out=34,twist=17,sink=.07},settle=9,trap={thigh=34,knee=30,before=.26,after=.1}}
 MatchDay.SPACE=2.4 -- live play: men keep this far apart (studs, centre to centre), so bodies never overlap
 MatchDay.LONG_BALL=1.2 -- seconds a keeper's long ball is in the air
 -- CELEB_CAM: the goal celebration close-up. height = camera height, fov = zoom, closest = nearest it comes
@@ -460,14 +467,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 			m.Parent=root
 			return m
 		end
-		local rig={root=root,w=w,L=1.04,parts={},body=seg("Body"),arms={seg("Arm"),seg("Arm")},fores={seg("Forearm"),seg("Forearm")},
+		local rig={root=root,w=w,L=1.04,parts={},body=seg("Body"),head=seg("Head"),arms={seg("Arm"),seg("Arm")},fores={seg("Forearm"),seg("Forearm")},
 			legs={seg("Thigh"),seg("Thigh")},calves={seg("Calf"),seg("Calf")},boots={},bootAt={}}
 		local limb=0
 		for _,r in ipairs(made) do
 			if r[2]=="Sleeve" then limb=math.min(2,limb+1) end
 			local group=HEAD[r[2]] and "head" or (limb>0 and LIMB[r[2]]) or "body"
 			local seat=({arm=rig.arms,fore=rig.fores,hip=rig.legs,calf=rig.calves})[group]
-			r[1].Parent=seat and seat[limb] or rig.body
+			r[1].Parent=seat and seat[limb] or group=="head" and rig.head or rig.body
 			if r[2]=="Sock" then rig.L=r[1].Size.Y end
 			if r[2]=="Boot" then rig.boots[limb]=r[1] r[1].Parent=root if look.shapes then rig.bootAt[limb]=(rest[limb].calf*CF(0,-rig.L,.16)):Inverse()*r[1].CFrame end end -- (his foot stays flat on the grass while the leg goes over it)
 			table.insert(rig.parts,r[1])
@@ -493,6 +500,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		-- each piece turns about its own joint
 		rig.body.WorldPivot=rest.body
+		rig.head.WorldPivot=rest.head
 		for k=1,2 do
 			rig.arms[k].WorldPivot=rest[k].arm
 			rig.fores[k].WorldPivot=rest[k].fore
@@ -779,7 +787,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local wide=1+.35*math.max(math.abs(across)*w,ready)
 		local o={legs={},arms={},lean=g[8]*w*ahead+9*ready,elbow=-18+(g[7]+18)*w}
 		local mid=a.phase-down/2
-		o.hip=stand-.15*ready-w*(g[9]+g[10]*math.cos(4*math.pi*mid)*.5) -- lowest with a foot under him, highest between steps
+		local AL=MatchDay.ALIVE
+		local idle=(1-w)*(a.idle or 0) -- standing about: soft knees, his weight going from one foot to the other
+		local beat=os.clock()*2*math.pi/AL.stand.secs+(a.beat or 0)
+		local sway=AL.stand.sway*idle*math.clamp(math.sin(beat)*1.5,-1,1)*(1-ready*.5)
+		o.sway=sway
+		o.idle=idle
+		o.breath=math.sin(beat*1.7)*idle
+		o.hip=stand-.15*ready-idle*(AL.stand.sink+.012*o.breath)-AL.kick.sink*(a.kickW or 0)-w*(g[9]+g[10]*math.cos(4*math.pi*mid)*.5) -- lowest with a foot under him, highest between steps
 		local feet=a.feet or {{dx=0,dz=0},{dx=0,dz=0}}
 		a.feet=feet
 		local now=os.clock()
@@ -803,7 +818,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				local ox,oz=ft.x-a.shown.X,ft.z-a.shown.Z
 				ft.dx=math.clamp(-ox*sy-oz*cy-fx,-MV.lock,MV.lock)
 				ft.dz=math.clamp(-ox*cy+oz*sy-hx,-MV.lock*.7,MV.lock*.7)
-				if w<.25 then local e=math.exp(-5*dt) ft.dx*=e ft.dz*=e end -- come to a stop: he shuffles his feet back under him
+				if w<.25 then local e=math.exp(-5*dt) local to=(k==1 and 1 or -1)*AL.stand.front*idle ft.dx=to+(ft.dx-to)*e ft.dz*=e end -- come to a stop: he shuffles his feet back under him
 			else local e=math.exp(-14*dt) ft.dx*=e ft.dz*=e end
 			if grounded and not loose then
 				local ax,az=fx+ft.dx,hx+ft.dz
@@ -822,20 +837,43 @@ function MatchDay.start(parent,result,soundIds,layout)
 				hx+=reach*across*(2*e-1)
 				foot=math.min(1,u*5,(1-u)*4) -- the boot goes with the shin in the air, flat to land
 			end
-			o.legs[k]={thigh,math.min(knee,136),foot*w,math.deg(math.asin(math.clamp((hx-out+ft.dz)/(T+S),-.6,.6)))}
+			o.legs[k]={thigh,math.min(knee,136),foot*w,math.deg(math.asin(math.clamp((hx-out+ft.dz-sway)/(T+S),-.6,.6)))}
 			o.arms[k]=g[6]*math.cos(2*math.pi*(f-down*.5+.12))*w*(.3+.7*ahead) -- against his own leg
 		end
 		-- the shoulders turn with the arms, and the body goes with a bend or a burst of speed (the feet don't)
 		o.twist=MV.twist*w*ahead*math.min(1,(a.speed or 0)/8)*math.cos(2*math.pi*(a.phase-down*.5+.12))
 		o.lean=o.lean+(a.push or 0)*w
-		o.bank=(a.bank or 0)*w
+		o.bank=(a.bank or 0)*w+sway*32
+		o.twist=o.twist+(a.lead or 0) -- his shoulders go into a turn first
 		return o
 	end
 	-- the kicking leg (match man's d = 1 side = leg 1): swing > 0 forward. The knee is cocked on the way back, then snaps straight
-	local function kickLeg(o,swing)
-		if not swing then return end
-		o.legs[1]={math.deg(swing),swing<0 and 28+math.deg(-swing)*1.7 or 8,1}
-		o.lean=o.lean+(swing<0 and -5 or 4+7*swing) -- he leans back to hit it, then over it
+	-- a.kickW: in quickly, out gently, so the leg settles back into his stride instead of snapping there
+	local function kickLeg(a,o)
+		local w,swing=a.kickW or 0,a.kickS or 0
+		if w<=.01 then return end
+		local l=o.legs[1]
+		l[1]+=(math.deg(swing)-l[1])*w
+		l[2]+=((swing<0 and 28+math.deg(-swing)*1.7 or 8+20*math.max(0,1-swing*4))-l[2])*w
+		l[3]+=(1-l[3])*w
+		o.lean=o.lean+10*(a.kickA or 0) -- he leans back to hit it, then over it
+		o.twist=o.twist-MatchDay.ALIVE.kick.twist*(a.kickA or 0)
+	end
+	-- his first touch: the foot comes up to meet the ball and gives with it
+	local function trapLeg(a,o)
+		local w=a.trapW or 0
+		if w<=.01 then return end
+		local l,K=o.legs[a.trapLeg or 1],MatchDay.ALIVE.trap
+		l[1]+=(K.thigh-l[1])*w l[2]+=(K.knee-l[2])*w l[3]+=(1-l[3])*w
+		o.lean=o.lean+5*w
+	end
+	-- his arms: out for balance as he kicks or takes it down, a bit looser when he's standing about
+	local function freeArm(a,o,k,rx,out,elbow)
+		local K=MatchDay.ALIVE.kick
+		local swing,tw=a.kickA or 0,a.trapA or 0
+		rx=rx+(k==2 and -1 or 1)*K.arm*swing+3*o.breath*(k==2 and 1 or -1)
+		out=out+K.out*math.max(math.min(1,swing*swing*2),tw*.7)+(5+2*o.breath)*o.idle
+		return rx,out,elbow-14*o.idle-10*tw
 	end
 	-- a card man's pieces on CardPlayer's joints
 	-- tripped: one leg caught behind him, the knees bent as he lands
@@ -891,19 +929,23 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local function poseCard(a,cf,celebrate,swing,dive)
 		local c=a.card
 		local o=strideOf(a,.84,c.L,.392)
-		kickLeg(o,swing)
+		kickLeg(a,o)
+		trapLeg(a,o)
 		tripLegs(a,o)
 		diveLegs(o,dive)
 		tackleLegs(a,o,.84,c.L,.392)
 		local w=a.gait or 0
 		local reachUp=dive and math.min(1,math.abs(dive)*1.6) or 0
-		local here=cf*CF(0,o.hip,0)*o.tilt*CFrame.Angles(0,math.pi,0)
+		local here=cf*CF(-o.sway,o.hip,0)*o.tilt*CFrame.Angles(0,math.pi,0)
 		local body=here*deg(o.lean,o.twist,o.bank)*CF(0,.76,0)
 		c.body:PivotTo(body)
+		local look=a.gaze or 0 -- his head goes its own way: at the ball, level while his body leans
+		c.head:PivotTo(body*CF(0,1.48,.08)*deg(-5+(a.nod or 0)-o.lean*.5*(a.idle or 0),math.clamp(look-o.twist*(a.idle or 0),-70,70),-o.bank*.6*(a.idle or 0)))
 		for k,i in ipairs({-1,1}) do
 			local ra=REST.arms[k]
 			local rx,rz=ra[1]*(1-w)+o.arms[k],ra[3]
 			local elbow=o.elbow
+			do local out rx,out,elbow=freeArm(a,o,k,rx,rz*i,elbow) rz=out*i end
 			local ready=a.ready or 0 -- hands out in front, ready for it
 			rx,rz,elbow=rx+(-26-rx)*ready,rz+(i*24-rz)*ready,elbow+(-46-elbow)*ready
 			if a.signal and k==1 then -- the referee's arm straight up (a card, the whistle)
@@ -942,22 +984,28 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local function posePlain(a,cf,celebrate,swing,dive)
 		local T,S=.72,.665
 		local o=strideOf(a,T,S,.44)
-		kickLeg(o,swing)
+		kickLeg(a,o)
+		trapLeg(a,o)
 		tripLegs(a,o)
 		diveLegs(o,dive)
 		tackleLegs(a,o,T,S,.44)
-		local lean=CF(0,o.hip,0)*o.tilt*CFrame.Angles(math.rad(-o.lean),math.rad(o.twist),math.rad(-o.bank))*CF(0,-1.61,0)
+		local lean=CF(-o.sway,o.hip,0)*o.tilt*CFrame.Angles(math.rad(-o.lean),math.rad(o.twist),math.rad(-o.bank))*CF(0,-1.61,0)
 		if a.rig and a.rig.PivotTo then
 			a.rig:PivotTo(cf*lean)
 		end
-		local here=cf*CF(0,o.hip,0)*o.tilt*CFrame.Angles(0,math.pi,0)
+		local here=cf*CF(-o.sway,o.hip,0)*o.tilt*CFrame.Angles(0,math.pi,0)
 		local body=here*deg(o.lean,o.twist,o.bank)
 		for d,l in pairs(a.limbs) do
 			local k=d==1 and 1 or 2
 			local up=celebrate and 2.65 or dive and math.abs(dive)*2.02 or a.signal and d==1 and 2.95*a.signal or a.appeal and d==1 and 2.8 or 0
 			local fwd,bend=up>0 and 0 or a.hold and -.52 or a.fall and (a.fallBack and .6 or -1.8)*math.min(1,a.fall) or math.rad(o.arms[k]),up>0 and 0 or a.hold and -62 or o.elbow
-			if (a.ready or 0)>0 and up==0 and not a.hold then fwd,up,bend=fwd+(-.45-fwd)*a.ready,.42*a.ready,bend+(-46-bend)*a.ready end
-			if a.mood and (a.moodU or 0)>0 and up==0 then
+			if up==0 and not a.hold and not a.fall then
+				local out
+				fwd,out,bend=freeArm(a,o,k,math.deg(fwd),0,bend)
+				fwd,up=math.rad(fwd),math.rad(out)
+			end
+			if (a.ready or 0)>0 and not celebrate and not dive and not a.signal and not a.appeal and not a.hold then fwd,up,bend=fwd+(-.45-fwd)*a.ready,up+(.42-up)*a.ready,bend+(-46-bend)*a.ready end
+			if a.mood and (a.moodU or 0)>0 and not dive and not celebrate then
 				local u=a.moodU
 				if a.mood=="cheer" then up,fwd,bend=(2.55+.14*math.sin(os.clock()*11+(a.phase or 0)*6))*u,fwd*(1-u),bend*(1-u)
 				else fwd,bend=fwd+(-2.13-fwd)*u,bend+(-108-bend)*u end
@@ -988,6 +1036,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- smoothly, and his legs swing by the distance he covers (none standing still, full at a run), not by
 	-- the clock, so nobody flickers between running and standing. t == 0, a long gap or a big jump = a cut:
 	-- drawn there at once.
+	local beats=0
+	-- a number that follows another softly: no jolt at either end (critically damped)
+	local function soft(a,k,v,want,rate,dt,snap)
+		if snap then a[k],a[v]=want,0 return end
+		local h=math.min(dt,.1)
+		a[v]=((a[v] or 0)+(want-(a[k] or 0))*rate*rate*h)/(1+2*rate*h+rate*rate*h*h)
+		a[k]=(a[k] or 0)+a[v]*h
+	end
 	local function move(a,p,t,celebrate,swing,dive,face)
 		local now=os.clock()
 		local dt=a.drawnAt and now-a.drawnAt or math.huge
@@ -1028,6 +1084,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if a.line=="GK" then -- on his toes when the ball is anywhere near his half
 			local set=not dive and not a.hold and not a.fall and not celebrate and math.abs(pos.X-drawn.X)<45 and 1-math.clamp(((a.speed or 0)-3)/4,0,1) or 0 -- (up off his toes to run)
 			a.ready=snap and set or (a.ready or 0)+(set-(a.ready or 0))*(1-math.exp(-7*dt))
+		elseif a.line~="BENCH" and a.line~="REF" then -- the others too, a bit, when it's near them in open play
+			local far=(pos-drawn).Magnitude
+			local set=busy==0 and not a.fall and not celebrate and not a.kickAt
+				and MatchDay.ALIVE.alert*(1-math.clamp(((a.speed or 0)-2)/3,0,1))*math.clamp((MatchDay.ALIVE.alertFrom-far)/4,0,1)*math.clamp((far-2)/2,0,1) or 0
+			soft(a,"ready","readyV",set,6,dt,snap)
 		end
 		-- which way he faces: told (face), where he's going, or (standing about) the ball
 		local want,rate=face,face and SM.turn*1.6 or SM.turn
@@ -1060,6 +1121,40 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local s1=a.speed or 0
 			a.bank=(a.bank or 0)+(math.clamp((a.turning or 0)*s1*.35,-9,9)-(a.bank or 0))*(1-math.exp(-7*dt))
 			a.push=(a.push or 0)+(math.clamp((speed-s1)*2.2,-7,7)-(a.push or 0))*(1-math.exp(-7*dt))
+		end
+		do -- ALIVE: his head, his kick and his first touch
+			local AL=MatchDay.ALIVE
+			if not a.beat then beats=beats+2.4 a.beat=beats end -- (no two of them in step)
+			local free=not dive and not a.fall and not celebrate and not a.act
+			local ease=snap and 1 or 1-math.exp(-AL.lookRate*dt)
+			a.idle=(a.idle or 0)+((free and 1 or 0)-(a.idle or 0))*(snap and 1 or 1-math.exp(-10*dt))
+			local look,nod=0,0
+			if free and a.line~="BENCH" then
+				local bx,bz=pos.X-drawn.X,pos.Z-drawn.Z
+				local far=math.sqrt(bx*bx+bz*bz)
+				if far>.4 then
+					local off=(math.atan2(-bx,-bz)-(a.yaw or 0)+math.pi)%(2*math.pi)-math.pi
+					if math.abs(off)<2.3 then look=math.clamp(math.deg(off),-AL.look,AL.look)*math.clamp((far-.4)/2,0,1) end -- (behind him: he looks where he's going)
+				end
+				nod=AL.down*math.clamp((7-far)/4,0,1)
+				if far<3 and not a.kickAt and not swing then nod*=.55+.45*math.sin(now*2.6+a.beat) end -- on the ball: eyes down, then up for a pass
+			end
+			a.gaze=(a.gaze or 0)+(look-(a.gaze or 0))*ease
+			a.nod=(a.nod or 0)+(nod-(a.nod or 0))*ease
+			if swing then a.kickS=swing a.kickW=snap and 1 or (a.kickW or 0)+(1-(a.kickW or 0))*(1-math.exp(-34*dt))
+			else
+				a.kickW=(snap or dive) and 0 or (a.kickW or 0)*math.exp(-AL.settle*dt)
+				a.kickS=(a.kickS or 0)*math.exp(-5*math.min(dt,.1))
+			end
+			-- his arms and shoulders follow the leg, softly in and softly out
+			soft(a,"lead","leadV",free and math.clamp((a.turning or 0)*AL.lead,-15,15) or 0,14,dt,snap)
+			soft(a,"kickA","kickV",a.kickS*a.kickW,18,dt,snap)
+			local at=a.trapAt
+			local on=at and free and not swing and now>at-AL.trap.before and now<at+AL.trap.after
+			if at and now>at+AL.trap.after then a.trapAt=nil end
+			if on and (a.trapW or 0)<.02 then a.trapLeg=(a.phase or 0)<.5 and 2 or 1 end -- the foot that isn't taking his weight
+			a.trapW=snap and 0 or (a.trapW or 0)+((on and 1 or 0)-(a.trapW or 0))*(1-math.exp(-(on and 13 or 9)*dt))
+			soft(a,"trapA","trapV",a.trapW,16,dt,snap)
 		end
 		local cf=CF(drawn)*CFrame.Angles(0,a.yaw or math.pi,0)
 		if dive then
@@ -1477,6 +1572,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			fly.secs=math.max(fly.secs,flat(fly.to-pos)/fly.speed) -- (he's moved while he swung: the ball keeps its speed, it doesn't rush)
 		elseif fly then
 			chaser=fly.man
+			if fly.h==0 and chaser.line~="GK" then chaser.trapAt=fly.at+fly.secs end
 			local u=math.clamp((t-fly.at)/fly.secs,0,1)
 			local e=fly.h>0 and u or u*(1.16-.16*u) -- a ball on the grass slows a little
 			local meet=chaser.shown or chaser.p
