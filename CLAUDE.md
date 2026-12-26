@@ -2695,9 +2695,9 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - SAVES WIPED (25 Dec, Mark): StickerBook_v4, CLPoints_v4, CLTeams_v4, Competitions_v4, HallOfFame_v3, HallOfFameInfo_v3. Older ones aren't read and weren't deleted.
 - ALIVE (25 Dec): MatchDay.ALIVE = head to the ball (a.gaze / a.nod; a.look is his face and hair, don't reuse it), idle stance, kick and first touch. The card man's head is
   its own piece (rig.head). Things that switch on and off go through soft() so nothing jolts. tools/film_match.py out.mp4 near films it from close by.
-- SIMPLE SCREENS (26 Dec): the boys like the home screen's cards; the full, old style screens confuse them. One big thing to tap, few words, extra numbers on a second screen.
-  screens.matchCard(cx, cy, w, h) = the big next-match card (home and LEAGUE); screens.leagueTable(..., simple); FIXTURELIST and TROPHIES hang off LEAGUE. FRIENDLY groups clubs
-  EASY / EVEN / HARD by manager.fairPay.rating.
+- SIMPLE SCREENS (26 Dec): the boys like the home screen's fanned-out cards; full, old style screens confuse them, and flat tidy boxes aren't it either. One big thing to tap,
+  few words, extra numbers on a page of their own. screens.hand(top, screen) = the home hand (side 1, 2, 4, 5, then match(), then deal()), used by home and LEAGUE;
+  screens.matchCard = the big card; screens.deal(cards) = the cards coming up; screens.handCard = one tilted card. FRIENDLY: EASY / EVEN / HARD by manager.fairPay.rating, five to a hand.
 - FREE KICKS (25 Dec): MatchEngine WALL_HITS (high / low / weak) and FREEKICK_VERSUS (player v player, both pick). Film: tools/film_match.py out.mp4 savefk. Tests: tests/duel.lua part 8.
 - NO CROWDING (25 Dec): MatchDay.MOVE.space / jockey / goIn (round the ball), apart / clear (everywhere else). tests/matchmovement.lua counts them.
 

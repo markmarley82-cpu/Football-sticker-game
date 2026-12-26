@@ -481,19 +481,28 @@ do
  -- LEAGUE: the big match card, the table, and the FIXTURES and TROPHIES cards with a way back
  local function count(n) local c=0 for _,o in ipairs(nodes) do if o.Name==n and alive(o) then c=c+1 end end return c end
  show("SEASON")
- assert(named("PlayNextFixture") and named("PlayWord").Text=="PLAY" and count("LeagueRow")==#manager.ranking,"league screen")
+ assert(named("PlayNextFixture") and named("PlayWord").Text=="PLAY" and named("ScoutCard"),"league screen")
+ named("TableCard").Activated.cb()
+ assert(count("LeagueRow")==#manager.ranking,"table screen")
+ named("LeagueBack").Activated.cb()
  named("FixturesCard").Activated.cb()
- assert(count("FixtureRow")+count("NextFixture")==#manager.fixtures and count("LeagueRow")==#manager.ranking,"fixtures screen")
+ assert(count("FixtureRow")+count("NextFixture")==#manager.fixtures,"fixtures screen")
  named("LeagueBack").Activated.cb()
  assert(named("TrophiesCard"),"back to the league") named("TrophiesCard").Activated.cb()
  assert(named("TrophyShelf"),"trophies screen") named("LeagueBack").Activated.cb()
  assert(named("PlayNextFixture"),"back to the league again")
  -- FRIENDLY: every club is under EASY, EVEN or HARD, once
  show("PLAY")
- local clubs=0
+ local clubs,seen=0,{}
  for _,l in ipairs({"EASY","EVEN","HARD"}) do
   named("Level"..l).Activated.cb()
-  if count("Fixture")>0 and named("Level"..l):FindFirstChildOfClass("UIStroke").Transparency==0 then clubs=clubs+count("Fixture") end
+  local pages=named("FriendlyPage") and tonumber(named("FriendlyPage").Text:match("of (%d+)")) or 1
+  for _=1,pages do
+   assert(count("Fixture")>=1 and count("Fixture")<=5,"five to a hand")
+   for _,o in ipairs(nodes) do if o.kind=="TextLabel" and alive(o) and o.Parent.Name=="Plate" and D.CLUBS then
+    for _,c in ipairs(D.CLUBS) do if c.name==o.Text and not seen[c.name] then seen[c.name]=l clubs=clubs+1 end end end end
+   if pages>1 then named("FriendlyMore").Activated.cb() end
+  end
  end
  assert(clubs==#D.CLUBS,"friendly clubs "..clubs.." of "..#D.CLUBS)
  print("PASS league, fixtures, trophies and friendly screens")

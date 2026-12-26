@@ -361,7 +361,7 @@ has(md, "if a.card then poseCard(a,cf,celebrate,swing,dive) return end", "card m
 has(md, "a.rig:PivotTo(cf*lean)", "plain men: one PivotTo for the rigid parts")
 has(md, "local camPos,toCam,near=celebCam(spot,d,scorer)", "celebration camera picks a clear side")
 has(book, "THEME.markPitch(pitch, PW, PH, areaY)", "pick team: a mown pitch with its lines")
-has(book, "THEME.tiles(content, pad, listY", "friendlies: a card for every club")
+has(book, "screens.handCard(\"Fixture\"", "friendlies: a card for every club")
 has(book, "key = \"EASY\"", "friendlies: easy, even or hard")
 has(book, "screens.placeChip(panel,i,h,size-1)", "league: who goes up and down is coloured")
 has(book, "\"WaitingSlot\"", "an empty sticker book shows five places waiting")

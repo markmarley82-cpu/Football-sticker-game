@@ -60,13 +60,13 @@ LOOK, computer and iPhone size: long club names, scrolling down PICK AN OPPONENT
   the first row of cards clear of the title, pitch corners clean, waiting places not over the OPEN A PACK button.
 NOT CHECKED in Roblox.
 
-SIMPLE LEAGUE AND FRIENDLY (Mark, 26 Dec: "Menus are still confusing" / "They like the new simple menus it's the old style ones" / "Go"; phone Claude). StickerBook only,
-comes in with the load just below. The home screen is NOT to change. Drawn offline in docs/qa/simple-menus (striped boxes = pictures the drawing didn't have).
-- LEAGUE: the home screen's big match card (tap = play), a small table (place, badge, name, points), and two cards: FIXTURES (all matches + the table with every number) and TROPHIES.
-- FRIENDLY: EASY / EVEN / HARD buttons (4 points either side of your team = EVEN), then big club cards: badge, name, coins for a win. Ratings, stars, formations and the tactics line are gone.
+LEAGUE AND FRIENDLY AS A HAND OF CARDS (Mark, 26 Dec: the boys like the new simple menus; the old style ones confuse them; and the play menus should look like the fanned-out cards;
+phone Claude). StickerBook only, comes in with the load just below. The home screen must look the same as before. Drawn offline in docs/qa/simple-menus (striped boxes = pictures the drawing didn't have).
+- LEAGUE: dealt like the home screen. Next match big in the middle (tap = play); TABLE, FIXTURES, TROPHIES and SCOUT cards round it, each opens its own page with BACK.
+- FRIENDLY: EASY / EVEN / HARD (4 points either side of your team = EVEN), then five club cards fanned out; the yellow arrows deal the next five.
 - Moved: training the academy lads is in SCOUT > YOUNG PROSPECTS. The missions button on LEAGUE is gone (it's on the home screen).
-LOOK, computer and iPhone size: the match card on LEAGUE (words fit? season over says NEXT SEASON?), TROPHIES over the cabinet picture, BACK on both, HARD and EASY lists scroll and
-  the white edges aren't cut off, a tap on a club starts the match, both buttons on YOUNG PROSPECTS. If the boys like these, Squad, Kit designer and Sticker book go the same way; not before.
+LOOK, computer and iPhone size: the cards coming up onto the table (LEAGUE, FRIENDLY, each arrow press, and still on HOME), the room bright behind them, pictures on TROPHIES and SCOUT, long club
+  names, a tap on a club starts the match, season over says NEXT SEASON, both buttons on YOUNG PROSPECTS. Send Mark a picture of each. Squad, Kit designer and Sticker book only after the boys like these.
 
 STILL TO LOAD AFTER THE PC'S BIGGER PITCH (phone Claude, 25 Dec): NO CROWDING (in MatchDay) and FREE KICKS (MatchEngine, MatchDay, StickerBook) (joined with the bigger pitch: MOVE.match has its own space and clear).
 Load MatchEngine, MatchDay and StickerBook, compare all 40 with git, save, and look at two minutes of open play at iPhone and computer size (does the ball still get closed down? is it easier to

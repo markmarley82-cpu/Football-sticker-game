@@ -2187,7 +2187,8 @@ local function show(name, ...)
 		local room = scenePlate(content, SCENE_FOR[name], 0)
 		room.ImageColor3 = Color3.fromRGB(105, 110, 130)
 	elseif not ({ MATCH = 1, OPENING = 1, NEWCLUB = 1, WELCOME = 1, CLUB = 1, KITS = PHONE and 1 or nil })[name] then
-		screens.clubRoom(Color3.fromRGB(88, 93, 110)) -- no plain dark pages: your club is behind every menu
+		local lit = name == "SEASON" or name == "PLAY" or name == "HUB" -- a hand of cards: the room bright behind it, as at home
+		screens.clubRoom(lit and Color3.fromRGB(150, 155, 170) or Color3.fromRGB(88, 93, 110)) -- no plain dark pages: your club is behind every menu
 	end
 	THEME.cards = not ({ MATCH = 1, OPENING = 1 })[name]
 	screens.cameFrom = currentScreen
@@ -4275,8 +4276,8 @@ screens.PLAY = function()
 	-- TOUR and CUPS live on the PLAY hub now (Mark, 20 Dec: "the game tab is a bit confusing"), so this screen
 	-- is just the friendly list
 	local hint = "Just for fun: tap a club to play them."
-	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 12 or 344, PHONE and 34 or 12, PHONE and CW - 174 or CW - 368, 24, PHONE and 14 or 16,
-		fixtureMessage ~= "" and THEME.draw or THEME.dim, Enum.Font.GothamBold)
+	local msg = text(content, fixtureMessage ~= "" and fixtureMessage or hint, PHONE and 246 or 350, PHONE and 3 or 12, CW - (PHONE and 254 or 366), PHONE and 32 or 40, PHONE and 14 or 20,
+		fixtureMessage ~= "" and THEME.draw or THEME.text, Enum.Font.GothamBold)
 	fixtureMessage = ""
 	-- FAIR PAY (the server's figures in manager.fairPay): what a 1-0 win pays v each club, GOOD MATCH near your level
 	local fairPay = type(manager.fairPay) == "table" and type(manager.fairPay.clubs) == "table" and manager.fairPay.clubs or {}
@@ -4318,7 +4319,7 @@ screens.PLAY = function()
 		for _, l in ipairs(LEVELS) do if not level and l.key == want and #l.clubs > 0 then level = l end end
 	end
 	local pad, gap = PHONE and 10 or 24, PHONE and 10 or 20
-	local tabY, tabH = PHONE and 62 or 72, PHONE and 38 or 58
+	local tabY, tabH = PHONE and 46 or 74, PHONE and 36 or 54
 	local tabW = math.floor((CW - pad * 2 - gap * 2) / 3)
 	for n, l in ipairs(LEVELS) do
 		local on = l == level
@@ -4346,46 +4347,61 @@ screens.PLAY = function()
 			if locked or on or #l.clubs == 0 then return end
 			screens.friendlyLevel = l.key
 			show("PLAY")
+			screens.deal(screens.friendlyHand)
 		end)
 	end
-	-- a card for every club at that level: its badge, its name and what a win pays
-	local across = 4
-	local listY = tabY + tabH + (PHONE and 8 or 14)
-	local listW = CW - pad * 2 + (PHONE and 4 or 12)
-	local tileW = math.floor((listW - 18 - gap * (across - 1)) / across)
-	local tileH = PHONE and 124 or 206
-	local list = THEME.tiles(content, pad, listY, listW, CH - listY - 6, tileW, tileH, gap)
-	list.Name = "Opponents"
-	local room = Instance.new("UIPadding") -- the white edges aren't cut off at the sides
-	room.PaddingLeft, room.PaddingTop, room.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 8)
-	room.Parent = list
+	-- a hand of five clubs at that level, fanned out like the home screen; the arrows deal the next five
+	local HAND = 5
+	local list = level and level.clubs or {}
+	local pages = math.max(1, math.ceil(#list / HAND))
+	screens.friendlyPage = screens.friendlyPage or {}
+	local page = math.clamp(level and screens.friendlyPage[level.key] or 1, 1, pages)
+	local first = math.max(0, math.min((page - 1) * HAND, #list - HAND)) -- the last hand is a full one too
+	local arrowW = PHONE and 44 or 72
+	local handTop = tabY + tabH + (PHONE and 12 or 24)
+	local handH = CH - handTop - (PHONE and 26 or 44)
+	local n = math.min(HAND, #list)
+	local apart = PHONE and 8 or 16
+	local cardW = math.floor((CW - (arrowW + (PHONE and 16 or 36)) * 2 - (HAND - 1) * apart) / HAND)
+	local cardH = math.floor(math.min(handH - (PHONE and 12 or 26), cardW * 1.7))
+	cardW = math.floor(math.min(cardW, cardH * 0.8))
+	local midY = handTop + math.floor(handH / 2)
+	local dealt = {}
 	local starting = false
-	for n, c in ipairs(level and level.clubs or {}) do
-		local r = Instance.new("TextButton")
-		r.Name = "Fixture"
-		r.BackgroundColor3 = THEME.clubColour(c.club)
-		r.BorderSizePixel = 0
-		r.Text = ""
-		r.LayoutOrder = n
-		r.Parent = list
-		THEME.cardEdge(r, PHONE and 10 or 16, PHONE and 2 or 4)
-		local plateH = PHONE and 44 or 70
-		local picH = tileH - plateH
-		local plate = box(r, 0, picH, tileW, plateH, THEME.header, "Plate")
+	if pages > 1 then
+		for _, a in ipairs({ { "<", -1, "FriendlyLess" }, { ">", 1, "FriendlyMore" } }) do
+			local b = btn(content, a[1], a[2] < 0 and (PHONE and 6 or 16) or CW - arrowW - (PHONE and 6 or 16), midY - math.floor(arrowW * 0.6), arrowW, math.floor(arrowW * 1.2), THEME.accent, PHONE and 26 or 42, THEME.header)
+			b.Name = a[3]
+			b.Activated:Connect(function()
+				if locked or starting then return end
+				screens.friendlyPage[level.key] = (page - 1 + a[2]) % pages + 1
+				show("PLAY")
+				screens.deal(screens.friendlyHand)
+			end)
+		end
+		text(content, string.format("%d of %d", page, pages), 0, CH - (PHONE and 20 or 32), CW, PHONE and 16 or 24, PHONE and 13 or 18, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "FriendlyPage"
+	end
+	for i = 1, n do
+		local c = list[first + i]
+		local at = i - (n + 1) / 2
+		local r, home = screens.handCard("Fixture", math.floor(CW / 2 + at * (cardW + apart)), midY + math.floor(at * at * (PHONE and 2 or 4)) - (PHONE and 4 or 8), cardW, cardH, at * (PHONE and 2 or 3), THEME.clubColour(c.club))
+		table.insert(dealt, { r, home })
+		local plateH = math.floor(cardH * 0.34)
+		local picH = cardH - plateH
+		local plate = box(r, 0, picH, cardW, plateH, THEME.header, "Plate")
 		corner(plate, PHONE and 10 or 16)
-		box(plate, 0, 0, tileW, PHONE and 10 or 16, THEME.header, "Square")
-		local bs = picH - (PHONE and 10 or 20)
-		local glow = box(r, math.floor((tileW - bs) / 2) - 4, math.floor((picH - bs) / 2) - 4, bs + 8, bs + 8, Color3.new(1, 1, 1), "BadgeGlow")
+		box(plate, 0, 0, cardW, math.floor(plateH / 2), THEME.header, "Square")
+		local bs = math.floor(math.min(cardW * 0.8, picH * 0.82))
+		local glow = box(r, math.floor((cardW - bs) / 2) - 4, math.floor((picH - bs) / 2) - 4, bs + 8, bs + 8, Color3.new(1, 1, 1), "BadgeGlow")
 		glow.BackgroundTransparency = 0.82
 		corner(glow, math.floor(bs / 2) + 4)
-		clubBadge(r, c.club, math.floor((tileW - bs) / 2), math.floor((picH - bs) / 2), bs)
-		local name = text(plate, c.club.name, 6, PHONE and 3 or 6, tileW - 12, PHONE and 22 or 34, PHONE and 16 or 22, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		name.TextWrapped = false
-		name.TextScaled = true
+		clubBadge(r, c.club, math.floor((cardW - bs) / 2), math.floor((picH - bs) / 2), bs)
+		local name = text(plate, c.club.name, 5, math.floor(plateH * 0.06), cardW - 10, math.floor(plateH * 0.58), PHONE and 16 or 26, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		name.TextScaled = true -- a long name goes over two lines
 		local cap = Instance.new("UITextSizeConstraint")
-		cap.MaxTextSize = PHONE and 16 or 22
+		cap.MaxTextSize = PHONE and 16 or 26
 		cap.Parent = name
-		payLabel(plate, c.club, 6, PHONE and 25 or 41, tileW - 12, PHONE and 15 or 22, PHONE and 12 or 17)
+		payLabel(plate, c.club, 5, math.floor(plateH * 0.67), cardW - 10, math.floor(plateH * 0.27), PHONE and 13 or 20)
 		r.MouseButton1Click:Connect(function()
 			if starting or locked then
 				return
@@ -4405,6 +4421,8 @@ screens.PLAY = function()
 			end
 		end)
 	end
+	screens.friendlyHand = dealt
+	screens.deal(dealt, "PLAY")
 end
 
 ------------------------------------------------------------
@@ -11934,11 +11952,11 @@ screens.cabinet=function(x,y,w,h)
 	pic.Size=UDim2.fromScale(1,1)
 	pic.Parent=case
 end
--- the league table. simple = place, badge, name and points only (LEAGUE); otherwise played and goal difference too
-screens.leagueTable=function(parent,x,y,w,rowH,simple)
+-- the league table: place, badge, name, played, goal difference, points
+screens.leagueTable=function(parent,x,y,w,rowH)
 	local size=math.min(PHONE and 16 or 21,math.floor(rowH*.58))
 	local colW=PHONE and 40 or 58
-	local heads=simple and {"PTS"} or {"P","GD","PTS"}
+	local heads={"P","GD","PTS"}
 	local first=w-#heads*colW-6
 	for j,name in ipairs(heads) do
 		text(parent,name,x+first+(j-1)*colW,y,colW,20,PHONE and 12 or 16,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
@@ -11973,79 +11991,91 @@ screens.leagueTable=function(parent,x,y,w,rowH,simple)
 		local cap=Instance.new("UITextSizeConstraint")
 		cap.MaxTextSize,cap.MinTextSize=size,PHONE and 11 or 14
 		cap.Parent=name
-		for j,n in ipairs(simple and {row.points} or {row.played,row.diff,row.points}) do
-			local gd=not simple and j==2
+		for j,n in ipairs({row.played,row.diff,row.points}) do
+			local gd=j==2
 			text(panel,gd and n>0 and "+"..n or tostring(n),first+(j-1)*colW,0,colW,h,size,c,j==#heads and Enum.Font.GothamBlack or Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		end
 	end
 end
--- LEAGUE (Mark, 26 Dec: the boys like the simple cards, "it's the old style ones" that confuse): your next match on the
--- home screen's big card, a small table, and two cards: FIXTURES (with the full table) and TROPHIES. Missions are on
--- the home screen; training the academy lads is in SCOUT > YOUNG PROSPECTS.
+-- LEAGUE (Mark, 26 Dec: "make it like the rest of the artwork ... the fanned out cards"): dealt like the home screen. Your next
+-- match in the middle; TABLE, FIXTURES, TROPHIES and SCOUT round it. Missions are on the home screen; training the academy lads is
+-- in SCOUT > YOUNG PROSPECTS.
 screens.SEASON=function(message)
 	local s=manager.season
 	if not s then title(content,"Loading season") return end
 	title(content,"DIVISION "..s.division)
 	-- only real news ("League table updated." after every match isn't)
 	local news=message or (s.news~="League table updated." and s.news) or ""
-	local top=PHONE and 44 or 72
 	if news~="" then
 		local n=text(content,news,PHONE and 210 or 320,PHONE and 4 or 12,CW-(PHONE and 218 or 340),PHONE and 32 or 40,PHONE and 13 or 17,THEME.accent,Enum.Font.GothamBold)
 		n.Name="LeagueNews"
 	end
-	local pad,gap=PHONE and 10 or 24,PHONE and 14 or 28
-	local h=CH-top-(PHONE and 10 or 22)
-	local matchW=math.floor(math.min(h*.8,CW*.31))
-	screens.matchCard(pad+math.floor(matchW/2),top+math.floor(h/2),matchW,h)
-	local cardH=math.floor((h-gap)/2)
-	local cardW=math.floor(math.min(cardH*1.15,CW*.22))
-	local tx=pad+matchW+gap
-	local tw=CW-tx-gap-cardW-pad
-	box(content,tx,top,tw,h,THEME.panel,"LeagueSheet")
-	local inner=PHONE and 8 or 16
-	local rows=math.max(1,#(manager.ranking or {}))
-	screens.leagueTable(content,tx+inner,top+inner,tw-inner*2,math.min(PHONE and 46 or 74,math.floor((h-inner*2-22)/rows)),true)
-	local cx=CW-pad-math.floor(cardW/2)
-	local left=0
-	for _,f in ipairs(manager.fixtures or {}) do if not f.done and not f.out then left+=1 end end
-	screens.pictureCard("FixturesCard","FIXTURES",left==0 and "All played" or left==1 and "1 match to go" or left.." matches to go",Color3.fromRGB(24,130,170),cx,top+math.floor(cardH/2),cardW,cardH,PHONE and 1 or 1.5,nil,
-		function() show("FIXTURELIST") end,function(b,w,ph)
-			-- the next three clubs you play
-			local n,bs=0,math.floor(math.min(w*.27,ph*.6))
-			for _,f in ipairs(manager.fixtures or {}) do
-				if not f.done and not f.out and n<3 then
-					local club
-					for _,k in ipairs(Data.CLUBS) do if k.name==f.name then club=k break end end
-					if club then
-						clubBadge(b,club,math.floor(w/2+(n-1)*w*.3-bs/2),math.floor((ph-bs)/2),bs)
-						n+=1
-					end
-				end
-			end
-		end)
-	screens.pictureCard("TrophiesCard","TROPHIES",#s.trophies==0 and "Win your first!" or #s.trophies.." won",Color3.fromRGB(215,110,30),cx,top+h-math.floor(cardH/2),cardW,cardH,PHONE and -1 or -1.5,nil,
-		function() show("TROPHIES") end,function(b,w,ph)
-			local pic=Instance.new("ImageLabel")
-			pic.Name="CardPicture"
-			pic.BackgroundTransparency=1
-			pic.Image=Data.art("hub-cups")~="" and Data.art("hub-cups") or HEADER_ART._comp and HEADER_ART._comp.cup or ""
-			pic.ScaleType=Enum.ScaleType.Fit
-			pic.Position,pic.Size=UDim2.fromOffset(6,4),UDim2.fromOffset(w-12,ph-8)
-			pic.Parent=b
-		end)
+	-- the same hand as the home screen
+	local hand=screens.hand(PHONE and 46 or 74,"SEASON")
+	local place
+	for i,row in ipairs(manager.ranking or {}) do if row.name==manager.clubName then place=i break end end
+	local function picture(b,id,w,h)
+		local pic=Instance.new("ImageLabel")
+		pic.Name="CardPicture"
+		pic.BackgroundTransparency=1
+		pic.Image=id
+		pic.ScaleType=Enum.ScaleType.Fit
+		pic.Position,pic.Size=UDim2.fromOffset(6,6),UDim2.fromOffset(w-12,h-10)
+		pic.Parent=b
+	end
+	local function named(n)
+		for _,k in ipairs(Data.CLUBS) do if k.name==n then return k end end
+	end
+	hand.side("TableCard",1,Color3.fromRGB(40,150,90),"TABLE","Who's top?",nil,function() show("LEAGUETABLE") end,function(b,w,h)
+		local bs=math.floor(math.min(w*.72,h*.56))
+		if manager.style then Badge.mount(b,Data.style(manager.style),math.floor((w-bs)/2),math.floor(h*.06),bs) end
+		if place then
+			local t=text(b,place..(({"ST","ND","RD"})[place] or "TH"),4,math.floor(h*.64),w-8,math.floor(h*.32),PHONE and 34 or 58,Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+			t.Name="YourPlace"
+			t.TextWrapped=false
+		end
+	end)
+	local left={}
+	for _,f in ipairs(manager.fixtures or {}) do if not f.done and not f.out then table.insert(left,f) end end
+	hand.side("FixturesCard",2,Color3.fromRGB(24,130,170),"FIXTURES",#left==0 and "All played" or #left==1 and "1 to play" or #left.." to play",nil,function() show("FIXTURELIST") end,function(b,w,h)
+		-- the next three clubs you play, one in front of the other
+		local bs=math.floor(math.min(w*.56,h*.46))
+		for i=math.min(3,#left),1,-1 do
+			local club=named(left[i].name)
+			if club then clubBadge(b,club,math.floor(({.04,.4,.12})[i]*w),math.floor(({.03,.28,.52})[i]*h),bs) end
+		end
+	end)
+	hand.side("TrophiesCard",4,Color3.fromRGB(215,110,30),"TROPHIES",#s.trophies==0 and "Win your first!" or #s.trophies.." won",nil,function() show("TROPHIES") end,function(b,w,h)
+		picture(b,Data.art("hub-cups")~="" and Data.art("hub-cups") or HEADER_ART._comp and HEADER_ART._comp.cup or "",w,h)
+	end)
+	hand.side("ScoutCard",5,Color3.fromRGB(120,60,190),"SCOUT","How to beat them",nil,function() screens.scoutTab="OPPONENT" show("SCOUT") end,function(b,w,h)
+		if Data.art("scout")~="" then picture(b,Data.art("scout"),w,h) return end
+		local club=left[1] and named(left[1].name)
+		local bs=math.floor(math.min(w*.8,h*.8))
+		if club then clubBadge(b,club,math.floor((w-bs)/2),math.floor((h-bs)/2),bs) end
+	end)
+	hand.match()
+	hand.deal()
 end
--- every match of the season, and the table with all its numbers
+-- every match of the season, and the table with all its numbers: a screen each
 screens.FIXTURELIST=function()
-	title(content,"SEASON "..tostring(manager.season and manager.season.number or 1).." FIXTURES")
+	title(content,"FIXTURES")
 	screens.backButton(content,"LeagueBack",function() show("SEASON") end)
-	local top,pad,inner=PHONE and 44 or 72,PHONE and 8 or 20,PHONE and 8 or 16
-	local h=CH-top-(PHONE and 6 or 18)
-	local half=math.floor((CW-pad*3)/2)
-	box(content,pad,top,half,h,THEME.panel,"FixtureSheet")
-	box(content,pad*2+half,top,half,h,THEME.panel,"LeagueSheet")
-	screens.fixtureList(content,pad+inner,top+inner,half-inner*2+8,h-inner*2,PHONE and 32 or 44,PHONE and 14 or 18)
+	local top,inner=PHONE and 44 or 72,PHONE and 8 or 16
+	local h,w=CH-top-(PHONE and 6 or 18),math.min(CW-(PHONE and 16 or 40),PHONE and 620 or 900)
+	local x=math.floor((CW-w)/2)
+	box(content,x,top,w,h,THEME.panel,"FixtureSheet")
+	screens.fixtureList(content,x+inner,top+inner,w-inner*2+8,h-inner*2,PHONE and 38 or 56,PHONE and 16 or 22)
+end
+screens.LEAGUETABLE=function()
+	title(content,"DIVISION "..tostring(manager.season and manager.season.division or ""))
+	screens.backButton(content,"LeagueBack",function() show("SEASON") end)
+	local top,inner=PHONE and 44 or 72,PHONE and 8 or 16
+	local h,w=CH-top-(PHONE and 6 or 18),math.min(CW-(PHONE and 16 or 40),PHONE and 620 or 900)
+	local x=math.floor((CW-w)/2)
+	box(content,x,top,w,h,THEME.panel,"LeagueSheet")
 	local rows=math.max(1,#(manager.ranking or {}))
-	screens.leagueTable(content,pad*2+half+inner,top+inner,half-inner*2,math.min(PHONE and 44 or 66,math.floor((h-inner*2-22)/rows)),false)
+	screens.leagueTable(content,x+inner,top+inner,w-inner*2,math.min(PHONE and 48 or 76,math.floor((h-inner*2-22)/rows)))
 end
 -- what you've won
 screens.TROPHIES=function()
@@ -14941,7 +14971,7 @@ end)()
 	local GROUPS = {
 		{ key = "HOME", tabs = {}, also = { CLUB = 1, ACHIEVEMENTS = 1, MISSIONS = 1, FEEDBACK = 1, LOOKS = 1 } },
 		{ key = "PLAY", tabs = { { "LEAGUE", "SEASON" }, { "FRIENDLY", "PLAY" }, { "CUPS", "CUPS" }, { "TOUR", "TOUR" } },
-			also = { CL = "CUPS", HUB = 1, FIXTURELIST = "SEASON", TROPHIES = "SEASON" } },
+			also = { CL = "CUPS", HUB = 1, FIXTURELIST = "SEASON", LEAGUETABLE = "SEASON", TROPHIES = "SEASON" } },
 		{ key = "TEAM", tabs = { { "PICK TEAM", "TACTICS", "PICK" }, { "SQUAD", "SQUAD" }, { "YOUR PLAYER", "YOURPLAYER", "YOU" } }, also = {} },
 		{ key = "CARDS", tabs = { { "PACKS", "PACKS" }, { "STICKER BOOK", "BOOK", "BOOK" }, { "MARKET", "MARKET" } },
 			also = { ODDS = "PACKS", SHOP = "PACKS", OPENING = "PACKS", ALBUM = "BOOK", TRADES = "MARKET" } },
@@ -15144,6 +15174,70 @@ end)()
 		return big, bigAt
 	end
 
+	-- A HAND OF FIVE CARDS (home and LEAGUE): the next match big in the middle, two picture cards each side.
+	-- side(name, 1 / 2 / 4 / 5, colour, label, line, bubble, go, draw), then match(), then deal()
+	screens.hand = function(areaTop, screen)
+		local areaH = CH - areaTop - (PHONE and 8 or 18)
+		local bigH = areaH
+		local bigW = math.floor(math.min(bigH * 0.8, CW * 0.31))
+		local cx, cy = math.floor(CW / 2), areaTop + math.floor(areaH / 2)
+		local room = math.floor((CW - bigW) / 2) -- each side of the big one
+		local sideW = math.floor((room - (PHONE and 26 or 60)) / 2)
+		local sideH = math.floor(math.min(areaH * (PHONE and 0.84 or 0.76), sideW * 1.62))
+		local x1 = math.floor(bigW / 2 + (PHONE and 9 or 18) + sideW / 2)
+		local x2 = x1 + sideW + (PHONE and 7 or 16)
+		local drop = PHONE and 4 or 10
+		local dealt = {}
+
+		-- a side card: a picture, a big name, what's there, and a red bubble when something's waiting
+		local function side(name, order, colour, label, line, bubble, go, draw)
+			local left = order <= 2
+			local off = (order == 1 or order == 5) and x2 or x1
+			local far = order == 1 or order == 5
+			local turn = (left and -1 or 1) * (far and (PHONE and 4 or 6) or (PHONE and 2 or 3))
+			local b, at = handCard(name, cx + (left and -off or off), cy + drop + (far and (PHONE and 6 or 18) or 0), sideW, sideH, turn, colour)
+			local plateH = math.floor(sideH * 0.3)
+			local picH = sideH - plateH
+			local shade = Instance.new("UIGradient")
+			shade.Rotation = 90
+			shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
+			shade.Parent = b
+			draw(b, sideW, picH)
+			local plate = box(b, 0, picH, sideW, plateH, THEME.header, "Plate")
+			corner(plate, PHONE and 10 or 16)
+			local square = box(plate, 0, 0, sideW, math.floor(plateH / 2), THEME.header, "Square") -- only the bottom corners are round
+			square.ZIndex = 0
+			fitted(plate, label, 4, math.floor(plateH * 0.08), sideW - 8, math.floor(plateH * 0.5), PHONE and 18 or 30, THEME.accent).ZIndex = 2
+			fitted(plate, line, 4, math.floor(plateH * 0.56), sideW - 8, math.floor(plateH * 0.34), PHONE and 11 or 16, THEME.text, Enum.Font.GothamBold).ZIndex = 2
+			if bubble then
+				local bw, bh = math.floor(sideW * 0.82), PHONE and 22 or 34
+				local t = box(b, math.floor((sideW - bw) / 2), -math.floor(bh / 2), bw, bh, Color3.fromRGB(214, 40, 57), "Waiting")
+				corner(t, bh)
+				t.ZIndex = 6
+				fitted(t, bubble, 4, 0, bw - 8, bh, PHONE and 12 or 18, Color3.new(1, 1, 1)).ZIndex = 7
+			end
+			b.Activated:Connect(function() if not locked then go() end end)
+			table.insert(dealt, { b, at })
+			return b
+		end
+		local function match()
+			local big, bigAt = screens.matchCard(cx, cy, bigW, bigH)
+			table.insert(dealt, 3, { big, bigAt })
+			for _, d in ipairs(big:GetDescendants()) do
+				if d:IsA("GuiObject") then d.Active = false end
+			end
+		end
+		return { side = side, match = match, deal = function() screens.deal(dealt, screen) end }
+	end
+	-- the cards come up onto the table when you arrive (not when the screen just redraws). cards = { { card, its place }, ... }
+	screens.deal = function(cards, screen)
+		if screens.cameFrom == screen or GuiService.ReducedMotionEnabled then return end
+		for i, d in ipairs(cards) do
+			d[1].Position = UDim2.fromOffset(math.floor(CW / 2), CH + d[1].Size.Y.Offset)
+			TweenService:Create(d[1], TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (i - 1) * 0.06), { Position = d[2] }):Play()
+		end
+	end
+
 	screens.CLUB = function()
 		screens.clubRoom(Color3.fromRGB(150, 155, 170)) -- behind the hand: your club's picture
 
@@ -15203,50 +15297,8 @@ end)()
 		end
 
 		-- the hand
-		local areaTop = topY + topH + (PHONE and 8 or 16)
-		local areaH = CH - areaTop - (PHONE and 8 or 18)
-		local bigH = areaH
-		local bigW = math.floor(math.min(bigH * 0.8, CW * 0.31))
-		local cx, cy = math.floor(CW / 2), areaTop + math.floor(areaH / 2)
-		local room = math.floor((CW - bigW) / 2) -- each side of the big one
-		local sideW = math.floor((room - (PHONE and 26 or 60)) / 2)
-		local sideH = math.floor(math.min(areaH * (PHONE and 0.84 or 0.76), sideW * 1.62))
-		local x1 = math.floor(bigW / 2 + (PHONE and 9 or 18) + sideW / 2)
-		local x2 = x1 + sideW + (PHONE and 7 or 16)
-		local drop = PHONE and 4 or 10
-		local dealt = {}
-
-		-- a side card: a picture, a big name, what's there, and a red bubble when something's waiting
-		local function side(name, order, colour, label, line, bubble, go, draw)
-			local left = order <= 2
-			local off = (order == 1 or order == 5) and x2 or x1
-			local far = order == 1 or order == 5
-			local turn = (left and -1 or 1) * (far and (PHONE and 4 or 6) or (PHONE and 2 or 3))
-			local b, at = handCard(name, cx + (left and -off or off), cy + drop + (far and (PHONE and 6 or 18) or 0), sideW, sideH, turn, colour)
-			local plateH = math.floor(sideH * 0.3)
-			local picH = sideH - plateH
-			local shade = Instance.new("UIGradient")
-			shade.Rotation = 90
-			shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160))
-			shade.Parent = b
-			draw(b, sideW, picH)
-			local plate = box(b, 0, picH, sideW, plateH, THEME.header, "Plate")
-			corner(plate, PHONE and 10 or 16)
-			local square = box(plate, 0, 0, sideW, math.floor(plateH / 2), THEME.header, "Square") -- only the bottom corners are round
-			square.ZIndex = 0
-			fitted(plate, label, 4, math.floor(plateH * 0.08), sideW - 8, math.floor(plateH * 0.5), PHONE and 18 or 30, THEME.accent).ZIndex = 2
-			fitted(plate, line, 4, math.floor(plateH * 0.56), sideW - 8, math.floor(plateH * 0.34), PHONE and 11 or 16, THEME.text, Enum.Font.GothamBold).ZIndex = 2
-			if bubble then
-				local bw, bh = math.floor(sideW * 0.82), PHONE and 22 or 34
-				local t = box(b, math.floor((sideW - bw) / 2), -math.floor(bh / 2), bw, bh, Color3.fromRGB(214, 40, 57), "Waiting")
-				corner(t, bh)
-				t.ZIndex = 6
-				fitted(t, bubble, 4, 0, bw - 8, bh, PHONE and 12 or 18, Color3.new(1, 1, 1)).ZIndex = 7
-			end
-			b.Activated:Connect(function() if not locked then go() end end)
-			table.insert(dealt, { b, at })
-			return b
-		end
+		local hand = screens.hand(topY + topH + (PHONE and 8 or 16), "CLUB")
+		local side = hand.side
 
 		-- YOUR TEAM: the best man in your eleven, on his own card
 		local best
@@ -15292,19 +15344,8 @@ end)()
 			image(b, Data.art("hub-cups"), 6, 6, w - 12, h - 10)
 		end)
 
-		local big, bigAt = screens.matchCard(cx, cy, bigW, bigH) -- THE BIG ONE: your next match
-		table.insert(dealt, 3, { big, bigAt })
-		for _, d in ipairs(big:GetDescendants()) do
-			if d:IsA("GuiObject") then d.Active = false end
-		end
-
-		-- dealt onto the table when you come home (not when the screen just redraws)
-		if screens.cameFrom ~= "CLUB" and not GuiService.ReducedMotionEnabled then
-			for i, d in ipairs(dealt) do
-				d[1].Position = UDim2.new(0, cx, 0, CH + bigH)
-				TweenService:Create(d[1], TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (i - 1) * 0.06), { Position = d[2] }):Play()
-			end
-		end
+		hand.match() -- THE BIG ONE: your next match
+		hand.deal()
 	end
 end)()
 
