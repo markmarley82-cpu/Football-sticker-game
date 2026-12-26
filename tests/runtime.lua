@@ -65,7 +65,7 @@ end
 local nonce=0
 local http={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end}
 local fail
-task={wait=function(n) return n or 0.03 end,delay=function() end,spawn=function(f,...) f(...) end}
+task={wait=function(n) return n or 0.03 end,delay=function() end,defer=function() end,spawn=function(f,...) f(...) end}
 warn=function() end
 function store:GetAsync(k)return copy(self[k]) end
 function store:UpdateAsync(k,fn)
@@ -478,6 +478,26 @@ do
  t=t+10 assert(named("ScoutPay").Activated.cb)()
  assert(P.coins==175, "paid "..P.coins)
  for _,n in ipairs({"ScoutClub","ScoutFormation","ScoutStyle","ScoutStrength","ScoutCounter","PlayNextFixture"}) do assert(named(n),n) end
+ -- LEAGUE: the big match card, the table, and the FIXTURES and TROPHIES cards with a way back
+ local function count(n) local c=0 for _,o in ipairs(nodes) do if o.Name==n and alive(o) then c=c+1 end end return c end
+ show("SEASON")
+ assert(named("PlayNextFixture") and named("PlayWord").Text=="PLAY" and count("LeagueRow")==#manager.ranking,"league screen")
+ named("FixturesCard").Activated.cb()
+ assert(count("FixtureRow")+count("NextFixture")==#manager.fixtures and count("LeagueRow")==#manager.ranking,"fixtures screen")
+ named("LeagueBack").Activated.cb()
+ assert(named("TrophiesCard"),"back to the league") named("TrophiesCard").Activated.cb()
+ assert(named("TrophyShelf"),"trophies screen") named("LeagueBack").Activated.cb()
+ assert(named("PlayNextFixture"),"back to the league again")
+ -- FRIENDLY: every club is under EASY, EVEN or HARD, once
+ show("PLAY")
+ local clubs=0
+ for _,l in ipairs({"EASY","EVEN","HARD"}) do
+  named("Level"..l).Activated.cb()
+  if count("Fixture")>0 and named("Level"..l):FindFirstChildOfClass("UIStroke").Transparency==0 then clubs=clubs+count("Fixture") end
+ end
+ assert(clubs==#D.CLUBS,"friendly clubs "..clubs.." of "..#D.CLUBS)
+ print("PASS league, fixtures, trophies and friendly screens")
+ show("SCOUT")
  -- scouted once per fixture: asking again is free
  t=t+10 assert(api.act(a,"scout").applied==true and P.coins==175)
  if named("ScoutCounter").Text:find("TAP") then

@@ -60,6 +60,14 @@ LOOK, computer and iPhone size: long club names, scrolling down PICK AN OPPONENT
   the first row of cards clear of the title, pitch corners clean, waiting places not over the OPEN A PACK button.
 NOT CHECKED in Roblox.
 
+SIMPLE LEAGUE AND FRIENDLY (Mark, 26 Dec: "Menus are still confusing" / "They like the new simple menus it's the old style ones" / "Go"; phone Claude). StickerBook only,
+comes in with the load just below. The home screen is NOT to change. Drawn offline in docs/qa/simple-menus (striped boxes = pictures the drawing didn't have).
+- LEAGUE: the home screen's big match card (tap = play), a small table (place, badge, name, points), and two cards: FIXTURES (all matches + the table with every number) and TROPHIES.
+- FRIENDLY: EASY / EVEN / HARD buttons (4 points either side of your team = EVEN), then big club cards: badge, name, coins for a win. Ratings, stars, formations and the tactics line are gone.
+- Moved: training the academy lads is in SCOUT > YOUNG PROSPECTS. The missions button on LEAGUE is gone (it's on the home screen).
+LOOK, computer and iPhone size: the match card on LEAGUE (words fit? season over says NEXT SEASON?), TROPHIES over the cabinet picture, BACK on both, HARD and EASY lists scroll and
+  the white edges aren't cut off, a tap on a club starts the match, both buttons on YOUNG PROSPECTS. If the boys like these, Squad, Kit designer and Sticker book go the same way; not before.
+
 STILL TO LOAD AFTER THE PC'S BIGGER PITCH (phone Claude, 25 Dec): NO CROWDING (in MatchDay) and FREE KICKS (MatchEngine, MatchDay, StickerBook) (joined with the bigger pitch: MOVE.match has its own space and clear).
 Load MatchEngine, MatchDay and StickerBook, compare all 40 with git, save, and look at two minutes of open play at iPhone and computer size (does the ball still get closed down? is it easier to
 follow?), frame rate as before. Then the version number for Mark. NOT CHECKED in Roblox.
