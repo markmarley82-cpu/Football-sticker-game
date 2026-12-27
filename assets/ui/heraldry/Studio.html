@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0 auto;background:#0b1728;color:#f6f1de;font:16px system-ui;max-width:1190px;--gold:#f8d47a}header,nav,.row{display:flex;align-items:center;gap:8px}header{padding:16px;border-bottom:1px solid #314256}header strong{margin-right:auto;font-size:21px}b{color:var(--gold)}main{display:grid;grid-template-columns:44% 56%}aside{align-self:start;position:sticky;top:0;padding:18px}canvas{display:block;width:100%;max-height:66vh;object-fit:contain;margin:auto;background:radial-gradient(#25415a,#122237);border-radius:18px}section{padding:20px}button,input,select,.open{font:inherit;border:1px solid #40556e;border-radius:11px;color:white;background:#172b43;padding:10px;min-height:46px;min-width:0}button,.open{cursor:pointer;font-size:14px;font-weight:bold}button:hover{background:#284864}button[aria-pressed=true],#save{background:var(--gold);color:#0b1728;border-color:var(--gold)}nav{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:16px}h2{font-size:17px;margin:16px 0 10px}label{display:block;font-size:14px;color:#bed1e5;margin:10px 0}input,select{width:100%;display:block;margin-top:4px}input[type=color]{padding:4px;height:46px}input[type=range]{padding:0;accent-color:var(--gold);margin:0}output{float:right;color:white}.row>*{flex:1}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.grid button{font-size:12px;overflow-wrap:anywhere;padding:5px}.grid img,.grid svg{display:block;margin:auto;width:100%;height:66px;object-fit:contain}.grid [aria-pressed=true] img{filter:brightness(.15)}.grid [aria-pressed=true] svg{color:#122237}#tools{margin-top:12px;flex-wrap:wrap}#tools button{text-align:center}small{display:block;margin-top:10px;color:#bbcede}summary{cursor:pointer;padding:12px}#save{font-size:16px}button:focus-visible{outline:3px solid #59e5fa}.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media(max-width:760px){header{padding:8px}header strong{font-size:16px}main{display:block}aside{background:#0b1728;padding:6px;z-index:2}canvas{height:29vh}section{padding:8px}#tools{margin-top:5px}button,.open{font-size:13px;padding:6px}aside small{display:none}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{gap:4px}nav button{font-size:13px}}
 @media(max-height:520px) and (orientation:landscape){main{display:grid;grid-template-columns:40% 60%}aside{padding:4px}canvas{height:66vh}aside small{display:none}section{padding:6px}}
-.clubs{display:grid;grid-template-columns:1fr 1fr;gap:6px}textarea{width:100%;background:#10253a;color:white;padding:9px;font:inherit}nav button:last-child{grid-column:1/-1}</style>
+.clubs{display:grid;grid-template-columns:1fr 1fr;gap:6px}textarea{width:100%;background:#10253a;color:white;padding:9px;font:inherit}nav button:last-child{grid-column:1/-1}.recipe{background:#19334b;color:#ffedcf;padding:12px;font-size:14px;line-height:1.5;border-radius:10px;margin-bottom:10px}.swatches div{min-width:0}.swatches input[type=text]{width:100%;padding:4px;font-size:12px}</style>
 <header><strong><b>FCG</b> Heritage Studio</strong><button id="open">Load design</button><input type=file id="file" accept=".json" style="display:none"><button id="save">Save PNG</button></header>
 <main><aside><canvas width=1024 height=1024 aria-label="Club badge preview"></canvas><div class=row id=tools><button id=undo>Undo</button><button id=redo>Redo</button><button id=project>Save design</button></div><small>Transparent 1024 × 1024 PNG • Save a design to edit it later.</small></aside><section><nav></nav><div id=panel></div></section></main>
 <script>
@@ -68,7 +68,10 @@ const clubs=[
 ['Cave Hill FC','Three friends raced to the top before training. The ridge on the shirt marks the climb they still make together every summer.','Always uphill','1984','peaks','#143034','#184541','#90dfb6','#f4fae9',24,0,4,'CH']]
 const styles=['Classic editor','Park roundel','Shipyard arms','Mill monogram','Modern ridge']
 const supporters=['None','lion','dragon','stag','horse','raven','swan','eagle']
-function identity(){return {style:0,motto:'',story:'',guard:0,thread:false,interlock:false,scroll:'#eed49a',ink:'#162539',guardInk:'#edbf68'}}
+function identity(){return {style:0,scrollCut:0,motto:'',story:'',guard:0,thread:false,interlock:false,scroll:'#eed49a',ink:'#162539',guardInk:'#edbf68'}}
+function blank(){
+let b={...start(),...identity(),style:2,shape:12,pattern:0,name:'',year:'',branch:0,base:0,top:0,letters:layer('',0,0,96,'#fff4d8')}
+b.images[0]=layer('',0,0,160,'#fff4d8');return b}
 function club(i){
 let [name,story,motto,year,k,field,motif,rim,trim,shape,pattern,style,initials]=clubs[i]
 let b={...start(),...identity(),name,year,story,motto,style,field,motif,rim,trim,shape,pattern,initials:style==3?initials:'',interlock:style==3,thread:style!=4,guard:style==2?1:0,guardInk:rim,top:0,branch:0,base:0,edge:[1,5,1,4][i],weight:9,scroll:style==4?rim:trim,ink:field,letters:layer('',0,-13,141,trim),images:[layer(k,0,[1,6,79,-15][i],[167,186,44,204][i],style==2||style==3?rim:trim),layer('',-58,-42,44,rim),layer('',58,-42,44,rim)]}
@@ -86,18 +89,18 @@ let chars=Array.from(str.toUpperCase());if(!chars.length)return
 c.font='bold '+fs+'px serif';let widths=chars.map(a=>c.measureText(a).width+2),total=widths.reduce((a,b)=>a+b,0),factor=Math.min(1,r*angle/total),a=-total*factor/(2*r)
 chars.forEach((v,i)=>{let h=widths[i]*factor/(2*r);a+=h;c.save();c.translate(x+r*Math.sin(a),y+(below?1:-1)*r*Math.cos(a));c.rotate(below?-a:a);c.scale(factor,1);type(v,0,0,fs,col,widths[i]);c.restore();a+=h})}
 const guard=supporters[s.guard]
-if(s.guard&&!round){size=Math.min(size,240);for(let d of [-1,1]){c.save();c.translate(x+d*158,y+14);c.scale(d,1);let a=create();a.width=a.height=340;let h=a.getContext('2d');h.drawImage(pics[guard],0,0);h.globalCompositeOperation='source-in';h.fillStyle=s.guardInk;h.fillRect(0,0,340,340);c.drawImage(a,-95,-106,190,212);c.restore()}}
+if(s.guard){size=Math.min(size,240);for(let d of [-1,1]){c.save();c.translate(x+d*(round?204:158),y+14);c.scale(d*(round?.52:1),round?.52:1);let a=create();a.width=a.height=340;let h=a.getContext('2d');h.drawImage(pics[guard],0,0);h.globalCompositeOperation='source-in';h.fillStyle=s.guardInk;h.fillRect(0,0,340,340);c.drawImage(a,-95,-106,190,212);c.restore()}}
 if(round){circle(177,s.rim,5,s.field);circle(168,s.trim,1.7);circle(128,s.rim,2);arc(s.name,148,false,2.74,26,s.trim);arc(s.year?'EST. '+s.year:'',147,true,1.75,19,s.rim)
 for(let d of [-1,1]){c.fillStyle=s.rim;c.beginPath();c.arc(x+d*147,y,5,0,Math.PI*2);c.fill()}}
 let a=create();a.width=a.height=1024;paint(a.getContext('2d'),b,pics,create);c.drawImage(a,x-size/2,y-size/2,size,size)
 if(!round){
 if(plain){type(s.name,256,49,29,s.trim,380,'sans-serif');type(s.year,256,312,19,s.rim,94,'sans-serif')}
-else{type(s.name,256,51,30,s.trim,422);line('M168 75H227M285 75H344',s.rim,2);type(s.year,256,75,16,s.rim,54)}
+else{type(s.name,256,51,30,s.trim,422);if(s.year)line('M168 75H227M285 75H344',s.rim,2);type(s.year,256,75,16,s.rim,54)}
 }
 if(s.motto){
 let Y=round?431:400
 c.save();c.translate(0,Y);c.scale(s.rSize/100,s.rSize/100);c.translate(25600/s.rSize-256,0)
-if(plain){line('M94 -19H418L403 19H79Z',null,0,s.scroll);type(s.motto,249,0,18,s.ink,293,'sans-serif')}
+if(s.scrollCut===2||(!s.scrollCut&&plain)){line('M94 -19H418L403 19H79Z',null,0,s.scroll);type(s.motto,249,0,18,s.ink,293,'sans-serif')}
 else{
 for(let d of [-1,1]){c.save();c.translate(256,0);c.scale(d,1);line('M144 -2L243 -26L229 4L246 22L145 39L145 -2Z',s.ink,2,s.rim);line('M145 38L173 9L145 2Z',s.ink,2,s.ink);c.restore()}
 line('M80 -45Q256 2 432 -45L426 8Q256 55 86 8Z',s.ink,3,s.scroll)
@@ -111,8 +114,8 @@ if(s.thread){c.save();c.globalCompositeOperation='source-atop';c.lineWidth=.62;c
 }
 
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),panel=$('panel'),ctx=cv.getContext('2d')
-let s=club(0),tab=6,slot=0,groupIndex=7,past=[],future=[],prev=JSON.stringify(s),cache={},version=0
-let original=prev,era=0
+let s=blank(),tab=6,slot=0,groupIndex=7,past=[],future=[],prev=JSON.stringify(s),cache={},version=0
+let original=prev,era=0,guide=0
 const eras=[null,{seasons:25,titles:1},{seasons:50,titles:2},{seasons:100,titles:3}]
 function load(k){return cache[k]??=new Promise((yes,no)=>{let a=new Image();a.onload=()=>yes(a);a.onerror=no;a.src=assets[k]})}
 async function draw(clean=false){let v=++version,keys=s.images.map(x=>x.name).filter(Boolean).concat([...s.initials]);if(s.guard)keys.push(supporters[s.guard]);if(s.branch)keys.push('laurel'+s.branch);if(s.base)keys.push('year'+s.base);if(s.top)keys.push('ribbon'+s.top,'tails')
@@ -126,11 +129,12 @@ function box(cls){let d=el('div',panel);d.className=cls;return d}
 function button(p,label,fn,on=false){let b=el('button',p,label);b.onclick=fn;b.setAttribute('aria-pressed',on);return b}
 function heading(a){el('h2',panel,a)}
 function field(p,o,key,title,type,min,max){let label=el('label',p,title),val=el('output',label),a=el('input',label);a.type=type;a.value=o[key]
-if(type=='range'){a.min=min;a.max=max;val.value=a.value}
+if(type=='range'){a.min=min;a.max=max;a.value=o[key];val.value=a.value}
 if(type=='text'){a.maxLength=max;if(key=='year')a.inputMode='numeric'}
-a.oninput=()=>{if(key=='initials')a.value=a.value.toUpperCase().replace(/[^A-Z]/g,'');if(key=='year')a.value=a.value.replace(/[^0-9]/g,'');o[key]=type=='range'?+a.value:a.value;if(type=='range')val.value=a.value;draw()};a.onchange=commit}
+a.oninput=()=>{if(key=='initials')a.value=a.value.toUpperCase().replace(/[^A-Z]/g,'');if(key=='year')a.value=a.value.replace(/[^0-9]/g,'');o[key]=type=='range'?+a.value:a.value;if(type=='range')val.value=a.value;draw()};a.onchange=commit
+if(type==='color'){let hex=el('input',p);hex.type='text';hex.maxLength=7;hex.value=o[key];hex.setAttribute('aria-label',title+' hex');a.oninput=()=>{o[key]=hex.value=a.value;draw()};hex.onchange=()=>{if(/^#[a-f0-9]{6}$/i.test(hex.value)){o[key]=a.value=hex.value;commit();draw()}else hex.value=o[key]}}}
 function slide(o,k,t,a,b){field(panel,o,k,t,'range',a,b)}
-function colours(o,list){let d=box('swatches');for(let k in list)field(d,o,k,list[k],'color')}
+function colours(o,list){let d=box('swatches');for(let k in list)field(el('div',d),o,k,list[k],'color')}
 function choose(label,values,selected,fn){let a=el('select',el('label',panel,label));for(let v of values)el('option',a,v);a.selectedIndex=selected;a.onchange=()=>fn(a.selectedIndex)}
 function grid(key,names,icon,kind){let d=box('grid');names.forEach((name,i)=>{let b=button(d,name,()=>change(()=>s[key]=i),s[key]===i)
 if(icon){let a=icon(i);if(a)b.insertAdjacentHTML('afterbegin',a)}
@@ -139,8 +143,22 @@ function transform(o){slide(o,'size','Size',18,235);slide(o,'x','Left / right',-
 function render(){
 if(s.style&&tab>=3&&tab<=5)tab=6;let scroll=window.scrollY;panel.replaceChildren();let nav=document.querySelector('nav');nav.replaceChildren()
 ;['Shield','Symbols','Initials','Ribbon','Laurels','Year','Club story'].forEach((label,i)=>(!s.style||i<3||i===6)&&button(nav,label,()=>{tab=i;render();window.scrollTo(0,0)},tab==i))
+if(guide){
+let t=club(guide-1),v=t.images[0],d=box('recipe')
+el('strong',d,t.name+' · build from blank')
+for(let str of [
+styles[t.style]+' · '+t.year+' · '+t.motto,
+shapes[t.shape]+' · '+patterns[t.pattern]+' · '+edges[t.edge]+' · width '+t.weight,
+'Base '+t.field+' · pattern '+t.motif+' · border '+t.rim+' · fine line '+t.trim,
+groups[Math.floor(names.indexOf(v.name)/9)]+' / '+v.name+' · '+v.colour+' · size '+v.size+' · vertical '+v.y,
+t.initials?'Interlock '+t.initials+' · '+t.trim+' · size 141 · vertical −13':'No initials',
+'Scroll '+t.scroll+' · motto '+t.ink+' · '+(t.thread?'stitched':'unstitched')+(t.guard?' · lion '+t.guardInk:'')
+])el('div',d,str)
+button(d,'Close guide',()=>{guide=0;render()})}
 if(tab==6){
-heading('Belfast clubs · fictional')
+button(panel,'New blank crest',()=>change(()=>{s=blank();slot=era=0}))
+choose('Build guide · leaves your crest untouched',['Free design',...clubs.map(v=>v[0])],guide,i=>{guide=i;render()})
+heading('Or load a finished example')
 let row=box('clubs')
 clubs.forEach(([name],i)=>button(row,name,()=>change(()=>{s=club(i);era=0}),s.name===name))
 choose('Crest layout',styles,s.style,i=>change(()=>{s.style=i;if(!i&&!s.top&&!s.base){s.top=1;s.base=1}}))
@@ -148,7 +166,8 @@ if(s.style){
 field(panel,s,'name','Club name','text',0,32);field(panel,s,'year','Founded','text',0,4)
 field(panel,s,'motto','Motto','text',0,36)
 slide(s,'rSize','Scroll size',55,100)
-if(s.style!==1)choose('Heraldic supporters',supporters,s.guard,i=>change(()=>s.guard=i))
+choose('Motto scroll',['Match layout','Folded ribbon','Straight sash'],s.scrollCut,i=>change(()=>s.scrollCut=i))
+choose('Heraldic supporters',supporters,s.guard,i=>change(()=>s.guard=i))
 colours(s,{scroll:'Scroll',ink:'Motto',guardInk:'Supporters',trim:'Name',rim:'Goldwork'})
 button(panel,s.thread?'Stitched · on':'Stitched · off',()=>change(()=>s.thread=!s.thread),s.thread)
 choose('Sample history · preview only',['No honours','25 seasons · 1 title','50 seasons · 2 titles','100 seasons · 3 titles'],era,i=>{era=i;draw()})
@@ -178,7 +197,7 @@ $('save').onclick=async()=>{if(await draw(true)){download(cv.toDataURL(),'FCG-Cr
 $('project').onclick=()=>download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({badge:s,founding:JSON.parse(original)})),'FCG-Crest.json')
 $('open').onclick=()=>$('file').click()
 function restore(raw){
-let limits={style:[0,4],guard:[0,7],shape:[0,31],pattern:[0,15],edge:[0,5],weight:[3,18],scale:[50,180],top:[0,12],branch:[0,12],base:[0,3],rSize:[55,100],rY:[-245,42],lSize:[65,109],lY:[-20,75],dSize:[65,135],dY:[-365,14],x:[-100,100],y:[-100,100],angle:[-180,180],size:[18,235]}
+let limits={scrollCut:[0,2],style:[0,4],guard:[0,7],shape:[0,31],pattern:[0,15],edge:[0,5],weight:[3,18],scale:[50,180],top:[0,12],branch:[0,12],base:[0,3],rSize:[55,100],rY:[-245,42],lSize:[65,109],lY:[-20,75],dSize:[65,135],dY:[-365,14],x:[-100,100],y:[-100,100],angle:[-180,180],size:[18,235]}
 function check(o,t){for(let k of Object.keys(t)){let v=o[k];if(typeof v!==typeof t[k])throw Error();if(typeof v=='object'){check(v,t[k]);continue}
 if(typeof v=='number'&&(!Number.isInteger(v)||v<limits[k][0]||v>limits[k][1]))throw Error()
 if(typeof v=='string'&&!(k=='story'?v.length<=500:k=='motto'?v.length<=36:k=='name'?(t===root?v.length<=32:!v||names.includes(v)):k=='initials'?/^[A-Z]{0,3}$/.test(v):k=='year'?/^\d{0,4}$/.test(v):/^#[a-f0-9]{6}$/i.test(v)))throw Error()
