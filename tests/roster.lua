@@ -87,7 +87,11 @@ math.randomseed(7)
 local N=200000
 for i=1,N do
 	local e=D.packDraw(3)
-	local name=e.edition=="LEGEND" and "LEGEND" or e.edition=="TEAM OF THE WEEK" and "TEAM OF THE WEEK" or (e.stars.." STAR PLAYER")
+	local name=e.edition or (e.stars.." STAR PLAYER")
+	if not e.edition then -- (27 Dec) the kinds that go by your team's level
+		for _,row in ipairs(D.packOdds()) do if row.lo and e.player.ovr>=row.lo and e.player.ovr<=row.hi then name=row.name end end
+	end
+	assert(want[name],name.." drawn but not on the odds screen")
 	assert(e.edition==nil or e.edition=="LEGEND" or e.edition=="TEAM OF THE WEEK","pack gave "..e.key)
 	if not e.edition then assert(base[e.key]) end
 	got[name]=(got[name] or 0)+1

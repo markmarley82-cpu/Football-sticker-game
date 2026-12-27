@@ -1609,6 +1609,7 @@ local function stateFor(profile)
 		silverPacks = profile.silverPacks,
 		goldPacks = profile.goldPacks,
 		classicPacks = profile.classicPacks,
+		packLevel = fillSeats.packLevel(profile), -- your team's level: the MATCHDAY and SILVER odds go by it
 		-- every pack level: { id = { owned, price } } (prices from Data.PACK_TIERS)
 		tiers = (function()
 			local out = {}
@@ -1716,7 +1717,7 @@ end
 -- OPENING A PACK (done here, so it can't be faked)
 ------------------------------------------------------------
 -- kind = a pack level from Data.PACK_TIERS: "silver", "gold", "legend" (LEGENDARY: at least one
--- 4-star+, 1 in 5 shiny). Anything else opens a MATCHDAY PACK (the normal pack, Data.packDraw).
+-- 4-star+, 1 in 5 shiny). Anything else opens a MATCHDAY PACK (the normal pack).
 -- In-world pack opening: everyone else within PACK_SHOW_RANGE studs of the opener sees the show over his
 -- head (the opener plays it from OpenPack's answer, so he isn't sent it). Looks only; returns who was sent it.
 local PACK_SHOW_RANGE = 100 -- same as PackShow.RANGE
@@ -1783,6 +1784,16 @@ function fillSeats.packFits(profile, cards)
 	table.sort(ins, function(a, b) return a.gain > b.gain end)
 	return { ins = ins, slots = slots, formation = team.formation, before = math.floor(before * 10 + 0.5) / 10, after = math.floor(total() * 10 + 0.5) / 10 }
 end
+-- YOUR TEAM'S LEVEL for the MATCHDAY and SILVER packs (Data.PACK_TIERS): the average of your saved eleven, with the levels
+-- they've played up to. Sent as packLevel in the state, so the ODDS screen shows the same chances used here.
+function fillSeats.packLevel(profile)
+	local total, n = 0, 0
+	for _, key in ipairs(profile.team and profile.team.slots or {}) do
+		local e = Data.BY_KEY[key]
+		if e then total, n = total + levelled(profile, key, e.player).ovr, n + 1 end
+	end
+	return n > 0 and math.floor(total / n + 0.5) or Data.PACK_START_LEVEL
+end
 OpenPackRemote.OnServerInvoke = function(player, kind, inWorld)
 	local profile = profiles[player]
 	local tier = Data.packTier(kind)
@@ -1792,14 +1803,8 @@ OpenPackRemote.OnServerInvoke = function(player, kind, inWorld)
 	end
 	profile.opening = true
 	local week = math.floor(os.time()/604800)
-	local drawn, shinyChance
 	profile[tier.save] -= 1
-	if tier.kinds then
-		drawn, shinyChance = Data.tierPack(tier.id, week, CARDS_PER_PACK), tier.shiny
-	else
-		drawn, shinyChance = {}, Data.SHINY_CHANCE
-		for i = 1, CARDS_PER_PACK do drawn[i] = Data.packDraw(week) end
-	end
+	local drawn, shinyChance = Data.tierPack(tier.id, week, CARDS_PER_PACK, fillSeats.packLevel(profile)), tier.shiny
 	local cards = {}
 	for _, e in ipairs(drawn) do
 		local shiny = math.random() < shinyChance
