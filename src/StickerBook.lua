@@ -2430,7 +2430,7 @@ end
 	local function free()
 		-- NEWCLUB: the club setup (21 Dec: "What's in a Name" sat over the kit choices)
 		if locked or currentScreen == "OPENING" or currentScreen == "NEWCLUB" or currentScreen == "WELCOME" then return false end
-		if content:FindFirstChild("FullTimeCard", true) then return false end
+		if content:FindFirstChild("FullTimeCard", true) or content:FindFirstChild("Interview") then return false end
 		if playerGui.FindFirstChild and playerGui:FindFirstChild("TrophyParty") then return false end
 		local notes = playerGui:FindFirstChild("Notices")
 		if notes and notes:FindFirstChild("StreakCard") then return false end
@@ -9601,7 +9601,7 @@ screens.MATCH = function(result)
 	if capBar then
 		capBar.Visible = false
 		f.Destroying:Connect(function()
-			if capBar.Parent then capBar.Visible = true end
+			if capBar.Parent then capBar.Visible = not content:FindFirstChild("Interview") end -- (and stays away for the QUICK CHAT)
 		end)
 	end
 	-- then clear the way, so the stats and key moments can be read (or tap it away)
@@ -9615,21 +9615,256 @@ screens.MATCH = function(result)
 	-- THE PAPERS: tomorrow's back page is under the card (screens.paper); a tap on it and the stats are there
 	local paper
 	if not result.watch then
-		local okP, made = pcall(screens.paper, content, result, scorers, W - (motmPanel and motmPanel.Size.X.Offset + pad or 0), controlsY - (PHONE and 4 or 8), function(parent, side, size)
+		local roomW, roomH = W - (motmPanel and motmPanel.Size.X.Offset + pad or 0), controlsY - (PHONE and 4 or 8)
+		local function crestOf(parent, side, size)
 			local crest, club = side == "home" and result.homeCrest or result.awayCrest, side == "home" and myClub or theirClub
 			if crest and type(crest) == "table" and not crest.name then
 				Badge.mount(parent, Data.style(crest), 0, 0, size)
 			else
 				clubBadge(parent, club.club or club, 0, 0, size)
 			end
-		end)
-		if okP then paper = made else warn("[Paper] " .. tostring(made)) end
+		end
+		local function printPaper()
+			local okP, made = pcall(screens.paper, content, result, scorers, roomW, roomH, crestOf)
+			if okP then paper = made else warn("[Paper] " .. tostring(made)) end
+		end
+		printPaper()
+		-- QUICK CHAT (screens.chat): now and then a question or two first, then the paper with your answers in it
+		bug.chat = function()
+			if not screens.chat.due(result, skipping, reward) then return false end
+			local okC, err = pcall(screens.chat.show, content, result, scorers, roomW, roomH, crestOf, function(said)
+				if capBar and capBar.Parent then capBar.Visible = true end
+				if #said > 0 then
+					result.interview = said
+					paper:Destroy()
+					printPaper()
+				end
+				if paper and paper.Parent then paper.Visible = true end
+			end)
+			if not okC then
+				warn("[Chat] " .. tostring(err))
+				local half = content:FindFirstChild("Interview")
+				if half then half:Destroy() end
+				return false
+			end
+			if capBar and capBar.Parent then capBar.Visible = false end
+			return true
+		end
 	end
 	tapAway.MouseButton1Click:Connect(function()
+		if not f.Parent then return end -- a double tap
 		f:Destroy()
-		if paper and paper.Parent then paper.Visible = true end
+		if paper and paper.Parent and not bug.chat() then paper.Visible = true end
 	end)
 	-- (it used to go by itself after 6 s; now it stays until it's tapped away or CONTINUE is pressed)
+end
+
+------------------------------------------------------------
+-- QUICK CHAT (Mark: "A very short interview after the match, a couple of questions, reported in the newspaper"). A tap on the
+-- full-time card brings a question or two about what really happened, three answers each to tap (never typed: chat rules), then
+-- the paper below prints them. Looks only: nothing goes to the server, nothing is saved, no result changes. NO THANKS ends it,
+-- CONTINUE works all along. Always after a derby, a cup final or a trophy, else about one match in three; never after SKIP.
+------------------------------------------------------------
+screens.chat = {
+	every = 3, -- an ordinary match gets a chat one time in this many
+	n = 1, -- ordinary matches since the last one (starts at 1: the first comes after your second match)
+	late = 85, -- a goal from this minute on is a late one
+	big = 3, -- won or lost by this many is a big one
+	guard = 0.35, -- a double tap doesn't answer the next question too (seconds)
+	-- the question, then the cheeky, the kind and the serious answer. Answers: 34 letters at most (they go in the paper)
+	ASK = {
+		champions = { "You're the champions! How does it feel?", "I'm sleeping with the trophy!", "I'm so proud of my team", "We worked hard for this" },
+		promoted = { "You're going up! Are you ready?", "Watch out, here we come!", "Our fans deserve it", "The hard work starts now" },
+		cup = { "You won the cup! What now?", "I'm eating cereal out of it!", "A big hug for the whole team", "We earned every bit of it" },
+		finalLost = { "So close in the final. How are you?", "I only came for the pies anyway", "I'm still proud of my team", "We'll be back next time" },
+		finalDraw = { "Still level! Ready to go again?", "I'm guarding the cup till then!", "Well played to both teams", "We'll be ready for the replay" },
+		derbyWin = { "You won the derby! What a day!", "Our lads ate all their beans!", "They were great rivals", "We wanted it more" },
+		derbyDraw = { "All square in the derby! Happy?", "Half the bragging each!", "What a great game that was", "We want to win the next one" },
+		derbyLost = { "They won the derby. How are you?", "My dog ate our tactics!", "Well done to our rivals", "We'll be ready next time" },
+		lateWin = { "A winner at %d minutes! Were you worried?", "Never! Well... a wee bit", "Our fans roared it in", "We never gave up" },
+		lateDraw = { "Level at %d minutes! How?", "Magic beans at half time!", "The team kept believing", "We never stopped working" },
+		lateLost = { "They scored so late. What happened?", "We were thinking about our tea!", "Well played to them", "We switched off. We'll learn" },
+		bigWin = { "%d goals! What's the secret?", "Banana sandwiches!", "The whole team was super", "Lots of hard training" },
+		bigLost = { "That was a tough one. What now?", "Can we have smaller goals?", "My team never stopped trying", "We train hard and come back" },
+		noGoals = { "No goals today! Where were they?", "The goals went on holiday!", "Both keepers were brilliant", "We need to shoot more" },
+		win = { "You won! What did you tell the team?", "Kick it in the big net!", "I told them I believe in them", "Stick to the plan" },
+		draw = { "It's a draw. Are you happy?", "I wanted a win AND a pie!", "Both teams played well", "We can do even better" },
+		lost = { "Not your day. What's next?", "Hide the score from my granny!", "I'll cheer my team up", "Work hard and try again" },
+		-- the second question: somebody's big moment
+		me = { "You scored yourself! Tell us about it!", "I meant it. Honest!", "The team made it for me", "I practise that every day" },
+		hatTrick = { "%s got a hat-trick! Wow!", "He wants three dinners now!", "He's a superstar", "He earned it with hard work" },
+		red = { "%s was sent off. What did he say?", "He said the ball did it!", "He's sorry. We all slip up", "We have to keep calm" },
+		hurt = { "%s got hurt. How is he?", "He wants ice cream. Lots of it!", "He's brave. Get well soon!", "He'll rest until he's ready" },
+		star = { "%s was the star man! Why so good?", "Extra gravy on his chips!", "He helps everyone", "He listens and works hard" },
+	},
+}
+function screens.chat.isBig(result)
+	return result.derby ~= nil or type(result.trophyParty) == "table" or type(result.contest) == "table" and result.contest.cup == true and result.contest.round == "FINAL"
+end
+-- is it time for one? (asked once a match, when the full-time card is tapped away). newPack: a new player's free pack is waiting
+function screens.chat.due(result, skipped, newPack)
+	local chat = screens.chat
+	if skipped or result.watch or result.first then return false end
+	if chat.isBig(result) then
+		chat.n = 0
+		return true
+	end
+	if newPack then return false end
+	chat.n += 1
+	if chat.n < chat.every then return false end
+	chat.n = 0
+	return true
+end
+-- one question about the result (it makes the headline) and, if there was one, one about somebody's big moment. home = yours
+function screens.chat.questions(result, scorers, me)
+	local chat, list = screens.chat, {}
+	local h, a = result.homeGoals or 0, result.awayGoals or 0
+	local function ask(key, about)
+		local q = chat.ASK[key]
+		table.insert(list, { key = key, q = about and string.format(q[1], about) or q[1], answers = { q[2], q[3], q[4] } })
+	end
+	local last, red, hurt
+	for _, e in ipairs(result.events or {}) do
+		if e.kind == "goal" then
+			last = e
+		elseif e.kind == "card" and e.card == "red" and e.side == "home" and e.who and e.who ~= me then
+			red = e.who
+		elseif e.kind == "injury" and e.side == "home" and e.player and e.player ~= me then
+			hurt = e.player
+		end
+	end
+	-- a late goal that settled it
+	local late
+	if last and (last.minute or 0) >= chat.late then
+		late = last.side == "home" and (h - a == 1 and "lateWin" or h == a and "lateDraw") or last.side == "away" and a - h == 1 and "lateLost" or nil
+	end
+	local party = type(result.trophyParty) == "table" and result.trophyParty or nil
+	local final = type(result.contest) == "table" and result.contest.cup and result.contest.round == "FINAL"
+	if party then
+		ask(party.kind == "cup" and "cup" or party.kind == "promoted" and "promoted" or "champions")
+	elseif final and h <= a then
+		ask(h == a and "finalDraw" or "finalLost")
+	elseif result.derby then
+		ask(h > a and "derbyWin" or h == a and "derbyDraw" or "derbyLost")
+	elseif late then
+		ask(late, late ~= "lateLost" and last.minute or nil)
+		late = nil
+	elseif h - a >= chat.big then
+		ask("bigWin", h)
+	elseif a - h >= chat.big then
+		ask("bigLost")
+	elseif h + a == 0 then
+		ask("noGoals")
+	else
+		ask(h > a and "win" or h == a and "draw" or "lost")
+	end
+	local count, mine, three = {}, false, nil
+	for _, g in ipairs(scorers and scorers.home or {}) do
+		count[g.name] = (count[g.name] or 0) + 1
+		if g.name == me then mine = true elseif count[g.name] == 3 then three = g.name end
+	end
+	local star = result.motm and result.motm.side == "home" and result.motm.name ~= me and result.motm.name or nil
+	if mine then
+		ask("me")
+	elseif three then
+		ask("hatTrick", three)
+	elseif late then
+		ask(late, late ~= "lateLost" and last.minute or nil)
+	elseif red then
+		ask("red", red)
+	elseif hurt then
+		ask("hurt", hurt)
+	elseif star then
+		ask("star", star)
+	end
+	return list
+end
+-- a round face for an answer: 1 cheeky (a wink and his tongue out), 2 kind (a smile), 3 serious
+function screens.chat.face(parent, tone, x, y, s)
+	local ink = Color3.fromRGB(30, 30, 44)
+	local face = box(parent, x, y, s, s, tone == 1 and Color3.fromRGB(255, 204, 0) or tone == 2 and Color3.fromRGB(120, 220, 140) or Color3.fromRGB(140, 200, 255), "Face")
+	corner(face, math.floor(s / 2))
+	face.ZIndex = 3
+	local e = math.max(3, math.floor(s * 0.14))
+	corner(box(face, s * 0.26, s * 0.3, e, e, ink, "Eye"), e)
+	corner(box(face, s * 0.6, tone == 1 and s * 0.36 or s * 0.3, e, tone == 1 and math.max(2, math.floor(e / 2)) or e, ink, "Eye"), e)
+	if tone == 1 then corner(box(face, s * 0.46, s * 0.66, s * 0.2, s * 0.22, Color3.fromRGB(230, 70, 90), "Tongue"), math.floor(s * 0.08)) end
+	corner(box(face, s * (tone == 3 and 0.32 or 0.26), s * 0.62, s * (tone == 3 and 0.36 or 0.48), math.max(2, math.floor(s * 0.08)), ink, "Mouth"), 2)
+	if tone ~= 3 then -- the ends turn up
+		box(face, s * 0.24, s * 0.55, math.max(2, math.floor(s * 0.08)), s * 0.1, ink, "Mouth")
+		box(face, s * 0.7, s * 0.55, math.max(2, math.floor(s * 0.08)), s * 0.1, ink, "Mouth")
+	end
+	return face
+end
+-- in the paper's place, beside the Man of the Match. done(said): the answers he tapped, in order (none if he said NO THANKS)
+function screens.chat.show(parent, result, scorers, roomW, roomH, crest, done)
+	local asks = screens.chat.questions(result, scorers, meEntry and meEntry.player and meEntry.player.name or nil)
+	local w, h = math.floor(math.min(roomW - 16, PHONE and 520 or 760)), math.floor(math.min(roomH - 8, PHONE and 290 or 440))
+	local gap, headH, askH = PHONE and 7 or 12, PHONE and 40 or 64, PHONE and 46 or 78
+	local panel = box(parent, math.floor((roomW - w) / 2), math.floor((roomH - h) / 2), w, h, THEME.bg, "Interview")
+	panel.ZIndex = 44 -- where the paper goes: over the pitch and its score box, under the Man of the Match
+	panel.Active = true
+	THEME.cardEdge(panel)
+	-- the microphone, whose chat it is, and the way out
+	local mic = PHONE and 24 or 38
+	corner(box(panel, gap + 4 + mic * 0.3, gap + mic * 0.5, mic * 0.4, mic * 0.75, Color3.fromRGB(70, 76, 96), "Mic"), 3)
+	corner(box(panel, gap + 4, gap - 2, mic, mic * 0.8, Color3.fromRGB(200, 206, 220), "Mic"), math.floor(mic * 0.4))
+	local noW = PHONE and 118 or 180
+	local title = text(panel, "QUICK CHAT", gap * 2 + mic + 4, gap, w - noW - mic - gap * 4 - 4, headH - gap, PHONE and 19 or 32, THEME.accent, Enum.Font.GothamBlack)
+	title.Name = "ChatTitle"
+	title.TextWrapped = false
+	local no = btn(panel, "NO THANKS", w - noW - gap, gap, noW, headH - gap, nil, PHONE and 15 or 22)
+	no.Name = "ChatNo"
+	local badge = askH - (PHONE and 6 or 10)
+	local hold = Instance.new("Frame")
+	hold.Name = "ChatBadge"
+	hold.BackgroundTransparency = 1
+	hold.Size = UDim2.fromOffset(badge, badge)
+	hold.Position = UDim2.fromOffset(gap, headH + gap)
+	hold.Parent = panel
+	if crest then pcall(crest, hold, "home", badge) end
+	local ask = text(panel, "", gap * 2 + badge, headH + gap, w - gap * 3 - badge, badge, PHONE and 19 or 30, Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+	ask.Name = "ChatAsk"
+	ask.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = PHONE and 19 or 30
+	cap.Parent = ask
+	local said, buttons, at, shown, over = {}, {}, 0, 0, false
+	local function finish()
+		if over then return end
+		over = true
+		panel:Destroy()
+		done(said)
+	end
+	local top = headH + askH + gap
+	local bh = math.floor((h - top - gap * 3) / 3)
+	local function nextOne()
+		for _, b in ipairs(buttons) do b:Destroy() end
+		buttons = {}
+		at += 1
+		local q = asks[at]
+		if not q then
+			finish()
+			return
+		end
+		shown = os.clock()
+		ask.Text = q.q
+		for i, words in ipairs(q.answers) do
+			local b = btn(panel, words, gap, top + (i - 1) * (bh + gap), w - gap * 2, bh, nil, PHONE and 17 or 26)
+			b.Name = "Answer" .. i
+			local s = math.floor(bh * 0.72)
+			screens.chat.face(b, i, math.floor(bh * 0.2), math.floor((bh - s) / 2), s)
+			b.MouseButton1Click:Connect(function()
+				if over or asks[at] ~= q or os.clock() - shown < screens.chat.guard then return end
+				table.insert(said, words)
+				nextOne()
+			end)
+			table.insert(buttons, b)
+		end
+	end
+	no.MouseButton1Click:Connect(finish)
+	nextOne()
+	return panel
 end
 
 ------------------------------------------------------------
@@ -9659,6 +9894,9 @@ end
 -- roomW, roomH: the space it can have (beside the Man of the Match); crest(parent, side, size) draws a club's badge
 function screens.paper(parent, result, scorers, roomW, roomH, crest)
 	local kind, head = screens.headline(result, scorers)
+	-- the QUICK CHAT (result.interview): your first answer is the headline, your second is printed under the scorers
+	local said = type(result.interview) == "table" and result.interview or {}
+	if said[1] then head = '"' .. string.upper(said[1]) .. '" SAYS THE BOSS' end
 	local image = PACK_ART.papers[kind]
 	if not image or image == "" then return nil end
 	local final = kind == "final"
@@ -9713,8 +9951,11 @@ function screens.paper(parent, result, scorers, roomW, roomH, crest)
 		for i, n in ipairs(order) do order[i] = n .. " " .. table.concat(mins[n], " ") end
 		if #order > 0 then table.insert(lines, string.upper(result[side] or "") .. ": " .. table.concat(order, ", ")) end
 	end
-	words(#lines > 0 and table.concat(lines, "\n") or "Both keepers went home happy.", final and x or 134, y + 98, final and w or 362, final and 92 or 68, 21, "PaperGoals")
-	if result.motm and result.motm.name then words("STAR MAN: " .. result.motm.name, final and x or 236, y + (final and 194 or 170), final and w or 186, final and 26 or 44, 20, "PaperStar", Color3.fromRGB(150, 84, 6)) end
+	words(#lines > 0 and table.concat(lines, "\n") or "Both keepers went home happy.", final and x or 134, y + 98, final and w or 362, final and (said[2] and 78 or 92) or 68, 21, "PaperGoals")
+	if said[2] then
+		-- in the star man's place (his card stands beside the paper)
+		words('"' .. said[2] .. '"', final and x or 186, y + (final and 178 or 170), final and w or 300, 42, 24, "PaperQuote", Color3.fromRGB(20, 60, 130))
+	elseif result.motm and result.motm.name then words("STAR MAN: " .. result.motm.name, final and x or 236, y + (final and 194 or 170), final and w or 186, final and 26 or 44, 20, "PaperStar", Color3.fromRGB(150, 84, 6)) end
 	words("TAP TO CLOSE", final and x or 236, y + (final and 222 or 216), final and w or 186, 20, 14, "PaperTap", Color3.fromRGB(110, 100, 90))
 	paper.MouseButton1Click:Connect(function() paper:Destroy() end)
 	paper.Parent = parent

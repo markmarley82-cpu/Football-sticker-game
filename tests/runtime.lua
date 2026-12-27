@@ -1065,6 +1065,70 @@ do
    end
   end end
   assert(seen.final>30 and seen.howler>30,"both papers get a go")
+  -- QUICK CHAT (screens.chat): when, what it asks, that it fits, and that the paper prints the answers
+  do
+   local chat=tv.chat
+   local function clash(top) -- everything straight on a panel: inside it, and nothing over anything else
+    local rects={}
+    for i=#nodes,1,-1 do local o=nodes[i] if o==top then break end
+     if o.Parent==top and o.Position and o.Size and o.kind~="UIStroke" and o.kind~="UICorner" and o.Name~="Mic" and alive(o) then
+      local x,y,w,hh=o.Position.X.Offset,o.Position.Y.Offset,o.Size.X.Offset,o.Size.Y.Offset
+      assert(x>=0 and y>=0 and x+w<=top.Size.X.Offset+1 and y+hh<=top.Size.Y.Offset+1,tostring(o.Name).." on "..top.Name)
+      for _,q in ipairs(rects) do assert(x+w<=q[1]+1 or q[3]<=x+1 or y+hh<=q[2]+1 or q[4]<=y+1,tostring(o.Name).." over "..tostring(q[5])) end
+      table.insert(rects,{x,y,x+w,y+hh,o.Name})
+     end end
+    return #rects
+   end
+   for key,q in pairs(chat.ASK) do assert(#q==4,key) for i=2,4 do assert(#q[i]<=34,"too long for the paper: "..q[i]) end end
+   local plain,derby={homeGoals=1,awayGoals=0},{homeGoals=1,awayGoals=0,derby={}}
+   local got=0 chat.n=0 for _=1,12 do if chat.due(plain,false,false) then got+=1 end end
+   assert(got==4,"one ordinary match in three: "..got)
+   for _=1,3 do assert(chat.due(derby,false,false),"always after a derby") end
+   assert(chat.due({contest={cup=true,round="FINAL"}},false,true) and chat.due({trophyParty={kind="cup"}},false,false),"and a final, and a trophy")
+   chat.n=99 assert(not chat.due(derby,true,false) and not chat.due({first=true},false,false) and not chat.due({watch=true,derby={}},false,false) and not chat.due(plain,false,true),"never after SKIP, your first match, somebody else's, or with a free pack waiting")
+   local function g(side,minute,who) return {kind="goal",side=side,minute=minute,who=who} end
+   local function keys(res,sc,me) local o={} for _,q in ipairs(chat.questions(res,sc or {home={},away={}},me)) do table.insert(o,q.key) end return table.concat(o," ") end
+   local function is(want,res,sc,me) local k=keys(res,sc,me) assert(k==want,"asked "..k..", not "..want) end
+   local redCard,knock={kind="card",card="red",side="home",who="Bob"},{kind="injury",side="home",player="Ted"}
+   is("win",{homeGoals=2,awayGoals=1}) is("draw",{homeGoals=1,awayGoals=1}) is("lost",{homeGoals=1,awayGoals=2}) is("noGoals",{homeGoals=0,awayGoals=0})
+   is("bigWin",{homeGoals=4,awayGoals=1}) is("bigLost",{homeGoals=0,awayGoals=3})
+   is("lateWin",{homeGoals=1,awayGoals=0,events={g("home",88)}}) is("lateDraw",{homeGoals=1,awayGoals=1,events={g("away",3),g("home",90)}}) is("lateLost",{homeGoals=0,awayGoals=1,events={g("away",86)}})
+   is("win",{homeGoals=2,awayGoals=0,events={g("home",10),g("home",88)}}) -- it settled nothing
+   is("derbyWin lateWin",{homeGoals=1,awayGoals=0,derby={},events={g("home",88)}}) is("derbyDraw",{homeGoals=1,awayGoals=1,derby={}}) is("derbyLost",{homeGoals=0,awayGoals=1,derby={}})
+   is("cup",{homeGoals=2,awayGoals=1,trophyParty={kind="cup"},contest={cup=true,round="FINAL"}}) is("promoted",{homeGoals=0,awayGoals=1,trophyParty={kind="promoted"}}) is("champions",{homeGoals=1,awayGoals=0,trophyParty={kind="champions"}})
+   is("finalLost",{homeGoals=0,awayGoals=1,contest={cup=true,round="FINAL"}}) is("finalDraw",{homeGoals=1,awayGoals=1,contest={cup=true,round="FINAL"}})
+   is("win red",{homeGoals=2,awayGoals=1,events={redCard,knock}}) is("win hurt",{homeGoals=2,awayGoals=1,events={knock}}) is("win star",{homeGoals=2,awayGoals=1,motm={side="home",name="Al"}})
+   is("win",{homeGoals=2,awayGoals=1,motm={side="away",name="Al"},events={{kind="card",card="red",side="away",who="Al"},{kind="card",card="yellow",side="home",who="Bob"}}})
+   is("bigWin hatTrick",{homeGoals=3,awayGoals=0},{home={{name="Al"},{name="Al"},{name="Al"}},away={}}) is("win me",{homeGoals=1,awayGoals=0},{home={{name="Mark"}},away={}},"Mark")
+   -- every pair of answers, on both papers, on a computer and on a phone
+   for _,res in ipairs({{homeGoals=2,awayGoals=1},{homeGoals=4,awayGoals=3},{homeGoals=0,awayGoals=5}}) do
+    res.home,res.away,res.motm="Wolverhampton Wanderers Reserves","Borussia Munchin Gladbach",{name="Trent Alexander-Armband",side="home"}
+    local sc={home={},away={}}
+    for i=1,res.homeGoals do table.insert(sc.home,{name="Virgil Van Dyke-Scunthorpe "..i,minute=i*9}) end
+    for i=1,res.awayGoals do table.insert(sc.away,{name="Pierre-Emerick Auberginemang",minute=i*9}) end
+    for _,room in ipairs({{820,560},{560,300},{640,330}}) do for pick=1,3 do
+     local said
+     local up=chat.show(content,res,sc,room[1],room[2],function() end,function(s) said=s end)
+     assert(up.Position.X.Offset>=0 and up.Position.Y.Offset>=0 and up.Position.X.Offset+up.Size.X.Offset<=room[1] and up.Position.Y.Offset+up.Size.Y.Offset<=room[2],"the chat is in its place")
+     local function answer(n) for i=#nodes,1,-1 do local o=nodes[i] if o.Name=="Answer"..n and o.Parent==up and alive(o) then return o end end end
+     assert(clash(up)==7,"title, no thanks, badge, question, three answers") assert(answer(1).Size.Y.Offset>=30,"big enough to tap")
+     local first=answer(pick) first.MouseButton1Click.cb() assert(alive(first),"a double tap answers nothing")
+     t+=1 local one=first.Text first.MouseButton1Click.cb() assert(not alive(first) and not said,"on to the second question")
+     t+=1 local two=answer(pick).Text answer(pick).MouseButton1Click.cb()
+     assert(not alive(up) and said and #said==2 and said[1]==one and said[2]==two,"both answers, in order")
+     res.interview=said
+     local pp=assert(tv.paper(content,res,sc,room[1],room[2],function() end))
+     assert(clash(pp)==7,"headline, badges, score, scorers, your words, how to close it")
+     local head,quote for i=#nodes,1,-1 do local o=nodes[i] if o==pp then break end if o.Parent==pp then if o.Name=="PaperHead" then head=o.Text elseif o.Name=="PaperQuote" then quote=o.Text end end end
+     assert(head=='"'..one:upper()..'" SAYS THE BOSS' and quote=='"'..two..'"',"your words in the paper: "..tostring(head).." / "..tostring(quote))
+     res.interview=nil pp:Destroy()
+    end end
+    local said local up=chat.show(content,res,sc,560,300,nil,function(s) said=s end)
+    for i=#nodes,1,-1 do local o=nodes[i] if o.Name=="ChatNo" and o.Parent==up then o.MouseButton1Click.cb() break end end
+    assert(not alive(up) and said and #said==0,"NO THANKS: one tap and it's gone")
+   end
+   print("PASS quick chat: when, the right questions, fits a phone, your words in the paper, no thanks")
+  end
   local saved=art.papers art.papers={final="",howler=""}
   assert(tv.paper(content,{homeGoals=1,awayGoals=0},{home={},away={}},800,500)==nil,"no picture, no paper") art.papers=saved
   -- the pack's own stage (the picture after an opening in the world)
@@ -1100,7 +1164,7 @@ do
    modules.MatchDay.start=function(...) man=start(...) was={}
     for k,f in pairs(man) do if type(f)=="function" and k~="ball" and k~="restarting" and k:sub(1,1)~="_" then man[k]=function(...) LAST=(LAST or ""):sub(-60).." >"..k return f(...) end end end -- (what was going on, for the message below)
     return man end
-   local show3=assert(load(src.."\nreturn show,applyState,screens"))()
+   local show3,_,scr3=assert(load(src.."\nreturn show,applyState,screens"))() CHAT=scr3.chat
    -- somebody playing YOUR SHOT and YOUR SAVE: picks a spot, shoots when the marker is gold, dives in the green
    local wait2,frames2=0,0
    local function on(name) for i=#btns,math.max(1,#btns-400),-1 do local o=btns[i] if o.Name==name and alive(o) then return o end end end
@@ -1175,7 +1239,14 @@ do
   assert(BADGES==2*n,"FCG SPORTS (or the terraces, after half time) at both kick offs of every match: "..BADGES)
   do -- the last match: a tap on the full-time card brings up the paper, another one takes it away
    local pp=assert(named("Paper"),"the paper is there") assert(not pp.Visible,"behind the card")
-   named("TapAway").MouseButton1Click.cb() assert(pp.Visible,"a tap on the card shows it")
+   CHAT.n=CHAT.every -- a quick chat is due: it comes first, then the paper with the answer in it
+   named("TapAway").MouseButton1Click.cb()
+   local up=assert(named("Interview"),"the quick chat") assert(not pp.Visible,"the paper waits for it")
+   assert(named("Continue").Visible~=false,"CONTINUE works all along")
+   t+=1 local said=named("Answer1").Text named("Answer1").MouseButton1Click.cb()
+   if alive(up) then named("ChatNo").MouseButton1Click.cb() end
+   assert(not alive(up) and not alive(pp),"the chat is over, the old paper is gone")
+   pp=assert(named("Paper"),"the new paper") assert(pp.Visible and named("PaperHead").Text:find(said:upper(),1,true),"your answer is the headline")
    local h,g=me.history[1].scored,me.history[1].conceded
    assert(named("PaperScore").Text==h.."-"..g,"the score of this match")
    print("PASS paper after a real match: "..named("PaperHead").Text.." / "..named("PaperGoals").Text)
