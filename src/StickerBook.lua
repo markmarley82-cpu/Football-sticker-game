@@ -5226,6 +5226,82 @@ screens.loadMatchArt = function()
 		for _, i in ipairs(list) do i:Destroy() end
 	end)
 end
+------------------------------------------------------------
+-- LATEST SCORES / FULL TIME SCORES (Mark: "more like a TV broadcast, with other matches' scores coming in at half time"):
+-- the other matches of your league round (result.scores, from the server) in a thin strip: a gold tag, then each match with its
+-- badges. Two rows when it's narrow, side by side when it's wide. Your rival (the club next to you in the table) is in gold.
+-- It slides up once and stays still. Looks only; no scores (friendlies, cups, challenges) = nothing. Returns the strip.
+------------------------------------------------------------
+screens.scoreStrip = function(parent, scores, x, y, w, h)
+	if type(scores) ~= "table" or type(scores.games) ~= "table" or #scores.games == 0 then return nil end
+	local strip = box(parent, x, y, w, h, THEME.header, "OtherScores")
+	strip.ZIndex = 9
+	corner(strip, 8)
+	local edge = Instance.new("UIStroke")
+	edge.Color = THEME.accent
+	edge.Thickness = PHONE and 1.5 or 2
+	edge.Transparency = 0.3
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Parent = strip
+	local function words(on, s, wx, wy, ww, wh, size, colour, font, align, name)
+		local t = text(on, s, wx, wy, ww, wh, size, colour, font, align)
+		t.Name = name
+		t.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = size
+		cap.Parent = t
+		return t
+	end
+	local mid = Enum.TextXAlignment.Center
+	local tagW = PHONE and 118 or 170
+	local tag = box(strip, 0, 0, tagW, h, THEME.accent, "Tag")
+	corner(tag, 8)
+	local place = tonumber(scores.place)
+	local under = "WEEK " .. tostring(scores.round or "")
+	if scores.final and place then under = "YOU'RE " .. (({ "1ST", "2ND", "3RD" })[place] or place .. "TH") end
+	local topH = math.floor(h * 0.54)
+	words(tag, scores.final and "FULL TIME SCORES" or "LATEST SCORES", 5, 2, tagW - 10, topH - 2, PHONE and 13 or 17, THEME.header, Enum.Font.GothamBlack, mid, "Head")
+	words(tag, under, 5, topH, tagW - 10, h - topH - 2, PHONE and 12 or 15, THEME.header, Enum.Font.GothamBold, mid, "Under")
+	local n = #scores.games
+	local stacked = w < 700
+	local cellW = math.floor((w - tagW - 8) / (stacked and 1 or n))
+	local cellH = stacked and math.floor((h - 2) / n) or h - 2
+	local size = PHONE and 13 or stacked and 15 or 17
+	for i, g in ipairs(scores.games) do
+		local cell = box(strip, tagW + 4 + (stacked and 0 or (i - 1) * cellW), 1 + (stacked and (i - 1) * cellH or 0), cellW, cellH, nil, "Game" .. i)
+		cell.BackgroundTransparency = 1
+		local chipW = cellW >= 380 and (PHONE and 46 or 58) or 0 -- room for the word RIVAL (kept free on every row, so the scores line up)
+		local badge = math.min(cellH - 4, PHONE and 20 or 32)
+		local scoreW = PHONE and 40 or 58
+		local nameW = math.floor((cellW - chipW - scoreW - badge * 2 - 20) / 2)
+		local by = math.floor((cellH - badge) / 2)
+		local function side(name, nameX, badgeX, align, which)
+			local club
+			for _, c in ipairs(Data.CLUBS) do if c.name == name then club = c break end end
+			local his = scores.rival ~= nil and name == scores.rival
+			words(cell, tostring(name), nameX, 0, nameW, cellH, size, his and THEME.accent or THEME.text, his and Enum.Font.GothamBlack or Enum.Font.GothamBold, align, which)
+			clubBadge(cell, club or { name = name, kit = { shirt = { 90, 110, 140 } } }, badgeX, by, badge)
+		end
+		local scoreX = nameW + badge + 8
+		local awayX = scoreX + scoreW + 4
+		side(g.home, 0, nameW + 4, Enum.TextXAlignment.Right, "Home")
+		side(g.away, awayX + badge + 4, awayX, Enum.TextXAlignment.Left, "Away")
+		local plate = box(cell, scoreX, 2, scoreW, cellH - 4, Color3.fromRGB(8, 16, 34), "Plate")
+		corner(plate, 5)
+		words(plate, string.format("%d - %d", g.hg or 0, g.ag or 0), 0, 0, scoreW, cellH - 4, PHONE and 15 or stacked and 17 or 21, THEME.text, Enum.Font.GothamBlack, mid, "Score")
+		if chipW > 0 and scores.rival ~= nil and (g.home == scores.rival or g.away == scores.rival) then
+			local chipH = math.min(cellH - 6, PHONE and 16 or 22)
+			local chip = box(cell, cellW - chipW, math.floor((cellH - chipH) / 2), chipW - 4, chipH, THEME.accent, "Rival")
+			corner(chip, 5)
+			words(chip, "RIVAL", 2, 0, chipW - 8, chipH, PHONE and 11 or 14, THEME.header, Enum.Font.GothamBlack, mid, "RivalWord")
+		end
+	end
+	if not GuiService.ReducedMotionEnabled then
+		strip.Position = UDim2.fromOffset(x, y + 14)
+		TweenService:Create(strip, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(x, y) }):Play()
+	end
+	return strip
+end
 screens.MATCH = function(result)
 	screens.loadMatchArt()
 	locked = true
@@ -7586,6 +7662,9 @@ screens.MATCH = function(result)
 			local ix, iy = math.floor(PW * 0.08), math.floor(PH * 0.06)
 			px, py, PW, PH = px + ix, py + iy, PW - ix * 2, PH - iy * 2
 		end
+		-- LATEST SCORES: under the panel on a computer, beside 2ND HALF on a phone (that row is empty at half time)
+		local latest = not midMatch and result.scores or nil
+		if latest and not PHONE then PH = PH - 50 end
 		local panel = box(content, px, py, PW, PH, THEME.panel, "HalfTime")
 		panel.ZIndex = 9
 		corner(panel, 10)
@@ -7599,6 +7678,14 @@ screens.MATCH = function(result)
 				board.Visible = true
 				if strip then strip.Visible = true end
 			end)
+		end
+		if latest then
+			local okS, made = pcall(function()
+				if PHONE then return screens.scoreStrip(goB.Parent, latest, 0, 0, goB.Position.X.Offset - 8, goB.Size.Y.Offset) end
+				return screens.scoreStrip(content, latest, px, py + PH + 6, PW, 44)
+			end)
+			if not okS then warn("[Scores] " .. tostring(made)) end
+			latest = okS and made or nil
 		end
 		local rowH, size = PHONE and 34 or 27, PHONE and 15 or 14
 		-- HALF-TIME COACH: half time opens on the coach's picture; MAKE SUBS → for the lists
@@ -7763,6 +7850,7 @@ screens.MATCH = function(result)
 		goB.Visible = false
 		subsB.Visible = true
 		panel:Destroy()
+		if latest then latest:Destroy() end
 		local send = { style = changes.style, subs = {} }
 		for _, sub in ipairs(changes.subs) do
 			table.insert(send.subs, { slot = sub.slot, key = sub.key, name = sub.name })
@@ -9444,6 +9532,14 @@ screens.MATCH = function(result)
 	local reward = result.welcomePack and not result.watch and (packs or 0) > 0
 	goB.Text = reward and (PHONE and "OPEN PACK!" or "OPEN YOUR PACK") or "CONTINUE"
 	goB.Visible = true
+	if result.scores and not result.watch then
+		-- FULL TIME SCORES: in the button row, where NORMAL / FAST / SKIP were (a phone: between MATCH DETAILS and CONTINUE)
+		local okS, bad = pcall(function()
+			local sx = PHONE and 181 or 0
+			screens.scoreStrip(goB.Parent, result.scores, sx, 0, PHONE and goB.Position.X.Offset - 8 - sx or 574, goB.Size.Y.Offset)
+		end)
+		if not okS then warn("[Scores] " .. tostring(bad)) end
+	end
 	locked = false
 	if result.first then screens.mark("first match over") end
 	goB.MouseButton1Click:Connect(function()

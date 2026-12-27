@@ -1998,7 +1998,13 @@ local function payload(profile, live, r)
 	else
 		myKit,theirKit,myKeeper,theirKeeper=Data.matchStrips(profile.style,opponent,live.atHome)
 	end
+	-- LATEST SCORES: a league match's half time shows the round's other matches (half-time scores only; Season.others)
+	local atHalf = live.mode == "league" and live.m.minute == 45 and not live.secondHalf and not live.m.pending
+	if atHalf and not live.others then
+		live.others = Season.others(profile.season, findClub, Engine.simulateMatch)
+	end
 	return {
+		scores = atHalf and Season.scores(live.others) or nil,
 		strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
 		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
 		homeKeeperKit=myKeeper,awayKeeperKit=theirKeeper,
@@ -2201,7 +2207,16 @@ local function fullTime(player, profile)
 		if okWhy then out.why = w else warn("[Stickers] why: " .. tostring(w)) end
 	end
 	if live.mode then
-		out.trophyParty = Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch)
+		if live.mode == "league" then -- FULL TIME SCORES: the very ones that go in the table
+			live.others = live.others or Season.others(profile.season, findClub, Engine.simulateMatch)
+			out.scores = Season.scores(live.others, true)
+		end
+		out.trophyParty = Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch,live.others)
+		if out.scores then
+			for place, row in ipairs(Season.ranking(profile.season)) do
+				if row == profile.season.tableRows[1] then out.scores.place = place end
+			end
+		end
 		local reward = out.trophyParty and out.trophyParty.reward
 		if reward then profile[reward.field] = (profile[reward.field] or 0) + 1 end
 		-- league and cup both over: straight on to the next season, so going up happens there and then
