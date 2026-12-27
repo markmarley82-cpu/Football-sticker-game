@@ -174,7 +174,7 @@ local function kit(s,t,h) return {shirt=s,trim=t,shorts=h,sleeves=s,socks=s,patt
 local function result() return {home="REDS",away="BLUES",weather="SUN",homeXI=eleven("Red"),awayXI=eleven("Blue"),
 	homeKit=kit({214,40,48},{250,250,250},{250,250,250}),awayKit=kit({36,92,200},{255,225,90},{20,40,110}),
 	homeKeeperKit=kit({255,190,40},{30,30,30},{30,30,30}),awayKeeperKit=kit({70,200,110},{20,40,40},{20,40,40}),
-	homeGoals=0,awayGoals=0,strength=70,stadium={levels={stands=LEVEL or 2,lights=LIGHTS},clubName="REDS",ownerName="Boss",kit={shirt={214,40,48},trim={250,250,250}},pitch=1,record={played=0,won=0,drawn=0,lost=0}}} end
+	homeGoals=0,awayGoals=0,strength=70,topScorers=HOT,stadium={levels={stands=LEVEL or 2,lights=LIGHTS},clubName="REDS",ownerName="Boss",kit={shirt={214,40,48},trim={250,250,250}},pitch=1,record={played=0,won=0,drawn=0,lost=0}}} end
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
 local function start(phone)
@@ -1012,5 +1012,119 @@ do
 	ok(n>500 and busy3/n<.12,"three or more round the ball: "..busy3.." of "..n) ok(busy5/n<.02,"five round the ball: "..busy5)
 	ok(knots/n<.5,"men standing in knots: "..knots/n)
 	print("PASS no crowding: 3 or more round the ball "..math.floor(busy3/n*100).."% of the time, men in knots "..math.floor(knots/n*100)/100)
+end
+-- THE KEEPER'S HANDS (Mark, 27 Dec: "the dive reaches the ball, then it jumps to his stomach"): from the catch until he lets it go the ball is
+-- within reach of both his hands, in a chance played out (and on into open play), at YOUR SHOT and at YOUR SAVE
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter() scene.minute(1,"home",0) go(1)
+	local by={} for _,a in ipairs(scene._actors) do if a.name then by[a.name]=a end end
+	local theBall for _,p in ipairs(partsMade) do if p.Name=="MatchBall" and p.Parent then theBall=p end end
+	local function matchBall() return theBall.CFrame.Position end
+	local function reach(a) -- the hand that's further from it
+		local b,far=matchBall(),0
+		for k=1,2 do
+			local h=a.card and (a.card.fores[k].WorldPivot*CFrame.new(0,-.85,0)).Position or (a.limbs[k==1 and 1 or -1][4].CFrame*CFrame.new(0,-.4,0)).Position
+			far=math.max(far,(b-h).Magnitude)
+		end
+		return far
+	end
+	local worst,fastest,held=0,0,0
+	local got,last
+	local function watch(gk,still) -- still() = he should have it now
+		local b=matchBall()
+		if not got and still() and reach(gk)<1.3 then got=true last=nil end
+		if got and still() then
+			held+=1 worst=math.max(worst,reach(gk))
+			if last then fastest=math.max(fastest,(b-last).Magnitude) end
+			last=b
+		end
+	end
+	for n=1,6 do
+		local side=n%2==0 and "home" or "away"
+		local us,them=side=="home" and "Red" or "Blue",side=="home" and "Blue" or "Red"
+		local gk=by[them.."1"]
+		scene.cutTo(side) go(.5)
+		got,held=nil,0
+		onFrame=function() watch(gk,function() return gk.hold==true end) end
+		scene.shot({kind="save",side=side,shooter=us.."10",who=us.."10",against=them.."1",passer=us.."7",minute=n,step="end"},false,false)
+		ok(got and held>50,"he catches it: "..held.." frames")
+		go(.5) ok(gk.hold and scene._live.owner==gk,"play goes on and he still has it")
+		local t0=clock while gk.hold and clock-t0<6 do go(1/HZ) end
+		onFrame=nil
+		ok(not gk.hold,"then he lets it go") go(.7) ok(reach(gk)>3,"and it's away: "..reach(gk))
+	end
+	ok(worst<1.5 and fastest<1.2,"open play: the ball stays in his hands: "..worst.." away, "..fastest.." in a frame")
+	local w1,f1=worst,fastest
+	worst,fastest=0,0
+	for col=1,3 do for row=1,2 do
+		for _,mine in ipairs({true,false}) do
+			local gk=by[mine and "Blue1" or "Red1"]
+			got,held=nil,0
+			local what=(mine and "your shot " or "your save ")..col.." "..row
+			ok(mine and scene.lineUp("Red10",false,false) or not mine and scene.lineUpSave("Blue10",col),"lines up") go(.3)
+			if not mine then scene.runUp(.6) end
+			onFrame=function() watch(gk,function() return gk.hold==true end) end
+			if mine then scene.kick({col=col,row=row,keeperCol=col,outcome="save"}) else scene.save({col=col,row=row,keeperCol=col,outcome="save",timing="good"}) end
+			onFrame=nil
+			ok(got and held>=40,what..": he catches it: "..held.." frames") ok(reach(gk)<1.5,what..": still has it at the end: "..reach(gk))
+			scene.backToMatch() ok(not gk.hold,"and play goes on") go(.2)
+		end
+	end end
+	ok(worst<1.5 and fastest<1.2,"your shot and save: the ball stays in his hands: "..worst.." away, "..fastest.." in a frame")
+	print(string.format("PASS keeper's hands (%s): ball %.2f from his hand at most in open play, %.2f at your shot or save; quickest %.2f, %.2f studs a frame",phone and "phone" or "computer",w1,worst,f1,fastest))
+end
+-- A TOP SCORER'S TRAIL: only the man with the goals, only going forward with the ball, a dozen pieces at most, no flashing, gone when he stops
+for _,phone in ipairs({false,true}) do
+	HOT={Red10=true}
+	local scene=start(phone) HOT=nil scene.enter() scene.minute(1,"home",0) go(1)
+	local him for _,a in ipairs(scene._actors) do if a.name=="Red10" then him=a end end
+	local list,was,jump,seen,most,stray={},{},0,0,0,0
+	local known,made,upTo={},nil,0 -- (looks only at parts made since the last time: this runs every frame)
+	local function pieces()
+		if made~=partsMade then known,made,upTo={},partsMade,0 end
+		for i=upTo+1,#partsMade do if partsMade[i].Name=="GoalTrail" then known[#known+1]=partsMade[i] end end
+		upTo=#partsMade
+		return known
+	end
+	onFrame=function()
+		local up=0
+		for _,p in ipairs(pieces()) do
+			local t=p.Transparency
+			if t<.99 then up+=1 if dist(p.CFrame.Position,him.shown)>14 then stray+=1 end end
+			if was[p] then jump=math.max(jump,math.abs(t-was[p])) end
+			ok(t>=MD.TRAIL.clear-.001,"soft: "..t) was[p]=t
+		end
+		if up>0 then seen+=1 end most=math.max(most,up)
+	end
+	for n=1,6 do
+		scene.cutTo("home") was={} go(.5) scene.onBall("Red10","home",nil,3) go(3)
+		scene.shot({kind="miss",side="home",shooter="Red10",who="Red10",against="Blue1",minute=n,step="end"},false,false) go(1)
+	end
+	ok(seen>60 and most>=3,"his trail shows: "..seen.." frames, "..most.." pieces") ok(#pieces()<=12,"a dozen pieces: "..#pieces())
+	ok(jump<.35,"it fades, it doesn't flash: "..jump) ok(stray==0,"it's at his feet: "..stray)
+	him.name="Red10x" go(1) seen=0
+	for n=1,3 do scene.cutTo("home") was={} scene.onBall("Red9","home",nil,3) go(3) end
+	onFrame=nil ok(seen==0,"nobody else has one: "..seen)
+	-- nobody with the goals: not one piece made
+	local plain=start(phone) plain.enter() plain.cutTo("home") go(3) ok(#pieces()==0,"no top scorer, no pieces")
+	print("PASS a top scorer's trail ("..(phone and "phone" or "computer").."): "..most.." pieces at most")
+end
+-- SHADOWS: one piece a man, longer than it's wide, lying away from the light, smaller when he jumps, along him when he's down
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter() scene.cutTo("home") go(2)
+	local n,men=0,0
+	for _,p in ipairs(partsMade) do if p.Name=="Shadow" and p.Parent then n+=1 end end
+	for _,a in ipairs(scene._actors) do men+=1
+		local s=a.shadow.part
+		if a.line~="BENCH" and not a.act and not a.fall then
+			ok(s.Size.Z>s.Size.X*1.2 and s.Size.Z<8,"his shadow is a man's, not a blob: "..s.Size.X.." by "..s.Size.Z)
+			local off=s.CFrame.Position-a.shown
+			ok(off.X*MD.SHADE.x+off.Z*MD.SHADE.z>0 and dist(s.CFrame.Position,a.shown)<3.2,"away from the light, from his feet: "..tostring(a.name))
+		end
+	end
+	ok(n==men+1,"one piece a man, and the ball's: "..n.." for "..men)
+	local a=scene._actors[10] scene._move(a,a.p,0) local wide=a.shadow.part.Size.X
+	scene._move(a,a.p+vec(0,3,0),0) ok(a.shadow.part.Size.X<wide*.9,"smaller as he jumps") ok(a.shadow.part.CFrame.Position.Y<1.7,"and it stays on the grass")
+	print("PASS shadows ("..(phone and "phone" or "computer")..")")
 end
 print("ALL MATCH MOVEMENT CHECKS PASS: "..checks)

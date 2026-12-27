@@ -168,6 +168,14 @@ for _,k in ipairs(mine) do pr.hall.goals[k]=10 end
 ok(not (match().celebNews or ""):find("OWN",1,true),"only the once")
 print("PASS told at his 10th goal in "..lines.." cases, none from "..friendlies.." friendlies")
 
+-- the red trail: 50 goals for the club, and he's still yours
+pr.hall.goals[a]=49 pr.hall.goals[b]=0
+ok(not (match(true).topScorers or {})[D.BY_KEY[a].player.name],"49 goals: no trail")
+pr.hall.goals[a]=50 pr.hall.goals[notMine]=80
+local hot=match(true).topScorers
+ok(hot and hot[D.BY_KEY[a].player.name]==true and not hot[D.BY_KEY[b].player.name] and not hot[D.BY_KEY[notMine].player.name],"50 goals: his trail, nobody else's")
+print("PASS a top scorer's trail: 50 goals, only yours")
+
 -- 4. the match view picks his move, or the team's for everybody else
 local book=io.open('StickerBook.lua'):read('*a')
 local code=assert(book:match("(function screens%.celebOf.-\nend)\n"))

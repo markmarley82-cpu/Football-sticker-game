@@ -48,6 +48,7 @@ function LP.slimInfo(out)
 	return { home = out.home, away = out.away, weather = out.weather,
 		homeKit = out.homeKit, awayKit = out.awayKit, homeKeeperKit = out.homeKeeperKit, awayKeeperKit = out.awayKeeperKit,
 		homeCrest = out.homeCrest, awayCrest = type(out.awayCrest) == "table" and out.awayCrest or nil,
+		topScorers = type(out.topScorers) == "table" and out.topScorers or nil, -- (their red trail)
 		homeXI = slimXI(out.homeXI), awayXI = slimXI(out.awayXI) }
 end
 
