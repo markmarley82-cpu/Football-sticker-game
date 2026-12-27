@@ -753,7 +753,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if under then under.high=.036 end
 		-- dark panels, so you can see it roll
 		local panels={}
-		do
+		if cardOk and CardPlayer.ballReady then CardPlayer.dress(real,"football",V(1.46,1.46,1.46)) -- (the real football: CardPlayer.BALL)
+		else
 			for _,v in ipairs({{0,0},{180,0},{63,0},{63,72},{63,144},{63,216},{63,288},{117,36},{117,108},{117,180},{117,252},{117,324}}) do
 				local p=part("BallPanel",.42,.1,.42,C(24,28,40))
 				p.CastShadow=false

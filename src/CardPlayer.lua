@@ -46,6 +46,10 @@ function Player.shapes()
 	return parts
 end
 function Player.useShapes(list) found,parts=true,list end -- (tests: with or without them)
+-- THE FOOTBALL (Mark, 27 Dec: "i got some football models into studio use the best suited"): the model "Football" from his
+-- inventory, mesh and picture only. ballReady once it's here; till then (or if it never comes) the ball with the stuck-on panels.
+Player.BALL={id="rbxassetid://433989406",tex="rbxassetid://433989409",s=1.968}
+Player.ballReady=false
 -- Fetches every shape as the game opens, so nobody is invisible while his pieces load.
 function Player.preload()
 	local list={}
@@ -55,11 +59,29 @@ function Player.preload()
 		table.insert(list,mesh)
 	end
 	if #list>0 then game:GetService("ContentProvider"):PreloadAsync(list) end
+	pcall(function()
+		local b=Instance.new("SpecialMesh")
+		b.MeshType=Enum.MeshType.FileMesh b.MeshId=Player.BALL.id b.TextureId=Player.BALL.tex
+		local come={}
+		game:GetService("ContentProvider"):PreloadAsync({b},function(id,status)
+			if status==Enum.AssetFetchStatus.Success then come[string.match(tostring(id),"%d+$") or id]=true end
+		end)
+		Player.ballReady=come[string.match(Player.BALL.id,"%d+$")]==true and come[string.match(Player.BALL.tex,"%d+$")]==true
+		b:Destroy()
+	end)
 	for _,mesh in ipairs(list) do mesh:Destroy() end
 	return #list
 end
 -- Gives a plain Part one of the shapes, stretched to size.
 function Player.dress(p,shape,size)
+	if shape=="football" then
+		local b=Instance.new("SpecialMesh")
+		b.MeshType=Enum.MeshType.FileMesh
+		b.MeshId,b.TextureId=Player.BALL.id,Player.BALL.tex
+		b.Scale=size/Player.BALL.s
+		b.Parent=p
+		return
+	end
 	local m=parts and parts[shape]
 	if not m then return end
 	local mesh=Instance.new("SpecialMesh")
@@ -224,9 +246,14 @@ local function rounded(a,part)
 	end
 	if a.ball~=false then
 		local c=save and at(side*2.53,1.54,.85) or kick and at(side*1.47,-1.34,1.85) or at(side*1.29,-1.63,1.12)
-		box("Ball",c,1.23,1.23,1.23,white,true)
-		for _,v in ipairs({{0,0},{0,68},{0,-68},{65,0},{-65,0},{40,46},{-40,-46}}) do
-			box("Panel",c*at(0,0,0,v[1],v[2])*at(0,0,.566,0,0,35),.286,.286,.113,ink)
+		if Player.ballReady then
+			local size=Vector3.new(1.26,1.26,1.26)
+			part("Ball",c*at(0,0,0,20,30),size,white,nil,"football",size)
+		else
+			box("Ball",c,1.23,1.23,1.23,white,true)
+			for _,v in ipairs({{0,0},{0,68},{0,-68},{65,0},{-65,0},{40,46},{-40,-46}}) do
+				box("Panel",c*at(0,0,0,v[1],v[2])*at(0,0,.566,0,0,35),.286,.286,.113,ink)
+			end
 		end
 	end
 end
