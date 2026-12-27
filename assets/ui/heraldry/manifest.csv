@@ -1,0 +1,10 @@
+badge,name,x,y,field,trim,symbol
+34,dragon,0,0,#740e28,#f2bd58,#fff3d8
+35,eagle,340,0,#11264a,#e6bd68,#fff6de
+36,tiger,680,0,#ffaf18,#161929,#161929
+37,bear,0,340,#1f3841,#e66b48,#fbf0ce
+38,elephant,340,340,#273c8e,#f7da82,#fffefa
+44,horse,680,340,#f4efe1,#9f243a,#13294a
+58,cup,0,680,#431f4d,#f6bc5b,#ffdf90
+62,clover,340,680,#006342,#f6edca,#f8ffec
+67,swords,680,680,#152233,#d23948,#f2eada
