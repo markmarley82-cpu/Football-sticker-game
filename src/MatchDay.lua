@@ -147,6 +147,10 @@ MatchDay.SPACE=2.8 -- live play: men keep this far apart (studs, centre to centr
 -- corner or free kick is laid out (men in a wall: wall), play = when the ball's in the box and everybody's running
 MatchDay.ROOM={set=3.7,wall=2.1,play=3.3}
 MatchDay.LONG_BALL=1.2 -- seconds a keeper's long ball is in the air
+-- OFFSIDE AND DIVES (scene.offside, scene.dive). beyond = how far past the last defender he is when it's played (studs: 8 is over 3 yards),
+-- apart = how far off the nearest man is when he dives. The rest are seconds; fast = FAST takes this much of them.
+MatchDay.OFFSIDE={beyond=8,run=.9,fly=.95,flag=1.7,back=1.5,fast=.5}
+MatchDay.DIVE={apart=7,run=.9,drop=.45,roll=1.5,wave=1.4,fast=.5}
 -- CELEB_CAM: the goal celebration close-up. height = camera height, fov = zoom, closest = nearest it comes
 -- in when every side is blocked, recheck = seconds between checks that nothing has walked in the way,
 -- glide = how fast it moves to a new clear spot.
@@ -4389,6 +4393,279 @@ function MatchDay.start(parent,result,soundIds,layout)
 		live.side=d
 		live.owner,live.chase=nil,man -- play goes on with him: he gets up and goes to the ball (it doesn't slide in under him)
 		live.held=wasHeld
+	end
+	-- OFFSIDE AND DIVES (Mark, 25 Dec: "flag up, whistle, free kick to the other side... only when the men on the pitch really look
+	-- offside"; "some players go down with no contact"). Both start with a cut (under the match screen's colours), like scene.foul, and
+	-- nobody jumps after that. e = the engine's event; stop() ends it early; given() = the moment it's called, for the words and the whistle.
+	-- true = it was shown.
+	function cut.named(d,name)
+		for _,a in ipairs(actors) do
+			if name and a.name==name and a.side==d and plays(a) and a.line~="GK" then return a end
+		end
+		return nil
+	end
+	-- p, or the nearest place across the pitch from it that's `gap` clear of every spot in the list
+	function cut.freeSpot(p,taken,gap)
+		local best=p
+		for k=0,24 do
+			best=at(p,0,0,(k%2==0 and 1 or -1)*math.ceil(k/2)*gap*.5)
+			local hit=false
+			for _,q in ipairs(taken) do if flat(best-q)<gap then hit=true break end end
+			if not hit then break end
+		end
+		return best
+	end
+	function scene.offside(e,fast,stop,given)
+		if not view.Parent or world or type(e)~="table" then return false end
+		local K=MatchDay.OFFSIDE
+		local d=(e.side=="home" or e.side==1) and 1 or -1
+		local man=cut.named(d,e.who)
+		if not man then return false end
+		local kicker=cut.named(d,e.passer)
+		if not kicker or kicker==man then kicker=nearestTo(man.p,d,man) end
+		local z=-6-GZ*.35 -- over towards the linesman
+		local last,near -- their last man: the defender who plays nearest to there
+		for _,a in ipairs(actors) do
+			if a.side==-d and a.line=="DEF" and (not near or math.abs(a.base.Z-z)<near) then last,near=a,math.abs(a.base.Z-z) end
+		end
+		last=last or nearestTo(man.p,-d)
+		if not kicker or not last then return false end
+		local wasHeld=live.held
+		live.held,live.on,live.setUntil=true,true,nil
+		local pace=fast and K.fast or 1
+		local run,fly,flag,back=K.run*pace,K.fly*pace,K.flag*pace,K.back*pace
+		local flagAt=run+fly
+		local total=flagAt+flag+back
+		local line=d*(18+GX)
+		local spot=pose(line+d*K.beyond,z) -- where he is as it's played: the free kick's from there too
+		local on=pose(spot.X+d*12*fly,z) -- he runs on after it
+		local boot=pose(line-d*22,z+13)
+		local meet=pose(on.X+d*1.4,z)
+		local stand,kickYaw=standFor(boot,wayTo(boot,meet,d))
+		local from=pose(stand.X-d*8*run,stand.Z)
+		-- the linesman: made the first time, then kept far out of sight for the next one
+		local lino=cut.lino
+		if lino then table.insert(actors,lino)
+		else
+			lino=actor("Linesman",C(38,40,46),C(16,17,22),"short blond hair, light skin",pose(0,-33-GZ),pose(0,-33-GZ),0,"REF",REF_KIT)
+			lino.flag={part("LineFlag",.16,2.6,.16,C(250,250,246)),part("LineFlag",1.7,.58,.1,C(255,214,40)),part("LineFlag",1.7,.58,.1,C(226,38,38))}
+			cut.lino=lino
+		end
+		local function holdFlag(up) -- 0 = down by his side, 1 = straight up over his head
+			local hand=CF(inHand(lino))*CFrame.Angles(0,0,math.rad(115*(1-up)))
+			lino.flag[1].CFrame=hand*CF(0,.9,0)
+			lino.flag[2].CFrame=hand*CF(.9,1.9,0)
+			lino.flag[3].CFrame=hand*CF(.9,1.32,0)
+		end
+		-- the line across the pitch, level with the last defender, from the moment it's played (like on the TV)
+		local mark=part("OffsideLine",.5,.06,2*(32+GZ),C(255,214,40))
+		mark.CFrame=CF(line+d*1.1,1.57,0)
+		mark.CastShadow=false
+		mark.Transparency=1
+		-- everybody else: all of theirs up level with the last man or in front of him, all his mates onside. So it's him, and only him
+		local taken={from,from:Lerp(stand,.5),stand,spot,pose(line,z-5)}
+		for i=0,8 do table.insert(taken,boot:Lerp(meet,i/8)) end
+		local plan,second={},nil
+		for i,a in ipairs(actors) do
+			if a~=man and a~=kicker and a~=lino and a.line~="BENCH" then
+				local p
+				if a==last then p=pose(line,z-5)
+				elseif a.line=="GK" then p=pose(a.side==d and a.base.X or d*(46+GX),a.side==d and 0 or z*.15)
+				else
+					local behind
+					if a.line=="REF" then behind=15
+					elseif a.side==-d then behind=a.line=="DEF" and 1.5+i%3 or a.line=="MID" and 17+i%4*2 or 48+i%3*5
+					else behind=a.line=="FWD" and 6+i%3*2 or a.line=="MID" and 27+i%4*2 or 62+i%3*4 end
+					p=cut.freeSpot(onPitch(pose(line-d*behind,a.line=="REF" and z-9 or a.base.Z),46,29),taken,3.8)
+					table.insert(taken,p)
+					if a.side==-d and a.line=="DEF" then second=second or a end
+				end
+				-- where he goes once it's given: his side keep off the free kick, the last man takes it
+				local to=p
+				if a==last then to=pose(spot.X+d*1.6,z)
+				elseif a.side==d and a.line~="GK" and flat(p-spot)<22 then
+					to=onPitch(spot+wayTo(spot,p,-d)*22,46,29)
+				end
+				table.insert(plan,{a=a,p=p,to=to})
+			end
+		end
+		local manTo=pose(spot.X-d*14,z+17)
+		local middle=pose(line+d*2,z)
+		local corner=pose(line,-33-GZ)
+		local first,called=true,false
+		local function draw(s,t)
+			if first then first=false t=0 end
+			local w=math.max(0,s-flagAt) -- since the flag went up
+			local go=MV.run*(fast and 1.6 or 1)*w
+			for _,q in ipairs(plan) do
+				local a=q.a
+				if t==0 then a.appeal=nil end
+				move(a,toward(q.p,q.to,a==last and go*.5 or go),t,false)
+				if t~=0 and (a==last or a==second) then a.appeal=s>run+fly*.45 and s<flagAt+flag*.6 end
+				if a==ref then ref.signal=math.clamp((s-flagAt-flag*.6)*5,0,1) end
+			end
+			-- the man: on the last defender's wrong side before it's played, and on after it
+			local p
+			if s<run then p=at(spot,-d*1.5*(1-s/run),0,0)
+			elseif s<flagAt then p=spot:Lerp(on,(s-run)/fly)
+			else
+				p=toward(on,manTo,MV.run*(fast and 1.4 or 1)*math.max(0,w-flag*.35))
+				if not called then man.mood,man.moodTill="head",os.clock()+flag*.8 end
+			end
+			move(man,p,t,false,nil,nil,s<run and math.atan2(-(boot.X-p.X),-(boot.Z-p.Z)) or nil)
+			-- the pass
+			local k=(s-run)/.19
+			local kp=from:Lerp(stand,math.min(1,s/run))
+			move(kicker,kp,t,false,k>-1 and k<1 and swingAt(k) or nil,nil,kickYaw)
+			local b
+			if s<run then b=kp+(boot-stand)
+			elseif s<flagAt then b=boot:Lerp(meet,(s-run)/fly)
+			else b=spot end -- (put back for the free kick while you're looking at the linesman)
+			if s>=run and mark.Transparency>=1 then mark.Transparency=.2 sound("kick") end
+			pos=pose(b.X,b.Z)
+			ball.CFrame=CF(at(pos,0,.7,0))*CFrame.Angles(0,0,-(b.X-boot.X)/.71)
+			-- the linesman keeps level with the last man, then up it goes
+			lino.signal=math.clamp((s-flagAt+.12)/.25,0,1)
+			move(lino,at(corner,-d*4*math.max(0,1-s/run),0,0),t,false,nil,nil,math.pi)
+			holdFlag(lino.signal)
+			if s>=flagAt and not called then
+				called=true
+				if given then given() end
+			end
+			-- from the side, level with the line; then the flag; then the free kick from the touchline
+			if s<flagAt then
+				cam.FieldOfView=44
+				cam.CFrame=CFrame.lookAt(at(middle,cut.calm and 0 or d*(s/flagAt-.5)*3,15.5,34),at(middle,0,0,1))
+			elseif s<flagAt+flag then
+				cam.FieldOfView=40
+				cam.CFrame=CFrame.lookAt(at(corner,-d*5,3.5,17),at(corner,0,4.3,0))
+			else
+				camera(pos)
+				cam.FieldOfView=cut.zoom(pos)
+			end
+			atmosphere(os.clock())
+		end
+		frame(total,function(f,t) draw(f*total,t) end,stop)
+		for _,q in ipairs(plan) do q.a.appeal=nil end
+		if ref then ref.signal=nil end
+		lino.signal=nil
+		mark:Destroy()
+		move(lino,pose(0,-900),0)
+		holdFlag(0)
+		for i,a in ipairs(actors) do if a==lino then table.remove(actors,i) break end end
+		-- the free kick: he plays it straight away, and his side keep the ball for a moment (as at a kick off)
+		local t=os.clock()
+		live.owner,live.fly,live.chase,live.focus,live.against,live.kickTo=nil,nil,nil,nil,nil,nil
+		live.presser,live.winner,live.runs,live.runsAt,live.marks,live.marksAt=nil,nil,{},0,{},0
+		pos=pose(spot.X,spot.Z)
+		live.eye,live.lean=pos,0
+		live.side,live.kickSide,live.kickUntil=-d,-d,t+3
+		hasIt(last,t)
+		live.holdUntil=t+.15
+		camera(pos)
+		cam.FieldOfView=cut.zoom(pos)
+		live.held=wasHeld
+		return true
+	end
+	-- A DIVE: he runs into the box, throws his arms up and himself down with nobody near him, and rolls about. The referee waves it away
+	-- (e.kind "dive"), or runs over for the yellow card that comes next (e.kind "card"; scene.booking). e.near = the defender nearest him.
+	function scene.dive(e,fast,stop,given)
+		if not view.Parent or world or type(e)~="table" then return false end
+		local K=MatchDay.DIVE
+		local d=(e.side=="home" or e.side==1) and 1 or -1
+		local man=cut.named(d,e.who)
+		local by=man and (cut.named(-d,e.near) or nearestTo(man.p,-d))
+		if not by then return false end
+		local wasHeld=live.held
+		live.held,live.on,live.setUntil=true,true,nil
+		local pace=fast and K.fast or 1
+		local run,drop,roll,wave=K.run*pace,K.drop*pace,K.roll*pace,K.wave*pace
+		local total=run+drop+roll+wave
+		local spot=pose(d*(24+GX),math.clamp(man.p.Z,-14,14))
+		local from,slideTo=pose(spot.X-d*11*run,spot.Z),pose(spot.X+d*3.2,spot.Z)
+		local byTo=pose(spot.X+d*1.5,spot.Z-K.apart) -- on the far side of him, so you can see the grass between them
+		local byFrom=pose(byTo.X-d*9*run,byTo.Z-1)
+		local taken={byFrom,byFrom:Lerp(byTo,.5),byTo}
+		for i=0,4 do table.insert(taken,from:Lerp(slideTo,i/4)) end
+		local plan={}
+		for i,a in ipairs(actors) do
+			if a~=man and a~=by and a.line~="BENCH" then
+				local p=pose(a.p.X,a.p.Z)
+				local to
+				if a.line=="GK" then p=pose(a.base.X,0)
+				elseif a.line=="REF" then p,to=at(spot,-d*13,0,-11),at(spot,-d*5,0,-6)
+				else
+					local x,z=p.X-spot.X,p.Z-spot.Z
+					if math.sqrt(x*x+z*z)<15 or math.abs(x+d*4)<13 and z>-12 and z<26 then p=at(spot,-d*(18+i%4*5),0,-10-i%5*4) end
+					p=cut.freeSpot(onPitch(p,46,29),taken,3.8)
+				end
+				table.insert(taken,p)
+				table.insert(plan,{a=a,p=p,to=to or p})
+			end
+		end
+		local ahead=math.atan2(-d,0)
+		man.limpLeg=math.random(2)
+		man.hurtTill=os.clock()+run+drop+roll -- (he's putting it on: no limp after it)
+		local first,called=true,false
+		local function draw(s,t)
+			if first then first=false t=0 end
+			local hit=s-run
+			for _,q in ipairs(plan) do
+				if t==0 then q.a.appeal=nil end
+				local isRef=q.a==ref
+				local p=toward(q.p,q.to,MV.jog*(fast and 1.6 or 1)*math.max(0,hit))
+				move(q.a,p,t,false,nil,nil,isRef and math.atan2(-(spot.X-p.X),-(spot.Z-p.Z)) or nil)
+				if isRef then -- "no, no": his arm goes from side to side
+					local w=math.clamp(math.min((s-total+wave)*5,(total-s)*5),0,1)
+					ref.signal=e.kind~="card" and w>0 and w*(.52+.24*math.sin((s-total+wave)*9)) or nil
+				end
+			end
+			local p
+			if hit<0 then p=from:Lerp(spot,s/run)
+			else
+				local u=math.min(1,hit/drop)
+				local over=1-(1-math.min(1,hit/(drop+.2)))^2
+				p=spot:Lerp(slideTo,over)+V(0,math.sin(u*math.pi)*.8,0)
+				if hit<drop*.5 then man.mood,man.moodTill="cheer",os.clock()+.12 end -- arms up as he goes
+				if s<=total-.6*pace then man.fall=math.max(.001,u*u*(3-2*u)) else man.falling=nil end -- (move gets him up)
+				local lie=hit-drop
+				if lie>0 then -- over on to his back, holding his shin, and back again
+					local a1,a2=math.min(1,lie/(.4*pace)),math.clamp((total-.7*pace-s)/(.4*pace),0,1)
+					a1,a2=a1*a1*(3-2*a1),a2*a2*(3-2*a2)
+					man.rollW=math.min(a1,a2)
+					man.roll=180*a1+180*(1-a2)+30*math.sin(lie*5)*man.rollW
+				end
+			end
+			move(man,p,t,false,nil,nil,ahead)
+			-- the defender: never near him. He pulls up and tells the referee so
+			move(by,byFrom:Lerp(byTo,math.min(1,s/(run+.2))),t,false,nil,nil,hit>.2 and math.atan2(-(spot.X-byTo.X),-(spot.Z-byTo.Z)) or nil)
+			if t~=0 then by.appeal=hit>drop and s<total-.3*pace end
+			local b
+			if hit<0 then b=at(p,d*(1.5+.35*math.sin(s*14)),0,0)
+			else local u=math.min(1,hit/1.3) b=at(spot,d*(1.5+7*(1-(1-u)^2)),0,-3.5*(1-(1-u)^2)) end
+			pos=pose(b.X,b.Z)
+			ball.CFrame=CF(at(pos,0,.7,0))*CFrame.Angles(0,0,-(b.X-from.X)/.71)
+			if not called and hit>drop+.3*pace then
+				called=true
+				if given then given() end
+			end
+			local with=cut.calm and V() or V((p.X-spot.X)*.5,0,0)
+			cam.FieldOfView=42
+			cam.CFrame=CFrame.lookAt(at(spot,-d*5,13,16)+with,at(spot,-d*.5,.8,-2)+with)
+			atmosphere(os.clock())
+		end
+		man.falling=true
+		frame(total,function(f,t) draw(f*total,t) end,stop)
+		man.falling=nil
+		if stop and stop() then man.fall=nil end
+		man.roll,man.rollW=nil,nil
+		by.appeal=nil
+		if ref then ref.signal=nil end
+		-- play on (or their free kick, after the card): the defender goes and gets it
+		live.owner,live.fly,live.focus,live.against,live.chase=nil,nil,nil,nil,by
+		live.side,live.kickSide,live.kickUntil=-d,-d,os.clock()+(e.kind=="card" and 6 or 3)
+		live.held=wasHeld
+		return true
 	end
 	-- WHISTLE AT OTHER STOPS (JOBS, 20 Dec): play stops, the ref turns to the TV camera with his arm straight up
 	-- (the whistle), then back to live play. Fouls before a free kick / penalty, half time, full time.

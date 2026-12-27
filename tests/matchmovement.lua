@@ -766,6 +766,83 @@ for _,phone in ipairs({false,true}) do
 	ok(moved and moved>.6,"the keeper waits for the kick: "..tostring(moved))
 	scene.backToMatch() go(1)
 end
+-- OFFSIDE AND DIVES YOU CAN SEE (Mark, 25 Dec: "only when the men on the pitch really look offside"; "no contact")
+for _,phone in ipairs({false,true}) do
+	local scene=start(phone) scene.enter()
+	local count=#scene._actors
+	local by={} for _,a in ipairs(scene._actors) do if a.line~="BENCH" then by[a.name]=a end end
+	local function out(a) return a.line~="BENCH" and a.line~="REF" and a.line~="GK" end
+	local function flagTop() local y=0 for _,p in ipairs(partsMade) do if p.Name=="LineFlag" and p.Parent and math.abs(p.Position.X)<200 and math.abs(p.Position.Z)<200 then y=math.max(y,p.Position.Y) end end return y end
+	local function marks() local n=0 for _,p in ipairs(partsMade) do if p.Name=="OffsideLine" and p.Parent and not p.dead and p.Transparency<.5 then n+=1 end end return n end
+	for _,c in ipairs({{"home","Red10","Red7",1},{"away","Blue11","Blue6",-1},{"home","Red11","Nobody",1}}) do
+		for _,fast in ipairs({false,true}) do
+			scene.minute(1,c[1],.01) go(1)
+			local man,d=by[c[2]],c[4]
+			local played,called,top,shown,calls=nil,nil,0,0,0
+			local was={}
+			local t0=clock
+			onFrame=function()
+				local b=scene.ball()
+				if not played and marks()>0 then -- the moment it's hit
+					played=true
+					for _,a in ipairs(scene._actors) do if out(a) and a~=man then
+						if a.side==-d then ok(man.shown.X*d-a.shown.X*d>6,"past every defender: "..a.name.." "..(man.shown.X-a.shown.X)*d)
+						else ok(a.shown.X*d<man.shown.X*d-9,"his mates are onside: "..a.name) end
+					end end
+					ok(man.shown.X*d>b.X*d+6 and man.shown.X*d>0,"in front of the ball, in their half")
+				end
+				shown=math.max(shown,marks()) top=math.max(top,flagTop())
+				-- one cut at the start, then everybody runs: nobody jumps
+				for _,a in ipairs(scene._actors) do if out(a) then
+					if was[a] and clock-t0>.1 then ok(dist(a.shown,was[a])<1,"nobody jumps: "..a.name.." "..dist(a.shown,was[a])) end
+					was[a]=a.shown
+				end end
+				local list={} for _,a in ipairs(scene._actors) do if out(a) then list[#list+1]=a end end
+				if not called then for i=1,#list do for j=i+1,#list do ok(dist(list[i].shown,list[j].shown)>1.6,"nobody inside anybody: "..list[i].name.." "..list[j].name) end end end
+			end
+			ok(scene.offside({kind="offside",side=c[1],who=c[2],passer=c[3]},fast,nil,function() calls+=1 called=clock-t0 end)==true,"it was shown") onFrame=nil
+			local took=clock-t0
+			ok(took>(fast and 2 or 4) and took<(fast and 3 or 6),"it takes "..took)
+			ok(played and calls==1 and called>took*.25 and called<took*.6,"called once, after it's played")
+			ok(top>8 and shown==1 and marks()==0,"the flag goes up over his head, one line across the pitch, gone after: "..top)
+			ok(#scene._actors==count,"the linesman has gone")
+			local L=scene._live
+			ok(L.owner and L.owner.side==-d and L.side==-d,"their free kick")
+			for _,a in ipairs(scene._actors) do if out(a) and a.side==d then ok(dist(a.shown,scene.ball())>9,"his side keep off it: "..a.name.." "..dist(a.shown,scene.ball())) end end
+			local taker,away=L.owner,false
+			scene.minute(2,c[1],.01) -- (the minute's attack was the other side's: they don't nick it back)
+			go(1.2,function() if L.owner~=taker then away=true end ok(not L.owner or L.owner.side==-d,"and they keep it for a moment") end)
+			ok(away,"he plays it") go(1)
+		end
+	end
+	local n=0 scene.offside({side="home",who="Red10",passer="Red7"},false,function() n+=1 return n>5 end)
+	ok(n<9 and #scene._actors==count and marks()==0,"SKIP ends it") go(1)
+	ok(scene.offside({side="home",who="Nobody"},false)==false,"nobody by that name")
+	-- the dive: nobody anywhere near him, down he goes, waved away (or left for the card)
+	for _,c in ipairs({{"home","Red9","Blue3",1,"dive"},{"away","Blue10","Red4",-1,"card"}}) do
+		for _,fast in ipairs({false,true}) do
+			scene.minute(3,c[1],.01) go(1)
+			local man,ref=by[c[2]],by.Referee
+			local close,low,calls,arm=99,0,0,0
+			local t0=clock
+			onFrame=function()
+				if clock-t0<.1 then return end
+				for _,a in ipairs(scene._actors) do if a~=man and a.line~="BENCH" and a.shown then close=math.min(close,dist(a.shown,man.shown)) end end
+				low=math.max(low,man.fall or 0) arm=math.max(arm,ref.signal or 0)
+			end
+			ok(scene.dive({kind=c[5],side=c[1],who=c[2],near=c[3]},fast,nil,function() calls+=1 end)==true,"it was shown") onFrame=nil
+			local took=clock-t0
+			ok(took>(fast and 1.7 or 3.5) and took<(fast and 2.7 or 5),"it takes "..took)
+			ok(close>5,"nobody touched him: "..close) ok(low>.95 and calls==1,"down he goes: "..low)
+			ok((arm>.6)==(c[5]=="dive"),"waved away, unless the card's coming: "..arm)
+			if c[5]=="card" then scene.booking({side=c[1],who=c[2],card="yellow",dive=true},fast,1) end
+			go(2.5) ok(not man.fall and not man.hurt and (man.limpW or 0)<.05,"up again, nothing wrong with him")
+			for _,a in ipairs(scene._actors) do ok(not a.appeal and not a.signal,"arms down again") end
+		end
+	end
+	n=0 scene.dive({kind="dive",side="home",who="Red9",near="Blue3"},false,function() n+=1 return n>5 end) ok(n<9,"SKIP ends it") go(1)
+	print("PASS offside and dives ("..(phone and "phone" or "computer")..")")
+end
 -- CHANCES, PASSES and DELIVERIES move at the speed his legs can go, and the ball leaves when a boot meets it
 for _,phone in ipairs({false,true}) do
 	local scene=start(phone)

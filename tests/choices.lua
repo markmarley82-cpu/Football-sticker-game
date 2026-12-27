@@ -194,6 +194,7 @@ local function newMatch()
  return m
 end
 local seenKinds,invalidOk,timeoutOk,picks={},0,0,0
+local flags=0
 local junk={{choice="HACK"},{choice=5},"SHOOT",{choice="GOAL"},{}}
 for n=1,300 do
  local guard2=0
@@ -234,7 +235,12 @@ for n=1,300 do
    E.playTo(m,math.min(90,(math.floor(m.minute/5)+1)*5))
   end
  end
+ -- an offside or a dive never shares its minute with a choice, your shot or your save (or anything else)
+ local at={}
+ for _,ev in ipairs(m.events) do at[ev.minute]=(at[ev.minute] or 0)+1 end
+ for _,ev in ipairs(m.events) do if ev.kind=="offside" or ev.kind=="dive" or ev.dive then flags+=1 ok(at[ev.minute]==1,"on its own: "..ev.kind.." "..ev.minute) end end
 end
+ok(flags>100,"offsides and dives in matches with choices too: "..flags)
 for _,kind in ipairs({"freekick","corner","counter","pressure","allout","tenmen"}) do ok(seenKinds[kind],"seen a "..kind) end
 ok(invalidOk>10 and timeoutOk>10 and picks>10,"invalid, timeout and real picks tried")
 -- a man sent off can't be replaced, and his minutes stop
