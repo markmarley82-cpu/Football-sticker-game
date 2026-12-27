@@ -26,6 +26,8 @@ LivePitch.REPORT_GAP = 0.15 -- seconds between minute reports from your own matc
 LivePitch.SIGN_SPOT = Vector3.new(0, 19, 62) -- over the entrance gate (pitch space; the gate is at Z 62)
 -- the stand camera (WATCH ON PITCH): the same TV spot as the 3D match view, following the ball
 LivePitch.CAMERA = { height = 22, back = 40, follow = 2.4 }
+-- STAND (a ticket holder's other view): a seat in the main stand, over the front row's heads, turning to watch the ball
+LivePitch.SEAT = { x = 0, height = 7.8, back = -40.8, follow = 3 }
 
 ------------------------------------------------------------
 -- Plain helpers (no Roblox needed; tests/livepitch.lua checks them)
@@ -90,9 +92,26 @@ function LivePitch.pick(games, from, max, watchingId)
 	return out
 end
 
+-- a ticket holder's view: where the camera is and what it looks at (pitch space), for the ball's place
+function LivePitch.seatView(view, ball)
+	if view == "STAND" then
+		local S = LivePitch.SEAT
+		return Vector3.new(S.x, S.height, S.back), Vector3.new(ball.X * 0.85, 1, ball.Z * 0.5), S.follow
+	end
+	local C = LivePitch.CAMERA
+	return Vector3.new(ball.X * 0.72, C.height, C.back), Vector3.new(ball.X * 0.8, 0, ball.Z * 0.4), C.follow
+end
+-- the clock on a ticket holder's score box
+function LivePitch.seatClock(minute, ended, hold)
+	if ended and minute >= 90 then return "FT" end
+	if hold == "half" then return "HALF TIME" end
+	return math.max(minute, 0) .. "'" .. (hold == "choice" and "  CHOOSING..." or "")
+end
+
 ------------------------------------------------------------
 -- The client: opts = { playerGui, phone() -> bool, setWindowOpen(open), matchShowing() -> bool,
---   openGui (ScreenGui of the MANAGER button) }. Returns { minute(n), watch(on) } or nil (no remote).
+--   openGui (ScreenGui of the MANAGER button); for TICKETS: windowOpen() -> bool, canSit() -> bool (nothing else is on
+--   his screen), seat(what) = tell the server "seatLeave" or "ticketBack" }. Returns { minute(n), watch(on) } or nil (no remote).
 ------------------------------------------------------------
 function LivePitch.start(opts)
 	local Players = game:GetService("Players")
@@ -188,7 +207,7 @@ function LivePitch.start(opts)
 		dc.Parent = dot
 		sign.anchor, sign.board, sign.text, sign.dot = anchor, bb, bg, dot
 		-- the Big Screen: our own SurfaceGui on top of the server's (same face, nearer)
-		local model = groundOf(g.id)
+		local model = groundOf(g.ground or g.id)
 		local screen = model and model:FindFirstChild("BigScreen")
 		local theirs = screen and screen:FindFirstChildWhichIsA("SurfaceGui")
 		if screen then
@@ -421,8 +440,8 @@ function LivePitch.start(opts)
 		local from = cam and cam.CFrame.Position or Vector3.zero
 		local char = me.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root and not watching then from = root.Position end
-		local want = LivePitch.pick(games, from, phone() and LivePitch.MAX_PITCHES_PHONE or LivePitch.MAX_PITCHES, watching)
+		if root and not watching and not handle.seat then from = root.Position end
+		local want = LivePitch.pick(games, from, phone() and LivePitch.MAX_PITCHES_PHONE or LivePitch.MAX_PITCHES, watching or handle.seat and handle.seat.id or nil)
 		for id, g in pairs(games) do
 			if want[id] then build(g) else teardown(g) end
 		end
@@ -487,7 +506,7 @@ function LivePitch.start(opts)
 	end
 	function handle.watch(on)
 		local g = games[me.UserId]
-		if on and (watching or not g or g.ended) then return end
+		if on and (watching or handle.seat or not g or g.ended) then return end
 		if not on and not watching then return end
 		local cam = workspace.CurrentCamera
 		if on then
@@ -522,6 +541,84 @@ function LivePitch.start(opts)
 			refresh()
 		end
 	end
+	-- TICKETS: watching a match between two other players from its ground (Mark: "a TV view or a view from the stand").
+	-- handle.seat = { id, view = "TV" / "STAND", cut = go straight to the new view }
+	local leaveB = button("SeatLeave", "LEAVE", Color3.fromRGB(255, 230, 121))
+	local standB = button("SeatStand", "STAND", Color3.fromRGB(255, 230, 121))
+	local tvB = button("SeatTV", "TV", Color3.fromRGB(255, 230, 121))
+	local function drawSeat()
+		local s, small = handle.seat, phone()
+		local right = 10
+		for _, b in ipairs({ leaveB, standB, tvB }) do
+			local w = small and 84 or 120
+			b.Size = UDim2.fromOffset(w, 38)
+			b.TextSize = small and 15 or 18
+			b.Position = UDim2.new(1, -right, 0, 6)
+			b.Visible = s ~= nil
+			right += w + 8
+		end
+		if not s then return end
+		-- the view he's got is gold, the other one plain
+		tvB.BackgroundColor3 = s.view == "TV" and Color3.fromRGB(255, 230, 121) or Color3.fromRGB(205, 215, 230)
+		standB.BackgroundColor3 = s.view == "STAND" and Color3.fromRGB(255, 230, 121) or Color3.fromRGB(205, 215, 230)
+	end
+	local function touchControls(on) -- no thumbstick while he's sat down (setWindowOpen puts it back)
+		pcall(function() game:GetService("GuiService").TouchControlsEnabled = on end)
+	end
+	function handle.sit(id)
+		local cam = workspace.CurrentCamera
+		local s = handle.seat
+		if id then
+			if s or watching or not opts.windowOpen or not opts.canSit() then
+				if not s and opts.seat then opts.seat("seatLeave") end
+				return
+			end
+			s = { id = id, view = "TV", cut = true, window = opts.windowOpen() }
+			handle.seat = s
+			opts.setWindowOpen(false)
+			if opts.openGui then opts.openGui.Enabled = false end
+			touchControls(false)
+			refresh()
+			cam.CameraType = Enum.CameraType.Scriptable
+			local clock = MatchDay.clock or os.clock -- the steady clock the men are drawn by
+			local camAt = clock()
+			s.conn = RunService.RenderStepped:Connect(function()
+				local dt = clock() - camAt
+				camAt += dt
+				local g = games[s.id]
+				if not g then return end
+				local b = g.build
+				local bp = b and b.scene and b.scene.ball and b.scene.ball() or Vector3.zero
+				local from, at, follow = LivePitch.seatView(s.view, bp)
+				local want = g.W * CFrame.lookAt(from, at)
+				cam.CFrame = s.cut and want or cam.CFrame:Lerp(want, 1 - math.exp(-follow * math.min(dt, 0.1)))
+				s.cut = false
+			end)
+		elseif s then
+			handle.seat = nil
+			s.conn:Disconnect()
+			bug.Visible = false
+			cam.CameraType = Enum.CameraType.Custom
+			if not opts.windowOpen() then opts.setWindowOpen(s.window) end -- (open already: his own match has started)
+			refresh()
+		end
+		drawSeat()
+	end
+	local function look(view)
+		local s = handle.seat
+		if s and s.view ~= view then
+			s.view, s.cut = view, true
+			drawSeat()
+		end
+	end
+	tvB.Activated:Connect(function() look("TV") end)
+	standB.Activated:Connect(function() look("STAND") end)
+	leaveB.Activated:Connect(function()
+		if not handle.seat then return end
+		handle.sit(nil)
+		opts.seat("seatLeave")
+	end)
+
 	watchB.Activated:Connect(function() handle.watch(true) end)
 	backB.Activated:Connect(function() handle.watch(false) end)
 
@@ -533,11 +630,12 @@ function LivePitch.start(opts)
 		lastSent = os.clock()
 		remote:FireServer("minute", latest)
 	end
-	function handle.minute(n)
+	-- against = a match against another player: ticket holders are watching it (the server knows if nobody can)
+	function handle.minute(n, against)
 		n = tonumber(n)
 		if not n then return end
 		local g = games[me.UserId]
-		if not g then return end -- not a live match of yours (a challenge, a cup final you're watching)
+		if not g and not against then return end -- not a live match of yours (a cup final you're watching)
 		latest = n
 		if os.clock() - lastSent >= LivePitch.REPORT_GAP then
 			sendLatest()
@@ -545,7 +643,7 @@ function LivePitch.start(opts)
 			waiting = true
 			task.delay(LivePitch.REPORT_GAP, sendLatest)
 		end
-		if watching and ((g.stopAt and n >= g.stopAt) or n >= 90) then handle.watch(false) end
+		if watching and g and ((g.stopAt and n >= g.stopAt) or n >= 90) then handle.watch(false) end
 	end
 
 	remote.OnClientEvent:Connect(function(p)
@@ -555,18 +653,21 @@ function LivePitch.start(opts)
 			if g then teardown(g) dropSign(g) end
 			g = { id = p.id, info = p.info or {}, events = p.events or {}, minute = tonumber(p.minute) or 0,
 				ended = p.ended == true, final = p.final, stopAt = p.stopAt, celeb = p.celeb, his = p.his,
-				origin = typeof(p.origin) == "Vector3" and p.origin or Vector3.zero, own = p.id == me.UserId }
+				origin = typeof(p.origin) == "Vector3" and p.origin or Vector3.zero, own = p.id == me.UserId,
+				ground = tonumber(p.ground), hold = p.hold }
 			g.W = LivePitch.worldFrame(g.origin, p.turn)
 			games[p.id] = g
 			if g.own then latest = nil end -- a new match of yours
 			makeSign(g)
 			drawSign(g)
 			refresh()
+			if p.ticket then handle.sit(p.id) end
 		elseif p.t == "tick" or p.t == "end" then
 			if not g then return end
 			for _, e in ipairs(p.events or {}) do table.insert(g.events, e) end
 			g.minute = math.max(g.minute, tonumber(p.minute) or 0)
 			g.stopAt = p.stopAt
+			g.hold = p.hold
 			if p.t == "end" then
 				g.ended = true
 				g.final = p.final or g.final
@@ -575,6 +676,7 @@ function LivePitch.start(opts)
 		elseif p.t == "stop" then
 			if not g then return end
 			if watching == p.id then handle.watch(false) end
+			if handle.seat and handle.seat.id == p.id then handle.sit(nil) end
 			teardown(g)
 			dropSign(g)
 			games[p.id] = nil
@@ -613,9 +715,31 @@ function LivePitch.start(opts)
 					bug.TextSize = small and 15 or 20
 				end
 				if watching and (not g or (g.ended and g.minute >= 90)) then handle.watch(false) end
+				local s = handle.seat
+				local sg = s and games[s.id]
+				if sg then
+					drawSeat()
+					local m = sg.build and sg.build.shown or sg.minute
+					local h, a = LivePitch.score(sg.events, m)
+					if sg.ended and m >= 90 and sg.final then h, a = sg.final[1] or h, sg.final[2] or a end
+					bug.Visible = true
+					bug.Text = string.format("%s  %d - %d  %s   %s", string.upper(tostring(sg.info.home or "HOME")), h, a,
+						string.upper(tostring(sg.info.away or "AWAY")), LivePitch.seatClock(m, sg.ended, m >= sg.minute and sg.hold or nil))
+					bug.Size = small and UDim2.fromOffset(0, 30) or UDim2.fromOffset(0, 38)
+					bug.Position = UDim2.new(0.5, 0, 0, small and 50 or 6)
+					bug.TextSize = small and 15 or 20
+					if opts.windowOpen() then -- he's opened something else, or his own match has started
+						handle.sit(nil)
+						opts.seat("seatLeave")
+					elseif sg.failedAt and not sg.build and not sg.done then -- this device can't show it: his coins back
+						handle.sit(nil)
+						opts.seat("ticketBack")
+						opts.seat("seatLeave")
+					end
+				end
 			end)
 			if not ok then warn("[LivePitch] " .. tostring(err)) end
-			task.wait(watching and 0.25 or 1)
+			task.wait((watching or handle.seat) and 0.25 or 1)
 		end
 	end)
 	return handle

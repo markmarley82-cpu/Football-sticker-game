@@ -17,6 +17,10 @@ Duel.ASK_AGAIN = 10 -- seconds before asking the same or another player again
 Duel.WAIT = 75 -- longest wait at one stop (20 s + 12 s for a shot, 20 s for the SUBS panel, and slow talkers)
 Duel.WAIT_AWAY = 6 -- ...once he's missed two in a row (he's put the phone down); back to normal when he answers
 Duel.SKIP_LIFE = 20 -- a "let's skip" waits this long for the other player to agree
+Duel.TICKET = 5 -- coins to watch a match between two other players
+Duel.GATE_SHARE = 1 -- how much of the ticket money the home club gets at full time (1 = all of it)
+Duel.TICKET_GAP = 0.5 -- seconds between one player's ticket presses
+Duel.TICKET_BACK = 30 -- seconds in which a screen that can't show the match gets its coins back
 
 local ctx -- see Duel.start
 local event -- RemoteEvent "Duel"
@@ -108,6 +112,143 @@ local function nextStop(D)
 	return math.min(D.secondHalf and 90 or 45, (math.floor(D.m.minute / ctx.STEP) + 1) * ctx.STEP)
 end
 
+------------------------------------------------------------
+-- TICKETS (Mark: "watch other players' matches when two players play each other, by buying a ticket"). Everyone else in the
+-- server is told a match is on; a ticket holder's screen plays it out on the owner's real pitch (LivePitchServer, which
+-- keeps each part back until both players' screens have shown it). Nothing a fan sends reaches the match.
+-- D.fans[player] = { paid, at, back (he's had his coins back) }. The coins go to the home club at full time.
+------------------------------------------------------------
+local gates = {} -- match number -> D: the matches tickets are on sale for
+local gateNo = 0
+local lastTicket = setmetatable({}, { __mode = "k" }) -- player -> now()
+
+local function busyFan(player)
+	local p = ctx.profiles[player]
+	return not p or p.duel ~= nil or p.live ~= nil
+end
+local function gateList()
+	local list = {}
+	for no, D in pairs(gates) do
+		table.insert(list, { id = no, home = D.away.profile.clubName, away = D.home.profile.clubName })
+	end
+	table.sort(list, function(x, y) return x.id < y.id end)
+	return list
+end
+-- which matches are on, for the MORE GAMES card; new = one that's just started (not for anyone in a match)
+local function tellGates(new)
+	if not ctx.everyone then return end
+	local list = gateList()
+	for _, player in ipairs(ctx.everyone()) do
+		send(player, { t = "matches", list = list, price = Duel.TICKET, new = not busyFan(player) and new or nil })
+	end
+end
+local function openGate(D, first)
+	local pitch = ctx.pitch
+	if not pitch then return end -- no LivePitchServer: nowhere to watch from
+	for _, side in ipairs({ "home", "away" }) do pitch.leaveSeat(D[side].player) end
+	if not pitch.duelStart(D, D.away.player, D.home.player, first) then return end
+	gateNo += 1
+	D.gateNo, D.fans = gateNo, {}
+	gates[gateNo] = D
+	tellGates(gateNo)
+end
+local function showFans(D)
+	if not D.fans then return end
+	local m = D.m
+	local r = ctx.Engine.result(m)
+	r.homeName, r.awayName = m.home.name, m.away.name
+	local v = Duel.viewOf(r, "away") -- the pitch is the owner's: he's "home" on it
+	local why = m.pending and "choice" or m.minute == 45 and not D.secondHalf and "half" or nil
+	ctx.pitch.duelStep(D, v.events, m.minute, why, D.done and { v.homeGoals, v.awayGoals } or nil)
+end
+local function payBack(D, fan)
+	local F, p = D.fans[fan], ctx.profiles[fan]
+	if not F or F.back then return end
+	F.back = true
+	if not p then return end -- he's gone: his save's closed
+	p.coins += F.paid
+	p.dirty = true
+	if ctx.push then ctx.push(fan) end
+end
+-- full time: no more tickets, and what the home club takes at the gate (words for the owner's full-time screen)
+local function shutGate(D)
+	if not D.fans then return nil end
+	gates[D.gateNo] = nil
+	local fans, money = 0, 0
+	for _, F in pairs(D.fans) do
+		if not F.back then
+			fans += 1
+			money += F.paid
+		end
+	end
+	money = math.floor(money * Duel.GATE_SHARE)
+	tellGates(nil)
+	if money <= 0 then return nil end
+	D.away.profile.coins += money
+	D.away.profile.dirty = true
+	return string.format("%d %s bought a ticket: +%d coins.", fans, fans == 1 and "fan" or "fans", money)
+end
+function Duel.ticket(player, no)
+	local at = lastTicket[player]
+	if at and now() - at < Duel.TICKET_GAP then return end
+	lastTicket[player] = now()
+	local p = ctx.profiles[player]
+	if not p then return end
+	local D = type(no) == "number" and gates[no] or nil
+	if not D or D.done then ctx.notice(player, "That match is over. No coins taken.") return end
+	if busyFan(player) then ctx.notice(player, "Finish your match first.") return end
+	if p.opening then ctx.notice(player, "Finish opening your pack first.") return end
+	if ctx.trading and ctx.trading(player) then ctx.notice(player, "Finish the trade first.") return end
+	local F = D.fans[player]
+	if F and F.back then ctx.notice(player, "You can't watch that match. You got your coins back.") return end
+	if not F and p.coins < Duel.TICKET then
+		ctx.notice(player, string.format("A ticket is %d coins. Play a match to earn some!", Duel.TICKET))
+		return
+	end
+	ctx.pitch.leaveSeat(player) -- one match at a time
+	if not F then -- (a ticket lasts the whole match: he can leave and come back)
+		p.coins -= Duel.TICKET
+		p.dirty = true
+		D.fans[player] = { paid = Duel.TICKET, at = now() }
+		if ctx.push then ctx.push(player) end
+	end
+	local ok, seated = pcall(ctx.pitch.admit, D, player)
+	if not ok or not seated then
+		pcall(ctx.pitch.leaveSeat, player)
+		payBack(D, player)
+		ctx.notice(player, "The match can't be shown. You got your coins back.")
+	end
+end
+-- his screen couldn't show it: his coins back, once, and only just after he bought it
+function Duel.ticketBack(player)
+	for _, D in pairs(gates) do
+		local F = D.fans[player]
+		if F and not F.back and not D.done and now() - F.at <= Duel.TICKET_BACK then
+			ctx.pitch.leaveSeat(player)
+			payBack(D, player)
+			ctx.notice(player, "The match can't be shown. You got your coins back.")
+			return
+		end
+	end
+end
+function Duel.sendMatches(player)
+	local at = lastTicket[player]
+	if at and now() - at < Duel.TICKET_GAP then return end
+	lastTicket[player] = now()
+	send(player, { t = "matches", list = gateList(), price = Duel.TICKET })
+end
+-- the owner's leaving and his ground goes with him: nobody can watch the rest
+local function groundGone(D)
+	if not D.fans then return end
+	for fan, F in pairs(D.fans) do
+		if not F.back then
+			payBack(D, fan)
+			ctx.notice(fan, "The home team left, so you got your coins back.")
+		end
+	end
+	ctx.pitch.duelClose(D)
+end
+
 -- full time: paid once, each side's last look at the match kept for his screen
 local function finish(D)
 	if D.done then return end
@@ -117,6 +258,12 @@ local function finish(D)
 	end
 	local ok, extra = pcall(ctx.settle, D)
 	if not ok then warn("[Duel] full time: " .. tostring(extra)) end
+	local okGate, gate = pcall(shutGate, D) -- TICKETS: the owner's told on his full-time screen
+	if not okGate then warn("[Duel] gate: " .. tostring(gate)) end
+	if okGate and gate and ok and type(extra) == "table" and extra.away then
+		extra.away.derbyNews = (extra.away.derbyNews and extra.away.derbyNews .. "  " or "") .. gate
+	end
+	pcall(showFans, D)
 	for _, side in ipairs({ "home", "away" }) do
 		local S = D[side]
 		local okP, out = pcall(payloadFor, D, S)
@@ -204,7 +351,7 @@ local function progress(D)
 		E.playTo(m, nextStop(D))
 	end
 	moved(D)
-	if m.minute >= 90 and not m.pending then finish(D) end
+	if m.minute >= 90 and not m.pending then finish(D) else pcall(showFans, D) end
 end
 
 -- is there anything new for this player's screen? It can only take a new part of the match at a later minute, at half
@@ -381,7 +528,14 @@ local function begin(visitor, owner)
 		home = side("home", visitor, p, live), away = side("away", owner, q, theirs) }
 	p.duel, q.duel = D, D
 	finals[visitor], finals[owner] = D.home, D.away
-	for _, S in ipairs({ D.home, D.away }) do ctx.show(S.player, look(D, S)) end
+	local first
+	for _, S in ipairs({ D.home, D.away }) do
+		first = look(D, S) -- (the owner's comes last: the one the fans' pitch is set up from)
+		ctx.show(S.player, first)
+	end
+	local okGate, err = pcall(openGate, D, first)
+	if not okGate then warn("[Duel] tickets: " .. tostring(err)) end
+	pcall(showFans, D) -- (the first few minutes are played already)
 	return D
 end
 Duel.begin = begin
@@ -412,10 +566,12 @@ function Duel.leaving(player)
 	local D, S = mine(player)
 	if D and not D.done then
 		local O = D[other(S.side)]
+		if S.side == "away" then pcall(groundGone, D) end
 		playOut(D)
 		ctx.notice(O.player, nameOf(player) .. " left, so the rest was played without choices. You can watch it or SKIP.")
 		send(O.player, { t = "left", name = nameOf(player) })
 	end
+	if ctx.pitch then pcall(ctx.pitch.leaveSeat, player) end
 	asks[player], lastAsk[player], finals[player] = nil, nil, nil
 	for owner, a in pairs(asks) do
 		if a.from == player then
@@ -427,6 +583,7 @@ end
 
 -- c = { Engine, profiles, remotes, STEP, now, wait, notice(player, words), show(player, payload), tooSoon(profile), trading(player),
 --   later(seconds, fn) (nil = nobody's told when a challenge isn't answered), payload(profile, live, r), bench(profile, m, side), changes(profile, m, changes, side), state(profile),
+--   for tickets (all optional): pitch (LivePitchServer's hook; nil = no tickets), everyone() -> players, push(player) (his new coins),
 --   kickOff(visitor, vp, owner, op) -> his live, the owner's live, settle(D) -> { home = extra, away = extra } }
 function Duel.start(c)
 	ctx = c
@@ -443,6 +600,10 @@ function Duel.start(c)
 		local ok, err = pcall(function()
 			if what == "answer" then Duel.answer(player, value == true)
 			elseif what == "skip" then Duel.skip(player)
+			elseif what == "ticket" then Duel.ticket(player, value)
+			elseif what == "seatLeave" then if ctx.pitch then ctx.pitch.leaveSeat(player) end
+			elseif what == "ticketBack" then Duel.ticketBack(player)
+			elseif what == "matches" then Duel.sendMatches(player)
 			end
 		end)
 		if not ok then warn("[Duel] " .. tostring(err)) end

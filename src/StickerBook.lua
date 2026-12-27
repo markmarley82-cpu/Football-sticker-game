@@ -8608,7 +8608,7 @@ screens.MATCH = function(result)
 			break
 		end
 		clockT.Text = minute .. "'"
-		if screens.livePitch then pcall(screens.livePitch.minute, minute) end -- LIVE PITCH: watchers stay in step
+		if screens.livePitch then pcall(screens.livePitch.minute, minute, result.challenge == true) end -- LIVE PITCH: watchers stay in step
 		if wantChanges then
 			if mclock.wipe then mclock.uncover(minute) end
 			wantChanges = false
@@ -11461,7 +11461,10 @@ end
 		if not ok or type(LP) ~= "table" or not LP.start then return end
 		local okStart, h = pcall(LP.start, { playerGui = playerGui, phone = function() return PHONE end,
 			setWindowOpen = setWindowOpen, openGui = openGui, watchInMenu = true,
-			matchShowing = function() return currentScreen == "MATCH" and gui.Enabled end })
+			matchShowing = function() return currentScreen == "MATCH" and gui.Enabled end,
+			-- TICKETS (screens.duel): watching two other players
+			windowOpen = function() return gui.Enabled end, canSit = function() return not locked end,
+			seat = function(what) if screens.duel then screens.duel.fire(what) end end })
 		if okStart and type(h) == "table" then
 			screens.livePitch = h
 		elseif not okStart then
@@ -15213,6 +15216,11 @@ end
 			{ name = "TourGrounds", label = "TOUR", sub = "See every ground", go = "TOUR", colour = Color3.fromRGB(120, 70, 190),
 				pic = Data.art("hub-tour") ~= "" and Data.art("hub-tour") or "rbxassetid://81523020644628" },
 		}
+		-- two other players are playing each other: a ticket to watch them
+		if screens.duel and #screens.duel.matches > 0 then
+			table.insert(CARDS, { name = "WatchMatch", label = "WATCH", sub = string.format("Ticket: %d coins", screens.duel.price), colour = Color3.fromRGB(200, 60, 70),
+				pic = Data.art("notice-kickoff"), run = function() screens.duel.offer(1) end })
+		end
 		local n = #CARDS
 		local top = PHONE and 48 or 76
 		local cardH = math.floor(math.min(CH - top - (PHONE and 22 or 50), PHONE and 230 or 420))
@@ -15247,7 +15255,8 @@ end
 			cap.Parent = words
 			text(plate, c.sub, 4, math.floor(plateH * 0.58), cardW - 8, math.floor(plateH * 0.32), PHONE and 11 or 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center).ZIndex = 2
 			b.Activated:Connect(function()
-				if not locked then show(c.go) end
+				if locked then return end
+				if c.run then c.run() else show(c.go) end
 			end)
 		end
 	end
@@ -17334,6 +17343,39 @@ end)
 		n.Activated:Connect(function() if U.card == f then drop() if onNo then onNo() end end end)
 		task.delay(secs or 20, function() if U.card == f then drop() end end)
 	end
+	-- TICKETS (Mark: "watch other players' matches when two players play each other, by buying a ticket"): U.matches = what's on
+	-- in this server, { id, home, away }. A card says so once (not on top of anything else, and not for a while after NOT NOW);
+	-- the WATCH card on MORE GAMES is there as long as a match is on. The watching itself is LivePitch's (handle.sit).
+	U.matches, U.price = {}, 5
+	U.QUIET = 300 -- seconds without a card after NOT NOW
+	function U.offer(i)
+		local m = U.matches[i]
+		if not m then -- over since the card was drawn
+			if currentScreen == "HUB" and not locked then show("HUB") end
+			return
+		end
+		local more = U.matches[i + 1] ~= nil
+		card("TicketOffer", "MATCH ON NOW!", string.format("%s v %s. Watch it at the ground?", m.home or "", m.away or ""),
+			string.format("TICKET: %d COINS", U.price), more and "NEXT MATCH" or "NOT NOW", 20, function()
+				if locked then notice("Finish what you're doing first!") return false end
+				if not (screens.livePitch and screens.livePitch.sit) then notice("Matches can't be shown just now.") return end
+				U.fire("ticket", m.id) -- (the server checks his coins, and says so if he's already got a ticket)
+			end, function()
+				if more then U.offer(i + 1) else U.quietUntil = os.clock() + U.QUIET end
+			end)
+	end
+	function U.setMatches(info)
+		local had = #U.matches > 0
+		U.matches = type(info.list) == "table" and info.list or {}
+		U.price = tonumber(info.price) or U.price
+		if had ~= (#U.matches > 0) and currentScreen == "HUB" and gui.Enabled and not locked then show("HUB") end
+		if #U.matches == 0 and U.card and U.card.Name == "TicketOffer" then drop() end
+		if not info.new or locked or U.card or (record.played or 0) == 0 or os.clock() < (U.quietUntil or 0)
+			or currentScreen == "NEWCLUB" or currentScreen == "WELCOME" or (screens.livePitch and screens.livePitch.seat) then return end
+		for i, m in ipairs(U.matches) do
+			if m.id == info.new then U.offer(i) end
+		end
+	end
 	-- the messages showing now have been answered: take them off
 	function U.quiet()
 		for _, f in ipairs(noticeGui:GetChildren()) do
@@ -17352,6 +17394,8 @@ end)
 						if locked then notice("Finish what you're doing first, then press PLAY!") return false end
 						U.fire("answer", true)
 					end, function() U.fire("answer", false) end)
+			elseif info.t == "matches" then
+				U.setMatches(info)
 			elseif info.t == "askGone" then
 				drop()
 			elseif info.t == "skip" then
@@ -17372,6 +17416,7 @@ end)
 				if U.alone then U.alone() end
 			end
 		end)
+		ev:FireServer("matches") -- any on already when he joined
 	end)
 end)()
 
