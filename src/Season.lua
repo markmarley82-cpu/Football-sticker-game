@@ -162,7 +162,54 @@ function Season.contest(s,mode)
 	if mode=="cup" and s.cup<=3 then return {name="FCG CUP",round=Season.CUP_NAMES[s.cup],cup=true} end
 	if mode=="league" then return {name="DIVISION "..s.division,round="MATCH "..s.round.." OF "..(s.length or Season.ROUNDS)} end
 end
-function Season.finish(s,mode,r,lookup,simulate)
+-- THE OTHER MATCHES OF YOUR ROUND ("LATEST SCORES", Mark: "other matches' scores coming in at half time").
+-- Played once, by the same simulate as ever, the first time they're needed: at your half time, or at full time if you
+-- never stopped there. The server keeps the answer with the match (never in the season: that table goes to the screen)
+-- and hands it to Season.finish, so what you saw at half time is what goes in the table.
+-- games[k] = the round's match k+1: hg, ag = full time; hh, ha = the goals of those up to 45 minutes.
+function Season.others(s,lookup,simulate)
+	local p=Season.pairings(s,s.round)
+	if not p or #s.tableRows~=6 then return nil end
+	local out={number=s.number,round=s.round,games={}}
+	for i=2,#p do
+		local home,away=s.tableRows[p[i][1]].name,s.tableRows[p[i][2]].name
+		local a,b=lookup(home),lookup(away)
+		if not a or not b then return nil end
+		local res=simulate(a,b)
+		local g={home=home,away=away,hg=res.homeGoals,ag=res.awayGoals,hh=0,ha=0}
+		for _,e in ipairs(res.events or {}) do
+			if e.kind=="goal" and (e.minute or 90)<=45 then
+				if e.side=="home" then g.hh=g.hh+1 elseif e.side=="away" then g.ha=g.ha+1 end
+			end
+		end
+		g.hh,g.ha=math.min(g.hh,g.hg),math.min(g.ha,g.ag)
+		out.games[i-1]=g
+	end
+	-- your rival: the club nearest you in the table before this round (the one above first), not today's opponent
+	if s.round>1 then
+		local ranked,you=Season.ranking(s),1
+		for place,row in ipairs(ranked) do if row==s.tableRows[1] then you=place end end
+		local today=s.tableRows[p[1][1]==1 and p[1][2] or p[1][1]]
+		for _,step in ipairs({-1,1,-2,2}) do
+			local row=ranked[you+step]
+			if row and row~=today then out.rival=row.name break end
+		end
+	end
+	return out
+end
+-- what the screen may see of them: the half-time scores, and the full-time ones only when your match is over
+function Season.scores(others,final)
+	if not others then return nil end
+	local out={round=others.round,rival=others.rival,final=final or nil,games={}}
+	for i,g in ipairs(others.games) do
+		local h,a=g.hh,g.ha
+		if final then h,a=g.hg,g.ag end
+		out.games[i]={home=g.home,away=g.away,hg=h,ag=a}
+	end
+	return out
+end
+-- others = Season.others from this same round, if it has been played already (nil, or another round's: played here)
+function Season.finish(s,mode,r,lookup,simulate,others)
 	local x,y=r.homeGoals,r.awayGoals -- yours first, theirs second
 	if mode=="cup" then
 		if s.cup>3 then return end
@@ -183,6 +230,7 @@ function Season.finish(s,mode,r,lookup,simulate)
 	local p=Season.pairings(s,s.round)
 	if not p then return end
 	local rows=s.tableRows
+	if others and (others.round~=s.round or others.number~=s.number) then others=nil end
 	s.results=s.results or {}
 	s.results[s.round]={gf=x,ga=y}
 	for i,pair in ipairs(p) do
@@ -190,6 +238,8 @@ function Season.finish(s,mode,r,lookup,simulate)
 		local hx,hy
 		if i==1 then
 			if pair[1]==1 then hx,hy=x,y else hx,hy=y,x end
+		elseif others and others.games[i-1] then
+			hx,hy=others.games[i-1].hg,others.games[i-1].ag
 		else
 			local res=simulate(lookup(a.name),lookup(b.name))
 			hx,hy=res.homeGoals,res.awayGoals

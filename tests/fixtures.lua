@@ -395,4 +395,97 @@ ok(#of==13 and of[1].done and of[3].done and of[4].kind=="cup" and of[4].next,"o
 rec.season="rubbish"
 ok(api.load(kid).season.round==1,"a rubbish season = a new one")
 print("PASS save/load, old 5-round saves, bad saves")
+
+-- 6. LATEST SCORES / FULL TIME SCORES: the round's other matches at half time and full time are the ones in the table
+do
+	local function rowsOf(season) local o={} for _,r in ipairs(season.tableRows) do o[r.name]={p=r.points,d=r.diff,n=r.played} end return o end
+	local function agrees(before,after,games,what)
+		ok(#games==2,what..": two other matches")
+		for _,g in ipairs(games) do
+			local a,b=before[g.home],before[g.away]
+			local a2,b2=after[g.home],after[g.away]
+			local pa=g.hg>g.ag and 3 or g.hg==g.ag and 1 or 0
+			local pb=g.ag>g.hg and 3 or g.hg==g.ag and 1 or 0
+			ok(a2.d-a.d==g.hg-g.ag and b2.d-b.d==g.ag-g.hg,what..": goal difference agrees")
+			ok(a2.p-a.p==pa and b2.p-b.p==pb and a2.n==a.n+1 and b2.n==b.n+1,what..": points agree")
+		end
+	end
+	-- the season on its own: a whole season with the others played beforehand
+	local z=S.new() S.setup(z,D.CLUBS,"Home FC")
+	ok(S.scores(nil)==nil and S.scores(nil,true)==nil,"no other matches, no scores")
+	while z.round<=z.length do
+		local before=rowsOf(z)
+		local others=S.others(z,lookup,E.simulateMatch)
+		local now=rowsOf(z)
+		for name,r in pairs(before) do ok(now[name].p==r.p and now[name].n==r.n,"looking doesn't touch the table") end
+		local opp=S.fixture(z,"league",D.CLUBS)
+		ok((others.rival~=nil)==(z.round>1) and others.rival~=opp and others.rival~="Home FC","a rival from week 2, never today's opponent")
+		local half,full=S.scores(others),S.scores(others,true)
+		ok(not half.final and full.final,"half time isn't final")
+		for i,g in ipairs(half.games) do
+			local f=full.games[i]
+			ok(g.home==f.home and g.away==f.away and g.hg<=f.hg and g.ag<=f.ag and g.hg>=0 and g.ag>=0,"half-time score never more than full time")
+			for k in pairs(g) do ok(k=="home" or k=="away" or k=="hg" or k=="ag","half time gives nothing else away: "..k) end
+		end
+		S.finish(z,"league",{homeGoals=1,awayGoals=1},lookup,function() error("played twice") end,others)
+		agrees(before,rowsOf(z),full.games,"season")
+		if z.round<=z.length then -- last week's scores can't be used again
+			local played=0
+			S.finish(copy(z),"league",{homeGoals=0,awayGoals=0},lookup,function(a,b) played+=1 return E.simulateMatch(a,b) end,others)
+			ok(played==2,"another round's scores are ignored")
+		end
+	end
+	ok(S.others(z,lookup,E.simulateMatch)==nil,"season over: none")
+	-- through the real server, stop by stop
+	local lad={Name="Lad",DisplayName="Lad",UserId=43,Parent=true}
+	people[43]=lad
+	api.p[lad]=api.load(lad)
+	local lp=api.p[lad]
+	local function play(club,mode)
+		t+=46 -- MATCH_COOLDOWN is 45 s
+		local out,half=api.match(lad,club,mode),nil
+		local steps=0
+		while out and (out.minute<90 or out.pendingShot) do
+			steps+=1
+			ok(steps<500,"the match ends")
+			if out.halfTime then
+				half=out
+				out=api.half(lad,{})
+			else
+				ok(out.scores==nil,"no scores before half time or in the second half")
+				if out.pendingShot then out=api.shot(lad,nil) else out=api.on(lad) end
+			end
+		end
+		ok(out and half and lp.live==nil,"played through")
+		return half,out
+	end
+	for week=1,3 do
+		local before=rowsOf(lp.season)
+		local half,full=play("","next")
+		ok(half.scores and not half.scores.final and half.scores.round==week,"half time has the scores, week "..week)
+		ok(full.scores and full.scores.final and full.scores.round==week,"full time has them too")
+		for i,g in ipairs(half.scores.games) do
+			local f=full.scores.games[i]
+			ok(g.home==f.home and g.away==f.away and g.hg<=f.hg and g.ag<=f.ag,"the same matches, never fewer goals")
+		end
+		ok(half.state.season.others==nil,"the season sent to the screen doesn't hold the results")
+		agrees(before,rowsOf(lp.season),full.scores.games,"server")
+		ok(S.ranking(lp.season)[full.scores.place]==lp.season.tableRows[1],"your place is the table's")
+	end
+	ok(S.nextFixture(lp.season,D.CLUBS)=="cup","now a cup tie")
+	local half,full=play("","next")
+	ok(half.scores==nil and full.scores==nil,"a cup tie shows no other scores")
+	half,full=play(weak)
+	ok(half.scores==nil and full.scores==nil,"a friendly shows no other scores")
+	-- left at half time: finished with the same results
+	while S.nextFixture(lp.season,D.CLUBS)=="cup" do play("","next") end
+	t+=46
+	local before,out=rowsOf(lp.season),api.match(lad,"","next")
+	while not out.halfTime do if out.pendingShot then out=api.shot(lad,nil) else out=api.on(lad) end end
+	local kept=S.scores(lp.live.others,true)
+	local _,done=api.fullTime(lad,lp)
+	for i,g in ipairs(kept.games) do ok(done.scores.games[i].hg==g.hg and done.scores.games[i].ag==g.ag,"left at half time: the same results") end
+	agrees(before,rowsOf(lp.season),kept.games,"left at half time")
+end
+print("PASS other matches' scores: half time <= full time = the league table; none for cups and friendlies")
 print(string.format("ALL PASS fixtures (%d checks)",checks))
