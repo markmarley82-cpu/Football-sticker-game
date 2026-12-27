@@ -1,0 +1,6 @@
+league,shot_category,attempts,goals,share_of_all_shots_pct,conversion_pct,status,source
+Premier League,Six-yard box,4285,1152,8.72,26.88,ESTIMATE from shot coordinates,Understat
+Premier League,Penalty area excluding six-yard box,27482,3422,55.93,12.45,ESTIMATE from shot coordinates includes penalties,Understat
+Premier League,Outside penalty area,17373,782,35.35,4.50,ESTIMATE from shot coordinates,Understat
+Premier League,Headers,8520,890,17.34,10.45,Calculated,Understat
+Premier League,Penalties,484,400,0.98,82.64,Calculated,Understat

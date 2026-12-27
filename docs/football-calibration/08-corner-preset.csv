@@ -1,0 +1,23 @@
+team,player,role,x,y,measured_PL_average,status
+Attacking,GK,Rest defence goalkeeper,16,50,NOT FOUND,ESTIMATE
+Attacking,LB,Corner taker,99.5,0.5,NOT FOUND,ESTIMATE
+Attacking,LCB,Rest defence left,63,36,NOT FOUND,ESTIMATE
+Attacking,RCB,Far-post aerial target,94,62,NOT FOUND,ESTIMATE
+Attacking,RB,Rest defence right,63,64,NOT FOUND,ESTIMATE
+Attacking,LM,Short-corner option,91,12,NOT FOUND,ESTIMATE
+Attacking,LCM,Edge of box recycler,81,46,NOT FOUND,ESTIMATE
+Attacking,RCM,Near-post runner,92,37,NOT FOUND,ESTIMATE
+Attacking,RM,Late arrival,87,65,NOT FOUND,ESTIMATE
+Attacking,LS,Central target,91,47,NOT FOUND,ESTIMATE
+Attacking,RS,Central far target,90,57,NOT FOUND,ESTIMATE
+Defending,GK,Central goal protection,98,50,NOT FOUND,ESTIMATE
+Defending,LB,Far-post zone,97,57,NOT FOUND,ESTIMATE
+Defending,LCB,Central marking,92,49,NOT FOUND,ESTIMATE
+Defending,RCB,Central marking,91,58,NOT FOUND,ESTIMATE
+Defending,RB,Near-post zone,97,43,NOT FOUND,ESTIMATE
+Defending,LM,Far-side marker,94,66,NOT FOUND,ESTIMATE
+Defending,LCM,Mid-box marker,90,39,NOT FOUND,ESTIMATE
+Defending,RCM,Edge of box cover,84,44,NOT FOUND,ESTIMATE
+Defending,RM,Short option marker,94,17,NOT FOUND,ESTIMATE
+Defending,LS,Edge of box cover,84,62,NOT FOUND,ESTIMATE
+Defending,RS,Counter-attack outlet,72,50,NOT FOUND,ESTIMATE
