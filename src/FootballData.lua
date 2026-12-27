@@ -4043,7 +4043,7 @@ Data.ART = {
 	["paper-final"] = "rbxassetid://124252389701313",
 	["grass-long"] = "", -- assets/grass/ (27 Dec, not uploaded yet: plain grass till then). Lawns and round the grounds
 	["grass-short"] = "", -- the pitches
-	["burst-mint"] = "", -- the glow behind INJURED! (assets/league-extras/moments/mint.png); empty = the blue one
+	["burst-mint"] = "rbxassetid://107542278941972", -- the glow behind INJURED! (assets/league-extras/moments/mint.png); empty = the blue one
 	["grass-tufts"] = "", -- round the foot of the town's trees
 	["menu-icons"] = "", -- assets/ui/league-hand-sheet/menu-icons.png (27 Dec, not uploaded yet: the old pictures show till then)
 	["paper-howler"] = "rbxassetid://93203057800944",

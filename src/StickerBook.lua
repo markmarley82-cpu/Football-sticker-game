@@ -2283,8 +2283,8 @@ function AchUI.badge(parent, a, x, y, size, lit)
 	local w = size - inset * 2
 	local t = text(mid, a.icon or "?", w * 0.12, w * 0.18, w * 0.76, w * 0.64, math.floor(w * 0.45), lit and Color3.new(1, 1, 1) or Color3.fromRGB(120, 126, 145), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 	t.Name = "Icon"
-	t.TextScaled = true
 	t.TextWrapped = false
+	t.TextScaled = true
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = math.max(8, math.floor(w * 0.45))
 	cap.Parent = t
@@ -2396,16 +2396,16 @@ screens.ACHIEVEMENTS = function()
 					pt.Name = "AchProgress"
 					pt.ZIndex = bar.ZIndex + 2
 					pt.TextStrokeTransparency = 0.4
-					pt.TextScaled = true
 					pt.TextWrapped = false
+					pt.TextScaled = true
 					local cap = Instance.new("UITextSizeConstraint")
 					cap.MaxTextSize = small
 					cap.Parent = pt
 				end
 				local rw = text(tile, AchUI.reward(a), split, by, tileW - split - 6, lineH, small, lit and THEME.accent or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 				rw.Name = "AchReward"
-				rw.TextScaled = true
 				rw.TextWrapped = false
+				rw.TextScaled = true
 				local rcap = Instance.new("UITextSizeConstraint")
 				rcap.MaxTextSize = small
 				rcap.Parent = rw
@@ -2496,8 +2496,8 @@ end
 		text(f, info.bonus and "ALL MISSIONS DONE!" or "MISSION COMPLETE!", 132, 10, W - 146, 20, 13, THEME.good, Enum.Font.GothamBlack).Name = "MissionHeading"
 		local nameT = text(f, info.name or "", 132, 30, W - 146, 32, 24, THEME.text, Enum.Font.GothamBlack)
 		nameT.Name = "MissionName"
-		nameT.TextScaled = true
 		nameT.TextWrapped = false
+		nameT.TextScaled = true
 		local cap = Instance.new("UITextSizeConstraint")
 		cap.MaxTextSize = 24
 		cap.Parent = nameT
@@ -2591,8 +2591,8 @@ end
 		text(f, "ACHIEVEMENT UNLOCKED!", 132, 10, W - 146, 20, 13, THEME.accent, Enum.Font.GothamBlack).Name = "AchHeading"
 		local nameT = text(f, info.name or (def and def.name) or "", 132, 30, W - 146, 32, 24, THEME.text, Enum.Font.GothamBlack)
 		nameT.Name = "AchName"
-		nameT.TextScaled = true
 		nameT.TextWrapped = false
+		nameT.TextScaled = true
 		local cap = Instance.new("UITextSizeConstraint")
 		cap.MaxTextSize = 24
 		cap.Parent = nameT
@@ -5221,7 +5221,9 @@ end)()
 -- THE HEADLINE LETTERS (Mark, 27 Dec: the pop-ups weren't good looking, "it's the text": the pictures were plain slanted letters).
 -- Live lettering, so it's sharp at any size and there's nothing to upload: white letters going to a tint, a navy edge and a
 -- coloured side under them. (x, y) = its middle top. Returns the headline and a way to change it: set(look).
+-- (turn wrapping off BEFORE TextScaled: the other way round switches the scaling off and the words come out tiny.)
 screens.popHead = function(parent, look, x, y, w, h)
+	h = math.min(h, 118) -- Roblox letters stop at 100
 	local head = Instance.new("Frame")
 	head.Name = "Headline"
 	head.BackgroundTransparency = 1
@@ -5244,8 +5246,8 @@ screens.popHead = function(parent, look, x, y, w, h)
 		t.Position = UDim2.fromOffset(math.floor(thick * 2), math.floor(l.down + thick))
 		t.Size = UDim2.new(1, -math.floor(thick * 4), 1, -math.floor(h * 0.13 + thick * 2.5))
 		t.Font = Enum.Font.LuckiestGuy
-		t.TextScaled = true
 		t.TextWrapped = false
+		t.TextScaled = true
 		t.TextColor3 = l.ink or navy
 		t.ZIndex = 33 + i
 		t.Parent = head
@@ -5261,7 +5263,7 @@ screens.popHead = function(parent, look, x, y, w, h)
 			g.Parent = t
 		end
 		table.insert(set, function(k)
-			t.Text = k.words
+			t.Text = (string.gsub(k.words, " ", "\u{00A0}")) -- (one line: scaled words would wrap at a space)
 			if l.name == "Side" then t.TextColor3, s.Color = k.edge, k.edge end
 			if g then g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
 				ColorSequenceKeypoint.new(0.56, k.tint), ColorSequenceKeypoint.new(1, k.tint) }) end
@@ -5281,9 +5283,9 @@ screens.popPlate = function(parent, words, x, y, w, h, look)
 	plate.BackgroundColor3 = look.colour
 	plate.TextColor3 = look.ink
 	plate.Font = Enum.Font.GothamBlack
-	plate.TextScaled = true
 	plate.TextWrapped = false
-	plate.Text = (string.upper(words):gsub("  V  ", "  v  "))
+	plate.TextScaled = true
+	plate.Text = (string.upper(words):gsub("  V  ", "  v  "):gsub(" ", "\u{00A0}"))
 	plate.ZIndex = 35
 	plate.Parent = parent
 	corner(plate, 8)
@@ -7155,10 +7157,10 @@ screens.MATCH = function(result)
 			return i
 		end
 		-- THE TOP: headline and name plate, right of the score box (flat view on a computer: under it, the pitch is narrow)
-		local left, top = bug.x + bug.w + 8 - pad, 2
+		local left, top = bug.x + bug.w + 8 - pad, 8
 		if full - left < 200 or not (PHONE or live) then left, top = 6, bug.h + (bug.contest and 34 or 0) + 12 end
 		local room = full - left - 6
-		local headH = math.floor(midH * (PHONE and 0.22 or 0.24))
+		local headH = math.min(118, math.floor(midH * (PHONE and 0.22 or 0.24)))
 		local plateH = PHONE and 26 or 36
 		local lines = {}
 		for _, s in ipairs(ev.more or {}) do table.insert(lines, string.format("OFF %s  ▶  ON %s", s.off or "?", s.on or "?")) end
@@ -8226,6 +8228,10 @@ screens.MATCH = function(result)
 			while #tiles > maxTiles do table.remove(tiles) end
 			local chips = {}
 			local CA = screens.COACH_ART and screens.COACH_ART.chip or {}
+			for _, n in ipairs(notes) do -- SCOUTED: their danger man has a marker (MatchEngine.mark)
+				local man = string.match(n, "^SCOUTED! .+ is marking their danger man, (.+)%.$")
+				if man then table.insert(chips, { text = "MARKED: " .. string.upper(man), col = Color3.fromRGB(22, 140, 74), icon = string.match(Data.art("scout"), "%d+$") }) end
+			end
 			if wrong > 0 then table.insert(chips, { text = wrong .. " OUT OF POSITION", col = THEME.bad or Color3.fromRGB(200, 60, 60), icon = CA.position }) end
 			if tired > 0 then table.insert(chips, { text = tired .. " TIRED", col = Color3.fromRGB(235, 140, 40), fit = lowFit, icon = CA.tired }) end
 			if cover > 0 then table.insert(chips, { text = cover .. " OUT: COVERED", col = Color3.fromRGB(90, 110, 150), icon = CA.cover }) end
@@ -15365,7 +15371,7 @@ end)()
 			for _, bx in ipairs(PHONE and { pad, CW - pad - 38 } or { math.floor(CW / 2) - 400, math.floor(CW / 2) + 340 }) do
 				clubBadge(content, club, bx, y0 + (PHONE and 2 or 4), PHONE and 38 or 60)
 			end
-			text(content, "Send your scout to watch them: their formation, how they play, how strong they are, their danger men and how to beat them.",
+			text(content, "Send your scout to watch them: your best defender then marks their danger man all match, so he's not at his best. You'll see how they play and how to beat them too.",
 				pad, y0 + (PHONE and 40 or 54), CW - pad * 2, PHONE and 40 or 50, PHONE and 13 or 17, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 			local price = tonumber(sc.price) or 25
 			local bw = math.min(CW - pad * 2, PHONE and 320 or 460)
@@ -15465,9 +15471,18 @@ end)()
 		-- danger men: their best four
 		text(s, "DANGER MEN", 0, y, W, 20, PHONE and 13 or 16, THEME.accent, Enum.Font.GothamBlack)
 		y += 22
+		if sc.man then -- the one your best defender will mark (MatchEngine.mark)
+			local mk = scaled(text(s, string.format("%s WILL BE MARKED ALL MATCH: HE WON'T BE AT HIS BEST!", string.upper(sc.man)), 0, y, W, PHONE and 18 or 24,
+				PHONE and 14 or 18, THEME.good, Enum.Font.GothamBlack), PHONE and 14 or 18)
+			mk.Name = "ScoutMarked"
+			y += PHONE and 22 or 30
+		end
 		local squad = {}
 		for _, p in ipairs(club.squad) do table.insert(squad, p) end
-		table.sort(squad, function(a, b) return a.ovr > b.ovr end)
+		table.sort(squad, function(a, b)
+			if (a.name == sc.man) ~= (b.name == sc.man) then return a.name == sc.man end -- the marked man first
+			return a.ovr > b.ovr
+		end)
 		local n = math.min(4, #squad)
 		local cw = math.floor((W - gap * (n - 1)) / math.max(1, n))
 		local cardW = math.min(cw - 8, PHONE and 70 or 110)

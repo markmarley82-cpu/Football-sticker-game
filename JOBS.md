@@ -23,15 +23,15 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-DO THIS FIRST: LINE UP THE IMPORT (Mark, 27 Dec: "Ok line it up"). One go, six files, so he presses Confirm once:
+DO THIS FIRST: LINE UP THE IMPORT (Mark, 27 Dec: "Ok line it up"). One go, five files (the mint glow was already on his account: its id is in):
   1. assets/grass/grass-short.png -> Data.ART["grass-short"]
   2. assets/grass/grass-long.png -> Data.ART["grass-long"]
   3. assets/grass/grass-tufts.png -> Data.ART["grass-tufts"]
   4. assets/ui/league-hand-sheet/menu-icons.png -> Data.ART["menu-icons"]
   5. assets/audio/match/post.ogg -> MatchSounds.IDS post
-  6. assets/league-extras/moments/mint.png -> Data.ART["burst-mint"] (the glow behind INJURED!; it uses the blue one until then)
-- Pull first. Queue all six in the Asset Manager, then tell Mark the Confirm box is waiting. He presses it, not you.
-- Once he has: check each one is in and its picture has passed Roblox's checks, put the six ids in, then do the TRADE WINDOW, GRASS and POP-UPS checks below, save ONE new version with all of it, push, and tell him the number. Don't publish.
+- 27 Dec, 23:55: Mark couldn't import: Studio was signed out on the PC (401). He has to sign in first.
+- Pull first. Queue all five in the Asset Manager, then tell Mark the Confirm box is waiting. He presses it, not you.
+- Once he has: check each one is in and its picture has passed Roblox's checks, put the five ids in, then do the TRADE WINDOW, GRASS and POP-UPS checks below, save ONE new version with all of it, push, and tell him the number. Don't publish.
 
 TRADE WINDOW: A BAR, NOT A COUNTDOWN (Mark, 27 Dec: "Just have a bar"; phone Claude wrote it, NOT in 281)
 - Changed: src/StickerBook.lua (the "57 s left" words are now a plain bar, "TradeTime", beside CANCEL; it refills whenever somebody does something) and src/TradeServer.lua (the message when a trade closes itself). The 60 seconds and the rest of trading are as they were.
@@ -47,6 +47,8 @@ THE MATCH POP-UPS AS ONE SET (Mark, 27 Dec: "Aye, start on the pop-ups", then "I
 - Every pop-up: big cartoon headline (Roblox's own LuckiestGuy letters, live, no picture) with the names on a coloured plate, right of the score box; the sticker card or the ref's hand on a glow in the bottom right corner in 3D, so the pitch stays in view. OFFSIDE! and NO FOUL! have one now too. A second yellow turns red in 3D as well.
 - To check in Studio, computer and phone, 3D and 2D: (1) the letters: three layers in line with each other, nothing cut off at the top, the edges not clogged at phone size. (2) booked, second yellow, red, injury, one sub and three subs at half time, penalty, free kick, offside, no foul, hat-trick, your save, late winner, a goal for and against. (3) nothing over the score box or a phone's commentary line; a tap on the headline or card closes it. (4) Reduced Motion: nothing slides or turns.
 - A picture of each in docs/qa/popups/. Don't publish.
+- PC, 27 Dec: in Studio the letters came out TINY (TextWrapped = false after TextScaled switches the scaling off). Fixed there and in 5 older labels (achievements, missions). All 11 headlines and plates fit at computer size;
+  SUBSTITUTION's top was cut off at phone size: moved down, not seen since. Still to do with the pictures in (Studio was signed out, so no art loaded): the list above, flat view, goals, Reduced Motion.
 
 WAITING FOR MARK'S IMPORT (Studio, Asset Manager)
 - assets/audio/match/post.ogg: the "post" on his account is still the old ping (19 Dec, 1.2 s; the new one is 0.6 s). Then its new id goes in MatchSounds.IDS post.
@@ -81,6 +83,14 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+SCOUTING DOES SOMETHING NOW (Mark, 27 Dec: "is the scouting serving any purpose>?", then "you have work do it"). NOT in 281, not in the Studio place yet.
+- Pay for the report (25 coins, league and cup fixtures) and your best defender marks their danger man, their likeliest scorer, all match: he plays at 80%. The report names him, the team talk has a green MARKED badge, and full time can say
+  "Your scout got it right: ... never scored!".
+- Measured over 5000 even matches each way: their danger man 0.41 goals a match -> 0.25, they score 1.44 -> 1.27, you win 36.6% -> 40.2%.
+- CHECKED: all 43 test parts in Studio (before the badge and the letter fix); the report, the badge and the match by eye, badge at iPhone size. Pictures weren't loading (signed out).
+- NOT CHECKED: the full-time line on screen; the tests again after the badge and letter fix; a real phone.
+
 
 ### VERSION 281: THE AFTER-CHRISTMAS LIST (PC, 27 Dec). Mark: "swarm the list", "work though eveything left please"
 All 40 scripts in Studio the same as git, saved as version 281. NOT published: that's Mark's Alt+P.

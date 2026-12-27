@@ -53,6 +53,27 @@ local function season(N,host)
 	for key,n in pairs(o) do o[key]=key~="late" and n/N or n end o.late/=o.g*N
 	return o
 end
+-- SCOUTED: their danger man scores less and so do they, but it's an edge, not a win button
+do
+	local function run(scouted)
+		local goals,his,w=0,0,0
+		for i=1,6000 do
+			local a=clubs[third+math.random(third)][1] local b repeat b=clubs[third+math.random(third)][1] until b~=a
+			local m=E.startMatch(a,b) local man=E.dangerMan(m.sides[2].xi).player.name
+			if scouted then
+				local n,by=E.mark(m,"home") ok(n==man and by,"the danger man has a marker")
+				local seen=0 for _,e in ipairs(m.sides[2].xi) do if e.marked then seen+=1 end end ok(seen==1,"one man marked")
+			end
+			E.playTo(m,90) goals+=m.sides[2].goals if m.sides[1].goals>m.sides[2].goals then w+=1 end
+			local mine=0 for _,e in ipairs(m.events) do if e.kind=="goal" and e.side=="away" and e.who==man then mine+=1 end end his+=mine
+			local y=E.why(m,"home") if y.kind=="scout" then ok(scouted and mine==0,"the scout only takes the credit when he's earned it") end
+		end
+		return goals/6000,his/6000,w/6000
+	end
+	local g0,h0,w0=run(false) local g1,h1,w1=run(true)
+	print(string.format("scouted: they score %.2f -> %.2f, their danger man %.2f -> %.2f, you win %.0f%% -> %.0f%%",g0,g1,h0,h1,w0*100,w1*100))
+	ok(h1<h0*.85 and g1<g0,"marking works") ok(w1-w0<.12,"and isn't too strong")
+end
 local r=season(8000,"home")
 local function within(what,x,lo,hi) print(string.format("%-34s %.2f  (%.2f to %.2f)",what,x,lo,hi)) ok(x>=lo and x<=hi,what..": "..x) end
 within("goals a match (real 2.6-2.9)",r.g,2.5,3.0)

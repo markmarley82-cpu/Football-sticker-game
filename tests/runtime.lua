@@ -493,6 +493,7 @@ do
  assert(named("ScoutPay").Text:find("25 COINS"))
  t=t+10 assert(named("ScoutPay").Activated.cb)()
  assert(P.coins==175, "paid "..P.coins)
+ assert(select(1,SCOUTENV()).scout.man and named("ScoutMarked").Text:find(select(1,SCOUTENV()).scout.man:upper(),1,true),"the marked man is named")
  for _,n in ipairs({"ScoutClub","ScoutFormation","ScoutStyle","ScoutStrength","ScoutCounter","PlayNextFixture"}) do assert(named(n),n) end
  -- LEAGUE: the big match card, the table, and the FIXTURES and TROPHIES cards with a way back
  local function count(n) local c=0 for _,o in ipairs(nodes) do if o.Name==n and alive(o) then c=c+1 end end return c end

@@ -1662,7 +1662,7 @@ local function stateFor(profile)
 		end)() or nil, -- DAILY MISSIONS: today's three and the bonus
 		fairPay = FAIR_PAY.state(profile), -- PLAY MATCH: what a win pays v each club, GOOD MATCH
 		-- SCOUT (MY CLUB): the opponent report is paid for once per fixture; the scout's trip finds a prospect
-		scout = { price = profile.tester and 0 or SCOUT_PRICE, seen = SCOUT_KEY(profile) ~= nil and profile.scouted == SCOUT_KEY(profile),
+		scout = { price = profile.tester and 0 or SCOUT_PRICE, seen = SCOUT_KEY(profile) ~= nil and profile.scouted == SCOUT_KEY(profile), man = SCOUT_MAN(profile),
 			prospectPrice = profile.tester and 0 or PROSPECT_PRICE },
 	}
 end
@@ -1932,6 +1932,19 @@ SCOUT_KEY = function(profile)
 	local kind, name, _, f = Season.nextFixture(s, Data.CLUBS)
 	return f and string.format("%s|%s%s|%s", tostring(s.number), tostring(kind), tostring(f.round), tostring(name)) or nil
 end
+-- the danger man your lads will mark: only once the report is paid for (Engine.mark, in kickOff)
+SCOUT_MAN = function(profile)
+	local key = SCOUT_KEY(profile)
+	if not key or profile.scouted ~= key then return nil end
+	local _, name = Season.nextFixture(profile.season, Data.CLUBS)
+	for _, c in ipairs(Data.CLUBS) do
+		if c.name == name then
+			local e = Engine.dangerMan(Engine.pickXI(c.squad, c.formation))
+			return e and e.player.name or nil
+		end
+	end
+	return nil
+end
 local function findClub(name)
 	for _, c in ipairs(Data.CLUBS) do
 		if c.name == name then
@@ -2089,6 +2102,14 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	if first then m.shotsLeft, m.savesLeft, m.choicesLeft = FIRST_STOPS.shots, FIRST_STOPS.saves, FIRST_STOPS.choices end
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
+	end
+	-- SCOUTED: this very fixture's report is paid for, so their danger man is marked (league and cup fixtures only)
+	if mode and profile.season and profile.scouted and profile.scouted == SCOUT_KEY(profile) then
+		local kind, name = Season.nextFixture(profile.season, Data.CLUBS)
+		if kind == mode and name == opponent.name and not opponent.isPlayer then
+			local man, marker = Engine.mark(m, "home")
+			if man then table.insert(m.notes, 1, string.format("SCOUTED! %s is marking their danger man, %s.", marker, man)) end
+		end
 	end
 	if atHome and not awayDay and type(profile.standLine) == "string" then table.insert(m.notes, 1, profile.standLine) end -- NAME A STAND (it says "Kick off at your ground")
 	local ratings = { home = strength(m.sides[1].xi), away = strength(m.sides[2].xi) } -- for GIANT KILLER, at kick-off

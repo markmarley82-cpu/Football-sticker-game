@@ -622,12 +622,25 @@ local function newEntry(player, role, key, fitness, onMinute)
 	}
 end
 
+-- SCOUTED (Mark, 27 Dec: "is the scouting serving any purpose"): their danger man (the likeliest scorer) has your best defender
+-- on him all match, so he's below his best. mark() goes in after startMatch, before a ball is kicked.
+local MARKED_PLAYS = 0.8
+local function dangerMan(xi)
+	local top, most
+	for _, e in ipairs(xi) do
+		local threat = SHOOTERS[e.line] and (e.base or e.s).att * shooterOdds(e) or 0
+		if threat > (most or 0) then top, most = e, threat end
+	end
+	return top
+end
+
 -- Set every player's stats for this minute, then rate both teams
 local function refresh(m, minute, withNotes)
 	for _, side in ipairs(m.sides) do
 		for _, e in ipairs(side.xi) do
 			local k = energy(e, minute)
-			e.s = { att = e.base.att * k, def = e.base.def * k, pas = e.base.pas * k, gk = e.base.gk * k }
+			local free = e.marked and MARKED_PLAYS or 1 -- (scouted: a man on him all match)
+			e.s = { att = e.base.att * k * free, def = e.base.def * k, pas = e.base.pas * k * free, gk = e.base.gk * k }
 		end
 	end
 	local h, a = rateTeam(m.sides[1].xi), rateTeam(m.sides[2].xi)
@@ -725,6 +738,20 @@ local function startMatch(home, away, host)
 		m.diveAt = math.random(10, 80) -- the first quiet minute from here on
 	end
 	return m
+end
+
+-- which = the side that did the scouting. Returns the marked man's name and his marker's.
+local function mark(m, which)
+	local mine, theirs = m.sides[which == "away" and 2 or 1], m.sides[which == "away" and 1 or 2]
+	local man, marker = dangerMan(theirs.xi), nil
+	for _, e in ipairs(mine.xi) do
+		if e.line == "DEF" and (not marker or e.base.def > marker.base.def) then marker = e end
+	end
+	if not man or not marker then return nil end
+	man.marked = true
+	mine.marking = man.player.name
+	refresh(m, 1, nil)
+	return man.player.name, marker.player.name
 end
 
 -- How a chance ends: kind is "goal", "save" or "miss". text and why can replace the usual words.
@@ -1945,6 +1972,14 @@ local function why(m, which, ratings)
 	elseif reds < 0 then
 		add(hurt, "red", -1.1 * reds, string.format("You were down to %d men.", 11 - me.reds), "Tired legs get more cards. Rest them!")
 	end
+	-- the scout's man (you paid to know about him)
+	if me.marking then
+		local scored = 0
+		for _, ev in ipairs(m.events) do
+			if ev.kind == "goal" and ev.side == them.side and ev.who == me.marking then scored += 1 end
+		end
+		if scored == 0 then add(helped, "scout", 0.6, string.format("Your scout got it right: %s never scored!", me.marking)) end
+	end
 	-- the ball
 	local total = me.attacks + them.attacks
 	local ball = total >= 8 and math.floor(100 * me.attacks / total + 0.5) or 50
@@ -2010,6 +2045,8 @@ return {
 	COUNTER = COUNTER,
 	simulateMatch = simulateMatch,
 	startMatch = startMatch,
+	mark = mark,
+	dangerMan = dangerMan,
 	playTo = playTo,
 	setStyle = setStyle,
 	substitute = substitute,

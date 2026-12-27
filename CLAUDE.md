@@ -2514,6 +2514,8 @@ Written offline by the phone Claude (Mark: "You do it"); NOT checked in Studio y
 
 
 ## SCOUT (20 Dec 2026)
+SCOUTED = MARKED (27 Dec): a paid report for this fixture puts your best defender on their danger man all match (MatchEngine.mark / dangerMan, MARKED_PLAYS .8, called in kickOff; league and cup only).
+The name goes to the client as manager.scout.man, only once paid. tests/realfootball.lua measures the edge.
 MY CLUB > SCOUT (screens.SCOUT). NEXT OPPONENT report costs SCOUT_PRICE 25 coins once per fixture (profile.scouted,
 saved). YOUNG PROSPECTS: SEND THE SCOUT (PROSPECT_PRICE 75, max 12) finds a generated lad, key "PROSPECT|<seed>|<stage>";
 Data.prospect(seed) makes name/position/rating/potential, Data.BY_KEY builds his entry on demand (metatable). He grows
