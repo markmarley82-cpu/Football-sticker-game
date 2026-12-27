@@ -1,3 +1,5 @@
+**[Badge Studio Plus and the new interchangeable layers](STUDIO.md)**
+
 ![Example club identities](FCG-Finishes.png)
 
 [Names, years, ribbons and laurels](FINISHES.md)

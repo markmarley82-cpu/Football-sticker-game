@@ -1,0 +1,117 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>FCG • Badge Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#0b1728;color:#f6f1de;font:16px system-ui;max-width:1190px;--gold:#f8d47a}header,nav,.row{display:flex;align-items:center;gap:8px}header{padding:16px;border-bottom:1px solid #314256}header strong{margin-right:auto;font-size:21px}b{color:var(--gold)}main{display:grid;grid-template-columns:44% 56%}aside{align-self:start;position:sticky;top:0;padding:18px}canvas{display:block;width:100%;max-height:66vh;object-fit:contain;margin:auto;background:radial-gradient(#25415a,#122237);border-radius:18px}section{padding:20px}button,input,select,.open{font:inherit;border:1px solid #40556e;border-radius:11px;color:white;background:#172b43;padding:10px;min-height:46px;min-width:0}button,.open{cursor:pointer;font-size:14px;font-weight:bold}button:hover{background:#284864}button[aria-pressed=true],#save{background:var(--gold);color:#0b1728;border-color:var(--gold)}nav{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:16px}h2{font-size:17px;margin:16px 0 10px}label{display:block;font-size:14px;color:#bed1e5;margin:10px 0}input,select{width:100%;display:block;margin-top:4px}input[type=color]{padding:4px;height:46px}input[type=range]{padding:0;accent-color:var(--gold);margin:0}output{float:right;color:white}.row>*{flex:1}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.grid button{font-size:12px;overflow-wrap:anywhere;padding:5px}.grid img,.grid svg{display:block;margin:auto;width:100%;height:66px;object-fit:contain}.grid [aria-pressed=true] img{filter:brightness(.15)}.grid [aria-pressed=true] svg{color:#122237}#tools{margin-top:12px;flex-wrap:wrap}#tools button{text-align:center}small{display:block;margin-top:10px;color:#bbcede}summary{cursor:pointer;padding:12px}#save{font-size:16px}button:focus-visible{outline:3px solid #59e5fa}.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:760px){header{padding:8px}header strong{font-size:16px}main{display:block}aside{background:#0b1728;padding:6px;z-index:2}canvas{height:29vh}section{padding:8px}#tools{margin-top:5px}button,.open{font-size:13px;padding:6px}aside small{display:none}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{gap:4px}nav button{font-size:13px}}
+@media(max-height:520px) and (orientation:landscape){main{display:grid;grid-template-columns:40% 60%}aside{padding:4px}canvas{height:66vh}aside small{display:none}section{padding:6px}}
+</style>
+<header><strong><b>FCG</b> Badge Studio</strong><button id="open">Load design</button><input type=file id="file" accept=".json" style="display:none"><button id="save">Save PNG</button></header>
+<main><aside><canvas width=1024 height=1024 aria-label="Club badge preview"></canvas><div class=row id=tools><button id=undo>Undo</button><button id=redo>Redo</button><button id=project>Save design</button></div><small>Transparent 1024 × 1024 PNG • Save a design to edit it later.</small></aside><section><nav></nav><div id=panel></div></section></main>
+<script>
+const names=["dragon","eagle","tiger","bear","elephant","horse","cup","clover","swords","lion","wolf","stag","bull","fox","boar","ram","hare","lynx","owl","swan","raven","falcon","heron","rooster","swallow","peacock","pelican","anchor","ship","lighthouse","salmon","wave","dolphin","octopus","seahorse","wheel","castle","bridge","windmill","cathedral","train","gate","peaks","temple","mill","oak","rose","thistle","fleur-de-lis","maple","pine","sunflower","wheat","acorn","hammers","anvil","pit-wheel","gear","keys","harp","quill","pickaxes","torch","cranes","city-hall","liner","cliffs","round-tower","clock","museum","knot","basalt","football","boot","gloves","flag","whistle","floodlights","winged-ball","medal","shirt","crown","knight","compass","sun","crescent","lightning","longship","horn","bow","fiddle","drum","lyre","book","lantern","bell","spinning-wheel","thread","jug","goal","flags","grandstand","laurel","stopwatch","running-shoe","chevrons","fireball","cap"],groups=["Originals","Land animals","Birds","Harbour","Landmarks","Trees & flowers","Trades","Belfast & coast","Football","Heraldry","Music & crafts","Matchday"],assets={"acorn":"symbols/acorn.png","anchor":"symbols/anchor.png","anvil":"symbols/anvil.png","basalt":"symbols/basalt.png","bear":"symbols/bear.png","bell":"symbols/bell.png","boar":"symbols/boar.png","book":"symbols/book.png","boot":"symbols/boot.png","bow":"symbols/bow.png","bridge":"symbols/bridge.png","bull":"symbols/bull.png","cap":"symbols/cap.png","castle":"symbols/castle.png","cathedral":"symbols/cathedral.png","chevrons":"symbols/chevrons.png","city-hall":"symbols/city-hall.png","cliffs":"symbols/cliffs.png","clock":"symbols/clock.png","clover":"symbols/clover.png","compass":"symbols/compass.png","cranes":"symbols/cranes.png","crescent":"symbols/crescent.png","crown":"symbols/crown.png","cup":"symbols/cup.png","dolphin":"symbols/dolphin.png","dragon":"symbols/dragon.png","drum":"symbols/drum.png","eagle":"symbols/eagle.png","elephant":"symbols/elephant.png","falcon":"symbols/falcon.png","fiddle":"symbols/fiddle.png","fireball":"symbols/fireball.png","flag":"symbols/flag.png","flags":"symbols/flags.png","fleur-de-lis":"symbols/fleur-de-lis.png","floodlights":"symbols/floodlights.png","football":"symbols/football.png","fox":"symbols/fox.png","gate":"symbols/gate.png","gear":"symbols/gear.png","gloves":"symbols/gloves.png","goal":"symbols/goal.png","grandstand":"symbols/grandstand.png","hammers":"symbols/hammers.png","hare":"symbols/hare.png","harp":"symbols/harp.png","heron":"symbols/heron.png","horn":"symbols/horn.png","horse":"symbols/horse.png","jug":"symbols/jug.png","keys":"symbols/keys.png","knight":"symbols/knight.png","knot":"symbols/knot.png","lantern":"symbols/lantern.png","laurel":"symbols/laurel.png","lighthouse":"symbols/lighthouse.png","lightning":"symbols/lightning.png","liner":"symbols/liner.png","lion":"symbols/lion.png","longship":"symbols/longship.png","lynx":"symbols/lynx.png","lyre":"symbols/lyre.png","maple":"symbols/maple.png","medal":"symbols/medal.png","mill":"symbols/mill.png","museum":"symbols/museum.png","oak":"symbols/oak.png","octopus":"symbols/octopus.png","owl":"symbols/owl.png","peacock":"symbols/peacock.png","peaks":"symbols/peaks.png","pelican":"symbols/pelican.png","pickaxes":"symbols/pickaxes.png","pine":"symbols/pine.png","pit-wheel":"symbols/pit-wheel.png","quill":"symbols/quill.png","ram":"symbols/ram.png","raven":"symbols/raven.png","rooster":"symbols/rooster.png","rose":"symbols/rose.png","round-tower":"symbols/round-tower.png","running-shoe":"symbols/running-shoe.png","salmon":"symbols/salmon.png","seahorse":"symbols/seahorse.png","ship":"symbols/ship.png","shirt":"symbols/shirt.png","spinning-wheel":"symbols/spinning-wheel.png","stag":"symbols/stag.png","stopwatch":"symbols/stopwatch.png","sun":"symbols/sun.png","sunflower":"symbols/sunflower.png","swallow":"symbols/swallow.png","swan":"symbols/swan.png","swords":"symbols/swords.png","temple":"symbols/temple.png","thistle":"symbols/thistle.png","thread":"symbols/thread.png","tiger":"symbols/tiger.png","torch":"symbols/torch.png","train":"symbols/train.png","wave":"symbols/wave.png","wheat":"symbols/wheat.png","wheel":"symbols/wheel.png","whistle":"symbols/whistle.png","windmill":"symbols/windmill.png","winged-ball":"symbols/winged-ball.png","wolf":"symbols/wolf.png","A":"initials/A.png","B":"initials/B.png","C":"initials/C.png","D":"initials/D.png","E":"initials/E.png","F":"initials/F.png","G":"initials/G.png","H":"initials/H.png","I":"initials/I.png","J":"initials/J.png","K":"initials/K.png","L":"initials/L.png","M":"initials/M.png","N":"initials/N.png","O":"initials/O.png","P":"initials/P.png","Q":"initials/Q.png","R":"initials/R.png","S":"initials/S.png","T":"initials/T.png","U":"initials/U.png","V":"initials/V.png","W":"initials/W.png","X":"initials/X.png","Y":"initials/Y.png","Z":"initials/Z.png","laurel1":"finishes/laurel1.png","laurel10":"finishes/laurel10.png","laurel11":"finishes/laurel11.png","laurel12":"finishes/laurel12.png","laurel2":"finishes/laurel2.png","laurel3":"finishes/laurel3.png","laurel4":"finishes/laurel4.png","laurel5":"finishes/laurel5.png","laurel6":"finishes/laurel6.png","laurel7":"finishes/laurel7.png","laurel8":"finishes/laurel8.png","laurel9":"finishes/laurel9.png","ribbon1":"finishes/ribbon1.png","ribbon10":"finishes/ribbon10.png","ribbon11":"finishes/ribbon11.png","ribbon12":"finishes/ribbon12.png","ribbon2":"finishes/ribbon2.png","ribbon3":"finishes/ribbon3.png","ribbon4":"finishes/ribbon4.png","ribbon5":"finishes/ribbon5.png","ribbon6":"finishes/ribbon6.png","ribbon7":"finishes/ribbon7.png","ribbon8":"finishes/ribbon8.png","ribbon9":"finishes/ribbon9.png","tails":"finishes/tails.png","year1":"finishes/year1.png","year2":"finishes/year2.png","year3":"finishes/year3.png"};
+const shapes=['Round','Square','Diamond','Shield','Hexagon','Arch','Kite','Pennant','Octagon','Ticket','Medal','Tulip','Heater','Roundel','Oval','Heritage']
+const patterns=['Solid','Halves','Quarters','Stripes','Hoops','Sash','Cross','Chevrons','Checks','Rays','Bullseye','Peaks','Dots','Diamonds','Waves','Split']
+const edges=['Classic','Double','Bold','Stitched','Light','Inlaid']
+const paths=['M0 -150A150 150 0 1 1 0 150A150 150 0 1 1 0 -150Z','M-140 -140H140V140H-140Z','M0 -154L149 0L0 154L-149 0Z','M-142 -132H142V18Q142 95 0 155Q-142 95 -142 18Z','M0 -155L137 -78V78L0 155L-137 78V-78Z','M-138 138V-50Q0 -230 138 -50V138Z','M0 -154L121 -82L101 52L0 156L-101 52L-121 -82Z','M-127 -150H127V70L0 154L-127 70Z','M-64 -144H64L144 -64V64L64 144H-64L-144 64V-64Z','M-145 -124H145V-34Q88 0 145 34V124H-145V34Q-88 0 -145 -34Z','M-110 -140H110L145 -45Q164 125 0 154Q-164 125 -145 -45Z','M-145 -148Q-80 -92 0 -154Q80 -92 145 -148Q93 -75 138 22Q130 105 0 155Q-130 105 -138 22Q-93 -75 -145 -148Z','M-120 -133H120Q134 83 0 155Q-134 83 -120 -133Z','M0 -140A154 140 0 1 1 0 140A154 140 0 1 1 0 -140Z','M0 -155A121 155 0 1 1 0 155A121 155 0 1 1 0 -155Z','M0 -155Q56 -120 141 -124L131 9Q125 105 0 155Q-125 105 -131 9L-141 -124Z']
+const layer=(name,x,y,size,colour)=>({name,x,y,size,colour,angle:0})
+const start=()=>({shape:12,pattern:3,edge:1,weight:9,scale:100,field:'#123b50',motif:'#19516a',rim:'#f5ce80',trim:'#f7edd7',name:'SHIPYARD FC',year:'1908',initials:'',font:'#102841',banner:'#ffdb91',tail:'#c08a45',leaf:'#efbd65',date:'#ffdb91',dateInk:'#102841',top:1,branch:4,base:1,ends:true,rSize:96,rY:0,lSize:100,lY:0,dSize:100,dY:0,letters:layer('',0,54,44,'#ffda88'),images:[layer('cranes',0,0,172,'#fff2cc'),layer('',-56,-38,48,'#ffdb91'),layer('',56,-38,48,'#ffdb91')]})
+function paint(c,s,pics,create){
+c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,512,512)
+function mask(name,color,x,y,w,h=w){
+let a=paint.scratch;if(!a){a=paint.scratch=create();a.width=a.height=1024}let d=a.getContext('2d');d.globalCompositeOperation="source-over";d.clearRect(0,0,1024,1024);d.drawImage(pics[name],0,0,1024,1024);d.globalCompositeOperation='source-in';d.fillStyle=color;d.fillRect(0,0,1024,1024);c.drawImage(a,x,y,w,h)}
+function group(x,y,z,dy,fn){c.save();c.translate(x,y+dy);c.scale(z/100,z/100);c.translate(-x,-y);fn();c.restore()}
+if(s.branch)group(256,204,s.lSize,s.lY,()=>mask('laurel'+s.branch,s.leaf,0,0,512))
+c.save();let bare=!s.top&&!s.base&&!s.branch
+c.translate(256,bare?256:194);if(bare)c.scale(1.56,1.56)
+let path=new Path2D(paths[s.shape]);c.fillStyle=s.field;c.fill(path);c.save();c.clip(path)
+let sc=s.scale/100;c.scale(sc,sc);c.fillStyle=c.strokeStyle=s.motif
+let rect=(...v)=>c.fillRect(...v),fill=d=>c.fill(new Path2D(d)),circle=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+switch(s.pattern){
+case 1:rect(0,-400,400,800);break
+case 2:rect(0,0,400,400);rect(-400,-400,400,400);break
+case 3:case 4:if(s.pattern==4)c.rotate(Math.PI/2);for(let j=-400;j<400;j+=50)rect(j-12,-400,24,800);break
+case 5:c.rotate(-Math.PI/4);rect(-35,-400,70,800);break
+case 6:rect(-22,-400,44,800);rect(-400,-22,800,44);break
+case 7:for(let j=-8;j<7;j++){c.save();c.translate(0,j*70);fill('M-400 210L0 -20L400 210V242L0 12L-400 242Z');c.restore()}break
+case 8:for(let i=-10;i<10;i++)for(let j=-10;j<10;j++)if((i+j)%2)rect(40*i,40*j,40,40);break
+case 9:for(let j=0;j<10;j++){fill('M0 0L400 0L400 130Z');c.rotate(Math.PI/5)}break
+case 10:for(let j=12;j>0;j--){c.fillStyle=j%2?s.motif:s.field;circle(0,0,j*30)}break
+case 11:fill('M-400 400L-110 -40L-80 0L0 -95L85 0L120 -45L400 400Z');break
+case 12:case 13:for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){if(s.pattern==12)circle(i*40,j*40,8);else{c.save();c.translate(i*40,j*40);fill('M0 -20L15 0L0 20L-15 0Z');c.restore()}}break
+case 14:c.lineWidth=14;for(let j=-380;j<380;j+=38){c.beginPath();for(let i=-400;i<=400;i+=2)c.lineTo(i,j+Math.sin(i/17)*9);c.stroke()}break
+case 15:fill('M-400 -400L400 400H-400Z')}
+c.restore();c.save();c.clip(path)
+const line=(z,w,f,dash=[])=>{c.save();c.scale(z,z);c.strokeStyle=f;c.lineWidth=w;c.lineJoin='round';c.setLineDash(dash);c.stroke(path);c.restore()}
+line(1,s.weight*[2,1.7,3,2.6,1,3][s.edge],s.rim)
+if(s.edge==1)line(1-(s.weight+7)/140,3,s.trim)
+if(s.edge==3)line(1-s.weight*.6/140,2.6,s.trim,[6,4])
+if(s.edge==5)line(1-s.weight*.7/140,s.weight*.55,s.trim)
+for(let v of [...s.images,s.letters]){
+c.save();c.translate(v.x,v.y);c.rotate(v.angle*Math.PI/180)
+if(v===s.letters&&s.initials){let a=[...s.initials],w=Math.min(v.size*.8,211/a.length);a.forEach((k,i)=>mask(k,v.colour,(i-a.length/2)*w,-w*.625,w,w*1.25))}
+else if(v.name)mask(v.name,v.colour,-v.size/2,-v.size/2,v.size)
+c.restore()}
+c.restore();c.restore()
+let words=(value,y,size,colour,max)=>{c.font='900 '+size+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=colour;c.fillText(value,256,y,max)}
+if(s.top)group(256,385,s.rSize,s.rY,()=>{if(s.ends)mask('tails',s.tail,0,0,512);mask('ribbon'+s.top,s.banner,0,0,512);c.save();if(s.top==9){c.translate(256,385);c.rotate(-.069);c.translate(-256,-385)}words(s.name.toUpperCase(),s.top==4?377:s.top==5?394:385,30,s.font,324);c.restore()})
+if(s.base)group(256,447,s.dSize,s.dY,()=>{mask('year'+s.base,s.date,0,0,512);words(s.year,446,26,s.dateInk,96)})
+}
+shapes.push('French','Scallop','Notched','Banner','Vault','Targe','Spade','Starburst','Capsule','Faceted','Gothic','Cartouche','Flag','Winged','Keystone','Crown')
+paths.push('M-134 -137H134V82Q134 121 69 121Q14 121 0 153Q-14 121 -69 121Q-134 121 -134 82Z','M-148 -101Q-115 -159 -60 -123Q0 -185 60 -123Q115 -159 148 -101L121 58Q107 117 0 150Q-107 117 -121 58Z','M-145 -126H52Q58 -63 118 -90L141 23Q105 104 0 150Q-143 90 -143 -14Z','M-125 -149H125V142L0 93L-125 142Z','M0 -153Q144 -95 144 0Q144 120 0 152Q-144 120 -144 0Q-144 -95 0 -153Z','M-143 -85Q-26 -170 90 -121Q49 -57 139 -59Q173 87 26 151L-109 89Z','M0 -155C40 -96 155 -45 148 43Q142 127 47 99L82 147H-82L-47 99Q-142 127 -148 43C-155 -45 -40 -96 0 -155Z',
+'M'+Array.from({length:40},(_,i)=>[Math.cos(i*Math.PI/20)*(i%2?137:155),Math.sin(i*Math.PI/20)*(i%2?137:155)].join(' ')).join('L')+'Z',
+'M-116 -50A116 102 0 0 1 116 -50V50A116 102 0 0 1 -116 50Z','M-92 -140H92L150 -64L99 84L0 151L-99 84L-150 -64Z','M0 -156Q120 -100 120 -20V130H-120V-20Q-120 -100 0 -156Z','M-96 -145H96Q96 -93 148 -93Q105 0 148 93Q96 93 96 145H-96Q-96 93 -148 93Q-105 0 -148 -93Q-96 -93 -96 -145Z','M-145 -108Q-75 -158 0 -121T145 -108V115Q75 150 0 115T-145 115Z','M-154 -125L0 -78L154 -125L119 -20L137 12L0 151L-137 12L-119 -20Z','M-152 -101L-74 -148H74L152 -101L103 139H-103Z','M-145 -141L-70 -83L0 -151L70 -83L145 -141L126 38Q103 108 0 150Q-103 108 -126 38Z')
+
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),panel=$('panel'),ctx=cv.getContext('2d')
+let s=start(),tab=0,slot=0,groupIndex=7,past=[],future=[],prev=JSON.stringify(s),cache={},version=0
+function load(k){return cache[k]??=new Promise((yes,no)=>{let a=new Image();a.onload=()=>yes(a);a.onerror=no;a.src=assets[k]})}
+async function draw(){let v=++version,keys=s.images.map(x=>x.name).filter(Boolean).concat([...s.initials]);if(s.branch)keys.push('laurel'+s.branch);if(s.base)keys.push('year'+s.base);if(s.top)keys.push('ribbon'+s.top,'tails')
+let pics=Object.fromEntries(await Promise.all(keys.map(async k=>[k,await load(k)])));if(version!==v)return false;paint(ctx,s,pics,()=>document.createElement('canvas'));return true}
+function commit(){let next=JSON.stringify(s);if(prev!=next){past.push(prev);past=past.slice(-60);future=[];prev=next}}
+function change(fn){fn();commit();render()}
+function step(from,to){if(from.length){to.push(prev);prev=from.pop();s=JSON.parse(prev);render()}}
+$('undo').onclick=()=>step(past,future);$('redo').onclick=()=>step(future,past)
+function el(tag,parent,label){let a=document.createElement(tag);if(label!=null)a.textContent=label;parent.append(a);return a}
+function box(cls){let d=el('div',panel);d.className=cls;return d}
+function button(p,label,fn,on=false){let b=el('button',p,label);b.onclick=fn;b.setAttribute('aria-pressed',on);return b}
+function heading(a){el('h2',panel,a)}
+function field(p,o,key,title,type,min,max){let label=el('label',p,title),val=el('output',label),a=el('input',label);a.type=type;a.value=o[key]
+if(type=='range'){a.min=min;a.max=max;val.value=a.value}
+if(type=='text'){a.maxLength=max;if(key=='year')a.inputMode='numeric'}
+a.oninput=()=>{if(key=='initials')a.value=a.value.toUpperCase().replace(/[^A-Z]/g,'');if(key=='year')a.value=a.value.replace(/[^0-9]/g,'');o[key]=type=='range'?+a.value:a.value;if(type=='range')val.value=a.value;draw()};a.onchange=commit}
+function slide(o,k,t,a,b){field(panel,o,k,t,'range',a,b)}
+function colours(o,list){let d=box('swatches');for(let k in list)field(d,o,k,list[k],'color')}
+function choose(label,values,selected,fn){let a=el('select',el('label',panel,label));for(let v of values)el('option',a,v);a.selectedIndex=selected;a.onchange=()=>fn(a.selectedIndex)}
+function grid(key,names,icon,kind){let d=box('grid');names.forEach((name,i)=>{let b=button(d,name,()=>change(()=>s[key]=i),s[key]===i)
+if(icon){let a=icon(i);if(a)b.insertAdjacentHTML('afterbegin',a)}
+if(kind&&i){let img=new Image();img.src=assets[kind+i];img.alt='';if(kind!='laurel'){img.style.objectFit='cover';img.style.objectPosition='50% '+(kind=='year'?94:82)+'%';img.style.height='34px'}b.prepend(img)}})}
+function transform(o){slide(o,'size','Size',18,235);slide(o,'x','Left / right',-100,100);slide(o,'y','Up / down',-100,100);slide(o,'angle','Rotation',-180,180)}
+function render(){
+let scroll=window.scrollY;panel.replaceChildren();let nav=document.querySelector('nav');nav.replaceChildren()
+;['Shield','Symbols','Initials','Ribbon','Laurels','Year'].forEach((label,i)=>button(nav,label,()=>{tab=i;render();window.scrollTo(0,0)},tab==i))
+if(tab==0){colours(s,{field:'Base',motif:'Pattern',rim:'Border',trim:'Fine line'})
+choose('Pattern',patterns,s.pattern,i=>change(()=>s.pattern=i));choose('Border',edges,s.edge,i=>change(()=>s.edge=i));slide(s,'scale','Pattern scale',50,180);slide(s,'weight','Border width',3,18)
+heading('Choose an outline');grid('shape',shapes,i=>'<svg viewBox="-175 -175 350 350"><path d="'+paths[i]+'" fill="currentColor"/></svg>')}
+if(tab==1){let d=box('row');s.images.forEach((v,i)=>button(d,'Image '+(i+1),()=>{slot=i;render()},slot==i))
+let o=s.images[slot];heading('Image '+(slot+1)+' · '+(o.name||'empty'));colours(o,{colour:'Colour'})
+d=box('row');button(d,'Remove',()=>change(()=>o.name=''));button(d,'Arrange three',()=>change(()=>s.images.forEach((v,i)=>Object.assign(v,{x:[0,-59,59][i],y:[14,-50,-50][i],size:i?48:100}))));button(d,'Centre',()=>change(()=>Object.assign(o,{x:0,y:0,angle:0})))
+choose('Symbol collection',groups,groupIndex,i=>{groupIndex=i;render()});d=box('grid')
+names.slice(groupIndex*9,groupIndex*9+9).forEach(k=>{let b=button(d,k.replaceAll('-',' '),()=>change(()=>o.name=k),o.name==k),a=new Image;a.src=assets[k];a.alt='';b.prepend(a)})
+transform(o);el('small',panel,'Choose an image slot, then a symbol. Image 3 sits on top. Arrange three only changes placement and size.')}
+if(tab==2){field(panel,s,'initials','One to three letters','text',0,3);colours(s.letters,{colour:'Letter colour'});transform(s.letters);button(panel,'Centre initials',()=>change(()=>Object.assign(s.letters,{x:0,y:0,size:96,angle:0})))}
+if(tab==3){field(panel,s,'name','Club name','text',0,32);colours(s,{banner:'Ribbon',tail:'Tails',font:'Name'});button(panel,s.ends?'Hide tails':'Show tails',()=>change(()=>s.ends=!s.ends));slide(s,'rSize','Ribbon size',55,100);slide(s,'rY','Ribbon position',-245,42);grid('top',['Off','Classic','Arch','Points','High arch','Sweep','Notch','Scroll','Cut ends','Sash','Steps','Flourish','Diamond'],null,'ribbon')}
+if(tab==4){colours(s,{leaf:'Laurel'});slide(s,'lSize','Wreath size',65,109);slide(s,'lY','Wreath position',-20,75);grid('branch',['Off','Bay','Olive','Oak','Laurel','Clover','Wheat','Palm','Heart','Cut leaf','Berry','Fern','Sprig'],null,'laurel')}
+if(tab==5){field(panel,s,'year','Founding year','text',0,4);colours(s,{date:'Plate',dateInk:'Year'});slide(s,'dSize','Plate size',65,135);slide(s,'dY','Plate position',-365,14);grid('base',['Off','Shield','Classic','Hexagon'],null,'year')}
+draw();window.scrollTo(0,scroll)}
+function download(href,name){let a=document.createElement('a');a.href=href;a.download=name;a.click()}
+$('save').onclick=async()=>{if(await draw())download(cv.toDataURL(),'FCG-Crest.png')}
+$('project').onclick=()=>download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(s)),'FCG-Crest.json')
+$('open').onclick=()=>$('file').click()
+function restore(raw){
+let limits={shape:[0,31],pattern:[0,15],edge:[0,5],weight:[3,18],scale:[50,180],top:[0,12],branch:[0,12],base:[0,3],rSize:[55,100],rY:[-245,42],lSize:[65,109],lY:[-20,75],dSize:[65,135],dY:[-365,14],x:[-100,100],y:[-100,100],angle:[-180,180],size:[18,235]}
+function check(o,t){for(let k of Object.keys(t)){let v=o[k];if(typeof v!==typeof t[k])throw Error();if(typeof v=='object'){check(v,t[k]);continue}
+if(typeof v=='number'&&(!Number.isInteger(v)||v<limits[k][0]||v>limits[k][1]))throw Error()
+if(typeof v=='string'&&!(k=='name'?(t===root?v.length<=32:!v||names.includes(v)):k=='initials'?/^[A-Z]{0,3}$/.test(v):k=='year'?/^\d{0,4}$/.test(v):/^#[a-f0-9]{6}$/i.test(v)))throw Error()
+t[k]=v}}
+let root=start();check(raw,root);return root}
+$('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{if(file.size>16000)throw Error();let v=restore(JSON.parse(await file.text()));change(()=>s=v)}catch{alert('Choose a saved FCG design JSON file.')}e.target.value=''}
+render()
+</script></html>
