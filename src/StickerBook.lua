@@ -15271,6 +15271,12 @@ end)()
 		local function little(name, words, w, colour, ink, go)
 			table.insert(small, { name, words, w, colour, ink, go })
 		end
+		-- EXTRAS (GPT's #91, Mark 27 Dec: "Aye"): medals, looks and feedback wait behind one button and come up where the form strip is.
+		-- MISSIONS stays out, so nobody forgets it's there.
+		local extras, toggleExtras = {}, nil
+		local function extra(name, words, w, colour, ink, go)
+			table.insert(extras, { name, words, w, colour, ink, go })
+		end
 		if manager.missions and manager.missions.list then
 			local n = 0
 			for _, x in ipairs(manager.missions.list) do if x.done then n += 1 end end
@@ -15279,30 +15285,49 @@ end)()
 		if manager.achievements and manager.achievements.total then
 			local n = 0
 			for _ in pairs(manager.achievements.earned or {}) do n += 1 end
-			little("AchievementsButton", string.format("MEDALS %d/%d", n, manager.achievements.total), PHONE and 96 or 150, THEME.panel2, THEME.text, function() show("ACHIEVEMENTS") end)
+			extra("AchievementsButton", string.format("MEDALS %d/%d", n, manager.achievements.total), PHONE and 96 or 150, THEME.panel2, THEME.text, function() show("ACHIEVEMENTS") end)
 		end
 		if screens.LOOKS then
-			little("MenuLooksShop", PHONE and "SHOP" or "LOOKS SHOP", PHONE and 60 or 130, THEME.panel2, THEME.text, function() show("LOOKS") end)
+			extra("MenuLooksShop", PHONE and "SHOP" or "LOOKS SHOP", PHONE and 60 or 130, THEME.panel2, THEME.text, function() show("LOOKS") end)
 		end
-		little("FeedbackButton", PHONE and "IDEAS" or "FEEDBACK", PHONE and 60 or 130, THEME.alt, THEME.text, function() screens.openFeedback() end)
+		extra("FeedbackButton", PHONE and "IDEAS" or "FEEDBACK", PHONE and 60 or 130, THEME.alt, THEME.text, function() screens.openFeedback() end)
+		little("HomeExtras", "EXTRAS", PHONE and 76 or 120, THEME.panel2, THEME.text, function() toggleExtras() end)
 		little("HowToPlay", "HELP", PHONE and 56 or 100, THEME.accent, THEME.header, function() if startTutorial then startTutorial() end end)
 		local gap = PHONE and 5 or 8
 		local x = CW - (PHONE and 8 or 16)
-		for i = #small, 1, -1 do
-			local d = small[i]
-			x -= d[3]
-			local b = btn(content, d[2], x, topY, d[3], topH, d[4], PHONE and 12 or 15, d[5])
+		local function place1(d, bx, w)
+			local b = btn(content, d[2], bx, topY, w, topH, d[4], PHONE and 12 or 15, d[5])
 			b.Name = d[1]
 			b.TextWrapped = true
 			local pic = ({ MissionsButton = "MISSIONS", AchievementsButton = "ACHIEVEMENTS", MenuLooksShop = "LOOKS", FeedbackButton = "FEEDBACK" })[d[1]]
 			if pic then screens.btnIcon(b, "act", pic) end
 			b.Activated:Connect(function() if not locked then d[6]() end end)
+			return b
+		end
+		local toggle
+		for i = #small, 1, -1 do
+			local d = small[i]
+			x -= d[3]
+			local b = place1(d, x, d[3])
+			if d[1] == "HomeExtras" then toggle = b end
 			x -= gap
 		end
 		local place
 		for i, row in ipairs(manager.ranking or {}) do if row.name == manager.clubName then place = i break end end
 		local pad = PHONE and 8 or 16
 		local strip = box(content, pad, topY, math.max(60, math.min(x - pad - 4, PHONE and 340 or 520)), topH, THEME.header, "HowYoureDoing")
+		local each = math.min(PHONE and 130 or 190, math.floor((x - pad - gap * (#extras - 1)) / #extras))
+		for i, d in ipairs(extras) do
+			extras[i] = place1(d, pad + (i - 1) * (each + gap), each)
+			extras[i].Visible = false
+		end
+		local open = false
+		toggleExtras = function()
+			open = not open
+			strip.Visible = not open
+			for _, b in ipairs(extras) do b.Visible = open end
+			toggle.Text = open and "CLOSE" or "EXTRAS"
+		end
 		strip.BackgroundTransparency = 0.15
 		corner(strip, 8)
 		local s = manager.season

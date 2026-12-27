@@ -386,6 +386,21 @@ pressName("DesignBadge")
 press("NO LOGO")
 press("CANCEL")
 assert(api.p[a].style.badge==16)
+-- HOME'S EXTRAS (27 Dec): medals, looks and feedback wait behind one button in the form strip's place; MISSIONS never hides
+do
+ local function one(name) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end end
+ show("CLUB")
+ local feedback,strip=assert(one("FeedbackButton")),assert(one("HowYoureDoing"))
+ assert(one("HomeExtras").Text=="EXTRAS" and feedback.Visible==false and strip.Visible~=false,"closed to start")
+ pressName("HomeExtras")
+ assert(one("HomeExtras").Text=="CLOSE" and feedback.Visible==true and strip.Visible==false,"open: the buttons, not the form")
+ if one("MissionsButton") then assert(one("MissionsButton").Visible~=false,"missions stays") end
+ local right=feedback.Position.X.Offset+feedback.Size.X.Offset
+ assert(right<=(one("MissionsButton") or one("HomeExtras")).Position.X.Offset,"nothing on top of anything")
+ pressName("HomeExtras")
+ assert(one("HomeExtras").Text=="EXTRAS" and feedback.Visible==false and strip.Visible==true,"and closed again")
+ print("PASS home extras")
+end
 -- EDIT YOUR CLUB keeps what you've typed and changed (24 Dec)
 do
  local function box(name) for _,o in ipairs(nodes) do if o.Name==name and alive(o) then return o end end end
