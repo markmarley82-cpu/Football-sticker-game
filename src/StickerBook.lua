@@ -16563,7 +16563,7 @@ task.spawn(function()
 	sg.Parent = playerGui
 	local L -- sizes for this board (computer or phone)
 	local win, scale
-	local timerLabel, lockButton
+	local timerBar, lockButton
 	local function layout()
 		local phone = isPhone()
 		L = phone and { head = 50, title = 19, msg = 28, msgSize = 15, panelY = 82, panelH = 134,
@@ -16827,7 +16827,13 @@ task.spawn(function()
 		local head = box(body, 0, 0, L.W, L.head, THEME.header, "TradeHead")
 		corner(head, 10)
 		text(head, "TRADE WITH " .. string.upper(v.with.name), 14, 0, L.W - 330, L.head, L.title, THEME.accent, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
-		timerLabel = text(head, "", L.W - 310, 0, 150, L.head, L.small + 1, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		-- (just a bar, no numbers: Mark, 27 Dec. It fills up again whenever somebody does something; empty = the trade closes)
+		local barH = L.phone and 8 or 10
+		local track = box(head, L.W - 290, math.floor((L.head - barH) / 2), 124, barH, THEME.panel2, "TradeTime")
+		corner(track, 5)
+		timerBar = box(track, 0, 0, 124, barH, THEME.dim, "Left")
+		corner(timerBar, 5)
+		timerBar.Size = UDim2.fromScale(math.clamp((F.deadlineView == v and F.endsAt - os.clock() or v.timeLeft or 60) / 60, 0, 1), 1)
 		local cancel = btn(head, "CANCEL", L.W - (L.phone and 118 or 150), 4, L.phone and 110 or 140, L.phone and 44 or L.head - 8, THEME.bad, L.btn)
 		cancel.Name = "TradeCancel"
 		cancel.MouseButton1Click:Connect(function() ask("cancel") end)
@@ -16905,13 +16911,13 @@ task.spawn(function()
 		end)
 	end
 
-	-- the clock and the 3-second CONFIRM lock, counted on this screen
+	-- the time bar and the 3-second CONFIRM lock, counted on this screen
 	task.spawn(function()
 		while true do
 			task.wait(0.25)
 			if F.open and F.view then
-				if timerLabel and timerLabel.Parent then
-					timerLabel.Text = string.format("%d s left", math.max(0, math.ceil((F.endsAt or 0) - os.clock())))
+				if timerBar and timerBar.Parent then
+					timerBar.Size = UDim2.fromScale(math.clamp(((F.endsAt or 0) - os.clock()) / 60, 0, 1), 1)
 				end
 				if lockButton and lockButton.Parent then
 					local left = (F.lockUntil or 0) - os.clock()

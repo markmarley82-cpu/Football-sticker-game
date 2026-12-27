@@ -423,7 +423,7 @@ act(B,"ready",true)
 t+=Trade.TIMEOUT+1
 Trade.tick()
 ok(Trade._trades[A]==nil and cards(pa,k4)==2 and cards(pb,k4b)==2,"timed out while HELD: everything back")
-ok(has(last(A,"closed").reason,"Time's up"),"told time's up")
+ok(has(last(A,"closed").reason,"Nobody did anything for a while"),"told why it closed, with no clock talk")
 -- walking away
 start(A,B)
 act(A,"put",{key=k4,n=1})

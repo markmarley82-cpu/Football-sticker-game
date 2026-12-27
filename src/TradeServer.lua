@@ -603,7 +603,7 @@ function Trade.tick()
 			if not pa or not pb then
 				close(t, "Someone left, so the trade was called off. Everything went back.")
 			elseif now() - t.active > Trade.TIMEOUT then
-				close(t, "Time's up (" .. Trade.TIMEOUT .. " s with nothing happening). Everything went back.")
+				close(t, "Nobody did anything for a while, so the trade closed. Everything went back.")
 			elseif apart(t.a, t.b) > Trade.WALK_AWAY then
 				close(t, "You walked away from each other, so the trade was called off. Everything went back.")
 			elseif busyNow(pa) or busyNow(pb) then

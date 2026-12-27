@@ -23,6 +23,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
+TRADE WINDOW: A BAR, NOT A COUNTDOWN (Mark, 27 Dec: "Just have a bar"; phone Claude wrote it, NOT in 281)
+- Changed: src/StickerBook.lua (the "57 s left" words are now a plain bar, "TradeTime", beside CANCEL; it refills whenever somebody does something) and src/TradeServer.lua (the message when a trade closes itself). The 60 seconds and the rest of trading are as they were.
+- To do: load both into Studio, open a trade between two players at computer and phone size, see the bar go down and refill, save a new version. Don't publish.
+
 WAITING FOR MARK'S IMPORT (Studio, Asset Manager)
 - assets/audio/match/post.ogg: the "post" on his account is still the old ping (19 Dec, 1.2 s; the new one is 0.6 s). Then its new id goes in MatchSounds.IDS post.
 - assets/ui/league-hand-sheet/menu-icons.png: then its id goes in Data.ART["menu-icons"]. The old pictures show until then.
@@ -73,7 +77,7 @@ All 40 scripts in Studio the same as git, saved as version 281. NOT published: t
 - CHECKED: 36 + 6 test parts in Studio, none failed (the 36 before the last change, the trail's width; the 6 match parts after it too). iPhone size: matches to full time, offside, dive, scores, chat, paper, kit pages, a brand
   new player; no errors, 60 frames a second. Three players at once in Studio: challenge, ticket (charged once), both views, home club paid, a shot against a save, a whole trade. Pictures: docs/qa/after-christmas-studio.
 - NOT CHECKED: a real phone; real people; the keeper's catch by eye; the trade window at phone size.
-- SEEN, LEFT ALONE: the trade window counts down ("57 s left"), and Mark doesn't like timers.
+- SEEN, LEFT ALONE: the trade window counts down ("57 s left"), and Mark doesn't like timers. (Phone Claude, 27 Dec: now a bar, see OPEN.)
 
 
 VERSION 280: EVERYTHING SINCE 277, AND MARK'S FOOTBALL (PC, 27 Dec). All 40 scripts in Studio the same as git, saved as version 280. NOT published: that's Mark's Alt+P.
