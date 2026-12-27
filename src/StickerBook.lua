@@ -15261,22 +15261,42 @@ end)()
 			little("MenuLooksShop", PHONE and "SHOP" or "LOOKS SHOP", PHONE and 60 or 130, THEME.panel2, THEME.text, function() show("LOOKS") end)
 		end
 		little("FeedbackButton", PHONE and "IDEAS" or "FEEDBACK", PHONE and 60 or 130, THEME.alt, THEME.text, function() screens.openFeedback() end)
-		little("HowToPlay", "HELP", PHONE and 56 or 100, THEME.accent, THEME.header, function() if startTutorial then startTutorial() end end)
+		-- Extras take the place of the form strip. Keep the hand and focus intact.
 		local gap = PHONE and 5 or 8
-		local x = CW - (PHONE and 8 or 16)
-		for i = #small, 1, -1 do
-			local d = small[i]
-			x -= d[3]
-			local b = btn(content, d[2], x, topY, d[3], topH, d[4], PHONE and 12 or 15, d[5])
+		local pad = PHONE and 8 or 16
+		local helpW, extrasW = PHONE and 64 or 100, PHONE and 84 or 124
+		local helpX = CW - pad - helpW
+		local help = btn(content, "HELP", helpX, topY, helpW, topH, THEME.panel2, PHONE and 13 or 16, THEME.text)
+		help.Name = "HowToPlay"
+		help.Activated:Connect(function()
+			if not locked and startTutorial then startTutorial() end
+		end)
+		local x = helpX - gap - extrasW
+		local toggle = btn(content, "EXTRAS", x, topY, extrasW, topH, THEME.panel2, PHONE and 13 or 16, THEME.text)
+		toggle.Name = "HomeExtras"
+		local actions = {}
+		local width = math.floor((x - pad - gap * #small) / #small)
+		local left = pad
+		for _, d in ipairs(small) do
+			local w = math.min(width, d[3] + (PHONE and 22 or 48))
+			local b = btn(content, d[2], left, topY, w, topH, d[4], PHONE and 12 or 15, d[5])
 			b.Name = d[1]
 			b.TextWrapped = true
+			b.Visible = false
 			b.Activated:Connect(function() if not locked then d[6]() end end)
-			x -= gap
+			table.insert(actions, b)
+			left += w + gap
 		end
 		local place
 		for i, row in ipairs(manager.ranking or {}) do if row.name == manager.clubName then place = i break end end
-		local pad = PHONE and 8 or 16
 		local strip = box(content, pad, topY, math.max(60, math.min(x - pad - 4, PHONE and 340 or 520)), topH, THEME.header, "HowYoureDoing")
+		toggle.Activated:Connect(function()
+			if locked then return end
+			local opening = strip.Visible
+			strip.Visible = not opening
+			toggle.Text = opening and "CLOSE" or "EXTRAS"
+			for _, action in ipairs(actions) do action.Visible = opening end
+		end)
 		strip.BackgroundTransparency = 0.15
 		corner(strip, 8)
 		local s = manager.season
