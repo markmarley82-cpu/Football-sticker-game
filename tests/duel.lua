@@ -116,6 +116,7 @@ local function screen(who,opt)
   local function call(f,x) local at=t local out=f(who,x) S.waited+=t-at return out end
   for minute=1,90 do
    if S.abandoned or S.left then break end
+   if opt.report then opt.report(who,minute) end
    if opt.leave==minute then S.left=true Duel.leaving(who) api.p[who]=nil break end
    if opt.gone==minute then S.left=true break end -- closed the app without Roblox noticing
    if opt.skip==minute then Duel.skip(who) end
@@ -348,4 +349,95 @@ ok(math.abs(gHigh-gNone)<.06 and math.abs(gLow-gNone)<.06,string.format("no more
 local gSame=freekicks(true,aimed(2),{col=3,row=2}) local gOther,wDuel=freekicks(true,aimed(2),{col=1,row=2}) freekicks(true,nil,{col=1,row=2}) freekicks(true,aimed(1),nil) freekicks(true,nil,nil)
 ok(gSame<.2 and gOther>.45 and wDuel<.12,string.format("the dive counts: right spot %.2f, wrong side %.2f",gSame,gOther))
 print(string.format("PASS free kicks: wall high %.0f%%, low %.0f%%, weak %.0f%%, nobody aiming %.0f%%; goals v computer %.0f%% / %.0f%% (left alone %.0f%%); two players: right dive %.0f%%, wrong side %.0f%%",wHigh*100,wLow*100,wWeak*100,wNone*100,gHigh*100,gLow*100,gNone*100,gSame*100,gOther*100))
+-- 9. TICKETS: the third player watches, on the real LivePitchServer
+do
+ local P3=api.p[c3]
+ ok(Duel._ctx.pitch==nil and next(P3)~=nil,"no LivePitchServer so far: no tickets")
+ players.GetPlayers=function() return {a,b,c3} end
+ for _,p in ipairs({a,b,c3}) do p.Parent=players end
+ local packets,lists,at={},{},{}
+ local make=Instance.new
+ Instance.new=function() return {FireClient=function(_,who,x) table.insert(packets,{to=who,x=x})
+   ok(who==c3,"only the ticket holder is sent the match")
+   -- never anything before BOTH screens have gone past it
+   local lo=math.min(at[a] or 0,at[b] or 0)
+   for _,e in ipairs(x.events or {}) do ok(at.free or e.minute<lo or lo==90,"event at "..e.minute.." sent with the screens at "..lo) end
+   ok(at.free or not x.final or lo==90,"no final score before both screens have full time")
+   local function secrets(v,deep) if type(v)~="table" or deep>5 then return end for k,y in pairs(v) do
+    ok(k~="pendingShot" and k~="lastShot" and k~="col" and k~="keeperCol" and k~="aim" and k~="options" and k~="hint" and k~="stopAt" and k~="text" and k~="bench","secret sent: "..tostring(k)) secrets(y,deep+1) end end
+   secrets(x.events,0) ok(x.stopAt==nil and (x.info==nil or x.info.notes==nil),"nor where it stops")
+  end,OnServerEvent={Connect=function() end}} end
+ local L=dofile("LivePitchServer.lua")
+ local home=true
+ local hook=L.start({Players=players,remotes={},now=function() return t end,every=function() end,
+  groundOf=function(p) if home and p==b then return v(0,0,0),false end end})
+ Instance.new=make
+ Duel._ctx.pitch,Duel._ctx.everyone=hook,function() return players:GetPlayers() end
+ Duel._event.FireClient=function(_,who,info) if info.t=="matches" then lists[who]=info elseif info.t=="skip" then skips[who]=info elseif info.t=="ask" then shown[who]=info end end
+ local function report(who,minute) at[who]=minute hook.report(who,minute) end
+ local function last(p) local n=notices[p] return n and n[#n] or "" end
+ local function sent(kind) local n,x=0,nil for _,q in ipairs(packets) do if q.x.t==kind then n+=1 x=q.x end end return n,x end
+ local function go() t+=100 packets,lists,shown,notices,skips,at={},{},{},{},{},{} Duel.ask(a,b) Duel.answer(b,true) ok(pa.duel,"started: "..last(a)) return lists[c3] and lists[c3].list[1] and lists[c3].list[1].id end
+ local function buy(p,id) t+=1 Duel.ticket(p,id) end
+ local function finishUp(oa,ob)
+  oa.report,ob.report=report,report
+  local A,B=screen(a,oa),screen(b,ob)
+  spawn(function() while next(hook.duels) do hook.tick() task.wait(L.TICK) end end)
+  ok(runAll(6000),"it ends") return A,B
+ end
+ -- no match on: nothing to buy
+ P3.coins=12 notices={} buy(c3,1) ok(P3.coins==12 and last(c3):find("is over"),"no match, no coins taken")
+ for _,x in ipairs({"1",{},0/0,-1,true}) do buy(c3,x) end buy(c3,nil) ok(P3.coins==12,"rubbish: nothing")
+ -- a whole match
+ for n=1,12 do
+  P3.coins=12
+  local id=go()
+  ok(lists[c3].new==id and lists[c3].list[1].home==pb.clubName and lists[c3].list[1].away==pa.clubName and lists[c3].price==Duel.TICKET,"the others are told")
+  ok(lists[a].new==nil and lists[b].new==nil,"the two players aren't asked")
+  buy(a,id) ok(last(a):find("Finish your match") and sent("start")==0,"not your own match")
+  local cb=pb.coins
+  buy(c3,id) ok(P3.coins==12-Duel.TICKET and sent("start")==1,"paid once, he's in: "..last(c3))
+  buy(c3,id) ok(P3.coins==12-Duel.TICKET and sent("start")==2,"twice: no more coins")
+  hook.leaveSeat(c3) local n1=#packets hook.tick() ok(#packets==n1 and sent("stop")==2,"LEAVE: nothing more is sent")
+  Duel.ticket(c3,id) ok(sent("start")==2,"presses are rate limited") buy(c3,id) ok(P3.coins==12-Duel.TICKET and sent("start")==3,"back in on the same ticket")
+  ok(pb.coins==cb,"the club's paid at full time")
+  packets={}
+  local A,B=finishUp({pace=.3+math.random()*2,think=1+math.random()*14},{pace=.3+math.random()*2,think=1+math.random()*14})
+  mirrored(A,B)
+  local _,e=sent("end") ok(e and e.final[1]==B.result.homeGoals and e.final[2]==B.result.awayGoals and e.minute==90,"the fan sees the final score")
+  local g=0 for _,q in ipairs(packets) do for _,x in ipairs(q.x.events or {}) do if x.kind=="goal" then g+=1 end end end
+  ok(g==B.result.homeGoals+B.result.awayGoals,"and every goal once")
+  ok(sent("stop")==1 and #lists[c3].list==0,"then it's put away")
+  ok((B.result.derbyNews or ""):find("1 fan bought a ticket: %+5 coins") and not (A.result.derbyNews or ""):find("ticket"),"gate money to the home club: "..tostring(B.result.derbyNews))
+  buy(c3,id) ok(P3.coins==12-Duel.TICKET and last(c3):find("is over"),"too late: no coins taken")
+ end
+ -- a poor player; one with a match of his own
+ local id=go() P3.coins=Duel.TICKET-1 buy(c3,id) ok(P3.coins==Duel.TICKET-1 and sent("start")==0 and last(c3):find("earn some"),"not enough coins")
+ P3.coins=20 P3.live={} buy(c3,id) ok(P3.coins==20 and last(c3):find("Finish your match"),"his own match first") P3.live=nil
+ P3.opening=true buy(c3,id) ok(P3.coins==20,"his pack first") P3.opening=nil
+ -- his screen can't show it: his coins back, once, and no second go
+ buy(c3,id) ok(P3.coins==15,"in") Duel.ticketBack(c3) ok(P3.coins==20 and sent("stop")==1,"coins back") Duel.ticketBack(c3) ok(P3.coins==20,"only once")
+ buy(c3,id) ok(P3.coins==20 and sent("start")==1,"no second go")
+ -- the challenger leaves: the fan sees the rest
+ local A,B=finishUp({leave=30},{}) ok(B.result.duelDone and pa.duel==nil,"finished without him") api.p[a]=pa
+ id=go() P3.coins=20 buy(c3,id) packets={} at.free=true -- (he's gone, so only the other screen counts)
+ A,B=finishUp({leave=30},{}) api.p[a]=pa
+ local _,e=sent("end") ok(P3.coins==15 and e and e.final[1]==B.result.homeGoals,"the challenger left: the fan sees it out")
+ -- the owner leaves: his ground's gone, coins back
+ id=go() P3.coins=20 buy(c3,id) ok(P3.coins==15,"in") local cb=pb.coins Duel.leaving(b)
+ ok(P3.coins==20 and sent("stop")==1 and next(hook.duels)==nil and last(c3):find("home team left"),"the owner left: coins back") ok(pa.duel==nil and #lists[c3].list==0,"and it's off the list")
+ -- it can't start after he's paid
+ id=go() P3.coins=20 local admit=hook.admit hook.admit=function() error("broken") end buy(c3,id) hook.admit=admit
+ ok(P3.coins==20 and last(c3):find("coins back"),"can't start: coins back") Duel.leaving(b)
+ -- no ground: no tickets
+ home=false go() ok(lists[c3]==nil and next(hook.duels)==nil and pa.duel,"no ground: just the match") Duel.leaving(b)
+ -- a fan can't touch the match
+ home=true id=go() P3.coins=20 buy(c3,id) local D9=pa.duel local v9,m9=D9.v,D9.m.minute
+ ok(api.on(c3,nil)==nil and api.shot(c3,{col=1,row=1,power=.5})==nil,"a fan has no buttons") Duel.skip(c3) hook.report(c3,90) hook.tick()
+ ok(D9.v==v9 and D9.m.minute==m9 and D9.home.skipAt==nil and select(2,sent("start")).minute==0,"nothing he sends moves it")
+ hook.step(c3,{events={},minute=5},false,{}) ok(sent("stop")==1 and pa.duel==D9,"his own match starts: he's out of his seat")
+ Duel.leaving(b)
+ for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
+ print("PASS tickets: paid once, seen only after both screens, gate money, coins back, nothing secret")
+end
 print("PASS duel: "..checks.." checks")

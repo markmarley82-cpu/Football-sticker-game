@@ -4169,6 +4169,9 @@ end
 				local h = p and p.history and p.history[1]
 				return h and { h.scored, h.conceded } or nil
 			end,
+			stream = function(player, at) -- TICKETS: a fan's device needs that ground, wherever he's standing
+				task.spawn(function() pcall(function() player:RequestStreamAroundAsync(at, 5) end) end)
+			end,
 		})
 	end)
 	if not ok then
@@ -4187,6 +4190,12 @@ end)()
 			Engine = Engine, profiles = profiles, remotes = remotes, STEP = MATCH_STEP, tooSoon = tooSoon, payload = payload, state = stateFor,
 			changes = function(...) applyChanges(...) end,
 			later = task.delay,
+			-- TICKETS to watch a match between two players
+			pitch = LivePitchHook, everyone = function() return Players:GetPlayers() end,
+			push = function(player)
+				local p = profiles[player]
+				if p then StateChanged:FireClient(player, stateFor(p)) end
+			end,
 			notice = function(player, words) if player.Parent then NoticeEvent:FireClient(player, words) end end,
 			show = function(player, out) ChallengeResultEvent:FireClient(player, out) end,
 			trading = function(player) return Trade.server ~= nil and Trade.server._trades[player] ~= nil end,
