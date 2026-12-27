@@ -23,6 +23,15 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
+DO THIS FIRST: LINE UP THE IMPORT (Mark, 27 Dec: "Ok line it up"). One go, five files, so he presses Confirm once:
+  1. assets/grass/grass-short.png -> Data.ART["grass-short"]
+  2. assets/grass/grass-long.png -> Data.ART["grass-long"]
+  3. assets/grass/grass-tufts.png -> Data.ART["grass-tufts"]
+  4. assets/ui/league-hand-sheet/menu-icons.png -> Data.ART["menu-icons"]
+  5. assets/audio/match/post.ogg -> MatchSounds.IDS post
+- Pull first. Queue all five in the Asset Manager, then tell Mark the Confirm box is waiting. He presses it, not you.
+- Once he has: check each one is in and its picture has passed Roblox's checks, put the five ids in, then do the TRADE WINDOW and GRASS checks below, save ONE new version with all of it, push, and tell him the number. Don't publish.
+
 TRADE WINDOW: A BAR, NOT A COUNTDOWN (Mark, 27 Dec: "Just have a bar"; phone Claude wrote it, NOT in 281)
 - Changed: src/StickerBook.lua (the "57 s left" words are now a plain bar, "TradeTime", beside CANCEL; it refills whenever somebody does something) and src/TradeServer.lua (the message when a trade closes itself). The 60 seconds and the rest of trading are as they were.
 - To do: load both into Studio, open a trade between two players at computer and phone size, see the bar go down and refill, save a new version. Don't publish.
