@@ -90,6 +90,12 @@ FILMS = {
     # stills of the ground: kick off, open play, close up, a chance from behind him, the other end
     "look": """function FILM(s) local function snap() HUSH=false services_step() services_step() HUSH=true end local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() go(.5) snap() s.minute(1,"home",0.01) go(4) snap() go(2) snap() s.cutTo("home") go(.7) snap() s.cutTo("away") go(1) snap() s.lineUp("Red10",false,false) go(1) snap() end""",
+    # HEADERS: a corner headed at goal, one headed clear, a cross headed in, a long ball headed on in open play
+    "headers": """CLOSE=1 CLOSEFAR=22 CLOSEUP=9 CLOSEYAW=-math.pi/2 function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(1) CLOSEAT=function() local b=s.ball() return Vector3.new(b.X,1.5,b.Z) end HUSH=false
+ s.setPiece("corner","home","Red7","Red10") go(.3) s.deliver("NEAR","home","Red10",false) s.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=4,passer="Red7",text="GOAL! Red10 scores!"},false,false)
+ HUSH=true s.minute(5,"home",0.01) go(1) s.setPiece("corner","home","Red7","Red10") HUSH=false s.deliver("FAR","home","Red10",false,"Blue3") go(2)
+ HUSH=true s.minute(6,"home",0.01) go(1) s.cutTo("home") go(.5) HUSH=false s.onBall("Blue3","away",nil,3,false,nil,true) go(3) end""",
     # HURT: one foul close up (he rolls about holding his leg), then he limps off with the ball
     "hurt": """CLOSE=1 CLOSEFAR=9 CLOSEUP=6 CLOSEYAW=-math.pi/2 function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(2) local m for _,a in ipairs(s._actors) do if a.name=="Red10" then m=a end end

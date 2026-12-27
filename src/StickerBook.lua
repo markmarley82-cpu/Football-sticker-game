@@ -1729,13 +1729,19 @@ end
 screens.ACT = { SEASON = 0, PLAY = 1, CUPS = 2, TACTICS = 3, SQUAD = 4, PACKS = 5, BOOK = 6, MARKET = 7, GROUND = 8, DESIGN = 9, CELEBS = 10, SCOUT = 11,
 	TOUR = 8, ALBUM = 6, SHOP = 5, ODDS = 5, TRADES = 7, -- (the nearest picture there is)
 	close = 12, done = 13, block = 14, help = 15, feedback = 16, waiting = 17, incoming = 18, undo = 19 }
+-- GPT's menu pictures (27 Dec, assets/ui/league-hand, packed by tools/pack_menu_icons.py: 8 across, 128 px cells), a picture for
+-- every screen. Until the sheet is uploaded (Data.ART "menu-icons" = "") the action sheet's are used.
+screens.MENU_ICONS = {}
+for i, name in ipairs(string.split("CLUB,SQUAD,BOOK,GROUND,SHOP,TRADES,DESIGN,MARKET,SEASON,LEAGUETABLE,FIXTURELIST,SCOUT,TROPHIES,PLAY,ACHIEVEMENTS,MISSIONS,OVERVIEW,YOURPLAYER,TACTICS,TOUR,CUPS,CL,MATCH,PACKS,CREDITS,ODDS,OPENING,LOOKS,ALBUM,CELEBS,KITS,BADGES,WELCOME,NEWCLUB,HUB,FEEDBACK,HISTORY,SETTINGS", ",")) do screens.MENU_ICONS[name] = i - 1 end
 THEME.act = function(name)
+	local own, new = screens.MENU_ICONS[name], Data.art("menu-icons")
+	if own and new ~= "" then return { new, Vector2.new(own % 8 * 128, math.floor(own / 8) * 128) } end
 	local cell, sheet = screens.ACT[name], Data.art("act-icons")
 	return cell and sheet ~= "" and { sheet, Vector2.new(cell % 4 * 128, math.floor(cell / 4) * 128) } or nil
 end
 screens.btnIcon = function(b, folder, name)
-	local cell = folder == "act" and screens.ACT[name] or nil
-	local image = folder == "act" and (cell and Data.art("act-icons") or "") or screens.mdsArt(folder, name)
+	local cell = folder == "act" and THEME.act(name) or nil
+	local image = folder == "act" and (cell and cell[1] or "") or screens.mdsArt(folder, name)
 	if cell and b then -- (these are set again whenever the menu is laid out)
 		local was, words0 = b:FindFirstChild("BtnIcon"), b:FindFirstChild("Label")
 		if was then was:Destroy() end
@@ -1768,7 +1774,7 @@ screens.btnIcon = function(b, folder, name)
 	i.BackgroundTransparency = 1
 	i.Image = image
 	if cell then
-		i.ImageRectOffset = Vector2.new(cell % 4 * 128, math.floor(cell / 4) * 128)
+		i.ImageRectOffset = cell[2]
 		i.ImageRectSize = Vector2.new(128, 128)
 	end
 	i.ScaleType = Enum.ScaleType.Fit
@@ -7326,7 +7332,8 @@ screens.MATCH = function(result)
 	-- What the shot looks like
 	-- COMMENTARY MATCHES THE PLAY (Mark, 20 Dec: "the game play doesn't match the commentary"): while the shot is
 	-- being played out only "X shoots..." shows; the result ("...saved by Y!") comes after the ball gets there.
-	MATCH_PACE.leadLine = function(ev)
+	MATCH_PACE.leadLine = function(ev, headed)
+		if headed and ev.who then return ev.who .. " gets his head to it..." end
 		if MATCH_PACE.crossed(ev) then return ev.who .. " gets on the end of it..." end
 		local t = tostring(ev.text or "")
 		local cut = string.find(t, "...", 1, true)
@@ -8440,7 +8447,7 @@ screens.MATCH = function(result)
 					lineSecs = readTime(said)
 					if in3D() and scene and scene.onBall then pcall(scene.onBall, man.name, side, rival.name, lineSecs * 0.6) end
 					hold("line", 0.6)
-					if in3D() and scene and scene.onBall then pcall(scene.onBall, rival.name, otherSide(side), nil, lineSecs * 0.5) end
+					if in3D() and scene and scene.onBall then pcall(scene.onBall, rival.name, otherSide(side), nil, lineSecs * 0.5, nil, nil, string.find(said, "heads it", 1, true) ~= nil) end
 					give(rival) -- and he loses it, just like the caption says
 					letGo()
 					scripted = false
@@ -8631,9 +8638,11 @@ screens.MATCH = function(result)
 						-- (ev.who is the man taking it: it goes to the man who has the shot off it)
 						local shot = byMinute[minute][i + 1]
 						local to = MATCH_PACE.crossed(shot) and shot.who or ev.who
-						local ok, err = pcall(scene.deliver, ev.call, ev.side, to, speed == MATCH_PACE.FAST)
-						if not ok then warn("[Deliver] " .. tostring(err)) end
-					elseif ev.who and scene.onBall then
+						-- a cross that comes to nothing: the man in the next line heads it clear, there and then
+						local clear = shot and shot.step == "end" and shot.who and ev.call ~= "SHORT" and shot.who or nil
+						local ok, err = pcall(scene.deliver, ev.call, ev.side, to, speed == MATCH_PACE.FAST, clear)
+						if not ok then warn("[Deliver] " .. tostring(err)) elseif clear then shot.cleared = err end
+					elseif ev.who and scene.onBall and not ev.cleared then
 						pcall(scene.onBall, ev.who, ev.side, nil, 3, ev.step == "end", ev.step == "call" and ev.call == "HOOF")
 					end
 				end
@@ -8879,8 +8888,8 @@ screens.MATCH = function(result)
 				if in3D() and not ev.yours then
 					mclock.near(ev.side)
 					if not MATCH_PACE.crossed(ev) then caption(MATCH_PACE.runLine(ev), nil, nil, stripes[ev.side]) end
-					scene.shot(ev, speed == MATCH_PACE.FAST, false, function()
-						if not skipping then caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side]) end
+					scene.shot(ev, speed == MATCH_PACE.FAST, false, function(headed)
+						if not skipping then caption(MATCH_PACE.leadLine(ev, headed), nil, nil, stripes[ev.side]) end
 					end)
 					-- no replay any more (Mark, 19 Dec: "they just look like you scored 2 goals")
 				end
@@ -9110,8 +9119,8 @@ screens.MATCH = function(result)
 					end
 					actShot(ev)
 					if show3D then
-						scene.shot(ev, speed == MATCH_PACE.FAST, false, function()
-							if not skipping then caption(MATCH_PACE.leadLine(ev), nil, nil, stripes[ev.side]) end
+						scene.shot(ev, speed == MATCH_PACE.FAST, false, function(headed)
+							if not skipping then caption(MATCH_PACE.leadLine(ev, headed), nil, nil, stripes[ev.side]) end
 						end)
 						sounds.on(saved and "save" or "miss")
 					else
@@ -15066,6 +15075,7 @@ end)()
 		for _, b in pairs(tabs) do b.Visible = false end
 		local n = #g.tabs
 		local w = n > 0 and math.min(PHONE and 104 or 158, math.floor((right - x0 - homeW - (PHONE and 4 or 14)) / n) - gap) or 0
+		local pics = 0
 		for i, t in ipairs(g.tabs) do
 			local b = tabs[t[2]]
 			b.Visible = true
@@ -15079,9 +15089,16 @@ end)()
 			b.TextColor3 = sel and Color3.new(1, 1, 1) or THEME.text
 			b.Font = sel and Enum.Font.GothamBlack or Enum.Font.GothamBold
 			if not PHONE then
-				screens.btnIcon(b, "act", t[2])
+				if screens.btnIcon(b, "act", t[2]) then pics += 1 end
 			else
 				local was, words = b:FindFirstChild("BtnIcon"), b:FindFirstChild("Label")
+				if was then was:Destroy() end
+				if words then words.Position = UDim2.new() end
+			end
+		end
+		if pics > 0 and pics < n then -- a picture on every tab in the row, or on none of them
+			for _, t in ipairs(g.tabs) do
+				local was, words = tabs[t[2]]:FindFirstChild("BtnIcon"), tabs[t[2]]:FindFirstChild("Label")
 				if was then was:Destroy() end
 				if words then words.Position = UDim2.new() end
 			end
@@ -15257,7 +15274,7 @@ end)()
 		if manager.missions and manager.missions.list then
 			local n = 0
 			for _, x in ipairs(manager.missions.list) do if x.done then n += 1 end end
-			little("MissionsButton", string.format("MISSIONS %d/%d", n, #manager.missions.list), PHONE and 96 or 150, THEME.panel2, THEME.text, function() show("MISSIONS") end)
+			little("MissionsButton", string.format("MISSIONS %d/%d", n, #manager.missions.list), PHONE and 96 or 166, THEME.panel2, THEME.text, function() show("MISSIONS") end)
 		end
 		if manager.achievements and manager.achievements.total then
 			local n = 0
@@ -15277,6 +15294,8 @@ end)()
 			local b = btn(content, d[2], x, topY, d[3], topH, d[4], PHONE and 12 or 15, d[5])
 			b.Name = d[1]
 			b.TextWrapped = true
+			local pic = ({ MissionsButton = "MISSIONS", AchievementsButton = "ACHIEVEMENTS", MenuLooksShop = "LOOKS", FeedbackButton = "FEEDBACK" })[d[1]]
+			if pic then screens.btnIcon(b, "act", pic) end
 			b.Activated:Connect(function() if not locked then d[6]() end end)
 			x -= gap
 		end

@@ -71,6 +71,13 @@ phone Claude). StickerBook only, comes in with the load just below. The home scr
 LOOK, computer and iPhone size: the cards coming up onto the table (LEAGUE, FRIENDLY, each arrow press, and still on HOME), the room bright behind them, pictures on TROPHIES and SCOUT, long club
   names, a tap on a club starts the match, season over says NEXT SEASON, both buttons on YOUNG PROSPECTS. Send Mark a picture of each. Squad, Kit designer and Sticker book only after the boys like these.
 
+MENU PICTURES AND HEADERS (phone Claude, 27 Dec. Mark: "Yes add them, then carry on with the headers"). Goes with BATCH 1 below: load MatchDay, StickerBook, FootballData together.
+- UPLOAD ONE PICTURE: assets/ui/league-hand-sheet/menu-icons.png (GPT's 38 menu pictures from #90 on one sheet, made by tools/pack_menu_icons.py). Put its id in Data.ART["menu-icons"]. Don't upload the 38
+  one by one. Until the id is in, the old pictures show. They're on the title plates, the computer's tabs (all of a row or none of it) and the small buttons on the home screen.
+- HEADERS (MatchDay.HEADER): a cross from a corner or a wide free kick is headed at goal; a defender heads it clear when that's what happened; "heads it clear" in open play is one; other long balls
+  and crosses are met in the air some of the time. He jumps, the nearest man goes up with him, the ball leaves off his forehead. The words say "gets his head to it".
+LOOK AT: the pictures at phone size; a corner headed in and one cleared (ball on his forehead, not beside it); the caption matching. Offline pictures: docs/qa/after-christmas-1/headers.jpg, menu-pictures.jpg.
+
 AFTER CHRISTMAS, BATCH 1 (phone Claude, 27 Dec). Load MatchDay and StickerBook, and upload one sound.
 - THE BALL TURNED ROUND BY ITSELF: when the words named a new man, a pass already in the air was sent off to him instead. That was both "bounces off a player who isn't there" and "passed it, ran at
   them, then had the ball again". Now a pass always gets to somebody, who plays it on first time. 16 times in 2.5 minutes of play before, 0 after.
@@ -687,7 +694,6 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - Injuries need to stand out more; for a really bad one, his leg bent backwards (check Roblox's rules first)
 - The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye
 - Try the full-size pitch, 320 x 208 (Mark, 25 Dec: halfway size for now)
-- Headers: only in the words now ("heads it clear"). On the pitch a cross is finished with an ordinary kick: a proper jump, the ball off his head, defenders heading it clear too
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 - Grass that looks more like grass: a proper grass texture on the pitches, and real grass on the land round the ground (light on phones: check the frame rate)
 

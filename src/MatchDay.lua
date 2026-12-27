@@ -113,6 +113,8 @@ MatchDay.TACKLES={
 	hurdle={secs=.46,quick=.14,up=.24,way=1.2,legs={{52,78},{-6,58}},arms={{-24,56,-40},{18,50,-40}},lean=10,hop=.55},
 	rocked={secs=.55,quick=.12,up=.34,way=1.2,arms={{-10,60,-22},{10,48,-30}},lean=6,roll=-15},
 	-- fouls: a handful of shirt, two hands in the back
+	-- a HEADER: up off both feet, back arched, then over the ball as he meets it (nod = seconds in when he does)
+	header={secs=.8,quick=.28,up=.36,way=1.1,legs={{-14,66},{-4,40}},arms={{-26,54,-44},{-26,54,-44}},hop=1.5,nod=.32},
 	pull={secs=.8,quick=.16,up=.3,way=1,arms={{-84,4,-6},{10,30,-40}},lean=-4},
 	push={secs=.66,quick=.12,up=.3,way=1,arms={{-86,-4,-4},{-86,-4,-4}},lean=15},
 }
@@ -121,6 +123,10 @@ MatchDay.TACKLES={
 -- foot, one foot in front, and seconds for a whole sway; alert = how far on to his toes he goes with the ball near him (0-1, alertFrom studs);
 -- lead = his shoulders go into a turn first; kick = arms (forward, out), shoulders and hips as he hits it, settle = how gently the leg
 -- comes back; trap = his first touch: thigh and knee of the foot that kills it, seconds before it arrives and after.
+-- HEADERS (Mark, 25 Dec: "a proper jump, the ball off his head, defenders heading it clear too"). high = how far up a ball at his
+-- forehead is when he's jumped (studs over its height on the grass), out = how far in front of him, chance = how many long balls in
+-- open play are met with the head, cross = and how many crosses that end in a shot, near = he has to be this close to where it comes down, far = how far a header goes
+MatchDay.HEADER={high=5.1,out=1.25,chance=.4,cross=.6,near=3.2,before=.32,far=32}
 MatchDay.ALIVE={look=62,down=17,lookRate=7,stand={sink=.075,sway=.085,front=.12,secs=5.2},alert=.42,alertFrom=15,
 	lead=3.2,kick={arm=46,out=34,twist=17,sink=.07},settle=9,trap={thigh=34,knee=30,before=.26,after=.1}}
 MatchDay.SPACE=2.8 -- live play: men keep this far apart (studs, centre to centre), so bodies never overlap
@@ -986,6 +992,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 		end
 		o.lean+=((k.lean or 0)-(k.down and o.lean or 0))*w
+		if k.nod then local u=math.clamp((act.s-k.nod+.14)/.18,0,1) o.lean+=(-17+42*u*u*(3-2*u))*w end -- arched back, then through it
 		if k.down then
 			o.hip+=(k.down[2]-o.hip)*w+.72*w*(1-w) -- (a wee lift half way, while his back leg tucks under him)
 			o.twist*=1-w o.bank*=1-w
@@ -1547,6 +1554,36 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if a.act then live.holdUntil=math.max(live.holdUntil,t+a.act.secs+.1) end -- up on his feet first
 	end
 	-- the ball leaves for a man: to where he WILL be, and he goes to meet it
+	-- a ball to be headed: it's still head high when it gets to `meet` (its own arc goes on past it if nobody gets there)
+	function cut.high(fly,meet)
+		fly.h=math.max(fly.h,8)
+		local u=1-math.asin(math.min(1,MatchDay.HEADER.high/fly.h))/math.pi
+		fly.headU,fly.meet=u,meet
+		fly.secs=math.max(.6,fly.secs)/u -- (a short one is chipped up to him)
+		fly.to=pose(fly.from.X+(meet.X-fly.from.X)/u,fly.from.Z+(meet.Z-fly.from.Z)/u)
+	end
+	-- who a header drops to: a header only goes MatchDay.HEADER.far, so the best placed man up the pitch inside that
+	function cut.headTo(a)
+		local far=MatchDay.HEADER.far
+		local f=live.focus
+		if f and f~=a and plays(f) and f.line~="GK" and flat(f.p-a.p)>5 and flat(f.p-a.p)<far+4 then return f end
+		local best,bs
+		for _,b in ipairs(actors) do
+			if b~=a and plays(b) and b.side==a.side and b.line~="GK" then
+				local d=flat(b.p-a.p)
+				local v=(b.p.X-a.p.X)*a.side*.5-math.abs(d-18)*.3
+				if d>6 and d<far and (not bs or v>bs) then best,bs=b,v end
+			end
+		end
+		return best
+	end
+	-- up he goes (and the nearest man against him goes up with him)
+	function cut.leap(a,ball2,alone)
+		tackle(a,"header",ball2)
+		if alone then return end
+		local b,far=nearestTo(a.p,-a.side,a)
+		if b and far<6 then tackle(b,"header",ball2) end
+	end
 	local function passTo(man,t,lob)
 		local from=pos
 		local far=flat(man.p-from)
@@ -1562,6 +1599,10 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if kicker.line=="GK" then sound("kick") end
 		end
 		live.fly={man=man,speed=speed,kicker=kicker~=man and kicker or nil,from=from,to=to,at=t+(kicker and STRIKE or 0),secs=math.max(.18,flat(to-from)/speed),h=lob and math.clamp(far*.24,4,9) or 0}
+		-- some long ones are met in the air: always when the words say he heads it, never when they say he's on the ball
+		local H=MatchDay.HEADER
+		if lob and far>(live.heads==man and 7 or 16) and man.line~="GK" and not man.act and (live.heads==man or live.focus~=man and math.random()<H.chance) then cut.high(live.fly,to) end
+		live.heads=nil
 		live.owner,live.side=nil,man.side
 		live.runsAt=0
 	end
@@ -1721,7 +1762,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			elseif fly and t<fly.at and fly.kicker and plays(fly.kicker) then -- he hasn't hit it yet: he picks this man out instead
 				local by,at=fly.kicker,fly.at
 				live.owner=by
-				passTo(f,t)
+				passTo(f,t,live.heads==f and flat(f.p-pos)>7 or nil)
 				if live.fly.kicker then live.fly.at,by.kickAt=at,at-STRIKE end
 			elseif fly or not o and not live.restart then
 				-- THE BALL NEVER TURNS ROUND BY ITSELF (Mark, 25 Dec: "bounces off a player who isn't there"; "he passed it, ran at them anyway,
@@ -1729,7 +1770,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				-- there (or the nearest man picks a loose one up), and he plays it on first time.
 				live.focusUntil=math.max(live.focusUntil,(fly and fly.at+fly.secs or t)+1.2)
 				if live.fly then live.fly.first=true end
-			elseif not (o and o.side~=f.side and winning(f,t)) then passTo(f,t) end
+			elseif live.heads==f or not (o and o.side~=f.side and winning(f,t)) then passTo(f,t,live.heads==f and flat(f.p-pos)>7 or nil) end
 		elseif o and not f and live.side and o.side~=live.side then
 			-- the other side's attack now: the nearest of them nicks it, or cuts out the pass
 			local thief,d=nearestTo(pos,live.side,live.beaten and live.beaten.act and live.beaten or nil)
@@ -1757,12 +1798,30 @@ function MatchDay.start(parent,result,soundIds,layout)
 			chaser=fly.man
 			if fly.h==0 and chaser.line~="GK" then chaser.trapAt=fly.at+fly.secs end
 			local u=math.clamp((t-fly.at)/fly.secs,0,1)
+			if fly.headU and not fly.up and u<fly.headU and (fly.headU-u)*fly.secs<=MatchDay.HEADER.before then
+				fly.up=true
+				if flat(chaser.p-fly.meet)<MatchDay.HEADER.near+2 then fly.leapt=true cut.leap(chaser,fly.from) end
+			end
 			local e=fly.h>0 and u or u*(1.16-.16*u) -- a ball on the grass slows a little
 			local meet=chaser.shown or chaser.p
-			if u>.6 and flat(meet-fly.to)<3.4 then fly.to=fly.to:Lerp(pose(meet.X,meet.Z),1-math.exp(-4.5*dt)) end
+			if u>.6 and not fly.headU and flat(meet-fly.to)<3.4 then fly.to=fly.to:Lerp(pose(meet.X,meet.Z),1-math.exp(-4.5*dt)) end
 			pos=fly.from:Lerp(fly.to,e)
-			lift=math.sin(u*math.pi)*fly.h
-			if u>=1 then
+			lift=math.sin(u*math.pi)*fly.h+(fly.h0 or 0)*(1-u)
+			if fly.leapt and u>=fly.headU and flat(chaser.p-pos)<MatchDay.HEADER.near then
+				-- off his head: away to a team-mate, further up the pitch if there is one
+				live.owner,live.side=chaser,chaser.side
+				-- (if the words have just named somebody it drops to him, on either side: a header often does)
+				local mate=cut.headTo(chaser)
+				live.owner=nil
+				if live.focus==chaser then live.focus,live.against=nil,nil end
+				sound("kick")
+				live.headers=(live.headers or 0)+1
+				if mate then
+					local to=onPitch(mate.p+mate.v*.5,46,29)
+					live.last=chaser
+					live.fly={man=mate,speed=34,kicker=chaser,from=pos,to=to,at=t,secs=math.max(.45,flat(to-pos)/34),h=2.5,h0=lift}
+				else live.fly=nil live.chase=chaser end
+			elseif u>=1 then
 				live.fly=nil
 				if flat(chaser.p-pos)<MV.reach+1 then hasIt(chaser,t,fly) else live.chase=chaser end
 			end
@@ -1855,7 +1914,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					local x=a.p.X*a.side
 					goal,top=pose(math.min(x+9,37+GX)*a.side,x>30+GX and a.p.Z*.3 or a.p.Z*.85),MV.dribble
 				elseif a==chaser then
-					goal,top=fly and fly.to or pose(pos.X,pos.Z),MV.sprint
+					goal,top=fly and (fly.meet and not (fly.up and not fly.leapt) and fly.meet-wayTo(fly.meet,fly.from,1)*MatchDay.HEADER.out or fly.to) or pose(pos.X,pos.Z),MV.sprint
 				elseif a==presser and a.line~="GK" then
 					-- goal side of him, close enough to bother him
 					local m=o and o.p or pos
@@ -2223,7 +2282,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	end
 	-- the commentary says who has the ball (e.g. "X knocks it about, but Y wins it back"): the 3D play follows it.
 	-- side "home"/"away"; against = the man taking him on; seconds = how long he keeps it
-	function scene.onBall(name,side,against,seconds,force,hoof)
+	-- nod = the words say he heads it: the ball comes to him in the air
+	function scene.onBall(name,side,against,seconds,force,hoof,nod)
 		if live.setUntil and os.clock()<live.setUntil then
 			if not force then return end
 			live.setUntil=nil
@@ -2239,6 +2299,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		man=man or standIn(d)
 		if not man then return end
 		live.gkKickAt,live.gkReceiver,live.hoof=nil,nil,nil
+		live.heads=nod and man.line~="GK" and man or nil
 		if man.line=="GK" or hoof then
 			-- the keeper: a moment with it, then a long ball to one of his three furthest-forward team-mates
 			-- (hoof = "just hoofs it up the pitch!": a defender does the same, as soon as he has it)
@@ -2397,7 +2458,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- YOUR CALL PLAYED OUT (Mark, 21 Dec: "after you select the selection does not play out on the pitch"): the set
 	-- piece's delivery. NEAR / FAR = lofted to that post, CROSS = into the middle of the box, SHORT = a short pass to a
 	-- team-mate. The man named on the call line runs onto it, then live play carries on from him. SHOOT is YOUR SHOT.
-	function scene.deliver(call,side,who,fast)
+	-- clear = the defender who gets to it first, if it comes to nothing: returns true once he's headed it away
+	function scene.deliver(call,side,who,fast,clear)
 		local s=live.set
 		local d=side=="home" and 1 or -1
 		if not s or s.d~=d or not (live.setUntil and os.clock()<live.setUntil) then return end
@@ -2419,9 +2481,14 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 		end
 		local lob=call~="SHORT"
+		if lob and clear then
+			local taker=man
+			for _,a in ipairs(actors) do if a.side==-d and a.name==clear and plays(a) and a.line~="GK" then man=a end end
+			if man==taker then clear=nil end
+		end
 		local from=ballP
 		local manFrom=man and man.p
-		local meet=target-V(d*.8,0,0)
+		local meet=lob and target+wayTo(from,target,d)*MatchDay.HEADER.out or target-V(d*.8,0,0)
 		-- long enough in the air for him to get there on his own legs
 		local secs=math.max((fast and .7 or 1.15)*(lob and 1 or .7),flat(target-from)/(fast and 80 or 55)) -- (a long way in from the corner flag)
 		if man then secs=math.clamp(flat(meet-manFrom)/(fast and 24 or MV.sprint+1),secs,3) end
@@ -2430,23 +2497,36 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local stand,yaw=standFor(from,u)
 		local takerFrom=s.taker and s.taker.p
 		local struck=false
+		-- it's still in the air when this ends, and he's on his way up: the shot (or live play, if there isn't one) takes it from there
+		local sky,left=nil,0
+		if lob and man then
+			sky={man=man,speed=40,from=from,to=target,at=os.clock()+hit,secs=secs,h=GX>0 and 11 or 8,cross=true}
+			cut.high(sky,target)
+			left=.36
+		end
 		live.setUntil=os.clock()+hit+secs+2 -- live play keeps out of the way while it flies
-		frame(hit+secs,function(f,t)
-			local now=f*(hit+secs)
+		local whole=hit+secs-left
+		frame(whole,function(f,t)
+			local now=f*whole
 			if not struck and now>=hit then struck=true sound("kick") end
-			local go=math.clamp((now-hit)/secs,0,1)
-			pos=from:Lerp(target,go)
-			ball.CFrame=CF(at(pos,0,.7+(lob and math.sin(go*math.pi)*(GX>0 and 11 or 7) or 0),0))*(go>0 and CFrame.Angles(t*6,0,t*3) or CF(0,0,0))
+			local go=math.clamp((now-hit)/(sky and sky.secs or secs),0,1)
+			pos=from:Lerp(sky and sky.to or target,go)
+			ball.CFrame=CF(at(pos,0,.7+(lob and math.sin(go*math.pi)*(sky and sky.h or GX>0 and 11 or 7) or 0),0))*(go>0 and CFrame.Angles(t*6,0,t*3) or CF(0,0,0))
 			if s.taker then move(s.taker,takerFrom:Lerp(stand,math.min(1,now/hit)),t,false,swingAt((now-hit)/.19),nil,yaw) end
-			if man then move(man,manFrom:Lerp(meet,f),t) end
+			if man then move(man,manFrom:Lerp(meet,math.min(1,now/(hit+secs))),t) end
 			cut.makeRoom({[s.taker or 0]=true,[man or 0]=true},t,pos)
 		end)
 		live.set=nil
 		live.setUntil=nil
 		if man then
-			live.focus,live.against,live.side=man,nil,d
+			live.focus,live.against,live.side=man,nil,man.side
 			live.focusUntil=os.clock()+2
-			hasIt(man,os.clock())
+			if sky then
+				local t=os.clock()
+				sky.at=t-(whole-hit)
+				live.owner,live.fly,live.chase=nil,sky,nil
+				if clear then live.focus=nil return true end
+			else hasIt(man,os.clock()) end
 		end
 	end
 	-- onStrike (if given) is called as his boot meets the ball: the words "X shoots..." wait for it
@@ -2490,13 +2570,20 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local sp=from[scorer]
 		local top=fast and 26 or MV.sprint+(GX>0 and 4 or 1)
 		local carry=fast and 24 or MV.sprint+(GX>0 and 4 or 0) -- he bursts away with it
-		local solo=live.owner==scorer or live.focus==scorer or live.fly and live.fly.man==scorer or flat(start-sp)<4
-		if sp.X*d>boot.X*d-2 then boot=toward(sp,pose(d*math.clamp(sp.X*d+2,40+GX,45.5+GX),sp.Z*.8),5) end -- already in there: a step towards goal and hit it, never back out
+		-- a cross on its way to him (scene.deliver), or one that's about to come: he meets it with his head
+		local cross=not replay and live.fly and live.fly.cross and live.fly.man==scorer and live.fly.headU and os.clock()<live.fly.at+live.fly.secs*live.fly.headU and live.fly or nil
+		local headed=cross~=nil
+		local solo=cross~=nil or live.owner==scorer or live.focus==scorer or live.fly and live.fly.man==scorer or flat(start-sp)<4
+		if cross then boot=pose(cross.meet.X,cross.meet.Z)
+		elseif sp.X*d>boot.X*d-2 then boot=toward(sp,pose(d*math.clamp(sp.X*d+2,40+GX,45.5+GX),sp.Z*.8),5) end -- already in there: a step towards goal and hit it, never back out
 		-- never from further out than this, however long the run
 		local least=flat(boot-sp)*math.clamp((23+GX-sp.X*d)/math.max(.1,(boot.X-sp.X)*d),0,1)
 		local most=GX>0 and 2.9 or 4.6 -- seconds a run may take (the big pitch: further to go, but a match mustn't get longer: he hits it from further out)
 		local hitPass,contact=0,0 -- when the pass is hit, when the shot is
-		if solo then
+		if cross then
+			passer=nil
+			contact=math.max(.12,cross.at+cross.secs*cross.headU-os.clock())
+		elseif solo then
 			passer=nil
 			boot=toward(sp,boot,math.max(carry*1.7,math.min(least,carry*most)))
 			contact=math.clamp(flat(boot-sp)/carry,.45,most)
@@ -2520,12 +2607,18 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if finish.Y>8 then finish=V(finish.X,math.max(finish.Y,2.2+(TOP-.8)/u),finish.Z) -- over the bar
 			elseif (boot.Z+(finish.Z-boot.Z)*u)*flank<HALF+2.4 then finish=V(finish.X,finish.Y,boot.Z+((HALF+2.4)*flank-boot.Z)/u) end
 		end
+		local lob=flat(boot-pass)>30 and math.clamp(flat(boot-pass)*.14,3,7) or 0
+		local H=MatchDay.HEADER
+		-- a long cross to a man near goal, often as not (never when the words say how he kicks it)
+		if not cross and not solo and passer and lob>0 and boot.X*d>50+GX-30 and scorer.line~="GK"
+			and not string.find(words,"smash",1,true) and not string.find(words,"slots",1,true) and not string.find(words,"pokes",1,true) and not string.find(words,"scuffs",1,true)
+			and not string.find(words,"blazes",1,true) and math.random()<H.cross then headed=true end
 		local aim=wayTo(boot,finish,d)
 		local kick,kickYaw=standFor(boot,aim)
+		if headed then kick,kickYaw=pose(boot.X-aim.X*H.out,boot.Z-aim.Z*H.out),math.atan2(-aim.X,-aim.Z) live.headed=(live.headed or 0)+1 end
+		local top0=headed and H.high or 0 -- how high the ball is as he meets it
 		local feed=wayTo(pass,boot,d)
 		local feedAt,feedYaw=standFor(pass,feed)
-		local far=flat(boot-pass)
-		local lob=far>30 and math.clamp(far*.14,3,7) or 0
 		local away=math.clamp(flat(finish-boot)/(fast and 75 or 48),.32,.85) -- the shot's own flight
 		local whole=contact+away
 		-- the ball with a man on his way to hit it: it comes to him, runs at his feet, and is on the spot when he strikes
@@ -2610,30 +2703,34 @@ function MatchDay.start(parent,result,soundIds,layout)
 			return toward(here,to,math.min(speed,gap*5)*dt)
 		end
 		local function feel(a,mood,secs) if a and a.shown then a.mood,a.moodTill=mood,os.clock()+secs end end
-		local struck,passed=false,false
+		local struck,passed,leapt=false,false,false
 		-- nobody runs through anybody: each man off the ball goes round the others (aside = how far he's had to step off his line)
 		local aside,plan,asideAt={},{},os.clock()
 		frame(whole,function(f,t)
 			local now=f*whole
 			cut.coastAt=t
 			if passer and not passed and now>=hitPass then passed=true sound("kick") end
-			if not struck and now>=contact then struck=true sound("kick") if onStrike then pcall(onStrike) end end
+			if not struck and now>=contact then struck=true sound("kick") if onStrike then pcall(onStrike,headed) end end
+			if headed and not leapt and now>=contact-H.before then leapt=true cut.leap(scorer,cross and cross.from or pass) end
 			local shot=math.clamp((now-contact)/away,0,1)
 			local run=math.min(1,now/contact)
 			local lift=0
-			if now>=contact then pos=at(boot,0,.7,0):Lerp(finish,shot)
+			if now>=contact then pos=at(boot,0,.7+top0,0):Lerp(finish,shot)
+			elseif cross then
+				local u=math.clamp((t-cross.at)/cross.secs,0,1)
+				pos,lift=cross.from:Lerp(cross.to,u),math.sin(u*math.pi)*cross.h
 			elseif solo then pos,lift=with(scorer,kick,boot,now,contact)
 			elseif now<hitPass and passer then pos,lift=with(passer,feedAt,pass,now,hitPass)
 			else
 				local u=math.clamp((now-hitPass)/(contact-hitPass),0,1)
-				pos,lift=pass:Lerp(boot,u),math.sin(u*math.pi)*lob
+				pos,lift=pass:Lerp(boot,u),math.sin(u*math.pi)*lob+top0*u
 			end
 			for i,a in ipairs(actors) do
 				local target=initial[i]
 				local swing,dive,face
 				if a==scorer then
 					target=now<contact and sp:Lerp(kick,run) or kick+aim*math.min(1.2,(now-contact)*4)
-					swing=swingAt((now-contact)/.17)
+					swing=not headed and swingAt((now-contact)/.17) or nil
 					if now>contact-.3 then face=kickYaw end
 				elseif a==passer then
 					target=now<hitPass and initial[i]:Lerp(feedAt,now/hitPass) or feedAt+feed*math.min(5,(now-hitPass)*5)
@@ -2669,7 +2766,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					move(a,plan[a],t)
 				end
 			end
-			ball.CFrame=CF(at(pos,0,shot>0 and math.sin(shot*math.pi)*(offPost and .5 or 1.2) or .7+lift,0))
+			ball.CFrame=CF(at(pos,0,(shot>0 or headed and now>=contact) and math.sin(shot*math.pi)*(offPost and .5 or 1.2) or .7+lift,0))
 			if not cut.off and not replay and now>=cutAt then look() else camera(pos,replay,not replay) end
 			atmosphere(t)
 		end)

@@ -3958,6 +3958,7 @@ Data.ART = {
 	["notice-signup"] = "rbxassetid://106144119518878",
 	["notice-trade"] = "rbxassetid://131274273181553",
 	["paper-final"] = "rbxassetid://124252389701313",
+	["menu-icons"] = "", -- assets/ui/league-hand-sheet/menu-icons.png (27 Dec, not uploaded yet: the old pictures show till then)
 	["paper-howler"] = "rbxassetid://93203057800944",
 	["prospect"] = "rbxassetid://95017563293619",
 	["scout"] = "rbxassetid://92214346507400",
