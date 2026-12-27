@@ -838,7 +838,7 @@ end
 -- A PLAYER'S OWN CELEBRATION (Mark, 25 Dec: "unlocked by each player's own goals (say 10) and only his to use"): when he has
 -- `goals` for your club (profile.hall.goals: season, cups and challenges, not friendlies) you pick any of the moves for him,
 -- unlocked for the team or not. It's his alone, and he does it instead of the team one. Kept in profile.celebs.his[sticker key].
-local ownCeleb = { goals = 10 }
+local ownCeleb = { goals = 10, trail = 50 }
 function ownCeleb.count(p, key)
 	return p.hall and p.hall.goals and p.hall.goals[key] or 0
 end
@@ -847,6 +847,19 @@ function ownCeleb.list(p)
 	local out = {}
 	for key, move in pairs(p.celebs.his or {}) do
 		if owns(p, key) and ownCeleb.count(p, key) >= ownCeleb.goals then out[key] = move end
+	end
+	return out
+end
+-- A TOP SCORER'S TRAIL (Mark, 27 Dec): everyone of yours with `trail` goals for the club has a thin red line behind his boots when he attacks
+-- (MatchDay.TRAIL). Earned, never sold, and nothing new to save. { [player's name] = true }, or nil if there's nobody yet
+function ownCeleb.hot(p)
+	local out
+	for key, n in pairs(p.hall and p.hall.goals or {}) do
+		local e = Data.BY_KEY[key]
+		if e and (tonumber(n) or 0) >= ownCeleb.trail and owns(p, key) then
+			out = out or {}
+			out[e.player.name] = true
+		end
 	end
 	return out
 end
@@ -2006,6 +2019,7 @@ local function payload(profile, live, r)
 	return {
 		scores = atHalf and Season.scores(live.others) or nil,
 		strength=strength(r.homeXI),seats=Data.colours[profile.style.seats],
+		topScorers = ownCeleb.hot(profile), -- (who runs with a red trail: looks only)
 		home = profile.clubName,homeKit=myKit,awayKit=theirKit,
 		homeKeeperKit=myKeeper,awayKeeperKit=theirKeeper,
 		homeCrest=profile.style,awayCrest=opponent.crest,

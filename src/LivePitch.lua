@@ -73,7 +73,7 @@ function LivePitch.result(info)
 	return { home = info.home or "HOME", away = info.away or "AWAY", weather = info.weather or "SUN",
 		homeKit = info.homeKit or plain, awayKit = info.awayKit or plain,
 		homeKeeperKit = info.homeKeeperKit, awayKeeperKit = info.awayKeeperKit,
-		homeCrest = info.homeCrest, awayCrest = info.awayCrest,
+		homeCrest = info.homeCrest, awayCrest = info.awayCrest, topScorers = info.topScorers,
 		homeXI = info.homeXI or {}, awayXI = info.awayXI or {}, homeGoals = 0, awayGoals = 0 }
 end
 -- which matches get built: your own while you WATCH ON PITCH first, then the nearest, up to max

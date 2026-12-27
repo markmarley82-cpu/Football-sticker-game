@@ -143,7 +143,7 @@ local raw = {
 local live1 = {}
 lives[owner] = live1
 local out = { home = "Wee Rovers", away = "Celtick", weather = "RAIN", homeKit = { shirt = { 1, 2, 3 } }, awayKit = { shirt = { 4, 5, 6 } },
-	homeCrest = { symbol = 1 }, awayCrest = "nope", homeXI = xi("H"), awayXI = xi("A"), events = raw, minute = 5, homeGoals = 1, awayGoals = 0,
+	homeCrest = { symbol = 1 }, awayCrest = "nope", topScorers = { H9 = true }, homeXI = xi("H"), awayXI = xi("A"), events = raw, minute = 5, homeGoals = 1, awayGoals = 0,
 	notes = { "secret" }, stats = {} }
 hook.step(owner, out, false, live1)
 local s = to(near, "start")[1]
@@ -156,6 +156,7 @@ ok(s.events[2].post == true and s.events[1].post == nil, "off the post is flagge
 ok(s.info.home == "Wee Rovers" and s.info.weather == "RAIN" and #s.info.homeXI == 11 and s.info.homeXI[1].line == "GK", "teams and weather")
 ok(s.info.homeXI[1].ovr == nil and s.info.homeXI[1].key == nil and s.info.notes == nil and s.info.awayCrest == nil, "nothing more than the pitch needs")
 ok(s.origin == GROUND and s.turn == false and s.celeb == "knee-slide" and s.his["Big Tam"] == "backflip", "where the pitch is, the celebrations")
+ok(s.info.topScorers.H9 == true and LivePitch.result(s.info).topScorers.H9 == true, "his top scorers, for their red trail")
 ok(s.minute == 0, "starts at the screen's minute (0: the screen hasn't kicked off)")
 clear()
 ticker()
