@@ -336,8 +336,8 @@ ok(string.find(md, 'if type(soundIds.play)=="function" then pcall(soundIds.play,
 local _, kicks = string.gsub(md, 'sound%("kick"%)', "")
 local _, nets = string.gsub(md, 'sound%("net"%)', "")
 local _, posts = string.gsub(md, 'sound%("post"%)', "")
--- 8 kicks: a header in open play (27 Dec), a defender hoofing it clear, the pass for the shot (22 Dec), shot, your shot, your save, the keeper's long ball and a corner/free kick delivery (21 Dec)
-ok(kicks == 8 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save/keeper long ball/hoof/set piece (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
+-- 9 kicks: the pass for an offside, a header in open play (27 Dec), a defender hoofing it clear, the pass for the shot (22 Dec), shot, your shot, your save, the keeper's long ball and a corner/free kick delivery (21 Dec)
+ok(kicks == 9 and nets == 3 and posts == 3, string.format("MatchDay: kick in shot/kick/save/keeper long ball/hoof/set piece (%d), net on 3 goals (%d), post 3 (%d)", kicks, nets, posts))
 print(string.format("PASS wiring: match screen calls goal/kick off/half time/second half/booking/coin/choice/full time/MOTM/save-miss/SKIP; MatchDay kick/net/post (%d checks)", checks))
 
 ------------------------------------------------------------

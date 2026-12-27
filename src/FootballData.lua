@@ -3901,6 +3901,7 @@ Data.MATCHDAY_ART = {
 -- ART STILL TO UPLOAD (Mark, 23 Dec 2026: "Add the artwork"): one list for the screens and the 3D world. The names are the
 -- files tools/prepare_art_upload.py makes (art_<name>.png). "" = not uploaded yet: that place looks as it did before.
 Data.ART = {
+	["offside"] = "", -- the linesman with his flag up (offside.png, to come): on screen while an offside is given; empty = nothing shows
 	["act-icons"] = "rbxassetid://99852847523275",
 	["board-pie"] = "rbxassetid://133931027983431",
 	["board-shin"] = "rbxassetid://131269948751299",

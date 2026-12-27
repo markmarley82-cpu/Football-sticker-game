@@ -132,6 +132,10 @@ local BOOKING_STYLE = { ATTACK = 0.85, NEUTRAL = 1, DEFEND = 1.35 }
 local CARD_LINE = { GK = 0, DEF = 3, MID = 2, FWD = 1 } -- who gets booked (keepers never, here)
 local TEN_MEN = 0.90          -- attack, defence and control for each man sent off
 local BOOKED_CAREFUL = 0.22    -- a man already booked is this much less likely to be booked again
+-- OFFSIDE AND DIVES (Mark, 25 Dec). offside = of the attacks that come to nothing at all (no shot, no effort), how many end with the
+-- flag up (about 1 a match); most = never more than this in a match, gap = minutes between two; first = none this soon after a kick off.
+-- dives = share of matches with a dive in them, booked = how many of those get a yellow (the others are waved away)
+local STOPS = { offside = 0.75, most = 2, gap = 10, first = 5, dives = 0.25, booked = 0.5 }
 
 ------------------------------------------------------------
 -- FORMATIONS
@@ -646,7 +650,7 @@ local function refresh(m, minute, withNotes)
 	m.sides[1].r, m.sides[2].r = h, a
 end
 
--- kind is one of: "halftime", "buildup", "goal", "score", "save", "miss", "injury", "sub", "tactic"
+-- kind is one of: "halftime", "buildup", "goal", "score", "save", "miss", "injury", "sub", "tactic", "card", "choice", "offside", "dive"
 -- more can add: who and against (player names), why (the reason) and step ("win", "pass" or "duel")
 local function say(m, minute, text, side, kind, more)
 	local ev = { minute = minute, text = text, side = side, kind = kind }
@@ -716,6 +720,9 @@ local function startMatch(home, away, host)
 		if math.random() < INJURY_CHANCE then
 			side.injuryMinute = math.random(5, 88)
 		end
+	end
+	if math.random() < STOPS.dives then
+		m.diveAt = math.random(10, 80) -- the first quiet minute from here on
 	end
 	return m
 end
@@ -827,6 +834,53 @@ local function bookings(m, minute)
 				table.insert(m.cards, { side = side.side, name = who.player.name, key = who.key, card = card, minute = minute })
 			end
 		end
+	end
+end
+
+------------------------------------------------------------
+-- OFFSIDE AND DIVES (STOPS). Neither ever touches a chance: an offside is an attack that had already come to nothing, so shots
+-- and goals stay as they were, and no goal, shot or choice of yours is ever taken away. Each has its minute to itself.
+------------------------------------------------------------
+function STOPS.free(m, minute)
+	local last = m.events[#m.events]
+	return minute % 45 >= STOPS.first and not (last and last.minute == minute)
+end
+function STOPS.flag(m, minute, att, def)
+	if (m.offsides or 0) >= STOPS.most or minute - (m.offsideAt or -99) < STOPS.gap
+		or not STOPS.free(m, minute) or math.random() >= STOPS.offside then
+		return
+	end
+	local man = pickWeighted(att.xi, { FWD = true }, "att")
+	local passer = pickOther(att.xi, PASSERS, "pas", { [man] = true })
+	if man.line ~= "FWD" or man.sentOff or passer == man or passer.sentOff then
+		return -- (nobody left up front)
+	end
+	m.offsides, m.offsideAt = (m.offsides or 0) + 1, minute
+	say(m, minute, string.format("OFFSIDE! %s was too far forward.", man.player.name), att.side, "offside",
+		{ who = man.player.name, passer = passer.player.name, why = string.format("Free kick to %s.", def.team.name) })
+end
+function STOPS.dive(m, minute)
+	if not m.diveAt or minute < m.diveAt or not STOPS.free(m, minute) then
+		return
+	end
+	local n = math.random(2)
+	local side, other = m.sides[n], m.sides[3 - n]
+	local man = pickWeighted(side.xi, { FWD = true, MID = true }, "att")
+	local near = pickWeighted(other.xi, DEFENDERS, "def")
+	if man.sentOff or man.line == "GK" or near.sentOff or near.line == "GK" then
+		return -- (tries again next minute)
+	end
+	m.diveAt = nil
+	local name = man.player.name
+	-- a man on a yellow is only waved away: a dive never gets anybody sent off
+	if not man.yellow and math.random() < STOPS.booked then
+		man.yellow = true
+		say(m, minute, string.format("Booked for diving! Nobody touched %s.", name), side.side, "card", { card = "yellow", dive = true,
+			who = name, player = name, near = near.player.name, why = string.format("Yellow card for %s. One more and he's off!", name) })
+		table.insert(m.cards, { side = side.side, name = name, key = man.key, card = "yellow", minute = minute })
+	else
+		say(m, minute, string.format("No foul! Nobody touched %s.", name), side.side, "dive",
+			{ who = name, near = near.player.name, why = "The ref says play on." })
 	end
 end
 
@@ -1285,8 +1339,11 @@ local function playTo(m, last)
 				att.shots += 1
 				if on then att.onTarget += 1 end
 				table.insert(m.efforts, { minute = minute, side = att.side, on = on or nil })
+			else
+				STOPS.flag(m, minute, att, def)
 			end
 		end
+		STOPS.dive(m, minute)
 		endOfMinute(m, minute)
 	end
 end

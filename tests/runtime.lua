@@ -208,7 +208,7 @@ modules.MatchDay=md
 FOULS={}
 do local start0=md.start md.start=function(...) local sc=start0(...) if type(sc)=="table" and sc.foul then local f0=sc.foul sc.foul=function(foul,...) FOULS[foul.spot or "booking"]=(FOULS[foul.spot or "booking"] or 0)+1 if not (foul.who and (foul.by or foul.spot=="freekick")) then FOULS.noname=(FOULS.noname or 0)+1 end return f0(foul,...) end end return sc end end
 local warn0=warn
-warn=function(...) if tostring((...)):find("Foul3D",1,true) then FOULS.broke=tostring((...)) end return warn0(...) end
+warn=function(...) if tostring((...)):find("Foul3D",1,true) or tostring((...)):find("Stop3D",1,true) then FOULS.broke=tostring((...)) end return warn0(...) end
 modules.CardPlayer=dofile('CardPlayer.lua')
 modules.ClubCrests=dofile('ClubCrests.lua')
 services.Players.LocalPlayer=new()

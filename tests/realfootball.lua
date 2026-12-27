@@ -12,7 +12,7 @@ for _,c in ipairs(D.CLUBS) do local l,t={},0 for _,p in ipairs(c.squad) do l[#l+
 table.sort(clubs,function(a,b) return a[2]>b[2] end)
 local third=#clubs//3
 local function season(N,host)
-	local o={w=0,d=0,l=0,g=0,shots=0,on=0,seen=0,late=0,yel=0,red=0}
+	local o={w=0,d=0,l=0,g=0,shots=0,on=0,seen=0,late=0,yel=0,red=0,off=0,dive=0,none=0,dived=0}
 	for _=1,N do
 		local k=math.random(0,2)*third
 		local a,b=clubs[k+math.random(third)][1] repeat b=clubs[k+math.random(third)][1] until b~=a
@@ -27,6 +27,24 @@ local function season(N,host)
 			if e.kind=="card" then o[e.card=="yellow" and "yel" or "red"]+=1 end
 		end
 		o.seen+=seen
+		-- OFFSIDE AND DIVES: one or two flags at most, always a forward, a minute to itself, and never a shot, a goal or an effort in it
+		local flags,dives,busy,lastFlag=0,0,{},-99
+		for _,e in ipairs(m.events) do busy[e.minute]=(busy[e.minute] or 0)+1 end
+		for _,f in ipairs(m.efforts) do busy[f.minute]=(busy[f.minute] or 0)+1 end
+		for _,e in ipairs(m.events) do
+			if e.kind=="offside" then
+				flags+=1
+				ok(busy[e.minute]==1 and e.minute-lastFlag>=10 and e.minute%45>=5,"an offside has its minute to itself: "..e.minute) lastFlag=e.minute
+				local xi,line=(e.side=="home" and H or A).xi,nil
+				for _,x in ipairs(xi) do if x.player.name==e.who then line=x.line end end
+				ok(line=="FWD" and e.passer and e.passer~=e.who,"a forward, and somebody else's pass")
+			elseif e.kind=="dive" or e.dive then
+				dives+=1 if e.dive then o.dived+=1 end
+				ok(e.who and e.near and e.against==nil and e.card~="red","a dive: nobody touched him, and never a red")
+			end
+		end
+		ok(flags<=2 and dives<=1,"two flags and one dive at most: "..flags.." "..dives)
+		o.off+=flags o.dive+=dives if flags==0 then o.none+=1 end
 		local was={}
 		for _,a2 in ipairs(m.attacks) do was[a2.minute..a2.side]=true end
 		for _,f in ipairs(m.efforts) do ok(was[f.minute..f.side],"an effort comes from an attack (the screen counts them together)") if f.on then on+=1 end end
@@ -47,6 +65,10 @@ within("away wins (real 30-32%)",r.l*100,27,34)
 within("goals after 75' (real 22-26%)",r.late*100,19,26)
 within("yellow cards (real 3.7)",r.yel,3.2,4)
 within("red cards (real 0.12-0.15)",r.red,.08,.24)
+within("offsides a match",r.off,.8,1.35)
+within("matches without one (%)",r.none*100,10,45)
+within("matches with a dive (%)",r.dive*100,20,30)
+within("dives booked (%)",r.dived/r.dive*100,38,60)
 local n=season(4000,nil)
 ok(math.abs(n.w-n.l)<.035,"nobody's ground: no help for either side: "..n.w.." "..n.l)
 local aw=season(4000,"away") ok(aw.l-aw.w>.08,"their ground: the lift is theirs: "..aw.l.." "..aw.w)

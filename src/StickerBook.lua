@@ -8140,7 +8140,7 @@ screens.MATCH = function(result)
 				local ev = list[1]
 				local kind, other = ev.kind, ev.side == "home" and "away" or "home"
 				-- whose attack it is: a booking comes from the other side's, so does being put under pressure; a sub is nobody's
-				return k, true, (kind == "buildup" or kind == "goal" or kind == "save" or kind == "miss") and ev.side
+				return k, true, (kind == "buildup" or kind == "goal" or kind == "save" or kind == "miss" or kind == "offside" or kind == "dive" or ev.dive) and ev.side
 					or kind == "choice" and (ev.call == "pressure" and other or ev.side) or kind == "card" and ev.against and other or nil
 			end
 			if p and p.minute == k then return k, true, p.defend and "away" or "home" end
@@ -8257,7 +8257,7 @@ screens.MATCH = function(result)
 		if not in3D() then return false end
 		local p, ev = result.pendingShot, byMinute[k] and byMinute[k][1]
 		if ev then
-			return ev.kind == "card" and ev.against ~= nil
+			return ev.kind == "card" and (ev.against ~= nil or ev.dive == true) or ev.kind == "offside" or ev.kind == "dive"
 				or ev.kind == "choice" and ev.step == "setup" and (ev.call == "corner" or ev.call == "freekick" or ev.call == "penalty")
 		end
 		return p ~= nil and p.minute == k and not p.choice
@@ -8341,6 +8341,87 @@ screens.MATCH = function(result)
 		if not ok then warn("[Injury3D] " .. tostring(err)) end
 		mclock.go()
 		return ok
+	end
+	-- OFFSIDE AND DIVES (the engine's STOPS), acted out in 3D by scene.offside / scene.dive. given = what to say the moment it's called.
+	-- false = it couldn't be shown (the flat view): the words do it.
+	function mclock.acted(name, ev, given)
+		if skipping or not (in3D() and scene and scene[name]) then return false end
+		local c = mclock.enter()
+		task.spawn(mclock.part, c)
+		local ok, shown = pcall(scene[name], ev, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end, given)
+		if not ok then warn("[Stop3D] " .. tostring(shown)) end
+		mclock.seen = math.max(mclock.seen or 0, os.clock() + (speed == MATCH_PACE.FAST and 1 or 2)) -- the restart is seen before the next cut
+		return ok and shown == true
+	end
+	function mclock.offside(ev, minute)
+		say(minute .. "'", "OFFSIDE", ev.who or clubNames[ev.side], THEME.draw, ev.side)
+		if skipping then return end
+		mclock.stop()
+		local shownAt, pic
+		local function given()
+			if shownAt or skipping then return end
+			shownAt = os.clock()
+			lineSecs = readTime(ev.text, ev.why)
+			sounds.on("whistle")
+			spotlight("OFFSIDE!", ev.who, ev.side, THEME.draw)
+			caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
+			-- GPT's linesman, bottom right of the play (Data.ART.offside: nothing until it's filled in)
+			local size = math.floor(midH * 0.45)
+			pic = picture(content, Data.art("offside"), pad + (in3D() and sceneW or pitchW) - size - 8, midY + midH - size - 8, size, size, "OffsidePicture")
+			if pic then pic.ZIndex = 5 end -- (under the colours of the next cut)
+		end
+		local words = string.format("%s looks for %s...", ev.passer or "He", ev.who or "a pass")
+		lineSecs = readTime(words)
+		caption(words, nil, nil, stripes[ev.side])
+		if not mclock.acted("offside", ev, given) and not skipping and not shownAt then
+			-- the flat view: he's away up the pitch, past them all, as it's played to him
+			local from, to = dots[ev.side][ev.passer or ""], dots[ev.side][ev.who or ""]
+			scripted = true
+			if from and to then
+				if carrier ~= from then passTo(from, 0.2) end
+				runTo(to, 0.9, to.y, true)
+				hold("line", 0.5)
+				passTo(to, 0.35)
+			end
+			hold("line", 0.4)
+		end
+		given()
+		-- their free kick
+		local keeper = keeperFor(otherSide(ev.side))
+		letGo()
+		route = nil
+		if keeper then give(keeper) end
+		scripted = false
+		if shownAt then holdSince(shownAt) end
+		if pic then pic:Destroy() end
+		mclock.go()
+	end
+	-- booked = the yellow card comes next (its own moment), so the last word is left to that
+	function mclock.dive(ev, minute, booked)
+		if not booked then say(minute .. "'", "NO FOUL", ev.who or clubNames[ev.side], THEME.draw, ev.side) end
+		if skipping then return end
+		mclock.stop()
+		local shownAt
+		local function given()
+			if shownAt or skipping then return end
+			shownAt = os.clock()
+			if booked then
+				caption("But nobody touched him!", nil, THEME.draw, stripes[ev.side])
+			else
+				lineSecs = readTime(ev.text, ev.why)
+				spotlight("NO FOUL!", ev.who, ev.side, THEME.draw)
+				caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
+			end
+		end
+		local words = string.format("%s goes down...", ev.who or "He")
+		lineSecs = readTime(words)
+		caption(words, nil, nil, stripes[ev.side])
+		if not mclock.acted("dive", ev, given) then hold("line", 0.6) end
+		if not booked then
+			given()
+			if shownAt then holdSince(shownAt) end
+		end
+		mclock.go()
 	end
 	function mclock.uncover(minute, side)
 		local c = mclock.wipe
@@ -8716,6 +8797,7 @@ screens.MATCH = function(result)
 				if man then
 					man.dot.Visible = false
 				end
+				if ev.dive then mclock.dive(ev, minute, true) end -- booked for diving: the dive, then the card
 				if not skipping and ev.against then -- the foul he's booked for, then the card
 					mclock.foul({ side = ev.side == "home" and "away" or "home", who = ev.against, by = ev.who, text = ev.text })
 				end
@@ -8832,6 +8914,10 @@ screens.MATCH = function(result)
 					while not acted and not skipping and os.clock() - t0 < secs + 2 do task.wait(0.05) end
 					mclock.go()
 				end
+			elseif ev.kind == "offside" then
+				mclock.offside(ev, minute)
+			elseif ev.kind == "dive" then
+				mclock.dive(ev, minute)
 			elseif ev.kind == "injury" or ev.kind == "sub" or ev.kind == "tactic" then
 				local hurt = ev.kind == "injury"
 				if hurt and ev.player then -- he limps from now on (MatchDay scene.injured), in a 3D view built later too
