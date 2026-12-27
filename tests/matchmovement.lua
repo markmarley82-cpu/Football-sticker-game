@@ -207,7 +207,7 @@ if DUMP then
 		end
 		print(string.format("C %.3f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.2f",c.X,c.Y,c.Z,m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],CLOSE and 34 or cam.FieldOfView))
 		for _,p in ipairs(partsMade) do
-			local gone=p.dead or not p.Parent or (p.Transparency or 0)>=1
+			local gone=p.dead or not p.Parent or (p.Transparency or 0)>=1 and not (p.kids[1] and p.kids[1].StudsPerTileU)
 			local s
 			if gone then s="gone" else
 				local q=p.CFrame local r=q.m
@@ -216,6 +216,7 @@ if DUMP then
 					p.Size.X,p.Size.Y,p.Size.Z,p.Color.R*255*dark,p.Color.G*255*dark,p.Color.B*255*dark,p.Transparency or 0,p.ClassName=="WedgePart" and "Wedge" or p.Shape and p.Shape.Name or "Block")
 				if p.Material and p.Material.Name=="Neon" then s..=" neon" end local mesh=p.kids[1] if mesh and mesh.MeshId then s..=string.format(" %s %.3f %.3f %.3f",mesh.MeshId,math.abs(mesh.Scale.X),mesh.Scale.Y,math.abs(mesh.Scale.Z)) end -- (abs: a minus only undoes the .glb import's half turn)
 			end
+			local t=p.kids[1] if not gone and t and t.StudsPerTileU then s..=string.format(" grass %s %.3f %.3f %d_%d_%d",t.Texture:match("grass%-(%a+)") or "short",t.StudsPerTileU,t.StudsPerTileV,(t.Color3 and t.Color3.R or 1)*255,(t.Color3 and t.Color3.G or 1)*255,(t.Color3 and t.Color3.B or 1)*255) end
 			if last[p]~=s then last[p]=s print("P "..p.id.." "..s) end
 		end
 	end

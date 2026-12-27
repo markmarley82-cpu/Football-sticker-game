@@ -214,6 +214,9 @@ function MatchDay.dusk(stadium,evening,o)
 		elseif n=="Ground" then -- (Roblox's Grass draws about a third darker than its colour, so both greens are written brighter)
 			local k=evening.ground
 			p.Color=Color3.new(math.min(1,p.Color.R*k[1]),math.min(1,p.Color.G*k[2]),math.min(1,p.Color.B*k[3]))
+			-- (its blades get darker with it, or the light ones stand out like specks)
+			local blades=p:FindFirstChild("Grass")
+			if blades then blades.Color3=Color3.new(k[1]*dim,math.min(1,k[2]*dim),k[3]*dim) end
 		elseif OFF[n] then p.Color=Color3.new(p.Color.R*dim*.9,p.Color.G*dim*.86,math.min(1,p.Color.B*dim*1.12))
 		elseif n=="SuiteGlass" then p.Color=C(255,214,132) p.Material=Enum.Material.Neon -- lights on in the boxes
 		elseif n=="Terrace" then terraces[#terraces+1]=p

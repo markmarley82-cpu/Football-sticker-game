@@ -41,7 +41,7 @@ Branch art/after-christmas, folder assets/after-christmas/, one PR. Same rules.
    interview-desk.png 1280x660 and interview-phone.png 760x390 (not transparent).
 4. TROPHY ROOM: a warm room with empty glass shelves and a red carpet; the game puts the cups on the shelves. trophy-room-desk.png 1280x660, trophy-room-phone.png 760x390 (not transparent), and in
    the README the pixel box of each shelf.
-5. GRASS: two square textures that repeat with no visible join. grass-pitch.png (short, neat, only a little variation, no stripes: the game adds them) and grass-rough.png (longer, for round the
+5. (NOT NEEDED ANY MORE, 27 Dec: Claude made it, assets/grass/. Skip this one.) GRASS: two square textures that repeat with no visible join. grass-pitch.png (short, neat, only a little variation, no stripes: the game adds them) and grass-rough.png (longer, for round the
    grounds), 1024x1024 each, not transparent. Soft enough that players and the ball stay easy to see on a phone.
 
 ## DONE

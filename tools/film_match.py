@@ -113,6 +113,9 @@ FILMS = {
 tmp = pathlib.Path(tempfile.mkdtemp())
 suite = (here / "tests/matchmovement.lua").read_text().replace("FILM(scene,", "services_step=function() step(1/HZ) end FILM(scene,")
 (tmp / "suite.lua").write_text(f'ROUNDED={rounded}\nLEVEL={level}\nLIGHTS={lights}\nDUMP={json.dumps("phone" if phone else "computer")}\n{FILMS[what]}\n' + suite)
+if "--grass" in sys.argv:  # the grass pictures, as if they were in
+    t = (tmp / "suite.lua").read_text(); assert "local D=modules.FootballData" in t
+    (tmp / "suite.lua").write_text(t.replace("local D=modules.FootballData", 'local D=modules.FootballData for _,k in ipairs({"short","long","tufts"}) do D.ART["grass-"..k]="rbxassetid://grass-"..k.."-1" end', 1))
 code = subprocess.run([sys.executable, str(here / "tests/bundle.py"), str(tmp / "suite.lua")], cwd=src, capture_output=True, text=True, check=True).stdout
 (tmp / "film.luau").write_text(code)
 run = subprocess.run([luau, str(tmp / "film.luau")], capture_output=True, text=True)
@@ -124,6 +127,7 @@ for f in (here / "assets/player-shapes").glob("*.obj") if "--rounded" in sys.arg
     if f.stem != "player-shapes": shapes[f.stem] = {"v": [float(x) for r in rows if r and r[0] == "v" for x in r[1:]], "n": [float(x) for r in rows if r and r[0] == "vn" for x in r[1:]],
                                                    "f": [int(x.split("/")[0]) - 1 for r in rows if r and r[0] == "f" for x in r[1:]]}
 (tmp / "shapes.json").write_text(json.dumps(shapes))
+for f in (here / "assets/grass").glob("*.png"): (tmp / f.name).write_bytes(f.read_bytes())
 (tmp / "three.module.js").write_bytes(pathlib.Path(three, "three.module.js").read_bytes())
 (tmp / "index.html").write_text("""<body style="margin:0;background:#93c7e2"><script type=module>
 import * as T from './three.module.js'
@@ -133,17 +137,20 @@ const cam=new T.PerspectiveCamera(40,1074/474,.1,500);cam.matrixAutoUpdate=false
 const geo={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,20,14),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2)}
 {const w=new T.BoxGeometry(1,1,1).toNonIndexed(),q=w.attributes.position;for(let i=0;i<q.count;i++)if(q.getY(i)>0&&q.getZ(i)<0)q.setY(i,-.5);w.computeVertexNormals();geo.Wedge=w} // tall side at +Z
 for(const [k,o] of Object.entries(await (await fetch('shapes.json')).json())){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(o.v,3));b.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));b.setIndex(o.f);geo[k]=b}
+const srgb=(a)=>new T.Color().setRGB(a[0]/255,a[1]/255,a[2]/255,T.SRGBColorSpace)
+const G={};const blades=(k,u,v,c)=>{const id=[k,u,v,c].join();if(!G[id]){const t=new T.TextureLoader().load('grass-'+k+'.png');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.repeat.set(u,v);G[id]=new T.MeshLambertMaterial({map:t,color:srgb(c.split('_').map(Number)),transparent:true,depthWrite:false})}return G[id]}
+if(GRASS)for(const k of ['short','long'])await new Promise(d=>new T.TextureLoader().load('grass-'+k+'.png',d))
 const m={};const frames=('\\n'+await (await fetch('film.txt')).text()).split('\\nF ').slice(1)
 window.count=frames.length
-const srgb=(a)=>new T.Color().setRGB(a[0]/255,a[1]/255,a[2]/255,T.SRGBColorSpace)
 window.draw=i=>{for(const line of frames[i].split('\\n')){const a=line.split(' ');
  if(a[0]=='L'){const n=a.slice(1).map(Number);s.background=srgb(n.slice(0,3));amb.color.copy(srgb(n.slice(3,6)));amb.intensity=3.1;l.color.copy(srgb(n.slice(6,9)));l.intensity=2.2;l.position.set(-n[9]*100,-n[10]*100,-n[11]*100);continue}
- const neon=a[22]=='neon';if(neon)a.splice(22,1);if(a[0]=='C'){const n=a.slice(1).map(Number);
+ let gr;const gi=a.indexOf('grass');if(gi>0)gr=a.splice(gi);const neon=a[22]=='neon';if(neon)a.splice(22,1);if(a[0]=='C'){const n=a.slice(1).map(Number);
  cam.matrix.set(n[3],n[4],n[5],n[0],n[6],n[7],n[8],n[1],n[9],n[10],n[11],n[2],0,0,0,1);cam.matrixWorldNeedsUpdate=true;cam.fov=n[12];cam.updateProjectionMatrix()}
  if(a[0]=='P'){const id=a[1];if(a[2]=='gone'){if(m[id])m[id].visible=false;continue}const n=a.slice(2,21).map(Number);let o=m[id];
  if(!o){o=m[id]=new T.Mesh(geo[a[21]]||geo.Block,neon?new T.MeshBasicMaterial():new T.MeshLambertMaterial());o.matrixAutoUpdate=false;s.add(o)}
  o.visible=true;o.geometry=geo[a[22]]||geo[a[21]]||geo.Block;if(a[22]){n[12]=+a[23];n[13]=+a[24];n[14]=+a[25]};o.material.color.setRGB(n[15]/255,n[16]/255,n[17]/255,T.SRGBColorSpace);o.material.transparent=n[18]>0;o.material.opacity=1-n[18];o.material.depthWrite=n[18]==0
- const [w,h,d]=[n[12],n[13],n[14]];o.matrix.set(n[3]*w,n[4]*h,n[5]*d,n[0],n[6]*w,n[7]*h,n[8]*d,n[1],n[9]*w,n[10]*h,n[11]*d,n[2],0,0,0,1);o.matrixWorldNeedsUpdate=true}}
+ const [w,h,d]=[n[12],n[13],n[14]];o.matrix.set(n[3]*w,n[4]*h,n[5]*d,n[0],n[6]*w,n[7]*h,n[8]*d,n[1],n[9]*w,n[10]*h,n[11]*d,n[2],0,0,0,1);o.matrixWorldNeedsUpdate=true
+ if(gr){if(!o.blades){o.blades=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,.502,0),blades(gr[1],w/gr[2],d/gr[3],gr[4]));o.blades.matrixAutoUpdate=false;s.add(o.blades)}o.blades.matrix.copy(o.matrix);o.blades.matrixWorldNeedsUpdate=true}}}
  r.render(s,cam);g.drawImage(r.domElement,0,0,1074,474)
  const hz=frames[i].match(/^H (\\d+) (\\d+) (\\d+)$/m);if(hz){const q=g.createLinearGradient(0,0,0,199),k=hz.slice(1).join(',');q.addColorStop(0,`rgba(${k},.18)`);q.addColorStop(1,`rgba(${k},0)`);g.fillStyle=q;g.fillRect(0,0,1074,199)}
  const w=(frames[i].match(/^W .*$/gm)||[]).pop();if(w){const [,u,...p]=w.split(' '),t=p.join(' ');g.fillStyle='#b02026';g.fillRect(-537*(1-u),0,537,474);g.fillStyle='#1d48a8';g.fillRect(1074-537*u,0,538,474)
@@ -159,6 +166,8 @@ const b=await chromium.launch();const g=await b.newPage({viewport:{width:1074,he
 await g.goto('http://localhost:'+h.address().port);await g.waitForFunction('window.ready');const n=await g.evaluate('window.count');fs.mkdirSync(d+'/f');
 for(let i=0;i<n;i++){const u=await g.evaluate(i=>{draw(i);return window.canvas.toDataURL('image/jpeg',.9)},i);fs.writeFileSync(d+'/f/'+String(i).padStart(5,'0')+'.jpg',Buffer.from(u.split(',')[1],'base64'))}
 await b.close();h.close();console.log(n+' frames')})()""")
+page = tmp / "index.html"
+page.write_text(page.read_text().replace("if(GRASS)", "if(%s)" % ("true" if "--grass" in sys.argv else "false")))
 print(subprocess.run(["node", str(tmp / "shoot.js"), str(tmp)], capture_output=True, text=True, env={**os.environ}).stdout)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", str(tmp / "f/%05d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", out], check=True)
 print(out)

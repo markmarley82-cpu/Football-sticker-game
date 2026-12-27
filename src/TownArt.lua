@@ -587,6 +587,13 @@ TownArt.LOOK={
 	["Spine footway"]={"Pavement",PATH},["Link footway"]={"Pavement",PATH},["League square south apron"]={"Pavement"},["League square north apron"]={"Pavement"},
 	["Townhouse brickwork"]={"Brick"},["Chimney"]={"Brick"},["Market counter"]={"WoodPlanks"},["Canal bridge deck"]={"WoodPlanks"},["Park bench seat"]={"WoodPlanks"},
 }
+-- blades of grass (Data.turf in FootballData): nothing until the pictures are uploaded
+local function turf(part,name,tile,faces)
+	local ok,made=pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData",3)).turf(part,name,tile,faces)
+	end)
+	return ok and made or nil
+end
 function TownArt.build(parent)
 	local model=Instance.new("Model")
 	model.Name="Town"
@@ -607,6 +614,7 @@ function TownArt.build(parent)
 		if look then
 			p.Material=Enum.Material[look[1]]
 			if look[2] then p.Color=Color3.fromRGB(look[2][1],look[2][2],look[2][3]) end
+			if look[1]=="Grass" then turf(p,"grass-long",16) end
 		end
 		if d.shape then p.Shape=({[0]=Enum.PartType.Ball,[1]=Enum.PartType.Block,[2]=Enum.PartType.Cylinder,[3]=Enum.PartType.Wedge,[4]=Enum.PartType.CornerWedge})[d.shape] or Enum.PartType.Block end
 		p.TopSurface=Enum.SurfaceType.Smooth
@@ -658,6 +666,11 @@ function TownArt.green(model)
 		local s=math.clamp(h*.95,5.6,9.5)
 		local top=y+h
 		make("Tree trunk",CFrame.new(x,y+h/2,z)*UPRIGHT,V(h,s*.17,s*.17),C(120,84,56),Enum.Material.Wood,"Cylinder")
+		for k=0,1 do -- longer grass round the foot of it
+			local tuft=make("Tree tufts",CFrame.new(x,y+.45,z)*CFrame.Angles(0,i+k*math.pi/2,0),V(5,.9,.05),C(66,142,70))
+			tuft.Transparency=1
+			if not turf(tuft,"grass-tufts",5,{"Front","Back"}) then tuft:Destroy() end
+		end
 		local g=(i*7)%4*7
 		make("Tree leaves",CFrame.new(x,top+s*.18,z),V(s,s,s),C(58+g,138+g,66),Enum.Material.Grass,"Ball")
 		make("Tree leaves",CFrame.new(x+s*.36,top-s*.02,z+s*.2),V(s*.66,s*.66,s*.66),C(74+g,156+g,72),Enum.Material.Grass,"Ball")

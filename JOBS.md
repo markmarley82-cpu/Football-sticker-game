@@ -27,6 +27,11 @@ TRADE WINDOW: A BAR, NOT A COUNTDOWN (Mark, 27 Dec: "Just have a bar"; phone Cla
 - Changed: src/StickerBook.lua (the "57 s left" words are now a plain bar, "TradeTime", beside CANCEL; it refills whenever somebody does something) and src/TradeServer.lua (the message when a trade closes itself). The 60 seconds and the rest of trading are as they were.
 - To do: load both into Studio, open a trade between two players at computer and phone size, see the bar go down and refill, save a new version. Don't publish.
 
+GRASS THAT LOOKS LIKE GRASS (Mark, 27 Dec: "Aye, start on the grass"; phone Claude wrote it, NOT in 281)
+- Three pictures: assets/grass/grass-short.png (pitches), grass-long.png (lawns, round the grounds), grass-tufts.png (foot of the town's trees). See-through blades over the greens we have, so stripes, the shop's pitch patterns and the evening colours stay. Queue the import, tell Mark the Confirm box is waiting, then the ids go in Data.ART["grass-short"], ["grass-long"], ["grass-tufts"]. Until then those are off and everything's drawn as before.
+- Changed: src/FootballData.lua (Data.turf), StadiumBuilder.lua (GrassBlades: ONE sheet over the whole pitch), MatchDay.lua (the blades outside the pitch darken with the evening), TownArt.lua, WorldArt.lua, EastTownArt.lua, LeagueArchArt.lua. Straight away, pictures or not: East Town's ground and League Arch's pitch are real Grass in the town's greens (they were flat plastic).
+- To check in Studio: (1) that a Texture on a see-through part DOES show inside the match window (a ViewportFrame). If not, give the sheet Transparency .999, or put Data.turf on the Pitch parts for match view only. (2) men's shadows and the red trail still show over it, and the lines don't flicker. (3) frames a second at phone size, before and after, in a match and walking through the town: if it costs more than 2 or 3, say so and leave out grass-long first. (4) blades not too strong on a phone: Texture.Transparency in Data.turf turns them down. Pictures to docs/qa/grass/. Save a new version, don't publish.
+
 WAITING FOR MARK'S IMPORT (Studio, Asset Manager)
 - assets/audio/match/post.ogg: the "post" on his account is still the old ping (19 Dec, 1.2 s; the new one is 0.6 s). Then its new id goes in MatchSounds.IDS post.
 - assets/ui/league-hand-sheet/menu-icons.png: then its id goes in Data.ART["menu-icons"]. The old pictures show until then.
@@ -59,7 +64,6 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye (GPT)
 - Try the full-size pitch, 320 x 208 (Mark, 25 Dec: halfway size for now)
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
-- Grass that looks more like grass: a proper grass texture on the pitches, and real grass on the land round the ground (light on phones: check the frame rate)
 
 ## DONE
 

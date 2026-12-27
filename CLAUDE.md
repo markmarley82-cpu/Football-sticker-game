@@ -2639,6 +2639,11 @@ Not checked in Studio yet. No new modules.
 - SMOOTHNESS: MOVE.ease 42 and KEEP APART only takes off speed towards the man in front, not all of it.
 - python3 tools/film_match.py out.mp4 tackles|fouls films them.
 
+## Grass (27 Dec 2026)
+Not checked in Studio yet. Data.turf(part, name, tile, faces) puts see-through blades (a Texture named "Grass") on a part; nothing happens while the id in Data.ART is "".
+- Pitch = one see-through sheet (GrassBlades) for the whole of it, never a Texture on every Pitch part. New lawns: Material Grass, then Data.turf(p, "grass-long", 16); in the
+  WorldArt lists, mat="Grass", turf="grass-long". python3 tools/make_grass_art.py draws the pictures; tools/film_match.py ... --grass films them as if they were in. tests/grass.lua.
+
 ## Evening matches (24 Dec 2026)
 Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo picture).
 - MatchDay.EVENING has two looks: sunset (no floodlights) and floodlit (levels.lights 1+). MatchDay.dusk(stadium, evening, o) builds the sky, town, lamp

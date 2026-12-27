@@ -11,7 +11,7 @@ local EastTownArt={}
 -- the main road on from the old town to League Arch, lamps, crossing 04 and the finals walk-up (92 parts)
 EastTownArt.EXTENSION={
 	PARTS={
-		{"EastTownUnderlay",{567,.54,392},{683.5,.29,0},{63,164,83},mat="SmoothPlastic",solid=true},
+		{"EastTownUnderlay",{567,.54,392},{683.5,.29,0},{100,160,83},mat="Grass",turf="grass-long",solid=true},
 		{"MainRoadExtension",{384,.18,16},{546,.92,0},{79,100,124},mat="SmoothPlastic",solid=true},
 		{"MainRoadFootway",{384,.18,4},{546,.95,-10},{170,195,207},mat="SmoothPlastic",solid=true},
 		{"MainRoadFootway",{384,.18,4},{546,.95,10},{170,195,207},mat="SmoothPlastic",solid=true},

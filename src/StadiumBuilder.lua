@@ -108,6 +108,12 @@ Builder.CHANT_SCREENS = (function()
 	return ok and type(D) == "table" and D.CHANT_ART or {}
 end)()
 
+-- blades of grass over the top of a part (Data.turf in FootballData), nothing until the pictures are uploaded
+function Builder.turf(part, name, tile)
+	pcall(function()
+		require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData", 3)).turf(part, name, tile)
+	end)
+end
 -- a picture's bare id from Data.ART (FootballData), nil until it's uploaded
 function Builder.art(name)
 	local ok, id = pcall(function()
@@ -491,12 +497,12 @@ function Builder.build(parent, origin, levels, info)
   return p
  end
 	-- Street edge, gate forecourt and turf apron
-	block("Ground",V(180+2*growX,1,164+2*growZ),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
+	Builder.turf(block("Ground",V(180+2*growX,1,164+2*growZ),V(0,.5,0),C(100,160,83),Enum.Material.Grass),"grass-long",16)
 	piece("Street",0,1,76,180+2*growX,.09,12,C(74,84,102),Enum.Material.Asphalt)
 	piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE)
 	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(196,186,170),Enum.Material.Pavement)
 	-- (real grass in the pitch's own green: it was a flat bright strip behind the goals)
-	piece("Runoff",0,1.07,0,113+2*growX,.16,76+2*growZ,C(56,128,58),Enum.Material.Grass)
+	Builder.turf(piece("Runoff",0,1.07,0,113+2*growX,.16,76+2*growZ,C(56,128,58),Enum.Material.Grass),"grass-short",12.5)
 	piece("EntrancePath",0,1.16,50,11,.1,32,C(182,130,108),Enum.Material.Cobblestone)
 	for _,x in ipairs({-5.8,5.8}) do piece("PathEdge",x,1.2,50,.6,.14,32,STONE) end
 	for x=-84,84,12 do piece("RoadPaint",x,1.07,76,6,.025,.3,WHITE) end
@@ -729,6 +735,15 @@ function Builder.build(parent, origin, levels, info)
 				else block("Pitch",V(size.X,size.Y,size.Z/grain),at+V(0,0,off*size.Z),tone,Enum.Material.Grass) end
 			end
 		end
+	end
+
+	-- the blades: one see-through sheet over the whole pitch, whatever the pattern (one more thing to draw, not one for every patch).
+	-- Above the grass (1.4), under the lines (1.5) and the players' shadows
+	if Builder.art("grass-short") then
+		local sheet=piece("GrassBlades",0,1.41,0,L,.05,W,C(70,160,70),Enum.Material.SmoothPlastic)
+		sheet.Transparency=1
+		sheet.CastShadow=false
+		Builder.turf(sheet,"grass-short",12.5)
 	end
 
 	-- white lines

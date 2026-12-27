@@ -4041,6 +4041,9 @@ Data.ART = {
 	["notice-signup"] = "rbxassetid://106144119518878",
 	["notice-trade"] = "rbxassetid://131274273181553",
 	["paper-final"] = "rbxassetid://124252389701313",
+	["grass-long"] = "", -- assets/grass/ (27 Dec, not uploaded yet: plain grass till then). Lawns and round the grounds
+	["grass-short"] = "", -- the pitches
+	["grass-tufts"] = "", -- round the foot of the town's trees
 	["menu-icons"] = "", -- assets/ui/league-hand-sheet/menu-icons.png (27 Dec, not uploaded yet: the old pictures show till then)
 	["paper-howler"] = "rbxassetid://93203057800944",
 	["prospect"] = "rbxassetid://95017563293619",
@@ -4074,6 +4077,26 @@ function Data.art(name)
 	local id = tostring(Data.ART[name] or "")
 	if id == "" or id == "0" then return "" end
 	return id:match("^%d+$") and "rbxassetid://" .. id or id
+end
+-- GRASS THAT LOOKS LIKE GRASS (Mark's after-Christmas list): see-through blades over the top of a part, so its own colour still shows
+-- (stripes, pitch patterns, the evening). name = "grass-short" or "grass-long", tile = about how many studs one picture covers. Always a whole
+-- number of pictures along each side, so parts laid side by side join up. nil (nothing made) until the picture's uploaded.
+-- faces = other sides than the top ("grass-tufts" stands up: { "Front", "Back" }).
+function Data.turf(part, name, tile, faces)
+	local id = Data.art(name)
+	if id == "" then return nil end
+	local size, last = part.Size, nil
+	for _, face in ipairs(faces or { "Top" }) do
+		local t = Instance.new("Texture")
+		t.Name = "Grass"
+		t.Texture = id
+		t.Face = Enum.NormalId[face]
+		t.StudsPerTileU = size.X / math.max(1, math.floor(size.X / tile + .5))
+		t.StudsPerTileV = faces and size.Y or size.Z / math.max(1, math.floor(size.Z / tile + .5))
+		t.Parent = part
+		last = t
+	end
+	return last
 end
 if Data.art("chant-benficka") ~= "" then Data.CHANT_ART["Benficka"] = Data.art("chant-benficka") end
 return Data

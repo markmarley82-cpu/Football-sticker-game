@@ -76,7 +76,7 @@ local function makeGui(node, parent)
 	return obj
 end
 
-local MATERIALS = { Plastic = Enum.Material.Plastic, SmoothPlastic = Enum.Material.SmoothPlastic, Neon = Enum.Material.Neon }
+local MATERIALS = { Plastic = Enum.Material.Plastic, SmoothPlastic = Enum.Material.SmoothPlastic, Neon = Enum.Material.Neon, Grass = Enum.Material.Grass }
 
 -- Build one of GPT's part lists ({PARTS=, GUIS=}) into a Model. at = CFrame (or nil for
 -- world positions). Parts with g="..." go into a sub-model of that name (each sign, shop...).
@@ -100,6 +100,9 @@ function WorldArt.build(art, parent, name, at)
 		p.Material = MATERIALS[d.mat or "Plastic"] or Enum.Material.Plastic
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
+		if d.turf then -- blades of grass, once the picture's uploaded (Data.turf)
+			pcall(function() require(game:GetService("ReplicatedStorage"):WaitForChild("FootballData", 3)).turf(p, d.turf, 14) end)
+		end
 		for _, node in ipairs(art.GUIS[i] or {}) do
 			makeGui(node, p)
 		end
