@@ -72,7 +72,7 @@ All 40 scripts in Studio the same as git, saved as version 281. NOT published: t
 - REAL BUGS FOUND AND FIXED: Roblox forgets things kept in a weak table (50 of 50 in a test), so TRADE prompts could go off for good, and challenge signs and name tags got lost. An unseen spot also hid the trade prompt at your own gate.
 - CHECKED: 36 + 6 test parts in Studio, none failed (the 36 before the last change, the trail's width; the 6 match parts after it too). iPhone size: matches to full time, offside, dive, scores, chat, paper, kit pages, a brand
   new player; no errors, 60 frames a second. Three players at once in Studio: challenge, ticket (charged once), both views, home club paid, a shot against a save, a whole trade. Pictures: docs/qa/after-christmas-studio.
-- NOT CHECKED: a real phone; real people; the stand seat, gate sign and score bar by eye after they were moved (ticket-stand.png is from before); the keeper's catch by eye; the trade window at phone size.
+- NOT CHECKED: a real phone; real people; the keeper's catch by eye; the trade window at phone size.
 - SEEN, LEFT ALONE: the trade window counts down ("57 s left"), and Mark doesn't like timers.
 
 
