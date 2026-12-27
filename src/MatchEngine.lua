@@ -14,6 +14,15 @@
 local ATTACK_RATE = 0.30    -- chance each minute that someone goes forward
 local CHANCE_RATE = 0.48    -- how often an attack becomes a shot
 local FINISH_RATE = 0.28    -- how often a shot goes in (before the keeper)
+-- LIKE REAL FOOTBALL (Mark, 25 Dec: "tune matches to real football"; the real numbers: docs/FOOTBALL-MATCH-CALIBRATION.md in #89).
+-- GAME: how the score changes a side's next chance. behind = a goal down, they push; ahead = they sit on it; level late = nobody wants to lose it
+local GAME = { behind = 1.12, ahead = 0.94, level = 1 }
+-- WHEN: attacks come quicker as men tire and gaps open (each quarter of an hour, then the last five minutes)
+local WHEN = { 0.84, 0.90, 0.98, 1.00, 1.04, 1.14, 1.60 }
+-- HOST: the side at home, when it's somebody's ground (Season fixtures and friendlies; none in cups, challenges or player v player)
+local HOST = 1.045
+-- EFFORTS: a shot from miles out, one that hits a leg. They count in the SHOTS and never stop the match (the ones you see are the chances)
+local EFFORT, EFFORT_ON = 0.85, 0.20
 local CONTROL_POWER = 1.5   -- how much midfield control decides possession
 
 -- Formation match-ups (see applyTactics below)
@@ -117,12 +126,12 @@ local KEEP_TIGHT = { attack = 0.95, defence = 1.12 }
 -- CARDS: fouls sometimes get a yellow card (about 3 a match between both teams, more for
 -- DEFEND and for tired legs); two yellows = red. A straight red is rare. A man sent off
 -- is gone for the rest of the match (no sub for him) and his side plays at TEN_MEN.
-local BOOKING_RATE = 0.0165   -- per team per minute
+local BOOKING_RATE = 0.0195   -- per team per minute
 local STRAIGHT_RED = 0.00046  -- per team per minute (about 1 match in 12)
 local BOOKING_STYLE = { ATTACK = 0.85, NEUTRAL = 1, DEFEND = 1.35 }
 local CARD_LINE = { GK = 0, DEF = 3, MID = 2, FWD = 1 } -- who gets booked (keepers never, here)
 local TEN_MEN = 0.90          -- attack, defence and control for each man sent off
-local BOOKED_CAREFUL = 0.3    -- a man already booked is this much less likely to be booked again
+local BOOKED_CAREFUL = 0.22    -- a man already booked is this much less likely to be booked again
 
 ------------------------------------------------------------
 -- FORMATIONS
@@ -656,7 +665,8 @@ local OUCH = {
 
 -- Kick off: set up a match that can be played a half at a time.
 -- A lineup slot can carry fitness = 0..100 (match fitness before kick off).
-local function startMatch(home, away)
+-- host = "home" / "away": whose ground it is (nil = nobody's)
+local function startMatch(home, away, host)
 	local function build(team)
 		local shape = parseFormation(team.formation) or parseFormation("4-4-2")
 		local xi = {}
@@ -673,7 +683,7 @@ local function startMatch(home, away)
 		return xi
 	end
 	local m = {
-		home = home, away = away, minute = 0, events = {}, attacks = {}, injuries = {}, notes = {}, cards = {}, goodCalls = {},
+		home = home, away = away, minute = 0, events = {}, attacks = {}, efforts = {}, injuries = {}, notes = {}, cards = {}, goodCalls = {},
 		sides = {
 			{ team = home, side = "home", xi = build(home), style = cleanStyle(home.style), goals = 0, attacks = 0, shots = 0, onTarget = 0, subs = 0, off = {} },
 			{ team = away, side = "away", xi = build(away), style = cleanStyle(away.style), goals = 0, attacks = 0, shots = 0, onTarget = 0, subs = 0, off = {} },
@@ -701,7 +711,7 @@ local function startMatch(home, away)
 				tired[1].player.name, tired[2].player.name, more > 0 and (" + " .. more .. " more") or "", math.floor(tired[1].fit)))
 		end
 		-- Form on the day: the luck that lets underdogs win
-		side.form = (1 + (math.random() * 2 - 1) * LUCK) * (side.team.edge or 1)
+		side.form = (1 + (math.random() * 2 - 1) * LUCK) * (side.team.edge or 1) * (side.side == host and HOST or 1)
 		-- Injuries are rare: each team has a small chance of one per match
 		if math.random() < INJURY_CHANCE then
 			side.injuryMinute = math.random(5, 88)
@@ -1195,7 +1205,7 @@ local function playTo(m, last)
 			return
 		end
 		local h, a = sides[1].r, sides[2].r
-		if math.random() < ATTACK_RATE then
+		if math.random() < ATTACK_RATE * (minute > 85 and WHEN[7] or WHEN[math.ceil(minute / 15)]) then
 			-- Who has the ball? Midfield control decides.
 			local hc = (h.control * sides[1].form) ^ CONTROL_POWER
 			local ac = (a.control * sides[2].form) ^ CONTROL_POWER
@@ -1218,7 +1228,10 @@ local function playTo(m, last)
 
 			local myAttack = att.r.attack * att.form
 			local theirDefence = def.r.defence * def.form
-			if math.random() < CHANCE_RATE * 2 * edge(myAttack, theirDefence) then
+			local up = att.goals - def.goals
+			local game = up == -1 and GAME.behind or up > 0 and GAME.ahead or up == 0 and minute > 60 and GAME.level or 1
+			local chance = CHANCE_RATE * 2 * edge(myAttack, theirDefence) * game
+			if math.random() < chance then
 				local shooter = pickShooter(att.xi)
 				local c = {
 					minute = minute, att = att, def = def, shooter = shooter,
@@ -1267,6 +1280,11 @@ local function playTo(m, last)
 					return
 				end
 				finishChance(m, c, roll < goalOdds and "goal" or roll < goalOdds + 0.45 * (1 - goalOdds) and "save" or "miss")
+			elseif math.random() < EFFORT then
+				local on = math.random() < EFFORT_ON
+				att.shots += 1
+				if on then att.onTarget += 1 end
+				table.insert(m.efforts, { minute = minute, side = att.side, on = on or nil })
 			end
 		end
 		endOfMinute(m, minute)
@@ -1718,6 +1736,7 @@ local function result(m)
 		homeXI = sides[1].xi,
 		awayXI = sides[2].xi,
 		attacks = m.attacks,
+		efforts = m.efforts,
 		injuries = m.injuries,
 		cards = m.cards,
 		motm = m.minute >= 90 and not m.pending and manOfTheMatch(m) or nil,
@@ -1899,11 +1918,11 @@ local function why(m, which, ratings)
 	end
 	-- chances: keepers and finishing
 	local mySaves, theirSaves = math.max(0, them.onTarget - them.goals), math.max(0, me.onTarget - me.goals)
-	if mySaves >= 3 and mySaves > theirSaves then
-		add(helped, "saves", mySaves / 6, string.format("Your keeper was brilliant: %d saves!", mySaves))
+	if mySaves >= 4 and mySaves > theirSaves then
+		add(helped, "saves", mySaves / 8, string.format("Your keeper was brilliant: %d saves!", mySaves))
 	end
-	if theirSaves >= 3 and theirSaves > mySaves then
-		add(hurt, "saves", theirSaves / 6, string.format("Unlucky! Their keeper made %d saves.", theirSaves), "Play like that again. A better STRIKER helps!")
+	if theirSaves >= 4 and theirSaves > mySaves then
+		add(hurt, "saves", theirSaves / 8, string.format("Unlucky! Their keeper made %d saves.", theirSaves), "Play like that again. A better STRIKER helps!")
 	end
 	local function best(list)
 		local top

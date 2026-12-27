@@ -225,7 +225,7 @@ local function matchView(r, home, away, extra)
 		stadium = table.clone(ARCH_GROUND), weather = "SUN", -- Mark: no night (was NIGHT for the cup final)
 		homeGoals = r.homeGoals, awayGoals = r.awayGoals, minute = 90, halfTime = false,
 		events = r.events, notes = r.notes, styles = r.styles, subsUsed = r.subsUsed.home, maxSubs = Engine.MAX_SUBS,
-		homeFormation = home.formation, awayFormation = away.formation, stats = r.stats, attacks = r.attacks,
+		homeFormation = home.formation, awayFormation = away.formation, stats = r.stats, attacks = r.attacks, efforts = r.efforts,
 		homeXI = ctx.sheet(r.homeXI, home.shirtNumbers), awayXI = ctx.sheet(r.awayXI, away.shirtNumbers),
 		coinsEarned = 0, motm = r.motm,
 	}

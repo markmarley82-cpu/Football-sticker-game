@@ -56,6 +56,8 @@ function Duel.viewOf(r, side)
 	end
 	out.attacks = {}
 	for i, a in ipairs(r.attacks) do out.attacks[i] = { minute = a.minute, side = to(a.side) } end
+	out.efforts = {}
+	for i, a in ipairs(r.efforts or {}) do out.efforts[i] = { minute = a.minute, side = to(a.side), on = a.on } end
 	if turn then
 		out.homeGoals, out.awayGoals = r.awayGoals, r.homeGoals
 		out.homeXI, out.awayXI = r.awayXI, r.homeXI

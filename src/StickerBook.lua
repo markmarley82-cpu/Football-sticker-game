@@ -8414,6 +8414,12 @@ screens.MATCH = function(result)
 		checkLegs(minute)
 		for _, side in ipairs(attacksByMinute[minute] or {}) do
 			st[side].attacks += 1
+			for _, e in ipairs(result.efforts or {}) do -- (a shot from miles out: in the numbers, not worth stopping for)
+				if e.minute == minute and e.side == side then
+					st[side].shots += 1
+					if e.on then st[side].onTarget += 1 end
+				end
+			end
 			-- a spell on the ball that comes to nothing: only one in quietEvery gets a line
 			local showIt = false
 			if not byMinute[minute] and not skipping and not mclock.wipe then

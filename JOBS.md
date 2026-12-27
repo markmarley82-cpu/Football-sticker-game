@@ -71,6 +71,12 @@ phone Claude). StickerBook only, comes in with the load just below. The home scr
 LOOK, computer and iPhone size: the cards coming up onto the table (LEAGUE, FRIENDLY, each arrow press, and still on HOME), the room bright behind them, pictures on TROPHIES and SCOUT, long club
   names, a tap on a club starts the match, season over says NEXT SEASON, both buttons on YOUNG PROSPECTS. Send Mark a picture of each. Squad, Kit designer and Sticker book only after the boys like these.
 
+HOME EXTRAS AND REAL-FOOTBALL NUMBERS (phone Claude, 27 Dec. Mark: "Aye" to EXTRAS; the numbers are off his after-Christmas list). Load MatchEngine, StickerServer, DuelServer, Competitions, StickerBook together.
+- HOME: MISSIONS, EXTRAS, HELP. EXTRAS swaps the form strip for MEDALS, LOOKS SHOP, FEEDBACK; the button then says CLOSE. (GPT's #91, but missions stay out. Don't merge #91 as well.)
+- MATCHES: about 25 shots a match in the numbers (was 11). The extra ones are EFFORTS (result.efforts): counted, never shown, so matches are no longer. More late goals, the home side gets a lift
+  (HOST; their lift at an away league game; none in challenges, cups or player v player), a side a goal down pushes, a few more bookings. Knobs at the top of MatchEngine; tests/realfootball.lua holds them to the real numbers.
+LOOK AT: EXTRAS open and closed on a phone; the SHOTS row climbing during a match and matching the full-time numbers; a match still about as long as before.
+
 MENU PICTURES AND HEADERS (phone Claude, 27 Dec. Mark: "Yes add them, then carry on with the headers"). Goes with BATCH 1 below: load MatchDay, StickerBook, FootballData together.
 - UPLOAD ONE PICTURE: assets/ui/league-hand-sheet/menu-icons.png (GPT's 38 menu pictures from #90 on one sheet, made by tools/pack_menu_icons.py). Put its id in Data.ART["menu-icons"]. Don't upload the 38
   one by one. Until the id is in, the old pictures show. They're on the title plates, the computer's tabs (all of a row or none of it) and the small buttons on the home screen.
@@ -687,9 +693,6 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - The shadow under players is just a round blob on the phone version
 - Watch other players' matches when two players play each other, by buying a ticket (say 5 coins), then a TV view or a view from the stand
 - Offside rule (there is none now): an attack sometimes stopped, flag up, whistle, free kick to the other side. Rare and very clear, and only when the men on the pitch really look offside
-- Tune matches to real football: the numbers are in pull request 89 (docs/FOOTBALL-MATCH-CALIBRATION.md; players' positions there are estimates). Compared 25 Dec
-  with 3000 simulated matches between random clubs (95 clubs, all strengths): goals 3.2 a match (Premier League 2.9, League Two 2.6), shots 11.7 (about 26 and 24),
-  draws 18.5% (24 to 27%), home wins 41.0% v away 40.5% (about 44 v 31: we have no home advantage), cards 3.2 (about 3.8), goals spread evenly (really more come late)
 - Diving: some players go down with no contact (the ref could book them for it)
 - Injuries need to stand out more; for a really bad one, his leg bent backwards (check Roblox's rules first)
 - The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye

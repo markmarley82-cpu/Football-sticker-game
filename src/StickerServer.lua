@@ -1948,6 +1948,7 @@ local function payload(profile, live, r)
 		awayFormation = opponent.formation,
 		stats = r.stats,
 		attacks = r.attacks,
+		efforts = r.efforts,
 		homeXI = sheet(r.homeXI,live.mine.shirtNumbers,live.m.minute),
 		awayXI = sheet(r.awayXI,opponent.shirtNumbers),
 		contest = live.contest, -- which competition and round (Season.contest): on the match screen from start to finish
@@ -1967,7 +1968,9 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	if isTester(player) then
 		mine.edge = TESTER_EDGE
 	end
-	local m = Engine.startMatch(mine, opponent)
+	-- whose ground: the host gets a wee lift (MatchEngine HOST). An away day in the league is theirs; challenges and ties are nobody's
+	local awayDay = mode == "league" and select(2, Season.fixture(profile.season, "league", Data.CLUBS)) == false
+	local m = Engine.startMatch(mine, opponent, awayDay and "away" or atHome and "home" or nil)
 	if interactive then
 		m.youShoot = "home"
 		m.shotsLeft = Engine.YOUR_SHOTS
@@ -1981,7 +1984,6 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
-	local awayDay = mode == "league" and select(2, Season.fixture(profile.season, "league", Data.CLUBS)) == false
 	if atHome and not awayDay and type(profile.standLine) == "string" then table.insert(m.notes, 1, profile.standLine) end -- NAME A STAND (it says "Kick off at your ground")
 	local ratings = { home = strength(m.sides[1].xi), away = strength(m.sides[2].xi) } -- for GIANT KILLER, at kick-off
 	Engine.playTo(m, MATCH_STEP)
