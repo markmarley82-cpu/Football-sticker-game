@@ -1321,10 +1321,13 @@ do
    task.wait(TAP) named("PackNext").Activated.cb()
    assert(cur()=="NEWCLUB","then the club")
    assert(named("WizardNameInput").Text==np.clubName,"the name is filled in")
+   if game==1 then named("WizardKits").Activated.cb() end -- the next eight ready-made kits
    task.wait(TAP) named("KitPick"..(game+2)).Activated.cb()
    if game==2 then -- the full kit page and back: nothing lost
     named("WizardIdea").Activated.cb() local typed=named("WizardNameInput").Text
-    named("WizardMore").Activated.cb() named("WizardTrim").Activated.cb() named("WizardBack").Activated.cb()
+    named("WizardMore").Activated.cb() named("WizardTrim").Activated.cb() named("KitColour_17").Activated.cb()
+    assert(not named("KitColour_13"),"a new club is never shown a shop colour")
+    named("WizardPattern").Activated.cb() named("KitPatternsNext").Activated.cb() named("WizardBack").Activated.cb()
     assert(named("WizardNameInput").Text==typed and typed~=np.clubName,"the name is kept: "..typed)
    end
    -- the first match, with your shots and saves left to the clock (the slowest way)
@@ -1338,6 +1341,8 @@ do
     task.wait(TAP) named("WizardNext").Activated.cb()
    end
    assert(np.clubCreated and np.me.picked and np.me.role=="ST","the club is made, you're up front: "..tostring(np.clubCreated).." "..tostring(np.me.role).." "..tostring(named("WizardMessage") and named("WizardMessage").Text))
+   if game==1 then assert(np.style.kits.home.shirt==D.STARTER_KITS[11][1] and np.style.kits.home.pattern==D.STARTER_KITS[11][4],"a kit from the second page") end
+   if game==2 then assert(np.style.kits.home.shirt==4 and np.style.kits.home.trim==17,"his own trim colour: "..np.style.kits.home.trim) end
    if game==2 then assert(np.nameText==np.clubName and np.clubName~="New2 FC","your own name: "..np.clubName) end
    assert(kicked and first.first and first.matchLabel and not first.friendly,"straight into the first league match")
    assert(np.record.played==1 and named("Clock").Text:find("FULL TIME"),"played to the end")
@@ -1368,7 +1373,7 @@ do
    for _,which in ipairs({"WELCOME","NEWCLUB"}) do
     local from=#nodes draw(bd[1],bd[2],bd[3],which,api.state(a),bd[4])
     local rects={}
-    local want=which=="WELCOME" and {WelcomeTitle=1,WelcomeLine=1,WelcomeTap=1,OpenPack=1} or {WizardMessage=1,WizardPreview=1,WizardNameInput=1,WizardIdea=1,WizardMore=1,WizardNext=1}
+    local want=which=="WELCOME" and {WelcomeTitle=1,WelcomeLine=1,WelcomeTap=1,OpenPack=1} or {WizardMessage=1,WizardPreview=1,WizardNameInput=1,WizardIdea=1,WizardMore=1,WizardKits=1,WizardNext=1}
     for i=1,8 do if which=="NEWCLUB" then want["KitPick"..i]=1 end end
     for i=from+1,#nodes do local o=nodes[i] if want[o.Name] and not o.dead then
      want[o.Name]=nil
@@ -1533,16 +1538,23 @@ do
  pressName("DesignKits")
  local view=assert(findAlive("KitPreview"))
  assert(view.CurrentCamera and findAlive("Club Crest"))
- assert(findAlive("Kit_shirt")).Activated.cb() -- home: scarlet
- assert(findAlive("Kit_pattern")).Activated.cb() -- opens PICK A PATTERN (desktop pattern list)
- assert(findAlive("KitPatternChoice_3")).Activated.cb() -- home: hoops
- press("BACK TO KIT")
+ local function tap(name) assert(findAlive(name),name).Activated.cb() end
+ for i=1,#D.kitPalette do assert(findAlive("KitColour_"..i),"a swatch for every colour: "..i) end
+ tap("Kit_shirt") tap("KitColour_2") -- home: scarlet
+ tap("Kit_pattern") -- pictures of the patterns, eight to a page
+ local seen=0
+ for _=1,#D.KIT_PATTERN_GROUPS do -- all the way round with the arrow
+  for i=1,#D.kitPatterns do if findAlive("KitPatternChoice_"..i) then seen=seen+1 end end
+  tap("KitPatternsNext")
+ end
+ assert(seen==#D.kitPatterns,"every pattern can be picked: "..seen)
+ tap("KitPatternChoice_3") -- home: hoops
  press("AWAY")
- assert(findAlive("Kit_shirt")).Activated.cb() -- away: midnight
+ tap("Kit_shirt") tap("KitColour_6") -- away: midnight
  press("GOALKEEPER")
- assert(findAlive("Kit_shirt")).Activated.cb() -- goalkeeper: sky blue
- assert(findAlive("Kit_collar")).Activated.cb() -- goalkeeper: round collar
- assert(findAlive("Kit_sponsor")).Activated.cb() -- goalkeeper: Pie Time
+ tap("Kit_shirt") tap("KitColour_10") -- goalkeeper: sky blue
+ tap("Kit_collar") tap("KitChoice_2") -- goalkeeper: round collar
+ tap("Kit_sponsor") tap("KitChoice_2") -- goalkeeper: Pie Time
  assert(findAlive("Sponsor Logo"))
  press("SAVE ALL THREE KITS")
  find("Kits saved.")
@@ -1558,6 +1570,18 @@ do
  assert(not act(a,"kitStyle",invalid).applied)
  local restored=api.p[a].style
  assert(restored.kits.home.shirt==2 and restored.kits.away.shirt==6)
+ -- the server: every free colour saves without the pass, the four star ones still need it
+ local hadPasses=api.p[a].passes
+ api.p[a].passes={}
+ for i=1,#D.kitPalette do
+  local try=D.style(restored) try.kits.home.trim=i
+  t=t+8 local r=act(a,"kitStyle",try)
+  assert((r.applied and true or false)==(i<13 or i>16),D.kitColours[i]..": "..tostring(r.message))
+  if r.applied then assert(api.p[a].style.kits.home.trim==i,"saved: "..D.kitColours[i]) end
+ end
+ api.p[a].passes=hadPasses
+ t=t+8 assert(act(a,"kitStyle",restored).applied)
+ t=t+8
 
  -- Move a real collected outfielder into the starting XI through the server,
  -- then use the same squad callbacks the client uses.

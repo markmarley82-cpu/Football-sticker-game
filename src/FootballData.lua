@@ -3373,7 +3373,9 @@ function Data.LOOKS.featured(week)
 	return list[(math.floor(week)%#list)+1]
 end
 
-Data.FREE_KIT_COLOURS=12 -- kit colours after this need the Gold Kit Colours pass
+Data.FREE_KIT_COLOURS=12 -- the first 12 are free; 13 to 16 (★) need the Gold Kit Colours pass; everything added after them is free too
+Data.PASS_KIT_COLOURS={[13]=true,[14]=true,[15]=true,[16]=true}
+function Data.kitColourFree(i) return not Data.PASS_KIT_COLOURS[i] end
 Data.FREE_PITCHES=3 -- pitch patterns after this need the Pitch Patterns pass
 Data.colours={{0,190,190},{240,55,56},{31,86,210},{255,197,0},{240,245,250},{26,34,54},{0,142,65},{143,69,208}}
 Data.mascots={"Fox","Owl","Bee","Ram","Cat","Bat","Football","Rocket","Star","Cup","Anchor","Paw","Bolt","Skull","Flame","Duck","None","Ship","Castle","Hammers","Wings","Oak","Bridge","Peaks","Rose","Lion","Shark","Bull","Wolf","Crown","Shield Ball","Magpie",
@@ -3389,8 +3391,37 @@ Data.kitPalette={table.unpack(Data.colours)}
 for _,c in ipairs({{255,123,34},{101,193,249},{113,31,51},{16,79,61}}) do table.insert(Data.kitPalette,c) end
 -- Gold Kit Colours pass (shop): gold, silver, black, hot pink
 for _,c in ipairs({{212,175,55},{196,202,212},{20,20,24},{255,64,160}}) do table.insert(Data.kitPalette,c) end
+-- MORE FREE COLOURS (27 Dec, Mark: "very few choices at the very start"). Saves hold the number: only ever add to the end
+for _,c in ipairs({{"Pink",{255,170,200}},{"Lime",{170,225,50}},{"Mint",{150,235,200}},{"Lavender",{190,165,240}},
+ {"Brown",{150,98,56}},{"Cream",{250,232,190}},{"Stone grey",{130,138,150}},{"Plum",{92,32,110}}}) do
+ table.insert(Data.kitColours,c[1]) table.insert(Data.kitPalette,c[2])
+end
+-- the order they're shown in: free ones first (new clubs see only these), the ★ ones last
+Data.FREE_KIT_LIST,Data.KIT_COLOUR_LIST={},{}
+for i in ipairs(Data.kitPalette) do
+ if Data.kitColourFree(i) then table.insert(Data.FREE_KIT_LIST,i) table.insert(Data.KIT_COLOUR_LIST,i) end
+end
+for i in ipairs(Data.kitPalette) do if not Data.kitColourFree(i) then table.insert(Data.KIT_COLOUR_LIST,i) end end
+-- the ready-made kits a new club picks from, eight to a page: { shirt, 2nd colour, shorts, pattern }. Free colours only, no real club's strip
+Data.STARTER_KITS={
+ {2,4,6,1},{3,9,3,2},{1,6,6,3},{4,6,6,8},{8,4,8,9},{9,6,9,5},{12,4,12,7},{10,11,11,14},
+ {17,6,6,9},{18,24,24,12},{5,1,1,24},{6,9,6,17},{19,24,24,3},{20,6,20,10},{22,21,21,7},{8,19,8,41},
+ {11,22,11,20},{3,18,3,27},{9,5,3,39},{23,4,6,13},{2,6,2,35},{10,24,24,38},{4,3,3,57},{24,17,24,66},
+}
 -- Saved pattern slots are stable; add new designs to the end.
 Data.kitPatterns={"stripes","sash","hoops","plain","checks","retro","pinstripes","halves","chevron","double sash","shoulder yoke","side panels","rail stripe","quarters","diamond","pitch cross","lightning","lower block","staircase","bib","twin stripe","ladder","corner checks","diamond trio","sail","fine hoops","pixel hem","centre box","wing bars","zigzag hem","barcode","tapers","corner flags","goalposts","checker spine","pockets","centre blade","wide sash","crown stripes","diagonal ladder","chequer band","chevron twins","split band","high pocket","offset third","side fade","stepped sash","narrow diamond","split chevron","match sash","offset cross","bar stacks","touchline rails","three crests","parade belt","keeper shield","four diamonds","floodlights","wing stripe","centre dots","split bib","chest vee","racing blocks","pinstripe panels","twin hoops","sunrise","arrow ribbons","denim vent","broken trellis","club ladder","corner sweep","stepped hoop"}
+-- the patterns in pages of eight, so you flick through pictures of shirts and never a list of words (every pattern once: tests/kits.lua)
+Data.KIT_PATTERN_GROUPS={
+ {name="Classics",list={4,1,3,2,8,14,5,7}},
+ {name="Stripes",list={21,13,39,31,64,53,45,37}},
+ {name="Hoops",list={26,65,6,55,41,43,72,32}},
+ {name="Sashes",list={10,38,50,47,40,25,67,19}},
+ {name="Zigzags",list={9,42,49,62,30,17,29,66}},
+ {name="Diamonds",list={15,24,57,48,60,54,69,23}},
+ {name="Sides",list={11,12,46,59,20,61,68,63}},
+ {name="Blocks",list={18,27,28,35,36,44,52,71}},
+ {name="Fun ones",list={16,22,33,34,51,56,58,70}},
+}
 Data.kitCollars={"V-neck","Round","Contrast"}
 Data.kitSponsors={"None","Pie Time","Boot & Co.","Shin Drop","The Dugout"}
 local sponsorLogos={
@@ -3632,7 +3663,8 @@ local function withContrast(kit,alternates,otherShirts)
   if minContrast(alt.shirt,otherShirts)>=135 then return alt end
  end
  local picked,score=kit.shirt,-1
- for _,c in ipairs(Data.kitPalette) do
+ for i=1,16 do -- (the change shirts opponents have always had; the colours added on 27 Dec are for your own kits)
+  local c=Data.kitPalette[i]
   local v=minContrast(c,otherShirts)
   if v>score then picked,score=c,v end
  end
@@ -3938,6 +3970,7 @@ Data.ART = {
 	["chant-benficka"] = "rbxassetid://121726720035151",
 	["cl-winners"] = "rbxassetid://122787838981101",
 	["club-ready"] = "rbxassetid://82017255563891",
+	["coin-toss-ref"] = "", -- the FCG logo with the referee blowing his whistle (GPT round 22, ref-logo.png): the mystery coin shows till then
 	["comedy-1"] = "rbxassetid://130807438767326",
 	["comedy-2"] = "rbxassetid://133950780413159",
 	["comedy-3"] = "rbxassetid://101410911371754",

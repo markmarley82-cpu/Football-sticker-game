@@ -5220,7 +5220,7 @@ screens.loadMatchArt = function()
 		end
 		-- the coin toss comes first (its TOSS and COIN_ART)
 		add({ 86329724695545, 106472330932109, 117512390811259, 71521188554178, 140640891218668, 76346759413019, 81849539852695, 85758443703513,
-			128769471790461, 88120775484898, 98155482478412 })
+			128769471790461, 88120775484898, 98155482478412, Data.art("coin-toss-ref") })
 		for _, t in ipairs({ "CHOICE_ART", "COACH_ART", "POPUP_ART" }) do add(screens[t]) end
 		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
 		for _, i in ipairs(list) do i:Destroy() end
@@ -6697,7 +6697,12 @@ screens.MATCH = function(result)
 		local calm = GuiService.ReducedMotionEnabled
 		-- the whole screen, the same margin all round, and everything on it dead centre (Mark, 25 Dec: "the graphics should be
 		-- centered in the middle of the screen"). It goes behind the computer's bottom buttons, so SKIP still works.
-		local edge = PHONE and 2 or 4
+		-- (27 Dec, Mark again: "graphics in the middle of the screen") the COIN itself is the middle now, not the group with its buttons.
+		-- A phone with a notch stretches a panel that fills the screen but not the picture on it (black bars at the sides), so there
+		-- the picture sits in a frame, the same margin all round, on a plain sheet that covers everything.
+		local edge = PHONE and 8 or 4
+		local sheet = PHONE and box(content, 0, 0, W, H, Color3.fromRGB(10, 16, 36), "CoinTossSheet") or nil
+		if sheet then sheet.ZIndex = 29 end
 		local areaW, areaH = W - edge * 2, H - edge * 2
 		local f = box(content, edge, edge, areaW, areaH, THEME.bg, "CoinToss")
 		local controlsZ, controlsClear = controls.ZIndex, controls.BackgroundTransparency
@@ -6716,15 +6721,18 @@ screens.MATCH = function(result)
 		fGrad.Rotation = 90
 		fGrad.Parent = f
 		local titleH = PHONE and 30 or 50
-		-- the group, top to bottom: title, coin, question, buttons
-		local bw2, bh2 = PHONE and 150 or 240, PHONE and 44 or 64
-		local fixedH = titleH + 6 + (PHONE and 4 or 10) + (PHONE and 28 or 42) + bh2
-		local coinS = math.floor(math.max(PHONE and 40 or 60, math.min(areaH - fixedH - 20, PHONE and 96 or 170)))
-		local groupY = math.floor((areaH - fixedH - coinS) / 2)
+		-- the coin dead centre; the title above it, the question and the buttons below
+		local bw2, bh2 = PHONE and 160 or 240, PHONE and 48 or 64
+		local askGap, askH = PHONE and 6 or 12, PHONE and 28 or 42
+		local belowH = askH + bh2 -- the question and the buttons
+		local room = math.floor(areaH / 2) - (PHONE and 0 or H - controlsY) -- (a computer has the speed buttons along the bottom)
+		local coinS = math.max(PHONE and 60 or 90, math.min(PHONE and 150 or 210, 2 * (room - askGap - belowH - 10)))
+		coinS = math.floor(math.min(coinS, 2 * (areaH / 2 - titleH - 12)))
+		local coinY = math.floor((areaH - coinS) / 2)
+		local groupY = math.max(2, coinY - titleH - (PHONE and 10 or 18)) -- the title
 		local tossTitle = text(f, "COIN TOSS", 0, groupY, areaW, titleH, PHONE and 20 or 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		tossTitle.ZIndex = f.ZIndex + 3
 		tossTitle.TextStrokeTransparency = 0.3
-		local coinY = groupY + titleH + 6
 		local holder = box(f, (areaW - coinS) / 2, coinY, coinS, coinS, nil, "CoinHolder")
 		holder.BackgroundTransparency = 1
 		local coin = box(holder, coinS / 2, coinS / 2, coinS, coinS, Color3.fromRGB(240, 190, 60), "Coin")
@@ -6781,18 +6789,19 @@ screens.MATCH = function(result)
 			rim.Enabled = false
 		end
 		-- GPT's mystery coin until the call (the real faces after)
-		faceArt.Image = "rbxassetid://" .. TOSS.mystery
+		-- (or the FCG logo with the referee blowing his whistle, once it's uploaded: Data.ART "coin-toss-ref")
+		faceArt.Image = Data.art("coin-toss-ref") ~= "" and Data.art("coin-toss-ref") or "rbxassetid://" .. TOSS.mystery
 		faceArt.Visible = true
 		face.Visible = false
 		coin.BackgroundTransparency = 1
 		rim.Enabled = false
-		local askY = coinY + coinS + (PHONE and 4 or 10)
+		local askY = coinY + coinS + askGap
 		local ask = text(f, "Call it! Heads or tails?", 0, askY, areaW, PHONE and 24 or 34, PHONE and 16 or 24, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		ask.Name = "Ask"
 		local call
 		local buttons = {}
 		for n, word in ipairs({ "HEADS", "TAILS" }) do
-			local b = btn(f, word, areaW / 2 + (n == 1 and -bw2 - 10 or 10), askY + (PHONE and 28 or 42), bw2, bh2, THEME.accent, PHONE and 20 or 28, THEME.header)
+			local b = btn(f, word, areaW / 2 + (n == 1 and -bw2 - 10 or 10), askY + askH, bw2, bh2, THEME.accent, PHONE and 20 or 28, THEME.header)
 			b.Name = "Call" .. word
 			-- the coin face on the button, the word beside it
 			local iconS = bh2 - (PHONE and 10 or 14)
@@ -6869,8 +6878,8 @@ screens.MATCH = function(result)
 		local plateH = math.floor(plateW * 104 / 768)
 		local resPlate = tossPic(f, won and TOSS.won or TOSS.lost, "ResultPlate", 1) -- over the picture, under the words
 		resPlate.Size = UDim2.fromOffset(plateW, plateH)
-		-- where the buttons were: clear of the coin, and the group stays centred
-		local plateY = groupY + fixedH + coinS - plateH
+		-- where the question and the buttons were: clear of the coin
+		local plateY = askY + math.floor((belowH - plateH) / 2)
 		resPlate.Position = UDim2.fromOffset(math.floor((areaW - plateW) / 2), plateY)
 		ask.Position = UDim2.fromOffset(0, plateY + math.floor((plateH - ask.Size.Y.Offset) / 2))
 		ask.ZIndex = f.ZIndex + 8
@@ -6882,6 +6891,7 @@ screens.MATCH = function(result)
 			waited += task.wait()
 		end
 		f:Destroy()
+		if sheet then sheet:Destroy() end
 		controls.ZIndex, controls.BackgroundTransparency = controlsZ, controlsClear
 		if PHONE then phoneHud.setBlocked(false) end
 		return won and "home" or "away"
@@ -13111,6 +13121,105 @@ screens.CELEBS=function(message, him)
 		end
 	end)
 end
+-- KIT CHOICES, PICTURES FIRST (27 Dec, Mark: "very few choices at the very start"): big colour swatches, and every pattern as the
+-- real strip in 3D, eight to a page. MAKE MY OWN KIT (a new club) and the Kit Designer (phone and computer) all use these.
+-- kitGrid: columns, width, height so that n things fill w x h as big as they can (too many for a thumb: the rows run on and it scrolls)
+screens.kitGrid=function(n,w,h,gap,most)
+ local thumb=PHONE and math.min(60,math.max(44,math.ceil(44/math.max(fit.Scale,.01)))) or 44
+ local best,cols=0,1
+ for c=1,n do
+  local rows=math.ceil(n/c)
+  local side=math.min((w-gap*(c-1))/c,(h-gap*(rows-1))/rows)
+  if side>best then best,cols=side,c end
+ end
+ if best<math.max(44,thumb*.85) then
+  cols=math.max(1,math.floor((w+gap)/(thumb+gap)))
+  return cols,math.floor((w-gap*(cols-1))/cols),thumb
+ end
+ local rows=math.ceil(n/cols)
+ return cols,math.min(most,math.floor((w-gap*(cols-1))/cols)),math.min(most,math.floor((h-gap*(rows-1))/rows))
+end
+screens.kitCell=function(parent,name,x,y,w,h,colour,on,pick)
+ local b=Instance.new("TextButton")
+ b.Name=name
+ b.Text=""
+ b.AutoButtonColor=true
+ b.BorderSizePixel=0
+ b.BackgroundColor3=colour
+ b.Position=UDim2.fromOffset(x,y)
+ b.Size=UDim2.fromOffset(w,h)
+ b.Parent=parent
+ corner(b,8)
+ if on then -- the picked one: a white ring
+  local ring=Instance.new("UIStroke")
+  ring.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+  ring.Color=Color3.new(1,1,1)
+  ring.Thickness=PHONE and 3 or 4
+  ring.Parent=b
+ end
+ b.Activated:Connect(function() if not locked then pick() end end)
+ return b
+end
+-- colours: list = numbers in Data.kitPalette. Gives back how tall it came out
+screens.kitSwatches=function(parent,x,y,w,h,list,picked,pick)
+ local gap=PHONE and 6 or 8
+ local cols,cw,ch=screens.kitGrid(#list,w,h,gap,PHONE and 72 or 96)
+ for i,id in ipairs(list) do
+  local c=Data.kitPalette[id]
+  local b=screens.kitCell(parent,"KitColour_"..id,x+((i-1)%cols)*(cw+gap),y+math.floor((i-1)/cols)*(ch+gap),cw,ch,rgb(c),id==picked,function() pick(id) end)
+  b.Text=id==picked and "✓" or Data.kitColourFree(id) and "" or "★"
+  b.Font=Enum.Font.GothamBlack
+  b.TextSize=PHONE and 22 or 30
+  b.TextColor3=c[1]*.299+c[2]*.587+c[3]*.114>145 and Color3.fromRGB(16,24,48) or Color3.new(1,1,1)
+ end
+ return math.ceil(#list/cols)*(ch+gap)-gap
+end
+-- which page a pattern is on, and the words for a page
+screens.kitPatternPage=function(pattern)
+ for page,group in ipairs(Data.KIT_PATTERN_GROUPS) do
+  for _,id in ipairs(group.list) do if id==pattern then return page end end
+ end
+ return 1
+end
+screens.kitPatternWords=function(k,page)
+ if k.shirt==k.trim then return "Change the TRIM colour to see the pattern" end
+ return string.format("%s   %d / %d",string.upper(Data.KIT_PATTERN_GROUPS[page].name),page,#Data.KIT_PATTERN_GROUPS)
+end
+-- one page of patterns on this kit, in its own colours, with a big arrow at each side (they go round and round)
+screens.kitPatterns=function(parent,x,y,w,h,k,slot,page,pick,turn)
+ local groups=Data.KIT_PATTERN_GROUPS
+ local gap=PHONE and 6 or 10
+ local arrowW=PHONE and math.min(60,math.max(44,math.ceil(44/math.max(fit.Scale,.01)))) or 52
+ for _,dir in ipairs({-1,1}) do
+  local b=btn(parent,dir<0 and "<" or ">",dir<0 and x or x+w-arrowW,y,arrowW,h,THEME.panel2,PHONE and 24 or 32)
+  b.Name=dir<0 and "KitPatternsBack" or "KitPatternsNext"
+  b.Activated:Connect(function() if not locked then turn((page-1+dir)%#groups+1) end end)
+ end
+ local gx,gw=x+arrowW+gap,w-(arrowW+gap)*2
+ local cw,ch=math.floor((gw-gap*3)/4),math.floor((h-gap)/2)
+ for i,id in ipairs(groups[page].list) do
+  local kit=table.clone(k)
+  kit.pattern,kit.sponsor=id,1
+  local b=screens.kitCell(parent,"KitPatternChoice_"..id,gx+((i-1)%4)*(cw+gap),y+math.floor((i-1)/4)*(ch+gap),cw,ch,
+   Color3.fromRGB(84,98,134),id==k.pattern,function() pick(id) end)
+  local view=Instance.new("ViewportFrame")
+  view.Name="KitView"
+  view.Active=false
+  view.BackgroundTransparency=1
+  view.Position=UDim2.fromOffset(2,2)
+  view.Size=UDim2.new(1,-4,1,-4)
+  view.ZIndex=b.ZIndex+1
+  view.Parent=b
+  CardPlayer.kit(view,Data.strip({kits={[slot]=kit}},slot))
+ end
+end
+-- a strip of the colour it's set to, along the bottom of a SHIRT / TRIM / SHORTS... button
+screens.kitTabColour=function(b,colour)
+ local w,h=b.Size.X.Offset,b.Size.Y.Offset
+ local chip=box(b,8,h-9,w-16,5,rgb(Data.kitPalette[colour]),"Colour")
+ chip.ZIndex=2
+ corner(chip,2)
+end
 screens.KITS=function(original,slot,draft,message,screenState)
  original=original or Data.style(manager.style)
  local t=draft or Data.style(original)
@@ -13153,6 +13262,8 @@ screens.KITS=function(original,slot,draft,message,screenState)
  if PHONE then
   screenState=screenState or {panel="overview",channel="shirt"}
   local state=screenState
+  state.panel,state.channel=state.panel or "overview",state.channel or "shirt"
+  if state.panel=="pattern" then state.page=math.clamp(state.page or screens.kitPatternPage(k.pattern),1,#Data.KIT_PATTERN_GROUPS) end
   local channels={"shirt","trim","shorts","socks","sleeves"}
   local labels={shirt="Shirt",trim="Trim",shorts="Shorts",socks="Socks",sleeves="Sleeves"}
   local display={home="HOME",away="AWAY",keeper="KEEPER"}
@@ -13170,7 +13281,7 @@ screens.KITS=function(original,slot,draft,message,screenState)
   local tabY=32
   local bodyY=tabY+tap+8
   local bodyH=math.max(36,footerY-bodyY-28)
-  local previewW=math.floor((CW-2*inset-gap)*.41)
+  local previewW=math.floor((CW-2*inset-gap)*(state.panel=="overview" and .41 or .3)) -- (choosing: more room for the choices)
   local settingsX=inset+previewW+gap
   local settingsW=CW-settingsX-inset
   local tabW=math.floor((CW-2*inset-2*gap)/3)
@@ -13200,10 +13311,9 @@ screens.KITS=function(original,slot,draft,message,screenState)
    return false
   end
   local detail=state.panel~="overview"
-  local styleDetail=state.panel=="pattern" or state.panel=="collar"
   local footerW=math.min(math.floor((CW-inset*2-gap)/2),math.max(175,tap*3))
-  tapButton(content,styleDetail and "BACK TO STYLE" or detail and "BACK TO KIT" or "BACK",inset,footerY,footerW,function()
-   if detail then redraw(slot,styleDetail and "style" or "overview",nil,false)
+  tapButton(content,detail and "BACK TO KIT" or "BACK",inset,footerY,footerW,function()
+   if detail then redraw(slot,"overview",nil,false)
    elseif isKitDirty() then redraw(slot,"discard",nil,false)
    else show("DESIGN",original) end
   end)
@@ -13218,8 +13328,10 @@ screens.KITS=function(original,slot,draft,message,screenState)
    end
   end,THEME.accent,THEME.header)
 
-  if message then
-   local resultLabel=text(content,message,settingsX,footerY-24,settingsW,24,15,THEME.text,Enum.Font.GothamBold)
+  local say=message or state.panel=="colour" and labels[state.channel]..": "..Data.kitColours[k[state.channel]]
+   or state.panel=="pattern" and screens.kitPatternWords(k,state.page)
+  if say then
+   local resultLabel=text(content,say,settingsX,footerY-24,settingsW,24,15,THEME.text,Enum.Font.GothamBold)
    resultLabel.TextWrapped=false
    resultLabel.TextTruncate=Enum.TextTruncate.AtEnd
   end
@@ -13241,42 +13353,45 @@ screens.KITS=function(original,slot,draft,message,screenState)
    return b
   end
   if state.panel=="overview" then
-   row("Colours  /  "..Data.kitColours[k.shirt],function() redraw(slot,"colour","shirt",false) end)
-   row("Pattern & collar",function() redraw(slot,"style",nil,false) end)
-   row("Sponsor  /  "..Data.kitSponsors[k.sponsor],function() redraw(slot,"sponsor",nil,false) end)
+   local half=math.floor((listW-gap)/2)
+   for i,part in ipairs({{"colour","COLOURS"},{"pattern","PATTERN"},{"collar","COLLAR"},{"sponsor","SPONSOR"}}) do
+    local b=tapButton(pane,part[2],((i-1)%2)*(half+gap),math.floor((i-1)/2)*(tap+gap),half,function()
+     state.page=nil
+     redraw(slot,part[1],"shirt",false)
+    end)
+    b.Name="Kit_"..part[1]
+   end
+   y=2*(tap+gap)
   elseif state.panel=="colour" then
-   local count=math.clamp(math.floor((listW+gap)/(tap+gap)),1,5)
-   local gridW=math.floor((listW-(count-1)*gap)/count)
+   local tabWide=math.floor((listW-(#channels-1)*gap)/#channels)
    for i,key in ipairs(channels) do
-    local c,r=(i-1)%count,math.floor((i-1)/count)
     local selected=state.channel==key
-    tapButton(pane,labels[key],c*(gridW+gap),r*(tap+gap),gridW,function()
+    local b=tapButton(pane,labels[key],(i-1)*(tabWide+gap),0,tabWide,function()
      redraw(slot,"colour",key,true)
     end,selected and THEME.accent or nil,selected and THEME.header or nil)
+    b.TextSize=14
+    b.Name="Kit_"..key
+    screens.kitTabColour(b,k[key])
    end
-   y=math.ceil(#channels/count)*(tap+gap)
+   y=tap+gap+4
    local key=state.channel
-   text(pane,labels[key]..": "..Data.kitColours[k[key]],0,y,listW,26,15,THEME.text,Enum.Font.GothamBold)
-   y+=28
-   count=math.clamp(math.floor((listW+gap)/(tap+gap)),1,6)
-   gridW=math.floor((listW-(count-1)*gap)/count)
-   for i,colour in ipairs(Data.kitPalette) do
-    local swatch=i
-    local c,r=(i-1)%count,math.floor((i-1)/count)
-    local active=k[key]==i
-    local b=tapButton(pane,active and "✓" or "",c*(gridW+gap),y+r*(tap+gap),gridW,function()
-     k[key]=swatch
-     redraw(slot,"colour",key,true)
-    end,rgb(colour),(colour[1]*.299+colour[2]*.587+colour[3]*.114>145) and THEME.header or THEME.text)
-    b.Name=Data.kitColours[i]
-   end
-   y+=math.ceil(#Data.kitPalette/count)*(tap+gap)
-  elseif state.panel=="style" then
-   row("Pattern  /  "..Data.kitPatterns[k.pattern],function() redraw(slot,"pattern",nil,false) end)
-   row("Collar  /  "..Data.kitCollars[k.collar],function() redraw(slot,"collar",nil,false) end)
-  elseif state.panel=="pattern" or state.panel=="collar" or state.panel=="sponsor" then
+   y+=screens.kitSwatches(pane,4,y,listW-8,bodyH-y-4,Data.KIT_COLOUR_LIST,k[key],function(id)
+    k[key]=id
+    redraw(slot,"colour",key,true)
+   end)+4+gap
+  elseif state.panel=="pattern" then
+   local tall=math.max(94,bodyH-8)
+   screens.kitPatterns(pane,4,4,listW-8,tall,k,slot,state.page,function(id)
+    k.pattern=id
+    redraw(slot,"pattern",nil,true)
+   end,function(page)
+    state.page=page
+    redraw(slot,"pattern",nil,false)
+   end)
+   y=tall+8+gap
+  elseif state.panel=="collar" or state.panel=="sponsor" then
    local key=state.panel
-   local values=key=="pattern" and Data.kitPatterns or key=="collar" and Data.kitCollars or Data.kitSponsors
+   local values=key=="collar" and Data.kitCollars or Data.kitSponsors
    for i,value in ipairs(values) do
     local choice=i
     local b=row((k[key]==i and "✓  " or "")..value,function()
@@ -13297,76 +13412,55 @@ screens.KITS=function(original,slot,draft,message,screenState)
   return
  end
  title(content,"KIT DESIGNER")
- if screenState and screenState.desktopPatternList then
-  local perPage=18
-  local pageCount=math.ceil(#Data.kitPatterns/perPage)
-  local page=math.clamp(screenState.page or 1,1,pageCount)
-  local function browse(nextPage)
-   show("KITS",original,slot,t,nil,{desktopPatternList=true,panel="pattern",page=nextPage})
-  end
-  heading(24,68,595,({home="HOME",away="AWAY",keeper="KEEPER"})[slot].."  /  PICK A PATTERN")
-  for i=(page-1)*perPage+1,math.min(page*perPage,#Data.kitPatterns) do
-   local id=i
-   local j=(i-1)%perPage
-   local b=option(string.upper(Data.kitPatterns[i]),24+(j%3)*198,109+math.floor(j/3)*51,187,function()
-    k.pattern=id
-    browse(page)
-   end)
-   b.Name="KitPatternChoice_"..i
-   if i==k.pattern then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
-  end
-  if page>1 then option("PREV",24,428,121,function() browse(page-1) end) end
-  text(content,("PAGE %d / %d"):format(page,pageCount),162,430,132,30,16,THEME.dim,Enum.Font.GothamBold)
-  if page<pageCount then option("NEXT",295,428,121,function() browse(page+1) end) end
-  option("BACK TO KIT",24,483,232,function() show("KITS",original,slot,t) end)
-  mountKitPreview(650,70,406,374)
-  text(content,string.upper(Data.kitPatterns[k.pattern]),656,447,394,35,15,THEME.dim)
-  return
- end
+ -- three kits along the top, then one button for each part of the kit; the choices for that part are pictures underneath
+ local state=screenState or {}
+ state.part=state.part or "shirt"
+ screenState=state -- (so a redraw by itself comes back to the same part)
+ local function redraw() show("KITS",original,slot,t,nil,state) end
  for i,key in ipairs(Data.kitSlots) do
-  local b=option(({home="HOME",away="AWAY",keeper="GOALKEEPER"})[key],24+(i-1)*184,70,174,function() show("KITS",original,key,t) end)
+  local b=option(({home="HOME",away="AWAY",keeper="GOALKEEPER"})[key],24+(i-1)*200,70,192,function()
+   state.page=nil
+   show("KITS",original,key,t,nil,state)
+  end)
   if slot==key then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
  end
- local function picker(key,label,values,x,y,colour)
-  heading(x,y,275,label)
-  option("<",x,y+28,64,function()
-   k[key]=(k[key]-2)%#values+1
-   show("KITS",original,slot,t)
+ local words
+ for i,part in ipairs({{"shirt","Shirt"},{"trim","Trim"},{"shorts","Shorts"},{"socks","Socks"},{"sleeves","Sleeves"},{"pattern","Pattern"},{"collar","Collar"},{"sponsor","Sponsor"}}) do
+  local key=part[1]
+  local b=option(string.upper(part[2]),24+((i-1)%4)*150,118+math.floor((i-1)/4)*46,142,function()
+   state.part,state.page=key,nil
+   redraw()
   end)
-  local current=option(string.upper(values[k[key]]),x+70,y+28,165,function()
-   k[key]=k[key]%#values+1
-   show("KITS",original,slot,t)
-  end)
-  current.Name="Kit_"..key
-  if colour then
-   local swatch=Data.kitPalette[k[key]]
-   current.BackgroundColor3=rgb(swatch)
-   current.TextColor3=swatch[1]*.299+swatch[2]*.587+swatch[3]*.114>145 and THEME.header or THEME.text
+  b.Name="Kit_"..key
+  if i<=5 then screens.kitTabColour(b,k[key]) end
+  if key==state.part then
+   words=part[2]
+   b.BackgroundColor3=THEME.accent
+   b.TextColor3=THEME.header
   end
-  option(">",x+241,y+28,45,function()
-   k[key]=k[key]%#values+1
-   show("KITS",original,slot,t)
-  end)
  end
- picker("shirt","Shirt",Data.kitColours,24,130,true)
- picker("trim","Trim",Data.kitColours,24,214,true)
- picker("shorts","Shorts",Data.kitColours,24,298,true)
- picker("socks","Socks",Data.kitColours,24,382,true)
- picker("sleeves","Sleeves",Data.kitColours,329,130,true)
- heading(329,214,275,"Pattern")
- local patterns=option(string.upper(Data.kitPatterns[k.pattern]).."  >",329,242,286,function()
-  show("KITS",original,slot,t,nil,{desktopPatternList=true,panel="pattern",page=math.floor((k.pattern-1)/18)+1})
- end)
- patterns.Name="Kit_pattern"
- picker("collar","Collar",Data.kitCollars,329,298)
- picker("sponsor","Sponsor",Data.kitSponsors,329,382)
+ if state.part=="pattern" then
+  local page=math.clamp(state.page or screens.kitPatternPage(k.pattern),1,#Data.KIT_PATTERN_GROUPS)
+  heading(24,212,593,screens.kitPatternWords(k,page))
+  screens.kitPatterns(content,24,246,593,228,k,slot,page,function(id) k.pattern=id redraw() end,function(to) state.page=to redraw() end)
+ elseif state.part=="collar" or state.part=="sponsor" then
+  heading(24,212,593,words)
+  for i,value in ipairs(state.part=="collar" and Data.kitCollars or Data.kitSponsors) do
+   local b=option(value,24+((i-1)%3)*200,250+math.floor((i-1)/3)*50,192,function() k[state.part]=i redraw() end)
+   b.Name="KitChoice_"..i
+   if k[state.part]==i then b.BackgroundColor3=THEME.accent b.TextColor3=THEME.header end
+  end
+ else
+  heading(24,212,593,words..": "..Data.kitColours[k[state.part]])
+  screens.kitSwatches(content,24,246,593,228,Data.KIT_COLOUR_LIST,k[state.part],function(id) k[state.part]=id redraw() end)
+ end
  local selected=mountKitPreview(650,70,406,374)
- text(content,selected.sponsor and ("SHIRT SPONSOR: "..string.upper(selected.sponsor)) or "CLUB CREST ON CHEST",656,447,394,35,15,THEME.dim)
+ text(content,string.upper(Data.kitPatterns[k.pattern])..(selected.sponsor and "  /  "..string.upper(selected.sponsor) or ""),656,447,394,35,15,THEME.dim)
  option("BACK WITHOUT SAVING",24,484,280,function() show("DESIGN",original) end)
  local save=option("SAVE ALL THREE KITS",330,484,287,function()
   local r=action("kitStyle",t)
-  if r.applied then manager.designDraft=nil show("KITS",Data.style(manager.style),slot,nil,r.message)
-  else show("KITS",original,slot,t,r.message) end
+  if r.applied then manager.designDraft=nil show("KITS",Data.style(manager.style),slot,nil,r.message,state)
+  else show("KITS",original,slot,t,r.message,state) end
  end)
  save.BackgroundColor3=THEME.accent
  save.TextColor3=THEME.header
@@ -13714,7 +13808,7 @@ end
 ------------------------------------------------------------
 ;(function() -- its own function: the main chunk is near Luau's 200-local limit
 	local NAME_OK = "[^%w %.'&%-]" -- the letters the server allows in a club name (cleanName)
-	local wiz -- { step (1 = the quick screen, 3 = MORE KIT CHOICES), draft, nameText, message, busy, finish }
+	local wiz -- { step (1 = the quick screen, 3 = MAKE MY OWN KIT), draft, nameText, message, busy, finish }
 	local lastStyleSave = -math.huge -- the server allows one design change every 5 seconds
 
 	local function trim(s)
@@ -13746,9 +13840,6 @@ end
 		for k, v in pairs(a) do if not same(v, b[k]) then return false end end
 		for k in pairs(b) do if a[k] == nil then return false end end
 		return true
-	end
-	local function contrastInk(c)
-		return (c[1] * 0.299 + c[2] * 0.587 + c[3] * 0.114 > 145) and THEME.header or THEME.text
 	end
 	-- the home kit you pick can't share a shirt with the away or keeper kit (server rule), so
 	-- those quietly move to another colour; they can be changed in CLUB STUDIO later
@@ -13883,12 +13974,8 @@ end
 		go.Activated:Connect(open)
 	end
 
-	-- YOUR CLUB on one screen: the name filled in, eight ready-made kits, PLAY. MORE KIT CHOICES has every colour and pattern;
-	-- the badge and the ground stay as they start (MY CLUB changes everything, any time).
-	-- { shirt, 2nd colour, shorts, pattern } (Data.kitColours, Data.kitPatterns; free colours only, no real club's strip)
-	local KITS = {
-		{ 2, 4, 6, 1 }, { 3, 9, 3, 2 }, { 1, 6, 6, 3 }, { 4, 6, 6, 8 }, { 8, 4, 8, 9 }, { 9, 6, 9, 5 }, { 12, 4, 12, 7 }, { 10, 11, 11, 14 },
-	}
+	-- YOUR CLUB on one screen: the name filled in, ready-made kits eight at a time (Data.STARTER_KITS), PLAY. MAKE MY OWN KIT has every
+	-- free colour and every pattern; the badge and the ground stay as they start (MY CLUB changes everything, any time).
 	local function wears(home, k)
 		return home.shirt == k[1] and home.trim == k[2] and home.shorts == k[3] and home.pattern == k[4]
 	end
@@ -13975,9 +14062,12 @@ end
 		local ky = y0 + tap + gap
 		local room = bodyH - tap - gap
 		local rows = (room - gap) / 2 >= 44 and 2 or 1
-		local cols = #KITS / rows
+		local cols = 8 / rows
+		local pages = math.ceil(#Data.STARTER_KITS / 8)
+		local page = math.clamp(w.kitPage or 1, 1, pages)
 		local kw, kh = math.floor((rw - gap * (cols - 1)) / cols), math.floor((room - gap * (rows - 1)) / rows)
-		for i, k in ipairs(KITS) do
+		for i = 1, 8 do
+			local k = Data.STARTER_KITS[(page - 1) * 8 + i]
 			local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
 			local on = wears(t.kits.home, k)
 			local b = Instance.new("TextButton")
@@ -14017,9 +14107,9 @@ end
 				show("NEWCLUB")
 			end)
 		end
-		-- along the bottom: more choices (small), PLAY (big)
+		-- along the bottom: your own kit, the next eight ready-made ones (small), PLAY (big)
 		local moreW = PHONE and 170 or 300
-		local more = btn(content, "MORE KIT CHOICES", pad, footY, moreW, tap, THEME.panel2, PHONE and 14 or 20)
+		local more = btn(content, "MAKE MY OWN KIT", pad, footY, moreW, tap, THEME.panel2, PHONE and 14 or 20)
 		more.Name = "WizardMore"
 		more.Activated:Connect(function()
 			if locked or w.busy then return end
@@ -14027,7 +14117,16 @@ end
 			w.step = 3
 			show("NEWCLUB")
 		end)
-		local play = btn(content, "PLAY!", pad + moreW + gap, footY, CW - pad * 2 - moreW - gap, tap, THEME.accent, PHONE and 24 or 34, THEME.header)
+		local kitsW = PHONE and 130 or 220
+		local nextKits = btn(content, "MORE KITS  >", pad + moreW + gap, footY, kitsW, tap, THEME.panel2, PHONE and 14 or 20)
+		nextKits.Name = "WizardKits"
+		nextKits.Activated:Connect(function()
+			if locked or w.busy then return end
+			w.kitPage = page % pages + 1 -- (round again after the last)
+			w.message = nil
+			show("NEWCLUB")
+		end)
+		local play = btn(content, "PLAY!", pad + moreW + kitsW + gap * 2, footY, CW - pad * 2 - moreW - kitsW - gap * 2, tap, THEME.accent, PHONE and 24 or 34, THEME.header)
 		play.Name = "WizardNext"
 		play.Activated:Connect(function()
 			if locked or w.busy then return end
@@ -14076,16 +14175,15 @@ end
 		if not wiz then
 			wiz = { step = 1, draft = Data.style(manager.style), finish = finishClub }
 		end
-		if wiz.step == 1 then quickClub() return end -- the one-screen club; the rest below is MORE KIT CHOICES
+		if wiz.step == 1 then quickClub() return end -- the one-screen club; the rest below is MAKE MY OWN KIT
 		local w, t = wiz, wiz.draft
 		local pad = PHONE and 8 or 24
 		local gap = PHONE and 6 or 12
 		local tap = PHONE and math.min(64, math.max(44, math.ceil(44 / math.max(fit.Scale, 0.01)))) or 54
-		local textS = PHONE and 15 or 20
 
 		title(content, "YOUR CLUB")
 		local headY = PHONE and 36 or 58
-		local question = text(content, w.message or "Every colour and pattern", pad, headY, CW - pad * 2, PHONE and 26 or 38, PHONE and 20 or 28, THEME.text, Enum.Font.GothamBlack)
+		local question = text(content, w.message or "", pad, headY, CW - pad * 2, PHONE and 26 or 38, PHONE and 18 or 28, w.message and THEME.accent or THEME.text, Enum.Font.GothamBlack)
 		question.Name = "WizardQuestion"
 
 		local bodyY = headY + (PHONE and 30 or 46)
@@ -14117,15 +14215,15 @@ end
 		footButton("PLAY!", CW - pad - nextW, nextW, "WizardNext", finishClub, THEME.accent, THEME.header)
 
 		-- left: a live preview; right: the choices
-		local previewW = PHONE and math.floor(CW * 0.36) or 430
+		local previewW = PHONE and math.floor(CW * 0.3) or 430
 		local preview = box(content, pad, bodyY, previewW, bodyH, THEME.panel, "WizardPreview")
 		corner(preview, 10)
 		local cx = pad + previewW + gap
 		local cw = CW - cx - pad
 		local pane = Instance.new("ScrollingFrame")
 		pane.Name = "WizardChoices"
-		pane.Position = UDim2.fromOffset(cx, bodyY)
-		pane.Size = UDim2.fromOffset(cw, bodyH)
+		pane.Position = UDim2.fromOffset(cx, bodyY + tap + gap)
+		pane.Size = UDim2.fromOffset(cw, bodyH - tap - gap)
 		pane.BackgroundTransparency = 1
 		pane.BorderSizePixel = 0
 		pane.ScrollBarThickness = 6
@@ -14150,70 +14248,55 @@ end
 			end
 			return view
 		end
-		-- one picker row: LABEL  <  value  >   (tapping the value goes on to the next one too)
-		local function picker(name, labelText, valueText, step1, colour)
-			local labelW = math.floor(listW * (PHONE and 0.3 or 0.28))
-			local l = text(pane, labelText, 0, y, labelW, tap, PHONE and 14 or 18, THEME.dim, Enum.Font.GothamBold)
-			l.TextWrapped = true
-			local arrowW = tap
-			local valueW = listW - labelW - arrowW * 2 - gap * 2
-			local function make(caption, x, bw, dir, nm)
-				local b = btn(pane, caption, x, y, bw, tap, THEME.panel2, textS)
-				b.Name = nm
-				b.Activated:Connect(function()
-					if locked or w.busy then return end
-					step1(dir)
-					show("NEWCLUB")
-				end)
-				return b
-			end
-			make("<", labelW, arrowW, -1, name .. "Prev")
-			local v = make(valueText, labelW + arrowW + gap, valueW, 1, name)
-			v.TextWrapped = false
-			v.TextTruncate = Enum.TextTruncate.AtEnd
-			if colour then
-				v.BackgroundColor3 = rgb(colour)
-				v.TextColor3 = contrastInk(colour)
-				local skinImg = v:FindFirstChild("Skin")
-				if skinImg then skinImg.Visible = false end -- the colour itself shows
-				local lab = v:FindFirstChild("Label")
-				if lab then lab.TextColor3 = v.TextColor3 end
-			end
-			make(">", labelW + arrowW + valueW + gap * 2, arrowW, 1, name .. "Next")
-			y += tap + gap
-		end
-		local function cycle(n, count, dir)
-			return (n - 1 + dir) % count + 1
-		end
-		local function note(s, size, colour, name)
-			local h = PHONE and 40 or 52
-			local l = text(pane, s, 0, y, listW, h, size or (PHONE and 13 or 17), colour or THEME.dim, Enum.Font.GothamBold)
-			if name then l.Name = name end
-			y += h
-			return l
-		end
-
-		do
-			kitView(preview, 0, 0, previewW, bodyH)
-			local k = t.kits.home
-			local free = Data.FREE_KIT_COLOURS
-			local function colourRow(name, labelText, key, alsoKeys)
-				local n = k[key] <= free and k[key] or 1
-				picker(name, labelText, Data.kitColours[k[key]] or "", function(dir)
-					local c = cycle(n, free, dir)
-					k[key] = c
-					for _, other in ipairs(alsoKeys or {}) do k[other] = c end
-				end, Data.kitPalette[k[key]])
-			end
-			colourRow("WizardShirt", "SHIRT", "shirt", { "sleeves", "socks" })
-			colourRow("WizardTrim", "2ND COLOUR", "trim")
-			colourRow("WizardShorts", "SHORTS", "shorts")
-			picker("WizardPattern", "PATTERN", string.upper(Data.kitPatterns[k.pattern] or ""), function(dir)
-				k.pattern = cycle(k.pattern, #Data.kitPatterns, dir)
+		-- MAKE MY OWN KIT (27 Dec): a button for each part of the kit, its colours as big swatches, the patterns as pictures
+		dressingRoom(preview, previewW, bodyH)
+		kitView(preview, 0, 0, previewW, bodyH)
+		local k = t.kits.home
+		local part = w.part or "shirt"
+		local parts = { { "WizardShirt", "SHIRT", "shirt" }, { "WizardTrim", "TRIM", "trim" }, { "WizardShorts", "SHORTS", "shorts" },
+			{ "WizardSleeves", "SLEEVES", "sleeves" }, { "WizardSocks", "SOCKS", "socks" }, { "WizardPattern", "PATTERN", "pattern" } }
+		local tabW = math.floor((cw - gap * (#parts - 1)) / #parts)
+		for i, p in ipairs(parts) do
+			local on = p[3] == part
+			local b = btn(content, p[2], cx + (i - 1) * (tabW + gap), bodyY, tabW, tap, on and THEME.accent or THEME.panel2, PHONE and 13 or 18, on and THEME.header or THEME.text)
+			b.Name = p[1]
+			if p[3] ~= "pattern" then screens.kitTabColour(b, k[p[3]]) end
+			b.Activated:Connect(function()
+				if locked or w.busy then return end
+				w.part, w.page, w.scroll, w.message = p[3], nil, nil, nil
+				show("NEWCLUB")
 			end)
-			note(w.message or "Away and keeper kits: EDIT CLUB, any time.", nil, w.message and THEME.accent or THEME.dim, "WizardMessage")
 		end
-		pane.CanvasSize = UDim2.fromOffset(0, math.max(0, y - gap))
+		local paneH = bodyH - tap - gap
+		if part == "pattern" then
+			local page = math.clamp(w.page or screens.kitPatternPage(k.pattern), 1, #Data.KIT_PATTERN_GROUPS)
+			if not w.message then question.Text = screens.kitPatternWords(k, page) end
+			local tall = math.max(94, paneH - 8)
+			screens.kitPatterns(pane, 4, 4, listW - 4, tall, k, "home", page, function(id)
+				if w.busy then return end
+				k.pattern, w.message = id, nil
+				show("NEWCLUB")
+			end, function(to)
+				if w.busy then return end
+				w.page, w.message = to, nil
+				show("NEWCLUB")
+			end)
+			y = tall + 8
+		else
+			if not w.message then question.Text = "Pick a colour: " .. Data.kitColours[k[part]] end
+			y = 8 + screens.kitSwatches(pane, 4, 4, listW - 4, paneH - 8, Data.FREE_KIT_LIST, k[part], function(id)
+				if w.busy then return end
+				local was = k[part]
+				k[part], w.message, w.scroll = id, nil, pane.CanvasPosition.Y
+				if part == "shirt" then -- sleeves and socks go with the shirt until you give them their own colour
+					if k.sleeves == was then k.sleeves = id end
+					if k.socks == was then k.socks = id end
+				end
+				show("NEWCLUB")
+			end)
+		end
+		pane.CanvasSize = UDim2.fromOffset(0, y)
+		pane.CanvasPosition = Vector2.new(0, w.scroll or 0) -- (a small phone: stay where you were in the colours)
 	end
 end)()
 
