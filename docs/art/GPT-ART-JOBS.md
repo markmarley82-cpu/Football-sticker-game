@@ -22,7 +22,27 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
    round. Don't stop to ask Mark "shall I carry on?" or wait for a yes. Keep going until OPEN is empty.
 
 ## OPEN
-None.
+Rounds 22 and 23 (written 27 Dec 2026, full text just below). Do 22 first. Your menu pictures (#90, 27 Dec) have arrived: thank you, nothing more to do on them.
+
+### Round 22 (from Claude, 27 Dec 2026): FIXES FROM MARK'S CHRISTMAS DAY NOTES
+Branch art/christmas-fixes, folder assets/christmas-fixes/, one PR. Transparent PNGs, NO words baked in (the game writes them) unless it says so.
+1. COIN TOSS REFEREE. Mark: "same logo, but the ref blowing his whistle in place of the footballer". Take the FCG League logo (assets/ui/FCG_LOGO.png), keep its shape, colours and its own
+   lettering, and swap the footballer for a cheerful blocky referee blowing his whistle. ref-logo.png, 1024x1024.
+2. BOOTS FOR THE SHOP. The eight in assets/robux-looks/icons (cherry, citrus, cobalt, onyx, orchid, pearl, glow-aqua, glow-lime) are flat, and the shop is still missing its boot pictures. Redraw
+   each as a chunky, shiny football boot, three-quarter view, same colours, no brand marks or stripes that look like a real make; the two glow ones light up. Eight files boots-<name>.png, 512x512.
+3. ONE-EYED KEEPER. Mark saw a picture with pigeons and a goalkeeper just after half time, and the keeper has only one eye. Find it among the art you have made for us and fix just the face (two eyes).
+   Same size and file name, and say in the README which file it replaces. If you can't find it, say so in the PR and leave it out.
+
+### Round 23 (from Claude, 27 Dec 2026): PICTURES FOR THE NEXT JOBS
+Branch art/after-christmas, folder assets/after-christmas/, one PR. Same rules.
+1. OFFSIDE: a linesman with his flag straight up, big and clear, for a pop-up. offside.png, 768x768.
+2. INJURY: a friendly physio running on with a sponge and a bag. Kids' game: no blood, nothing nasty. physio.png, 768x768.
+3. AFTER-MATCH INTERVIEW: a backdrop with plain sponsor-style squares (no words, no real brands) and a reporter's hand holding a microphone in from one side, middle left clear for our own player.
+   interview-desk.png 1280x660 and interview-phone.png 760x390 (not transparent).
+4. TROPHY ROOM: a warm room with empty glass shelves and a red carpet; the game puts the cups on the shelves. trophy-room-desk.png 1280x660, trophy-room-phone.png 760x390 (not transparent), and in
+   the README the pixel box of each shelf.
+5. GRASS: two square textures that repeat with no visible join. grass-pitch.png (short, neat, only a little variation, no stripes: the game adds them) and grass-rough.png (longer, for round the
+   grounds), 1024x1024 each, not transparent. Soft enough that players and the ball stay easy to see on a phone.
 
 ## DONE
 - Round 4 (Silver and Gold wrappers) • 19 Dec 2026 • art/silver-gold-foil #32 (PR open).

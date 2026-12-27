@@ -50,6 +50,9 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+BOOT PICTURES FOR THE SHOP (Mark, 25 Dec: "still missing"; phone Claude, 27 Dec). They were never uploaded: the eight boot entries in Data.LOOKS have icon="" (art = assets/robux-looks/icons/*.png).
+GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upload the eight boots-*.png and put the ids in icon. The shop itself stays as it is (coming soon).
+
 DULL SCREENS (Mark, 25 Dec: "Check for dull areas and polish em"; phone Claude). Part of RELEASE: it comes in with step 1's load (StickerBook only, on top of your 906b39e); LOOK during steps 3-5.
 What it should look like: docs/qa/dull-screens (drawn offline: striped boxes there are pictures the drawing didn't have).
 - PICK AN OPPONENT: a card per club in its colour with its badge (was a spreadsheet). STICKER BOOK > ALBUM: every club's page in its colour.
