@@ -10558,8 +10558,8 @@ screens.PACKS = function()
 		for _, k in ipairs(tier.kinds or {}) do all += k[2] if k[1] == "LEGEND" then legends += k[2] end end
 		local legendPct = all > 0 and string.format("%g%%", math.floor(legends / all * 1000 + 0.5) / 10) or ""
 		local about = id == "legend" and (PHONE and ("LEGEND: " .. legendPct .. " a card") or ("One " .. tier.promise .. "★+ every pack. " .. legendPct .. " of cards are LEGENDS."))
-			or PHONE and (tier.promiseKind and ("One " .. tier.promiseKind .. " in it") or tier.kinds and string.format("One %d★+ in it", tier.promise))
-			or tier.about or tier.kinds and string.format("%d★ and up. One %d★+ every pack.", low, tier.promise) or "Free for playing"
+			or PHONE and (tier.promiseKind and ("One " .. tier.promiseKind .. " in it") or tier.aboutPhone or tier.promise and string.format("One %d★+ in it", tier.promise))
+			or tier.about or string.format("%d★ and up. One %d★+ every pack.", low, tier.promise)
 		text(col, about, pad, aboutY, inner, aboutH, PHONE and 12 or 15, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center).Name = "PackAbout"
 		local half = math.floor((inner - between) / 2)
 		local sold = id == "normal" or canSell
@@ -10773,13 +10773,16 @@ screens.ODDS = function(back, which)
 	local w = CW - x0 * 2
 	local size = PHONE and 12 or 16
 	local week = math.floor(os.time() / 604800) -- the server's Team of the Week uses the same clock
-	local rows = Data.tierOdds(tier.id, week)
+	local rows = Data.tierOdds(tier.id, week, manager and manager.packLevel) -- (packLevel: MATCHDAY and SILVER go by your team)
 	local price = tier.price -- the real price (a tester's 0 isn't shown here)
 	local introWords = PHONE and string.format("%s, %d coins (coins only): 5 cards, each drawn on its own; %s cards come out SHINY.%s",
 			tier.name, price, shinyWords(tier.shiny, true), rows.promiseKind and " At least one CLASSIC (below)." or rows.promise and string.format(" At least one %d-star+ (below).", rows.promise) or "")
 		or string.format("%s: %d coins (coins only%s). 5 cards, each drawn on its own with these chances, then %s cards come out SHINY.%s",
 			tier.name, price, tier.id == "normal" and "; free ones just for playing" or "", shinyWords(tier.shiny, true),
 			rows.promiseKind and " At least one card is a CLASSIC (see below)." or rows.promise and string.format(" At least one card is %d-star or better (see below).", rows.promise) or "")
+	if rows.level then
+		introWords ..= string.format(" It goes by your team (%d now), up to %d.", rows.level, rows.upTo)
+	end
 	local intro = text(content, introWords, x0, top, w, PHONE and 30 or 44, size, THEME.text, Enum.Font.GothamBold)
 	intro.Name = "OddsIntro"
 	intro.TextWrapped = true

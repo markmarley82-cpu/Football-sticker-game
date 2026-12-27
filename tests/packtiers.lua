@@ -101,9 +101,11 @@ end
 -- 3. every pack level: odds add to 100% and match 200,000 cards drawn; 40,000 whole packs keep the promise
 local base={}
 for _,e in ipairs(D.ALL) do if not e.edition then base[e.key]=e end end
-local function kindOf(e)
+local function kindOf(e,rows)
 	ok(e.edition==nil or e.edition=="LEGEND" or e.edition=="TEAM OF THE WEEK" or e.edition=="CLASSIC","pack card "..e.key)
 	if not e.edition then ok(base[e.key]~=nil,"not a pack card "..e.key) end
+	-- (27 Dec) MATCHDAY and SILVER: the kinds that go by your team's level, by rating
+	if rows and not e.edition then for _,r in ipairs(rows) do if r.lo and e.player.ovr>=r.lo and e.player.ovr<=r.hi then return r.name end end end
 	return e.edition or (e.stars.." STAR PLAYER")
 end
 local N=200000
@@ -119,7 +121,7 @@ for _,tier in ipairs(T) do
 		math.randomseed(100+week+#tier.id)
 		for i=1,N do
 			local e=D.tierDraw(tier.id,week)
-			local k=kindOf(e)
+			local k=kindOf(e,rows)
 			lgot[k]=(lgot[k] or 0)+1
 		end
 		for name in pairs(lgot) do ok(lwant[name]~=nil,tier.id.." drew "..name.." but it isn't on the odds screen") end
@@ -180,6 +182,8 @@ for _,week in ipairs({3,7}) do
 			if r.name=="CLASSIC" then for _,e in ipairs(D.classics) do addCard(r.chance/#D.classics,e.stars) end
 			elseif r.name=="LEGEND" then for _,e in ipairs(D.editions) do addCard(r.chance/#D.editions,e.stars) end
 			elseif r.name=="TEAM OF THE WEEK" then for _,e in ipairs(D.featured(week)) do addCard(r.chance/11,e.stars) end
+			elseif r.kind then
+				for _,e in ipairs(D.ALL) do if not e.edition and e.player.ovr>=r.lo and e.player.ovr<=r.hi then addCard(r.each,e.stars) end end
 			else addCard(r.chance,tonumber(r.name:match("^(%d)"))) end
 		end
 		if last then
@@ -199,7 +203,7 @@ do
 	for _,name in ipairs({"LEGEND","TEAM OF THE WEEK","5 STAR PLAYER"}) do
 		ok(chanceOf("legend",name)>chanceOf("gold",name) and chanceOf("gold",name)>chanceOf("silver",name),"legendary tops "..name)
 	end
-	ok(chanceOf("silver","1 STAR PLAYER")==0 and chanceOf("gold","2 STAR PLAYER")==0 and chanceOf("gold","1 STAR PLAYER")==0,"silver no 1-star players, gold no 1-2 star players")
+	ok(chanceOf("gold","2 STAR PLAYER")==0 and chanceOf("gold","1 STAR PLAYER")==0,"gold no 1-2 star players")
 end
 
 -- 5. the server: prices, coins only, randomOk, saves, opening
@@ -316,7 +320,7 @@ do
 		local top,five,n=0,0,30000
 		for i=1,n do
 			local cards
-			if tier.kinds then cards=D.tierPack(tier.id,3) else cards={} for c=1,5 do cards[c]=D.packDraw(3) end end
+			cards=D.tierPack(tier.id,3,5,90) -- (a good team: when the cheap packs are at their best)
 			for _,e in ipairs(cards) do
 				if e.edition=="LEGEND" or e.edition=="CLASSIC" then top+=1 end
 				if e.stars>=5 then five+=1 end
@@ -370,5 +374,67 @@ do
 	end
 	ok(offered>20 and none>100,"offered "..offered.." of 400, nobody in "..none)
 	print("PASS who gets into your team: offered after "..offered.." of 400 packs, up to "..most.." at once, ratings as promised")
+end
+-- YOUR TEAM'S LEVEL (27 Dec): at every level the odds add up, match the draws, nobody is impossible, and SILVER beats MATCHDAY
+do
+	local cardsOf={} for _,e in ipairs(D.ALL) do if not e.edition then cardsOf[#cardsOf+1]=e end end
+	local lastMid=0
+	for _,level in ipairs({1,50,60,66,70,74,76,78,79,81,85,99}) do
+		local avg={}
+		for _,id in ipairs({"normal","silver"}) do
+			local rows=D.tierOdds(id,3,level)
+			local sum,got,want,total,seen=0,{},{},0,{}
+			for _,r in ipairs(rows) do sum+=r.chance want[r.name]=r.chance ok(r.count>0,id.." nobody in "..r.name) ok(math.abs(r.each*r.count-r.chance)<1e-12,"each") end
+			ok(math.abs(sum-1)<1e-9,id.." at "..level.." adds to "..sum)
+			ok(rows.level==level,"says your level")
+			if id=="normal" then
+				for _,e in ipairs(cardsOf) do
+					local n=0
+					for _,r in ipairs(rows) do if r.lo and e.player.ovr>=r.lo and e.player.ovr<=r.hi or r.name==e.stars.." STAR PLAYER" then n+=1 end end
+					ok(n==1,"every sticker is in exactly one kind at "..level..": "..e.key)
+				end
+			end
+			math.randomseed(level*7+#id)
+			local swaps=0
+			for i=1,8000 do
+				local cards,swapped=D.tierPack(id,3,5,level)
+				if swapped then swaps+=1 end
+				for n,e in ipairs(cards) do
+					total+=e.player.ovr
+					if not (swapped and n==5) then local k=kindOf(e,rows) got[k]=(got[k] or 0)+1 seen[1]=(seen[1] or 0)+1 end
+				end
+			end
+			if rows.swap then ok(math.abs(swaps/8000-rows.swap)<0.02,id.." at "..level.." swap "..(swaps/8000).." but odds say "..rows.swap) end
+			if (rows.swap or 0)<0.001 then
+				for k,n in pairs(got) do ok(want[k] and math.abs(n/seen[1]-want[k])<0.015,id.." at "..level..": "..k.." "..n/seen[1]) end
+			end
+			avg[id]=total/40000
+		end
+		ok(avg.silver>avg.normal+1,"SILVER is better at "..level..": "..avg.silver.." v "..avg.normal)
+		ok(avg.normal>=lastMid-0.1,"MATCHDAY gets better as you do") lastMid=avg.normal
+	end
+	-- selling every card never pays for the pack, however good your team (each pack at its level's best)
+	local sells=api.state(pr).sellPrices
+	for _,id in ipairs({"normal","silver"}) do
+		local tier,got=D.PACK_TIER[id],0
+		for i=1,8000 do for _,e in ipairs(D.tierPack(id,3,5,99)) do got+=sells[e.stars]*(1+tier.shiny) end end
+		got/=8000
+		ok(got<tier.price*0.7,id.." resale for the best team "..got)
+		print(string.format("PASS resale %s for a top team: %.0f coins of a %d pack",id,got,tier.price))
+	end
+	local a,b=D.tierOdds("gold",3,60),D.tierOdds("gold",3,90)
+	for i=1,#a do ok(a[i].name==b[i].name and a[i].chance==b[i].chance,"GOLD is the same for everyone") end
+	ok(D.tierOdds("normal",3,"x").level==74 and D.tierOdds("normal",3,0/0)~=nil,"rubbish level: a new team's")
+	-- the server's number: your saved eleven, sent to the screen
+	local kid={Name="Level",DisplayName="Level",UserId=78} people[78]=kid
+	local prof=api.load(kid) api.p[kid]=prof
+	local n=0 for _,k in ipairs(prof.team.slots) do n+=D.BY_KEY[k].player.ovr end
+	ok(api.state(prof).packLevel==math.floor(n/11+0.5),"packLevel = the average of your eleven")
+	local rows=D.tierOdds("normal",3,api.state(prof).packLevel)
+	local near,cards=0,0
+	for i=1,3000 do prof.packs=1 for _,c in ipairs(api.pack(kid).cards) do cards+=1 local e=D.BY_KEY[c.key]
+		if not e.edition and kindOf(e,rows)==rows[5].name then near+=1 end end end
+	ok(rows[5].kind=="NEAR" and math.abs(near/cards-rows[5].chance)<0.02,"the server draws with the odds it shows: "..near/cards)
+	print(string.format("PASS packs by your team's level: a new club is %d, %s %.0f%% of cards",api.state(prof).packLevel,rows[5].name,near/cards*100))
 end
 print(string.format("PASS pack levels: %d checks",checks))

@@ -826,7 +826,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local one=c and c.boots[1] or not c and a.limbs[1] and a.limbs[1][3]
 		local two=c and c.boots[2] or not c and a.limbs[-1] and a.limbs[-1][3]
 		local head=(c and c.head.WorldPivot or a.head.CFrame).Position
-		local feet=one and two and one.Position:Lerp(two.Position,.5) or world and world*drawn or drawn
+		local feet=one and two and one.CFrame.Position:Lerp(two.CFrame.Position,.5) or world and world*drawn or drawn
 		if world then head,feet=world:PointToObjectSpace(head),world:PointToObjectSpace(feet) end
 		placeShadow(a.shadow,feet,math.max(0,drawn.Y-1.5),head)
 	end

@@ -1410,6 +1410,15 @@ do
  show2("ODDS","PACKS","classic")
  local pro=named("OddsPromise")
  assert(pro and pro.Text:find("CLASSIC PROMISE") and pro.Text:find("40"),"classic odds promise: "..tostring(pro and pro.Text))
+ -- (27 Dec) MATCHDAY and SILVER go by your team: the screen says so, with the level the server sent
+ for _,id in ipairs({"normal","silver"}) do
+  show2("ODDS","PACKS",id)
+  local intro,near,rowsShown=named("OddsIntro"),nil,D.tierOdds(id,0,api.state(a).packLevel)
+  for i=#nodes,1,-1 do local o=nodes[i] if not near and alive(o) and type(o.Text)=="string" and o.Text:find("NEAR YOUR TEAM",1,true) then near=o.Text end end
+  local want for _,r in ipairs(rowsShown) do if r.kind=="NEAR" then want=r.name end end
+  assert(intro.Text:find("your team ("..api.state(a).packLevel.." now)",1,true),id.." odds say your team's level: "..intro.Text)
+  assert(near==want,id.." odds are yours: "..tostring(near).." / "..tostring(want))
+ end
  print("PASS PACKS: five columns side by side, CLASSIC PACK buttons, classic odds promise")
  print("PASS tactics style + pick + warnings, album pages + gold, sell all spares, full match screen ("..final..", about "..math.floor(took).." seconds at NORMAL speed with nobody pressing)")
 

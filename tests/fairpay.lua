@@ -149,6 +149,7 @@ local before -- your rating just before kick-off
 local function play(club,mode)
 	t+=46 -- MATCH_COOLDOWN is 45 s
 	local coins0=pr.coins
+	pr.injuries,pr.suspended={},{} -- nobody missing from the last one: this is about the pay
 	before=api.strength(api.myTeam(pr).lineup)
 	local result=api.match(kid,club,mode)
 	for _=1,200 do
