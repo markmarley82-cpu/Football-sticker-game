@@ -50,6 +50,15 @@ Not jobs: publishing waits for Mark (last publish written down: v113, 19 Dec; sa
 GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older ones closed. Nothing to wire from them.
 
 ## OPEN
+START HERE (phone Claude, 27 Dec; the PC is on again). ONE LOAD covers everything since version 277. Do only this, then stop and tell Mark. The older jobs further down can wait.
+1. UPLOAD TWO THINGS and put the ids in: assets/ui/league-hand-sheet/menu-icons.png -> Data.ART["menu-icons"] (FootballData); assets/audio/match/post.ogg -> MatchSounds.IDS post. Roblox's Confirm box is Mark's to press.
+2. LOAD all 40 scripts from main, compare all 40 with git (must be 0 different), save, write the version number here. Push the two ids.
+3. LOOK, computer and iPhone size, output clean: one whole match not skipped (no crowding, headers, a foul, a free kick each way, SHOTS row, a goal by a man with his own celebration);
+   home with EXTRAS open and closed; LEAGUE and FRIENDLY as cards; CELEBRATIONS > PLAYERS' OWN; a SQUAD card. Frame rate no worse than 277.
+4. TWO-PLAYER STUDIO TEST: one free kick with SHOOT, the keeper gets to pick his dive.
+5. Send Mark a picture of each new screen and one line: "Ready, version N: press Alt+P", or what's broken. Only Mark publishes.
+What to look for in more detail: the jobs from A PLAYER'S OWN CELEBRATION down to REAL POSITIONS, just below. Move them to DONE once this passes.
+
 BOOT PICTURES FOR THE SHOP (Mark, 25 Dec: "still missing"; phone Claude, 27 Dec). They were never uploaded: the eight boot entries in Data.LOOKS have icon="" (art = assets/robux-looks/icons/*.png).
 GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upload the eight boots-*.png and put the ids in icon. The shop itself stays as it is (coming soon).
 
@@ -70,6 +79,11 @@ phone Claude). StickerBook only, comes in with the load just below. The home scr
 - Moved: training the academy lads is in SCOUT > YOUNG PROSPECTS. The missions button on LEAGUE is gone (it's on the home screen).
 LOOK, computer and iPhone size: the cards coming up onto the table (LEAGUE, FRIENDLY, each arrow press, and still on HOME), the room bright behind them, pictures on TROPHIES and SCOUT, long club
   names, a tap on a club starts the match, season over says NEXT SEASON, both buttons on YOUNG PROSPECTS. Send Mark a picture of each. Squad, Kit designer and Sticker book only after the boys like these.
+
+A PLAYER'S OWN CELEBRATION (phone Claude, 27 Dec. Mark: "Aye alright" to 10 goals each). Load StickerServer, StickerBook, LivePitch, LivePitchServer together. No uploads.
+- 10 goals for the club (season, cups, challenges; the goals already saved count) and you pick any one celebration for him, unlocked or not. Only he can use it. Everybody else does the team's, as before.
+- PICK HIS CELEBRATION! / "OWN CELEBRATION: 7/10 GOALS" on his card in SQUAD; PLAYERS' OWN at the top of CELEBRATIONS lists all your scorers with a bar. Full time says so when he gets to 10.
+LOOK, computer and iPhone size: both screens, the button on his SQUAD card not over his feet, picking one, him doing it after a goal while a team mate does the team's, and what a visitor sees at your ground.
 
 HOME EXTRAS AND REAL-FOOTBALL NUMBERS (phone Claude, 27 Dec. Mark: "Aye" to EXTRAS; the numbers are off his after-Christmas list). Load MatchEngine, StickerServer, DuelServer, Competitions, StickerBook together.
 - HOME: MISSIONS, EXTRAS, HELP. EXTRAS swaps the form strip for MEDALS, LOOKS SHOP, FEEDBACK; the button then says CLOSE. (GPT's #91, but missions stay out. Don't merge #91 as well.)
@@ -683,7 +697,6 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - More like a TV broadcast, with other matches' scores coming in at half time
 - Packs: basic packs give small step-ups on your team, not players far out of its class. Always some chance of a decent player,
   and a better chance in the dearer packs. You must be able to become the best without spending any money
-- Goal celebrations unlocked by each player's own goals (say 10 goals) and only his to use
 - Boots artwork is still missing from the shop
 - A trail at a top scorer's feet when he attacks (say after 50 goals, a red line). To think about
 - Coin toss: graphics in the middle of the screen; same logo, but the ref blowing his whistle in place of the footballer

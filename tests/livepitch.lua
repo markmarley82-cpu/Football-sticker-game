@@ -118,6 +118,7 @@ local hook = LPS.start({ Players = Players, remotes = {}, now = function() retur
 	every = function(secs, f) ok(secs == LPS.TICK, "ticks every TICK") ticker = f end,
 	groundOf = function(p) if p == owner or p.UserId == 9 then return GROUND, p.UserId == 9 end return nil end,
 	celebOf = function() return "knee-slide" end,
+	ownCelebsOf = function() return { ["Big Tam"] = "backflip" } end,
 	liveOf = function(p) return lives[p] end,
 	finalOf = function(p) return finals[p] end })
 ok(type(handler) == "function" and type(ticker) == "function", "remote and ticker hooked up")
@@ -154,7 +155,7 @@ ok(s.events[1].shooter == "H9" and s.events[1].passer == "H7" and s.events[1].te
 ok(s.events[2].post == true and s.events[1].post == nil, "off the post is flagged")
 ok(s.info.home == "Wee Rovers" and s.info.weather == "RAIN" and #s.info.homeXI == 11 and s.info.homeXI[1].line == "GK", "teams and weather")
 ok(s.info.homeXI[1].ovr == nil and s.info.homeXI[1].key == nil and s.info.notes == nil and s.info.awayCrest == nil, "nothing more than the pitch needs")
-ok(s.origin == GROUND and s.turn == false and s.celeb == "knee-slide", "where the pitch is, the celebration")
+ok(s.origin == GROUND and s.turn == false and s.celeb == "knee-slide" and s.his["Big Tam"] == "backflip", "where the pitch is, the celebrations")
 ok(s.minute == 0, "starts at the screen's minute (0: the screen hasn't kicked off)")
 clear()
 ticker()

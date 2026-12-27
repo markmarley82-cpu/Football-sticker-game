@@ -1700,6 +1700,31 @@ function screens.careerLine(key)
 	local line = string.format("%d GAME%s  ·  %d GOAL%s", apps, apps == 1 and "" or "S", goals, goals == 1 and "" or "S")
 	return won > 0 and string.format("%s  ·  %d TROPH%s", line, won, won == 1 and "Y" or "IES") or line
 end
+-- A PLAYER'S OWN CELEBRATION (Mark, 25 Dec): 10 goals for you and you pick one that's only his. Which move does this scorer do?
+function screens.celebOf(name, xi)
+	local c = manager.celebs or {}
+	local found
+	for key, move in pairs(c.his or {}) do
+		local e = Data.BY_KEY[key]
+		if e and e.player.name == name then found = found or move end
+	end
+	for _, m in ipairs(found and xi or {}) do -- (two cards of the same man: the one that's playing)
+		if m.name == name and m.key then
+			local own = c.his[m.key]
+			return own or c.pick
+		end
+	end
+	return found or c.pick
+end
+-- "OWN CELEBRATION  7/10 GOALS" / "PICK HIS CELEBRATION" / "HIS CELEBRATION: THE DAB", and how many goals he has
+function screens.ownCelebWords(key)
+	local c = manager.celebs or {}
+	local need = c.hisGoals or 10
+	local got = manager.careers and manager.careers.goals and manager.careers.goals[key] or 0
+	local mv = Celebs and Celebs.BY_KEY[(c.his or {})[key] or ""]
+	if got < need then return string.format("OWN CELEBRATION: %d/%d GOALS", got, need), got, false end
+	return mv and "HIS CELEBRATION: " .. mv.name or "PICK HIS CELEBRATION!", got, true
+end
 -- MATCHDAY-AND-SUPPORTERS ART (branch supporters-art): Data.MATCHDAY_ART[folder][name] = image id.
 -- screens.mdsArt(folder, name) gives the id ("" if missing). screens.btnIcon(b, folder, name) puts a small
 -- picture left of a button's words (only when there's room; the words stay live, the Name and size don't
@@ -3376,6 +3401,7 @@ local function phoneDetails(e)
 			text(right, string.format("FIT %d%%%s", fitOf(e.key), injuries[e.key] and ((manager.suspended or {})[e.key] and "   SUSPENDED" or "   INJURED") or ""), 10, 104, rw - 20, 26, 15, injuries[e.key] and THEME.bad or fitColour(fitOf(e.key)), Enum.Font.GothamBold)
 			text(right, levelLine(e.key), 10, 132, rw - 20, 26, 15, THEME.accent, Enum.Font.GothamBold)
 			text(right, screens.careerLine(e.key), 10, 160, rw - 20, 26, 15, THEME.text, Enum.Font.GothamBold).Name = "CareerLine"
+			screens.ownCelebButton(right, e.key, 10, 190, rw - 20, 34)
 			if selected then
 				btn(right, "SHOW CLUB KIT", 10, ch - 96, rw - 20, 40, THEME.panel2, 16).Activated:Connect(function()
 					showKit = true
@@ -3418,6 +3444,7 @@ local function phoneDetails(e)
 		end)
 		text(right, message or "Choose 1 to 99.", 10, 116, rw - 20, 40, 14, THEME.dim)
 		text(right, screens.careerLine(e.key), 10, 160, rw - 20, 26, 15, THEME.text, Enum.Font.GothamBold).Name = "CareerLine"
+		screens.ownCelebButton(right, e.key, 10, 190, rw - 20, 34)
 		local toggle = btn(right, "SHOW STICKER", 10, ch - 96, rw - 20, 40, THEME.panel2, 16)
 		toggle.Name = "ShowOriginalSticker"
 		toggle.Activated:Connect(function()
@@ -3580,6 +3607,7 @@ screens.SQUAD = function()
     view.BackgroundTransparency=1
     view.Parent=preview
     buildAvatar(view,e,{kit=strip,keeper=keeper,pose="stand",ball=false,crest=Badge.rects(style,24),crestSamples=24})
+    screens.ownCelebButton(preview,e.key,12,268,width-24,30)
     local input=Instance.new("TextBox")
     input.Name="ShirtNumberInput"
     input.Size=UDim2.fromOffset(64,36)
@@ -8917,7 +8945,7 @@ screens.MATCH = function(result)
 						ev.celebKey = moves[h % #moves + 1]
 					end
 				end
-				if ev.side == "home" then ev.celebKey = manager.celebs and manager.celebs.pick end
+				if ev.side == "home" then ev.celebKey = screens.celebOf(ev.who, result.homeXI) end
 				if not skipping and not result.watch and Celebs and CardPlayer.celebrate and ev.who and ev.celebKey and findSticker(ev.who, ev.side) then
 					ev.celebPopped = true -- the celebration card comes next, so no flat GOAL card as well
 				end
@@ -12480,15 +12508,93 @@ screens.celebPicture = function(pic, mv, owned, hue)
 		end
 	end
 end
-screens.CELEBS=function(message)
-	title(content, "GOAL CELEBRATIONS")
+function screens.ownCelebButton(parent, key, x, y, w, h)
+	if not Celebs then return end
+	local words, _, ready = screens.ownCelebWords(key)
+	local b = btn(parent, words, x, y, w, h, ready and THEME.accent or THEME.panel2, PHONE and 12 or 14, ready and THEME.header or THEME.text)
+	b.Name = "OwnCelebration"
+	b.Activated:Connect(function()
+		if not locked then show("CELEBS", nil, ready and key or "LIST") end
+	end)
+end
+-- who's scored for you, how near he is to his own one, and a button to pick it: CELEBRATIONS > PLAYERS' OWN
+function screens.celebList(message)
+	title(content, "PLAYERS' OWN")
+	local c = manager.celebs or {}
+	local x0 = PHONE and 8 or 24
+	local need = c.hisGoals or 10
+	local infoT = text(content, message or string.format("%d goals in the season, a cup or a challenge and he gets a celebration nobody else can use.", need), x0, PHONE and 33 or 50, CW - x0 * 2, PHONE and 30 or 32,
+		PHONE and 12 or 16, message and THEME.accent or THEME.text, Enum.Font.GothamBold)
+	infoT.TextWrapped = true
+	screens.backButton(content, "BackToCelebs", function() show("CELEBS") end)
+	local list = {}
+	for _, e in ipairs(ownedEntries()) do
+		local words, got, ready = screens.ownCelebWords(e.key)
+		if got > 0 then table.insert(list, { e = e, words = words, got = got, ready = ready, new = ready and not (c.his or {})[e.key] }) end
+	end
+	table.sort(list, function(a, b)
+		if a.new ~= b.new then return a.new end -- the ones waiting for you to pick come first
+		if a.got ~= b.got then return a.got > b.got end
+		return a.e.key < b.e.key
+	end)
+	local top = PHONE and 66 or 88
+	if #list == 0 then
+		text(content, "Nobody has scored in one of those yet. Get playing!", x0, top + 20, CW - x0 * 2, 40, PHONE and 16 or 22, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		return
+	end
+	local w, h, gap = CW - x0 * 2, PHONE and 44 or 54, PHONE and 5 or 8
+	local rows = Instance.new("ScrollingFrame")
+	rows.Name = "OwnCelebList"
+	rows.Position = UDim2.fromOffset(x0, top)
+	rows.Size = UDim2.fromOffset(w, CH - top - (PHONE and 6 or 16))
+	rows.BackgroundTransparency = 1
+	rows.BorderSizePixel = 0
+	rows.ScrollBarThickness = PHONE and 6 or 8
+	rows.ScrollingDirection = Enum.ScrollingDirection.Y
+	rows.CanvasSize = UDim2.fromOffset(0, math.min(#list, 60) * (h + gap))
+	rows.Parent = content
+	local rowW = w - 12
+	local bw = PHONE and 190 or 330
+	local nameW = PHONE and 170 or 300
+	for i = 1, math.min(#list, 60) do
+		local q = list[i]
+		local r = box(rows, 0, (i - 1) * (h + gap), rowW, h, THEME.panel, "OwnCeleb_" .. q.e.key)
+		corner(r, 10)
+		local n = text(r, q.e.player.name, 12, 0, nameW - 12, h, PHONE and 14 or 20, THEME.text, Enum.Font.GothamBlack)
+		n.TextWrapped = false
+		n.TextTruncate = Enum.TextTruncate.AtEnd
+		-- a bar filling up to his 10 goals
+		local bx, by = nameW + 10, math.floor(h / 2) - (PHONE and 7 or 9)
+		local barW, barH = rowW - nameW - bw - 30, PHONE and 14 or 18
+		local bar = box(r, bx, by, barW, barH, THEME.header, "Bar")
+		corner(bar, 7)
+		local full = math.min(1, q.got / need)
+		corner(box(bar, 0, 0, math.max(barH, math.floor(barW * full)), barH, q.ready and THEME.good or THEME.accent, "Fill"), 7)
+		text(bar, string.format("%d GOAL%s", q.got, q.got == 1 and "" or "S"), 0, 0, barW, barH, PHONE and 11 or 14, full >= 0.6 and THEME.header or THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center) -- (dark once the bar is behind it)
+		if q.ready then
+			local b = btn(r, q.new and "PICK HIS CELEBRATION!" or (q.words:gsub("^HIS CELEBRATION: ", "")) .. "  (CHANGE)", rowW - bw - 6, 5, bw, h - 10, q.new and THEME.accent or THEME.panel2, PHONE and 12 or 16, q.new and THEME.header or THEME.text)
+			b.Name = "PickOwn"
+			b.Activated:Connect(function() if not locked then show("CELEBS", nil, q.e.key) end end)
+		else
+			text(r, string.format("%d more to go", need - q.got), rowW - bw - 6, 0, bw, h, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		end
+	end
+end
+-- him = "LIST" (PLAYERS' OWN) or a sticker key: the same cards, but you're picking the one that's only his
+screens.CELEBS=function(message, him)
+	if Celebs and him == "LIST" then return screens.celebList(message) end
+	local man = him and Data.BY_KEY[him]
+	title(content, man and "HIS CELEBRATION" or "GOAL CELEBRATIONS")
 	if not Celebs then
 		text(content, "Celebrations aren't set up yet.", 24, 60, 600, 30, 16, THEME.dim)
 		return
 	end
 	local c = manager.celebs or { owned = {}, goals = 0, every = 5, toNext = 5 }
+	local his = c.his or {}
+	local takenBy = {} -- move -> whose it is
+	for key, move in pairs(his) do if key ~= him and Data.BY_KEY[key] then takenBy[move] = Data.BY_KEY[key].player.name end end
 	local item = Data.SHOP.celebration
-	local canBuy = item and (c.free or item.id ~= 0) -- id 0: the product isn't made yet
+	local canBuy = not man and item and (c.free or item.id ~= 0) -- id 0: the product isn't made yet
 	local priceText = canBuy and (c.free and "FREE" or "CHECK") -- asked once for all cards
 	local x0, gap = PHONE and 8 or 24, PHONE and 6 or 12
 	-- the next one you'll unlock by scoring, and how many you have
@@ -12501,11 +12607,32 @@ screens.CELEBS=function(message)
 	if nextMove then
 		info ..= string.format("  Next: %s in %d goal%s.", nextMove.name, c.toNext or 5, c.toNext == 1 and "" or "s")
 	end
+	if man then info = string.format("Pick any one for %s. It's only his, and he does it every time he scores.", man.player.name) end
 	local infoT = text(content, message or info, x0, PHONE and 33 or 50, CW - x0 * 2, PHONE and 30 or 32, PHONE and 12 or 16, message and THEME.accent or THEME.text, Enum.Font.GothamBold)
 	infoT.TextWrapped = true
 	local backH = PHONE and 22 or 30 -- the note line along the bottom
-	screens.backButton(content, "BackToStudio", function() show("DESIGN") end)
-	text(content, "Your scorer does the one IN USE after a goal.", x0, CH - backH - (PHONE and 4 or 10), CW - x0 * 2, backH, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
+	screens.backButton(content, "BackToStudio", function() if man then show("CELEBS", nil, "LIST") else show("DESIGN") end end)
+	do -- beside BACK: the players' own ones, or (picking his) back to the team's
+		local waiting = 0
+		for key, goals in pairs(manager.careers and manager.careers.goals or {}) do
+			if goals >= (c.hisGoals or 10) and not his[key] and Data.BY_KEY[key] and not man then
+				for _, e in ipairs(ownedEntries()) do if e.key == key then waiting += 1 break end end
+			end
+		end
+		if not man or his[him] then
+			local w = PHONE and 128 or 220
+			local b = btn(content, man and "USE THE TEAM'S" or waiting > 0 and string.format("PLAYERS' OWN (%d)", waiting) or "PLAYERS' OWN", CW - w - (PHONE and 110 or 168), PHONE and 3 or 8, w, PHONE and 30 or 40,
+				waiting > 0 and THEME.accent or THEME.panel2, PHONE and 12 or 16, waiting > 0 and THEME.header or THEME.text)
+			b.Name = "PlayersOwn"
+			b.Activated:Connect(function()
+				if locked then return end
+				if not man then show("CELEBS", nil, "LIST") return end
+				local r = action("celebHis", { key = him, move = false })
+				show("CELEBS", r and r.message ~= "" and r.message or nil, "LIST")
+			end)
+		end
+	end
+	text(content, man and "Grey ones belong to somebody else." or "Your scorer does the one IN USE after a goal, unless he has his own.", x0, CH - backH - (PHONE and 4 or 10), CW - x0 * 2, backH, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold)
 
 	-- the grid of cards
 	local top = PHONE and 66 or 88
@@ -12547,6 +12674,7 @@ screens.CELEBS=function(message)
 	if Celebs.FINALE then table.insert(cards, Celebs.FINALE) end
 	for i, mv in ipairs(cards) do
 		local owned, inUse = c.owned[mv.key] == true, c.pick == mv.key
+		if man then owned, inUse = not mv.finale and not takenBy[mv.key], his[him] == mv.key end
 		local card = Instance.new("TextButton")
 		card.Name = "Celeb_" .. mv.key
 		card.LayoutOrder = i
@@ -12591,13 +12719,14 @@ screens.CELEBS=function(message)
 			text(card, "TAP TO PICK", pad, rowY, rowW, rowH, small, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			card.Activated:Connect(function()
 				if locked then return end
-				local r = action("celebPick", mv.key)
-				show("CELEBS", r and r.message ~= "" and r.message or nil)
+				local r = man and action("celebHis", { key = him, move = mv.key }) or not man and action("celebPick", mv.key)
+				local said = r and r.message ~= "" and r.message or nil
+				if man and r and r.applied then show("CELEBS", said, "LIST") else show("CELEBS", said, him) end
 			end)
 		else
 			local buyW = canBuy and not mv.finale and (PHONE and 48 or 62) or 0
-			local words = mv.finale and string.format("COLLECT ALL %d", #Celebs.MOVES) or mv.key == nextKey and string.format("%d more goal%s", c.toNext or 5, c.toNext == 1 and "" or "s") or "LOCKED"
-			local w = text(card, words, pad, rowY, rowW - buyW - 2, rowH, small, mv.key == nextKey and THEME.accent or THEME.dim, Enum.Font.GothamBold, buyW > 0 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
+			local words = man and (mv.finale and "THE WHOLE TEAM'S" or string.upper(takenBy[mv.key] or "") .. "'S") or mv.finale and string.format("COLLECT ALL %d", #Celebs.MOVES) or mv.key == nextKey and string.format("%d more goal%s", c.toNext or 5, c.toNext == 1 and "" or "s") or "LOCKED"
+			local w = text(card, words, pad, rowY, rowW - buyW - 2, rowH, small, not man and mv.key == nextKey and THEME.accent or THEME.dim, Enum.Font.GothamBold, buyW > 0 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center)
 			w.TextScaled = true -- shrinks to fit beside the buy button
 			local most = Instance.new("UITextSizeConstraint")
 			most.MaxTextSize = small
@@ -16797,6 +16926,7 @@ StateChanged.OnClientEvent:Connect(function(state)
 	applyState(state)
 	-- a celebration bought with Robux arrives here: show it unlocked
 	if not locked and gui.Enabled then
+		if currentScreen == "CELEBS" and screens.lastArgs and screens.lastArgs[2] then return end -- (picking one for a player)
 		if currentScreen == "CELEBS" or currentScreen == "SHOP" or currentScreen == "LOOKS" then show(currentScreen) end
 	end
 end)

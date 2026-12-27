@@ -72,7 +72,7 @@ function LP.start(ctx)
 		return at ~= nil and (at - m.origin).Magnitude <= LP.RANGE
 	end
 	local function startPacket(m)
-		return { t = "start", id = m.player.UserId, info = m.info, origin = m.origin, turn = m.turn, celeb = m.celeb,
+		return { t = "start", id = m.player.UserId, info = m.info, origin = m.origin, turn = m.turn, celeb = m.celeb, his = m.his,
 			minute = m.shown, events = m.events, ended = m.ended, final = m.final, stopAt = m.stopAt }
 	end
 	local function send(m)
@@ -109,7 +109,7 @@ function LP.start(ctx)
 			local origin, turned = ctx.groundOf(player)
 			if not origin then return end
 			m = { player = player, live = live, info = LP.slimInfo(out), origin = origin, turn = turned == true,
-				celeb = ctx.celebOf and ctx.celebOf(player) or nil, events = {}, raw = 0, played = 0, shown = 0,
+				celeb = ctx.celebOf and ctx.celebOf(player) or nil, his = ctx.ownCelebsOf and ctx.ownCelebsOf(player) or nil, events = {}, raw = 0, played = 0, shown = 0,
 				reported = false, lastReport = 0, started = now(), watchers = {} }
 			matches[player] = m
 		end

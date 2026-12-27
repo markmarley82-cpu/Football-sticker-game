@@ -2696,6 +2696,9 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - ALIVE (25 Dec): MatchDay.ALIVE = head to the ball (a.gaze / a.nod; a.look is his face and hair, don't reuse it), idle stance, kick and first touch. The card man's head is
   its own piece (rig.head). Things that switch on and off go through soft() so nothing jolts. tools/film_match.py out.mp4 near films it from close by.
 - THE BALL IN OPEN PLAY (27 Dec): never start a new pass while one is in the air (live.fly): let it arrive, then pass on. tests/matchmovement.lua counts turns with nobody near. Free kick wall = WALL, 10 yards at the pitch's scale.
+- A PLAYER'S OWN CELEBRATION (27 Dec): StickerServer `ownCeleb` (goals = 10, read from profile.hall.goals), kept in profile.celebs.his[sticker key] = move, sent as celebs.his / hisGoals,
+  ClubAction "celebHis" {key, move or false}. No two men share a move, never the finale, moves with his career when his card changes. StickerBook screens.celebOf / celebList / CELEBS(message, him);
+  LivePitch gets `his` by name. tests/owncelebs.lua.
 - REAL FOOTBALL (27 Dec): GAME / WHEN / HOST / EFFORT at the top of MatchEngine, checked by tests/realfootball.lua. Efforts count in the shots and are never events. startMatch(home, away, host).
 - HEADERS (27 Dec): MatchDay.HEADER; live.fly.headU = when in its flight a ball is head high; scene.deliver leaves the ball in the air and scene.shot (or live play) takes it from there. New menu pictures: THEME.act / screens.MENU_ICONS.
 - SIMPLE SCREENS (26 Dec): the boys like the home screen's fanned-out cards; full, old style screens confuse them, and flat tidy boxes aren't it either. One big thing to tap,

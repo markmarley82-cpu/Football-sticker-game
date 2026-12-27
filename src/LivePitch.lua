@@ -323,8 +323,9 @@ function LivePitch.start(opts)
 						if behind < LivePitch.SKIP_SHOTS and e.shooter then pcall(scene.shot, e, fast, false) end
 						if e.kind == "goal" then
 							goal(g, b, e, fast)
-							if e.side == "home" and g.celeb and not fast and scene.celebrate then
-								pcall(scene.celebrate, e, g.celeb, false, 2.2)
+							local move = g.his and g.his[e.who or ""] or g.celeb -- (his own, if he's earned one)
+							if e.side == "home" and move and not fast and scene.celebrate then
+								pcall(scene.celebrate, e, move, false, 2.2)
 							end
 						else
 							cue(b, e.kind, { post = e.post, fast = fast })
@@ -553,7 +554,7 @@ function LivePitch.start(opts)
 		if p.t == "start" then
 			if g then teardown(g) dropSign(g) end
 			g = { id = p.id, info = p.info or {}, events = p.events or {}, minute = tonumber(p.minute) or 0,
-				ended = p.ended == true, final = p.final, stopAt = p.stopAt, celeb = p.celeb,
+				ended = p.ended == true, final = p.final, stopAt = p.stopAt, celeb = p.celeb, his = p.his,
 				origin = typeof(p.origin) == "Vector3" and p.origin or Vector3.zero, own = p.id == me.UserId }
 			g.W = LivePitch.worldFrame(g.origin, p.turn)
 			games[p.id] = g

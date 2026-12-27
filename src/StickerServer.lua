@@ -834,6 +834,59 @@ function fillSeats.whoPlayed(r, side) -- the keys of everyone who got on (a fiel
 	end
 	return keys
 end
+-- A PLAYER'S OWN CELEBRATION (Mark, 25 Dec: "unlocked by each player's own goals (say 10) and only his to use"): when he has
+-- `goals` for your club (profile.hall.goals: season, cups and challenges, not friendlies) you pick any of the moves for him,
+-- unlocked for the team or not. It's his alone, and he does it instead of the team one. Kept in profile.celebs.his[sticker key].
+local ownCeleb = { goals = 10 }
+function ownCeleb.count(p, key)
+	return p.hall and p.hall.goals and p.hall.goals[key] or 0
+end
+-- everyone who has one, as long as he's still yours: { [sticker key] = move key }
+function ownCeleb.list(p)
+	local out = {}
+	for key, move in pairs(p.celebs.his or {}) do
+		if owns(p, key) and ownCeleb.count(p, key) >= ownCeleb.goals then out[key] = move end
+	end
+	return out
+end
+-- the same lad on a new card: his celebration comes with him
+function ownCeleb.move(p, from, to)
+	local his = p.celebs and p.celebs.his
+	if his and his[from] and from ~= to then
+		his[to] = his[to] or his[from]
+		his[from] = nil
+	end
+end
+-- { key = sticker, move = celebration or false (back to the team's) } -> done?, what to say
+function ownCeleb.pick(p, value)
+	local key = type(value) == "table" and value.key
+	local move = type(value) == "table" and value.move
+	local e = type(key) == "string" and Data.BY_KEY[key]
+	if not e or not owns(p, key) then return false, "He isn't one of your players." end
+	local name = e.player.name
+	local got = ownCeleb.count(p, key)
+	if got < ownCeleb.goals then
+		return false, string.format("%s has %d of the %d goals he needs.", name, got, ownCeleb.goals)
+	end
+	p.celebs.his = p.celebs.his or {}
+	if move == false then
+		p.celebs.his[key] = nil
+		p.dirty = true
+		return true, name .. " does the team's celebration again."
+	end
+	local mv = Celebs and type(move) == "string" and Celebs.BY_KEY[move]
+	if not mv then return false, "That isn't a celebration." end
+	if Celebs.FINALE and move == Celebs.FINALE.key then return false, Celebs.FINALE.name .. " belongs to the whole team." end
+	for other, theirs in pairs(ownCeleb.list(p)) do
+		if other ~= key and theirs == move then return false, mv.name .. " is " .. Data.BY_KEY[other].player.name .. "'s. Pick another." end
+	end
+	for other, theirs in pairs(p.celebs.his) do
+		if theirs == move then p.celebs.his[other] = nil end -- (somebody you've since sold had it: it's this man's now)
+	end
+	p.celebs.his[key] = move
+	p.dirty = true
+	return true, string.format("%s is all his! %s does it every time he scores.", mv.name, name)
+end
 local function giveXP(profile, r, side)
 	profile.xp = profile.xp or {}
 	local ours = side == "away" and r.awayGoals or r.homeGoals
@@ -853,6 +906,11 @@ local function giveXP(profile, r, side)
 		end
 		local okRating, rating = pcall(function() return strength(myTeamForMatch(profile).lineup) end)
 		HALL.record(profile, byKey, theirs, okRating and rating or nil, ours)
+		profile.ownCelebNews = {}
+		for key, n in pairs(byKey) do
+			local now = profile.hall.goals[key]
+			if now >= ownCeleb.goals and now - n < ownCeleb.goals and Data.BY_KEY[key] then table.insert(profile.ownCelebNews, Data.BY_KEY[key].player.name) end
+		end
 		HALL.credit(profile, "apps", fillSeats.whoPlayed(r, side)) -- PLAYER CAREERS
 		if profile.userId then task.spawn(HALL.submit, profile.userId, profile, Data) end
 	end
@@ -915,7 +973,7 @@ local function giveXP(profile, r, side)
 					end
 					local motms = profile.motm or {}
 					if motms[x.key] then motms[grown.key], motms[x.key] = (motms[grown.key] or 0) + motms[x.key], nil end
-					if HALL then HALL.move(profile, x.key, grown.key) end -- his career: games, goals, trophies
+					if HALL then HALL.move(profile, x.key, grown.key) ownCeleb.move(profile, x.key, grown.key) end -- his career: games, goals, trophies
 				end
 				table.insert(news, 1, { name = e.player.name, level = after, grown = grown.player.ovr })
 			end
@@ -978,7 +1036,7 @@ end
 -- GOAL CELEBRATIONS (looks only: they never change a match)
 ------------------------------------------------------------
 local function newCelebs()
-	local c = { owned = {}, pick = CELEBS_START[1], goals = 0, want = nil }
+	local c = { owned = {}, pick = CELEBS_START[1], goals = 0, want = nil, his = {} }
 	for _, key in ipairs(CELEBS_START) do c.owned[key] = true end
 	return c
 end
@@ -1009,6 +1067,13 @@ local function cleanCelebs(saved)
 	if celebKnown(saved.pick) then c.pick = saved.pick end -- checked against what's owned on join
 	c.goals = math.max(0, math.floor(tonumber(saved.goals) or 0))
 	if celebKnown(saved.want) and not c.owned[saved.want] and not isFinale(saved.want) then c.want = saved.want end
+	local n = 0
+	for key, move in pairs(type(saved.his) == "table" and saved.his or {}) do
+		if type(key) == "string" and #key <= 60 and celebKnown(move) and not isFinale(move) and n < 500 then
+			c.his[key] = move
+			n += 1
+		end
+	end
 	return c
 end
 local function ownsCeleb(profile, key)
@@ -1052,8 +1117,15 @@ local function celebGoals(profile, goals)
 	if not hadFinale and hasFinale(c.owned) then
 		table.insert(names, Celebs.FINALE.name .. " (you've collected them all!)")
 	end
-	if #names == 0 then return nil end
-	return "New celebration: " .. table.concat(names, ", ") .. "!"
+	local lines = {}
+	if #names > 0 then table.insert(lines, "New celebration: " .. table.concat(names, ", ") .. "!") end
+	-- (giveXP, just before this, noted anybody who got to his 10th goal)
+	for _, name in ipairs(profile.ownCelebNews or {}) do
+		table.insert(lines, string.format("%s has %d goals: pick his OWN celebration!", name, ownCeleb.goals))
+	end
+	profile.ownCelebNews = nil
+	if #lines == 0 then return nil end
+	return table.concat(lines, "  ")
 end
 -- what the screen needs: testers see everything owned
 local function celebState(profile)
@@ -1065,6 +1137,7 @@ local function celebState(profile)
 	end
 	if Celebs and Celebs.FINALE and (profile.tester or hasFinale(c.owned)) then owned[Celebs.FINALE.key] = true end
 	return { owned = owned, pick = c.pick, goals = c.goals, want = c.want, every = GOALS_PER_CELEB,
+		his = ownCeleb.list(profile), hisGoals = ownCeleb.goals,
 		toNext = GOALS_PER_CELEB - c.goals % GOALS_PER_CELEB, free = profile.tester == true }
 end
 
@@ -3535,6 +3608,8 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			applied=true
 			message=(Celebs and Celebs.BY_KEY[value] and Celebs.BY_KEY[value].name or "That celebration").." picked."
 		end
+	elseif action=="celebHis" then
+		applied,message=ownCeleb.pick(p,value)
 	elseif action=="celebWant" then
 		-- the locked one you'd like to buy (the Robux fast forward gives you this one)
 		if not celebKnown(value) or not Celebs then message="That isn't a celebration."
@@ -3604,7 +3679,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 					p.xp[e.key]=math.min(Data.XP_LEVELS[Data.MAX_LEVEL],(p.xp[e.key] or 0)+p.xp[prev])
 					p.xp[prev]=nil
 				end
-				if HALL then HALL.move(p,prev,e.key) end
+				if HALL then HALL.move(p,prev,e.key) ownCeleb.move(p,prev,e.key) end
 			end
 			award(p,e.key)
 			fillSeats.later(player,p)
@@ -3778,7 +3853,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	if Missions and applied then
 		if action=="marketBuy" then missionStep(player,p,"market-buy") end
 		-- "Show off a celebration": step 1 = pick one (then a goal in a match is step 2)
-		if action=="celebPick" and Missions.progressOf(p,"celebrate")==0 then missionStep(player,p,"celebrate") end
+		if (action=="celebPick" or action=="celebHis" and value.move) and Missions.progressOf(p,"celebrate")==0 then missionStep(player,p,"celebrate") end
 	end
 	if Ach then
 		if action=="marketBuy" and applied then p.stats.marketBuys+=1 end -- SHOPAHOLIC
@@ -4079,6 +4154,11 @@ end
 			celebOf = function(player)
 				local p = profiles[player]
 				return p and p.celebs and p.celebs.pick or nil
+			end,
+			ownCelebsOf = function(player) -- { [player's name] = his own celebration }
+				local p, out = profiles[player], {}
+				for key, move in pairs(p and p.celebs and ownCeleb.list(p) or {}) do out[Data.BY_KEY[key].player.name] = move end
+				return out
 			end,
 			liveOf = function(player)
 				local p = profiles[player]
