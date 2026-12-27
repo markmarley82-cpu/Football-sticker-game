@@ -100,6 +100,9 @@ FILMS = {
     "hurt": """CLOSE=1 CLOSEFAR=9 CLOSEUP=6 CLOSEYAW=-math.pi/2 function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(2) local m for _,a in ipairs(s._actors) do if a.name=="Red10" then m=a end end
  CLOSEAT=function() return m.shown end HUSH=false s.foul({side="home",who="Red10",by="Blue3",how="trip"},false) go(3) end""",
+    # AN INJURY: the physio comes on, then he limps on with his plaster up
+    "injury": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false go(.5) s.injury("home","Red8",false) go(4) end""",
     # A PENALTY from the foul to the net, then a free kick's foul and a booking's
     "foul": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false go(1)

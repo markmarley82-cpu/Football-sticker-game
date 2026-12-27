@@ -357,7 +357,7 @@ has(md, "local go=math.min(step/strideLength(a,gaitAt(a.speed)),(MV.maxSteps+", 
 has(md, "a.yaw+=a.turning*dt", "men turn smoothly") has(md, "math.clamp(off*rate,-MV.spin,MV.spin)", "and never in a flick")
 has(md, "cardMen=not phone", "auto = plain men on a phone")
 has(md, "if cardMen and kit and line~=\"BENCH\" then a.card=cardMan(a,kit,crest,shirtNumber) end", "card men for the 22 and the ref")
-has(md, "if a.card then poseCard(a,cf,celebrate,swing,dive) return end", "card men posed on joints")
+has(md, "if a.card then poseCard(a,cf,celebrate,swing,dive) else posePlain", "card men posed on joints")
 has(md, "a.rig:PivotTo(cf*lean)", "plain men: one PivotTo for the rigid parts")
 has(md, "local camPos,toCam,near=celebCam(spot,d,scorer)", "celebration camera picks a clear side")
 has(book, "THEME.markPitch(pitch, PW, PH, areaY)", "pick team: a mown pitch with its lines")

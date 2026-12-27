@@ -8330,6 +8330,18 @@ screens.MATCH = function(result)
 		if not ok then warn("[Foul3D] " .. tostring(err)) end
 		mclock.go()
 	end
+	-- AN INJURY, seen once in 3D before its card (MatchDay scene.injury): the physio comes on. SKIP ends it.
+	function mclock.injury(ev)
+		if not (in3D() and scene and scene.injury) then return false end
+		mclock.stop()
+		caption(ev.text, nil, THEME.bad, stripes[ev.side])
+		local c = mclock.enter()
+		task.spawn(mclock.part, c)
+		local ok, err = pcall(scene.injury, ev.side, ev.player, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end)
+		if not ok then warn("[Injury3D] " .. tostring(err)) end
+		mclock.go()
+		return ok
+	end
 	function mclock.uncover(minute, side)
 		local c = mclock.wipe
 		mclock.wipe = nil
@@ -8826,6 +8838,7 @@ screens.MATCH = function(result)
 					dots.hurt3D = dots.hurt3D or {}
 					table.insert(dots.hurt3D, { ev.side, ev.player })
 					result.hurt3D = dots.hurt3D
+					if not skipping then mclock.injury(ev) end
 					if scene and scene.injured then pcall(scene.injured, ev.side, ev.player) end
 				end
 				if ev.kind == "sub" then

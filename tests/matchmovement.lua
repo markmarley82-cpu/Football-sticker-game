@@ -318,6 +318,29 @@ do
 	ok(rolled>150 and pained,"he rolls over in pain: "..rolled)
 	go(2.5) ok(not man.fall and (man.limpW or 0)>.5 and man.pained,"up, limping and still sore: "..tostring(man.fall).." "..tostring(man.limpW).." "..tostring(man.pained))
 	go(9) ok((man.limpW or 0)==0 and not man.pained,"and it wears off")
+	-- THE INJURY (Mark, 27 Dec: "make it tame"): down holding his leg, the physio comes, a bandage and a plaster over his head, then up he gets
+	do
+		local function has(name) local n=0 for _,p in ipairs(partsMade) do if p.Name==name and p.Parent and not p.dead then n+=1 end end return n end
+		for _,c in ipairs({{"home","Red6",false},{"away","Blue6",true}}) do
+			local a0 for _,a in ipairs(scene._actors) do if a.name==c[2] then a0=a end end
+			local count,t0=#scene._actors,os.clock()
+			local came,knelt,sank=99,false,0
+			onFrame=function() for _,a in ipairs(scene._actors) do if a.name=="Physio" and a.shown then came=math.min(came,dist(a.shown,a0.shown)) knelt=knelt or a.act~=nil end end sank=math.max(sank,a0.fall or 0) end
+			ok(scene.injury(c[1],c[2],c[3])==true,"the injury was shown") onFrame=nil
+			local took=os.clock()-t0
+			ok(took>(c[3] and 2.5 or 5) and took<(c[3] and 4 or 7),"it takes "..took.." seconds")
+			ok(sank>.95 and came<4 and knelt,"down he goes and the physio sees to him: "..sank.." "..came)
+			ok(#scene._actors==count,"the physio has gone again")
+			ok(a0.hurt and a0.mended and not a0.fall,"up again, bandaged")
+			go(1) ok((a0.limpW or 0)>.5,"and limping")
+			local top=a0.mended.disc.CFrame.Position ok(top.Y>a0.shown.Y+5 and dist(top,a0.shown)<1,"the plaster floats over him")
+			local m=a0.mended scene.sub(c[1],c[2],c[2].."b") go(.2) ok(a0.mended==nil,"the sub hasn't got it") a0.name=c[2]
+		end
+		local n=0 scene.injury("home","Red6",false,function() n+=1 return n>5 end) ok(n<9,"SKIP ends it") scene.sub("home","Red6","Red6b") go(.2)
+		for _,a in ipairs(scene._actors) do if a.name=="Red6b" then a.name="Red6" end end
+		ok(scene.injury("home","Nobody",false)==false,"nobody by that name")
+		print("PASS the injury: physio, bandage, plaster, SKIP")
+	end
 	-- injured: a limp to the end, and slower; the sub is fine
 	ok(scene.injured("away","Blue8")==true,"he's found")
 	local hurt for _,a in ipairs(scene._actors) do if a.name=="Blue8" then hurt=a end end

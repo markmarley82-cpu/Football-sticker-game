@@ -53,11 +53,11 @@ GPT pull requests #35, #38-#46 were merged (Mark: "Yes merge them"); 13 older on
 START HERE (phone Claude, 27 Dec; the PC is on again). ONE LOAD covers everything since version 277. Do only this, then stop and tell Mark. The older jobs further down can wait.
 1. UPLOAD TWO THINGS and put the ids in: assets/ui/league-hand-sheet/menu-icons.png -> Data.ART["menu-icons"] (FootballData); assets/audio/match/post.ogg -> MatchSounds.IDS post. Roblox's Confirm box is Mark's to press.
 2. LOAD all 40 scripts from main, compare all 40 with git (must be 0 different), save, write the version number here. Push the two ids.
-3. LOOK, computer and iPhone size, output clean: one whole match not skipped (no crowding, headers, a foul, a free kick each way, SHOTS row, a goal by a man with his own celebration);
+3. LOOK, computer and iPhone size, output clean: one whole match not skipped (no crowding, headers, a foul, a free kick each way, SHOTS row, a goal by a man with his own celebration, an injury if one comes);
    home with EXTRAS open and closed; LEAGUE and FRIENDLY as cards; CELEBRATIONS > PLAYERS' OWN; a SQUAD card. Frame rate no worse than 277.
 4. TWO-PLAYER STUDIO TEST: one free kick with SHOOT, the keeper gets to pick his dive.
 5. Send Mark a picture of each new screen and one line: "Ready, version N: press Alt+P", or what's broken. Only Mark publishes.
-What to look for in more detail: the jobs from A PLAYER'S OWN CELEBRATION down to REAL POSITIONS, just below. Move them to DONE once this passes.
+What to look for in more detail: the jobs from INJURIES STAND OUT down to REAL POSITIONS, just below. Move them to DONE once this passes.
 
 BOOT PICTURES FOR THE SHOP (Mark, 25 Dec: "still missing"; phone Claude, 27 Dec). They were never uploaded: the eight boot entries in Data.LOOKS have icon="" (art = assets/robux-looks/icons/*.png).
 GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upload the eight boots-*.png and put the ids in icon. The shop itself stays as it is (coming soon).
@@ -79,6 +79,11 @@ phone Claude). StickerBook only, comes in with the load just below. The home scr
 - Moved: training the academy lads is in SCOUT > YOUNG PROSPECTS. The missions button on LEAGUE is gone (it's on the home screen).
 LOOK, computer and iPhone size: the cards coming up onto the table (LEAGUE, FRIENDLY, each arrow press, and still on HOME), the room bright behind them, pictures on TROPHIES and SCOUT, long club
   names, a tap on a club starts the match, season over says NEXT SEASON, both buttons on YOUNG PROSPECTS. Send Mark a picture of each. Squad, Kit designer and Sticker book only after the boys like these.
+
+INJURIES STAND OUT (phone Claude, 27 Dec. Mark: "make it tame", so no bent leg: Roblox gives realistic injuries a higher age rating). Load MatchDay, MatchEngine, StickerBook. No uploads.
+- He goes down holding his leg, the ref stops it, a mate waves, the physio (green shirt, white bag) runs on, sprays it and straps it up, up he gets (about 6 seconds, 3 on FAST, SKIP ends it), then the INJURED! card.
+- A bandage on that leg and a round red marker with a plaster over his head until he's taken off. Hidden in close-ups.
+LOOK, computer and iPhone size: it's rare (1 match in 5), so force one in a test copy (INJURY_CHANCE = 1 in MatchEngine, never saved to the real place). Bandage on the leg not beside it, marker facing you, SUBS takes it away.
 
 A PLAYER'S OWN CELEBRATION (phone Claude, 27 Dec. Mark: "Aye alright" to 10 goals each). Load StickerServer, StickerBook, LivePitch, LivePitchServer together. No uploads.
 - 10 goals for the club (season, cups, challenges; the goals already saved count) and you pick any one celebration for him, unlocked or not. Only he can use it. Everybody else does the team's, as before.
@@ -707,7 +712,6 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - Watch other players' matches when two players play each other, by buying a ticket (say 5 coins), then a TV view or a view from the stand
 - Offside rule (there is none now): an attack sometimes stopped, flag up, whistle, free kick to the other side. Rare and very clear, and only when the men on the pitch really look offside
 - Diving: some players go down with no contact (the ref could book them for it)
-- Injuries need to stand out more; for a really bad one, his leg bent backwards (check Roblox's rules first)
 - The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye
 - Try the full-size pitch, 320 x 208 (Mark, 25 Dec: halfway size for now)
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR

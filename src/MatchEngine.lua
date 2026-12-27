@@ -658,9 +658,9 @@ local function say(m, minute, text, side, kind, more)
 end
 
 local OUCH = {
-	"Oh no! %s goes down after a heavy tackle. He's limping off!",
-	"%s pulls up holding his hamstring. He can't carry on!",
-	"Ouch! %s takes a knock and has to come off injured.",
+	"Oh no! %s goes down after a heavy tackle. He's holding his leg!",
+	"%s pulls up holding his leg. On comes the physio!",
+	"Ouch! %s takes a knock and stays down. On comes the physio!",
 }
 
 -- Kick off: set up a match that can be played a half at a time.

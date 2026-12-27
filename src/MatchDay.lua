@@ -115,6 +115,7 @@ MatchDay.TACKLES={
 	-- fouls: a handful of shirt, two hands in the back
 	-- a HEADER: up off both feet, back arched, then over the ball as he meets it (nod = seconds in when he does)
 	header={secs=.8,quick=.28,up=.36,way=1.1,legs={{-14,66},{-4,40}},arms={{-26,54,-44},{-26,54,-44}},hop=1.5,nod=.32},
+	tend={secs=2.6,quick=.3,up=.4,way=1,legs={{88,88},{-4,86}},arms={{-52,6,-24},{-40,4,-30}},lean=24}, -- the physio, down on one knee
 	pull={secs=.8,quick=.16,up=.3,way=1,arms={{-84,4,-6},{10,30,-40}},lean=-4},
 	push={secs=.66,quick=.12,up=.3,way=1,arms={{-86,-4,-4},{-86,-4,-4}},lean=15},
 }
@@ -775,6 +776,38 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local pos=pose(0,0) -- where the ball is
 	local SM=MatchDay.SMOOTH
 	local cut={view="TV",at=0}
+	-- INJURED (Mark, 25 Dec: "need to stand out more", 27 Dec: "make it tame"): a sticking plaster floats over his head and there's a
+	-- bandage round his bad leg, until he's taken off. No blood, nothing bent the wrong way.
+	function cut.mend(a)
+		local m=a.mended
+		if not a.hurt or a.line=="BENCH" then
+			if m then for _,p in pairs(m) do p:Destroy() end a.mended,a.markFar,a.markSee=nil,nil,nil end
+			return
+		end
+		if not m then
+			m={wrap=part("Bandage",.84,.5,.88,C(250,250,246)),one=part("Plaster",2.1,.7,.16,C(245,176,112)),two=part("Plaster",2.1,.7,.16,C(238,164,100)),pad=part("Plaster",.72,.72,.3,C(255,246,228)),disc=part("Plaster",.1,2.5,2.5,C(224,44,52))}
+			m.disc.Shape=Enum.PartType.Cylinder
+			for _,p in pairs(m) do p.CastShadow=false end
+			a.mended=m
+		end
+		local k=a.limpLeg or 2
+		m.wrap.CFrame=a.card and a.card.calves[k].WorldPivot*CF(0,-.12,0) or a.limbs[k==1 and -1 or 1][2].CFrame*CF(0,.2,0)
+		local eye=cam.CFrame.Position
+		local far=math.clamp(math.floor((eye-a.shown).Magnitude/30*5+.5)/5,.8,1.5) -- (bigger from far off, so you can pick him out)
+		if a.markFar~=far then
+			a.markFar=far
+			m.one.Size,m.two.Size,m.pad.Size,m.disc.Size=V(2.1*far,.7*far,.16),V(2.1*far,.7*far,.16),V(.72*far,.72*far,.3),V(.1,2.5*far,2.5*far)
+		end
+		-- (not while he's down, and not right in front of you: it mustn't hide the goal at your shot)
+		local see=(a.fall or (eye-a.shown).Magnitude<15) and 1 or 0
+		if a.markSee~=see then a.markSee=see for _,p in ipairs({m.one,m.two,m.pad,m.disc}) do p.Transparency=see end end
+		local at=a.shown+V(0,5.3+1.1*far+.14*math.sin(os.clock()*2.2),0)
+		local face=CF(at)*CFrame.Angles(0,math.atan2(-(eye.X-at.X),-(eye.Z-at.Z)),0) -- (always turned to you)
+		m.one.CFrame=face*CFrame.Angles(0,0,math.rad(45))
+		m.two.CFrame=face*CF(0,0,-.02)*CFrame.Angles(0,0,math.rad(-45))
+		m.pad.CFrame=face*CF(0,0,-.03)*CFrame.Angles(0,0,math.rad(45))
+		m.disc.CFrame=face*CF(0,0,.16)*CFrame.Angles(0,math.pi/2,0)
+	end
 	-- HURT (Mark, 25 Dec: fouled players "look happy": they should look hurt and roll about). His mouth turns down, his teeth go, his eyes screw up.
 	function cut.face(a,hurt)
 		hurt=hurt or false
@@ -1294,8 +1327,8 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- the sticker-card version of him (your shot / your save) stands where he is, facing the same way
 		if a.star then a.star:PivotTo(cf*CF(0,2.17,0)*CFrame.Angles(0,math.pi,0)) end
 		placeShadow(a.shadow,drawn,math.max(0,drawn.Y-1.5))
-		if a.card then poseCard(a,cf,celebrate,swing,dive) return end
-		posePlain(a,cf,celebrate,swing,dive)
+		if a.card then poseCard(a,cf,celebrate,swing,dive) else posePlain(a,cf,celebrate,swing,dive) end
+		if (a.hurt or a.mended) and not world then cut.mend(a) end
 	end
 	local function frame(seconds,draw,stop)
 		busy+=1
@@ -2247,6 +2280,130 @@ function MatchDay.start(parent,result,soundIds,layout)
 			end
 		end
 		return false
+	end
+	-- THE INJURY itself, once: down he goes holding his leg, a mate waves, the referee stops it, the physio runs on with the bag, kneels, gives
+	-- it a squirt of the cold spray and straps it up; then up he gets and limps on (scene.injured). FAST: a short one. stop() ends it early.
+	function scene.injury(side,name,fast,stop)
+		if not view.Parent then return false end
+		local d=(side=="home" or side==1) and 1 or -1
+		local man for _,a in ipairs(actors) do if a.side==d and a.name==name and plays(a) then man=a end end
+		if not man or world then scene.injured(side,name) return false end
+		local wasHeld=live.held
+		live.held,live.on,live.setUntil=true,true,nil
+		local spot=onPitch(man.p,42,24)
+		local pace=fast and .5 or 1
+		local down,on,tend,off=.55*pace,1.5*pace,2.6*pace,1.5*pace -- goes down, physio runs on, sees to him, gets up
+		local total=down+on+tend+off
+		-- everybody else gives him room (and the camera a clear look); one mate comes over and waves for help
+		local mate,near
+		for _,a in ipairs(actors) do
+			if a~=man and a.side==d and plays(a) and a.line~="GK" and (not near or flat(a.p-spot)<near) then mate,near=a,flat(a.p-spot) end
+		end
+		local plan={}
+		for i,a in ipairs(actors) do
+			if a~=man and a.line~="BENCH" then
+				local p=pose(a.p.X,a.p.Z)
+				if a==mate then p=at(spot,-d*6.5,0,-4)
+				elseif a.line=="REF" then p=at(spot,d*5.5,0,-8.5)
+				elseif a.line~="GK" then
+					local x,z=p.X-spot.X,p.Z-spot.Z
+					if math.sqrt(x*x+z*z)<13 or z>0 and z<26 and math.abs(x)<13 then
+						local way=(i%2==0 and 1 or -1)
+						p=at(spot,way*(14+i%4*3),0,-6-i%5*4)
+					end
+				end
+				for _,q in ipairs(plan) do if flat(p-q.p)<3 then p=at(p,-d*3.2,0,-1) end end
+				table.insert(plan,{a=a,p=a.line=="GK" and p or onPitch(p,48,30)})
+			end
+		end
+		local phys=actor("Physio",C(24,150,136),C(32,38,60),"",at(spot,d*18,0,-2),at(spot,d*18,0,-2),d,"REF", -- (dressed like the referee's lot, so he's as round as everybody else)
+			{shirt={24,150,136},trim={255,255,255},shorts={32,38,60},socks={32,38,60},sleeves={24,150,136}})
+		local bag=part("PhysioBag",1.3,.85,.8,C(250,250,246))
+		local pad=part("PhysioBag",.5,.5,.84,C(245,176,112))
+		local puffs={}
+		for i=1,3 do
+			puffs[i]=part("ColdSpray",.6,.6,.6,C(232,248,255))
+			puffs[i].Shape=Enum.PartType.Ball
+			puffs[i].Transparency=1
+			puffs[i].CastShadow=false
+		end
+		man.limpLeg=math.random(2)
+		man.hurtTill=os.clock()+total+1
+		local ahead=math.atan2(-d,0)
+		local kneel=at(spot,d*1.6,0,-1.9)
+		local toMan=math.atan2(-(spot.X-kneel.X),-(spot.Z-kneel.Z))
+		local first,acted=true,false
+		man.falling=true
+		frame(total,function(f,t)
+			local s=f*total
+			if first then first=false t=0 end
+			for _,q in ipairs(plan) do
+				if t==0 then q.a.appeal=nil end
+				local watch=q.a==mate or q.a.line=="REF"
+				move(q.a,q.p,t,false,nil,nil,watch and math.atan2(-(spot.X-q.p.X),-(spot.Z-q.p.Z)) or nil)
+				if t~=0 and q.a==mate then q.a.appeal=s>down and s<down+on end
+				if t~=0 and q.a.line=="REF" then q.a.signal=math.clamp(math.min((s-.2)*4,(down+on-s)*4),0,1) end
+			end
+			-- down on to his back, knee hugged, rocking till the physio gets there
+			local u=math.min(1,s/down)
+			if s<=total-off then man.fall=math.max(.001,u*u*(3-2*u)) end
+			man.fallBack=true
+			local calm=math.clamp((s-down-on)/(.6*pace),0,1)
+			man.rollW=math.clamp((s-down*.6)/(.4*pace),0,1)*(1-.75*calm)
+			man.roll=16*math.sin(s*5)*man.rollW
+			if s>total-off then man.falling=nil end -- (move gets him up)
+			move(man,spot,t,false,nil,nil,ahead)
+			-- the physio
+			local r=math.clamp((s-down*.5)/(down*.5+on),0,1)
+			local from=at(spot,d*18,0,-2)
+			if s>total-off*.6 then phys.act=nil end
+			if r>=1 and not acted then
+				acted=true
+				phys.act={kind="tend",t=MatchDay.TACKLES.tend,secs=tend,s=0,w=0,s1=1}
+			end
+			local back=math.clamp((s-total+off*.75)/(off*.5),0,1) -- (a step back to let him up)
+			move(phys,from:Lerp(kneel,1-(1-r)^1.4)+V(d*2.2,0,-1.4)*(back*back*(3-2*back)),t,false,nil,nil,r>=1 and toMan or nil)
+			local hand=r<1 and phys.cf*CF(1.3,1.5+.12*math.sin(s*12),0) or CF(at(kneel,d*1.9,.42,.8))
+			bag.CFrame=hand
+			pad.CFrame=hand*CFrame.Angles(0,0,math.rad(45))
+			-- a squirt of the cold spray, then the bandage is on
+			local z=(s-down-on-.5*pace)/(1.1*pace)
+			for i,p in ipairs(puffs) do
+				local k=z>0 and z<1 and (z*2.2+i/3)%1 or nil
+				p.Transparency=k and .35+.6*k or 1
+				local size=.35+(k or 0)*.9
+				p.Size=V(size,size,size)
+				p.CFrame=CF(at(spot,d*(.9+i*.35),1.2+(k or 0)*1.4,.2))
+			end
+			if z>=1 and not man.hurt then man.hurt=true end
+			pos=at(spot,-d*4.2,0,-6)
+			ball.CFrame=CF(at(pos,0,.7,0))
+			cam.FieldOfView=40
+			local look=at(spot,d*.6,1.5,0)
+			cam.CFrame=CFrame.lookAt(at(spot,(cut.calm and 0 or (f-.5)*2.4)-1,9,17-(cut.calm and 0 or f*1.5)),look)
+			atmosphere(os.clock())
+		end,stop)
+		man.falling=nil
+		man.roll,man.rollW=nil,nil
+		if stop and stop() then man.fall=nil end
+		man.hurt=true
+		if mate then mate.appeal=nil end
+		if ref then ref.signal=nil end
+		-- the physio's job is done: he goes with the cut back to the match
+		for _,p in ipairs({bag,pad,puffs[1],puffs[2],puffs[3]}) do p:Destroy() end
+		for i,a in ipairs(actors) do if a==phys then table.remove(actors,i) break end end
+		if phys.card then phys.card.root:Destroy()
+		else
+			for _,p in ipairs({phys.body,phys.head,phys.short,phys.hair or phys.head}) do p:Destroy() end
+			for _,l in ipairs(phys.extra or {}) do l[1]:Destroy() end
+			for _,l in ipairs(phys.decals or {}) do l[1]:Destroy() end
+			for _,l in pairs(phys.limbs) do for _,p in ipairs(l) do p:Destroy() end end
+		end
+		if phys.shadow then phys.shadow.part:Destroy() end
+		live.fly,live.chase,live.focus,live.against=nil,nil,nil,nil
+		camera(pos) cam.FieldOfView=cut.zoom(pos)
+		live.held=wasHeld
+		return true
 	end
 	function scene.minute(minute,side,duration)
 		local dir=side=="home" and 1 or -1
