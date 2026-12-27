@@ -698,6 +698,9 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Keeper's catch: the dive reaches the ball, then it jumps to his stomach instead of staying in his hands (Mark, 25 Dec, back burner)
 
 Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after Christmas"):
+TAKEN BY THE PC, 27 Dec ~08:55 UTC (Mark: "swarm the list"). Phone Claude, please don't build these, they are being built now on the PC, one agent each:
+TV broadcast with other scores at half time; packs by class; own player's level; interview after the match; offside and diving; scorer's trail, keeper's catch and the
+shadow on phones; kit builder's first choices and the coin toss in the middle; tickets to watch other people's matches. Not taken: boots and grass art (GPT), full-size pitch, VR.
 (27 Dec, Mark: "Start on the after Christmas notes", so the hold is off for this list. Batch 1 is done and taken out of it: see AFTER CHRISTMAS, BATCH 1 in OPEN. The coin toss, boots, keeper picture, offside, injury, interview, trophy room and grass art is with GPT.)
 - More like a TV broadcast, with other matches' scores coming in at half time
 - Packs: basic packs give small step-ups on your team, not players far out of its class. Always some chance of a decent player,

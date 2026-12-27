@@ -3401,7 +3401,7 @@ local function phoneDetails(e)
 			text(right, string.format("FIT %d%%%s", fitOf(e.key), injuries[e.key] and ((manager.suspended or {})[e.key] and "   SUSPENDED" or "   INJURED") or ""), 10, 104, rw - 20, 26, 15, injuries[e.key] and THEME.bad or fitColour(fitOf(e.key)), Enum.Font.GothamBold)
 			text(right, levelLine(e.key), 10, 132, rw - 20, 26, 15, THEME.accent, Enum.Font.GothamBold)
 			text(right, screens.careerLine(e.key), 10, 160, rw - 20, 26, 15, THEME.text, Enum.Font.GothamBold).Name = "CareerLine"
-			screens.ownCelebButton(right, e.key, 10, 190, rw - 20, 34)
+			screens.ownCelebButton(right, e.key, 10, 184, rw - 20, 30)
 			if selected then
 				btn(right, "SHOW CLUB KIT", 10, ch - 96, rw - 20, 40, THEME.panel2, 16).Activated:Connect(function()
 					showKit = true
@@ -3444,7 +3444,7 @@ local function phoneDetails(e)
 		end)
 		text(right, message or "Choose 1 to 99.", 10, 116, rw - 20, 40, 14, THEME.dim)
 		text(right, screens.careerLine(e.key), 10, 160, rw - 20, 26, 15, THEME.text, Enum.Font.GothamBold).Name = "CareerLine"
-		screens.ownCelebButton(right, e.key, 10, 190, rw - 20, 34)
+		screens.ownCelebButton(right, e.key, 10, 184, rw - 20, 30)
 		local toggle = btn(right, "SHOW STICKER", 10, ch - 96, rw - 20, 40, THEME.panel2, 16)
 		toggle.Name = "ShowOriginalSticker"
 		toggle.Activated:Connect(function()
