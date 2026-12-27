@@ -138,7 +138,7 @@ MatchDay.HANDS={tuck=7,gather=10,drop=16,reach=130,tips=.4}
 -- A TOP SCORER'S TRAIL (Mark, 27 Dec: "a red line" at his feet): only for a man with 50 goals for you (StickerServer: ownCeleb.trail), running at
 -- their goal with the ball. pieces = how many bits it's made of, gap = how long each is, wide, up = off the grass, secs = how long it takes to
 -- fade, clear = how see-through it is at its strongest, speed = how fast he has to be going, from = how far up the pitch (0 = halfway)
-MatchDay.TRAIL={pieces=12,gap=.9,wide=.42,up=.2,secs=.6,clear=.4,speed=6,from=0,colour={222,44,52}}
+MatchDay.TRAIL={pieces=16,gap=.9,wide=1,up=.2,secs=.8,clear=.2,speed=6,from=0,colour={222,44,52}}
 -- MEN'S SHADOWS (Mark, 27 Dec: "just a round blob"): wide = across him, ends = how far it goes on past his feet and head, x, z = which way
 -- and how far it falls for every stud of him (the match view's own light), world = how much of that on the real pitch, shrink = for every stud he jumps
 MatchDay.SHADE={wide=1.7,ends=1.2,x=.34,z=-.52,world=.4,shrink=.08}

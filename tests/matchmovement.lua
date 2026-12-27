@@ -1177,7 +1177,7 @@ for _,phone in ipairs({false,true}) do
 		scene.cutTo("home") was={} go(.5) scene.onBall("Red10","home",nil,3) go(3)
 		scene.shot({kind="miss",side="home",shooter="Red10",who="Red10",against="Blue1",minute=n,step="end"},false,false) go(1)
 	end
-	ok(seen>60 and most>=3,"his trail shows: "..seen.." frames, "..most.." pieces") ok(#pieces()<=12,"a dozen pieces: "..#pieces())
+	ok(seen>60 and most>=3,"his trail shows: "..seen.." frames, "..most.." pieces") ok(#pieces()<=16,"sixteen pieces: "..#pieces())
 	ok(jump<.35,"it fades, it doesn't flash: "..jump) ok(stray==0,"it's at his feet: "..stray)
 	him.name="Red10x" go(1) seen=0
 	for n=1,3 do scene.cutTo("home") was={} scene.onBall("Red9","home",nil,3) go(3) end
