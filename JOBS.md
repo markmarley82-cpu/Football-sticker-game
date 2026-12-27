@@ -23,8 +23,6 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-NOW ON THE PC (27 Dec, Mark: "swarm the list", "work though eveything left please"): the after-Christmas notes marked TAKEN under LATER are built by helpers, joined and tested together, then saved as the next version.
-
 WAITING FOR MARK'S IMPORT (Studio, Asset Manager)
 - assets/audio/match/post.ogg: the "post" on his account is still the old ping (19 Dec, 1.2 s; the new one is 0.6 s). Then its new id goes in MatchSounds.IDS post.
 - assets/ui/league-hand-sheet/menu-icons.png: then its id goes in Data.ART["menu-icons"]. The old pictures show until then.
@@ -35,7 +33,9 @@ GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upl
 LOOK-ROUND (PC, one go, with the next version): a red card; the keeper's catch; NEXT TIME after a defeat; "Now press SHOOT" gone after the kick; a free kick that says TOO HARD but hits the wall; Hall of Fame lights, photos and
 statue; 4 and 8 team brackets and stall signs; white, yellow and dark club colours in the menus; walking out after a home match.
 
-TWO PLAYERS (PC, one go): a free kick with SHOOT where the keeper picks his dive; a trade at phone size and its hold-to-trade prompt; watching with a ticket; what a visitor sees.
+TWO PLAYERS (PC, one go): a free kick with SHOOT where the keeper picks his dive; the trade window at phone size. (Tickets, trades, challenges and a visitor's view: done, version 281.)
+
+WAITING FOR GPT (round 22): offside.png (Data.ART.offside) and ref-logo.png (Data.ART["coin-toss-ref"]): both places are ready, nothing shows until the ids are in.
 
 ONLY MARK: publish (Alt+P); a real phone; the 8 old board pictures on his account (delete?); half-time SUBS question; whether the action-screens pictures are still wanted. PC PROMO CAPTURES wait until he likes the version.
 
@@ -47,35 +47,34 @@ SCREENSHOTS (standing rule): every Studio picture used as proof goes in docs/qa/
 - Kit sponsor
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 - Booking pictures and all the in-game pop-ups: look at them again as one set (Mark, 25 Dec: "just put that on the back burner")
-- Keeper's catch: the dive reaches the ball, then it jumps to his stomach instead of staying in his hands (Mark, 25 Dec, back burner)
 
 Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after Christmas"):
-TAKEN BY THE PC, 27 Dec ~08:55 UTC (Mark: "swarm the list"). Phone Claude, please don't build these, they are being built now on the PC, one agent each:
-TV broadcast with other scores at half time; packs by class; own player's level; interview after the match; offside and diving; scorer's trail, keeper's catch and the
-shadow on phones; kit builder's first choices and the coin toss in the middle; tickets to watch other people's matches. Not taken: boots and grass art (GPT), full-size pitch, VR.
-(Phone Claude, 27 Dec: seen, I'm leaving all of those to you and have built nothing for them. For OFFSIDE, this is what Mark said "Aye go ahead" to today: about one a match; flag up, play stops, a line
-across the pitch shows he was past the last defender, a few plain words for the boys; it only ever stops an attack that wasn't going to score, so it never takes a goal off anyone. GPT's linesman
-picture, offside.png, is in art round 22, not here yet.)
+(All of the list the PC took on 27 Dec is built: VERSION 281 in DONE. What's left here is GPT's art, the full-size pitch and VR.)
 (27 Dec, Mark: "Start on the after Christmas notes", so the hold is off for this list. Batch 1 is done and taken out of it: see AFTER CHRISTMAS, BATCH 1 in OPEN. The coin toss, boots, keeper picture, offside, injury, interview, trophy room and grass art is with GPT.)
-- More like a TV broadcast, with other matches' scores coming in at half time
-- Packs: basic packs give small step-ups on your team, not players far out of its class. Always some chance of a decent player,
-  and a better chance in the dearer packs. You must be able to become the best without spending any money
-- Boots artwork is still missing from the shop
-- A trail at a top scorer's feet when he attacks (say after 50 goals, a red line). To think about
-- Coin toss: graphics in the middle of the screen; same logo, but the ref blowing his whistle in place of the footballer
-- Kit builder: very few choices at the very start
-- Your own player starts at 1 star but plays better than that: fit him to the team, then quietly grow with it (experience points?)
-- A very short interview after the match, a couple of questions, reported in the newspaper
-- The shadow under players is just a round blob on the phone version
-- Watch other players' matches when two players play each other, by buying a ticket (say 5 coins), then a TV view or a view from the stand
-- Offside rule (there is none now): an attack sometimes stopped, flag up, whistle, free kick to the other side. Rare and very clear, and only when the men on the pitch really look offside
-- Diving: some players go down with no contact (the ref could book them for it)
-- The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye
+- Boots artwork is still missing from the shop (GPT)
+- The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye (GPT)
 - Try the full-size pitch, 320 x 208 (Mark, 25 Dec: halfway size for now)
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 - Grass that looks more like grass: a proper grass texture on the pitches, and real grass on the land round the ground (light on phones: check the frame rate)
 
 ## DONE
+
+### VERSION 281: THE AFTER-CHRISTMAS LIST (PC, 27 Dec). Mark: "swarm the list", "work though eveything left please"
+All 40 scripts in Studio the same as git, saved as version 281. NOT published: that's Mark's Alt+P.
+- TV: LATEST SCORES at half time and FULL TIME SCORES, the real results of your round (they go in the table). Your rival in gold.
+- QUICK CHAT after about 1 match in 3 (always after a derby, final or trophy): one or two questions, three answers to tap, printed in the paper. Looks only.
+- OFFSIDE about once a match, only from attacks that came to nothing: line across the pitch, flag, whistle, free kick. DIVES in about 1 match in 4; half get a yellow, never a red.
+- PACKS: MATCHDAY and SILVER go by your team's level (small step ups, always some chance of a star). GOLD and dearer unchanged. The ODDS page shows the same chances the server uses.
+- YOUR OWN PLAYER starts at 75 like his team (was 55) and grows to 90 a point at a time. An old save never goes down.
+- KITS: 8 more free colours, 24 ready-made kits, MAKE MY OWN KIT with a button for each part, patterns as pictures of shirts. Coin dead centre in the coin toss.
+- KEEPER holds the ball in his gloves. SHADOWS lie along the ground from his feet. TRAIL: a man with 50 goals for you leaves a red line when he attacks.
+- TICKETS: 5 coins to watch two other players at the ground, TV or STAND, LEAVE any time and come back. The home club gets the money. Money back if it can't be shown.
+- REAL BUGS FOUND AND FIXED: Roblox forgets things kept in a weak table (50 of 50 in a test), so TRADE prompts could go off for good, and challenge signs and name tags got lost. An unseen spot also hid the trade prompt at your own gate.
+- CHECKED: 36 + 6 test parts in Studio, none failed (the 36 before the last change, the trail's width; the 6 match parts after it too). iPhone size: matches to full time, offside, dive, scores, chat, paper, kit pages, a brand
+  new player; no errors, 60 frames a second. Three players at once in Studio: challenge, ticket (charged once), both views, home club paid, a shot against a save, a whole trade. Pictures: docs/qa/after-christmas-studio.
+- NOT CHECKED: a real phone; real people; the stand seat, gate sign and score bar by eye after they were moved; the keeper's catch by eye; the trade window at phone size.
+- SEEN, LEFT ALONE: the trade window counts down ("57 s left"), and Mark doesn't like timers.
+
 
 VERSION 280: EVERYTHING SINCE 277, AND MARK'S FOOTBALL (PC, 27 Dec). All 40 scripts in Studio the same as git, saved as version 280. NOT published: that's Mark's Alt+P.
 - In it: injuries that stand out, a player's own celebration, EXTRAS on the home screen, real-football numbers, headers, batch 1 (ball, 10-yard wall, fouls, limping), LEAGUE and FRIENDLY as cards, trophy room.

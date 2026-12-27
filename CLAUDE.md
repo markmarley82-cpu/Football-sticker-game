@@ -699,7 +699,7 @@ Not checked in Studio yet. The boys' idea: you are a player in your own team, wi
   "meAlways", "meHair". Picking a position moves you into a slot for it (best bench man takes your old slot), or,
   with ALWAYS on, brings you in for the weakest man in that position. Skin colour = your Roblox avatar's head colour
   (Players:GetHumanoidDescriptionFromUserId on join, saved; failure keeps the last one / tan).
-- Numbers (FootballData): LV 1 = 55 overall, LV 30 = 90 (+1.2 a level, every level goes up). Stats shaped by line
+- Numbers (FootballData): LV 1 = 75 overall (55 before 27 Dec), LV 30 = 90; saved as me.rating, up 1 at most a match (Data.meGrow). Stats shaped by line
   (FootballData PROFILE: a striker at LV 1 is ATT 55 DEF 19 PAS 39; a CB at LV 30 DEF 90). XP rules as stickers
   (10 a full match by minutes, +2 a goal, +2 a win). Ladder Data.ME_XP_LEVELS: LV 2 at 25 XP, each step 5 more
   (25, 30, 35 ...), LV 30 at 2755 XP = about 230 full matches. His XP never goes in profile.xp (so no sticker boost).
