@@ -3327,7 +3327,7 @@ Players.PlayerRemoving:Connect(function(p) cancel(p) throttle[p]=nil end)
 local function paidKitColour(t)
 	for _,slot in ipairs(Data.kitSlots) do
 		for _,key in ipairs({"shirt","trim","shorts","socks","sleeves"}) do
-			if t.kits[slot][key]>Data.FREE_KIT_COLOURS then return true end
+			if not Data.kitColourFree(t.kits[slot][key]) then return true end
 		end
 	end
 	return false
