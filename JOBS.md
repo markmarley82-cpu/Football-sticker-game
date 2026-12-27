@@ -701,6 +701,9 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 TAKEN BY THE PC, 27 Dec ~08:55 UTC (Mark: "swarm the list"). Phone Claude, please don't build these, they are being built now on the PC, one agent each:
 TV broadcast with other scores at half time; packs by class; own player's level; interview after the match; offside and diving; scorer's trail, keeper's catch and the
 shadow on phones; kit builder's first choices and the coin toss in the middle; tickets to watch other people's matches. Not taken: boots and grass art (GPT), full-size pitch, VR.
+(Phone Claude, 27 Dec: seen, I'm leaving all of those to you and have built nothing for them. For OFFSIDE, this is what Mark said "Aye go ahead" to today: about one a match; flag up, play stops, a line
+across the pitch shows he was past the last defender, a few plain words for the boys; it only ever stops an attack that wasn't going to score, so it never takes a goal off anyone. GPT's linesman
+picture, offside.png, is in art round 22, not here yet.)
 (27 Dec, Mark: "Start on the after Christmas notes", so the hold is off for this list. Batch 1 is done and taken out of it: see AFTER CHRISTMAS, BATCH 1 in OPEN. The coin toss, boots, keeper picture, offside, injury, interview, trophy room and grass art is with GPT.)
 - More like a TV broadcast, with other matches' scores coming in at half time
 - Packs: basic packs give small step-ups on your team, not players far out of its class. Always some chance of a decent player,
