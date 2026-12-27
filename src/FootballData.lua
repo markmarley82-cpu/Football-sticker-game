@@ -2790,12 +2790,18 @@ end
 -- PLAYER-MANAGER: every manager has his own card, himself (his Roblox display name).
 -- Key "ME|<UserId>". Made in code, never in Data.ALL, so he's never in packs, the
 -- album, gold stars, selling or swaps. He plays for your club and has his own long
--- ladder: LV 1 = 55 overall up to LV 30 = 90, earned only by playing (same XP rules
--- as stickers: minutes, goals, wins). Stats are shaped by his position.
+-- ladder: LV 1 = 75 overall (level with your starting lads) up to LV 30 = 90, earned only by
+-- playing (same XP rules as stickers: minutes, goals, wins). Stats are shaped by his position.
+-- His rating (saved, me.rating) is his stars AND his match strength. It never goes down; it goes up
+-- by 1 at most after a match, quietly, and stays in step with the team (Data.meGrow).
 ------------------------------------------------------------
 Data.ME_PREFIX = "ME|"
-Data.ME_START = 55 -- overall at LV 1
+Data.ME_START = 75 -- overall at LV 1: the starting eleven's average (3 stars, like the team)
+Data.ME_OLD_START = 55 -- ...and before 27 Dec: an old save never starts below what it had earned
 Data.ME_TOP = 90 -- overall at the top level
+Data.ME_HELP = 3 -- team-mates better than him: he can be this much above his ladder
+Data.ME_AHEAD = 2 -- he grows no further than this above his team-mates' average...
+Data.ME_BEHIND_BEST = 1 -- ...and always stays this much behind the best of them
 Data.ME_MAX_LEVEL = 30
 Data.ME_XP_LEVELS = {} -- total XP for LV 1 to 30: each step 5 more than the last (25, 30, 35 ...)
 do
@@ -2834,9 +2840,32 @@ function Data.meLevelOf(xp)
 	end
 	return level
 end
-function Data.meOverall(level)
+-- his ladder: what his level is worth (start = Data.ME_OLD_START for the ladder before 27 Dec)
+function Data.meOverall(level, start)
+	start = start or Data.ME_START
 	local steps = math.clamp(math.floor(tonumber(level) or 1), 1, Data.ME_MAX_LEVEL) - 1
-	return Data.ME_START + math.floor(steps * (Data.ME_TOP - Data.ME_START) / (Data.ME_MAX_LEVEL - 1) + 0.5)
+	return start + math.floor(steps * (Data.ME_TOP - start) / (Data.ME_MAX_LEVEL - 1) + 0.5)
+end
+-- his rating, checked. None yet (an old save or an old cup team): what he had, but at least the new start.
+function Data.meRating(rating, level)
+	if type(rating) ~= "number" or rating ~= rating then
+		return math.max(Data.ME_START, Data.meOverall(level, Data.ME_OLD_START))
+	end
+	return math.floor(math.clamp(rating, Data.ME_START, math.min(Data.ME_TOP, Data.meOverall(level) + Data.ME_HELP)))
+end
+-- his rating after a match with these team-mates (a list of their ratings): the same, or 1 more
+function Data.meGrow(rating, level, mates)
+	if #mates == 0 then return rating end
+	local total, best = 0, 0
+	for _, r in ipairs(mates) do
+		total += r
+		best = math.max(best, r)
+	end
+	local average = math.floor(total / #mates + 0.5)
+	local ladder = Data.meOverall(level)
+	local target = math.max(ladder, math.min(average, ladder + Data.ME_HELP)) -- good team-mates bring him on
+	target = math.min(target, average + Data.ME_AHEAD, best - Data.ME_BEHIND_BEST, Data.ME_TOP)
+	return target > rating and rating + 1 or rating
 end
 local function cleanRGB(t)
 	if type(t) ~= "table" then return nil end
@@ -2849,7 +2878,7 @@ local function cleanRGB(t)
 	return out
 end
 Data.cleanRGB = cleanRGB
--- info = { id, name, role, xp, skin = {r,g,b}, hair = "blond", club }
+-- info = { id, name, role, xp, rating, skin = {r,g,b}, hair = "blond", club }
 -- Same on the server and the screen, so both see the same man.
 function Data.meEntry(info)
 	info = type(info) == "table" and info or {}
@@ -2857,7 +2886,7 @@ function Data.meEntry(info)
 	local role = Data.ROLE_LINE[info.role] and info.role or "CM"
 	local xp = math.clamp(math.floor(tonumber(info.xp) or 0), 0, Data.ME_XP_LEVELS[Data.ME_MAX_LEVEL])
 	local level = Data.meLevelOf(xp)
-	local ovr = Data.meOverall(level)
+	local ovr = Data.meRating(info.rating, level)
 	local skin = cleanRGB(info.skin) or { 211, 143, 86 }
 	-- a plain white or grey Roblox head made a chalk-white player (Mark, 23 Dec): those get the nearest natural tone.
 	-- A head with a real colour (any skin, or a daft green one) stays exactly as it is.

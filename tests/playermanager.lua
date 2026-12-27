@@ -67,7 +67,7 @@ local api=assert(load(server..snaps..[[
 return {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,
  match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,
  shot=TakeShotRemote.OnServerInvoke,challenge=challenge,myTeam=myTeamForMatch,injuries=updateInjuries,state=stateFor,
- snapshot=snapshot,teamFromSnapshot=teamFromSnapshot,readSkin=readSkin,clean=cleanCollection,owns=owns,autoTeam=autoTeam}
+ snapshot=snapshot,teamFromSnapshot=teamFromSnapshot,readSkin=readSkin,clean=cleanCollection,owns=owns,autoTeam=autoTeam,giveXP=giveXP}
 ]]))()
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
@@ -88,18 +88,18 @@ local function has(list,x) for _,y in ipairs(list) do if y==x then return true e
 -- 1. the ladder
 local L=D.ME_XP_LEVELS
 ok(#L==30 and L[1]==0 and L[2]==25 and L[3]==55 and L[30]==2755,"ladder 0/25/55 ... 2755")
-ok(D.meOverall(1)==55 and D.meOverall(30)==90 and D.meOverall(15)==72,"overall 55 -> 90")
-for lv=2,30 do ok(D.meOverall(lv)>D.meOverall(lv-1),"overall rises every level "..lv) end
+ok(D.meOverall(1)==75 and D.meOverall(30)==90 and D.meOverall(15)==82,"overall 75 -> 90")
+for lv=2,30 do ok(D.meOverall(lv)>=D.meOverall(lv-1),"overall never falls "..lv) end
 ok(D.meLevelOf(24)==1 and D.meLevelOf(25)==2 and D.meLevelOf(99999)==30,"meLevelOf")
 local st=D.meEntry({id=7,name="Ann",role="ST",xp=0})
-ok(st.player.att==55 and st.player.def==19 and st.player.pas==39 and st.player.pos=="FWD","striker stats shaped by position")
+ok(st.player.att==75 and st.player.def==26 and st.player.pas==53 and st.player.pos=="FWD","striker stats shaped by position")
 local cb=D.meEntry({id=7,name="Ann",role="CB",xp=L[30]})
 ok(cb.player.ovr==90 and cb.player.def==90 and cb.player.att==31,string.format("top-level centre back %d %d %d %d %d",cb.level,cb.player.ovr,cb.player.att,cb.player.def,cb.player.pas))
 local gk=D.meEntry({id=7,role="GK",skin={250,200,150},hair="ginger"})
 ok(gk.player.pos=="GK" and gk.player.look:find("light skin") and gk.player.look:find("ginger"),"keeper look words")
 ok(D.meEntry({id=7,role="XX",xp=-5,skin={"a"}}).player.role=="CM","bad info cleaned")
 ok(D.isMe("ME|1") and not D.isMe("MY|Barry Gloves") and not D.isMe(nil),"isMe")
-print("PASS ladder: LV 2 at 25 XP, LV 30 at 2755 XP, 55 -> 90 overall")
+print("PASS ladder: LV 2 at 25 XP, LV 30 at 2755 XP, 75 -> 90 overall")
 
 -- 2. never a sticker
 for _,e in ipairs(D.ALL) do ok(not D.isMe(e.key),"not in ALL") end
@@ -115,7 +115,7 @@ end
 local a,b=people[1],people[2]
 local pa=api.p[a]
 ok(pa.meKey=="ME|1" and D.BY_KEY["ME|1"] and D.BY_KEY["ME|1"].player.name=="Kid1","card made, named after DisplayName")
-ok(D.BY_KEY["ME|1"].player.ovr==55 and not pa.me.picked and pa.me.always,"starts at 55, not picked, always on")
+ok(D.BY_KEY["ME|1"].player.ovr==75 and not pa.me.picked and pa.me.always,"starts at 75, not picked, always on")
 ok(has(pa.team.slots,"ME|1"),"always pick me: he's in the starting team")
 local s=api.state(pa)
 ok(s.me and s.me.id==1 and s.me.role=="CM" and s.me.changeIn==0 and s.me.picked==false,"state.me")
@@ -145,7 +145,7 @@ ok(act(a,"meHair","blond").applied and D.BY_KEY["ME|1"].player.look:find("blond"
 r=act(a,"meAlways",false)
 ok(r.applied and pa.me.always==false,"always off")
 local auto=api.autoTeam(pa,"4-4-2")
-ok(not has(auto.slots,"ME|1"),"Auto Pick leaves out a 55 when always is off")
+ok(not has(auto.slots,"ME|1"),"Auto Pick leaves out a 75 when always is off")
 act(a,"meAlways",true)
 auto=api.autoTeam(pa,"4-3-3")
 ok(has(auto.slots,"ME|1") and D.roleFor(D.parseFormation("4-3-3"),table.find(auto.slots,"ME|1"))=="CM","Auto Pick always picks him, in his role")
@@ -170,7 +170,7 @@ ok(eligible>=10 and pa.me.matches==eligible,"every match he could play counted: 
 ok(pa.me.xp>=beforeXP+(eligible-1)*8,"XP from matches: "..pa.me.xp)
 ok(pa.xp["ME|1"]==nil,"never on the sticker ladder")
 ok(D.BY_KEY["ME|1"].level==D.meLevelOf(pa.me.xp) and D.BY_KEY["ME|1"].level>=4,"levelled up: LV "..D.BY_KEY["ME|1"].level)
-ok(D.BY_KEY["ME|1"].player.ovr>55,"stats went up: "..D.BY_KEY["ME|1"].player.ovr)
+ok(D.BY_KEY["ME|1"].player.ovr>75,"stats went up: "..D.BY_KEY["ME|1"].player.ovr)
 local found=false
 for _,x in ipairs(api.myTeam(pa).lineup) do if x.key=="ME|1" then found=x.player.ovr==D.BY_KEY["ME|1"].player.ovr end end
 ok(found,"he plays at his level")
@@ -208,7 +208,7 @@ print("PASS injuries (knock only), never sold, never swapped")
 -- 8. save / load, old saves
 api.save(a,pa,true)
 local back=api.load(a)
-ok(back.me.xp==pa.me.xp and back.me.role=="LW" and back.me.picked and back.me.always and back.me.hair=="blond" and back.me.matches==pa.me.matches,"saved and loaded")
+ok(back.me.xp==pa.me.xp and back.me.rating==pa.me.rating and back.me.rating>75 and back.me.role=="LW" and back.me.picked and back.me.always and back.me.hair=="blond" and back.me.matches==pa.me.matches,"saved and loaded")
 ok(has(back.team.slots,"ME|1"),"saved team with him kept")
 local saved=store["player_1"]
 saved.me=nil
@@ -217,14 +217,14 @@ local mine=table.find(slots,"ME|1")
 for _,e in ipairs(D.STARTERS) do if not has(slots,e.key) then slots[mine]=e.key break end end
 saved.team.slots=slots
 local old=api.load(a)
-ok(old.me and old.me.xp==0 and not old.me.picked and D.BY_KEY["ME|1"],"old save: a new card")
+ok(old.me and old.me.xp==0 and old.me.rating==75 and not old.me.picked and D.BY_KEY["ME|1"],"old save: a new card")
 ok(not has(old.team.slots,"ME|1") and #old.team.slots==11,"old save: hand-picked team kept as it was")
 api.p[a]=old pa=old
 r=act(a,"meRole","CB")
 ok(has(pa.team.slots,"ME|1") and r.message:find("in for"),"first pick puts him in: "..r.message)
-store["player_1"]={revision="x",me={role="CB",xp="lots",matches=-3,picked="yes",always=0,hair=5,skin={300,-2,"x"}}}
+store["player_1"]={revision="x",me={role="CB",xp="lots",rating="best",matches=-3,picked="yes",always=0,hair=5,skin={300,-2,"x"}}}
 local bad=api.load(a)
-ok(bad.me.xp==0 and bad.me.matches==0 and bad.me.picked==false and bad.me.always==true and bad.me.hair=="dark" and bad.me.skin==nil,"bad save values cleaned")
+ok(bad.me.xp==0 and bad.me.rating==75 and bad.me.matches==0 and bad.me.picked==false and bad.me.always==true and bad.me.hair=="dark" and bad.me.skin==nil,"bad save values cleaned")
 api.p[a]=api.load(a) pa=api.p[a]
 print("PASS save/load, old save, bad save")
 
@@ -284,7 +284,7 @@ local c={Name="Test9",DisplayName="Kid9",UserId=9}
 people[9]=c
 api.p[c]=api.load(c)
 local pc=api.p[c]
-pc.me.xp=D.ME_XP_LEVELS[15] -- 72 overall: better than the strikers at CM, not as good as Wee Gerry (78) at LM
+pc.me.xp=D.ME_XP_LEVELS[15] -- (his rating stays 75 until he plays): better than the strikers at CM, not as good as Wee Gerry (78) at LM
 r=act(c,"meRole","LM")
 ok(r.applied and pc.me.role=="LM","picked LM: "..r.message)
 for _,form in ipairs({"4-4-2","4-5-1","3-5-2","5-4-1"}) do
@@ -305,4 +305,75 @@ local au=api.autoTeam(pc,"4-3-3")
 local at=table.find(au.slots,"ME|9")
 ok(at and D.roleFor(D.parseFormation("4-3-3"),at)=="CM","no LM in 4-3-3: he plays CM, next to his own position")
 print("PASS positions: 10% next door, 25% another line, Auto Pick puts the LM player-manager at LM")
+-- 13. growing with the team (Mark, 27 Dec): 12 matches a season (a win every other one, a goal every
+-- third) through the server's own giveXP. XP -> level -> rating; the card's stars and the match agree.
+local function sim(id,label,seasons,buy)
+ local who={Name="Sim"..id,DisplayName="Sim"..id,UserId=id}
+ people[id]=who
+ local pr=api.load(who)
+ api.p[who]=pr
+ local key=pr.meKey
+ ok(has(pr.team.slots,key),label..": in the team")
+ local function look() -- him, his team-mates' average and the best of them, as the match gets them
+  local him,sum,best,n
+  sum,best,n=0,0,0
+  for _,x in ipairs(api.myTeam(pr).lineup) do
+   if x.key==key then him=x.player.ovr else sum+=x.player.ovr n+=1 best=math.max(best,x.player.ovr) end
+  end
+  return him,sum/n,best
+ end
+ local function sign(want) -- the weakest team-mate goes, a sticker of about this rating comes in
+  local names,low,at={}
+  for i,x in ipairs(api.myTeam(pr).lineup) do
+   names[x.player.name]=true
+   if x.key~=key and (not low or x.player.ovr<low) then low,at=x.player.ovr,i end
+  end
+  local pick
+  for _,e in ipairs(D.ALL) do
+   if not names[e.player.name] and (not pick or math.abs(e.player.ovr-want)<math.abs(pick.player.ovr-want)) then pick=e end
+  end
+  if pick.player.ovr>low then pr.collection[pick.key]={count=1,shiny=0} pr.team.slots[at]=pick.key end
+ end
+ local rows={}
+ local last=look()
+ ok(last==75 and D.BY_KEY[key].stars==3,label..": starts at 75, 3 stars")
+ for s=1,seasons do
+  buy(s,sign)
+  for m=1,12 do
+   local played={}
+   for _,k in ipairs(pr.team.slots) do played[#played+1]={key=k,minutes=90} end
+   local events=m%3==0 and {{kind="goal",side="home",who=D.BY_KEY[key].player.name}} or {}
+   api.giveXP(pr,{homeGoals=m%2,awayGoals=0,events=events,played={home=played}},"home")
+   local him,average,best=look()
+   ok(him>=last and him<=last+1,label..": never down, 1 at most after a match")
+   ok(him<best,label..": never the best in the team")
+   ok(him<=average+2.5,label..": never far above the team")
+   local e=D.BY_KEY[key]
+   ok(e.player.ovr==him and e.stars==D.starsFor(him) and pr.me.rating==him,label..": stars = match strength")
+   last=him
+  end
+  local him,average,best=look()
+  if s==1 or s==2 or s==3 or s%5==0 then
+   rows[#rows+1]=string.format("S%d LV%d %d (%d*) team %.1f best %d",s,D.BY_KEY[key].level,him,D.BY_KEY[key].stars,average,best)
+  end
+ end
+ print("GROWTH "..label..": "..table.concat(rows," | "))
+ return look()
+end
+local him,average=sim(21,"starting lads only",20,function() end)
+ok(math.abs(him-average)<=2.5,"in step with the starting lads")
+him,average=sim(22,"two better stickers a season",20,function(s,sign) sign(math.min(88,75+s)) sign(math.min(88,75+s)) end)
+ok(him>=average-4,"in step with a team that gets better")
+him=sim(23,"ten stars from the start",20,function(s,sign) if s==1 then for _=1,10 do sign(86) end end end)
+ok(him>=88,"catches up with a team of stars")
+-- old saves: never below what the old ladder gave (55 to 90), at least the new start, then growing
+for lv=1,30 do
+ local was=55+math.floor((lv-1)*35/29+0.5)
+ store["player_24"]={revision="x",me={role="ST",xp=L[lv],matches=5,picked=true}}
+ local o=api.load({Name="Old",DisplayName="Old",UserId=24})
+ ok(o.me.xp==L[lv] and o.me.rating==math.max(75,was) and D.BY_KEY["ME|24"].player.ovr==o.me.rating,"old save LV "..lv.." keeps level and rating")
+ ok(D.meOverall(lv)>=was,"new ladder never below the old one, LV "..lv)
+end
+ok(D.meRating(99,1)==78 and D.meRating(-5,1)==75 and D.meRating("x",30)==90 and D.meRating(83,30)==83 and D.meRating(0/0,1)==75,"saved rating checked")
+print("PASS growth: starts with the team, grows with it, never the best, old saves keep everything")
 print("ALL PASS: "..checks.." checks")

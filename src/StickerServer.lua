@@ -499,12 +499,12 @@ end
 
 ------------------------------------------------------------
 -- YOUR PLAYER-MANAGER CARD: you, in your own team. Key "ME|<UserId>" (Data.meEntry).
--- profile.me = { id, name, role, xp, matches, changedAt, picked, always, hair, skin }.
+-- profile.me = { id, name, role, xp, rating, matches, changedAt, picked, always, hair, skin }.
 -- His stats come from his own long XP ladder (Data.ME_XP_LEVELS), so he never gets
 -- the sticker levels' boost (profile.xp never holds his key).
 ------------------------------------------------------------
 local function newMe(player)
-	return { id = player.UserId, name = player.DisplayName, role = "CM", xp = 0, matches = 0, changedAt = 0,
+	return { id = player.UserId, name = player.DisplayName, role = "CM", xp = 0, rating = Data.ME_START, matches = 0, changedAt = 0,
 		picked = false, always = true, hair = "dark", skin = nil }
 end
 local function cleanMe(saved, player)
@@ -512,6 +512,7 @@ local function cleanMe(saved, player)
 	if type(saved) == "table" then
 		if Data.ROLE_LINE[saved.role] then me.role = saved.role end
 		me.xp = math.clamp(math.floor(tonumber(saved.xp) or 0), 0, Data.ME_XP_LEVELS[Data.ME_MAX_LEVEL])
+		me.rating = Data.meRating(saved.rating, Data.meLevelOf(me.xp)) -- (saves before 27 Dec have none)
 		me.matches = math.max(0, math.floor(tonumber(saved.matches) or 0))
 		me.changedAt = math.max(0, math.floor(tonumber(saved.changedAt) or 0))
 		me.picked = saved.picked == true
@@ -525,7 +526,7 @@ local function cleanMe(saved, player)
 end
 local function meInfo(profile)
 	local me = profile.me
-	return { id = me.id, name = me.name, role = me.role, xp = me.xp, skin = me.skin, hair = me.hair, club = profile.clubName }
+	return { id = me.id, name = me.name, role = me.role, xp = me.xp, rating = me.rating, skin = me.skin, hair = me.hair, club = profile.clubName }
 end
 -- (re)make his card in Data.BY_KEY after any change (level, position, looks)
 local function refreshMe(profile)
@@ -938,6 +939,13 @@ local function giveXP(profile, r, side)
 				local before = Data.meLevelOf(me.xp)
 				me.xp = math.min(Data.ME_XP_LEVELS[Data.ME_MAX_LEVEL], math.floor(me.xp + gain + 0.5))
 				me.matches += 1
+				-- he grows quietly, in step with the other ten of your team
+				local mates = {}
+				for _, k in ipairs(profile.team and profile.team.slots or {}) do
+					local mate = k ~= x.key and Data.BY_KEY[k]
+					if mate then table.insert(mates, levelled(profile, k, mate.player).ovr) end
+				end
+				me.rating = Data.meGrow(me.rating, Data.meLevelOf(me.xp), mates)
 				local after = refreshMe(profile).level
 				if after > before then
 					table.insert(news, { name = e.player.name, level = after })
@@ -1483,7 +1491,7 @@ local function writeProfile(player,p,pending,release)
 				trophies=p.trophies,cl=p.cl,market=p.market,
 				derbies=p.derbies,lastRival=p.lastRival,
 				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,looks=p.looks,
-				me={role=p.me.role,xp=p.me.xp,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
+				me={role=p.me.role,xp=p.me.xp,rating=p.me.rating,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
 			}
 		end)
