@@ -305,7 +305,7 @@ do
 	ok(turns>10 and alone==0,"the ball turned with nobody near it "..alone.." times of "..turns)
 	-- the wall, both ways
 	local function wall(side) local b=scene.ball() local list={} for _,a in ipairs(scene._actors) do if a.side==side and a.line~="GK" and a.line~="BENCH" then list[#list+1]=dist(a.shown,b) end end table.sort(list) return list end
-	for _,s in ipairs({"home","away"}) do
+	for n=1,30 do local s=n%2==0 and "home" or "away" -- (30: where they stand is partly luck)
 		scene.setPiece("freekick",s,s=="home" and "Red10" or "Blue10")
 		local w=wall(s=="home" and -1 or 1) ok(w[1]>20.5 and w[4]<25,"the wall is 10 yards back: "..w[1].." to "..w[4]) go(.1)
 	end

@@ -3601,7 +3601,7 @@ screens.SQUAD = function()
     text(preview,(keeper and "YOUR GOALKEEPER KIT" or "YOUR HOME KIT").."   /   #"..number,10,44,width-20,26,14,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
     local view=Instance.new("ViewportFrame")
     view.Name="SquadKitPreview"
-    view.Size=UDim2.fromOffset(width-20,222)
+    view.Size=UDim2.fromOffset(width-20,190) -- (he stands on top of the celebration button)
     view.Position=UDim2.fromOffset(10,74)
     text(preview,screens.careerLine(e.key),10,302,width-20,22,14,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center).Name="CareerLine"
     view.BackgroundTransparency=1

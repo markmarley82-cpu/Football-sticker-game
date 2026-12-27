@@ -2534,6 +2534,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- never between the camera and the ball: a man right in front of the lens hid the lot
 			if kind=="corner" then p=pose(p.X,math.abs(p.Z)*(ballP.Z>0 and 1 or -1))
 			elseif math.abs(p.Z-ballP.Z)<16 then p=pose(p.X,ballP.Z+(p.Z>=ballP.Z and 1 or -1)*(16+n%3*4)) end
+			-- 10 yards goes for all of them, not just the wall: one off to the side could be 9
+			if kind~="corner" and a.side==-d then
+				local least=math.sqrt(math.max(0,(WALL+3)^2-(p.X-ballP.X)^2))
+				if math.abs(p.Z-ballP.Z)<least then p=pose(p.X,ballP.Z+(p.Z>=ballP.Z and 1 or -1)*least) end
+			end
 			place(a,p,goalC)
 		end
 		if kind=="corner" then
