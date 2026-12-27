@@ -22,7 +22,7 @@ Remake: `python3 tools/make_match_sounds.py`. Check: `python3 tools/make_match_s
 | whistle_full.ogg | whistle_full | 1.95 s | three blasts, the last one long | full time |
 | kick.ogg | kick | 0.40 s | a round thud with a leathery slap | 3D view: every shot struck (your shot and save too) |
 | net.ogg | net | 0.90 s | a soft thud and a swish of netting | 3D view: the ball hits the net |
-| post.ogg | post | 1.20 s | a bright metal clang ringing off | off the post (flat: with the ooh; 3D: as the ball hits it) |
+| post.ogg | post | 0.60 s | a dull hollow "dunk" (27 Dec; the old one went "ping") | off the post (flat: with the ooh; 3D: as the ball hits it) |
 | card.ogg | card | 0.75 s | a cheeky "dun-DUN" brass stab | the yellow/red card pop-up (just after the whistle) |
 | choice.ogg | choice | 0.35 s | a soft round pop with a sparkle | a quick-choice card appears |
 | coin.ogg | coin | 1.30 s | a flick "ting", then clink-clink-rattle as it lands (0.85 s in) | the coin toss (timed so the landing matches the coin) |

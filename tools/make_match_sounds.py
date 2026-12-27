@@ -383,14 +383,14 @@ def net():
 
 
 def post():
-    """off the post: a bright metal clang that rings and dies away"""
-    sec = 1.2
+    """off the post: a dull hollow "dunk" (Mark, 25 Dec: the old one went "ping"). A ball is soft and heavy, so it's nearly all low knock;
+    the pipe hums for a moment under it and stops"""
+    sec = 0.6
     out = np.zeros(int(SR * sec))
-    partials = ((1.0, 1.0, 1.0), (2.76, 0.6, 0.55), (5.40, 0.35, 0.32), (8.93, 0.18, 0.2), (13.3, 0.08, 0.12))
-    place(out, metal(520, sec, partials, 0.55), 0.0)
-    place(out, 0.4 * thump(0.15, 220, 90, 0.01, 0.03), 0.0)
-    place(out, 0.4 * hp(noise(0.012), 3000) * np.linspace(1, 0, int(SR * 0.012)), 0.0)
-    return room(fade_out(out, 0.3), 0.5, 0.15)
+    place(out, 1.0 * thump(0.22, 210, 120, 0.02, 0.05), 0.0)
+    place(out, 0.5 * metal(236, 0.45, ((1.0, 1.0, 1.0), (1.52, 0.5, 0.7), (2.31, 0.22, 0.45)), 0.11), 0.0)
+    place(out, 0.35 * bp(noise(0.03), 300, 1400) * np.linspace(1, 0, int(SR * 0.03)) ** 2, 0.0)
+    return room(fade_out(out, 0.2), 0.35, 0.1)
 
 
 def card():

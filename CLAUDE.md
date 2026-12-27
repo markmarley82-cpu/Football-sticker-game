@@ -2695,6 +2695,7 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - SAVES WIPED (25 Dec, Mark): StickerBook_v4, CLPoints_v4, CLTeams_v4, Competitions_v4, HallOfFame_v3, HallOfFameInfo_v3. Older ones aren't read and weren't deleted.
 - ALIVE (25 Dec): MatchDay.ALIVE = head to the ball (a.gaze / a.nod; a.look is his face and hair, don't reuse it), idle stance, kick and first touch. The card man's head is
   its own piece (rig.head). Things that switch on and off go through soft() so nothing jolts. tools/film_match.py out.mp4 near films it from close by.
+- THE BALL IN OPEN PLAY (27 Dec): never start a new pass while one is in the air (live.fly): let it arrive, then pass on. tests/matchmovement.lua counts turns with nobody near. Free kick wall = WALL, 10 yards at the pitch's scale.
 - SIMPLE SCREENS (26 Dec): the boys like the home screen's fanned-out cards; full, old style screens confuse them, and flat tidy boxes aren't it either. One big thing to tap,
   few words, extra numbers on a page of their own. screens.hand(top, screen) = the home hand (side 1, 2, 4, 5, then match(), then deal()), used by home and LEAGUE;
   screens.matchCard = the big card; screens.deal(cards) = the cards coming up; screens.handCard = one tilted card. FRIENDLY: EASY / EVEN / HARD by manager.fairPay.rating, five to a hand.

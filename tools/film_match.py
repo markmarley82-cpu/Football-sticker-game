@@ -90,6 +90,10 @@ FILMS = {
     # stills of the ground: kick off, open play, close up, a chance from behind him, the other end
     "look": """function FILM(s) local function snap() HUSH=false services_step() services_step() HUSH=true end local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() go(.5) snap() s.minute(1,"home",0.01) go(4) snap() go(2) snap() s.cutTo("home") go(.7) snap() s.cutTo("away") go(1) snap() s.lineUp("Red10",false,false) go(1) snap() end""",
+    # HURT: one foul close up (he rolls about holding his leg), then he limps off with the ball
+    "hurt": """CLOSE=1 CLOSEFAR=9 CLOSEUP=6 CLOSEYAW=-math.pi/2 function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
+ HUSH=true s.enter() s.minute(1,"home",0.01) go(2) local m for _,a in ipairs(s._actors) do if a.name=="Red10" then m=a end end
+ CLOSEAT=function() return m.shown end HUSH=false s.foul({side="home",who="Red10",by="Blue3",how="trip"},false) go(3) end""",
     # A PENALTY from the foul to the net, then a free kick's foul and a booking's
     "foul": """function FILM(s) local function go(n) for _=1,n*60 do services_step() end end
  HUSH=true s.enter() s.minute(1,"home",0.01) go(3) HUSH=false go(1)

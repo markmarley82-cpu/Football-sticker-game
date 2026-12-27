@@ -280,6 +280,63 @@ do
 	scene.shot({kind="save",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,step="end"},false,false) onFrame=nil
 	ok(not g.card or most>35,"his legs dive too: "..most)
 end
+-- THE AFTER-CHRISTMAS LIST (Mark, 25 Dec): the ball never turns round by itself; the wall is 10 yards back; a fouled man looks hurt,
+-- rolls about and limps; an injured man limps until he's taken off; tired legs are slower; a miss never goes in
+do
+	local scene=start(false) scene.enter() scene.minute(1,"home",0) go(1)
+	local L=scene._live
+	local names={} for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.line~="GK" and a.line~="REF" and a.name then names[#names+1]=a end end
+	local alone,turns,last,lv=0,0,nil,nil
+	for f=1,60*40 do
+		if f%97==0 then local a=names[math.random(#names)] scene.onBall(a.name,a.side==1 and "home" or "away",nil,2.5) end
+		step(1/60)
+		local b=scene.ball()
+		if last then
+			local v=Vector3.new(b.X-last.X,0,b.Z-last.Z)*60
+			if lv and (v-lv).Magnitude>22 then
+				turns+=1
+				local near=99 for _,a in ipairs(scene._actors) do if a.line~="BENCH" and a.shown then near=math.min(near,dist(a.shown,b)) end end
+				if near>4.5 then alone+=1 end
+			end
+			lv=v
+		end
+		last=b
+	end
+	ok(turns>10 and alone==0,"the ball turned with nobody near it "..alone.." times of "..turns)
+	-- the wall, both ways
+	local function wall(side) local b=scene.ball() local list={} for _,a in ipairs(scene._actors) do if a.side==side and a.line~="GK" and a.line~="BENCH" then list[#list+1]=dist(a.shown,b) end end table.sort(list) return list end
+	for _,s in ipairs({"home","away"}) do
+		scene.setPiece("freekick",s,s=="home" and "Red10" or "Blue10")
+		local w=wall(s=="home" and -1 or 1) ok(w[1]>20.5 and w[4]<25,"the wall is 10 yards back: "..w[1].." to "..w[4]) go(.1)
+	end
+	scene.cutTo("home") go(1)
+	-- hurt: pained face, over on to his back, then a limp that wears off
+	local man for _,a in ipairs(scene._actors) do if a.name=="Red9" then man=a end end
+	local rolled,pained=0,false
+	onFrame=function() if man.fall then rolled=math.max(rolled,man.roll or 0) pained=pained or man.pained end end
+	scene.foul({side="home",who="Red9",by="Blue3",how="trip"},false) onFrame=nil
+	ok(rolled>150 and pained,"he rolls over in pain: "..rolled)
+	go(2.5) ok(not man.fall and (man.limpW or 0)>.5 and man.pained,"up, limping and still sore: "..tostring(man.fall).." "..tostring(man.limpW).." "..tostring(man.pained))
+	go(9) ok((man.limpW or 0)==0 and not man.pained,"and it wears off")
+	-- injured: a limp to the end, and slower; the sub is fine
+	ok(scene.injured("away","Blue8")==true,"he's found")
+	local hurt for _,a in ipairs(scene._actors) do if a.name=="Blue8" then hurt=a end end
+	local fastest=0 go(15,function() fastest=math.max(fastest,hurt.v and hurt.v.Magnitude or 0) end)
+	ok(hurt.limpW==1 and hurt.pained and fastest<14.5,"he limps on: "..fastest)
+	scene.sub("away","Blue8","Blue88") go(2) ok(hurt.limpW==0 and not hurt.pained and not hurt.hurt,"the sub doesn't")
+	scene.minute(89,"home",0) ok(man.tired>.6 and hurt.tired==0,"tired near the end, a fresh sub isn't")
+	-- a header that misses never crosses the line between the posts
+	for n=1,8 do
+		local side=n%2==0 and "home" or "away" local d=n%2==0 and 1 or -1
+		scene.setPiece("corner",side,side=="home" and "Red7" or "Blue7",side=="home" and "Red10" or "Blue10")
+		local inside=false local before
+		onFrame=function() for _,p in ipairs(partsMade) do if p.Name=="MatchBall" and p.Parent then local q=p.CFrame.Position
+			if before and (before.X*d-125)*(q.X*d-125)<0 and math.abs(q.Z)<8.5 and q.Y<10 then inside=true end before=q end end end
+		scene.shot({kind="miss",side=side,shooter=side=="home" and "Red10" or "Blue10",who=side=="home" and "Red10" or "Blue10",minute=n,step="end"},false,false)
+		onFrame=nil ok(before and not inside,"a miss from a corner stayed out") go(.5)
+	end
+	print(string.format("PASS after-Christmas list: ball turned alone %d of %d",alone,turns))
+end
 -- KEEPERS STAY HOME (Mark, 23 Dec: "the keeper is getting way out of position and then sliding back super fast"): once play is
 -- back after your shot or your save both are in their goals, and in a chance neither is ever dragged along
 do
@@ -618,12 +675,12 @@ for _,phone in ipairs({false,true}) do
 			ok(scene._live.foulHow==how,"the foul it was told")
 			onFrame=nil
 			local took=clock-t0
-			ok(took<(fast and 1.35 or 2.8) and took>.8,"over in time: "..took)
+			ok(took<(fast and 1.35 or 3.7) and took>.8,"over in time: "..took)
 			ok(man and falls==1,"down once") ok(man.fall and man.fall>.99,"he stays down for the whistle") ok(arms==2,"two mates appeal")
 			ok(low>1.2,"nobody goes under the grass: "..low)
 			if by then ok(near<2.6 and near>1.6,"their legs meet, not their bodies: "..near) end
 			local x=man.p.X*(c[1]=="home" and 1 or -1)
-			if c[4]=="penalty" then ok(x>97 and x<122,"in the box: "..x) elseif c[4]=="freekick" then ok(x>85 and x<108,"in shooting range: "..x) end
+			if c[4]=="penalty" then ok(x>97 and x<122,"in the box: "..x) elseif c[4]=="freekick" then ok(x>74 and x<108,"in shooting range: "..x) end
 			go(2) ok(not man.fall,"up again when play goes on")
 			for _,a in ipairs(scene._actors) do ok(not a.appeal,"arms down again") end
 		end
@@ -694,7 +751,7 @@ for _,phone in ipairs({false,true}) do
 	for _,c in ipairs({"NEAR","FAR","SHORT","CROSS","SHORT"}) do
 		scene.minute(50,"home",.01) go(1)
 		scene.setPiece(c=="CROSS" and "freekick" or "corner","home","Red7","Red10")
-		for _,a in ipairs(scene._actors) do if a.name=="Red10" then ok(a.shown.X>97,c..": he's in the box, waiting for it: "..a.shown.X) end end
+		for _,a in ipairs(scene._actors) do if a.name=="Red10" then ok(a.shown.X>(c=="CROSS" and 90 or 97),c..": he's in the box, waiting for it: "..a.shown.X) end end
 		local w,done=watch() scene.deliver(c,"home","Red10",false) done() send=math.max(send,w.men)
 		if c~="SHORT" then
 			-- the shot off it: he hits it where it reached him, straight away, and never comes back out for it (23 Dec)

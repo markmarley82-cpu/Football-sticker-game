@@ -71,6 +71,19 @@ phone Claude). StickerBook only, comes in with the load just below. The home scr
 LOOK, computer and iPhone size: the cards coming up onto the table (LEAGUE, FRIENDLY, each arrow press, and still on HOME), the room bright behind them, pictures on TROPHIES and SCOUT, long club
   names, a tap on a club starts the match, season over says NEXT SEASON, both buttons on YOUNG PROSPECTS. Send Mark a picture of each. Squad, Kit designer and Sticker book only after the boys like these.
 
+AFTER CHRISTMAS, BATCH 1 (phone Claude, 27 Dec). Load MatchDay and StickerBook, and upload one sound.
+- THE BALL TURNED ROUND BY ITSELF: when the words named a new man, a pass already in the air was sent off to him instead. That was both "bounces off a player who isn't there" and "passed it, ran at
+  them, then had the ball again". Now a pass always gets to somebody, who plays it on first time. 16 times in 2.5 minutes of play before, 0 after.
+- FREE KICKS: the wall is 10 yards back at this pitch's scale (WALL = 22 studs; it was 7, about 3 yards), so the kick is taken from further out (FREE = 48, was 31). Cameras moved to suit; attackers stand level with the wall.
+- FOULED: his mouth turns down, his eyes screw up, he rolls on to his back holding his shin, then gets up and limps for a few seconds (FAST: no rolling). About 0.85 s longer than before.
+- INJURED and playing on: he limps, slower, hand on the sore leg, face hurt, until he's taken off (scene.injured; result.hurt3D for a view opened later). TIRED (from an hour on the pitch, sooner if he wasn't fit): bent over, slower.
+- Found on the way: a man fouled while a corner was still set up lay there for up to 9 seconds.
+- A miss from a corner going in the net was fixed on 25 Dec; there is a test for it now.
+- TROPHY ROOM tab in CLUB (TROPHIES on a phone).
+- UPLOAD assets/audio/match/post.ogg (a dull "dunk" in place of the "ping"), put its id in MatchSounds.IDS post, load MatchSounds.
+LOOK AT: a whole match for the ball; a foul close up (does his face go back to normal?); your free kick and a free kick to save, computer and phone; an injured man still limping after half time; the sound by ear.
+Pictures from the offline films: docs/qa/after-christmas-1. NOT seen in Roblox by phone Claude.
+
 STILL TO LOAD AFTER THE PC'S BIGGER PITCH (phone Claude, 25 Dec): NO CROWDING (in MatchDay) and FREE KICKS (MatchEngine, MatchDay, StickerBook) (joined with the bigger pitch: MOVE.match has its own space and clear).
 Load MatchEngine, MatchDay and StickerBook, compare all 40 with git, save, and look at two minutes of open play at iPhone and computer size (does the ball still get closed down? is it easier to
 follow?), frame rate as before. Then the version number for Mark. NOT CHECKED in Roblox.
@@ -653,37 +666,29 @@ save the ones for jobs 2, 4 and 4e now if you can retake them.
 - Keeper's catch: the dive reaches the ball, then it jumps to his stomach instead of staying in his hands (Mark, 25 Dec, back burner)
 
 Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after Christmas"):
+(27 Dec, Mark: "Start on the after Christmas notes", so the hold is off for this list. Batch 1 is done and taken out of it: see AFTER CHRISTMAS, BATCH 1 in OPEN. The coin toss, boots, keeper picture, offside, injury, interview, trophy room and grass art is with GPT.)
 - More like a TV broadcast, with other matches' scores coming in at half time
 - Packs: basic packs give small step-ups on your team, not players far out of its class. Always some chance of a decent player,
   and a better chance in the dearer packs. You must be able to become the best without spending any money
 - Goal celebrations unlocked by each player's own goals (say 10 goals) and only his to use
 - Boots artwork is still missing from the shop
 - A trail at a top scorer's feet when he attacks (say after 50 goals, a red line). To think about
-- The sound of hitting the post is terrible ("like ping")
 - Coin toss: graphics in the middle of the screen; same logo, but the ref blowing his whistle in place of the footballer
 - Kit builder: very few choices at the very start
 - Your own player starts at 1 star but plays better than that: fit him to the team, then quietly grow with it (experience points?)
 - A very short interview after the match, a couple of questions, reported in the newspaper
-- A TROPHY ROOM button in the CLUB menu (the trophies are there small, and the full list is in LEAGUE under TROPHY MUSEUM)
 - The shadow under players is just a round blob on the phone version
 - Watch other players' matches when two players play each other, by buying a ticket (say 5 coins), then a TV view or a view from the stand
 - Offside rule (there is none now): an attack sometimes stopped, flag up, whistle, free kick to the other side. Rare and very clear, and only when the men on the pitch really look offside
-- A corner that went straight into the net didn't count as a goal (Mark saw it, 25 Dec)
 - Tune matches to real football: the numbers are in pull request 89 (docs/FOOTBALL-MATCH-CALIBRATION.md; players' positions there are estimates). Compared 25 Dec
   with 3000 simulated matches between random clubs (95 clubs, all strengths): goals 3.2 a match (Premier League 2.9, League Two 2.6), shots 11.7 (about 26 and 24),
   draws 18.5% (24 to 27%), home wins 41.0% v away 40.5% (about 44 v 31: we have no home advantage), cards 3.2 (about 3.8), goals spread evenly (really more come late)
-- Fouled players lie there looking happy: they should look hurt and roll about in agony, even at the slightest tackle
 - Diving: some players go down with no contact (the ref could book them for it)
 - Injuries need to stand out more; for a really bad one, his leg bent backwards (check Roblox's rules first)
 - The picture with the pigeons and the goalkeeper, seen just after half time: the keeper only has one eye
-- Seen in a test match: a player passed the ball, ran at them anyway, then had the ball again
-- The free kick wall isn't always 10 yards back (scale the distance to the pitch)
 - Try the full-size pitch, 320 x 208 (Mark, 25 Dec: halfway size for now)
-- Fitness and tiredness should show in the way a player plays (they already lower his numbers in the match, `energy` and `fitFactor` in MatchEngine; what is missing is seeing it: slower, heavier legs, late to the ball)
-- A player who plays on injured limps (and holds the sore bit, that sort of thing), so you can see who needs to come off
 - Headers: only in the words now ("heads it clear"). On the pitch a cross is finished with an ordinary kick: a proper jump, the ball off his head, defenders heading it clear too
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
-- The ball still sometimes bounces off a player who isn't there (Mark saw it in a match, 25 Dec, before version 277)
 - Grass that looks more like grass: a proper grass texture on the pitches, and real grass on the land round the ground (light on phones: check the frame rate)
 
 ## DONE

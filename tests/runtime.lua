@@ -14,6 +14,7 @@ mt.__index=function(a,k)
  if k=='Unit' then return a/a.Magnitude end
  if k=='Dot' then return function(o,b)return o.X*b.X+o.Y*b.Y+o.Z*b.Z end end
  if k=='PointToObjectSpace' then return function(o,b)return b-o end end
+ if k=='Inverse' then return function(o)return v(-o.X,-o.Y,-o.Z) end end -- (near enough: only a hurt face asks for it here)
 end
 local function cf(x,y,z)if type(x)=='table' then return x end;return v(x,y,z)end
 mt.__div=function(a,n)return v(a.X/n,a.Y/n,a.Z/n)end
@@ -931,7 +932,7 @@ do
  local closedParty=false
  local pg=screens2.trophyParty(partyResult,function() closedParty=true end)
  assert(pg and pg.Name=="TrophyParty" and pg.Parent and pg.DisplayOrder>6,"the party has its own ScreenGui on top")
- local function inParty(n) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==n and alive(o) then local q=o while q and q~=pg do q=q.Parent end if q==pg then return o end end end end
+ local function inParty(n) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==n and (n~="Line" or type(o.Text)=="string") and alive(o) then local q=o while q and q~=pg do q=q.Parent end if q==pg then return o end end end end
  local tl,ln,tv,btn=inParty("Title"),inParty("Line"),inParty("Team"),inParty("PartyContinue")
  -- GPT's CHAMPIONS! lettering (Round 18, wired 21 Dec) is a picture; the drawn stand-in is text
  assert(tl and (tl.Text=="CHAMPIONS!" or (tl.kind=="ImageLabel" and tostring(tl.Image or "")~="")),"title CHAMPIONS!")

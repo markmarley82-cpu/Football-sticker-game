@@ -7189,6 +7189,7 @@ screens.MATCH = function(result)
 	local function regroup(r)
 		r.subs3D = dots.subs3D -- subs so far, for a 3D view built later (swapDot)
 		r.reds3D = dots.reds3D -- and the men sent off
+		r.hurt3D = dots.hurt3D -- and the injured (they limp)
 		byMinute, attacksByMinute = {}, {}
 		for _, ev in ipairs(r.events) do
 			byMinute[ev.minute] = byMinute[ev.minute] or {}
@@ -8778,6 +8779,12 @@ screens.MATCH = function(result)
 				end
 			elseif ev.kind == "injury" or ev.kind == "sub" or ev.kind == "tactic" then
 				local hurt = ev.kind == "injury"
+				if hurt and ev.player then -- he limps from now on (MatchDay scene.injured), in a 3D view built later too
+					dots.hurt3D = dots.hurt3D or {}
+					table.insert(dots.hurt3D, { ev.side, ev.player })
+					result.hurt3D = dots.hurt3D
+					if scene and scene.injured then pcall(scene.injured, ev.side, ev.player) end
+				end
 				if ev.kind == "sub" then
 					swapDot(ev.side, ev.off, ev.on)
 				end
@@ -12045,7 +12052,7 @@ screens.SEASON=function(message)
 			if club then clubBadge(b,club,math.floor(({.04,.4,.12})[i]*w),math.floor(({.03,.28,.52})[i]*h),bs) end
 		end
 	end)
-	hand.side("TrophiesCard",4,Color3.fromRGB(215,110,30),"TROPHIES",#s.trophies==0 and "Win your first!" or #s.trophies.." won",nil,function() show("TROPHIES") end,function(b,w,h)
+	hand.side("TrophiesCard",4,Color3.fromRGB(215,110,30),"TROPHIES",#s.trophies==0 and "Win your first!" or #s.trophies.." won",nil,function() screens.trophiesFrom=true show("TROPHIES") end,function(b,w,h)
 		picture(b,Data.art("hub-cups")~="" and Data.art("hub-cups") or HEADER_ART._comp and HEADER_ART._comp.cup or "",w,h)
 	end)
 	hand.side("ScoutCard",5,Color3.fromRGB(120,60,190),"SCOUT","How to beat them",nil,function() screens.scoutTab="OPPONENT" show("SCOUT") end,function(b,w,h)
@@ -12080,7 +12087,7 @@ end
 -- what you've won
 screens.TROPHIES=function()
 	title(content,"TROPHIES")
-	screens.backButton(content,"LeagueBack",function() show("SEASON") end)
+	if screens.trophiesFrom then screens.trophiesFrom=nil screens.backButton(content,"LeagueBack",function() show("SEASON") end) end -- (from the LEAGUE cards, not from CLUB)
 	local s=manager.season
 	if not s then return end
 	local top,pad=PHONE and 44 or 72,PHONE and 10 or 24
@@ -14971,11 +14978,11 @@ end)()
 	local GROUPS = {
 		{ key = "HOME", tabs = {}, also = { CLUB = 1, ACHIEVEMENTS = 1, MISSIONS = 1, FEEDBACK = 1, LOOKS = 1 } },
 		{ key = "PLAY", tabs = { { "LEAGUE", "SEASON" }, { "FRIENDLY", "PLAY" }, { "CUPS", "CUPS" }, { "TOUR", "TOUR" } },
-			also = { CL = "CUPS", HUB = 1, FIXTURELIST = "SEASON", LEAGUETABLE = "SEASON", TROPHIES = "SEASON" } },
+			also = { CL = "CUPS", HUB = 1, FIXTURELIST = "SEASON", LEAGUETABLE = "SEASON" } },
 		{ key = "TEAM", tabs = { { "PICK TEAM", "TACTICS", "PICK" }, { "SQUAD", "SQUAD" }, { "YOUR PLAYER", "YOURPLAYER", "YOU" } }, also = {} },
 		{ key = "CARDS", tabs = { { "PACKS", "PACKS" }, { "STICKER BOOK", "BOOK", "BOOK" }, { "MARKET", "MARKET" } },
 			also = { ODDS = "PACKS", SHOP = "PACKS", OPENING = "PACKS", ALBUM = "BOOK", TRADES = "MARKET" } },
-		{ key = "MYCLUB", tabs = { { "GROUND", "GROUND" }, { "EDIT CLUB", "DESIGN", "EDIT" }, { "CELEBRATIONS", "CELEBS", "CELEBS" }, { "SCOUT", "SCOUT" }, { "CLUB INFO", "OVERVIEW", "INFO" } },
+		{ key = "MYCLUB", tabs = { { "GROUND", "GROUND" }, { "EDIT CLUB", "DESIGN", "EDIT" }, { "CELEBRATIONS", "CELEBS", "CELEBS" }, { "SCOUT", "SCOUT" }, { "TROPHY ROOM", "TROPHIES", "TROPHIES" }, { "CLUB INFO", "OVERVIEW", "INFO" } },
 			also = { BADGES = "DESIGN", KITS = "DESIGN" } },
 	}
 	local tabs = {} -- [screen] = tab button
