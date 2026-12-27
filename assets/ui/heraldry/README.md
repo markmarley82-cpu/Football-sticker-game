@@ -1,3 +1,9 @@
+![Example club identities](FCG-Finishes.png)
+
+[Names, years, ribbons and laurels](FINISHES.md)
+
+**[Full collection of 108 designs and A–Z initials](EXPANSION.md)**
+
 # Traditional football heraldry
 
 ![Preset examples](FCG-Heraldry.png)
