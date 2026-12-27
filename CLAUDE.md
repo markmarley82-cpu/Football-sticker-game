@@ -2701,6 +2701,8 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - ALIVE (25 Dec): MatchDay.ALIVE = head to the ball (a.gaze / a.nod; a.look is his face and hair, don't reuse it), idle stance, kick and first touch. The card man's head is
   its own piece (rig.head). Things that switch on and off go through soft() so nothing jolts. tools/film_match.py out.mp4 near films it from close by.
 - THE BALL IN OPEN PLAY (27 Dec): never start a new pass while one is in the air (live.fly): let it arrive, then pass on. tests/matchmovement.lua counts turns with nobody near. Free kick wall = WALL, 10 yards at the pitch's scale.
+- MATCH POP-UPS (27 Dec, one set): the looks are in screens.POPUP_ART; screens.popHead = the headline (live LuckiestGuy letters in three layers, not a picture: Mark
+  didn't like the old slanted ones), screens.popPlate = the name plate, cardPopup lays them out. A new moment = a new entry there, never its own layout. GOAL! uses the same two.
 - INJURIES (27 Dec): MatchDay scene.injury(side,name,fast,stop) plays it once with the physio (a temporary actor), cut.mend(a) draws the bandage and plaster marker while a.hurt; StickerBook mclock.injury.
   Keep it tame (Mark): no blood, no broken or bent limbs.
 - A PLAYER'S OWN CELEBRATION (27 Dec): StickerServer `ownCeleb` (goals = 10, read from profile.hall.goals), kept in profile.celebs.his[sticker key] = move, sent as celebs.his / hisGoals,
