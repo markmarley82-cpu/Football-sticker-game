@@ -17036,9 +17036,9 @@ task.spawn(function()
 		-- 1.5 s (the ring fills), close up (7 studs), and the prompt only shows while you're standing still.
 		p.HoldDuration = 1.5
 		p.MaxActivationDistance = 7
-		p.RequiresLineOfSight = true
+		p.RequiresLineOfSight = false -- (the unseen spot you start on at your gate was in the way)
 		p.Parent = root
-		F.tradePrompts = F.tradePrompts or setmetatable({}, { __mode = "k" })
+		F.tradePrompts = F.tradePrompts or {} -- (never a weak table: it forgets a prompt that is still there, and it stayed off for good)
 		F.tradePrompts[p] = true
 		if not F.stillWatch then
 			F.stillWatch = true
@@ -17451,7 +17451,7 @@ ChallengeResultEvent.OnClientEvent:Connect(function(result)
 end)
 
 -- On your own ground's sign show "Manage", on everyone else's "Challenge"
-local promptClub = setmetatable({}, { __mode = "k" }) -- challenge prompt -> the club name the server gave it
+local promptClub = {} -- challenge prompt -> the club name the server gave it (not weak: Roblox forgets instances in a weak table)
 local function tidyPrompts()
 	local folder = workspace:FindFirstChild("Grounds")
 	if not folder then
@@ -17561,7 +17561,7 @@ end)
 
 -- Cheer locally in short waves near the camera. Stop tracking removed parts.
 local crowd={}
-local groundOf=setmetatable({},{__mode="k"})
+local groundOf={} -- (not weak: it would forget them; emptied when a part goes)
 local function track(p)
 	-- Your real badge on the stands, over the gate and on the scoreboard (branch crest-surfaces):
 	-- the ground only sends the badge key; draw the same picture as the Club screen here.

@@ -23,11 +23,11 @@ LivePitch.LINGER = 20 -- seconds the men stay out at full time
 LivePitch.VOLUME = 0.8 -- the live pitch's sounds (x MatchSounds' own volumes)
 LivePitch.SOUND_NEAR, LivePitch.SOUND_FAR = 30, 230 -- studs: full volume inside NEAR, silent past FAR
 LivePitch.REPORT_GAP = 0.15 -- seconds between minute reports from your own match screen
-LivePitch.SIGN_SPOT = Vector3.new(0, 19, 62) -- over the entrance gate (pitch space; the gate is at Z 62)
+LivePitch.SIGN_SPOT = Vector3.new(0, 23.5, 62) -- over the entrance gate, clear of the badge on its arch (pitch space; the gate is at Z 62)
 -- the stand camera (WATCH ON PITCH): the same TV spot as the 3D match view, following the ball
 LivePitch.CAMERA = { height = 22, back = 40, follow = 2.4 }
 -- STAND (a ticket holder's other view): a seat in the main stand, over the front row's heads, turning to watch the ball
-LivePitch.SEAT = { x = 0, height = 7.8, back = -40.8, follow = 3 }
+LivePitch.SEAT = { x = 0, height = 9.6, back = -40.8, follow = 3 }
 
 ------------------------------------------------------------
 -- Plain helpers (no Roblox needed; tests/livepitch.lua checks them)
@@ -726,8 +726,10 @@ function LivePitch.start(opts)
 					bug.Text = string.format("%s  %d - %d  %s   %s", string.upper(tostring(sg.info.home or "HOME")), h, a,
 						string.upper(tostring(sg.info.away or "AWAY")), LivePitch.seatClock(m, sg.ended, m >= sg.minute and sg.hold or nil))
 					bug.Size = small and UDim2.fromOffset(0, 30) or UDim2.fromOffset(0, 38)
-					bug.Position = UDim2.new(0.5, 0, 0, small and 50 or 6)
 					bug.TextSize = small and 15 or 20
+					-- two long club names run under the TV button: then it's a row down
+					local wide = bug.AbsoluteSize.X / 2 + 12 > controls.AbsoluteSize.X / 2 - 394
+					bug.Position = UDim2.new(0.5, 0, 0, (small or wide) and 50 or 6)
 					if opts.windowOpen() then -- he's opened something else, or his own match has started
 						handle.sit(nil)
 						opts.seat("seatLeave")

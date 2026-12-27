@@ -498,7 +498,7 @@ function PackShow.play(opts)
 		local hum = char and char.FindFirstChildOfClass and char:FindFirstChildOfClass("Humanoid")
 		if hum then
 			-- counted per man: two shows over the same head both hide his name, the last one gives it back
-			PackShow.tagsHidden = PackShow.tagsHidden or setmetatable({}, { __mode = "k" })
+			PackShow.tagsHidden = PackShow.tagsHidden or {} -- (not weak: it would forget them; unhide empties it)
 			local h = PackShow.tagsHidden[hum] or { tag = hum.DisplayDistanceType, n = 0 }
 			h.n += 1
 			PackShow.tagsHidden[hum] = h
