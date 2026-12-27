@@ -1168,7 +1168,7 @@ for _,phone in ipairs({false,true}) do
 		for _,p in ipairs(pieces()) do
 			local t=p.Transparency
 			if t<.99 then up+=1 if dist(p.CFrame.Position,him.shown)>14 then stray+=1 end end
-			if was[p] then jump=math.max(jump,math.abs(t-was[p])) end
+			if was[p] and dist(p.CFrame.Position,him.shown)<12 then jump=math.max(jump,math.abs(t-was[p])) end
 			ok(t>=MD.TRAIL.clear-.001,"soft: "..t) was[p]=t
 		end
 		if up>0 then seen+=1 end most=math.max(most,up)

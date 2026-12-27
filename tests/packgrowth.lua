@@ -157,7 +157,7 @@ for _,sold in ipairs({true,false}) do
 	for n=0,r.last do if r.at[n] then steps[#steps+1]=string.format("%d: %.1f",n,r.at[n]) end end
 	print(string.format("%s, team after so many matches: %s; %d packs, Division %d%s",sold and "a kid" or "a kid with only MATCHDAY PACKS",
 		table.concat(steps,", "),r.packs,r.division,r.champion and ", champions of Division 1" or ""))
-	ok(r.at[0]<76,"starts as a wee club")
+	ok(r.at[0]<78,"starts as a wee club") -- (76 until your own player started at 75, 27 Dec)
 	ok(r.best~=nil,"as good as the strongest club in the game within 300 matches")
 	ok(r.best>=30,"but not straight away: "..r.best)
 	ok((r.at[50] or 99)>r.at[0]+4,"clearly better after 50 matches")

@@ -879,7 +879,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local cf=CFrame.lookAt(T.last:Lerp(heel,.5),heel)
 		s.part.Size=V(K.wide,.04,far)
 		s.part.CFrame=world and world*cf or cf
-		s.t=t
+		s.t,s.man,s.at=t,a,heel
 		T.last=heel
 	end
 	function cut.fade(t)
@@ -887,7 +887,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,s in ipairs(cut.ribbon.list) do
 			if s.t then
 				local age=t-s.t
-				if age>=K.secs then s.t=nil s.part.Transparency=1
+				if age>=K.secs or not s.man.shown or (s.man.shown-s.at).Magnitude>13 then s.t=nil s.part.Transparency=1 -- (13: the picture has cut and he's somewhere else)
 				else s.part.Transparency=1-(1-K.clear)*math.clamp(age/.09,0,1)*(1-age/K.secs) end
 			end
 		end
