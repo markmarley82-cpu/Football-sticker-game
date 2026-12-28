@@ -2708,6 +2708,9 @@ Not checked in Studio yet. No new modules. Mark: "do it" (closer to the promo pi
 - PENALTY SHOOTOUT and REMATCH (28 Dec, two players): the rules are DuelServer's `Pens` (Duel.KICKS each, then sudden death), each kick is MatchEngine.spotKick, the screen is mclock.pens in
   screens.MATCH (it reuses yourShot / yourSave). Started from ShootoutPrompt over another player (P, hold 1 s, only while you stand still). Never a match on the record; coins in StickerServer pensSettle.
   REMATCH = Duel.again: the same two, the other ground, the other one shoots first; both pressing it starts it. NOT NOW holds for a minute (Duel.NO_AGAIN). Tests: tests/duel.lua part 10, tests/runtime.lua.
+- FCG CUP, LEVEL AFTER 90 (28 Dec): MatchEngine `CUP` (m.knockout, set only for a season cup tie): on to 120, then a shootout against the computer (m.pens), kick by kick through takeShot.
+  A match's end is Engine.lastMinute(m), never a plain 90; Engine.finish(m) plays any match right out. The match's own goals stay level: who went through is r.pens.won (server), result.cupPens (screen),
+  pf/pa in season.cupResults. On screen: mclock.extra (whistles, kick offs), then the same mclock.pens. Odds of these kicks are in CUP (reads, tell, wrong); measure with tests/cup.lua before changing them.
 - INJURIES (27 Dec): MatchDay scene.injury(side,name,fast,stop) plays it once with the physio (a temporary actor), cut.mend(a) draws the bandage and plaster marker while a.hurt; StickerBook mclock.injury.
   Keep it tame (Mark): no blood, no broken or bent limbs.
 - A PLAYER'S OWN CELEBRATION (27 Dec): StickerServer `ownCeleb` (goals = 10, read from profile.hall.goals), kept in profile.celebs.his[sticker key] = move, sent as celebs.his / hisGoals,

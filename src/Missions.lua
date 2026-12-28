@@ -214,7 +214,7 @@ function M.afterMatch(profile, userId, info, now)
 	end
 	add("play-2", 1)
 	add("goals-3", us)
-	if us > them then add("win", 1) end
+	if us > them or r.pens and r.pens.won == side then add("win", 1) end
 	if them == 0 then add("clean-sheet", 1) end
 	if r.motm and r.motm.side == side then add("motm", 1) end
 	add("your-shot", shots)

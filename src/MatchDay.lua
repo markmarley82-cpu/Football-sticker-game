@@ -4763,12 +4763,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 	function scene.restarting() return live.restart~=nil and busy==0 and not world end
 	-- for the offline tests and films (tests/matchmovement.lua): the men and who has the ball
 	scene._actors,scene._live,scene._move,scene._tackles=actors,live,move,MatchDay.TACKLES
-	function scene.finish(score)
+	function scene.finish(score,won) -- won: 1 or -1 when the goals don't say who won (a cup tie on penalties)
 		live.on=false -- full time: everyone stops where they are
 		if tag then tag.Visible=false end
 		banner.Text="FULL TIME   "..score
 		sound("whistle")
-		local winner=result.homeGoals==result.awayGoals and 0 or result.homeGoals>result.awayGoals and 1 or -1
+		local winner=won or result.homeGoals==result.awayGoals and 0 or result.homeGoals>result.awayGoals and 1 or -1
 		for _,a in ipairs(actors) do move(a,a.p,0,winner~=0 and a.side==winner and not a.hold) end
 		atmosphere(os.clock(),winner~=0 and winner or nil)
 		camera(pose(0,0))

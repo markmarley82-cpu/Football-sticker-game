@@ -97,7 +97,7 @@ function Season.fixtures(s,clubs)
 		local r=cupResults[k]
 		local out=s.cup==4 and s.cupOut~=nil and k>s.cupOut
 		table.insert(list,{kind="cup",round=k,name=cupOpponent(s,k,clubs),home=true,label="FCG CUP "..Season.CUP_NAMES[k],
-			done=s.cup>k and not out,out=out or nil,gf=r and r.gf,ga=r and r.ga})
+			done=s.cup>k and not out,out=out or nil,gf=r and r.gf,ga=r and r.ga,pf=r and r.pf,pa=r and r.pa})
 	end
 	for r=1,length do
 		local p=Season.pairings(s,r)
@@ -214,8 +214,16 @@ function Season.finish(s,mode,r,lookup,simulate,others)
 	if mode=="cup" then
 		if s.cup>3 then return end
 		s.cupResults=s.cupResults or {}
-		s.cupResults[s.cup]={gf=x,ga=y}
-		if x==y then s.news="Cup draw. Replay the tie." return end
+		-- level after extra time: penalties (r.pens, MatchEngine CUP). pf-pa = the shootout. (No r.pens = an older kind of match: replay)
+		local pf,pa
+		if x==y and r.pens and r.pens.won then
+			pf,pa=0,0
+			for _,k in ipairs(r.pens.home) do if k then pf=pf+1 end end
+			for _,k in ipairs(r.pens.away) do if k then pa=pa+1 end end
+		end
+		s.cupResults[s.cup]={gf=x,ga=y,pf=pf,pa=pa}
+		if x==y and not pf then s.news="Cup draw. Replay the tie." return end
+		if pf then x,y=pf,pa end
 		if x<y then s.cupOut=s.cup s.cup=4 s.news="Out of the FCG Cup. Try again next season." return end
 		s.cup=s.cup+1
 		if s.cup==4 then
@@ -327,7 +335,8 @@ function Season.clean(saved)
 		if type(t)=="table" then
 			for i=1,max do
 				local r=t[i]
-				if type(r)=="table" and tonumber(r.gf) and tonumber(r.ga) then out[i]={gf=math.floor(tonumber(r.gf)),ga=math.floor(tonumber(r.ga))} end
+				if type(r)=="table" and tonumber(r.gf) and tonumber(r.ga) then out[i]={gf=math.floor(tonumber(r.gf)),ga=math.floor(tonumber(r.ga)),
+					pf=tonumber(r.pf) and tonumber(r.pa) and math.floor(tonumber(r.pf)) or nil,pa=tonumber(r.pf) and tonumber(r.pa) and math.floor(tonumber(r.pa)) or nil} end
 			end
 		end
 		return out

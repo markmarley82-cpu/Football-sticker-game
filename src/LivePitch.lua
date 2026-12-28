@@ -57,11 +57,12 @@ function LivePitch.eventsAt(events, minute)
 	return out
 end
 -- "LIVE: A v B 1-0 34'" (HALF TIME at 45 once its whistle has gone; FULL TIME with the final score)
-function LivePitch.signText(info, events, minute, ended, final)
+function LivePitch.signText(info, events, minute, ended, final, last) -- last: 120 for a cup tie with extra time
+	last = last or 90
 	local h, a = LivePitch.score(events, minute)
-	if ended and minute >= 90 and final then h, a = final[1] or h, final[2] or a end
+	if ended and minute >= last and final then h, a = final[1] or h, final[2] or a end
 	local names = string.format("%s v %s %d-%d", string.upper(tostring(info.home or "")), string.upper(tostring(info.away or "")), h, a)
-	if ended and minute >= 90 then return "FULL TIME: " .. names end
+	if ended and minute >= last then return "FULL TIME: " .. names .. (final and final[3] and " (" .. final[3] .. " on penalties)" or "") end
 	if minute == 45 then
 		for _, e in ipairs(events or {}) do
 			if e.kind == "halftime" then return "HALF TIME: " .. names end
@@ -102,7 +103,7 @@ function LivePitch.seatView(view, ball)
 	return Vector3.new(ball.X * 0.72, C.height, C.back), Vector3.new(ball.X * 0.8, 0, ball.Z * 0.4), C.follow
 end
 -- the clock on a ticket holder's score box
-function LivePitch.seatClock(minute, ended, hold)
+function LivePitch.seatClock(minute, ended, hold) -- (matches between two players: always 90)
 	if ended and minute >= 90 then return "FT" end
 	if hold == "half" then return "HALF TIME" end
 	return math.max(minute, 0) .. "'" .. (hold == "choice" and "  CHOOSING..." or "")
@@ -251,15 +252,15 @@ function LivePitch.start(opts)
 		if not s then return end
 		minute = minute or g.minute
 		if s.goalUntil and os.clock() < s.goalUntil then return end -- "GOAL!" stays up a moment
-		local words = LivePitch.signText(g.info, g.events, minute, g.ended, g.final)
+		local words = LivePitch.signText(g.info, g.events, minute, g.ended, g.final, g.last)
 		s.text.Text = "   " .. words
-		s.dot.Visible = not (g.ended and minute >= 90)
+		s.dot.Visible = not (g.ended and minute >= (g.last or 90))
 		if s.screen then
 			local h, a = LivePitch.score(g.events, minute)
-			if g.ended and minute >= 90 and g.final then h, a = g.final[1] or h, g.final[2] or a end
-			s.live.Text = (g.ended and minute >= 90) and "FULL TIME" or words:sub(1, 9) == "HALF TIME" and "HALF TIME" or "● LIVE"
+			if g.ended and minute >= (g.last or 90) and g.final then h, a = g.final[1] or h, g.final[2] or a end
+			s.live.Text = (g.ended and minute >= (g.last or 90)) and "FULL TIME" or words:sub(1, 9) == "HALF TIME" and "HALF TIME" or "● LIVE"
 			s.score.Text = h .. " - " .. a
-			s.clock.Text = (g.ended and minute >= 90) and "" or (math.max(minute, 0) .. "'")
+			s.clock.Text = (g.ended and minute >= (g.last or 90)) and "" or (math.max(minute, 0) .. "'")
 		end
 	end
 	local function dropSign(g)
@@ -315,7 +316,7 @@ function LivePitch.start(opts)
 	end
 	local function drive(g, b)
 		local scene = b.scene
-		local start = g.ended and 90 or g.minute
+		local start = g.ended and (g.last or 90) or g.minute
 		if start <= 0 and not g.ended then
 			cue(b, "kickoff")
 			pcall(scene.enter)
@@ -329,7 +330,7 @@ function LivePitch.start(opts)
 		drawSign(g, b.shown)
 		pcall(scene.minute, math.max(b.shown, 1), nil, 0)
 		while b.alive do
-			local target = g.ended and 90 or g.minute
+			local target = g.ended and (g.last or 90) or g.minute
 			if b.shown < target then
 				b.shown += 1
 				local behind = target - b.shown
@@ -351,18 +352,18 @@ function LivePitch.start(opts)
 						end
 					elseif e.kind == "sub" then
 						pcall(scene.sub, e.side, e.off, e.on)
-					elseif e.kind == "halftime" then
+					elseif e.kind == "halftime" or e.kind == "extratime" or e.kind == "extrahalf" or e.kind == "pens" then
 						cue(b, "halftime")
 					end
 				end
 				if Sounds and Sounds.CHANT_MINUTES and Sounds.CHANT_MINUTES[b.shown] and not fast then cue(b, "chant") end
-				if b.shown == 46 then cue(b, "kickoff") end
+				if b.shown == 46 or b.shown == 91 or b.shown == 106 then cue(b, "kickoff") end
 				drawSign(g, b.shown)
 				if not b.alive then return end
 				pcall(scene.minute, b.shown, side, fast and 0.03 or 0.1)
 			elseif g.ended then
 				-- full time: everyone stops, the whistle and the applause, then they go
-				local h, a = LivePitch.score(g.events, 90)
+				local h, a = LivePitch.score(g.events, g.last or 90)
 				if g.final then h, a = g.final[1] or h, g.final[2] or a end
 				b.result.homeGoals, b.result.awayGoals = h, a
 				pcall(scene.finish, h .. " - " .. a)
@@ -654,7 +655,7 @@ function LivePitch.start(opts)
 			g = { id = p.id, info = p.info or {}, events = p.events or {}, minute = tonumber(p.minute) or 0,
 				ended = p.ended == true, final = p.final, stopAt = p.stopAt, celeb = p.celeb, his = p.his,
 				origin = typeof(p.origin) == "Vector3" and p.origin or Vector3.zero, own = p.id == me.UserId,
-				ground = tonumber(p.ground), hold = p.hold }
+				ground = tonumber(p.ground), hold = p.hold, last = tonumber(p.last) }
 			g.W = LivePitch.worldFrame(g.origin, p.turn)
 			games[p.id] = g
 			if g.own then latest = nil end -- a new match of yours
@@ -671,6 +672,7 @@ function LivePitch.start(opts)
 			if p.t == "end" then
 				g.ended = true
 				g.final = p.final or g.final
+				g.last = tonumber(p.last) or g.last
 			end
 			if not g.build then drawSign(g) end
 		elseif p.t == "stop" then

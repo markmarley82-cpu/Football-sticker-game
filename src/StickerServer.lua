@@ -253,10 +253,10 @@ function FAIR_PAY.stalls(profile, id, level)
 end
 -- the coins a match pays (playing + draw/win + goals; gate money is added separately).
 -- fair = FAIR_PAY.multiplier (1 for anything that isn't a normal match against a league club)
-function FAIR_PAY.coins(goalsFor, goalsAgainst, fair)
-	local scaled = COINS_PER_GOAL * goalsFor + (goalsFor > goalsAgainst and COINS_FOR_A_WIN or 0)
+function FAIR_PAY.coins(goalsFor, goalsAgainst, fair, pensWon)
+	local scaled = COINS_PER_GOAL * goalsFor + ((goalsFor > goalsAgainst or pensWon) and COINS_FOR_A_WIN or 0)
 	local coins = COINS_FOR_PLAYING + math.floor(scaled * (fair or 1) + 0.5)
-	if goalsFor == goalsAgainst then
+	if goalsFor == goalsAgainst and not pensWon then
 		coins += COINS_FOR_A_DRAW
 	end
 	return coins, scaled
@@ -2050,6 +2050,10 @@ local function payload(profile, live, r)
 		homeGoals = r.homeGoals,
 		awayGoals = r.awayGoals,
 		minute = r.minute,
+		-- a cup tie that's level: 120 minutes, then the shootout (yours first; the goals above stay as they were)
+		last = r.last, extraTime = r.extra,
+		cupPens = r.pens and { mine = table.clone(r.pens.home), theirs = table.clone(r.pens.away), kicks = Engine.KICKS,
+			won = r.pens.won == "home" or nil, lost = r.pens.won == "away" or nil } or nil,
 		halfTime = live.m.minute == 45 and not live.secondHalf and not live.m.pending,
 		-- HALF-TIME COACH: zones, their next style and 1-2 tips (Engine.coach; looks only)
 		coach = live.m.minute == 45 and not live.secondHalf and not live.m.pending and Engine.coach
@@ -2091,6 +2095,7 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	-- whose ground: the host gets a wee lift (MatchEngine HOST). An away day in the league is theirs; challenges and ties are nobody's
 	local awayDay = mode == "league" and select(2, Season.fixture(profile.season, "league", Data.CLUBS)) == false
 	local m = Engine.startMatch(mine, opponent, awayDay and "away" or atHome and "home" or nil)
+	m.knockout = mode == "cup" or nil -- an FCG Cup tie: extra time and penalties if it's level (MatchEngine CUP)
 	if interactive then
 		m.youShoot = "home"
 		m.shotsLeft = Engine.YOUR_SHOTS
@@ -2144,8 +2149,9 @@ local function fullTime(player, profile)
 	local m, opponent, atHome = live.m, live.opponent, live.atHome
 	startSecondHalf(live)
 	m.youShoot, m.youSave, m.youChoose = nil, nil, nil
-	Engine.playTo(m, 90)
+	Engine.finish(m)
 	local r = Engine.result(m)
+	local pensWon = r.pens ~= nil and r.pens.won == "home" -- a cup tie won on penalties is a win (r's goals stay level)
 	local injuryNews = updateInjuries(profile, r, "home")
 	for _, line in ipairs(updateSuspensions(profile, r, "home")) do
 		table.insert(injuryNews, line)
@@ -2162,7 +2168,7 @@ local function fullTime(player, profile)
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	-- FAIR PAY: the win bonus and goal coins scaled by the kick-off ratings (normal matches v league clubs only)
 	local fair = live.fair and live.ratings and FAIR_PAY.multiplier(live.ratings.home, live.ratings.away) or 1
-	local coins, fullScaled = FAIR_PAY.coins(r.homeGoals, r.awayGoals, fair)
+	local coins, fullScaled = FAIR_PAY.coins(r.homeGoals, r.awayGoals, fair, pensWon)
 	local gate = atHome and gateMoney(profile) or 0
 	if live.friendly then
 		coins, fullScaled = 0, 0
@@ -2171,9 +2177,9 @@ local function fullTime(player, profile)
 	end
 	coins += gate
 	profile.record.played += 1
-	if r.homeGoals > r.awayGoals then
+	if r.homeGoals > r.awayGoals or pensWon then
 		profile.record.won += 1
-	elseif r.homeGoals == r.awayGoals then
+	elseif r.homeGoals == r.awayGoals and not r.pens then
 		profile.record.drawn += 1
 	else
 		profile.record.lost += 1
@@ -2284,7 +2290,7 @@ end
 -- Where the server stops next: the next few minutes, but never past half time or full time
 local function nextStop(live)
 	local m = live.m
-	return math.min(live.secondHalf and 90 or 45, (math.floor(m.minute / MATCH_STEP) + 1) * MATCH_STEP)
+	return math.min(live.secondHalf and Engine.lastMinute(m) or 45, (math.floor(m.minute / MATCH_STEP) + 1) * MATCH_STEP)
 end
 
 -- After any step of a live match: a few minutes more, your shot, half time, or full time (paid)
@@ -2292,7 +2298,7 @@ local function respond(player, profile)
 	local live = profile.live
 	local m = live.m
 	live.started = os.clock()
-	if not m.pending and m.minute >= 90 then
+	if not m.pending and m.minute >= Engine.lastMinute(m) then
 		local _, out = fullTime(player, profile)
 		if LivePitchHook and live.interactive then pcall(LivePitchHook.step, player, out, true, live) end -- LIVE PITCH
 		return out

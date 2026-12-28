@@ -5221,6 +5221,8 @@ screens.POPUP_ART = (function()
 		theirs = look("GOAL!", red),
 		shootout = look("SHOOTOUT!", blue),
 		sudden = look("SUDDEN DEATH!", purple),
+		extra = look("EXTRA TIME!", gold),
+		pens = look("PENALTIES!", blue),
 	}
 end)()
 -- THE HEADLINE LETTERS (Mark, 27 Dec: the pop-ups weren't good looking, "it's the text": the pictures were plain slanted letters).
@@ -7999,7 +8001,7 @@ screens.MATCH = function(result)
 
 	-- Tell you once about each tired or hurt man, and light up SUBS
 	local function checkLegs(minute)
-		if skipping or minute > 85 or (result.minute or 0) > 85 or (result.subsUsed or 0) >= (result.maxSubs or 3) then
+		if skipping or minute > (result.last or 90) - 5 or (result.minute or 0) > (result.last or 90) - 5 or (result.subsUsed or 0) >= (result.maxSubs or 3) then
 			return
 		end
 		local waiting = {}
@@ -8364,7 +8366,7 @@ screens.MATCH = function(result)
 	-- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet). mclock.ahead: the next minute with something in it, and whose it is;
 	-- as far as the server has played if there's nothing yet (then known = false, and the wipe stays up while it asks for more).
 	function mclock.ahead(minute)
-		local p, last = result.pendingShot, math.min(result.minute or 90, 90)
+		local p, last = result.pendingShot, math.min(result.minute or 90, result.last or 90)
 		for k = minute + 1, last do
 			local list = byMinute[k]
 			if list and list[1] then
@@ -8376,7 +8378,7 @@ screens.MATCH = function(result)
 			end
 			if p and p.minute == k then return k, true, p.defend and "away" or "home" end
 		end
-		return last, last >= 90 or last == 45 and result.halfTime ~= nil, nil
+		return last, last >= (result.last or 90) or last == 45 and result.halfTime ~= nil, nil
 	end
 	-- The wipe: your colour from the left and theirs from the right meet over the play, with both badges, the minute
 	-- running on and the score. No flash. Reduced Motion: it fades.
@@ -8682,7 +8684,7 @@ screens.MATCH = function(result)
 	-- After each minute: true = go straight on to the next one (under the wipe)
 	function mclock.quiet(minute)
 		local most = MATCH_PACE.skipQuiet
-		if skipping or abandoned or most <= 0 or minute >= 88 or wantChanges
+		if skipping or abandoned or most <= 0 or minute >= (result.last or 90) - 2 or wantChanges
 			or result.duel then -- two players in one match: both screens must stay together
 			if mclock.wipe then mclock.uncover(minute) end
 			return false
@@ -8711,6 +8713,51 @@ screens.MATCH = function(result)
 		return false
 	end
 
+	-- big letters and a plate over the play (or over the two clubs' colours, if they're shut) for a couple of seconds
+	function mclock.headline(kind, words)
+		if skipping then return end
+		local f = box(content, pad, midY, W - pad * 2, midH, THEME.bg, "ShootoutHead")
+		f.BackgroundTransparency = 1
+		f.ZIndex = 70
+		local h, fw = math.floor(math.min(midH * 0.3, 110)), W - pad * 2
+		local head = screens.popHead(f, screens.POPUP_ART[kind], fw / 2, midH / 2 - h, math.min(fw - 20, h * 6), h)
+		MATCH_PACE.popIn(head, 1.4)
+		screens.popPlate(f, words, fw / 2, midH / 2 + 10, fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
+		local t0 = os.clock()
+		while not skipping and content.Parent and os.clock() - t0 < 2.2 do task.wait(0.05) end
+		f:Destroy()
+	end
+	-- EXTRA TIME in an FCG Cup tie (MatchEngine CUP): the whistle at 90, 105 and 120. A kick off after the first two; after the
+	-- last one the shootout is waiting (result.cupPens, mclock.pens).
+	function mclock.extra(kind, minute)
+		mclock.stop()
+		mclock.at = minute
+		sounds.on("halftime")
+		say("", ({ extratime = "EXTRA TIME", extrahalf = "HALF TIME IN EXTRA TIME", pens = "PENALTIES" })[kind] .. string.format("  %d - %d", score.home, score.away), nil, THEME.accent)
+		if not skipping then
+			if in3D() and scene and scene.whistle then
+				local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
+				if not ok then warn("[Whistle] " .. tostring(err)) end
+			end
+			local level = string.format("%s %d - %d %s", result.home, score.home, score.away, result.away)
+			if kind == "extratime" then
+				caption(level .. ". Extra time!", "Two halves of 15 minutes. Still level after that? Penalties!", THEME.accent)
+				mclock.headline("extra", "Two halves of 15 minutes")
+			elseif kind == "extrahalf" then
+				caption(level, "15 minutes left.", THEME.accent)
+				waitForGo("PLAY ON", 2)
+			else
+				caption(level .. " after extra time.", "It's penalties!", THEME.accent)
+			end
+		end
+		mclock.go()
+		if kind ~= "pens" and not skipping then
+			sounds.on("kickoff")
+			local side = kind == "extratime" and kickOffSide or kickOffSide == "home" and "away" or "home"
+			mclock.sweep(function() playOn(side) mclock.kickOff(side) end, minute)
+		end
+	end
+
 	-- PENALTY SHOOTOUT (Mark, 28 Dec; the rules are DuelServer's Pens): kick after kick, YOUR SHOT and YOUR SAVE turn about, with
 	-- both rows of kicks where the match buttons were. The two clubs' colours stay shut between kicks, so it's one cut, not two.
 	function mclock.pens()
@@ -8723,19 +8770,22 @@ screens.MATCH = function(result)
 		for _, o in ipairs(controls:GetChildren()) do if o:IsA("TextLabel") then o.Visible = false end end -- (BALL / SHOTS / ON TARGET)
 		clockT.Text = "PENS"
 		caption(string.format("%s v %s, on penalties!", result.home, result.away), "Five kicks each. You shoot, then you save.", THEME.accent, homeColor)
+		-- the kicks: between two players (result.shootout), or a cup tie's (result.cupPens: the match's own score stays as it was)
+		local function kicksOf() return result.shootout or result.cupPens end
+		local function inOf(kicks) local n = 0 for _, k in ipairs(kicks) do if k then n += 1 end end return n end
 		local row = box(controls, 0, 0, W - pad * 2, btnH, THEME.header, "ShootoutRow")
 		row.ZIndex = 20
 		corner(row, 10)
 		local function draw()
 			row:ClearAllChildren()
 			corner(row, 10)
-			local S = result.shootout
+			local S = kicksOf()
 			local rw, scoreW = W - pad * 2, PHONE and 84 or 130
 			local ds, dg = PHONE and 24 or 32, PHONE and 5 or 8
 			local dotsW = S.kicks * (ds + dg)
 			local nameW = math.floor((rw - scoreW) / 2 - dotsW - (PHONE and 34 or 40))
 			local from = math.max(0, math.max(#S.mine, #S.theirs + (result.pendingShot and not result.pendingShot.defend and 1 or 0)) - S.kicks) -- sudden death: the last five
-			local s = text(row, result.homeGoals .. " - " .. result.awayGoals, (rw - scoreW) / 2, 0, scoreW, btnH, PHONE and 24 or 32, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			local s = text(row, inOf(S.mine) .. " - " .. inOf(S.theirs), (rw - scoreW) / 2, 0, scoreW, btnH, PHONE and 24 or 32, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			s.Name = "PensScore"
 			s.ZIndex = 21
 			for i, kicks in ipairs({ S.mine, S.theirs }) do
@@ -8781,26 +8831,17 @@ screens.MATCH = function(result)
 		local function headline(kind, words)
 			if skipping then return end
 			held = held or mclock.enter(true)
-			local f = box(content, pad, midY, W - pad * 2, midH, THEME.bg, "ShootoutHead")
-			f.BackgroundTransparency = 1
-			f.ZIndex = 70
-			local h, fw = math.floor(math.min(midH * 0.3, 110)), W - pad * 2
-			local head = screens.popHead(f, screens.POPUP_ART[kind], fw / 2, midH / 2 - h, math.min(fw - 20, h * 6), h)
-			MATCH_PACE.popIn(head, 1.4)
-			screens.popPlate(f, words, fw / 2, midH / 2 + 10, fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
-			local t0 = os.clock()
-			while not skipping and content.Parent and os.clock() - t0 < 2.2 do task.wait(0.05) end
-			f:Destroy()
+			mclock.headline(kind, words)
 		end
 		dots.frozen = true
 		if scene and scene.hold then pcall(scene.hold, true) end
 		draw()
-		headline("shootout", string.format("%s  V  %s", result.home, result.away))
+		headline(result.shootout and "shootout" or "pens", string.format("%s  V  %s", result.home, result.away))
 		while content.Parent and result.pendingShot do
 			local p = result.pendingShot
 			local aim, stage
 			if p.defend then aim, stage = yourSave(p, cuts) else aim, stage = yourShot(p, cuts) end
-			if not skipping then
+			if p.versus and not skipping then
 				caption(string.format("Locked in! Waiting for %s...", result.duel and result.duel.with or "the other player"), "Then you'll both see it.", THEME.accent)
 			end
 			local ok, rest = pcall(function() return TakeShotRemote:InvokeServer(aim) end)
@@ -8828,7 +8869,7 @@ screens.MATCH = function(result)
 				while not skipping and content.Parent and os.clock() - t0 < 2 do task.wait(0.05) end
 			end
 			between = false
-			local S = result.shootout
+			local S = kicksOf()
 			if result.pendingShot and #S.mine == #S.theirs and #S.mine == S.kicks then headline("sudden", "Level after " .. S.kicks .. "! One kick each until somebody wins") end
 		end
 		if held then mclock.part(held) end
@@ -8836,7 +8877,15 @@ screens.MATCH = function(result)
 		dots.frozen = false
 		if scene and scene.hold then pcall(scene.hold, false) end
 		row:Destroy()
-		skipping = false
+		if result.shootout then
+			skipping = false
+		else -- a cup tie: its numbers and MATCH DETAILS are back for full time
+			for _, o in ipairs(controls:GetChildren()) do if o:IsA("TextLabel") then o.Visible = true end end
+			if PHONE and not abandoned then
+				phoneHud.abandoned = false
+				phoneHud.refresh()
+			end
+		end
 	end
 
 	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
@@ -8865,8 +8914,8 @@ screens.MATCH = function(result)
 		task.delay(5, function() strip:Destroy() end)
 	end
 	mclock.start()
-	for minute = 1, result.shootout and 0 or 90 do
-		if abandoned then
+	for minute = 1, result.shootout and 0 or 120 do
+		if abandoned or minute > (result.last or 90) then -- (120: a cup tie that was level after 90)
 			break
 		end
 		clockT.Text = minute .. "'"
@@ -8874,7 +8923,8 @@ screens.MATCH = function(result)
 		if wantChanges then
 			if mclock.wipe then mclock.uncover(minute) end
 			wantChanges = false
-			local tooLate = (result.minute or 0) > 85 or (result.pendingShot and (result.pendingShot.minute or 0) >= 85)
+			local late = (result.last or 90) - 5
+			local tooLate = (result.minute or 0) > late or (result.pendingShot and (result.pendingShot.minute or 0) >= late)
 			if tooLate and not skipping then -- the server has already played to the end: a sub now could never come on
 				subsAlert(false)
 				caption("Too late for changes now!", "The final whistle is nearly here.", THEME.dim, stripes.home)
@@ -8950,7 +9000,7 @@ screens.MATCH = function(result)
 			if not ev then
 				local p = result.pendingShot
 				if not p and not steppedHere and result.minute == minute and not result.halfTime
-					and (minute < 90 or (result.duel and result.duel.waiting)) then -- (his last-minute shot: wait for it)
+					and (minute < (result.last or 90) or (result.duel and result.duel.waiting)) then -- (his last-minute shot: wait for it)
 					-- the server has played this far: ask for the next few minutes (and send your changes)
 					steppedHere = true
 					i -= 1
@@ -8966,6 +9016,11 @@ screens.MATCH = function(result)
 					end
 					caption("The match was finished without you.", "Check your results on the CLUB screen.", THEME.bad, THEME.bad)
 					abandoned = true
+				elseif p and p.shootout then
+					if mclock.wipe then mclock.uncover(minute) end
+					mclock.stop()
+					mclock.pens()
+					mclock.go()
 				elseif p and p.minute == minute and (shotsHere == 0 or (p.freekick and shotsHere == 1)) then
 					-- (a free kick you chose to SHOOT is a second stop in the same minute: the shot itself)
 					shotsHere += 1
@@ -9072,6 +9127,8 @@ screens.MATCH = function(result)
 						mclock.kickOff(kickOffSide == "home" and "away" or "home")
 					end, minute, "crowd")
 				end
+			elseif ev.kind == "extratime" or ev.kind == "extrahalf" or ev.kind == "pens" then
+				mclock.extra(ev.kind, minute)
 			elseif ev.kind == "score" then
 				-- the score line after a goal: the scoreboard shows it
 				continue
@@ -9621,7 +9678,7 @@ screens.MATCH = function(result)
 		local last, before = nil, { home = 0, away = 0 }
 		for _, e in ipairs(result.events or {}) do if e.kind == "goal" then last = e end end
 		for _, e in ipairs(result.events or {}) do if e.kind == "goal" and e ~= last then before[e.side] = (before[e.side] or 0) + 1 end end
-		if last and last.side == "home" and (last.minute or 0) >= 85 and before.home == before.away then
+		if last and last.side == "home" and (last.minute or 0) >= (result.last or 90) - 5 and before.home == before.away then
 			local secs = speed.card or 2.5
 			local pop, wasClosed = cardPopup({ kind = "late", side = "home", who = last.who }, secs)
 			local t0 = os.clock()
@@ -9637,6 +9694,8 @@ screens.MATCH = function(result)
 		verdict, vcol = result.winnerName and (string.upper(result.winnerName) .. " WIN!") or "FULL TIME", THEME.accent
 	elseif result.shootout then
 		verdict, vcol = result.shootout.won and "YOU WON!" or "YOU LOST", result.shootout.won and THEME.good or THEME.bad
+	elseif result.cupPens then
+		verdict, vcol = result.cupPens.won and "YOU WON!" or "YOU LOST", result.cupPens.won and THEME.good or THEME.bad
 	elseif result.homeGoals > result.awayGoals then
 		verdict, vcol = result.derby and "DERBY WINNER!" or manager.record and result.state and (result.state.record or {}).won == 1 and "YOUR FIRST WIN!" or "YOU WON!", THEME.good
 	elseif result.homeGoals < result.awayGoals then
@@ -9684,11 +9743,22 @@ screens.MATCH = function(result)
 		local d = result.pensRecord
 		why = { text = string.format("Shootouts so far: You %d, %s %d", d.w, d.rival or "them", d.l) }
 	end
+	local pensLine -- "4-3 on penalties": a cup tie's shootout
+	if result.cupPens then
+		local n = {}
+		for i, kicks in ipairs({ result.cupPens.mine, result.cupPens.theirs }) do
+			n[i] = 0
+			for _, k in ipairs(kicks) do if k then n[i] += 1 end end
+		end
+		pensLine = string.format("%d-%d on penalties", n[1], n[2])
+		why = { text = (result.cupPens.won and "You won " or "You lost ") .. pensLine .. "!" }
+	end
 	if result.pensNews then table.insert(news, "★ " .. result.pensNews) end
 	if why then
 		table.insert(news, why.text .. (why.tip and "  NEXT TIME: " .. why.tip or ""))
 	end
 	local final = string.format("%s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away)
+	if pensLine then final = final .. " (" .. pensLine .. ")" elseif result.extraTime then final = final .. " (after extra time)" end
 	say("", string.format("%s  %d - %d", result.shootout and "PENALTIES" or "FULL TIME", score.home, score.away), nil, THEME.accent)
 	lineUp()
 	caption(final, #news > 0 and pay .. "   " .. table.concat(news, "   ") or pay, vcol, vcol)
@@ -9696,7 +9766,7 @@ screens.MATCH = function(result)
 		say("", s, nil, THEME.draw)
 	end
 	if scene then
-		scene.finish(scoreT.Text)
+		scene.finish(scoreT.Text, result.cupPens and (result.cupPens.won and 1 or -1) or nil)
 	end
 	-- whoever scored the most gets his picture up at the end
 	local star, starSide, most = nil, nil, 0
@@ -9824,7 +9894,7 @@ screens.MATCH = function(result)
 
 	if result.rematch and screens.duel and not result.watch then screens.duel.rematch(goB, result.rematch) end
 	local won = result.homeGoals > result.awayGoals
-	if result.shootout then won = result.shootout.won == true end
+	if result.shootout or result.cupPens then won = (result.shootout or result.cupPens).won == true end
 	if won or result.watch then
 		-- a League Arch final (watch view) or a big win = the big UK full-time roar (MatchSounds.BIG_WIN)
 		sounds.on("win", { at = 1.0, big = result.watch or (result.homeGoals - result.awayGoals >= ((MatchSnd.mod and MatchSnd.mod.BIG_WIN) or 3)) })
@@ -9838,7 +9908,7 @@ screens.MATCH = function(result)
 	})
 	-- GPT's full-time card: both badges, the score, the verdict and your coins
 	do
-		local kind = (won or result.watch) and "win" or result.homeGoals == result.awayGoals and "draw" or "loss"
+		local kind = (won or result.watch) and "win" or result.homeGoals == result.awayGoals and not result.cupPens and "draw" or "loss"
 		local artW, artH = PHONE and 736 or 1080, PHONE and 420 or 440
 		-- Mark's play test, 21 Dec: the Man of the Match panel covered the result and only a tiny line and green
 		-- words were left. Now the card stays up (badges and score, big in the middle) and Man of the Match stands
@@ -9873,7 +9943,7 @@ screens.MATCH = function(result)
 			return t
 		end
 		local ink = Color3.fromRGB(20, 28, 60)
-		words(result.shootout and "PENALTIES" or "FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
+		words((result.shootout or result.cupPens) and "PENALTIES" or result.extraTime and "AFTER EXTRA TIME" or "FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
 		if bug.contest and result.contest.cup then
 			local cn = words(bug.contest, 0.5, 0.197, 0.4, 0.05, 0.05, THEME.accent, "Contest")
 			local cs = Instance.new("UIStroke")
@@ -10249,6 +10319,10 @@ function screens.headline(result, scorers)
 	for _, g in ipairs(scorers and scorers.home or {}) do
 		count[g.name] = (count[g.name] or 0) + 1
 		if count[g.name] == 3 then last = g.name end
+	end
+	if result.cupPens then
+		return "final", result.cupPens.won and pick({ us .. " WIN IT ON PENALTIES!", "SPOT ON! " .. us .. " HOLD THEIR NERVE", "PENALTY HEROES! " .. us .. " KNOCK OUT " .. them })
+			or pick({ "PENALTY HEARTBREAK FOR " .. us, "SO CLOSE! " .. us .. " OUT ON PENALTIES" })
 	end
 	if h + a == 0 then return "howler", pick({ "NO GOALS. NICE PIES THOUGH", "0-0! WAKE US UP WHEN IT'S OVER", "GOALS WANTED! APPLY WITHIN" }) end
 	if h - a >= 4 then return "howler", pick({ us .. " RUN RIOT!", h .. " GOALS! " .. us .. " CAN'T STOP SCORING", "SOMEBODY STOP " .. us .. "!" }) end
@@ -12376,8 +12450,9 @@ screens.fixtureList=function(parent,x,y,w,h,rowH,size)
 		name.TextWrapped=false
 		name.TextTruncate=Enum.TextTruncate.AtEnd
 		local res=""
-		local how=f.gf and f.ga and (f.gf>f.ga and "W" or f.gf==f.ga and "D" or "L")
-		if how then res=f.gf.."-"..f.ga end
+		local pens=f.pf and f.pa and f.pf~=f.pa -- a cup tie that went to penalties
+		local how=pens and (f.pf>f.pa and "W" or "L") or f.gf and f.ga and (f.gf>f.ga and "W" or f.gf==f.ga and "D" or "L")
+		if how then res=f.gf.."-"..f.ga..(pens and " p" or "") end
 		if f.next then res=f.gf and "REPLAY" or "NEXT" elseif f.out then res="OUT" end
 		if how and not f.next and not f.out then -- won, drawn or lost, in the same colours as the home screen's last five
 			local chip=box(row,w-12-rowH-2,3,rowH-3,rowH-6,how=="W" and THEME.good or how=="D" and THEME.draw or THEME.bad,"ResultChip")

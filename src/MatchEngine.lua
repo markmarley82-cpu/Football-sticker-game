@@ -781,7 +781,45 @@ local function finishChance(m, c, kind, text, why)
 	return ev
 end
 
+-- EXTRA TIME AND PENALTIES (Mark, 28 Dec: "I forgot about extra time and penalty shootouts for cup games"). m.knockout = true (an FCG
+-- Cup tie): level after 90 goes on to 120, and still level after that is a shootout (m.pens: Engine.kick below). Any other
+-- match never gets here. CUP on a table: this file is near Luau's limit of locals.
+-- A penalty isn't a chance in open play: the keeper reads you less often (reads), their man hides it better (tell = how much less
+-- often the hint is true), and going the wrong way nearly always costs you (wrong). Measured in tests/cup.lua: playing it well wins
+-- about seven in ten, guessing about one in three.
+local CUP = { minutes = 120, kicks = 5, reads = 0.2, tell = 0.4, wrong = 0.8 }
+function CUP.last(m) return m.extra and CUP.minutes or 90 end -- the minute this match ends in, as far as anyone knows
+function CUP.whistle(m, minute)
+	local a, b = m.sides[1], m.sides[2]
+	if not m.knockout then return end
+	if minute == 90 and a.goals == b.goals and not m.extra then
+		m.extra = true
+		if m.youShoot then m.shotsLeft = math.max(m.shotsLeft or 0, 1) end -- one more of each for you
+		if m.youSave then m.savesLeft = math.max(m.savesLeft or 0, 1) end
+		if m.youChoose then m.choicesLeft = math.max(m.choicesLeft or 0, 1) end
+		say(m, 90, string.format("All square after 90 minutes: %s %d - %d %s. EXTRA TIME!", m.home.name, a.goals, b.goals, m.away.name), nil, "extratime")
+	elseif minute == 105 and m.extra then
+		say(m, 105, string.format("Half time in extra time: %s %d - %d %s.", m.home.name, a.goals, b.goals, m.away.name), nil, "extrahalf")
+	elseif minute == CUP.minutes and m.extra and a.goals == b.goals and not m.pens then
+		say(m, minute, "Nothing can split them. PENALTIES!", nil, "pens")
+		m.pens = { home = {}, away = {} }
+		CUP.kick(m)
+	end
+end
+-- who has won a shootout, from both lists of kicks (true = in); nil = not over. home always goes first.
+function CUP.winner(home, away, each)
+	local h, a = 0, 0
+	for _, x in ipairs(home) do if x then h += 1 end end
+	for _, x in ipairs(away) do if x then a += 1 end end
+	if #home <= each and #away <= each then
+		if h > a + each - #away then return "home" end
+		if a > h + each - #home then return "away" end
+	end
+	if #home == #away and #home >= each and h ~= a then return h > a and "home" or "away" end
+	return nil
+end
 local function endOfMinute(m, minute)
+	CUP.whistle(m, minute)
 	if minute == 45 then
 		say(m, 45, string.format("HALF TIME: %s %d - %d %s", m.home.name, m.sides[1].goals, m.sides[2].goals, m.away.name), nil, "halftime")
 	end
@@ -963,7 +1001,7 @@ local CHOICE_KINDS = {
 local function choiceDue(m, minute, side)
 	local b = choiceBook(m, side)
 	return b ~= nil and (b.choicesLeft or 0) > 0 and minute >= math.max(CHOICE_FIRST, b.nextChoice or 0)
-		and minute <= CHOICE_LAST and minute - (m.lastStop or -99) >= STOP_GAP
+		and (minute <= CHOICE_LAST or minute > 92 and minute <= CUP.minutes - 3) and minute - (m.lastStop or -99) >= STOP_GAP
 end
 
 -- Make a choice stop: c.q[key] says how good each call is for this match-up (-1 to 1, the
@@ -1286,7 +1324,7 @@ local function playTo(m, last)
 			return
 		end
 		local h, a = sides[1].r, sides[2].r
-		if math.random() < ATTACK_RATE * (minute > 85 and WHEN[7] or WHEN[math.ceil(minute / 15)]) then
+		if math.random() < ATTACK_RATE * (minute > 90 and 1 or minute > 85 and WHEN[7] or WHEN[math.ceil(minute / 15)]) then
 			-- Who has the ball? Midfield control decides.
 			local hc = (h.control * sides[1].form) ^ CONTROL_POWER
 			local ac = (a.control * sides[2].form) ^ CONTROL_POWER
@@ -1416,13 +1454,13 @@ local function pendingShot(m, forSide)
 	if c.defend then
 		return {
 			defend = true, minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name,
-			att = round(c.shot), gk = round(c.keeper), hint = c.tell, hintRow = c.tellRow,
+			att = round(c.shot), gk = round(c.keeper), hint = c.tell, hintRow = c.tellRow, shootout = c.shootout, penalty = c.shootout,
 		}
 	end
 	local width = sweetWidth(c.shot)
 	return {
 		minute = c.minute, who = c.shooter.player.name, keeper = c.keeperE.player.name, penalty = c.penalty,
-		freekick = c.freekick, versus = c.versus, att = round(c.shot), gk = round(c.keeper),
+		freekick = c.freekick, versus = c.versus, shootout = c.shootout, att = round(c.shot), gk = round(c.keeper),
 		sweet = { SWEET_START, SWEET_START + width }, highCut = HIGH_SHOT,
 	}
 end
@@ -1541,6 +1579,8 @@ function takeShot(m, aim, dive)
 		-- YOUR SAVE. aim = { col = 1..3, row = 1 (low) or 2 (high), timing = "early" / "good" / "late" }
 		local col, row, timing = aim.col, aim.row or 1, aim.timing
 		local trueTell = TELL_TRUE + 0.4 * (edge(c.keeper, c.shot) - 0.5)
+		if c.shootout then trueTell -= CUP.tell end
+		local wrongIn = c.shootout and CUP.wrong or SAVE_WRONG
 		local ballCol, ballRow = c.tell, c.tellRow or math.random(1, 2)
 		if timing == "early" or math.random() >= trueTell then
 			-- he saw you go early, or he was kidding you all along: any other of the six spots
@@ -1576,10 +1616,10 @@ function takeShot(m, aim, dive)
 			end
 		else
 			local why = timing == "early" and "You went too early, and he saw you go!" or "He put it the other way!"
-			if roll < SAVE_WRONG then
+			if roll < wrongIn then
 				shot.outcome = "goal"
 				finishChance(m, c, "goal", nil, why)
-			elseif roll < SAVE_WRONG + SAVE_POST then
+			elseif roll < wrongIn + SAVE_POST then
 				shot.outcome = "post"
 				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... and hits the post!", c.shooter.player.name, keeperName), "Lucky escape!")
 			else
@@ -1593,7 +1633,7 @@ function takeShot(m, aim, dive)
 		local top = SWEET_START + sweetWidth(c.shot) - (row == 2 and HIGH_SHOT or 0)
 		local quality = (power > top or power > 0.97) and "over" or power >= SWEET_START and "clean" or power >= 0.33 and "ok" or "tame"
 		-- the keeper guesses: a better shooter fools him more, and he remembers where you went last time
-		local reads = KEEPER_READS - 0.4 * (edge(c.shot, c.keeper) - 0.5) + (aimed.lastAimCol == col and SAME_AGAIN or 0)
+		local reads = KEEPER_READS - 0.4 * (edge(c.shot, c.keeper) - 0.5) + (aimed.lastAimCol == col and SAME_AGAIN or 0) - (c.shootout and CUP.reads or 0)
 		local keeperCol = col
 		if math.random() >= reads then
 			repeat
@@ -1668,7 +1708,10 @@ function takeShot(m, aim, dive)
 	end
 	shot.who = c.shooter.player.name
 	m.lastShot = shot
-	if c.shootout then return end
+	if c.shootout then
+		if m.pens then CUP.taken(m, c) end
+		return
+	end
 	endOfMinute(m, c.minute)
 end
 
@@ -1689,6 +1732,33 @@ local function spotKick(m, which, n)
 		shot = taker.s.att * att.form, keeper = def.r.keeper * def.form,
 	}
 	return m.pending
+end
+-- a cup tie's shootout, against the computer: the next kick is YOUR SHOT or YOUR SAVE (or neither, when nobody's playing it)
+function CUP.kick(m)
+	local side = #m.pens.home == #m.pens.away and "home" or "away"
+	local c = spotKick(m, side, #m.pens[side] + 1)
+	c.versus = nil
+	c.att.shots -= 1 -- (a shootout isn't in the match's numbers)
+	c.before = { #m.events }
+	for i, x in ipairs(m.sides) do c.before[i + 1] = { goals = x.goals, shots = x.shots, onTarget = x.onTarget } end
+	if m.youSave and m.youSave ~= side then
+		c.defend, c.tell, c.tellRow = true, math.random(1, 3), math.random(1, 2)
+	end
+end
+-- taken: it goes on the list, and the match itself (score, scorers, shots) stays as it was after 120 minutes
+function CUP.taken(m, c)
+	local P = m.pens
+	table.insert(P[c.att.side], m.lastShot.outcome == "goal")
+	while #m.events > c.before[1] do table.remove(m.events) end
+	for i, x in ipairs(m.sides) do for k, v in pairs(c.before[i + 1]) do x[k] = v end end
+	P.won = CUP.winner(P.home, P.away, CUP.kicks)
+	if not P.won then CUP.kick(m) end
+end
+-- all the way to the end, extra time and penalties too, with the stats deciding every stop
+function CUP.finish(m)
+	playTo(m, 90)
+	if CUP.last(m) > 90 then playTo(m, CUP.last(m)) end
+	while m.pens and m.pending do takeShot(m, nil) end
 end
 
 local function sideOf(m, which)
@@ -1838,7 +1908,8 @@ local function result(m)
 		homeGoals = sides[1].goals,
 		awayGoals = sides[2].goals,
 		minute = m.minute,
-		finished = m.minute >= 90,
+		finished = m.minute >= CUP.last(m) and not (m.pens and not m.pens.won),
+		last = CUP.last(m), extra = m.extra, pens = m.pens, -- (a cup tie: see CUP)
 		events = m.events,
 		notes = m.notes,
 		homeXI = sides[1].xi,
@@ -1847,7 +1918,7 @@ local function result(m)
 		efforts = m.efforts,
 		injuries = m.injuries,
 		cards = m.cards,
-		motm = m.minute >= 90 and not m.pending and manOfTheMatch(m) or nil,
+		motm = m.minute >= CUP.last(m) and not m.pending and manOfTheMatch(m) or nil,
 		styles = { home = sides[1].style, away = sides[2].style },
 		subsUsed = { home = sides[1].subs, away = sides[2].subs },
 		played = { home = minutes(sides[1]), away = minutes(sides[2]) },
@@ -2078,6 +2149,10 @@ return {
 	result = result,
 	takeShot = takeShot,
 	spotKick = spotKick,
+	shootoutWinner = CUP.winner,
+	lastMinute = CUP.last,
+	KICKS = CUP.kicks,
+	finish = CUP.finish,
 	pendingShot = pendingShot,
 	pendingSide = pendingSide,
 	pendingFor = pendingFor,

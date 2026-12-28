@@ -79,7 +79,7 @@ function LP.start(ctx)
 	end
 	local function startPacket(m)
 		return { t = "start", id = m.id or m.player.UserId, ground = m.player.UserId, ticket = m.tickets ~= nil or nil, hold = m.hold, info = m.info, origin = m.origin, turn = m.turn, celeb = m.celeb, his = m.his,
-			minute = m.shown, events = m.events, ended = m.ended, final = m.final, stopAt = m.stopAt }
+			minute = m.shown, events = m.events, ended = m.ended, final = m.final, stopAt = m.stopAt, last = m.last }
 	end
 	local function send(m)
 		for p, w in pairs(m.watchers) do
@@ -96,7 +96,7 @@ function LP.start(ctx)
 					for i = w.events + 1, #m.events do table.insert(fresh, m.events[i]) end
 					w.events, w.minute, w.ended, w.stopAt, w.hold = #m.events, m.shown, m.ended, m.stopAt, m.hold
 					event:FireClient(p, { t = m.ended and "end" or "tick", id = m.id or m.player.UserId, minute = m.shown,
-						events = fresh, final = m.final, stopAt = m.stopAt, hold = m.hold })
+						events = fresh, final = m.final, stopAt = m.stopAt, hold = m.hold, last = m.last })
 				end
 			elseif w then
 				m.watchers[p] = nil
@@ -261,11 +261,20 @@ function LP.start(ctx)
 		m.played = math.max(m.played, tonumber(out.minute) or 0)
 		local pending = type(out.pendingShot) == "table" and tonumber(out.pendingShot.minute) or nil
 		m.stopAt = pending
+		m.last = tonumber(out.last) -- 120: a cup tie in extra time
 		if final then
 			m.ended = true
-			m.played = 90
+			m.played = m.last or 90
 			m.final = { tonumber(out.homeGoals) or 0, tonumber(out.awayGoals) or 0 }
-			m.shown = math.max(m.shown, m.reported and m.shown or 90)
+			if type(out.cupPens) == "table" then -- "4-3", for the sign
+				local n = {}
+				for i, kicks in ipairs({ out.cupPens.mine, out.cupPens.theirs }) do
+					n[i] = 0
+					for _, k in ipairs(kicks) do if k then n[i] += 1 end end
+				end
+				m.final[3] = n[1] .. "-" .. n[2]
+			end
+			m.shown = math.max(m.shown, m.reported and m.shown or m.last or 90)
 			m.endedAt = now()
 		end
 		send(m)
@@ -280,7 +289,7 @@ function LP.start(ctx)
 		if t - m.lastReport < LP.REPORT_GAP then return end
 		m.lastReport = t
 		m.reported = true
-		minute = math.clamp(math.floor(minute), 0, m.ended and 90 or m.played)
+		minute = math.clamp(math.floor(minute), 0, m.ended and (m.last or 90) or m.played)
 		if minute > m.shown then m.shown = minute end
 	end
 	-- every TICK: the clock for screens that don't report, watchers coming and going, finished matches
@@ -297,12 +306,12 @@ function LP.start(ctx)
 				if ctx.liveOf and not m.ended and ctx.liveOf(player) ~= m.live then
 					-- finished without a step (left at half time, a new match, the 240 s rule): full time as it stands
 					m.ended = true
-					m.played = 90
+					m.played = m.last or 90
 					m.endedAt = t
 					m.final = ctx.finalOf and ctx.finalOf(player) or nil
 				end
-				if m.ended and m.shown < 90 and (not m.reported or t - m.lastReport > 5) then
-					m.shown = math.min(90, m.shown + 3) -- his screen stopped reporting: the pitch catches up
+				if m.ended and m.shown < (m.last or 90) and (not m.reported or t - m.lastReport > 5) then
+					m.shown = math.min(m.last or 90, m.shown + 3) -- his screen stopped reporting: the pitch catches up
 				elseif not m.reported and m.shown < m.played and t - m.started >= (m.shown + 1) * LP.FALLBACK_MINUTE then
 					m.shown += 1
 				end

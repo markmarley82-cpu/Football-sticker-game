@@ -36,9 +36,18 @@ PENALTY SHOOTOUT + REMATCH, TO SEE IN STUDIO (Mark, 28 Dec: "Aye, start on the s
 4. Leave in the middle of one: the other player is told that player left and wins it.
 Fix what's wrong, pictures in docs/qa/shootout/, then it goes in the next saved version (with the badges if they're imported).
 
+CUP EXTRA TIME AND PENALTIES, TO SEE IN STUDIO (Mark, 28 Dec: "I forgot about extra time and penalty shootouts for cup games", then "do it"; phone Claude wrote and tested it, nobody has seen it in Studio). Drawn pictures: docs/qa/cup-extra-time/.
+To get there quickly in a LOCAL test only (never save it): in MatchEngine CUP.whistle, make the goals equal at minute 90 and at 120, then play a cup fixture from SEASON.
+1. 90': whistle, EXTRA TIME! over the play, a kick off, the clock carries on to 120. A short whistle and kick off at 105. SUBS still works if there are any left.
+2. Still level: PENALTIES!, then your shot and your save turn about, the row of circles, one cut between kicks. The score box stays 1-1 (or whatever it was).
+3. The card: PENALTIES, YOU WON! or YOU LOST, "You won 4-3 on penalties!". On a phone MATCH DETAILS is back beside CONTINUE. Win the final that way: the cup party comes up.
+4. SKIP in extra time goes straight to the result. Leaving in the middle finishes it by the stats.
+Fix what's wrong, pictures in docs/qa/cup-extra-time/.
+
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
+GPT'S NEW ART, 28 Dec, IN PRs AND NOT MERGED (Mark hasn't said yes yet, don't wire it in): #93 (referee for every whistle, with an offside linesman, and Trade Desk pictures), #94 (seven match events: injury, corner, dive, tactic, goal, save, miss), #95 (six new full-time cards; the YOU LOST one has rain in it).
 WAITING FOR GPT (round 22): offside.png (Data.ART.offside) and ref-logo.png (Data.ART["coin-toss-ref"]): both places are ready, nothing shows until the ids are in.
 
 ONLY MARK: publish (Alt+P); a real phone; the 8 old board pictures on his account (delete?); half-time SUBS question; whether the action-screens pictures are still wanted. PC PROMO CAPTURES wait until he likes the version.
@@ -49,7 +58,6 @@ SCREENSHOTS (standing rule): every Studio picture used as proof goes in docs/qa/
 - Training ground
 - Youth academy
 - Kit sponsor
-- FCG Cup: extra time and a penalty shootout when a tie is level (Mark, 28 Dec: "I forgot about extra time and penalty shootouts for cup games"). Now a level tie is replayed (Season.lua). The shootout itself is built: DuelServer Pens / Engine.spotKick / mclock.pens
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after Christmas"):

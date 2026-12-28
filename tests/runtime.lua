@@ -982,6 +982,68 @@ do
   local own=0 for _,o in ipairs(showed.save) do if o.keeperCol==1 and o.keeperRow==1 then own+=1 end end
   assert(own>=dives and #showed.kick>=pressedShoot,"your dive is shown where you dived (low left), your shots are shown")
  end
+ -- A LEVEL FCG CUP TIE on the real match screen (Mark, 28 Dec): extra time, then the shootout, played with the same buttons
+ do
+  local real,showed=E.playTo,{kick=0,save=0}
+  E.playTo=function(m,last)
+   local w=E.lastMinute(m)
+   if m.knockout and m.minute<w and last>=w and not m.pending then real(m,w-1) if m.pending then return end m.sides[2].goals=m.sides[1].goals end
+   return real(m,last)
+  end
+  local realStart=modules.MatchDay.start
+  modules.MatchDay.start=function()
+   local at={topLeft={X=.2,Y=.2},bottomRight={X=.8,Y=.8},spots={}}
+   for c=1,3 do at.spots[c]={{X=c/4,Y=.7},{X=c/4,Y=.3}} end
+   return setmetatable({lineUp=function() return at end,lineUpSave=function() return {firstPerson=true} end,
+    kick=function() showed.kick+=1 end,save=function() showed.save+=1 end},{__index=function() return function() end end})
+  end
+  duelView=Instance.new("ViewportFrame")
+  local done=0
+  for n=1,6 do
+   t=t+1000
+   me.season.cup,me.season.cupOut=1,nil
+   local out=api.match(a,"","cup") assert(out and out.contest,"a cup tie")
+   local heads,rows,clocks,last,k0,s0={},0,{},nil,nil,nil
+   local plain=task.wait
+   task.wait=function(s)
+    local h=named("ShootoutHead") if h and alive(h) then local w=named("Words") heads[w and w.Text or "?"]=true end
+    local c=named("Clock") if c then clocks[c.Text]=true end
+    local r=named("ShootoutRow")
+    if r and alive(r) then
+     rows+=1 k0,s0=k0 or showed.kick,s0 or showed.save
+     local p=me.live and me.live.m.pending
+     if not inSpawned() and p and p~=last then
+      local dive,spot,shoot=named("Dive1Low"),named("Spot31"),named("Shoot")
+      if dive and alive(dive) and named("DiveNow").Text=="TAP A RING" then last=p dive.MouseButton1Click.cb()
+      elseif spot and alive(spot) and shoot and alive(shoot) and shoot.Text~="SHOOT!" then last=p spot.MouseButton1Click.cb() end
+     end
+    end
+    return plain(s)
+   end
+   show2("MATCH",out)
+   task.wait=plain
+   assert(me.live==nil,"played to the end")
+   if rows>0 then
+    done+=1
+    local h=me.history[1]
+    assert(clocks["91'"] or clocks["95'"] or clocks["100'"] or clocks["119'"] or clocks["120'"],"the clock goes past 90")
+    assert(named("Score").Text==h.scored.."-"..h.conceded and h.scored==h.conceded,"the match's score stays level")
+    assert(named("FTLabel").Text=="PENALTIES" and named("Why").Text:find("on penalties!"),"the card says so: "..named("Why").Text)
+    local won=me.season.cup==2
+    assert(named("Verdict").Text==(won and "YOU WON!" or "YOU LOST"),"and who won")
+    assert(not named("ShootoutRow") and named("Continue").Text=="CONTINUE","over")
+    local r=me.season.cupResults[1]
+    assert(named("Why").Text:find(r.pf.."-"..r.pa),"the same shootout as the season has")
+    assert(showed.kick+showed.save-k0-s0>=5,"the kicks are acted out")
+    local hs={} for x in pairs(heads) do hs[#hs+1]=x end
+    print("PASS cup tie on the real match screen: "..named("Score").Text.." "..named("Verdict").Text.." "..named("Why").Text.." ("..table.concat(hs,", ")..")")
+    if done==2 then break end
+   end
+  end
+  assert(done>0,"a cup shootout seen")
+  E.playTo=real modules.MatchDay.start=realStart duelView=nil
+  me.season.cup,me.season.cupOut=1,nil
+ end
  print("PASS match screen: no header, score box ("..table.concat(names," v ")..") on the pitch, commentary badge")
  -- TROPHY PARTY: its own ScreenGui over everything, the title, the line, confetti and flowers, the team viewport, CONTINUE
  local partyResult={home="Test FC",homeKit=result.homeKit,homeKeeperKit=result.homeKeeperKit,homeCrest=result.homeCrest,
