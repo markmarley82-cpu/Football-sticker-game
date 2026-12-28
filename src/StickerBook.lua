@@ -1128,6 +1128,9 @@ THEME.badgeByName = function(parent, name, x, y, size)
 			return cell
 		end
 	end
+	if name and name == manager.clubName and manager.style then -- your own club: the badge you made
+		return Badge.mount(parent, Data.style(manager.style), x, y, size)
+	end
 end
 -- a scroller that lays its things out in rows (tiles w x h)
 THEME.tiles = function(parent, x, y, w, h, tileW, tileH, gap)
@@ -6447,6 +6450,7 @@ screens.MATCH = function(result)
 			tag.Text = sweet and "WHAT A STRIKE!" or power > top and "HE'S LEANT BACK..." or "NOT MUCH ON IT..."
 			tag.TextColor3 = sweet and THEME.good or THEME.draw
 			MATCH_PACE.popIn(tag, 1.4)
+			caption(string.format("%s hits it...", info.who or "He"), nil, THEME.accent, homeColor) -- ("Now press SHOOT" stayed up after the kick)
 		end
 
 		-- 3. once the server says what happened, the 3D view acts it out
@@ -9213,13 +9217,14 @@ screens.MATCH = function(result)
 						local banner = in3D() and scene and scene.celebrate and true or false
 						local top = 4
 						local popH = math.max(120, controlsY - top - 4)
+						local aside = nil
 						local bw = math.max(120, W - 8)
 						local burstH = math.floor(math.min(popH * 0.3, bw / 2))
 						local tagH = math.max(18, math.floor(popH * (PHONE and 0.11 or 0.09)))
 						if banner then
 							burstH = PHONE and 84 or 136
 							tagH = PHONE and 24 or 30
-							popH = burstH + tagH + 6
+							popH = burstH + tagH + 12
 						elseif not PHONE then
 							-- 2D on a computer: over the flat pitch only (Mark, 25 Dec: "the 2D view seems to mess stuff up": he stood on
 							-- top of the scorer's picture beside the pitch, and his name lay over the buttons)
@@ -9227,8 +9232,14 @@ screens.MATCH = function(result)
 							popH = midY + midH - top - 6
 							bw = pitchW - 12
 							burstH = math.floor(math.min(popH * 0.3, bw / 2))
+						elseif W - (bug.x + bug.w) - 16 > 200 then
+							-- 2D on a phone: right of the score box and above the words, like the other pop-ups (it lay over both)
+							aside = bug.x + bug.w + 8
+							popH = cap.Position.Y.Offset - top - 6
+							bw = W - aside - 8
+							burstH = math.floor(math.min(popH * 0.3, bw / 2))
 						end
-						local viewY = banner and burstH or math.floor(burstH * 0.7) -- tucked up under the burst (only sky up there)
+						local viewY = banner and burstH + 6 or math.floor(burstH * 0.7) -- tucked up under the burst (only sky up there)
 						local viewH = banner and 0 or popH - viewY - tagH - 6
 						local viewW = math.min(bw, math.floor(viewH * 1.25))
 						local pop = Instance.new("TextButton")
@@ -9240,7 +9251,9 @@ screens.MATCH = function(result)
 						pop.AnchorPoint = Vector2.new(0.5, 0)
 						-- (right of the score box, so the new score and who it's against can be read)
 						local clear = bug.x + bug.w + 8
-						if banner and W - clear > 200 then
+						if aside then
+							pop.Position = UDim2.fromOffset(aside + math.floor(bw / 2), top)
+						elseif banner and W - clear > 200 then
 							bw = W - clear - 8
 							pop.Size = UDim2.fromOffset(bw, popH)
 							pop.Position = UDim2.fromOffset(clear + math.floor(bw / 2), top)
@@ -9263,7 +9276,7 @@ screens.MATCH = function(result)
 						view.Visible = not banner
 						view.Parent = pop
 						-- GOAL! over the top of his window, in the same letters as the other pop-ups, gently pulsing
-						local burst = screens.popHead(pop, screens.POPUP_ART[ev.side == "home" and "goal" or "theirs"], bw / 2, 0, math.min(bw, burstH * 3.4), burstH)
+						local burst = screens.popHead(pop, screens.POPUP_ART[ev.side == "home" and "goal" or "theirs"], bw / 2, (banner or aside) and 6 or 0, math.min(bw, burstH * 3.4), burstH) -- (6 down: its top was cut off on a phone)
 						burst.Name = "Burst"
 						local beat = Instance.new("UIScale")
 						beat.Parent = burst
@@ -16832,7 +16845,7 @@ task.spawn(function()
 			end
 		end
 		if shown == 0 then
-			if L.phone then grid.CellSize = UDim2.fromOffset(L.W-160, L.browseH-2) end
+			grid.CellSize = UDim2.fromOffset(L.W-160, L.phone and L.browseH-2 or 44) -- (one wide line, not squashed into a card's space)
 			text(scroll, mine and "No spares to trade. You always keep one of each, and shiny cards stay yours." or "Nothing to show yet.",
 				8, 4, L.W - 40, 40, L.small + 1, THEME.dim, Enum.Font.GothamBold)
 		end

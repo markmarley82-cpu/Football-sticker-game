@@ -497,7 +497,17 @@ function Builder.build(parent, origin, levels, info)
   return p
  end
 	-- Street edge, gate forecourt and turf apron
-	Builder.turf(block("Ground",V(180+2*growX,1,164+2*growZ),V(0,.5,0),C(100,160,83),Enum.Material.Grass),"grass-long",16)
+	block("Ground",V(180+2*growX,1,164+2*growZ),V(0,.5,0),C(100,160,83),Enum.Material.Grass)
+	-- the blades go on see-through sheets that stop at the forecourt and the pavement: laid on the whole slab they showed through
+	-- the road from a distance (a Texture is drawn a little nearer than it is, and the road is only a hair higher)
+	if Builder.art("grass-long") then
+		for _,s in ipairs({{0,-15,180+2*growX,134+2*growZ},{-71,59,38,14},{71,59,38,14}}) do
+			local sheet=piece("GroundBlades",s[1],.985,s[2],s[3],.05,s[4],C(100,160,83),Enum.Material.SmoothPlastic)
+			sheet.Transparency=1
+			sheet.CastShadow=false
+			Builder.turf(sheet,"grass-long",16)
+		end
+	end
 	piece("Street",0,1,76,180+2*growX,.09,12,C(74,84,102),Enum.Material.Asphalt)
 	piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE)
 	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(196,186,170),Enum.Material.Pavement)

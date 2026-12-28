@@ -345,6 +345,7 @@ end
 local function aimed(row,power) return {col=1,row=row,power=power or .6} end
 local gHigh,wHigh=freekicks(false,aimed(2)) local gLow,wLow=freekicks(false,aimed(1)) local gWeak,wWeak=freekicks(false,aimed(1,.2)) local gNone,wNone=freekicks(false,nil)
 ok(wHigh<.12 and wLow>wHigh and wLow<.35 and wWeak>wLow,string.format("the wall: high %.2f, low %.2f, weak %.2f",wHigh,wLow,wWeak))
+for _,two in ipairs({false,true}) do local gHard,wHard=freekicks(two,aimed(1,.99),two and {col=1,row=2} or nil) ok(gHard==0 and wHard==0,"too hard: over the bar, not into the wall and not in") end
 ok(math.abs(gHigh-gNone)<.06 and math.abs(gLow-gNone)<.06,string.format("no more goals against the computer than before: %.2f %.2f %.2f",gHigh,gLow,gNone))
 local gSame=freekicks(true,aimed(2),{col=3,row=2}) local gOther,wDuel=freekicks(true,aimed(2),{col=1,row=2}) freekicks(true,nil,{col=1,row=2}) freekicks(true,aimed(1),nil) freekicks(true,nil,nil)
 ok(gSame<.2 and gOther>.45 and wDuel<.12,string.format("the dive counts: right spot %.2f, wrong side %.2f",gSame,gOther))

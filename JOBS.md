@@ -23,44 +23,11 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-DO THIS FIRST: LINE UP THE IMPORT (Mark, 27 Dec: "Ok line it up"). One go, five files (the mint glow was already on his account: its id is in):
-  1. assets/grass/grass-short.png -> Data.ART["grass-short"]
-  2. assets/grass/grass-long.png -> Data.ART["grass-long"]
-  3. assets/grass/grass-tufts.png -> Data.ART["grass-tufts"]
-  4. assets/ui/league-hand-sheet/menu-icons.png -> Data.ART["menu-icons"]
-  5. assets/audio/match/post.ogg -> MatchSounds.IDS post
-- 27 Dec, 23:55: Mark couldn't import: Studio was signed out on the PC (401). He has to sign in first.
-- Pull first. Queue all five in the Asset Manager, then tell Mark the Confirm box is waiting. He presses it, not you.
-- Once he has: check each one is in and its picture has passed Roblox's checks, put the five ids in, then do the TRADE WINDOW, GRASS and POP-UPS checks below, save ONE new version with all of it, push, and tell him the number. Don't publish.
-
-TRADE WINDOW: A BAR, NOT A COUNTDOWN (Mark, 27 Dec: "Just have a bar"; phone Claude wrote it, NOT in 281)
-- Changed: src/StickerBook.lua (the "57 s left" words are now a plain bar, "TradeTime", beside CANCEL; it refills whenever somebody does something) and src/TradeServer.lua (the message when a trade closes itself). The 60 seconds and the rest of trading are as they were.
-- To do: load both into Studio, open a trade between two players at computer and phone size, see the bar go down and refill, save a new version. Don't publish.
-
-GRASS THAT LOOKS LIKE GRASS (Mark, 27 Dec: "Aye, start on the grass"; phone Claude wrote it, NOT in 281)
-- Three pictures: assets/grass/grass-short.png (pitches), grass-long.png (lawns, round the grounds), grass-tufts.png (foot of the town's trees). See-through blades over the greens we have, so stripes, the shop's pitch patterns and the evening colours stay. Queue the import, tell Mark the Confirm box is waiting, then the ids go in Data.ART["grass-short"], ["grass-long"], ["grass-tufts"]. Until then those are off and everything's drawn as before.
-- Changed: src/FootballData.lua (Data.turf), StadiumBuilder.lua (GrassBlades: ONE sheet over the whole pitch), MatchDay.lua (the blades outside the pitch darken with the evening), TownArt.lua, WorldArt.lua, EastTownArt.lua, LeagueArchArt.lua. Straight away, pictures or not: East Town's ground and League Arch's pitch are real Grass in the town's greens (they were flat plastic).
-- To check in Studio: (1) that a Texture on a see-through part DOES show inside the match window (a ViewportFrame). If not, give the sheet Transparency .999, or put Data.turf on the Pitch parts for match view only. (2) men's shadows and the red trail still show over it, and the lines don't flicker. (3) frames a second at phone size, before and after, in a match and walking through the town: if it costs more than 2 or 3, say so and leave out grass-long first. (4) blades not too strong on a phone: Texture.Transparency in Data.turf turns them down. Pictures to docs/qa/grass/. Save a new version, don't publish.
-
-THE MATCH POP-UPS AS ONE SET (Mark, 27 Dec: "Aye, start on the pop-ups", then "It's not very good looking tho", "It's the text"; phone Claude wrote it, NOT in 281)
-- Changed: src/StickerBook.lua (screens.POPUP_ART, popHead, popPlate, cardPopup, mclock.offside, mclock.dive, the 3D booking, the goal banner) and one empty line in src/FootballData.lua. Look: docs/qa/popups/ (drawn offline, no player on the cards).
-- Every pop-up: big cartoon headline (Roblox's own LuckiestGuy letters, live, no picture) with the names on a coloured plate, right of the score box; the sticker card or the ref's hand on a glow in the bottom right corner in 3D, so the pitch stays in view. OFFSIDE! and NO FOUL! have one now too. A second yellow turns red in 3D as well.
-- To check in Studio, computer and phone, 3D and 2D: (1) the letters: three layers in line with each other, nothing cut off at the top, the edges not clogged at phone size. (2) booked, second yellow, red, injury, one sub and three subs at half time, penalty, free kick, offside, no foul, hat-trick, your save, late winner, a goal for and against. (3) nothing over the score box or a phone's commentary line; a tap on the headline or card closes it. (4) Reduced Motion: nothing slides or turns.
-- A picture of each in docs/qa/popups/. Don't publish.
-- PC, 27 Dec: in Studio the letters came out TINY (TextWrapped = false after TextScaled switches the scaling off). Fixed there and in 5 older labels (achievements, missions). All 11 headlines and plates fit at computer size;
-  SUBSTITUTION's top was cut off at phone size: moved down, not seen since. Still to do with the pictures in (Studio was signed out, so no art loaded): the list above, flat view, goals, Reduced Motion.
-
-WAITING FOR MARK'S IMPORT (Studio, Asset Manager)
-- assets/audio/match/post.ogg: the "post" on his account is still the old ping (19 Dec, 1.2 s; the new one is 0.6 s). Then its new id goes in MatchSounds.IDS post.
-- assets/ui/league-hand-sheet/menu-icons.png: then its id goes in Data.ART["menu-icons"]. The old pictures show until then.
-
 BOOT PICTURES FOR THE SHOP (Mark, 25 Dec: "still missing"; phone Claude, 27 Dec). They were never uploaded: the eight boot entries in Data.LOOKS have icon="" (art = assets/robux-looks/icons/*.png).
 GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upload the eight boots-*.png and put the ids in icon. The shop itself stays as it is (coming soon). (New boot art has to go in LooksShop.PREVIEWS as well: the big picture comes from there.)
 
-LOOK-ROUND (PC, one go, with the next version): a red card; the keeper's catch; NEXT TIME after a defeat; "Now press SHOOT" gone after the kick; a free kick that says TOO HARD but hits the wall; Hall of Fame lights, photos and
-statue; 4 and 8 team brackets and stall signs; white, yellow and dark club colours in the menus; walking out after a home match.
-
-TWO PLAYERS (PC, one go): a free kick with SHOOT where the keeper picks his dive; the trade window at phone size. (Tickets, trades, challenges and a visitor's view: done, version 281.)
+STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
+the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
 WAITING FOR GPT (round 22): offside.png (Data.ART.offside) and ref-logo.png (Data.ART["coin-toss-ref"]): both places are ready, nothing shows until the ids are in.
 
@@ -84,7 +51,22 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 
 ## DONE
 
-SCOUTING DOES SOMETHING NOW (Mark, 27 Dec: "is the scouting serving any purpose>?", then "you have work do it"). NOT in 281, not in the Studio place yet.
+### VERSION 284: THE FIVE IMPORTED FILES, THEIR CHECKS AND THE LOOK-ROUND (PC, 28 Dec). Mark: "you have work do it", then "done" (imported)
+All 40 scripts the same as git. Has scouting, the trade bar, the grass and the pop-ups in it too (none of them were in 281). NOT published: that's Mark's Alt+P.
+- IN: grass-short, grass-long, grass-tufts, menu-icons, and the new post sound (0.6 s).
+- GRASS: real blades on the pitch, lawns and in the 3D match. FIXED: from a distance they showed through the road outside the gates and the canal; the town's floor was flat plastic. docs/qa/grass/.
+- POP-UPS: seen with pictures: booked, second yellow, red, injury, 1 to 3 subs, free kick, offside, over the bar, hat-trick, goals both ways. FIXED: GOAL! was cut off at the top on a phone, and sat on the score in the flat view. docs/qa/popups/.
+- TRADE BAR: two players: goes down, and fills for both when a card goes on. Also seen at phone size. docs/qa/trade-bar/.
+- HALL OF FAME: the gold statue hung in the air with its head through the roof, and if Roblox didn't answer once it never came back. FIXED: stands on the plinth, fits a tall hat, tries again.
+- FREE KICKS: a TOO HARD one could hit the wall, or even go in. FIXED: always over. "Now press SHOOT" goes once it's kicked.
+- CUPS: 4 team (computer) and 8 team (phone) brackets seen; your own club had no badge in them. FIXED.
+- STALLS: signs and pictures seen; the club flag flew across BURGERS. FIXED (flag 3 along).
+- Seen and fine: menus for a white, yellow and dark club, YOU LOST, full time outside the ground. docs/qa/look-round/.
+- One Studio test window drew the world pure white; the same file in a fresh window was right, so it was that window, not the game.
+- CHECKED: all 43 test parts passed in Studio on the final code (the statue, tall hat, too-hard free kick and grass sheets have new checks). The pictures were taken just before the last small edits. 60 frames a second on this PC.
+- NOT CHECKED: a real phone; the statue's pets turning gold too (small change after the picture); the by-eye list left in OPEN.
+
+SCOUTING DOES SOMETHING NOW (Mark, 27 Dec: "is the scouting serving any purpose>?", then "you have work do it"). In 284.
 - Pay for the report (25 coins, league and cup fixtures) and your best defender marks their danger man, their likeliest scorer, all match: he plays at 80%. The report names him, the team talk has a green MARKED badge, and full time can say
   "Your scout got it right: ... never scored!".
 - Measured over 5000 even matches each way: their danger man 0.41 goals a match -> 0.25, they score 1.44 -> 1.27, you win 36.6% -> 40.2%.

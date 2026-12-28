@@ -4041,11 +4041,11 @@ Data.ART = {
 	["notice-signup"] = "rbxassetid://106144119518878",
 	["notice-trade"] = "rbxassetid://131274273181553",
 	["paper-final"] = "rbxassetid://124252389701313",
-	["grass-long"] = "", -- assets/grass/ (27 Dec, not uploaded yet: plain grass till then). Lawns and round the grounds
-	["grass-short"] = "", -- the pitches
+	["grass-long"] = "rbxassetid://91930960920117", -- assets/grass/. Lawns and round the grounds
+	["grass-short"] = "rbxassetid://104779968073430", -- the pitches
 	["burst-mint"] = "rbxassetid://107542278941972", -- the glow behind INJURED! (assets/league-extras/moments/mint.png); empty = the blue one
-	["grass-tufts"] = "", -- round the foot of the town's trees
-	["menu-icons"] = "", -- assets/ui/league-hand-sheet/menu-icons.png (27 Dec, not uploaded yet: the old pictures show till then)
+	["grass-tufts"] = "rbxassetid://108167506666031", -- round the foot of the town's trees
+	["menu-icons"] = "rbxassetid://83839390802507", -- assets/ui/league-hand-sheet/menu-icons.png
 	["paper-howler"] = "rbxassetid://93203057800944",
 	["prospect"] = "rbxassetid://95017563293619",
 	["scout"] = "rbxassetid://92214346507400",

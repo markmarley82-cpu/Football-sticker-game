@@ -455,15 +455,21 @@ function HallOfFame.show(hall, boards, makeStatue)
 			if hall:GetAttribute("StatueOf") ~= top then
 				local old = hall:FindFirstChild("Statue")
 				if old then old:Destroy() end
-				hall:SetAttribute("StatueOf", top)
+				hall:SetAttribute("StatueOf", nil) -- (only once he's standing there: if Roblox doesn't answer, the next go tries again)
 				if top and makeStatue then
 					local statue = makeStatue(top)
 					if statue then
+						hall:SetAttribute("StatueOf", top)
 						statue.Name = "Statue"
 						local at, facing = hall:GetAttribute("StatueAt"), hall:GetAttribute("StatueFacing")
-						local size = statue:GetExtentsSize()
-						statue:PivotTo(CFrame.lookAt(at + Vector3.new(0, size.Y / 2, 0), at + Vector3.new(0, size.Y / 2, 0) + facing))
+						-- (in the hall first: outside it his parts aren't joined up yet and he measures 30 studs, so he hung in the air with
+						-- his head through the roof)
 						statue.Parent = hall
+						local _, size = statue:GetBoundingBox()
+						if size.Y > 15 then statue:ScaleTo(statue:GetScale() * 15 / size.Y) end -- a very tall hat
+						statue:PivotTo(CFrame.lookAt(at, at + facing))
+						local middle, tall = statue:GetBoundingBox()
+						statue:PivotTo(statue:GetPivot() + Vector3.new(0, at.Y + tall.Y / 2 - middle.Position.Y, 0)) -- feet on the plinth
 					end
 				end
 			end
@@ -484,7 +490,7 @@ function HallOfFame.statue(userId)
 			if d:IsA("MeshPart") then d.TextureID = "" end
 		elseif d:IsA("SpecialMesh") then
 			d.TextureId = ""
-		elseif d:IsA("BodyColors") or d:IsA("Shirt") or d:IsA("Pants") or d:IsA("ShirtGraphic") or d:IsA("Decal") or d:IsA("Script") or d:IsA("LocalScript") then
+		elseif d:IsA("BodyColors") or d:IsA("SurfaceAppearance") or d:IsA("Shirt") or d:IsA("Pants") or d:IsA("ShirtGraphic") or d:IsA("Decal") or d:IsA("Script") or d:IsA("LocalScript") then
 			d:Destroy()
 		end
 	end

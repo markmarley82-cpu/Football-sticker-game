@@ -1449,6 +1449,10 @@ function takeShot(m, aim, dive)
 		return
 	end
 	local walled = c.freekick and (c.fkOutcome or "wall") == "wall"
+	local power = c.freekick and aim and (aim.power or 0.7)
+	if power and (power > 0.97 or power > SWEET_START + sweetWidth(c.shot) - (aim.row == 2 and HIGH_SHOT or 0)) then
+		walled, c.fkOutcome = false, "miss" -- hit too hard: over the wall AND over the bar, as the power bar says (it could hit the wall, or go in)
+	end
 	if walled and aim then
 		-- where he puts it counts: high clears the wall, low or weak might not
 		local kind = (aim.power or 0.7) < 0.33 and "weak" or aim.row == 2 and "high" or "low"

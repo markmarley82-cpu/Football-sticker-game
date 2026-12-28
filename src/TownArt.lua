@@ -190,7 +190,7 @@ TownArt.PARTS={
 	{"Blue glass",{2.32,2.52,0.12},{-148.14,10.85,-202.086},{117,141,158},mat="Plastic"},
 	{"Mullion",{0.17,2.52,0.075},{-148.14,10.85,-202.009},{243,228,209},mat="Plastic"},
 	{"Canal bed",{28,1,180},{366,0.02,-106},{81,123,137},mat="Plastic"},
-	{"Canal surface",{26,0.12,178},{366,0.58,-106},{65,168,196},mat="Plastic"},
+	{"Canal surface",{26,0.12,178},{366,0.78,-106},{65,168,196},mat="Plastic"},
 	{"Stone canal coping",{2.25,1.35,180},{351,1.25,-106},{162,170,163},mat="Plastic"},
 	{"Stone canal coping",{2.25,1.35,180},{381,1.25,-106},{162,170,163},mat="Plastic"},
 	{"Canal bridge deck",{35,0.65,7.8},{366,1.15,-157},{189,155,102},mat="Plastic",solid=true},
@@ -621,6 +621,13 @@ function TownArt.build(parent)
 		p.BottomSurface=Enum.SurfaceType.Smooth
 		p.Parent=model
 		if i%200==0 then task.wait() end
+	end
+	-- the empty plots show the place's own floor: real grass like the rest of the town (it was flat, bright plastic)
+	local floor=parent and parent:FindFirstChild("Ground")
+	if floor and floor:IsA("Part") and not floor:FindFirstChild("Grass") then
+		floor.Material=Enum.Material.Grass
+		floor.Color=Color3.fromRGB(GRASS[1],GRASS[2],GRASS[3])
+		turf(floor,"grass-long",16)
 	end
 	TownArt.green(model)
 	TownArt.street(model)

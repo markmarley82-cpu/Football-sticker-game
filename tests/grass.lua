@@ -48,6 +48,11 @@ for style=1,6 do for _,big in ipairs({false,true}) do
  local count,sheet=on("GrassBlades") ok(count==1,"pattern "..style..": one sheet, whatever the pattern")
  ok(sheet.Transparency==1 and sheet.CanCollide==false and sheet.CanQuery==false and not sheet.CastShadow,"only the blades show")
  local _,p=on("Pitch") ok(#p.kids==0,"and none on each patch")
+ local _,slab=on("Ground") ok(#slab.kids==0,"no blades under the road: they showed through it from a distance")
+ local out,first=on("GroundBlades") ok(out==3 and first.Transparency==1 and first.CanCollide==false,"three sheets round the ground")
+ for _,o in ipairs(made) do if o.Name=="GroundBlades" then for _,r in ipairs({"Street","Pavement","Forecourt"}) do local _,q=on(r)
+  local dx=(o.Size.X+q.Size.X)/2-math.abs(o.CFrame.X-q.CFrame.X) local dz=(o.Size.Z+q.Size.Z)/2-math.abs(o.CFrame.Z-q.CFrame.Z)
+  ok(dx<=.001 or dz<=.001,r.." has no blades under it") end end end
  local top=sheet.CFrame.Y+sheet.Size.Y/2 local _,line=on("Line")
  ok(top>p.CFrame.Y+p.Size.Y/2 and top<line.CFrame.Y+line.Size.Y/2,"over the grass, under the lines")
 end end

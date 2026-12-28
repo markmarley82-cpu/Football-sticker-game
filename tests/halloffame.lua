@@ -16,6 +16,7 @@ vm.__mul=function(a,b) if type(a)=="number" then a,b=b,a end return vec(a.X*b,a.
 vm.__unm=function(a) return vec(-a.X,-a.Y,-a.Z) end
 local cm={}
 local function cfr(p,look) return setmetatable({Position=p,look=look or vec(0,0,-1)},cm) end
+cm.__add=function(a,b) return cfr(a.Position+b,a.look) end
 cm.__mul=function(a,b)
  if getmetatable(b)==cm then return cfr(a.Position+b.Position,a.look) end
  return a.Position+b
@@ -40,7 +41,10 @@ Instance={new=function(kind)
  function o:FindFirstChildOfClass(c) for _,x in ipairs(made) do if x.Parent==self and x.ClassName==c and not x.dead then return x end end end
  function o:GetDescendants() local l={} for _,x in ipairs(made) do local p=x.Parent while p do if p==self then if not x.dead then table.insert(l,x) end break end p=p.Parent end end return l end
  function o:Destroy() self.dead=true self.Parent=nil for _,x in ipairs(self:GetDescendants()) do x.dead=true end end
- function o:GetExtentsSize() return vec(4,11,2) end
+ -- (as Roblox does it: a loose model's parts aren't joined up yet, so it only measures right once it has a Parent)
+ function o:GetBoundingBox() local k=(self.scale or 1)/2.2*(self.Parent and 1 or 3) local p=self.pivot and self.pivot.Position or vec(0,0,0) return cfr(vec(p.X,p.Y-.5,p.Z)),vec(4,(self.tall or 11)*k,2) end
+ function o:GetScale() return self.scale or 1 end
+ function o:GetPivot() return self.pivot or cfr(vec(0,0,0)) end
  function o:PivotTo(c) self.pivot=c end
  function o:ScaleTo(n) self.scale=n end
  return o
@@ -164,6 +168,8 @@ ok(plaque:find("1%. Matthewpoo9009") and plaque:find("\n2%. ") and plaque:find("
 local statue=hall:FindFirstChild("Statue")
 ok(statue and statues==1 and hall:GetAttribute("StatueOf")==12,"statue of the best player")
 ok(statue.scale==2.2 and statue.pivot,"statue scaled and placed")
+local function feet(s) local c,z=s:GetBoundingBox() return c.Position.Y-z.Y/2,c.Position.Y+z.Y/2 end
+local low,high=feet(statue) ok(math.abs(low-hall:GetAttribute("StatueAt").Y)<.01 and high<21,"his feet are on the plinth and his head's under the roof: "..low.." "..high)
 for _,x in ipairs(statue:GetDescendants()) do
  if x:IsA("BasePart") then ok(x.Anchored and x.Color==hall:FindFirstChild("PlinthTrim").Color and x.Material=="Material.Foil","gold, anchored") end
  ok(not (x.ClassName=="Shirt" or x.ClassName=="BodyColors" or x.ClassName=="Decal"),"clothes and colours off: "..x.ClassName)
@@ -176,6 +182,11 @@ ok(statues==1,"same best player: statue kept")
 manager(13,30,40,0)
 H.show(hall,H.read(true),makeStatue)
 ok(statues==2 and hall:GetAttribute("StatueOf")==13 and statue.dead,"new best player: new statue, old one gone")
+-- Roblox didn't answer: no statue now, and it's tried again next time; a very tall hat still fits under the roof
+hall:SetAttribute("StatueOf",99) H.show(hall,H.read(true),function() end)
+ok(not hall:FindFirstChild("Statue") and hall:GetAttribute("StatueOf")==nil,"no answer: no statue yet")
+H.show(hall,H.read(true),function(id) local s=H.statue(id) s.tall=30 return s end)
+local l2,h2=feet(hall:FindFirstChild("Statue")) ok(math.abs(l2-hall:GetAttribute("StatueAt").Y)<.01 and h2<21,"tall hat: "..h2)
 -- an empty hall
 local empty=H.build(root)
 H.show(empty,{},makeStatue)
