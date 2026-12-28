@@ -1002,6 +1002,7 @@ end
 local function skin(b)
 	local art = Instance.new("ImageLabel")
 	art.Name = "Skin"
+	art.Position = UDim2.fromOffset(0, 0)
 	art.Size = UDim2.fromScale(1, 1)
 	art.BackgroundTransparency = 1
 	art.BorderSizePixel = 0
@@ -1012,8 +1013,30 @@ local function skin(b)
 	edge.Parent = art
 	local shade = Instance.new("UIGradient")
 	shade.Rotation = 90
-	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(222, 222, 222))
+	-- GPT's menu style (assets/menu-style, 28 Dec), drawn here so it takes your club's colours: a light band along the top, a darker
+	-- lip along the bottom like a real button. The middle stays the button's own colour
+	local function grey(at, v) return ColorSequenceKeypoint.new(at, Color3.fromRGB(v, v, v)) end
+	shade.Color = ColorSequence.new({ grey(0, 255), grey(0.8, 244), grey(0.82, 202), grey(1, 194) })
 	shade.Parent = art
+	local shine = Instance.new("Frame")
+	shine.Name = "Shine"
+	shine.Position = UDim2.fromOffset(3, 3)
+	shine.Size = UDim2.new(1, -6, 0.24, 0)
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BackgroundTransparency = 0.91
+	shine.BorderSizePixel = 0
+	shine.Parent = art
+	corner(shine, math.clamp(math.floor(b.Size.Y.Offset * 0.24), 3, 11))
+	-- the line under the tab you're on
+	local line = Instance.new("Frame")
+	line.Name = "OnLine"
+	line.AnchorPoint = Vector2.new(0.5, 1)
+	line.Position = UDim2.new(0.5, 0, 1, PHONE and -3 or -4)
+	line.Size = UDim2.new(0.86, 0, 0, PHONE and 2 or 3)
+	line.BackgroundColor3 = Color3.new(1, 1, 1)
+	line.BorderSizePixel = 0
+	line.Visible = false
+	line.Parent = art
 	art.Parent = b
 	-- the words sit on top of the picture; they copy the button's own text
 	local label = Instance.new("TextLabel")
@@ -1045,6 +1068,7 @@ local function skin(b)
 			if c == THEME.accent and b:GetAttribute("Nav") then c = THEME.sel end
 			edge.Color = c:Lerp(white, b:GetAttribute("Lit") and 1 or 0.5)
 			art.BackgroundTransparency = 0
+			line.Visible = b:GetAttribute("Lit") == true
 			art.BackgroundColor3 = state == Enum.GuiState.Press and c:Lerp(black, 0.2) or state == Enum.GuiState.Hover and c:Lerp(white, 0.12) or c
 		end
 	end
@@ -13817,7 +13841,7 @@ screens.KITS=function(original,slot,draft,message,screenState)
   local gap=6
   local inset=10
   local footerY=CH-tap-inset
-  local tabY=32
+  local tabY=36 -- (clear of the title plate)
   local bodyY=tabY+tap+8
   local bodyH=math.max(36,footerY-bodyY-28)
   local previewW=math.floor((CW-2*inset-gap)*(state.panel=="overview" and .41 or .3)) -- (choosing: more room for the choices)
@@ -13877,8 +13901,11 @@ screens.KITS=function(original,slot,draft,message,screenState)
 
   pane=Instance.new("ScrollingFrame")
   pane.Name="PhoneKitChoices"
-  pane.Position=UDim2.fromOffset(settingsX,bodyY)
-  pane.Size=UDim2.fromOffset(settingsW,bodyH)
+  pane.Position=UDim2.fromOffset(settingsX-2,bodyY-2) -- (2 px of air: the buttons' edges were cut off)
+  pane.Size=UDim2.fromOffset(settingsW+2,bodyH+2)
+  local air=Instance.new("UIPadding")
+  air.PaddingLeft,air.PaddingTop=UDim.new(0,2),UDim.new(0,2)
+  air.Parent=pane
   pane.BackgroundTransparency=1
   pane.BorderSizePixel=0
   pane.ScrollBarThickness=5

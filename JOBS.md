@@ -23,8 +23,6 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-MENU STYLE (GPT's #99, assets/menu-style): the pictures are on main but NOT wired in: a skin for every button, and four banners. It changes the look of the whole menu, so it goes in by itself, looked at screen by screen.
-
 STILL TO SEE FROM THE 28 DEC PICTURES: the trade desk ones (needs two players), OFFSIDE, the shootout and sudden death headlines, comedy-5, the boots (the shop is coming soon), and on a phone the league table, fixtures and trophy shelves without a pop-up over them.
 And from ONE MOMENT FOLLOWS ON: the free kick being struck after a card, and play going on after YOUR SHOT / YOUR SAVE; the post sound off the post, heard.
 
@@ -52,6 +50,12 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**MENU STYLE (GPT's #99) IS IN (28 Dec, evening, PC). Saved in the real place: VERSION 288.** Not published. 45 of 45 test parts, 40 of 40 scripts the same as git.
+- Every menu button has GPT's look now: a light band along the top, a darker lip along the bottom, a white line under the tab you're on. Drawn in code (`skin` in StickerBook) instead of from controls.png, so it takes each club's own colours and there's nothing to import.
+- Left out on purpose: the four wide banners (every section already has its own painted room behind it, and there's no empty strip for them), and the keyboard/controller focus outline.
+- Also: Kit Designer on a phone: the title plate no longer touches HOME, and the buttons' left edges aren't cut off.
+- Seen: packs, team, badge studio on a computer; kits on a phone (and packs, team, edit club, home there with the light band a shade stronger). No errors. Pictures: docs/qa/menu-style/. Not seen: the other screens one by one, a real phone.
 
 **THE 47 PICTURES ARE IN, AND ONE MOMENT FOLLOWS ON (28 Dec, evening, PC). Saved in the real place: VERSION 287.** 40 of 40 scripts the same as git, 45 of 45 test parts. Not published.
 - Every id Mark imported is in (Data.ART, Data.SHEETS, boots icons, Badge.SHEETS, FULL_TIME_ART; list in docs/art/roblox-asset-ids.md). Badge Studio now shows CRESTS and RIBBONS.
