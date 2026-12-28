@@ -8758,7 +8758,7 @@ screens.MATCH = function(result)
 		local h, fw = math.floor(math.min(midH * 0.3, 110)), W - pad * 2
 		local head = screens.popHead(f, screens.POPUP_ART[kind], fw / 2, midH / 2 - h, math.min(fw - 20, h * 6), h)
 		MATCH_PACE.popIn(head, 1.4)
-		screens.popPlate(f, words, fw / 2, math.floor(midH * 0.71), fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
+		screens.popPlate(f, words, fw / 2, kind == "extra" and midH / 2 + 10 or math.floor(midH * 0.71), fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
 		local t0 = os.clock()
 		while not skipping and content.Parent and os.clock() - t0 < 2.2 do task.wait(0.05) end
 		f:Destroy()
