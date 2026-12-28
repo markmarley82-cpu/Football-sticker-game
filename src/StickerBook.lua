@@ -8835,6 +8835,7 @@ screens.MATCH = function(result)
 		caption(string.format("%s v %s, on penalties!", result.home, result.away), "Five kicks each. You shoot, then you save.", THEME.accent, homeColor)
 		-- the kicks: between two players (result.shootout), or a cup tie's (result.cupPens: the match's own score stays as it was)
 		local function kicksOf() return result.shootout or result.cupPens end
+		local saved = { {}, {} } -- indexed by shooting side and absolute kick number
 		local function inOf(kicks) local n = 0 for _, k in ipairs(kicks) do if k then n += 1 end end return n end
 		local row = box(controls, 0, 0, W - pad * 2, btnH, THEME.header, "ShootoutRow")
 		row.ZIndex = 20
@@ -8847,7 +8848,11 @@ screens.MATCH = function(result)
 			local ds, dg = PHONE and 24 or 32, PHONE and 5 or 8
 			local dotsW = S.kicks * (ds + dg)
 			local nameW = math.floor((rw - scoreW) / 2 - dotsW - (PHONE and 34 or 40))
-			local from = math.max(0, math.max(#S.mine, #S.theirs + (result.pendingShot and not result.pendingShot.defend and 1 or 0)) - S.kicks) -- sudden death: the last five
+			-- Keep the pending kick visible, whichever team shoots first.
+			local pending = result.pendingShot
+			local mine = #S.mine + (pending and not pending.defend and 1 or 0)
+			local theirs = #S.theirs + (pending and pending.defend and 1 or 0)
+			local from = math.max(0, math.max(mine, theirs) - S.kicks)
 			local s = text(row, inOf(S.mine) .. " - " .. inOf(S.theirs), (rw - scoreW) / 2, 0, scoreW, btnH, PHONE and 24 or 32, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			s.Name = "PensScore"
 			s.ZIndex = 21
@@ -8872,8 +8877,14 @@ screens.MATCH = function(result)
 					edge.Color, edge.Thickness = now and THEME.accent or THEME.dim, now and 3 or 1
 					edge.Parent = d
 					if got ~= nil then -- (a tick or a cross as well as the colour)
-						local mark = text(d, got and "✓" or "X", 0, 0, ds, ds, PHONE and 15 or 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-						mark.ZIndex = 22
+						local isSave = not got and saved[i][from + k]
+						local gloves = isSave and screens.mdsPic(d, "penalty", "saved", 1, 1, ds - 2, ds - 2, "SavedKick")
+						if gloves then
+							gloves.ZIndex = 22
+						else
+							local mark = text(d, got and "✓" or (isSave and "S" or "X"), 0, 0, ds, ds, PHONE and 15 or 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+							mark.ZIndex = 22
+						end
 					end
 				end
 			end
@@ -8917,6 +8928,11 @@ screens.MATCH = function(result)
 			result = rest
 			local out = result.lastShot
 			local function seen()
+				if out and out.outcome == "save" then
+					local S = kicksOf()
+					local kicks = p.defend and S.theirs or S.mine
+					if kicks[#kicks] == false then saved[p.defend and 2 or 1][#kicks] = true end
+				end
 				draw()
 				if out then
 					caption(string.format(({ goal = "GOAL! %s scores!", save = "SAVED! %s is denied!", post = "OFF THE POST! So close from %s!" })[out.outcome] or "MISSED! %s puts it past the goal!", p.who or "He"),
@@ -9730,443 +9746,447 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- Full time
 	--------------------------------------------------------
-	score.home, score.away = result.homeGoals, result.awayGoals
-	scoreT.Text = score.home .. " - " .. score.away
-	clockT.Text = result.shootout and "PENS" or "FULL TIME"
-	sounds.crowd(nil) -- the crowd fades (MatchSounds.CROWD_FADE)
-	sounds.on("fulltime")
-	local kicks = result.shootout or result.cupPens -- (the last kick has said it: no whistle and no FULL TIME after a shootout)
-	if not skipping and not kicks and in3D() and scene and scene.whistle then
-		local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
-		if not ok then warn("[Whistle] " .. tostring(err)) end
-	end
-	if not kicks then
-		if not skipping then caption("That's full time!", "", THEME.accent) end
-		mclock.whistle("fulltime")
-	end
-	-- LATE WINNER! (PR #48): you won, and the match's last goal was yours at 85'+ and put you ahead
-	if not skipping and not result.watch and (result.homeGoals or 0) > (result.awayGoals or 0) then
-		local last, before = nil, { home = 0, away = 0 }
-		for _, e in ipairs(result.events or {}) do if e.kind == "goal" then last = e end end
-		for _, e in ipairs(result.events or {}) do if e.kind == "goal" and e ~= last then before[e.side] = (before[e.side] or 0) + 1 end end
-		if last and last.side == "home" and (last.minute or 0) >= (result.last or 90) - 5 and before.home == before.away then
-			local secs = speed.card or 2.5
-			local pop, wasClosed = cardPopup({ kind = "late", side = "home", who = last.who }, secs)
-			local t0 = os.clock()
-			while os.clock() - t0 < secs and not wasClosed() and content.Parent do task.wait(0.05) end
-			pop:Destroy()
+	-- Give the result UI its own Luau register budget.
+	local function finishMatch()
+		score.home, score.away = result.homeGoals, result.awayGoals
+		scoreT.Text = score.home .. " - " .. score.away
+		clockT.Text = result.shootout and "PENS" or "FULL TIME"
+		sounds.crowd(nil) -- the crowd fades (MatchSounds.CROWD_FADE)
+		sounds.on("fulltime")
+		local kicks = result.shootout or result.cupPens -- (the last kick has said it: no whistle and no FULL TIME after a shootout)
+		if not skipping and not kicks and in3D() and scene and scene.whistle then
+			local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
+			if not ok then warn("[Whistle] " .. tostring(err)) end
 		end
-	end
-	-- applause for the Man of the Match (or just for the match) as the whistle ends
-	sounds.on(result.motm and result.motm.name and "motm" or "applause", { at = 1.2 })
-	local verdict, vcol = "A DRAW", THEME.draw
-	if result.watch then
-		-- someone else's match: say who won (a cup final can go to penalties)
-		verdict, vcol = result.winnerName and (string.upper(result.winnerName) .. " WIN!") or "FULL TIME", THEME.accent
-	elseif result.shootout then
-		verdict, vcol = result.shootout.won and "YOU WON!" or "YOU LOST", result.shootout.won and THEME.good or THEME.bad
-	elseif result.cupPens then
-		verdict, vcol = result.cupPens.won and "YOU WON!" or "YOU LOST", result.cupPens.won and THEME.good or THEME.bad
-	elseif result.homeGoals > result.awayGoals then
-		verdict, vcol = result.derby and "DERBY WINNER!" or manager.record and result.state and (result.state.record or {}).won == 1 and "YOUR FIRST WIN!" or "YOU WON!", THEME.good
-	elseif result.homeGoals < result.awayGoals then
-		verdict, vcol = "YOU LOST", THEME.bad
-	end
-	-- cup matches pay their prizes separately, so no coins line
-	local pay = (result.coinsEarned or 0) > 0 and string.format("+%d coins%s", result.coinsEarned,
-		result.friendly and " gate money" or result.stalls and string.format(" (%d from your ground)", result.stalls)
-			or (result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or "") or ""
-	local news = {}
-	for _, s in ipairs(result.injuryNews or {}) do
-		table.insert(news, "✚ " .. s)
-	end
-	if result.levelNews then
-		table.insert(news, "▲ " .. result.levelNews)
-	end
-	if result.celebNews then
-		table.insert(news, "★ " .. result.celebNews)
-	end
-	if result.clNews then
-		table.insert(news, "◆ " .. result.clNews)
-	end
-	if result.fairPayNews then
-		table.insert(news, "● " .. result.fairPayNews) -- FAIR PAY: "Easy win: X are well below your team..."
-	end
-	if result.derbyNews then
-		table.insert(news, "★ " .. result.derbyNews)
-	end
-	if result.derby and result.derby.record then
-		local d = result.derby.record
-		table.insert(news, string.format("Derby record v %s: %d-%d-%d", result.derby.rival or "?", d.w, d.d, d.l))
-	end
-	if result.motmNews then
-		table.insert(news, "★ " .. result.motmNews)
-	end
-	for _, s in ipairs(result.missionNews or {}) do
-		table.insert(news, "✓ " .. s) -- "Mission done: Win a match +75 coins"
-	end
-	if result.competition then
-		table.insert(news, result.competition)
-	end
-	-- WHY YOU WON OR LOST: on the full-time card, and kept in Key Moments
-	local why = not result.watch and type(result.why) == "table" and result.why.text and result.why or nil
-	if result.pensRecord then -- a shootout: how the two of you stand
-		local d = result.pensRecord
-		why = { text = string.format("Shootouts so far: You %d, %s %d", d.w, d.rival or "them", d.l) }
-	end
-	local pensLine -- "4-3 on penalties": a cup tie's shootout
-	if result.cupPens then
-		local n = {}
-		for i, kicks in ipairs({ result.cupPens.mine, result.cupPens.theirs }) do
-			n[i] = 0
-			for _, k in ipairs(kicks) do if k then n[i] += 1 end end
+		if not kicks then
+			if not skipping then caption("That's full time!", "", THEME.accent) end
+			mclock.whistle("fulltime")
 		end
-		pensLine = string.format("%d-%d on penalties", n[1], n[2])
-		why = { text = (result.cupPens.won and "You won " or "You lost ") .. pensLine .. "!" }
-	end
-	if result.pensNews then table.insert(news, "★ " .. result.pensNews) end
-	if why then
-		table.insert(news, why.text .. (why.tip and "  NEXT TIME: " .. why.tip or ""))
-	end
-	local final = string.format("%s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away)
-	if pensLine then final = final .. " (" .. pensLine .. ")" elseif result.extraTime then final = final .. " (after extra time)" end
-	say("", string.format("%s  %d - %d", result.shootout and "PENALTIES" or "FULL TIME", score.home, score.away), nil, THEME.accent)
-	lineUp()
-	caption(final, #news > 0 and pay .. "   " .. table.concat(news, "   ") or pay, vcol, vcol)
-	for _, s in ipairs(news) do
-		say("", s, nil, THEME.draw)
-	end
-	if scene then
-		scene.finish(scoreT.Text, result.cupPens and (result.cupPens.won and 1 or -1) or nil)
-	end
-	-- whoever scored the most gets his picture up at the end
-	local star, starSide, most = nil, nil, 0
-	for _, side in ipairs({ "home", "away" }) do
-		local goals = {}
-		for _, g in ipairs(scorers[side]) do
-			goals[g.name] = (goals[g.name] or 0) + 1
-			if goals[g.name] > most then
-				star, starSide, most = g.name, side, goals[g.name]
+		-- LATE WINNER! (PR #48): you won, and the match's last goal was yours at 85'+ and put you ahead
+		if not skipping and not result.watch and (result.homeGoals or 0) > (result.awayGoals or 0) then
+			local last, before = nil, { home = 0, away = 0 }
+			for _, e in ipairs(result.events or {}) do if e.kind == "goal" then last = e end end
+			for _, e in ipairs(result.events or {}) do if e.kind == "goal" and e ~= last then before[e.side] = (before[e.side] or 0) + 1 end end
+			if last and last.side == "home" and (last.minute or 0) >= (result.last or 90) - 5 and before.home == before.away then
+				local secs = speed.card or 2.5
+				local pop, wasClosed = cardPopup({ kind = "late", side = "home", who = last.who }, secs)
+				local t0 = os.clock()
+				while os.clock() - t0 < secs and not wasClosed() and content.Parent do task.wait(0.05) end
+				pop:Destroy()
 			end
 		end
-	end
-	spotlight(star and "TOP SCORER" or "FULL TIME", star, starSide)
-	-- MAN OF THE MATCH (the server picks him): his card, a gold star, over the pitch
-	local motmPanel
-	local motm = result.motm
-	if motm and motm.name then
-		-- (his line in Key Moments comes from the news below: "Man of the Match: X! +5 XP")
-		spotlight("★ MAN OF THE MATCH", motm.name, motm.side, THEME.accent)
-		local pw = PHONE and 150 or 250
-		motmPanel = btn(content, "", pad + 6, midY + 6, pw, midH - 12, THEME.header, 14)
-		motmPanel.Name = "ManOfTheMatch"
-		motmPanel.ZIndex = 46
-		motmPanel.AutoButtonColor = false
-		local ring = Instance.new("UIStroke")
-		ring.Color = THEME.accent
-		ring.Thickness = PHONE and 2 or 3
-		ring.Parent = motmPanel
-		local headT = text(motmPanel, "MAN OF THE MATCH", 4, 2, pw - 8, PHONE and 20 or 34, PHONE and 13 or 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		headT.TextWrapped = false
-		local nameH = PHONE and 34 or 52
-		local top = PHONE and 22 or 38
-		local room = midH - 12 - top - nameH
-		-- league art: the award frame (640 x 960) behind the real card; the card fits the frame's
-		-- central 500 x 730 area, centred at (320, 480) = the middle of the picture
-		-- 20 Dec: GPT's art/match-decisions award (star, laurels and MAN OF THE MATCH ribbon built in) sits OVER the
-		-- card; the card fills its opening at x 124, y 194, 392 x 566 of 640 x 960. No separate star or title.
-		local MOTM_FRAME, MOTM_AWARD = "rbxassetid://85766680874984", ""
-		headT.Visible = false
-		top, room = 4, midH - 12 - 4 - nameH
-		local cardH, cardW, motmCardDY
-		if MOTM_FRAME ~= "" then
-			local frameH = math.min(room, math.floor((pw - 8) * 1.5))
-			local frameW = math.floor(frameH / 1.5)
-			local frameImg = Instance.new("ImageLabel")
-			frameImg.Name = "MotmFrame"
-			frameImg.BackgroundTransparency = 1
-			frameImg.Image = MOTM_FRAME
-			frameImg.ScaleType = Enum.ScaleType.Stretch
-			frameImg.Position = UDim2.fromOffset(math.floor((pw - frameW) / 2), top + math.floor((room - frameH) / 2))
-			frameImg.Size = UDim2.fromOffset(frameW, frameH)
-			frameImg.ZIndex = 3
-			frameImg.Parent = motmPanel
-			local areaW, areaH = frameW * 392 / 640, frameH * 566 / 960
-			cardH = math.floor(math.min(areaH, areaW / 0.692))
-			-- centre of the opening: (320, 477) of 960, a touch above the picture's middle
-			motmCardDY = math.floor(frameH * (477 - 480) / 960)
-		else
-			cardH = math.min(room, math.floor((pw - 16) / 0.692))
+		-- applause for the Man of the Match (or just for the match) as the whistle ends
+		sounds.on(result.motm and result.motm.name and "motm" or "applause", { at = 1.2 })
+		local verdict, vcol = "A DRAW", THEME.draw
+		if result.watch then
+			-- someone else's match: say who won (a cup final can go to penalties)
+			verdict, vcol = result.winnerName and (string.upper(result.winnerName) .. " WIN!") or "FULL TIME", THEME.accent
+		elseif result.shootout then
+			verdict, vcol = result.shootout.won and "YOU WON!" or "YOU LOST", result.shootout.won and THEME.good or THEME.bad
+		elseif result.cupPens then
+			verdict, vcol = result.cupPens.won and "YOU WON!" or "YOU LOST", result.cupPens.won and THEME.good or THEME.bad
+		elseif result.homeGoals > result.awayGoals then
+			verdict, vcol = result.derby and "DERBY WINNER!" or manager.record and result.state and (result.state.record or {}).won == 1 and "YOUR FIRST WIN!" or "YOU WON!", THEME.good
+		elseif result.homeGoals < result.awayGoals then
+			verdict, vcol = "YOU LOST", THEME.bad
 		end
-		cardW = math.floor(cardH * 0.692)
-		local holder = box(motmPanel, (pw - cardW) / 2, top + (room - cardH) / 2 + (motmCardDY or 0), cardW, cardH, nil, "Card")
-		holder.BackgroundTransparency = 1
-		holder.ZIndex = 2
-		local entry = screens.matchStrip(findSticker(motm.name, motm.side), motm.side)
-		if entry then
-			makeCard(entry, false).Parent = holder
+		-- cup matches pay their prizes separately, so no coins line
+		local pay = (result.coinsEarned or 0) > 0 and string.format("+%d coins%s", result.coinsEarned,
+			result.friendly and " gate money" or result.stalls and string.format(" (%d from your ground)", result.stalls)
+				or (result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or "") or ""
+		local news = {}
+		for _, s in ipairs(result.injuryNews or {}) do
+			table.insert(news, "✚ " .. s)
 		end
-		if MOTM_AWARD ~= "" then
-			local aw = PHONE and 40 or 64
-			local award = Instance.new("ImageLabel")
-			award.Name = "MotmAward"
-			award.BackgroundTransparency = 1
-			award.Image = MOTM_AWARD
-			award.ScaleType = Enum.ScaleType.Fit
-			award.Position = UDim2.fromOffset(pw - aw - 2, top - 6)
-			award.Size = UDim2.fromOffset(aw, aw)
-			award.ZIndex = 3
-			award.Parent = motmPanel
-		elseif MOTM_FRAME == "" then
-			local starT = text(motmPanel, "★", pw - (PHONE and 34 or 54), top - 4, PHONE and 30 or 48, PHONE and 30 or 48, PHONE and 28 or 44, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			outline(starT, Color3.fromRGB(110, 70, 10))
+		if result.levelNews then
+			table.insert(news, "▲ " .. result.levelNews)
 		end
-		local nm = text(motmPanel, motm.name .. (motm.side == "home" and "" or "  (" .. (result.away or "") .. ")"), 4, midH - 12 - nameH, pw - 8, nameH, PHONE and 13 or 20, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-		nm.TextTruncate = Enum.TextTruncate.AtEnd
-		motmPanel.MouseButton1Click:Connect(function()
-			motmPanel.Visible = false -- tap to see the pitch again
-		end)
-	end
-	applyState(result.state)
-	normalB.Visible = false
-	fastB.Visible = false
-	skipB.Visible = false
-	subsB.Visible = false
-	matchOver = true
- if PHONE then
-  phoneHud.finished=true
-  phoneHud.open=false
-  phoneHud.refresh()
- end
-	-- no REPLAY GOAL button any more (Mark, 19 Dec: goal replays "just look like you scored 2 goals")
-	viewB.Visible = false
-	-- a new player's first matches each bring a free pack: straight to it, then on to the next match
-	local reward = result.welcomePack and not result.watch and (packs or 0) > 0
-	goB.Text = reward and (PHONE and "OPEN PACK!" or "OPEN YOUR PACK") or "CONTINUE"
-	goB.Visible = true
-	if result.scores and not result.watch then
-		-- FULL TIME SCORES: in the button row, where NORMAL / FAST / SKIP were (a phone: between MATCH DETAILS and CONTINUE)
-		local okS, bad = pcall(function()
-			local sx = PHONE and 181 or 0
-			screens.scoreStrip(goB.Parent, result.scores, sx, 0, PHONE and goB.Position.X.Offset - 8 - sx or 574, goB.Size.Y.Offset)
-		end)
-		if not okS then warn("[Scores] " .. tostring(bad)) end
-	end
-	locked = false
-	if result.first then screens.mark("first match over") end
-	goB.MouseButton1Click:Connect(function()
-		if reward then
-			screens.packNext = "CLUB" -- home: PLAY is the big card there
-			show("OPENING")
-			return
+		if result.celebNews then
+			table.insert(news, "★ " .. result.celebNews)
 		end
-		show(result.backTo or (result.competition and "SEASON" or "CLUB"))
-	end)
-
-	if result.rematch and screens.duel and not result.watch then screens.duel.rematch(goB, result.rematch) end
-	local won = result.homeGoals > result.awayGoals
-	if result.shootout or result.cupPens then won = (result.shootout or result.cupPens).won == true end
-	if won or result.watch then
-		-- a League Arch final (watch view) or a big win = the big UK full-time roar (MatchSounds.BIG_WIN)
-		sounds.on("win", { at = 1.0, big = result.watch or (result.homeGoals - result.awayGoals >= ((MatchSnd.mod and MatchSnd.mod.BIG_WIN) or 3)) })
-	end
-	local f = bigMoment(content, W, controlsY - 4, {
-		title = "",
-		color = vcol,
-		flash = won and Color3.fromRGB(255, 240, 170) or vcol,
-		party = won and { homeColor, rgb(myClub.kit.trim), Color3.new(1, 1, 1), THEME.good } or nil,
-		lines = {},
-	})
-	-- GPT's full-time card: both badges, the score, the verdict and your coins
-	do
-		local kind = (won or result.watch) and "win" or result.homeGoals == result.awayGoals and not result.cupPens and "draw" or "loss"
-		local artW, artH = PHONE and 736 or 1080, PHONE and 420 or 440
-		-- Mark's play test, 21 Dec: the Man of the Match panel covered the result and only a tiny line and green
-		-- words were left. Now the card stays up (badges and score, big in the middle) and Man of the Match stands
-		-- BESIDE it on the right, never over it; the commentary bar under it is hidden while it's up.
-		local motmRoom = motmPanel and motmPanel.Size.X.Offset + (PHONE and 10 or 24) or 0
-		local areaW, areaH = W - motmRoom, controlsY - 4
-		local scale = math.min((areaW - (PHONE and 12 or 60)) / artW, (areaH - (PHONE and 8 or 40)) / artH)
-		local pw, ph = math.floor(artW * scale), math.floor(artH * scale)
-		local card = Instance.new("ImageLabel")
-		card.Name = "FullTimeCard"
-		card.BackgroundTransparency = 1
-		card.AnchorPoint = Vector2.new(0.5, 0.5)
-		card.Position = UDim2.fromOffset(areaW / 2, areaH / 2)
-		card.Size = UDim2.fromOffset(pw, ph)
-		card.Image = FULL_TIME_ART[kind][PHONE and "phone" or "desk"]
-		card.ZIndex = 7
-		card.Parent = f
-		scenePlate(f, "fulltime", 5) -- GPT's stadium at night behind the card
-		local pop = Instance.new("UIScale")
-		pop.Scale = GuiService.ReducedMotionEnabled and 1 or 0.6
-		pop.Parent = card
-		TweenService:Create(pop, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		local function words(s, cx, cy, w, h, size, colour, name)
-			local t = text(card, s, cx * pw - w * pw / 2, cy * ph - h * ph / 2, w * pw, h * ph, math.floor(size * ph), colour or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			t.Name = name
-			t.TextWrapped = false
-			t.TextScaled = true
-			local cap = Instance.new("UITextSizeConstraint")
-			cap.MaxTextSize = math.max(10, math.floor(size * ph))
-			cap.Parent = t
-			t.ZIndex = 8
-			return t
-		end
-		local ink = Color3.fromRGB(20, 28, 60)
-		words((result.shootout or result.cupPens) and "PENALTIES" or result.extraTime and "AFTER EXTRA TIME" or "FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
-		if bug.contest and result.contest.cup then
-			local cn = words(bug.contest, 0.5, 0.197, 0.4, 0.05, 0.05, THEME.accent, "Contest")
-			local cs = Instance.new("UIStroke")
-			cs.Color = Color3.fromRGB(10, 16, 40)
-			cs.Thickness = PHONE and 1.5 or 2.5
-			cs.Parent = cn
-		end
-		local v = words(verdict, 0.5, 0.263, 0.34, 0.13, 0.12, Color3.new(1, 1, 1), "Verdict")
-		local vs = Instance.new("UIStroke")
-		vs.Color = Color3.fromRGB(10, 16, 40)
-		vs.Thickness = PHONE and 2 or 3
-		vs.Parent = v
-		words(string.format("%d-%d", result.homeGoals, result.awayGoals), 0.5, 0.526, 0.2, 0.2, 0.19, ink, "Score")
-		words(string.upper(result.home), 0.1845, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "HomeName")
-		words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
-		local tip = why and why.tip and not result.fairPayNews and why.tip or nil
-		words(pay, 0.5, (result.fairPayNews or tip) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
-		if why then
-			-- the reason, between the two club names; what to try next time, inside the coins box
-			local w = words(why.text, 0.5, 0.752, 0.325, 0.1, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
-			w.TextWrapped = true
-			if tip then words("NEXT TIME: " .. tip, 0.5, 0.902, 0.44, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "WhyTip") end
+		if result.clNews then
+			table.insert(news, "◆ " .. result.clNews)
 		end
 		if result.fairPayNews then
-			-- FAIR PAY: why the coins were cut (or the bonus for beating a stronger club), inside the coins box under the coins
-			local fp = words(result.fairPayNews, 0.5, 0.902, 0.44, 0.06, 0.026, Color3.new(1, 1, 1), "FairPay")
-			fp.TextWrapped = true
+			table.insert(news, "● " .. result.fairPayNews) -- FAIR PAY: "Easy win: X are well below your team..."
 		end
-		local logo = Instance.new("ImageLabel")
-		logo.Name = "Logo"
-		logo.BackgroundTransparency = 1
-		logo.Size = UDim2.fromOffset(ph * 0.17, ph * 0.17)
-		logo.AnchorPoint = Vector2.new(0.5, 0.5)
-		logo.Position = UDim2.fromOffset(0.055 * pw + ph * 0.03, 0.06 * ph + ph * 0.06)
-		logo.Image = LOGO_IMAGE
-		logo.ScaleType = Enum.ScaleType.Fit
-		logo.ZIndex = 8
-		logo.Parent = card
-		-- the two badges, in the round wells
-		local crestS = math.floor(ph * 0.3)
-		local function well(crest, club, cx, name)
-			local holder = Instance.new("Frame")
-			holder.Name = name
+		if result.derbyNews then
+			table.insert(news, "★ " .. result.derbyNews)
+		end
+		if result.derby and result.derby.record then
+			local d = result.derby.record
+			table.insert(news, string.format("Derby record v %s: %d-%d-%d", result.derby.rival or "?", d.w, d.d, d.l))
+		end
+		if result.motmNews then
+			table.insert(news, "★ " .. result.motmNews)
+		end
+		for _, s in ipairs(result.missionNews or {}) do
+			table.insert(news, "✓ " .. s) -- "Mission done: Win a match +75 coins"
+		end
+		if result.competition then
+			table.insert(news, result.competition)
+		end
+		-- WHY YOU WON OR LOST: on the full-time card, and kept in Key Moments
+		local why = not result.watch and type(result.why) == "table" and result.why.text and result.why or nil
+		if result.pensRecord then -- a shootout: how the two of you stand
+			local d = result.pensRecord
+			why = { text = string.format("Shootouts so far: You %d, %s %d", d.w, d.rival or "them", d.l) }
+		end
+		local pensLine -- "4-3 on penalties": a cup tie's shootout
+		if result.cupPens then
+			local n = {}
+			for i, kicks in ipairs({ result.cupPens.mine, result.cupPens.theirs }) do
+				n[i] = 0
+				for _, k in ipairs(kicks) do if k then n[i] += 1 end end
+			end
+			pensLine = string.format("%d-%d on penalties", n[1], n[2])
+			why = { text = (result.cupPens.won and "You won " or "You lost ") .. pensLine .. "!" }
+		end
+		if result.pensNews then table.insert(news, "★ " .. result.pensNews) end
+		if why then
+			table.insert(news, why.text .. (why.tip and "  NEXT TIME: " .. why.tip or ""))
+		end
+		local final = string.format("%s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away)
+		if pensLine then final = final .. " (" .. pensLine .. ")" elseif result.extraTime then final = final .. " (after extra time)" end
+		say("", string.format("%s  %d - %d", result.shootout and "PENALTIES" or "FULL TIME", score.home, score.away), nil, THEME.accent)
+		lineUp()
+		caption(final, #news > 0 and pay .. "   " .. table.concat(news, "   ") or pay, vcol, vcol)
+		for _, s in ipairs(news) do
+			say("", s, nil, THEME.draw)
+		end
+		if scene then
+			scene.finish(scoreT.Text, result.cupPens and (result.cupPens.won and 1 or -1) or nil)
+		end
+		-- whoever scored the most gets his picture up at the end
+		local star, starSide, most = nil, nil, 0
+		for _, side in ipairs({ "home", "away" }) do
+			local goals = {}
+			for _, g in ipairs(scorers[side]) do
+				goals[g.name] = (goals[g.name] or 0) + 1
+				if goals[g.name] > most then
+					star, starSide, most = g.name, side, goals[g.name]
+				end
+			end
+		end
+		spotlight(star and "TOP SCORER" or "FULL TIME", star, starSide)
+		-- MAN OF THE MATCH (the server picks him): his card, a gold star, over the pitch
+		local motmPanel
+		local motm = result.motm
+		if motm and motm.name then
+			-- (his line in Key Moments comes from the news below: "Man of the Match: X! +5 XP")
+			spotlight("★ MAN OF THE MATCH", motm.name, motm.side, THEME.accent)
+			local pw = PHONE and 150 or 250
+			motmPanel = btn(content, "", pad + 6, midY + 6, pw, midH - 12, THEME.header, 14)
+			motmPanel.Name = "ManOfTheMatch"
+			motmPanel.ZIndex = 46
+			motmPanel.AutoButtonColor = false
+			local ring = Instance.new("UIStroke")
+			ring.Color = THEME.accent
+			ring.Thickness = PHONE and 2 or 3
+			ring.Parent = motmPanel
+			local headT = text(motmPanel, "MAN OF THE MATCH", 4, 2, pw - 8, PHONE and 20 or 34, PHONE and 13 or 22, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			headT.TextWrapped = false
+			local nameH = PHONE and 34 or 52
+			local top = PHONE and 22 or 38
+			local room = midH - 12 - top - nameH
+			-- league art: the award frame (640 x 960) behind the real card; the card fits the frame's
+			-- central 500 x 730 area, centred at (320, 480) = the middle of the picture
+			-- 20 Dec: GPT's art/match-decisions award (star, laurels and MAN OF THE MATCH ribbon built in) sits OVER the
+			-- card; the card fills its opening at x 124, y 194, 392 x 566 of 640 x 960. No separate star or title.
+			local MOTM_FRAME, MOTM_AWARD = "rbxassetid://85766680874984", ""
+			headT.Visible = false
+			top, room = 4, midH - 12 - 4 - nameH
+			local cardH, cardW, motmCardDY
+			if MOTM_FRAME ~= "" then
+				local frameH = math.min(room, math.floor((pw - 8) * 1.5))
+				local frameW = math.floor(frameH / 1.5)
+				local frameImg = Instance.new("ImageLabel")
+				frameImg.Name = "MotmFrame"
+				frameImg.BackgroundTransparency = 1
+				frameImg.Image = MOTM_FRAME
+				frameImg.ScaleType = Enum.ScaleType.Stretch
+				frameImg.Position = UDim2.fromOffset(math.floor((pw - frameW) / 2), top + math.floor((room - frameH) / 2))
+				frameImg.Size = UDim2.fromOffset(frameW, frameH)
+				frameImg.ZIndex = 3
+				frameImg.Parent = motmPanel
+				local areaW, areaH = frameW * 392 / 640, frameH * 566 / 960
+				cardH = math.floor(math.min(areaH, areaW / 0.692))
+				-- centre of the opening: (320, 477) of 960, a touch above the picture's middle
+				motmCardDY = math.floor(frameH * (477 - 480) / 960)
+			else
+				cardH = math.min(room, math.floor((pw - 16) / 0.692))
+			end
+			cardW = math.floor(cardH * 0.692)
+			local holder = box(motmPanel, (pw - cardW) / 2, top + (room - cardH) / 2 + (motmCardDY or 0), cardW, cardH, nil, "Card")
 			holder.BackgroundTransparency = 1
-			holder.Size = UDim2.fromOffset(crestS, crestS)
-			holder.Position = UDim2.fromOffset(cx * pw - crestS / 2, 0.462 * ph - crestS / 2)
-			holder.ZIndex = 8
-			holder.Parent = card
-			if crest and type(crest) == "table" and not crest.name then
-				Badge.mount(holder, Data.style(crest), 0, 0, crestS)
-			else
-				clubBadge(holder, club.club or club, 0, 0, crestS)
+			holder.ZIndex = 2
+			local entry = screens.matchStrip(findSticker(motm.name, motm.side), motm.side)
+			if entry then
+				makeCard(entry, false).Parent = holder
 			end
-			for _, d in ipairs(holder:GetDescendants()) do
-				if d:IsA("GuiObject") then
-					d.ZIndex = 9
-				end
+			if MOTM_AWARD ~= "" then
+				local aw = PHONE and 40 or 64
+				local award = Instance.new("ImageLabel")
+				award.Name = "MotmAward"
+				award.BackgroundTransparency = 1
+				award.Image = MOTM_AWARD
+				award.ScaleType = Enum.ScaleType.Fit
+				award.Position = UDim2.fromOffset(pw - aw - 2, top - 6)
+				award.Size = UDim2.fromOffset(aw, aw)
+				award.ZIndex = 3
+				award.Parent = motmPanel
+			elseif MOTM_FRAME == "" then
+				local starT = text(motmPanel, "★", pw - (PHONE and 34 or 54), top - 4, PHONE and 30 or 48, PHONE and 30 or 48, PHONE and 28 or 44, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				outline(starT, Color3.fromRGB(110, 70, 10))
 			end
-		end
-		well(result.homeCrest, myClub, 0.1845, "HomeCrest")
-		well(result.awayCrest, theirClub, 0.8155, "AwayCrest")
-	end
-	-- TROPHY PARTY: the league won, promotion or the FCG Cup: the big celebration a few seconds after full time
-	-- (or as soon as the full-time card is tapped away / CONTINUE is pressed)
-	if result.trophyParty and not result.watch then
-		local partied = false
-		local function party()
-			if partied then return end
-			partied = true
-			pcall(screens.trophyParty, result)
-		end
-		f.Destroying:Connect(party)
-		task.delay(6, function() if content.Parent then party() end end)
-	end
-	-- the MAN OF THE MATCH panel stands beside the full-time card (right-hand side), a second after it
-	if motmPanel then
-		motmPanel.Visible = false
-		motmPanel.Position = UDim2.fromOffset(W - pad - 6 - motmPanel.Size.X.Offset, motmPanel.Position.Y.Offset)
-		-- 22 Dec: it came up before its frame and card pictures had downloaded (the name was dark on navy, unreadable).
-		-- Fetch them first; if they still aren't here after 6 s it shows anyway.
-		local loaded = false
-		task.spawn(function()
-			pcall(function() game:GetService("ContentProvider"):PreloadAsync({ motmPanel }) end)
-			loaded = true
-		end)
-		task.delay(1, function()
-			local t0 = os.clock()
-			while not loaded and os.clock() - t0 < 5 and motmPanel.Parent do task.wait(0.1) end
-			if motmPanel.Parent then motmPanel.Visible = true end
-		end)
-	end
-	-- the commentary bar (a tiny final line and the news) hides while the card is up; Key Moments has the news
-	local capBar = content:FindFirstChild("Caption")
-	if capBar then
-		capBar.Visible = false
-		f.Destroying:Connect(function()
-			if capBar.Parent then capBar.Visible = not content:FindFirstChild("Interview") end -- (and stays away for the QUICK CHAT)
-		end)
-	end
-	-- then clear the way, so the stats and key moments can be read (or tap it away)
-	local tapAway = Instance.new("TextButton")
-	tapAway.Name = "TapAway"
-	tapAway.BackgroundTransparency = 1
-	tapAway.Text = ""
-	tapAway.Size = UDim2.fromScale(1, 1)
-	tapAway.ZIndex = 11
-	tapAway.Parent = f
-	-- THE PAPERS: tomorrow's back page is under the card (screens.paper); a tap on it and the stats are there
-	local paper
-	if not result.watch and not result.shootout then
-		local roomW, roomH = W - (motmPanel and motmPanel.Size.X.Offset + pad or 0), controlsY - (PHONE and 4 or 8)
-		local function crestOf(parent, side, size)
-			local crest, club = side == "home" and result.homeCrest or result.awayCrest, side == "home" and myClub or theirClub
-			if crest and type(crest) == "table" and not crest.name then
-				Badge.mount(parent, Data.style(crest), 0, 0, size)
-			else
-				clubBadge(parent, club.club or club, 0, 0, size)
-			end
-		end
-		local function printPaper()
-			local okP, made = pcall(screens.paper, content, result, scorers, roomW, roomH, crestOf)
-			if okP then paper = made else warn("[Paper] " .. tostring(made)) end
-		end
-		printPaper()
-		-- QUICK CHAT (screens.chat): now and then a question or two first, then the paper with your answers in it
-		bug.chat = function()
-			if not screens.chat.due(result, skipping, reward) then return false end
-			local okC, err = pcall(screens.chat.show, content, result, scorers, roomW, roomH, crestOf, function(said)
-				if capBar and capBar.Parent then capBar.Visible = true end
-				if #said > 0 then
-					result.interview = said
-					paper:Destroy()
-					printPaper()
-				end
-				if paper and paper.Parent then paper.Visible = true end
+			local nm = text(motmPanel, motm.name .. (motm.side == "home" and "" or "  (" .. (result.away or "") .. ")"), 4, midH - 12 - nameH, pw - 8, nameH, PHONE and 13 or 20, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			nm.TextTruncate = Enum.TextTruncate.AtEnd
+			motmPanel.MouseButton1Click:Connect(function()
+				motmPanel.Visible = false -- tap to see the pitch again
 			end)
-			if not okC then
-				warn("[Chat] " .. tostring(err))
-				local half = content:FindFirstChild("Interview")
-				if half then half:Destroy() end
-				return false
-			end
-			if capBar and capBar.Parent then capBar.Visible = false end
-			return true
 		end
+		applyState(result.state)
+		normalB.Visible = false
+		fastB.Visible = false
+		skipB.Visible = false
+		subsB.Visible = false
+		matchOver = true
+	 if PHONE then
+	  phoneHud.finished=true
+	  phoneHud.open=false
+	  phoneHud.refresh()
+	 end
+		-- no REPLAY GOAL button any more (Mark, 19 Dec: goal replays "just look like you scored 2 goals")
+		viewB.Visible = false
+		-- a new player's first matches each bring a free pack: straight to it, then on to the next match
+		local reward = result.welcomePack and not result.watch and (packs or 0) > 0
+		goB.Text = reward and (PHONE and "OPEN PACK!" or "OPEN YOUR PACK") or "CONTINUE"
+		goB.Visible = true
+		if result.scores and not result.watch then
+			-- FULL TIME SCORES: in the button row, where NORMAL / FAST / SKIP were (a phone: between MATCH DETAILS and CONTINUE)
+			local okS, bad = pcall(function()
+				local sx = PHONE and 181 or 0
+				screens.scoreStrip(goB.Parent, result.scores, sx, 0, PHONE and goB.Position.X.Offset - 8 - sx or 574, goB.Size.Y.Offset)
+			end)
+			if not okS then warn("[Scores] " .. tostring(bad)) end
+		end
+		locked = false
+		if result.first then screens.mark("first match over") end
+		goB.MouseButton1Click:Connect(function()
+			if reward then
+				screens.packNext = "CLUB" -- home: PLAY is the big card there
+				show("OPENING")
+				return
+			end
+			show(result.backTo or (result.competition and "SEASON" or "CLUB"))
+		end)
+
+		if result.rematch and screens.duel and not result.watch then screens.duel.rematch(goB, result.rematch) end
+		-- Spectators get the neutral plate even if the home team won.
+		local won = not result.watch and ((kicks and kicks.won == true) or (not kicks and result.homeGoals > result.awayGoals))
+		if won or (result.watch and result.winnerName) then
+			-- a League Arch final (watch view) or a big win = the big UK full-time roar (MatchSounds.BIG_WIN)
+			sounds.on("win", { at = 1.0, big = result.watch or (result.homeGoals - result.awayGoals >= ((MatchSnd.mod and MatchSnd.mod.BIG_WIN) or 3)) })
+		end
+		local f = bigMoment(content, W, controlsY - 4, {
+			title = "",
+			color = vcol,
+			flash = won and Color3.fromRGB(255, 240, 170) or vcol,
+			party = won and { homeColor, rgb(myClub.kit.trim), Color3.new(1, 1, 1), THEME.good } or nil,
+			lines = {},
+		})
+		-- GPT's full-time card: both badges, the score, the verdict and your coins
+		do
+			local kind = result.watch and "draw" or won and "win" or (not kicks and result.homeGoals == result.awayGoals) and "draw" or "loss"
+			local artW, artH = PHONE and 736 or 1080, PHONE and 420 or 440
+			-- Mark's play test, 21 Dec: the Man of the Match panel covered the result and only a tiny line and green
+			-- words were left. Now the card stays up (badges and score, big in the middle) and Man of the Match stands
+			-- BESIDE it on the right, never over it; the commentary bar under it is hidden while it's up.
+			local motmRoom = motmPanel and motmPanel.Size.X.Offset + (PHONE and 10 or 24) or 0
+			local areaW, areaH = W - motmRoom, controlsY - 4
+			local scale = math.min((areaW - (PHONE and 12 or 60)) / artW, (areaH - (PHONE and 8 or 40)) / artH)
+			local pw, ph = math.floor(artW * scale), math.floor(artH * scale)
+			local card = Instance.new("ImageLabel")
+			card.Name = "FullTimeCard"
+			card.BackgroundTransparency = 1
+			card.AnchorPoint = Vector2.new(0.5, 0.5)
+			card.Position = UDim2.fromOffset(areaW / 2, areaH / 2)
+			card.Size = UDim2.fromOffset(pw, ph)
+			card.Image = FULL_TIME_ART[kind][PHONE and "phone" or "desk"]
+			card.ZIndex = 7
+			card.Parent = f
+			scenePlate(f, "fulltime", 5) -- GPT's stadium at night behind the card
+			local pop = Instance.new("UIScale")
+			pop.Scale = GuiService.ReducedMotionEnabled and 1 or 0.6
+			pop.Parent = card
+			TweenService:Create(pop, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			local function words(s, cx, cy, w, h, size, colour, name)
+				local t = text(card, s, cx * pw - w * pw / 2, cy * ph - h * ph / 2, w * pw, h * ph, math.floor(size * ph), colour or Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+				t.Name = name
+				t.TextWrapped = false
+				t.TextScaled = true
+				local cap = Instance.new("UITextSizeConstraint")
+				cap.MaxTextSize = math.max(10, math.floor(size * ph))
+				cap.Parent = t
+				t.ZIndex = 8
+				return t
+			end
+			local ink = Color3.fromRGB(20, 28, 60)
+			words((result.shootout or result.cupPens) and "PENALTIES" or result.extraTime and "AFTER EXTRA TIME" or "FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
+			if bug.contest and result.contest.cup then
+				local cn = words(bug.contest, 0.5, 0.197, 0.4, 0.05, 0.05, THEME.accent, "Contest")
+				local cs = Instance.new("UIStroke")
+				cs.Color = Color3.fromRGB(10, 16, 40)
+				cs.Thickness = PHONE and 1.5 or 2.5
+				cs.Parent = cn
+			end
+			local v = words(verdict, 0.5, 0.263, 0.34, 0.13, 0.12, Color3.new(1, 1, 1), "Verdict")
+			local vs = Instance.new("UIStroke")
+			vs.Color = Color3.fromRGB(10, 16, 40)
+			vs.Thickness = PHONE and 2 or 3
+			vs.Parent = v
+			words(string.format("%d-%d", result.homeGoals, result.awayGoals), 0.5, 0.526, 0.2, 0.2, 0.19, ink, "Score")
+			words(string.upper(result.home), 0.1845, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "HomeName")
+			words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
+			local tip = why and why.tip and not result.fairPayNews and why.tip or nil
+			words(pay, 0.5, (result.fairPayNews or tip) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
+			if why then
+				-- the reason, between the two club names; what to try next time, inside the coins box
+				local w = words(why.text, 0.5, 0.752, 0.325, 0.1, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
+				w.TextWrapped = true
+				if tip then words("NEXT TIME: " .. tip, 0.5, 0.902, 0.44, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "WhyTip") end
+			end
+			if result.fairPayNews then
+				-- FAIR PAY: why the coins were cut (or the bonus for beating a stronger club), inside the coins box under the coins
+				local fp = words(result.fairPayNews, 0.5, 0.902, 0.44, 0.06, 0.026, Color3.new(1, 1, 1), "FairPay")
+				fp.TextWrapped = true
+			end
+			local logo = Instance.new("ImageLabel")
+			logo.Name = "Logo"
+			logo.BackgroundTransparency = 1
+			logo.Size = UDim2.fromOffset(ph * 0.17, ph * 0.17)
+			logo.AnchorPoint = Vector2.new(0.5, 0.5)
+			logo.Position = UDim2.fromOffset(0.055 * pw + ph * 0.03, 0.06 * ph + ph * 0.06)
+			logo.Image = LOGO_IMAGE
+			logo.ScaleType = Enum.ScaleType.Fit
+			logo.ZIndex = 8
+			logo.Parent = card
+			-- the two badges, in the round wells
+			local crestS = math.floor(ph * 0.3)
+			local function well(crest, club, cx, name)
+				local holder = Instance.new("Frame")
+				holder.Name = name
+				holder.BackgroundTransparency = 1
+				holder.Size = UDim2.fromOffset(crestS, crestS)
+				holder.Position = UDim2.fromOffset(cx * pw - crestS / 2, 0.462 * ph - crestS / 2)
+				holder.ZIndex = 8
+				holder.Parent = card
+				if crest and type(crest) == "table" and not crest.name then
+					Badge.mount(holder, Data.style(crest), 0, 0, crestS)
+				else
+					clubBadge(holder, club.club or club, 0, 0, crestS)
+				end
+				for _, d in ipairs(holder:GetDescendants()) do
+					if d:IsA("GuiObject") then
+						d.ZIndex = 9
+					end
+				end
+			end
+			well(result.homeCrest, myClub, 0.1845, "HomeCrest")
+			well(result.awayCrest, theirClub, 0.8155, "AwayCrest")
+		end
+		-- TROPHY PARTY: the league won, promotion or the FCG Cup: the big celebration a few seconds after full time
+		-- (or as soon as the full-time card is tapped away / CONTINUE is pressed)
+		if result.trophyParty and not result.watch then
+			local partied = false
+			local function party()
+				if partied then return end
+				partied = true
+				pcall(screens.trophyParty, result)
+			end
+			f.Destroying:Connect(party)
+			task.delay(6, function() if content.Parent then party() end end)
+		end
+		-- the MAN OF THE MATCH panel stands beside the full-time card (right-hand side), a second after it
+		if motmPanel then
+			motmPanel.Visible = false
+			motmPanel.Position = UDim2.fromOffset(W - pad - 6 - motmPanel.Size.X.Offset, motmPanel.Position.Y.Offset)
+			-- 22 Dec: it came up before its frame and card pictures had downloaded (the name was dark on navy, unreadable).
+			-- Fetch them first; if they still aren't here after 6 s it shows anyway.
+			local loaded = false
+			task.spawn(function()
+				pcall(function() game:GetService("ContentProvider"):PreloadAsync({ motmPanel }) end)
+				loaded = true
+			end)
+			task.delay(1, function()
+				local t0 = os.clock()
+				while not loaded and os.clock() - t0 < 5 and motmPanel.Parent do task.wait(0.1) end
+				if motmPanel.Parent then motmPanel.Visible = true end
+			end)
+		end
+		-- the commentary bar (a tiny final line and the news) hides while the card is up; Key Moments has the news
+		local capBar = content:FindFirstChild("Caption")
+		if capBar then
+			capBar.Visible = false
+			f.Destroying:Connect(function()
+				if capBar.Parent then capBar.Visible = not content:FindFirstChild("Interview") end -- (and stays away for the QUICK CHAT)
+			end)
+		end
+		-- then clear the way, so the stats and key moments can be read (or tap it away)
+		local tapAway = Instance.new("TextButton")
+		tapAway.Name = "TapAway"
+		tapAway.BackgroundTransparency = 1
+		tapAway.Text = ""
+		tapAway.Size = UDim2.fromScale(1, 1)
+		tapAway.ZIndex = 11
+		tapAway.Parent = f
+		-- THE PAPERS: tomorrow's back page is under the card (screens.paper); a tap on it and the stats are there
+		local paper
+		if not result.watch and not result.shootout then
+			local roomW, roomH = W - (motmPanel and motmPanel.Size.X.Offset + pad or 0), controlsY - (PHONE and 4 or 8)
+			local function crestOf(parent, side, size)
+				local crest, club = side == "home" and result.homeCrest or result.awayCrest, side == "home" and myClub or theirClub
+				if crest and type(crest) == "table" and not crest.name then
+					Badge.mount(parent, Data.style(crest), 0, 0, size)
+				else
+					clubBadge(parent, club.club or club, 0, 0, size)
+				end
+			end
+			local function printPaper()
+				local okP, made = pcall(screens.paper, content, result, scorers, roomW, roomH, crestOf)
+				if okP then paper = made else warn("[Paper] " .. tostring(made)) end
+			end
+			printPaper()
+			-- QUICK CHAT (screens.chat): now and then a question or two first, then the paper with your answers in it
+			bug.chat = function()
+				if not screens.chat.due(result, skipping, reward) then return false end
+				local okC, err = pcall(screens.chat.show, content, result, scorers, roomW, roomH, crestOf, function(said)
+					if capBar and capBar.Parent then capBar.Visible = true end
+					if #said > 0 then
+						result.interview = said
+						paper:Destroy()
+						printPaper()
+					end
+					if paper and paper.Parent then paper.Visible = true end
+				end)
+				if not okC then
+					warn("[Chat] " .. tostring(err))
+					local half = content:FindFirstChild("Interview")
+					if half then half:Destroy() end
+					return false
+				end
+				if capBar and capBar.Parent then capBar.Visible = false end
+				return true
+			end
+		end
+		tapAway.MouseButton1Click:Connect(function()
+			if not f.Parent then return end -- a double tap
+			f:Destroy()
+			if paper and paper.Parent and not bug.chat() then paper.Visible = true end
+		end)
+		-- (it used to go by itself after 6 s; now it stays until it's tapped away or CONTINUE is pressed)
 	end
-	tapAway.MouseButton1Click:Connect(function()
-		if not f.Parent then return end -- a double tap
-		f:Destroy()
-		if paper and paper.Parent and not bug.chat() then paper.Visible = true end
-	end)
-	-- (it used to go by itself after 6 s; now it stays until it's tapped away or CONTINUE is pressed)
+	finishMatch()
 end
 
 ------------------------------------------------------------
@@ -10972,6 +10992,7 @@ screens.SHOP = function(message)
 	local h = CH - top - foot - noteH - (PHONE and 14 or 34)
 	local w = math.floor((CW - x0 * 2 - gap * 3) / 4)
 	local picH = math.floor(h * (PHONE and 0.38 or 0.46))
+	if PHONE then picH = math.min(picH, math.max(36, h - 120)) end
 	local btnH = PHONE and 38 or 50
 	local r = PHONE and 10 or 16
 	local function card(i, name, label, about, colour, pic, rect)
@@ -10992,12 +11013,18 @@ screens.SHOP = function(message)
 		while size > 10 and TextService:GetTextSize(label, size, Enum.Font.GothamBlack, Vector2.new(9999, 100)).X > w - 14 do size -= 1 end
 		text(c, label, 6, picH + (PHONE and 2 or 8), w - 12, nameH, size, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center).TextWrapped = false
 		local aboutY = picH + nameH + (PHONE and 2 or 10)
-		local a = text(c, about, 8, aboutY, w - 16, h - aboutY - btnH - (PHONE and 6 or 16), PHONE and 11 or 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		local a = text(c, about, 8, aboutY, w - 16, h - aboutY - btnH - (PHONE and 6 or 16), PHONE and 14 or 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 		a.TextWrapped = true
+		if PHONE then
+			a.TextScaled = true
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = 14
+			cap.Parent = a
+		end
 		return c
 	end
 	local pad = PHONE and 6 or 12
-	local sheet = THEME.act("DESIGN")
+	local sheet = THEME.act("LOOKS")
 	local looks = card(1, "ShopLooks", "LOOKS SHOP", "Paint, lights, mascots and card frames.", Color3.fromRGB(120, 60, 190), sheet and sheet[1] or "", sheet and sheet[2])
 	local open = btn(looks, "OPEN", pad, h - btnH - pad, w - pad * 2, btnH, THEME.accent, PHONE and 15 or 20, THEME.header)
 	open.Name = "OpenLooksShop"
@@ -11009,6 +11036,8 @@ screens.SHOP = function(message)
 		local c = card(i + 1, "Shop_" .. pass.key, pass.name, pass.about, HUES[(i - 1) % #HUES + 1], ICONS[pass.key] or "")
 		if shop.passes and shop.passes[pass.key] then
 			text(c, "✓ YOURS", pad, h - btnH - pad, w - pad * 2, btnH, PHONE and 15 or 20, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		elseif shop.canSave == false and not shop.tester then
+			text(c, "CLOSED", pad, h - btnH - pad, w - pad * 2, btnH, PHONE and 15 or 20, THEME.dim, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		else
 			local b = btn(c, shop.tester and "FREE" or "CHECK", pad, h - btnH - pad, w - pad * 2, btnH, THEME.accent, PHONE and 15 or 20, THEME.header)
 			b.Name = "Buy_" .. pass.key
@@ -11026,11 +11055,11 @@ screens.SHOP = function(message)
 	text(content, note, x0, y, CW - x0 * 2, noteH, PHONE and 12 or 17, message and THEME.accent or THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 	y += noteH + (PHONE and 2 or 8)
 	local half = math.floor((CW - x0 * 2 - gap) / 2)
-	local odds = btn(content, "PACK ODDS: see every card's chance", x0, y, half, foot, THEME.panel2, PHONE and 13 or 17)
+	local odds = btn(content, PHONE and "PACK ODDS" or "PACK ODDS: see every card's chance", x0, y, half, foot, THEME.panel2, PHONE and 16 or 17)
 	odds.Name = "OddsButton"
 	odds.MouseButton1Click:Connect(function() if not locked then show("ODDS", "SHOP") end end)
 	-- AUDIO CREDITS (CC BY crowd recordings)
-	local credits = btn(content, "CREDITS", x0 + half + gap, y, half, foot, THEME.panel2, PHONE and 13 or 17)
+	local credits = btn(content, "CREDITS", x0 + half + gap, y, half, foot, THEME.panel2, PHONE and 16 or 17)
 	credits.Name = "CreditsButton"
 	credits.MouseButton1Click:Connect(function() if not locked and screens.CREDITS then show("CREDITS", "SHOP") end end)
 	screens.backButton(content, "ShopBack", function() show("PACKS") end)
@@ -16984,13 +17013,19 @@ task.spawn(function()
 			scale.Scale = zoom
 			L.W, L.H = math.max(680,math.floor((area.X-12)/zoom)), math.max(372,math.floor((area.Y-12)/zoom))
 			L.barY = L.H - L.barH - 4
+			-- Use the unused coin line and extra height without shrinking the album controls.
+			local count = math.max(1, #F.view.mine.cards, #F.view.theirs.cards)
+			local coins = F.view.mine.coins > 0 or F.view.theirs.coins > 0
+			local reserve = 26 + 17 + 2 + (coins and 20 or 0)
+			local maxPanel = math.min(220, L.barY - L.panelY - 8 - (F.view.held and 68 or 96))
+			L.cw = math.min(math.floor((maxPanel - reserve) / 1.5), math.floor(((L.W - 30) / 2 - 12) / count) - 4)
+			L.gap, L.ch = L.cw + 4, math.floor(1.5 * L.cw)
+			L.panelH = math.max(134, reserve + L.ch)
+			L.browseY = L.panelY + L.panelH + 4
 			L.browseH = L.barY - L.browseY - 4
 			local cols = math.max(2, math.floor((L.W-158)/174))
 			L.tileW = math.floor((L.W-158-6*(cols-1))/cols)
 			L.tileH = math.max(45,math.floor((L.browseH-6)/2))
-			local count = math.max(1,#F.view.mine.cards,#F.view.theirs.cards)
-			L.cw = math.min(46, math.floor(((L.W-30)/2-12)/count)-4)
-			L.gap, L.ch = L.cw+4, math.floor(1.5*L.cw)
 		else
 			scale.Scale = math.clamp(math.min((vp.X-16)/L.W, (vp.Y-60)/L.H), 0.3, 1.6)
 		end
@@ -17062,6 +17097,49 @@ task.spawn(function()
 		no.MouseButton1Click:Connect(function() f:Destroy() end)
 	end
 
+	local function inspectOffer(body, v, mine, c, entry, source)
+		if F.view ~= v or not F.open or not body.Visible or win:FindFirstChild("AreYouSure") then return end
+		local preview = box(win, 0, 0, L.W, L.H, THEME.bg, "TradeInspect")
+		preview.ZIndex = 19
+		preview.Active = true
+		local height = math.min(444, L.H - 32)
+		local width = math.floor(height / 1.5)
+		local x = math.floor((L.W - width - 352) / 2)
+		local y = math.floor((L.H - height) / 2)
+		local card = makeCard(entry, false, UDim2.fromOffset(width, height))
+		card.Position = UDim2.fromOffset(x, y)
+		card.Parent = preview
+		local left, top = x + width + 24, math.floor(L.H / 2) - 144
+		text(preview, mine and "YOU GIVE" or "YOU GET", left, top, 328, 32, 22, THEME.accent, Enum.Font.GothamBlack)
+		local detail = text(preview, lotWords({c}, 0, true), left, top + 36, 328, 116, 19, THEME.text, Enum.Font.GothamBold)
+		detail.TextWrapped = true
+		detail.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 19
+		cap.Parent = detail
+		local back = btn(preview, "BACK TO TRADE", left, top + 228, 328, 48, THEME.accent, 18, THEME.header)
+		back.Name = "BackToTrade"
+		local selected = GuiService.SelectedObject == source
+		local function close()
+			if not preview.Parent then return false end
+			preview:Destroy()
+			if not body.Parent or F.view ~= v or not F.open then return false end
+			body.Visible = true
+			if selected then GuiService.SelectedObject = source end
+			return true
+		end
+		back.Activated:Connect(close)
+		if mine and not v.held then
+			local remove = btn(preview, "REMOVE ONE", left, top + 166, 328, 48, THEME.panel2, 18)
+			remove.Name = "RemoveOne"
+			remove.Activated:Connect(function()
+				if close() and not v.held and onTable(v.mine, c.key) == c.n then put(c.key, c.n - 1) end
+			end)
+		end
+		body.Visible = false
+		if selected then GuiService.SelectedObject = back end
+	end
+
 	local function drawSide(parent, side, mine, x, w, v)
 		-- (GPT's trade desk: your side blue, theirs gold)
 		local panel = box(parent, x, L.panelY, w, L.panelH, mine and Color3.fromRGB(14, 62, 134) or Color3.fromRGB(98, 70, 8), mine and "YouGive" or "YouGet")
@@ -17091,19 +17169,15 @@ task.spawn(function()
 					tag.ZIndex = 12
 				end
 				text(panel, L.phone and (c.tier == 6 and "LEG" or tostring(c.tier) .. "★") or tierWords(c.tier), 8 + (i - 1) * L.gap - 3, y + L.ch, L.cw + 6, L.phone and 17 or 16, L.phone and 14 or L.small - 2, TIER_COLOUR[c.tier] or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-				if mine and not v.held then
-					-- tap one of yours on the table to take a copy back off
-					local tap = Instance.new("TextButton")
-					tap.Name = "TakeBack" .. i
-					tap.BackgroundTransparency = 1
-					tap.Text = ""
-					tap.Size = UDim2.fromOffset(L.cw, L.ch)
-					tap.Position = card.Position
-					tap.ZIndex = 15
-					tap.Parent = panel
-					local key, n = c.key, c.n
-					tap.MouseButton1Click:Connect(function() put(key, n - 1) end)
-				end
+				local tap = Instance.new("TextButton")
+				tap.Name = "Inspect" .. i
+				tap.BackgroundTransparency = 1
+				tap.Text = ""
+				tap.Size = UDim2.fromOffset(L.cw, L.ch)
+				tap.Position = card.Position
+				tap.ZIndex = 15
+				tap.Parent = panel
+				tap.Activated:Connect(function() inspectOffer(parent, v, mine, c, e, tap) end)
 			end
 		end
 		-- an empty place for the next card
@@ -17235,6 +17309,8 @@ task.spawn(function()
 		if not v or not F.open then return end
 		layout()
 		local old = win:FindFirstChild("Body")
+		local preview = win:FindFirstChild("TradeInspect")
+		if preview then preview:Destroy() end
 		local previous = L.phone and old and old:FindFirstChild("TradeAlbum")
 		local offset = previous and previous:GetAttribute("Tab") == F.tab and previous.CanvasPosition
 		if old then old:Destroy() end
@@ -17368,7 +17444,7 @@ task.spawn(function()
 		F.open, F.view = false, nil
 		sg.Enabled = false
 		F.deadlineView = nil
-		for _, name in ipairs({ "Body", "AreYouSure" }) do
+		for _, name in ipairs({ "Body", "AreYouSure", "TradeInspect" }) do
 			local old = win:FindFirstChild(name)
 			if old then old:Destroy() end
 		end
@@ -17378,7 +17454,10 @@ task.spawn(function()
 	end)
 	-- TRADE DONE: the cards fly across, a sound, then the window goes
 	local function flyAcross(info)
+		local preview = win:FindFirstChild("TradeInspect")
+		if preview then preview:Destroy() end
 		local body = win:FindFirstChild("Body")
+		if body then body.Visible = true end
 		local give, get = body and body:FindFirstChild("YouGive"), body and body:FindFirstChild("YouGet")
 		sound("reveal_4")
 		if give and get and not GuiService.ReducedMotionEnabled then
