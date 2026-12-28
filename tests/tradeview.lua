@@ -88,3 +88,28 @@ inspect(false,false,false)
 inspect(true,true,false)
 inspect(false,true,false)
 print("PASS 252 trade layouts, 5 inspection flows and 10 result cases")
+
+local window = assert(load("return function(result,S)\n" ..
+	section("local pending = result.pendingShot\n			local mine = #S.mine", "local s = text(row, inOf(S.mine)") .. "return from end"))()
+for first=1,2 do
+	local S={mine={},theirs={},kicks=5}
+	for round=1,12 do
+		for turn=1,2 do
+			local defend=turn~=first
+			local offset=window({pendingShot={defend=defend}},S)
+			assert(offset==math.max(0,round-5))
+			table.insert(defend and S.theirs or S.mine,round%2==0)
+		end
+	end
+	assert(window({},S)==7)
+end
+print("PASS shootout window for both kicking orders through 12 rounds")
+
+local shopLayout = assert(load("return function(PHONE,CW,CH)\n" ..
+	section("local gap, x0, top = PHONE and 8 or 22", "local r = PHONE and 10 or 16") ..
+	"return w,h,picH,btnH end"))()
+for _,board in ipairs({{760,290},{760,330},{844,330},{900,354}}) do
+	local w,h,pic,button=shopLayout(true,board[1],board[2])
+	assert(w>=170 and pic>=36 and h-pic-24-button-6>=42)
+end
+print("PASS phone shop description and image space on four boards")

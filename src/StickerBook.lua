@@ -8821,7 +8821,11 @@ screens.MATCH = function(result)
 			local ds, dg = PHONE and 24 or 32, PHONE and 5 or 8
 			local dotsW = S.kicks * (ds + dg)
 			local nameW = math.floor((rw - scoreW) / 2 - dotsW - (PHONE and 34 or 40))
-			local from = math.max(0, math.max(#S.mine, #S.theirs + (result.pendingShot and not result.pendingShot.defend and 1 or 0)) - S.kicks) -- sudden death: the last five
+			-- Keep the pending kick visible, whichever team shoots first.
+			local pending = result.pendingShot
+			local mine = #S.mine + (pending and not pending.defend and 1 or 0)
+			local theirs = #S.theirs + (pending and pending.defend and 1 or 0)
+			local from = math.max(0, math.max(mine, theirs) - S.kicks)
 			local s = text(row, inOf(S.mine) .. " - " .. inOf(S.theirs), (rw - scoreW) / 2, 0, scoreW, btnH, PHONE and 24 or 32, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			s.Name = "PensScore"
 			s.ZIndex = 21
