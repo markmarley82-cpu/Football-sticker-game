@@ -378,7 +378,7 @@ function LivePitch.start(opts)
 						end
 					end)
 				end
-				drawSign(g, 90)
+				drawSign(g, g.last or 90)
 				task.wait(LivePitch.LINGER)
 				g.done = true -- not built again (the server stops it a minute after full time)
 				if g.build == b then teardown(g) end
@@ -644,7 +644,7 @@ function LivePitch.start(opts)
 			waiting = true
 			task.delay(LivePitch.REPORT_GAP, sendLatest)
 		end
-		if watching and g and ((g.stopAt and n >= g.stopAt) or n >= 90) then handle.watch(false) end
+		if watching and g and ((g.stopAt and n >= g.stopAt) or n >= (g.last or 90)) then handle.watch(false) end
 	end
 
 	remote.OnClientEvent:Connect(function(p)
@@ -668,11 +668,11 @@ function LivePitch.start(opts)
 			for _, e in ipairs(p.events or {}) do table.insert(g.events, e) end
 			g.minute = math.max(g.minute, tonumber(p.minute) or 0)
 			g.stopAt = p.stopAt
+			g.last = tonumber(p.last) or g.last
 			g.hold = p.hold
 			if p.t == "end" then
 				g.ended = true
 				g.final = p.final or g.final
-				g.last = tonumber(p.last) or g.last
 			end
 			if not g.build then drawSign(g) end
 		elseif p.t == "stop" then
@@ -709,14 +709,14 @@ function LivePitch.start(opts)
 				if bug.Visible then
 					local m = g.build and g.build.shown or g.minute
 					local h, a = LivePitch.score(g.events, m)
-					if g.ended and m >= 90 and g.final then h, a = g.final[1] or h, g.final[2] or a end
+					if g.ended and m >= (g.last or 90) and g.final then h, a = g.final[1] or h, g.final[2] or a end
 					bug.Text = string.format("%s  %d - %d  %s   %s", string.upper(tostring(g.info.home or "HOME")), h, a,
-						string.upper(tostring(g.info.away or "AWAY")), m >= 90 and g.ended and "FT" or (math.max(m, 0) .. "'"))
+						string.upper(tostring(g.info.away or "AWAY")), m >= (g.last or 90) and g.ended and "FT" or (math.max(m, 0) .. "'"))
 					bug.Size = small and UDim2.fromOffset(0, 30) or UDim2.fromOffset(0, 38)
 					bug.Position = UDim2.new(0.5, 0, 0, small and 42 or 6) -- phone: a row under BACK TO MATCH
 					bug.TextSize = small and 15 or 20
 				end
-				if watching and (not g or (g.ended and g.minute >= 90)) then handle.watch(false) end
+				if watching and (not g or (g.ended and g.minute >= (g.last or 90))) then handle.watch(false) end
 				local s = handle.seat
 				local sg = s and games[s.id]
 				if sg then

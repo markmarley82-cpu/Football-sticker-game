@@ -534,7 +534,8 @@ do
 			ok(extra or left,"after extra time") ok(P.won~=P.lost and (P.won or P.lost),"one winner")
 			ok(p.record.played==1 and p.record.won==(P.won and 1 or 0) and p.record.lost==(P.won and 0 or 1) and p.record.drawn==0,"a win or a defeat, never a draw")
 			ok(p.season.cup==(P.won and 2 or 4) and p.season.cupResults[1].pf~=p.season.cupResults[1].pa,"the cup goes on, or it's over: no replay")
-			ok(p.history[1].scored==out.homeGoals and p.history[1].conceded==out.awayGoals and out.homeGoals==out.awayGoals,"the score is the match's")
+			ok(p.history[1].scored==out.homeGoals and p.history[1].conceded==out.awayGoals and out.homeGoals==out.awayGoals and p.history[1].pens==(P.won and "W" or "L"),"the score is the match's")
+			ok(p.hall==nil or p.hall.wins==(P.won and 1 or 0),"the Hall of Fame counts it too")
 			ok(p.coins-coins==out.coinsEarned,"the coins on the card are the coins he got")
 			seen[P.won and "won" or "lost"]+=1
 		end

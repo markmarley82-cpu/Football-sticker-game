@@ -905,6 +905,7 @@ local function giveXP(profile, r, side)
 	profile.xp = profile.xp or {}
 	local ours = side == "away" and r.awayGoals or r.homeGoals
 	local theirs = side == "away" and r.homeGoals or r.awayGoals
+	local won = ours > theirs or r.pens ~= nil and r.pens.won == side -- (a cup tie on penalties)
 	local goals = {} -- player name -> goals he scored for us
 	for _, ev in ipairs(r.events or {}) do
 		if ev.kind == "goal" and ev.side == side and ev.who then
@@ -919,7 +920,7 @@ local function giveXP(profile, r, side)
 			if e and goals[e.player.name] then byKey[x.key] = goals[e.player.name] end
 		end
 		local okRating, rating = pcall(function() return strength(myTeamForMatch(profile).lineup) end)
-		HALL.record(profile, byKey, theirs, okRating and rating or nil, ours)
+		HALL.record(profile, byKey, theirs, okRating and rating or nil, ours, won)
 		profile.ownCelebNews = {}
 		for key, n in pairs(byKey) do
 			local now = profile.hall.goals[key]
@@ -944,7 +945,7 @@ local function giveXP(profile, r, side)
 		local e = x.key and Data.BY_KEY[x.key]
 		local minutes = math.clamp(tonumber(x.minutes) or 0, 0, 90)
 		local gain = e and Data.XP_PER_MATCH * minutes / 90 + Data.XP_PER_GOAL * (goals[e.player.name] or 0)
-			+ (ours > theirs and Data.XP_FOR_A_WIN or 0) + (motm and x.key == motm.key and MOTM_XP or 0)
+			+ (won and Data.XP_FOR_A_WIN or 0) + (motm and x.key == motm.key and MOTM_XP or 0)
 		if e and e.me then
 			-- you: your own long ladder (only your own card, on your own profile)
 			if minutes > 0 and x.key == profile.meKey and profile.me then
@@ -1368,6 +1369,7 @@ local function loadProfile(player)
 								opponent = h.opponent,
 								scored = math.max(0, math.floor(tonumber(h.scored) or 0)),
 								conceded = math.max(0, math.floor(tonumber(h.conceded) or 0)),
+								pens = (h.pens == "W" or h.pens == "L") and h.pens or nil,
 							})
 						end
 					end
@@ -2214,7 +2216,7 @@ local function fullTime(player, profile)
 	elseif not opponent.isPlayer then
 		clNews = "FRIENDLY: gate money only (bigger clubs, bigger crowd), no XP or Champions League points."
 	end
-	table.insert(profile.history, 1, { opponent = opponent.name, scored = r.homeGoals, conceded = r.awayGoals })
+	table.insert(profile.history, 1, { opponent = opponent.name, scored = r.homeGoals, conceded = r.awayGoals, pens = r.pens and (pensWon and "W" or "L") or nil })
 	while #profile.history > 8 do
 		table.remove(profile.history)
 	end

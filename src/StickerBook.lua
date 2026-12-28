@@ -3126,9 +3126,9 @@ screens.OVERVIEW = function()
 				break
 			end
 			local res, col = "D", THEME.draw
-			if m.scored > m.conceded then
+			if m.scored > m.conceded or m.pens == "W" then -- (pens: a cup tie settled on penalties)
 				res, col = "W", THEME.good
-			elseif m.scored < m.conceded then
+			elseif m.scored < m.conceded or m.pens == "L" then
 				res, col = "L", THEME.bad
 			end
 			local badge = box(results, pad, y2 + math.floor((rowH - badgeS) / 2), badgeS, badgeS, col, "Result")
@@ -9052,7 +9052,7 @@ screens.MATCH = function(result)
 					end
 					caption("The match was finished without you.", "Check your results on the CLUB screen.", THEME.bad, THEME.bad)
 					abandoned = true
-				elseif p and p.shootout then
+				elseif p and p.shootout and p.minute == minute then -- (sent from 115 on: not until the 120 minutes have been seen)
 					if mclock.wipe then mclock.uncover(minute) end
 					mclock.stop()
 					mclock.pens()
@@ -10164,6 +10164,8 @@ screens.chat = {
 		derbyLost = { "They won the derby. How are you?", "My dog ate our tactics!", "Well done to our rivals", "We'll be ready next time" },
 		lateWin = { "A winner at %d minutes! Were you worried?", "Never! Well... a wee bit", "Our fans roared it in", "We never gave up" },
 		lateDraw = { "Level at %d minutes! How?", "Magic beans at half time!", "The team kept believing", "We never stopped working" },
+		pensWin = { "Through on penalties! How are the nerves?", "I couldn't look!", "Never in doubt. Honest!", "We've practised those every day" },
+		pensLost = { "Out on penalties. That's a tough one.", "I'm proud of every one of them", "Penalties are so hard!", "We'll practise. Lots" },
 		lateLost = { "They scored so late. What happened?", "We were thinking about our tea!", "Well played to them", "We switched off. We'll learn" },
 		bigWin = { "%d goals! What's the secret?", "Banana sandwiches!", "The whole team was super", "Lots of hard training" },
 		bigLost = { "That was a tough one. What now?", "Can we have smaller goals?", "My team never stopped trying", "We train hard and come back" },
@@ -10223,6 +10225,9 @@ function screens.chat.questions(result, scorers, me)
 	local final = type(result.contest) == "table" and result.contest.cup and result.contest.round == "FINAL"
 	if party then
 		ask(party.kind == "cup" and "cup" or party.kind == "promoted" and "promoted" or "champions")
+	elseif result.cupPens then -- (the goals are level, but somebody won)
+		ask(result.cupPens.won and "pensWin" or "pensLost")
+		late = nil
 	elseif final and h <= a then
 		ask(h == a and "finalDraw" or "finalLost")
 	elseif result.derby then
@@ -16375,7 +16380,7 @@ end)()
 		fitted(strip, placeText, 8, 0, tw, topH, PHONE and 14 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Left).Name = "LeaguePlace"
 		for i = 1, dots do -- your last few results, newest on the right
 			local m = history[dots - i + 1]
-			local r = m.scored > m.conceded and "W" or m.scored < m.conceded and "L" or "D"
+			local r = m.pens or m.scored > m.conceded and "W" or m.scored < m.conceded and "L" or "D"
 			local b = box(strip, strip.Size.X.Offset - dotsW + (i - 1) * (dot + 4), math.floor((topH - dot) / 2), dot, dot, r == "W" and THEME.good or r == "L" and THEME.bad or THEME.draw, "Form")
 			corner(b, 5)
 			text(b, r, 0, 0, dot, dot, PHONE and 11 or 16, Color3.fromRGB(14, 20, 38), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)

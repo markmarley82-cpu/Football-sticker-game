@@ -1011,6 +1011,7 @@ do
     local r=named("ShootoutRow")
     if r and alive(r) then
      rows+=1 k0,s0=k0 or showed.kick,s0 or showed.save
+     if rows==1 then local told for _,o in ipairs(nodes) do if type(o.Text)=="string" and o.Text:find("^PENALTIES  %d") and alive(o) then told=true end end assert(told,"no shootout until the 120 minutes have been seen") end
      local p=me.live and me.live.m.pending
      if not inSpawned() and p and p~=last then
       local dive,spot,shoot=named("Dive1Low"),named("Spot31"),named("Shoot")
@@ -1199,6 +1200,7 @@ do
    is("lateWin",{homeGoals=1,awayGoals=0,events={g("home",88)}}) is("lateDraw",{homeGoals=1,awayGoals=1,events={g("away",3),g("home",90)}}) is("lateLost",{homeGoals=0,awayGoals=1,events={g("away",86)}})
    is("win",{homeGoals=2,awayGoals=0,events={g("home",10),g("home",88)}}) -- it settled nothing
    is("derbyWin lateWin",{homeGoals=1,awayGoals=0,derby={},events={g("home",88)}}) is("derbyDraw",{homeGoals=1,awayGoals=1,derby={}}) is("derbyLost",{homeGoals=0,awayGoals=1,derby={}})
+   is("pensLost",{homeGoals=1,awayGoals=1,cupPens={lost=true},contest={cup=true,round="FINAL"}}) is("pensWin",{homeGoals=0,awayGoals=0,cupPens={won=true},contest={cup=true,round="SEMI FINAL"}})
    is("cup",{homeGoals=2,awayGoals=1,trophyParty={kind="cup"},contest={cup=true,round="FINAL"}}) is("promoted",{homeGoals=0,awayGoals=1,trophyParty={kind="promoted"}}) is("champions",{homeGoals=1,awayGoals=0,trophyParty={kind="champions"}})
    is("finalLost",{homeGoals=0,awayGoals=1,contest={cup=true,round="FINAL"}}) is("finalDraw",{homeGoals=1,awayGoals=1,contest={cup=true,round="FINAL"}})
    is("win red",{homeGoals=2,awayGoals=1,events={redCard,knock}}) is("win hurt",{homeGoals=2,awayGoals=1,events={knock}}) is("win star",{homeGoals=2,awayGoals=1,motm={side="home",name="Al"}})
