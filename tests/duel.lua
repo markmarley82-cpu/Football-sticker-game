@@ -534,4 +534,51 @@ do
  for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
  print("PASS shootouts: 60 played, "..sudden.." to sudden death, turn about, coins capped, record kept, leaving, NOT NOW, rematch both ways")
 end
+-- 11. A SHOOTOUT AGAINST THE COMPUTER: nobody else needed; coins capped, a better club after every win, nothing on the match record
+do
+ local pa=api.p[a] local solo=function() t+=2 shown[a]=nil Duel._pens.solo(a) return shown[a] end
+ local function play(clever)
+  local r=solo() ok(r and r.solo and r.backTo=="HUB" and r.shootout and r.pendingShot and not r.duel and pa.duel and pa.duel.solo,"it starts at once")
+  local n=0
+  while r.pendingShot do
+   local p=r.pendingShot n+=1 ok(n<60,"it ends")
+   ok(not p.versus and (p.defend==true)==(#r.shootout.mine>#r.shootout.theirs) and #r.events==0 and r.cupPens==nil,"you shoot, then you save")
+   local aim
+   if clever==nil then aim=nil
+   elseif p.defend then aim={col=clever and p.hint or math.random(3),row=clever and p.hintRow or math.random(2),timing="good"}
+   else aim={col=math.random(3),row=math.random(2),power=clever and (p.sweet[1]+p.sweet[2])/2 or math.random()} end
+   r=api.shot(a,aim) ok(r and r.lastShot,"the kick's shown") local list=p.defend and r.shootout.theirs or r.shootout.mine ok(list[#list]==(r.lastShot.outcome=="goal"),"the row says what happened")
+  end
+  ok(r.shootout.won~=r.shootout.lost and (r.homeGoals>r.awayGoals)==(r.shootout.won==true) and pa.duel==nil and pa.live==nil,"one winner, and he's free")
+  return r
+ end
+ local played,hist,last=pa.record.played,#pa.history,pa.lastMatch
+ for name,clever in pairs({clever=true,wild=false}) do
+  local won,kicks,foes,before=0,0,{},nil
+  for n=1,300 do
+   if n%6==1 then T+=86400 end
+   local coins,run,best=pa.coins,pa.solo.run,pa.solo.best
+   local r=play(clever) local W=r.shootout.won==true
+   won+=W and 1 or 0 kicks+=#r.shootout.mine+#r.shootout.theirs
+   ok(pa.coins-coins==(n%6==0 and 0 or W and 20 or 10) and r.coinsEarned==pa.coins-coins and (r.pensNews~=nil)==(n%6==0),"coins: 5 a day")
+   ok(pa.solo.run==(W and run+1 or 0) and pa.solo.best==math.max(best,pa.solo.run) and r.soloRecord.run==pa.solo.run,"the run")
+   ok(r.away~=before,"never the same club twice running") before=r.away
+   local k=math.min(run,10) foes[k]=foes[k] or {0,0} foes[k][1]+=1 for _,e in ipairs(r.awayXI) do foes[k][2]+=e.ovr or e.player and e.player.ovr or 0 end
+  end
+  local s="" for k=0,10 do if foes[k] then s..=string.format(" %d:%.0f",k,foes[k][2]/foes[k][1]/11) end end
+  print(string.format("  solo shootouts, %s: won %.0f%%, %.1f kicks, best run %d, their level after so many wins:%s",name,won/3,kicks/300,pa.solo.best,s))
+  if name=="clever" then ok(won/3>60 and won/3<96,"reading the clues pays, but it's no walkover: "..won/3) else ok(won/3>20 and won/3<60,"just guessing: "..won/3) end
+ end
+ play(nil) -- (never picks: the stats take every kick)
+ ok(pa.record.played==played and #pa.history==hist and pa.lastMatch==last,"it isn't a match")
+ -- pressed twice, in a match, a pack open, rubbish, leaving, a screen that went wrong
+ local r=solo() local D=pa.duel ok(r and D,"on") ok(solo()==nil and pa.duel==D,"not two at once")
+ ok(api.on(a,nil)==nil and pa.duel==D,"PLAY ON does nothing") Duel.skip(a) ok(pa.duel==D,"nor does SKIP") api.shot(a,{col=9,row="x",power=0/0}) ok(pa.duel==D or pa.duel==nil,"rubbish is no pick")
+ pa.duel=D local coins=pa.coins Duel.leaving(a) ok(pa.duel==nil and pa.coins==coins,"left: nothing paid, nothing stuck")
+ local later=Duel._ctx.later local jobs={} Duel._ctx.later=function(s,f) jobs[#jobs+1]=f end
+ solo() ok(pa.duel,"on") t+=100 jobs[#jobs]() ok(pa.duel,"still on") t+=100 jobs[#jobs]() ok(pa.duel==nil,"a dead screen doesn't lock him out") Duel._ctx.later=later
+ pa.opening=true ok(solo()==nil and pa.duel==nil,"pack first") pa.opening=nil pa.live={} ok(solo()==nil and pa.duel==nil,"match first") pa.live=nil
+ for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
+ print("PASS shootouts against the computer")
+end
 print("PASS duel: "..checks.." checks")

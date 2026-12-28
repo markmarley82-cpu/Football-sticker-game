@@ -28,6 +28,8 @@ MENU STYLE (GPT's #99, assets/menu-style): the pictures are on main but NOT wire
 STILL TO SEE FROM THE 28 DEC PICTURES: the trade desk ones (needs two players), OFFSIDE, the shootout and sudden death headlines, comedy-5, the boots (the shop is coming soon), and on a phone the league table, fixtures and trophy shelves without a pop-up over them.
 And from ONE MOMENT FOLLOWS ON: the free kick being struck after a card, and play going on after YOUR SHOT / YOUR SAVE; the post sound off the post, heard.
 
+SHOOTOUT AGAINST THE COMPUTER (phone Claude, 28 Dec; Mark: "Go ahead"). MORE GAMES has a fifth card, SHOOTOUT: five kicks each then sudden death, you shoot then you save, no second player needed. Code and tests are done (DuelServer Pens.solo, MatchEngine CUP.only, StickerServer soloOff / soloSettle). To do in Studio: put the scripts in, then look at (a) the five cards on MORE GAMES, computer and phone, with the picture on the new one; (b) one whole shootout: the ends, the row of kicks, the winner's card, NEXT TEAM / TRY AGAIN beside CONTINUE, and CONTINUE going back to MORE GAMES; (c) pressing NEXT TEAM three or four times running: nothing left over from the last one.
+
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 

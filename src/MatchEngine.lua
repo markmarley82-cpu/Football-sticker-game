@@ -1579,8 +1579,9 @@ function takeShot(m, aim, dive)
 		-- YOUR SAVE. aim = { col = 1..3, row = 1 (low) or 2 (high), timing = "early" / "good" / "late" }
 		local col, row, timing = aim.col, aim.row or 1, aim.timing
 		local trueTell = TELL_TRUE + 0.4 * (edge(c.keeper, c.shot) - 0.5)
-		if c.shootout then trueTell -= CUP.tell end
-		local wrongIn = c.shootout and CUP.wrong or SAVE_WRONG
+		local ease = c.shootout and m.pensEase or 0
+		if c.shootout then trueTell -= CUP.tell - 0.3 * ease end
+		local wrongIn = c.shootout and CUP.wrong - 0.35 * ease or SAVE_WRONG
 		local ballCol, ballRow = c.tell, c.tellRow or math.random(1, 2)
 		if timing == "early" or math.random() >= trueTell then
 			-- he saw you go early, or he was kidding you all along: any other of the six spots
@@ -1633,7 +1634,7 @@ function takeShot(m, aim, dive)
 		local top = SWEET_START + sweetWidth(c.shot) - (row == 2 and HIGH_SHOT or 0)
 		local quality = (power > top or power > 0.97) and "over" or power >= SWEET_START and "clean" or power >= 0.33 and "ok" or "tame"
 		-- the keeper guesses: a better shooter fools him more, and he remembers where you went last time
-		local reads = KEEPER_READS - 0.4 * (edge(c.shot, c.keeper) - 0.5) + (aimed.lastAimCol == col and SAME_AGAIN or 0) - (c.shootout and CUP.reads or 0)
+		local reads = KEEPER_READS - 0.4 * (edge(c.shot, c.keeper) - 0.5) + (aimed.lastAimCol == col and SAME_AGAIN or 0) - (c.shootout and CUP.reads + 0.1 * (m.pensEase or 0) or 0)
 		local keeperCol = col
 		if math.random() >= reads then
 			repeat
@@ -1744,6 +1745,14 @@ function CUP.kick(m)
 	if m.youSave and m.youSave ~= side then
 		c.defend, c.tell, c.tellRow = true, math.random(1, 3), math.random(1, 2)
 	end
+end
+-- a shootout and nothing else, against the computer (DuelServer's Pens.solo): m is a match that's only just been started
+-- ease = 1 (a kind one) to 0 (a cup tie's) and on below that: how well their man hides it, how often he misses, how often their keeper reads you
+function CUP.only(m, ease)
+	m.pensEase = ease
+	m.pens = { home = {}, away = {} }
+	m.youShoot, m.youSave = "home", "home"
+	CUP.kick(m)
 end
 -- taken: it goes on the list, and the match itself (score, scorers, shots) stays as it was after 120 minutes
 function CUP.taken(m, c)
@@ -2149,6 +2158,7 @@ return {
 	result = result,
 	takeShot = takeShot,
 	spotKick = spotKick,
+	onlyPens = CUP.only,
 	shootoutWinner = CUP.winner,
 	lastMinute = CUP.last,
 	KICKS = CUP.kicks,

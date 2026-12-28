@@ -6576,7 +6576,7 @@ screens.MATCH = function(result)
 		local hint = SIDE_WORDS[info.hint or 2]
 		local hintHeight = info.hintRow == 2 and "TOP" or "BOTTOM"
 		spotlight("SAVE IT!", info.keeper, "home", THEME.accent)
-		caption(string.format("%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
+		caption(string.format(info.penalty and "%s steps up! He's looking at your %s %s%s..." or "%s is through! He's looking at your %s %s%s...", info.who, hintHeight, hint, hint == "MIDDLE" and "" or " corner"),
 			"Tap where to dive. Then tap DIVE! when the bar is in the green.", THEME.accent, homeColor)
 		if versus then
 			caption(string.format(info.penalty and "Penalty! %s v you, one against one!" or info.freekick and "Free kick! %s v you, one against one!" or "%s is through! One against one!", info.who),
@@ -9863,6 +9863,13 @@ screens.MATCH = function(result)
 			local d = result.pensRecord
 			why = { text = string.format("Shootouts so far: You %d, %s %d", d.w, d.rival or "them", d.l) }
 		end
+		if result.soloRecord then -- ...against the computer: wins in a row, and the best run so far
+			local d = result.soloRecord
+			why = { text = d.new and string.format("%d wins in a row: your best ever! The next team is better.", d.run)
+				or d.run > 0 and string.format("%s in a row. Your best is %d. The next team is better.", d.run == 1 and "1 win" or d.run .. " wins", d.best)
+				or d.w == 0 and "Unlucky! Try again: see which corner he looks at, and dive there."
+				or string.format("Won %d, lost %d. Your best run is %d in a row.", d.w, d.l, d.best) }
+		end
 		local pensLine -- "4-3 on penalties": a cup tie's shootout
 		if result.cupPens then
 			local n = {}
@@ -10012,7 +10019,9 @@ screens.MATCH = function(result)
 			show(result.backTo or (result.competition and "SEASON" or "CLUB"))
 		end)
 
-		if result.rematch and screens.duel and not result.watch then screens.duel.rematch(goB, result.rematch) end
+		if (result.rematch or result.solo) and screens.duel and not result.watch then
+			screens.duel.rematch(goB, result.rematch, result.solo and (result.shootout.won and "NEXT TEAM" or "TRY AGAIN"))
+		end
 		-- Spectators get the neutral plate even if the home team won.
 		local won = not result.watch and ((kicks and kicks.won == true) or (not kicks and result.homeGoals > result.awayGoals))
 		if won or (result.watch and result.winnerName) then
@@ -15722,6 +15731,11 @@ end
 			{ name = "TourGrounds", label = "TOUR", sub = "See every ground", go = "TOUR", colour = Color3.fromRGB(120, 70, 190),
 				pic = Data.art("hub-tour") ~= "" and Data.art("hub-tour") or "rbxassetid://81523020644628" },
 		}
+		-- PENALTY SHOOTOUT against the computer (Mark, 28 Dec): something to play on your own, straight away
+		if screens.duel then
+			table.insert(CARDS, 3, { name = "SoloShootout", label = "SHOOTOUT", sub = "Beat the computer", colour = Color3.fromRGB(190, 48, 84),
+				pic = screens.mdsArt("controls", "shoot"), run = function() screens.duel.solo() end })
+		end
 		-- two other players are playing each other: a ticket to watch them
 		if screens.duel and #screens.duel.matches > 0 then
 			table.insert(CARDS, { name = "WatchMatch", label = "WATCH", sub = string.format("Ticket: %d coins", screens.duel.price), colour = Color3.fromRGB(200, 60, 70),
@@ -15746,6 +15760,7 @@ end
 				p.Name = "CardPicture"
 				p.BackgroundTransparency = 1
 				p.Image = c.pic
+				if c.name == "SoloShootout" then screens.cellOn(p, "mm-shootout") end
 				if c.name == "WatchMatch" then screens.cellOn(p, "ref-kickoff") end
 				p.ScaleType = Enum.ScaleType.Fit
 				p.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -17997,6 +18012,12 @@ end)
 			if m.id == info.new then U.offer(i) end
 		end
 	end
+	-- a shootout against the computer (MORE GAMES): the server picks the club and the match screen opens
+	function U.solo()
+		if locked or os.clock() - (U.soloAt or -10) < 1.5 then return end
+		U.soloAt = os.clock()
+		U.fire("solo")
+	end
 	-- the messages showing now have been answered: take them off
 	function U.quiet()
 		for _, f in ipairs(noticeGui:GetChildren()) do
@@ -18005,9 +18026,10 @@ end)
 		if U.card and U.card.Name == "DuelAsk" then drop() end
 	end
 	-- REMATCH, beside CONTINUE (a computer: at the left, clear of the match's numbers) after any match or shootout against another player. He's asked; if he's pressed it too, it starts.
-	function U.rematch(beside, info)
+	-- solo = its words after a shootout against the computer: nobody to ask, the next one starts at once
+	function U.rematch(beside, info, solo)
 		local w = PHONE and 138 or 200
-		local b = btn(beside.Parent, "REMATCH", PHONE and beside.Position.X.Offset - w - 8 or 0, 0, w, beside.Size.Y.Offset, THEME.good, PHONE and 17 or 20, THEME.header)
+		local b = btn(beside.Parent, solo or "REMATCH", PHONE and beside.Position.X.Offset - w - 8 or 0, 0, w, beside.Size.Y.Offset, THEME.good, PHONE and 17 or 20, THEME.header)
 		b.Name = "Rematch"
 		local bh = beside.Size.Y.Offset
 		local pic = not PHONE and screens.cellPic(b, "mm-rematch", 6, 4, bh - 8, bh - 8, "RematchPicture") -- (no room on a phone)
@@ -18015,6 +18037,12 @@ end)
 		local asked
 		b.MouseButton1Click:Connect(function()
 			if asked or locked then return end
+			if solo then
+				asked = true
+				U.fire("solo")
+				task.delay(3, function() asked = nil end) -- (it didn't start: press it again)
+				return
+			end
 			b.Text = "ASKING..."
 			screens.cellOn(pic, "mm-wait")
 			local mine = {}

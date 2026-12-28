@@ -134,6 +134,56 @@ function Pens.payload(D, S, out)
 		won = P.won and P.won == S.side or nil, lost = P.won and P.won ~= S.side or nil, left = P.left }
 end
 
+-- AGAINST THE COMPUTER (Mark, 28 Dec: "Go ahead"): the same screen and kicks with nobody else needed, from MORE GAMES. The kicks are
+-- a cup tie's (Engine.onlyPens: YOUR SHOT, then YOUR SAVE). D.solo: no second side, so nothing here ever waits.
+-- Coins and the winning run: ctx.soloSettle. Each win in a row brings a better club next time (ctx.soloOff),
+-- and kicks that are a bit harder: the first is a kind one, the sixth is a cup tie's.
+Pens.SOLO_LIFE = 150 -- seconds without a kick (his screen has gone wrong): it's dropped, so he can play again
+Pens.SOLO_GAP = 1 -- seconds between two presses
+function Pens.look(D, extra)
+	local S, P = D.home, D.m.pens
+	local out = ctx.payload(S.profile, S.live, ctx.Engine.result(D.m))
+	out.cupPens, out.events, out.notes, out.coach, out.halfTime, out.bench = nil, {}, {}, nil, nil, nil
+	out.homeGoals, out.awayGoals = 0, 0
+	for _, x in ipairs(P.home) do if x then out.homeGoals += 1 end end
+	for _, x in ipairs(P.away) do if x then out.awayGoals += 1 end end
+	out.shootout = { mine = table.clone(P.home), theirs = table.clone(P.away), kicks = Duel.KICKS,
+		won = P.won == "home" or nil, lost = P.won == "away" or nil }
+	out.solo, out.backTo = true, "HUB" -- (CONTINUE: back to MORE GAMES)
+	for k, v in pairs(extra or {}) do out[k] = v end
+	out.state = ctx.state(S.profile)
+	S.stop = D.m.pending
+	return out
+end
+function Pens.solo(player)
+	local p = ctx.profiles[player]
+	if not p or not ctx.soloOff then return end
+	if now() - (p.soloAt or -math.huge) < Pens.SOLO_GAP then return end
+	p.soloAt = now()
+	local why = (p.duel or p.live) and "Finish your match first." or p.opening and "Finish opening your pack first."
+		or ctx.trading and ctx.trading(player) and "Finish the trade first." or nil
+	if why then ctx.notice(player, why) return end
+	local live = ctx.soloOff(player, p)
+	ctx.Engine.onlyPens(live.m, 1 - 0.2 * math.min(p.solo and p.solo.run or 0, 7))
+	local D = { solo = true, m = live.m, at = now(), home = { side = "home", player = player, profile = p, live = live } }
+	p.duel = D
+	local function check()
+		if p.duel ~= D then return end
+		if now() - D.at > Pens.SOLO_LIFE then p.duel = nil else ctx.later(30, check) end
+	end
+	if ctx.later then ctx.later(30, check) end
+	ctx.show(player, Pens.look(D))
+	return D
+end
+function Pens.soloKick(D, S, aim)
+	if not D.m.pending or S.stop ~= D.m.pending then return nil end
+	D.at = now()
+	ctx.Engine.takeShot(D.m, aim)
+	if not D.m.pens.won then return Pens.look(D) end
+	D.done, S.profile.duel = true, nil
+	return Pens.look(D, ctx.soloSettle(S.profile, D.m.pens.won == "home"))
+end
+
 ------------------------------------------------------------
 -- THE CLOCK: one match, two players
 ------------------------------------------------------------
@@ -463,6 +513,8 @@ local function run(player, act)
 	return true, wait(D, S)
 end
 function Duel.playOn(player, changes)
+	local solo = mine(player)
+	if solo and solo.solo then return true, nil end -- (kicks only)
 	return run(player, function(D, S)
 		if type(changes) == "table" then
 			-- on top of any still waiting to go on (a new sub for the same man takes over)
@@ -484,6 +536,8 @@ end
 Duel.secondHalf = Duel.playOn
 -- aim is already cleaned by StickerServer (Duel.pending gives it the stop to check against)
 function Duel.takeShot(player, aim)
+	local solo, his = mine(player)
+	if solo and solo.solo then return true, Pens.soloKick(solo, his, aim) end
 	return run(player, function(D, S)
 		-- only the stop his screen was shown (an answer that comes too late doesn't count for the next one)
 		if D.m.pending and S.stop == D.m.pending then S.answer = { aim = aim } end
@@ -506,7 +560,7 @@ local function tellSkip(D, go)
 end
 function Duel.skip(player)
 	local D, S = mine(player)
-	if D and D.pens then return end -- (nothing to skip: it's all kicks)
+	if D and (D.pens or D.solo) then return end -- (nothing to skip: it's all kicks)
 	if not D or D.done then
 		-- the match is over and his screen is only catching up: nobody left to ask
 		if finals[player] then send(player, { t = "skip", mine = true, theirs = true, go = true }) end
@@ -661,7 +715,8 @@ end
 -- he's leaving (call this before his profile is saved): the match is finished as it stands and both are paid
 function Duel.leaving(player)
 	local D, S = mine(player)
-	if D and not D.done then
+	if D and D.solo then ctx.profiles[player].duel = nil -- (against the computer: nobody to tell)
+	elseif D and not D.done then
 		local O = D[other(S.side)]
 		D.quit = S.side
 		if S.side == "away" then pcall(groundGone, D) end
@@ -685,6 +740,7 @@ end
 --   later(seconds, fn) (nil = nobody's told when a challenge isn't answered), payload(profile, live, r), bench(profile, m, side), changes(profile, m, changes, side), state(profile),
 --   for tickets (all optional): pitch (LivePitchServer's hook; nil = no tickets), everyone() -> players, push(player) (his new coins),
 --   shootouts (optional): pensOff (as kickOff, nothing played), pensSettle(D) (as settle), find(userId) -> player, near(a, b, studs),
+--   shootouts against the computer (optional): soloOff(player, profile) -> live, soloSettle(profile, won) -> extra for his screen,
 --   kickOff(visitor, vp, owner, op) -> his live, the owner's live, settle(D) -> { home = extra, away = extra } }
 function Duel.start(c)
 	ctx = c
@@ -702,6 +758,7 @@ function Duel.start(c)
 			if what == "answer" then Duel.answer(player, value == true)
 			elseif what == "skip" then Duel.skip(player)
 			elseif what == "shootout" then Duel.shootout(player, value)
+			elseif what == "solo" then Pens.solo(player)
 			elseif what == "again" then Duel.again(player)
 			elseif what == "ticket" then Duel.ticket(player, value)
 			elseif what == "seatLeave" then if ctx.pitch then ctx.pitch.leaveSeat(player) end

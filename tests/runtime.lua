@@ -830,6 +830,7 @@ do
  end
  -- with the part for matches against another player (screens.duel): SENT = what it tells the server, ASKED = the server's message to it
  local duelSrc=assert(whole:match("(;%(function%(%)\n\tlocal U = { card = nil }.-\nend%)%(%))"),"screens.duel")
+ duelSrc=duelSrc.."\n"..assert(whole:match("(;%(function%(%)\n\tscreens%.HUB = function%(%).-\nend%)%(%))"),"screens.HUB") -- MORE GAMES
  local SENT,ASKED={},nil
  mocks.Duel={FireServer=function(_,what,v) table.insert(SENT,{what,v}) end,OnClientEvent={Connect=function(_,f) ASKED=f end}}
  local show2,applyState2,screens2=assert(load(scriptSrc.."\nlocal noticeGui=Instance.new('ScreenGui') local function notice() end screens.chatBox=screens.chatBox or function() end\n"..duelSrc.."\n return show,applyState,screens"))()
@@ -1020,6 +1021,28 @@ do
     local no=named("No") no.Activated.cb() assert(SENT[#SENT][1]=="answer" and SENT[#SENT][2]==false,"NOT NOW")
     ASKED({t="ask",name="Bro",club="Bro FC",seconds=20,pens=true}) find("Bro (Bro FC) wants a shootout. Five kicks each!") named("Yes").Activated.cb() assert(SENT[#SENT][2]==true,"PLAY!")
     print("PASS shootout on the real match screen: "..(shots-s0).." shots, "..(dives-d0).." dives, "..named("Score").Text.." "..v.." ("..table.concat(hs,", ")..") "..named("Why").Text)
+    -- AGAINST THE COMPUTER, from MORE GAMES: the same screen, no waiting; then NEXT TEAM / TRY AGAIN starts another
+    if n==1 then
+     show2("HUB") t+=5 local n1=#SENT named("SoloShootout").Activated.cb() named("SoloShootout").Activated.cb() assert(#SENT==n1+1 and SENT[#SENT][1]=="solo","the card asks the server, once")
+     t+=5 first=nil Duel._pens.solo(a) assert(first and first.solo and first.pendingShot,"it starts")
+     local d1,s1,k1,v1,last=dives,shots,#showed.kick,#showed.save,nil
+     task.wait=function(s)
+      local p=me.duel and me.duel.m.pending
+      if inSpawned() or not p or p==last then return plain(s) end
+      local cap=named("CaptionText") assert(not (cap and tostring(cap.Text):find("Waiting for")),"nobody to wait for")
+      local dive,spot,shoot=named("Dive1Low"),named("Spot31"),named("Shoot")
+      if dive and alive(dive) and named("DiveNow").Text=="TAP A RING" then dives+=1 last=p dive.MouseButton1Click.cb()
+      elseif spot and alive(spot) and shoot and alive(shoot) and shoot.Text~="SHOOT!" then shots+=1 last=p spot.MouseButton1Click.cb() end
+      return plain(s)
+     end
+     show2("MATCH",first) task.wait=plain
+     local v=named("Verdict").Text assert((v=="YOU WON!" or v=="YOU LOST") and named("FTLabel").Text=="PENALTIES" and me.duel==nil and me.record.played==before+1,"over, and not a match: "..v)
+     assert(dives>d1 and shots>s1 and #showed.kick+#showed.save-k1-v1>=6,"every kick picked and shown")
+     assert((named("Why").Text:find("in a row") or named("Why").Text:find("^Unlucky")) and named("Coins").Text:find("coins"),"the run and the coins: "..named("Why").Text)
+     local rb=named("Rematch") assert(rb.Text==(v=="YOU WON!" and "NEXT TEAM" or "TRY AGAIN") and rb.Position.X.Offset+rb.Size.X.Offset<named("Continue").Position.X.Offset,"the next one, beside CONTINUE: "..rb.Text)
+     n1=#SENT rb.MouseButton1Click.cb() rb.MouseButton1Click.cb() assert(#SENT==n1+1 and SENT[#SENT][1]=="solo","it asks once")
+     print("PASS shootout against the computer on the real match screen: "..(shots-s1).." shots, "..(dives-d1).." dives, "..named("Score").Text.." "..v.." "..named("Why").Text)
+    end
    end
   end
   ctx.wait,ctx.show=realWait,realShow

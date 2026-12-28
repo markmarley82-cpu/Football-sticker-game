@@ -39,6 +39,16 @@ local FAIR_PAY = {
 	bonusCap = 0.50,      -- ...up to +50%
 	goodMatch = 5,        -- PLAY MATCH says GOOD MATCH for clubs within this many points either side of you
 }
+-- SHOOTOUTS AGAINST THE COMPUTER: { w, l, run = wins in a row, best = the longest run, day, paid = how many paid coins that day }
+function FAIR_PAY.solo(saved)
+	saved = type(saved) == "table" and saved or {}
+	local o = {}
+	for _, k in ipairs({ "w", "l", "run", "best", "day", "paid" }) do
+		local n = tonumber(saved[k])
+		o[k] = n and n == n and math.clamp(math.floor(n), 0, 1e9) or 0
+	end
+	return o
+end
 local ARCH_X = 740 -- League Arch's forecourt starts about here (DRESSED TO IMPRESS achievement)
 local MATCH_COOLDOWN = 45         -- seconds between kick-offs, so coins can't be farmed (was 10: abandoning and restarting paid a full match every 10 s)
 local GATE_MONEY_PER_LEVEL = 0    -- was 5 a level a home match; 0 since looks-shop: upgrades can be bought with
@@ -1258,6 +1268,7 @@ local function loadProfile(player)
 		me = newMe(player), -- your own player-manager card (old saves get a new one)
 		derbies = {}, -- DERBY record v each player: [tostring(UserId)] = { w, d, l, name, day, doubles }
 		lastRival = nil, -- tostring(UserId) of the last derby opponent (Club screen)
+		solo = FAIR_PAY.solo(nil), -- shootouts against the computer
 		achievements = {}, -- ACHIEVEMENTS: id -> unix time earned
 		stats = Ach and Ach.cleanStats(nil) or {}, -- counters for achievements (goals, clean sheets, streaks...)
 		userId = player.UserId, -- daily missions are picked by user id and day (not saved)
@@ -1320,6 +1331,7 @@ local function loadProfile(player)
 				profile.scouted=type(saved.scouted)=="string" and #saved.scouted<200 and saved.scouted or nil -- SCOUT: the fixture you've paid to scout
 				profile.tutorialDone=saved.tutorialDone==true
 				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
+				profile.solo=FAIR_PAY.solo(saved.solo)
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
 				if type(saved.f2f)=="table" then profile.f2f=saved.f2f end -- trading: held cards are given back on join (TradeServer)
 				profile.celebs=cleanCelebs(saved.celebs)
@@ -1505,7 +1517,7 @@ local function writeProfile(player,p,pending,release)
 				nameText=p.nameText,groundText=p.groundText,badgeTyped=p.badgeTyped,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,hall=p.hall,
 				trophies=p.trophies,cl=p.cl,market=p.market,
-				derbies=p.derbies,lastRival=p.lastRival,
+				derbies=p.derbies,lastRival=p.lastRival,solo=p.solo,
 				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,looks=p.looks,
 				me={role=p.me.role,xp=p.me.xp,rating=p.me.rating,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
@@ -4304,6 +4316,37 @@ end)()
 				local m = Engine.startMatch(mine, theirs)
 				return { m = m, mine = mine, opponent = theirs, visiting = true, atHome = false, ownerName = visitor.DisplayName, weather = "SUN" },
 					{ m = m, mine = theirs, opponent = mine, atHome = true, ownerName = owner.DisplayName, weather = "SUN" }
+			end,
+			-- AGAINST THE COMPUTER: a club about as good as he is, better with every win in a row; never the same one twice running
+			soloOff = function(player, profile)
+				local mine = myTeamForMatch(profile)
+				local want = strength(mine.lineup) - 4 + 1.5 * math.min(profile.solo.run, 10)
+				local list = {}
+				for _, club in ipairs(Data.CLUBS) do
+					if club.name ~= profile.soloFoe then table.insert(list, { club = club, gap = math.abs((FAIR_PAY.ratings[club.name] or 0) - want) }) end
+				end
+				table.sort(list, function(x, y) if x.gap ~= y.gap then return x.gap < y.gap end return x.club.name < y.club.name end)
+				local foe = list[math.random(math.min(6, #list))].club
+				profile.soloFoe = foe.name
+				return { m = Engine.startMatch(mine, foe), mine = mine, opponent = foe, atHome = true, ownerName = player.DisplayName, weather = "SUN" }
+			end,
+			soloSettle = function(profile, won)
+				local WIN, LOSE, PAID = 20, 10, 5 -- the same coins as one against another player, 5 a day
+				local s, today = profile.solo, derbyToday()
+				if s.day ~= today then s.day, s.paid = today, 0 end
+				local coins = s.paid < PAID and (won and WIN or LOSE) or 0
+				s.paid += 1
+				local was = s.best
+				if won then
+					s.w, s.run = s.w + 1, s.run + 1
+					s.best = math.max(s.best, s.run)
+				else
+					s.l, s.run = s.l + 1, 0
+				end
+				profile.coins += coins
+				profile.dirty = true
+				return { coinsEarned = coins, soloRecord = { w = s.w, l = s.l, run = s.run, best = s.best, new = won and s.run > was and s.run > 1 or nil },
+					pensNews = coins == 0 and string.format("Shootout coins used up for today (%d a day). Play on for your best run!", PAID) or nil }
 			end,
 			pensSettle = function(D)
 				local WIN, LOSE, PAID = 20, 10, 5 -- coins, and how many shootouts a day v the same player pay (a match win is about 50)
