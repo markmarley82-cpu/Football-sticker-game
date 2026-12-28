@@ -51,7 +51,7 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 
 ## DONE
 
-**CUP TIES YOU PLAY YOURSELF, CHAMPIONS LEAGUE TIES, CROSSBAR CHALLENGE, KICK-ABOUT, SOUND BUTTON: SEEN IN STUDIO (28 Dec, late, PC). Saved in the real place: VERSION 290.** Not published. 47 of 47 test parts, 41 of 41 scripts the same as git (Crossbar is new).
+**CUP TIES YOU PLAY YOURSELF, CHAMPIONS LEAGUE TIES, CROSSBAR CHALLENGE, KICK-ABOUT, SOUND BUTTON: SEEN IN STUDIO (28 Dec, late, PC). Saved in the real place: VERSION 290.** Mark says he has published it (28 Dec, about midnight; not checked in the live game). 47 of 47 test parts, 41 of 41 scripts the same as git (Crossbar is new).
 - SERVER CUP, two players in a test server: both PLAY! = the same final on both screens with SERVER CUP and FINAL on the score box; the score at League Arch went up goal by goal, 0-0 to 7-1; CUP WINNERS party, runner-up card, prizes, WATCH FINAL. PLAY IT FOR ME: his team played on its own in the semi, and in the final the other one played the computer.
 - CHAMPIONS LEAGUE (test copy, pretend store): PLAY TIE starts the match, the round on the score box, CONTINUE back to the CL screen, the other player asked first for the final, CHAMPIONS party and prizes.
 - CROSSBAR CHALLENGE: a whole go on the computer and the phone emulator, five hits, a line back each time, 35 coins, GO AGAIN, DONE back to MORE GAMES and to where he stood; LEAVE; HAVE A GO at the stand on foot; two players at once, each seeing the other's ball. Nothing sticks through it, the kick-about pitch or the road sign. KICK-ABOUT: two touches from the middle and a goal, and the board counts it.
