@@ -68,7 +68,7 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 CUP EXTRA TIME AND PENALTIES, SEEN IN STUDIO (28 Dec, PC). On the phone emulator, a cup tie forced level (local copy only): EXTRA TIME! at 90', play to 120', PENALTIES! over the two colours, the row of kicks filling in, the card "PENALTIES, YOU LOST, You lost 0-2 on penalties!" with MATCH DETAILS beside CONTINUE. No errors. Fixed: the EXTRA TIME plate covered the fans' song box. Pictures: docs/qa/cup-extra-time/studio-phone-*.png.
 Not seen: winning one, the 105' whistle, SKIP in extra time, a cup final won that way, a computer screen (the tests cover the rules).
 TRADE INSPECTION, SHOP READABILITY, RESULT SCREEN (branch fix/trade-inspection-results-shop-b277004) merged the same day with GPT's match events: 45 of 45 test parts pass in Studio. Nobody has seen those by eye yet.
-Saved in the real place: version 285 (shootout, rematch, cup extra time; not yet the trade inspection and match events).
+Saved in the real place: VERSION 286 (all of the above, and the slots for the new pictures): 40 of 40 scripts the same as git, 45 of 45 test parts. Shop, league table, fixtures, trophies, market, league and home drawn on the phone emulator without errors (a prize card was over the middle of them). Not published.
 - **28 Dec, PC: PENALTY SHOOTOUT + REMATCH seen in Studio** with two test players (computer screens), and three things fixed:
   the name plate covered both badges on the SHOOTOUT! screen (now under them); the SHOOTOUT button sat below TRADE, not above (UIOffset: up is plus);
   REMATCH stuck on ASKING... for 21 seconds when it was refused or he said NOT NOW (now ready again at once: Duel "againNo").
