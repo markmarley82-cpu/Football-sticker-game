@@ -52,7 +52,7 @@ Fix what's wrong, pictures in docs/qa/cup-extra-time/.
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
-GPT'S NEW ART, 28 Dec, IN PRs AND NOT MERGED (Mark hasn't said yes yet, don't wire it in): #93 (referee for every whistle, with an offside linesman, and Trade Desk pictures), #94 (seven match events: injury, corner, dive, tactic, goal, save, miss), #95 (six new full-time cards; the YOU LOST one has rain in it).
+GPT'S #94 (seven match events: injury, corner, dive, tactic, goal, save, miss) IS NOT MERGED: waiting for Mark's yes. #93 and #95 are in (see REFEREES AND TRADE DESK TO IMPORT).
 WAITING FOR GPT (round 22): offside.png (Data.ART.offside) and ref-logo.png (Data.ART["coin-toss-ref"]): both places are ready, nothing shows until the ids are in.
 
 ONLY MARK: publish (Alt+P); a real phone; the 8 old board pictures on his account (delete?); half-time SUBS question; whether the action-screens pictures are still wanted. PC PROMO CAPTURES wait until he likes the version.

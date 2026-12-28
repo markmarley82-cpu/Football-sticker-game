@@ -9706,12 +9706,15 @@ screens.MATCH = function(result)
 	clockT.Text = result.shootout and "PENS" or "FULL TIME"
 	sounds.crowd(nil) -- the crowd fades (MatchSounds.CROWD_FADE)
 	sounds.on("fulltime")
-	if not skipping and not result.shootout and in3D() and scene and scene.whistle then
+	local kicks = result.shootout or result.cupPens -- (the last kick has said it: no whistle and no FULL TIME after a shootout)
+	if not skipping and not kicks and in3D() and scene and scene.whistle then
 		local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
 		if not ok then warn("[Whistle] " .. tostring(err)) end
 	end
-	if not skipping then caption("That's full time!", "", THEME.accent) end
-	mclock.whistle("fulltime")
+	if not kicks then
+		if not skipping then caption("That's full time!", "", THEME.accent) end
+		mclock.whistle("fulltime")
+	end
 	-- LATE WINNER! (PR #48): you won, and the match's last goal was yours at 85'+ and put you ahead
 	if not skipping and not result.watch and (result.homeGoals or 0) > (result.awayGoals or 0) then
 		local last, before = nil, { home = 0, away = 0 }
