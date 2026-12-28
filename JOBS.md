@@ -31,6 +31,9 @@ When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua)
 
 REFEREES AND TRADE DESK TO IMPORT (28 Dec, GPT's art/trade-desk-match-officials). Wired in, waiting for two pictures in the same folder: assets/ui/badge-sheets/referees.png and trade-desk.png.
 When Mark has imported them, put the ids in Data.SHEETS (src/FootballData.lua, "rbxassetid://..."), look at a match and a trade with the real pictures, save a version. Until then those pictures don't show.
+FULL-TIME CARDS TO IMPORT (28 Dec, GPT's art/results-a708599): six pictures in assets/ui/full-time: win and draw (desktop, compact) and the two loss ones ending -dry (GPT's had rain on it; tools/make_dry_loss_cards.py lifts it out: Mark wants no weather).
+Same sizes and places as the old ones, so only the ids in FULL_TIME_ART (top of StickerBook) change once Mark has imported them.
+
 PENALTY SHOOTOUT + REMATCH, TO SEE IN STUDIO (Mark, 28 Dec: "Aye, start on the shootout and rematch button"; phone Claude wrote and tested it, nobody has seen it in Studio). Drawn pictures: docs/qa/shootout/. Two players (Studio, 2 clients):
 1. Stand still beside the other player: PENALTY SHOOTOUT (P, hold 1 s) shows ABOVE TRADE (T) and they don't overlap, on a computer and on the phone emulator. Both can be pressed on a phone. If they overlap, change UIOffset (ShootoutPrompt in StickerBook).
 2. Play one: SHOOTOUT! over the two colours, one shoots while the other dives, the row of circles fills in when the ball is seen to go in (or not), one cut between kicks (not two), SUDDEN DEATH! at 5 each if level, then the card with PENALTIES.
