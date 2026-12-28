@@ -22,6 +22,11 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
    round. Don't stop to ask Mark "shall I carry on?" or wait for a yes. Keep going until OPEN is empty.
 
 ## OPEN
+
+## DONE
+
+Delivered 28 Dec 2026 on `art/crossbar-and-badges` in #102 for review.
+
 ### Round 24 (from Claude, 28 Dec 2026): CROSSBAR CARD AND ROBLOX BADGES
 Branch art/crossbar-and-badges, folder assets/roblox-badges/, one PR. NO words baked in. Same bright, blocky family as everything else; no real crests, kits or faces.
 1. hub-crossbar.png, 512x512, transparent: a football smacking off a golden crossbar, stars where it hits. It goes on the CROSSBAR card on MORE GAMES (beside assets/ui/play-hub's cards; match them).
@@ -30,7 +35,7 @@ Branch art/crossbar-and-badges, folder assets/roblox-badges/, one PR. NO words b
    shadow of a giant falling over), what-a-save.png (keeper at full stretch, fingertips on the ball), cheeky-chip.png (ball floating over a diving keeper), loyal-fan.png (fan with a scarf held up),
    goals-100.png (a mountain of footballs with a flag on top), full-house.png (a packed stadium from above).
 
-## DONE
+
 - Round 22 (Christmas fixes) • 28 Dec 2026 • art/christmas-fixes #97 (delivered for review).
 - Round 23 (After Christmas) • 28 Dec 2026 • art/after-christmas #96 (delivered for review).
 
