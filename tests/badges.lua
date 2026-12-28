@@ -74,6 +74,7 @@ local real=B.SHEETS
 B.SHEETS={crests={"","","","",""},laurels="",ribbons=""}
 assert(not B.crestAt(68) and not B.crestAt(34))
 B.SHEETS={crests={"a","b","c","d","e"},laurels="l",ribbons="r"}
+Vector2=Vector2 or {new=function(x,y) return {X=x,Y=y} end} -- (outside Studio)
 local places={}
 for i=1,108 do
  local sheet,at=B.crestAt(B.idOf[i])
