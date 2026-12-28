@@ -31,6 +31,8 @@ When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua)
 
 REFEREES AND TRADE DESK TO IMPORT (28 Dec, GPT's art/trade-desk-match-officials). Wired in, waiting for two pictures in the same folder: assets/ui/badge-sheets/referees.png and trade-desk.png.
 When Mark has imported them, put the ids in Data.SHEETS (src/FootballData.lua, "rbxassetid://..."), look at a match and a trade with the real pictures, save a version. Until then those pictures don't show.
+MATCH EVENT PICTURES TO IMPORT (28 Dec, GPT's #94, Mark said aye). Wired in by phone Claude, waiting for one picture in the same folder: assets/ui/badge-sheets/match-events.png.
+When Mark has imported it, put its id in the third line of Data.SHEETS (src/FootballData.lua). Then look at a match: the physio by INJURED!, the referee by NO FOUL!, the keeper by WHAT A SAVE!, the corner referee over the corner cards, and goal (3D, yours only) / save / miss / tactic small in the bottom corner of that team's side for 2 s. Drawn pictures: docs/qa/match-events/. Nobody has seen them in Studio.
 FULL-TIME CARDS TO IMPORT (28 Dec, GPT's art/results-a708599): six pictures in assets/ui/full-time: win and draw (desktop, compact) and the two loss ones ending -dry (GPT's had rain on it; tools/make_dry_loss_cards.py lifts it out: Mark wants no weather).
 Same sizes and places as the old ones, so only the ids in FULL_TIME_ART (top of StickerBook) change once Mark has imported them.
 
@@ -45,7 +47,7 @@ Fix what's wrong, pictures in docs/qa/cup-extra-time/.
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
-GPT'S #94 (seven match events: injury, corner, dive, tactic, goal, save, miss) IS NOT MERGED: waiting for Mark's yes. #93 and #95 are in (see REFEREES AND TRADE DESK TO IMPORT).
+GPT'S #94 (seven match events) IS IN (see MATCH EVENT PICTURES TO IMPORT), like #93 and #95.
 WAITING FOR GPT (round 22): offside.png (Data.ART.offside) and ref-logo.png (Data.ART["coin-toss-ref"]): both places are ready, nothing shows until the ids are in.
 
 ONLY MARK: publish (Alt+P); a real phone; the 8 old board pictures on his account (delete?); half-time SUBS question; whether the action-screens pictures are still wanted. PC PROMO CAPTURES wait until he likes the version.

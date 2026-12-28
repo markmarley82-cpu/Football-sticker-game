@@ -4082,6 +4082,7 @@ Data.SHEETS = {
 		"ref-sub", "ref-halftime", "ref-fulltime" } }, -- assets/ui/badge-sheets/referees.png
 	{ id = "", cols = 3, w = 341, h = 341, names = { "trade-give", "trade-get", "trade-swap", "trade-referee", "trade-ready", "trade-coins",
 		"trade-slot", "trade-cancel", "trade-complete" } }, -- assets/ui/badge-sheets/trade-desk.png
+	{ id = "", cols = 3, w = 341, h = 341, names = { "ev-injury", "ev-corner", "ev-dive", "ev-tactic", "ev-goal", "ev-save", "ev-miss" } }, -- assets/ui/badge-sheets/match-events.png
 }
 -- a picture on a sheet: its image, where it starts and its size (pixels), or nil
 function Data.cell(name)

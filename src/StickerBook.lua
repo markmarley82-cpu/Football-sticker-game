@@ -5343,7 +5343,7 @@ screens.loadMatchArt = function()
 		end
 		-- the coin toss comes first (its TOSS and COIN_ART)
 		add({ 86329724695545, 106472330932109, 117512390811259, 71521188554178, 140640891218668, 76346759413019, 81849539852695, 85758443703513,
-			128769471790461, 88120775484898, 98155482478412, Data.art("coin-toss-ref"), (Data.cell("ref-kickoff")) or "" })
+			128769471790461, 88120775484898, 98155482478412, Data.art("coin-toss-ref"), (Data.cell("ref-kickoff")) or "", (Data.cell("ev-goal")) or "" })
 		for _, t in ipairs({ "CHOICE_ART", "COACH_ART", "POPUP_ART" }) do add(screens[t]) end
 		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
 		for _, i in ipairs(list) do i:Destroy() end
@@ -7057,6 +7057,7 @@ screens.MATCH = function(result)
 			return t
 		end
 		lined(text(card, info.title or "YOUR CALL!", 0, 0, cw, headH, PHONE and 26 or 46, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center), PHONE and 3 or 5)
+		if info.choice == "corner" then screens.cellPic(card, "ev-corner", 0, PHONE and -12 or -20, headH + subH + (PHONE and 8 or 14), headH + subH + (PHONE and 8 or 14), "CornerPicture") end
 		local defaultLabel = options[#options].label
 		for _, o in ipairs(options) do
 			if o.key == info.default then
@@ -7292,8 +7293,11 @@ screens.MATCH = function(result)
 		else
 			holder, shade = cardAt(who, ev.side, gw / 2)
 		end
-		local beside = (kind == "sub" or kind == "penalty" or kind == "freekick")
-			and screens.cellOn(img(stage, "RefereePicture", "", math.floor(g * (pair and -0.06 or 0.1)), math.floor(g * 0.7), g * 0.6, g * 0.6, 42), "ref-" .. kind)
+		-- (and GPT's match events, #94: the physio by an injury, the referee waving a dive away, the keeper by your save)
+		local helper = (kind == "sub" or kind == "penalty" or kind == "freekick") and "ref-" .. kind
+			or (kind == "injury" or kind == "dive" or kind == "save") and "ev-" .. kind
+		local beside = helper and Data.cell(helper)
+			and screens.cellOn(img(stage, "RefereePicture", "", math.floor(g * (pair and -0.06 or kind == "freekick" and 0.1 or -0.04)), math.floor(g * 0.7), g * 0.6, g * 0.6, 42), helper)
 		if not beside and (kind == "card" or kind == "penalty" or kind == "freekick") then
 			puff = img(stage, "Whistle", "rbxassetid://129841313220438", math.floor(g * 0.2), math.floor(g * 0.2), g * 0.38, g * 0.38, 42)
 			puff.ImageTransparency = 1
@@ -7441,6 +7445,28 @@ screens.MATCH = function(result)
 		local t0 = os.clock()
 		while os.clock() - t0 < (speed == MATCH_PACE.FAST and 0.9 or 1.5) and not wasClosed() and not skipping and content.Parent do task.wait(0.05) end
 		pop:Destroy()
+	end
+	-- GPT's match events (#94): a small picture in the bottom corner of the pitch, on that team's side, for a moment ("goal", "save",
+	-- "miss", "tactic"). It holds nothing up and can't be tapped; under the cuts, over the play. Needs the sheet; not on SKIP.
+	function mclock.sticker(name, side)
+		if skipping or not content.Parent or not Data.cell("ev-" .. name) then return end
+		if mclock.event then mclock.event:Destroy() end
+		local calm, live = GuiService.ReducedMotionEnabled, in3D()
+		local s = math.floor(math.min(midH * (PHONE and 0.34 or 0.3), 190))
+		local w = live and sceneW or pitchW
+		local x, y = side == "home" and pad + 8 or pad + w - s - 8, midY + midH - s - (PHONE and capH + 14 or 8)
+		local i = screens.cellPic(content, "ev-" .. name, x, y, s, s, "EventPicture")
+		i.ZIndex = 5
+		mclock.event = i
+		if not calm then
+			i.Position = UDim2.fromOffset(x, y + math.floor(s * 0.4))
+			i.ImageTransparency = 1
+			TweenService:Create(i, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(x, y), ImageTransparency = 0 }):Play()
+		end
+		task.delay(speed == MATCH_PACE.FAST and 1.1 or 2, function()
+			if mclock.event == i then mclock.event = nil end
+			i:Destroy()
+		end)
 	end
 	local function readTime(words, why)
 		local letters = #(words or "") + #(why or "") / 2
@@ -7686,6 +7712,7 @@ screens.MATCH = function(result)
 			if mine then matchEffects(true) end
 			spotlight("GOAL!", ev.who, ev.side, mine and THEME.good or THEME.bad)
 			caption(ev.text, ev.why, mine and THEME.good or THEME.bad, stripes[ev.side])
+			if mine and in3D() then mclock.sticker("goal", "home") end -- (the flat view has the goal card)
 			-- off to the corner flag, with the lads chasing him
 			local hero = dots[ev.side][ev.who or ""]
 			local flag = math.random() < 0.5 and 0.08 or 0.92
@@ -9310,6 +9337,7 @@ screens.MATCH = function(result)
 				if not skipping then
 					local why = hurt and "He'll play on, but not at his best." or nil
 					caption(ev.text, why, hurt and THEME.bad or whose, stripes[ev.side])
+					if ev.kind == "tactic" then mclock.sticker("tactic", ev.side) end
 					lineSecs = readTime(ev.text, why)
 					if (hurt or ev.kind == "sub") and not ev.popped then
 						-- CARD-STYLE POP-UPS (JOBS): INJURED! / SUBSTITUTION as sticker cards. Subs made together
@@ -9621,6 +9649,7 @@ screens.MATCH = function(result)
 					end
 					spotlight(saved and "SAVED!" or "MISSED!", saved and ev.against or ev.who, saved and other or ev.side, THEME.draw)
 					caption(ev.text, ev.why, THEME.draw, stripes[ev.side])
+					if not (saved and ev.yours and ev.side == "away") then mclock.sticker(saved and "save" or "miss", saved and other or ev.side) end -- (WHAT A SAVE! has its own)
 					local shownAt = os.clock()
 					-- 3D: after a save the keeper has it
 					if saved and in3D() and scene and scene.onBall and ev.against then pcall(scene.onBall, ev.against, other, nil, 2.5) end
