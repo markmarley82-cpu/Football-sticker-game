@@ -1189,6 +1189,7 @@ local function cleanDerbies(saved, lastRival)
 			if n < 50 and type(key) == "string" and key:match("^%d+$") and type(d) == "table" then
 				local function count(x) return math.max(0, math.floor(tonumber(x) or 0)) end
 				out[key] = { w = count(d.w), d = count(d.d), l = count(d.l), day = count(d.day), doubles = count(d.doubles),
+					pw = count(d.pw), pl = count(d.pl), pday = count(d.pday), paid = count(d.paid),
 					name = type(d.name) == "string" and d.name:sub(1, 40) or "?" }
 				n += 1
 			end
@@ -4282,6 +4283,39 @@ end)()
 				return live, { m = live.m, mine = theirs, opponent = live.mine, atHome = true, ownerName = owner.DisplayName, weather = live.weather }
 			end,
 			settle = function(D) return challenge(D.home.player, D.away.player, D) end,
+			-- PENALTY SHOOTOUT: the same two teams, nothing played; a few coins, and a shootout record v each other (in the derby record)
+			find = function(id) return Players:GetPlayerByUserId(id) end,
+			near = function(a, b, studs)
+				local x, y = a.Character and a.Character:FindFirstChild("HumanoidRootPart"), b.Character and b.Character:FindFirstChild("HumanoidRootPart")
+				return x ~= nil and y ~= nil and (x.Position - y.Position).Magnitude <= studs
+			end,
+			pensOff = function(visitor, vp, owner, op)
+				local mine, theirs = myTeamForMatch(vp), myTeamForMatch(op)
+				theirs.stadium = venueFor(op, owner.DisplayName, strength(theirs.lineup))
+				theirs.isPlayer, mine.visiting = true, true
+				local m = Engine.startMatch(mine, theirs)
+				return { m = m, mine = mine, opponent = theirs, visiting = true, atHome = false, ownerName = visitor.DisplayName, weather = "SUN" },
+					{ m = m, mine = theirs, opponent = mine, atHome = true, ownerName = owner.DisplayName, weather = "SUN" }
+			end,
+			pensSettle = function(D)
+				local WIN, LOSE, PAID = 20, 10, 5 -- coins, and how many shootouts a day v the same player pay (a match win is about 50)
+				local out, today = {}, derbyToday()
+				local h, a = D.home, D.away
+				local hd, ad = derbyWith(h.profile, a.player), derbyWith(a.profile, h.player)
+				local paid = 0
+				for _, d in ipairs({ hd, ad }) do if d.pday == today then paid = math.max(paid, d.paid or 0) end end
+				for side, d in pairs({ home = hd, away = ad }) do
+					local p, won = D[side].profile, D.pens.won == side
+					local coins = (paid >= PAID or D.quit == side) and 0 or won and WIN or LOSE
+					if won then d.pw = (d.pw or 0) + 1 else d.pl = (d.pl or 0) + 1 end
+					d.pday, d.paid = today, paid + 1
+					p.coins += coins
+					p.dirty = true
+					out[side] = { coinsEarned = coins, pensRecord = { w = d.pw or 0, l = d.pl or 0, rival = d.name },
+						pensNews = coins == 0 and string.format("Shootout coins used up for today (%d a day v %s). Play on for the record!", PAID, d.name) or nil }
+				end
+				return out
+			end,
 		})
 	end)
 	if not ok then

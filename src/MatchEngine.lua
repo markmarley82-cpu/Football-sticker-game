@@ -1668,7 +1668,27 @@ function takeShot(m, aim, dive)
 	end
 	shot.who = c.shooter.player.name
 	m.lastShot = shot
+	if c.shootout then return end
 	endOfMinute(m, c.minute)
+end
+
+-- PENALTY SHOOTOUT (DuelServer): the next kick, waiting for both players: which = "home" or "away" shoots, n = his n-th kick.
+-- Best finisher first, everyone but the keeper takes one before anybody has a second. No minutes pass (takeShot leaves the clock alone).
+local function spotKick(m, which, n)
+	local att, def = m.sides[which == "away" and 2 or 1], m.sides[which == "away" and 1 or 2]
+	local takers = {}
+	for i, e in ipairs(att.xi) do
+		if e.line ~= "GK" and not e.sentOff then table.insert(takers, { e = e, i = i }) end
+	end
+	table.sort(takers, function(x, y) if x.e.s.att ~= y.e.s.att then return x.e.s.att > y.e.s.att end return x.i < y.i end)
+	local taker = takers[(n - 1) % #takers + 1].e
+	att.shots += 1
+	m.pending = {
+		minute = m.minute, att = att, def = def, shooter = taker, penalty = true, versus = true, shootout = true, firstShotEvent = #m.events + 1,
+		passer = taker, defender = pickWeighted(def.xi, DEFENDERS, "def") or keeperOf(def.xi), keeperE = keeperOf(def.xi),
+		shot = taker.s.att * att.form, keeper = def.r.keeper * def.form,
+	}
+	return m.pending
 end
 
 local function sideOf(m, which)
@@ -2057,6 +2077,7 @@ return {
 	managerChanges = managerChanges,
 	result = result,
 	takeShot = takeShot,
+	spotKick = spotKick,
 	pendingShot = pendingShot,
 	pendingSide = pendingSide,
 	pendingFor = pendingFor,

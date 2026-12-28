@@ -4079,7 +4079,7 @@ Data.ART = {
 -- id "" = not uploaded: Data.cell gives nil and the screens stay as they were.
 Data.SHEETS = {
 	{ id = "", cols = 4, w = 256, h = 341, names = { "ref-kickoff", "ref-freekick", "ref-penalty", "ref-offside", "ref-yellow", "ref-red",
-		"ref-sub", "ref-halftime", "ref-fulltime", "ref-var" } }, -- assets/ui/badge-sheets/referees.png
+		"ref-sub", "ref-halftime", "ref-fulltime" } }, -- assets/ui/badge-sheets/referees.png
 	{ id = "", cols = 3, w = 341, h = 341, names = { "trade-give", "trade-get", "trade-swap", "trade-referee", "trade-ready", "trade-coins",
 		"trade-slot", "trade-cancel", "trade-complete" } }, -- assets/ui/badge-sheets/trade-desk.png
 }

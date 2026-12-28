@@ -5234,6 +5234,8 @@ screens.POPUP_ART = (function()
 		save = look("WHAT A SAVE!", blue),
 		goal = look("GOAL!", gold),
 		theirs = look("GOAL!", red),
+		shootout = look("SHOOTOUT!", blue),
+		sudden = look("SUDDEN DEATH!", purple),
 	}
 end)()
 -- THE HEADLINE LETTERS (Mark, 27 Dec: the pop-ups weren't good looking, "it's the text": the pictures were plain slanted letters).
@@ -6228,7 +6230,10 @@ screens.MATCH = function(result)
 	end)
 	if screens.duel then
 		screens.duel.skipNow = result.duel and skipNow or nil
-		screens.duel.alone = result.duel and function() result.duel = nil end or nil -- he left: SKIP is yours alone
+		screens.duel.alone = result.duel and function()
+			result.duel = nil
+			if result.shootout then skipping = true end -- (you've won it: no more kicks)
+		end or nil -- he left: SKIP is yours alone
 	end
 	goB.MouseButton1Click:Connect(function()
 		paused = false
@@ -6470,12 +6475,13 @@ screens.MATCH = function(result)
 
 		-- 3. once the server says what happened, the 3D view acts it out
 		local acts = {}
-		function acts.play(out)
+		function acts.play(out, seen)
 			area:Destroy()
 			-- the result picture stays up long enough to see (Mark, 21 Dec: "only show for a fraction of a second")
 			local hold = speed == MATCH_PACE.FAST and 1.3 or 2.2
 			if out then
 				scene.kick(out)
+				if seen then seen() end
 				local words = ({ goal = "GOAL!", save = "SAVED!", miss = "OVER THE BAR!", post = "OFF THE POST!", wall = "BLOCKED BY THE WALL!" })[out.outcome]
 				-- PENALTY: goal / saved / miss picture (saved only when the server says save; miss and post = miss)
 				local penArt = info.penalty and ({ goal = "goal", save = "saved", miss = "miss" })[out.outcome] -- a post gets the post burst only
@@ -6713,11 +6719,12 @@ screens.MATCH = function(result)
 		end
 
 		local acts = {}
-		function acts.play(out)
+		function acts.play(out, seen)
 			area:Destroy()
 			if out then
 				if versus then scene.runUp(1) end
 				scene.save(out)
+				if seen then seen() end
 				local words = ({ save = "SAVED!", miss = "MISSED!", post = "OFF THE POST!", wall = "OFF THE WALL!" })[out.outcome]
 				local burstId = ({ miss = "118187655615588", post = "81779972206986" })[out.outcome] -- GPT's result bursts
 				if burstId then
@@ -8082,7 +8089,7 @@ screens.MATCH = function(result)
 	if not skipping and sounds.bed then sounds.bed("warmup") end
 	-- TEAM TALK: the tactics battle, before kick off
 	local notes = result.notes or {}
-	if (#notes > 0 or (result.styles and result.styles.away and not result.watch)) and not skipping and not result.first then
+	if (#notes > 0 or (result.styles and result.styles.away and not result.watch)) and not skipping and not result.first and not result.shootout then
 		-- GPT's tunnel round the team talk: the talk sits in the tunnel's dark middle
 		local areaW, areaH = W - pad * 2, capY - gap - midY
 		local tunnel = scenePlate(content, "kickoff", 8, pad, midY, areaW, areaH)
@@ -8380,8 +8387,8 @@ screens.MATCH = function(result)
 	matchEffects(false)
 	bug.live = true
 	viewB.Visible = true
-	sync3D(true)
-	say("", "Kick off!", nil, THEME.accent)
+	sync3D(not result.shootout)
+	say("", result.shootout and "Penalty shootout!" or "Kick off!", nil, THEME.accent)
 	if sounds.bed then sounds.bed(nil) end
 	if not skipping then
 		sounds.crowd(in3D() and "3D" or "flat")
@@ -8740,8 +8747,138 @@ screens.MATCH = function(result)
 		return false
 	end
 
+	-- PENALTY SHOOTOUT (Mark, 28 Dec; the rules are DuelServer's Pens): kick after kick, YOUR SHOT and YOUR SAVE turn about, with
+	-- both rows of kicks where the match buttons were. The two clubs' colours stay shut between kicks, so it's one cut, not two.
+	function mclock.pens()
+		for _, b in ipairs({ normalB, fastB, skipB, viewB, subsB }) do b.Visible = false end
+		bug.live = false
+		if PHONE then
+			phoneHud.abandoned = true -- (no MATCH CONTROLS)
+			phoneHud.refresh()
+		end
+		for _, o in ipairs(controls:GetChildren()) do if o:IsA("TextLabel") then o.Visible = false end end -- (BALL / SHOTS / ON TARGET)
+		clockT.Text = "PENS"
+		caption(string.format("%s v %s, on penalties!", result.home, result.away), "Five kicks each. You shoot, then you save.", THEME.accent, homeColor)
+		local row = box(controls, 0, 0, W - pad * 2, btnH, THEME.header, "ShootoutRow")
+		row.ZIndex = 20
+		corner(row, 10)
+		local function draw()
+			row:ClearAllChildren()
+			corner(row, 10)
+			local S = result.shootout
+			local rw, scoreW = W - pad * 2, PHONE and 84 or 130
+			local ds, dg = PHONE and 24 or 32, PHONE and 5 or 8
+			local dotsW = S.kicks * (ds + dg)
+			local nameW = math.floor((rw - scoreW) / 2 - dotsW - (PHONE and 34 or 40))
+			local from = math.max(0, math.max(#S.mine, #S.theirs + (result.pendingShot and not result.pendingShot.defend and 1 or 0)) - S.kicks) -- sudden death: the last five
+			local s = text(row, result.homeGoals .. " - " .. result.awayGoals, (rw - scoreW) / 2, 0, scoreW, btnH, PHONE and 24 or 32, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			s.Name = "PensScore"
+			s.ZIndex = 21
+			for i, kicks in ipairs({ S.mine, S.theirs }) do
+				local n = text(row, string.upper(i == 1 and result.home or result.away), i == 1 and 12 or rw - nameW - 12, 0, nameW, btnH, PHONE and 14 or 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack,
+					i == 1 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right)
+				n.Name = i == 1 and "PensHome" or "PensAway"
+				n.TextWrapped = false -- (before TextScaled: see screens.popHead)
+				n.TextScaled = true
+				local cap = Instance.new("UITextSizeConstraint")
+				cap.MaxTextSize = PHONE and 14 or 20
+				cap.Parent = n
+				n.ZIndex = 21
+				local x0 = i == 1 and (rw - scoreW) / 2 - dotsW or (rw + scoreW) / 2 + dg
+				for k = 1, S.kicks do
+					local got = kicks[from + k]
+					local d = box(row, x0 + (k - 1) * (ds + dg), (btnH - ds) / 2, ds, ds, got == true and THEME.good or got == false and THEME.bad or THEME.panel2, (i == 1 and "Mine" or "Theirs") .. k)
+					d.ZIndex = 21
+					corner(d, ds)
+					local edge = Instance.new("UIStroke")
+					local now = result.pendingShot and from + k == #kicks + 1 and (i == 1) == not result.pendingShot.defend
+					edge.Color, edge.Thickness = now and THEME.accent or THEME.dim, now and 3 or 1
+					edge.Parent = d
+					if got ~= nil then -- (a tick or a cross as well as the colour)
+						local mark = text(d, got and "✓" or "X", 0, 0, ds, ds, PHONE and 15 or 20, Color3.new(1, 1, 1), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+						mark.ZIndex = 22
+					end
+				end
+			end
+			score.home, score.away = result.homeGoals, result.awayGoals
+			scoreT.Text = score.home .. " - " .. score.away
+		end
+		local held, between = nil, false
+		local cuts = {
+			enter = function(big)
+				local c = held or mclock.enter(big)
+				held = nil
+				return c
+			end,
+			part = function(c)
+				if between and result.pendingShot and not skipping then held = c else mclock.part(c) end
+			end,
+		}
+		local function headline(kind, words)
+			if skipping then return end
+			held = held or mclock.enter(true)
+			local f = box(content, pad, midY, W - pad * 2, midH, THEME.bg, "ShootoutHead")
+			f.BackgroundTransparency = 1
+			f.ZIndex = 70
+			local h, fw = math.floor(math.min(midH * 0.3, 110)), W - pad * 2
+			local head = screens.popHead(f, screens.POPUP_ART[kind], fw / 2, midH / 2 - h, math.min(fw - 20, h * 6), h)
+			MATCH_PACE.popIn(head, 1.4)
+			screens.popPlate(f, words, fw / 2, midH / 2 + 10, fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
+			local t0 = os.clock()
+			while not skipping and content.Parent and os.clock() - t0 < 2.2 do task.wait(0.05) end
+			f:Destroy()
+		end
+		dots.frozen = true
+		if scene and scene.hold then pcall(scene.hold, true) end
+		draw()
+		headline("shootout", string.format("%s  V  %s", result.home, result.away))
+		while content.Parent and result.pendingShot do
+			local p = result.pendingShot
+			local aim, stage
+			if p.defend then aim, stage = yourSave(p, cuts) else aim, stage = yourShot(p, cuts) end
+			if not skipping then
+				caption(string.format("Locked in! Waiting for %s...", result.duel and result.duel.with or "the other player"), "Then you'll both see it.", THEME.accent)
+			end
+			local ok, rest = pcall(function() return TakeShotRemote:InvokeServer(aim) end)
+			if not (ok and rest) then
+				if stage then stage.close() end
+				caption("The shootout was finished without you.", "Check your coins on the CLUB screen.", THEME.bad, THEME.bad)
+				abandoned = true
+				break
+			end
+			result = rest
+			local out = result.lastShot
+			local function seen()
+				draw()
+				if out then
+					caption(string.format(({ goal = "GOAL! %s scores!", save = "SAVED! %s is denied!", post = "OFF THE POST! So close from %s!" })[out.outcome] or "MISSED! %s puts it past the goal!", p.who or "He"),
+						result.pendingShot and (result.pendingShot.defend and "Your turn in goal next." or "Your turn to shoot next.") or nil, THEME.accent, p.defend and stripes.away or stripes.home)
+				end
+			end
+			between = true
+			if stage then
+				stage.play(out, seen)
+			elseif out and not skipping then -- (you never picked: he took it by himself)
+				seen()
+				local t0 = os.clock()
+				while not skipping and content.Parent and os.clock() - t0 < 2 do task.wait(0.05) end
+			end
+			between = false
+			local S = result.shootout
+			if result.pendingShot and #S.mine == #S.theirs and #S.mine == S.kicks then headline("sudden", "Level after " .. S.kicks .. "! One kick each until somebody wins") end
+		end
+		if held then mclock.part(held) end
+		if not abandoned then draw() end
+		dots.frozen = false
+		if scene and scene.hold then pcall(scene.hold, false) end
+		row:Destroy()
+		skipping = false
+	end
+
 	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
-	if PACK_ART.sports ~= "" and not skipping then
+	if result.shootout then
+		mclock.pens()
+	elseif PACK_ART.sports ~= "" and not skipping then
 		mclock.sweep(function() mclock.kickOff(kickOffSide) end, 0, true)
 	else
 		mclock.kickOff(kickOffSide)
@@ -8764,7 +8901,7 @@ screens.MATCH = function(result)
 		task.delay(5, function() strip:Destroy() end)
 	end
 	mclock.start()
-	for minute = 1, 90 do
+	for minute = 1, result.shootout and 0 or 90 do
 		if abandoned then
 			break
 		end
@@ -9509,10 +9646,10 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	score.home, score.away = result.homeGoals, result.awayGoals
 	scoreT.Text = score.home .. " - " .. score.away
-	clockT.Text = "FULL TIME"
+	clockT.Text = result.shootout and "PENS" or "FULL TIME"
 	sounds.crowd(nil) -- the crowd fades (MatchSounds.CROWD_FADE)
 	sounds.on("fulltime")
-	if not skipping and in3D() and scene and scene.whistle then
+	if not skipping and not result.shootout and in3D() and scene and scene.whistle then
 		local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
 		if not ok then warn("[Whistle] " .. tostring(err)) end
 	end
@@ -9537,6 +9674,8 @@ screens.MATCH = function(result)
 	if result.watch then
 		-- someone else's match: say who won (a cup final can go to penalties)
 		verdict, vcol = result.winnerName and (string.upper(result.winnerName) .. " WIN!") or "FULL TIME", THEME.accent
+	elseif result.shootout then
+		verdict, vcol = result.shootout.won and "YOU WON!" or "YOU LOST", result.shootout.won and THEME.good or THEME.bad
 	elseif result.homeGoals > result.awayGoals then
 		verdict, vcol = result.derby and "DERBY WINNER!" or manager.record and result.state and (result.state.record or {}).won == 1 and "YOUR FIRST WIN!" or "YOU WON!", THEME.good
 	elseif result.homeGoals < result.awayGoals then
@@ -9580,11 +9719,16 @@ screens.MATCH = function(result)
 	end
 	-- WHY YOU WON OR LOST: on the full-time card, and kept in Key Moments
 	local why = not result.watch and type(result.why) == "table" and result.why.text and result.why or nil
+	if result.pensRecord then -- a shootout: how the two of you stand
+		local d = result.pensRecord
+		why = { text = string.format("Shootouts so far: You %d, %s %d", d.w, d.rival or "them", d.l) }
+	end
+	if result.pensNews then table.insert(news, "★ " .. result.pensNews) end
 	if why then
 		table.insert(news, why.text .. (why.tip and "  NEXT TIME: " .. why.tip or ""))
 	end
 	local final = string.format("%s %d - %d %s", result.home, result.homeGoals, result.awayGoals, result.away)
-	say("", string.format("FULL TIME  %d - %d", score.home, score.away), nil, THEME.accent)
+	say("", string.format("%s  %d - %d", result.shootout and "PENALTIES" or "FULL TIME", score.home, score.away), nil, THEME.accent)
 	lineUp()
 	caption(final, #news > 0 and pay .. "   " .. table.concat(news, "   ") or pay, vcol, vcol)
 	for _, s in ipairs(news) do
@@ -9717,7 +9861,9 @@ screens.MATCH = function(result)
 		show(result.backTo or (result.competition and "SEASON" or "CLUB"))
 	end)
 
+	if result.rematch and screens.duel and not result.watch then screens.duel.rematch(goB, result.rematch) end
 	local won = result.homeGoals > result.awayGoals
+	if result.shootout then won = result.shootout.won == true end
 	if won or result.watch then
 		-- a League Arch final (watch view) or a big win = the big UK full-time roar (MatchSounds.BIG_WIN)
 		sounds.on("win", { at = 1.0, big = result.watch or (result.homeGoals - result.awayGoals >= ((MatchSnd.mod and MatchSnd.mod.BIG_WIN) or 3)) })
@@ -9766,7 +9912,7 @@ screens.MATCH = function(result)
 			return t
 		end
 		local ink = Color3.fromRGB(20, 28, 60)
-		words("FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
+		words(result.shootout and "PENALTIES" or "FULL TIME", 0.5, 0.118, 0.2, 0.06, 0.05, ink, "FTLabel")
 		if bug.contest and result.contest.cup then
 			local cn = words(bug.contest, 0.5, 0.197, 0.4, 0.05, 0.05, THEME.accent, "Contest")
 			local cs = Instance.new("UIStroke")
@@ -9876,7 +10022,7 @@ screens.MATCH = function(result)
 	tapAway.Parent = f
 	-- THE PAPERS: tomorrow's back page is under the card (screens.paper); a tap on it and the stats are there
 	local paper
-	if not result.watch then
+	if not result.watch and not result.shootout then
 		local roomW, roomH = W - (motmPanel and motmPanel.Size.X.Offset + pad or 0), controlsY - (PHONE and 4 or 8)
 		local function crestOf(parent, side, size)
 			local crest, club = side == "home" and result.homeCrest or result.awayCrest, side == "home" and myClub or theirClub
@@ -17216,6 +17362,24 @@ task.spawn(function()
 		p.Parent = root
 		F.tradePrompts = F.tradePrompts or {} -- (never a weak table: it forgets a prompt that is still there, and it stayed off for good)
 		F.tradePrompts[p] = true
+		if screens.duel then -- PENALTY SHOOTOUT (Mark, 28 Dec): over the TRADE one, and on purpose only, the same way
+			local k = Instance.new("ProximityPrompt")
+			k.Name = "ShootoutPrompt"
+			k.ActionText = "PENALTY SHOOTOUT"
+			k.ObjectText = other.DisplayName
+			k.KeyboardKeyCode = Enum.KeyCode.P
+			k.GamepadKeyCode = Enum.KeyCode.ButtonY
+			k.UIOffset = Vector2.new(0, -84)
+			k.HoldDuration = 1
+			k.MaxActivationDistance = 7
+			k.RequiresLineOfSight = false
+			k.Parent = root
+			F.tradePrompts[k] = true
+			k.Triggered:Connect(function()
+				if locked or F.open then notice("Finish what you're doing first!") return end
+				screens.duel.fire("shootout", other.UserId)
+			end)
+		end
 		if not F.stillWatch then
 			F.stillWatch = true
 			task.spawn(function() -- one loop for all prompts: off while you're moving, back on a moment after you stop
@@ -17560,6 +17724,25 @@ end)
 		for _, f in ipairs(noticeGui:GetChildren()) do
 			if f.Name == "Notice" then f:Destroy() end
 		end
+		if U.card and U.card.Name == "DuelAsk" then drop() end
+	end
+	-- REMATCH, beside CONTINUE (a computer: at the left, clear of the match's numbers) after any match or shootout against another player. He's asked; if he's pressed it too, it starts.
+	function U.rematch(beside, info)
+		local w = PHONE and 138 or 200
+		local b = btn(beside.Parent, "REMATCH", PHONE and beside.Position.X.Offset - w - 8 or 0, 0, w, beside.Size.Y.Offset, THEME.good, PHONE and 17 or 20, THEME.header)
+		b.Name = "Rematch"
+		local asked
+		b.MouseButton1Click:Connect(function()
+			if asked or locked then return end
+			asked = true
+			b.Text = "ASKING..."
+			U.fire("again")
+			task.delay(21, function()
+				asked = nil
+				if b.Parent then b.Text = "REMATCH" end
+			end)
+		end)
+		return b
 	end
 	task.spawn(function()
 		local ev = remotes:WaitForChild("Duel", 60)
@@ -17568,7 +17751,8 @@ end)
 		ev.OnClientEvent:Connect(function(info)
 			if type(info) ~= "table" then return end
 			if info.t == "ask" then
-				card("DuelAsk", "DERBY CHALLENGE!", string.format("%s (%s) wants to play you. You both make the choices!", info.name or "Someone", info.club or ""),
+				card("DuelAsk", info.again and "REMATCH?" or info.pens and "PENALTY SHOOTOUT!" or "DERBY CHALLENGE!",
+					string.format(info.again and "%s (%s) wants to play you again!" or info.pens and "%s (%s) wants a shootout. Five kicks each!" or "%s (%s) wants to play you. You both make the choices!", info.name or "Someone", info.club or ""),
 					"PLAY!", "NOT NOW", info.seconds, function()
 						if locked then notice("Finish what you're doing first, then press PLAY!") return false end
 						U.fire("answer", true)

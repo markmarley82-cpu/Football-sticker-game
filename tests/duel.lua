@@ -441,4 +441,94 @@ do
  for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
  print("PASS tickets: paid once, seen only after both screens, gate money, coins back, nothing secret")
 end
+-- 10. PENALTY SHOOTOUT: walk up, ask, five each turn about, sudden death; no match on the record; coins capped; REMATCH
+do
+ local W=Duel._pens.winner
+ local function k(x) local o={} for ch in x:gmatch(".") do o[#o+1]=ch=="g" end return o end
+ for _,q in ipairs({{"ggg","xx"},{"ggg","xxx","home"},{"gggx","xxg"},{"ggggg","ggggx","home"},{"ggggg","gggg"},{"ggggg","ggggg"},{"gggggx","ggggg"},{"gggggx","gggggg","away"},{"gggggg","gggggg"},{"gggg","xgx","home"},{"xxx","gg"},{"xxx","ggg","away"},{"",""}}) do
+  ok(W(k(q[1]),k(q[2]))==q[3],"winner of "..q[1].." v "..q[2]..": "..tostring(W(k(q[1]),k(q[2])))) end
+ Duel._ctx.pitch=nil
+ local function shooter(who,opt)
+  local S={kicks=0,dives=0}
+  spawn(function()
+   local r=shown[who]
+   while r and r.pendingShot do
+    local p=r.pendingShot
+    ok(p.versus and p.penalty and p.hint==nil and #r.events==0 and r.shootout.kicks==5,"a penalty, one against one, no hint")
+    ok((#r.shootout.mine==#r.shootout.theirs)==(p.defend~=true)==S.first or S.first==nil,"turn about")
+    if S.first==nil then S.first=not p.defend end
+    task.wait(1+math.random()*6)
+    if opt.leave and S.kicks+S.dives>=opt.leave then S.left=true Duel.leaving(who) api.p[who]=nil return end
+    local aim if not opt.idle then aim=p.defend and {col=math.random(3),row=math.random(2),timing="good"} or {col=math.random(3),row=math.random(2),power=.62} end
+    if p.defend then S.dives+=1 else S.kicks+=1 end
+    r=api.shot(who,aim)
+    if r and not (r.shootout and r.shootout.left) then ok(r.lastShot and (r.lastShot.defend==true)==(p.defend==true),"his own end of it")
+     local list=p.defend and r.shootout.theirs or r.shootout.mine ok(list[#list]==(r.lastShot.outcome=="goal"),"the row says what happened") end
+    if not opt.idle then task.wait(5) end
+   end
+   S.result=r
+  end)
+  return S
+ end
+ local function start(again)
+  shown,notices,skips={},{},{}
+  if again then Duel.again(a) else Duel.shootout(a,b.UserId) end
+  ok(shown[b] and shown[b].t=="ask" and shown[b].pens and (shown[b].again==true)==(again==true),"he's asked: "..table.concat(notices[a] or {},"|"))
+  Duel.answer(b,true) ok(shown[a].shootout and shown[b].shootout and pa.duel,"started")
+ end
+ Duel._ctx.near=function() return true end
+ Duel._ctx.find=function(id) return people[id] end
+ pa,pb=api.p[a],api.p[b]
+ T+=86400*3 -- (a new day for the coins)
+ local rec,xp,fit=pa.record.played+pb.record.played,#pa.history,pa.lastMatch
+ local sudden,firsts=0,{}
+ for n=1,60 do
+  t+=100 T+=n==31 and 86400 or 0
+  local ca,cb=pa.coins,pb.coins
+  start(n%2==0)
+  local A,B=shooter(a,{}),shooter(b,{})
+  ok(runAll(900),"it ends")
+  local x,y=A.result,B.result
+  ok(A.first~=B.first,"one shoots, one dives") firsts[n]=A.first
+  ok(x.duelDone and y.duelDone and x.shootout.won==(y.shootout.lost) and x.shootout.won~=y.shootout.won,"one winner")
+  ok(x.homeGoals==y.awayGoals and x.awayGoals==y.homeGoals and (x.homeGoals>x.awayGoals)==(x.shootout.won==true),"the score says so too")
+  local g=0 for _,q in ipairs(x.shootout.mine) do if q then g+=1 end end ok(g==x.homeGoals,"the row adds up")
+  if #x.shootout.mine>5 then sudden+=1 end
+  local paid=(n-1)%30<5
+  ok(pa.coins-ca==(paid and (x.shootout.won and 20 or 10) or 0) and x.coinsEarned==pa.coins-ca,"coins: "..n.." "..(pa.coins-ca)) ok(pb.coins-cb==y.coinsEarned,"his too")
+  ok((x.pensNews==nil)==paid and x.rematch and x.rematch.pens and x.rematch.name=="Bro2","told about it, and a rematch")
+  ok(x.pensRecord.w==y.pensRecord.l and x.pensRecord.l==y.pensRecord.w and x.pensRecord.w+x.pensRecord.l==n,"shootout record")
+  ok(pa.duel==nil and pb.duel==nil,"both free")
+ end
+ ok(firsts[1] and not firsts[2],"the other one shoots first in the rematch")
+ ok(sudden>5,"sudden death happens: "..sudden)
+ ok(pa.record.played+pb.record.played==rec and #pa.history==xp and pa.lastMatch==fit,"it isn't a match")
+ -- the record is saved and read back
+ local d=pa.derbies[tostring(b.UserId)] ok(d.pw+d.pl==60,"kept")
+ -- both put their phones down: it still ends
+ t+=100 start() local A,B=shooter(a,{idle=true}),shooter(b,{idle=true}) ok(runAll(900) and A.result.duelDone,"nobody picking: it still ends")
+ -- one leaves: the other wins, whatever the score
+ for _,n in ipairs({0,1,4}) do
+  t+=100 start() local cb,ca=pb.coins,pa.coins A,B=shooter(a,{leave=n}),shooter(b,{}) ok(runAll(900),"it ends")
+  if A.left then ok(B.result.shootout.won and B.result.shootout.left and B.result.lastShot==nil and B.result.rematch==nil and pa.duel==nil and pb.duel==nil,"he left: the other one wins")
+   ok(table.concat(notices[b],"|"):find("you win the shootout"),"told") ok(pa.coins==ca,"nothing for leaving") end
+  api.p[a]=pa
+  t+=100 notices={} Duel.again(b) ok(not A.left or notices[b][1]:find("has gone"),"no rematch with somebody who left") 
+  Duel.answer(a,false) t+=100
+ end
+ -- asking: far away, himself, rubbish, nobody there; NOT NOW holds for a minute
+ t+=100 notices,shown={},{}
+ Duel._ctx.near=function() return false end Duel.shootout(a,b.UserId) ok(not shown[b],"too far away")
+ Duel._ctx.near=function() return true end
+ for _,x in ipairs({a.UserId,0/0,-1,"202",{}}) do Duel.shootout(a,x) end Duel.shootout(a,nil) ok(next(shown)==nil,"rubbish: nobody's asked")
+ Duel.shootout(a,b.UserId) ok(shown[b],"asked") Duel.answer(b,false) shown={} t+=15 Duel.shootout(a,b.UserId) ok(not shown[b] and notices[a][#notices[a]]:find("said not now"),"not again straight away: "..notices[a][#notices[a]])
+ t+=60 Duel.shootout(a,b.UserId) ok(shown[b],"a minute later is fine") Duel.answer(b,false)
+ -- REMATCH: a match again, at the other one's ground; both pressing it starts it, with nothing to answer
+ t+=100 match({},{}) t+=100 shown,notices={},{}
+ Duel.again(a) ok(shown[b].again and not shown[b].pens and not pa.duel,"he's asked") Duel.again(b) ok(pa.duel and pa.duel.home.player==b and pa.duel.away.player==a and not pa.duel.pens,"both pressed: on, at the other ground")
+ local A,B=screen(a,{}),screen(b,{}) ok(runAll(4000),"played") mirrored(A,B) ok(A.result.rematch and A.result.rematch.name=="Bro2","and again")
+ t+=400 notices={} Duel.again(a) ok(notices[a][1]:find("has gone"),"too late")
+ for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
+ print("PASS shootouts: 60 played, "..sudden.." to sudden death, turn about, coins capped, record kept, leaving, NOT NOW, rematch both ways")
+end
 print("PASS duel: "..checks.." checks")

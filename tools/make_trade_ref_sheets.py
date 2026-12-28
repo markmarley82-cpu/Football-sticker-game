@@ -11,5 +11,5 @@ def pack(files,cols,cw,ch,out):
         k=min((cw-8)/im.width,(ch-8)/im.height,1); im=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS)
         sheet.paste(im,(i%cols*cw+(cw-im.width)//2,i//cols*ch+(ch-im.height)//2))
     sheet.save(os.path.join(O,out))
-pack(["ui/round14/notice-kickoff.png"]+["match-moments/officials/%s.png"%n for n in "free-kick penalty offside yellow-card red-card substitution half-time full-time var".split()],4,256,341,"referees.png")
+pack(["ui/round14/notice-kickoff.png"]+["match-moments/officials/%s.png"%n for n in "free-kick penalty offside yellow-card red-card substitution half-time full-time".split()],4,256,341,"referees.png")
 pack(["league-art/trade/desk/%s.png"%n for n in "give get swap referee ready coins slot cancel complete".split()],3,341,341,"trade-desk.png")

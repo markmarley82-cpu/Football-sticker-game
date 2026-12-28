@@ -11,9 +11,13 @@
 -- A player who leaves: the match is finished as it stands, both are paid, the other one watches the rest.
 -- Nobody can hold it up for ever: after WAIT seconds the match goes on without his answer.
 local Duel = {}
+local Pens = {} -- PENALTY SHOOTOUT, below
 
 Duel.ASK_LIFE = 20 -- seconds to answer a challenge
 Duel.ASK_AGAIN = 10 -- seconds before asking the same or another player again
+Duel.NO_AGAIN = 60 -- ...and before asking somebody who's just said NOT NOW
+Duel.AGAIN_LIFE = 300 -- REMATCH works for this long after full time
+Duel.KICKS = 5 -- a shootout: this many each, then sudden death
 Duel.WAIT = 75 -- longest wait at one stop (20 s + 12 s for a shot, 20 s for the SUBS panel, and slow talkers)
 Duel.WAIT_AWAY = 6 -- ...once he's missed two in a row (he's put the phone down); back to normal when he answers
 Duel.SKIP_LIFE = 20 -- a "let's skip" waits this long for the other player to agree
@@ -26,6 +30,8 @@ local ctx -- see Duel.start
 local event -- RemoteEvent "Duel"
 local asks = {} -- owner -> { from, at }
 local lastAsk = {} -- visitor -> os.clock()
+local saidNo = {} -- visitor -> { [owner] = when he said NOT NOW }
+local lastFoe = {} -- player -> { foe, pens, host, at }: who REMATCH is against
 
 local function now() return ctx.now() end
 local function nameOf(p) return p.DisplayName or p.Name end
@@ -97,7 +103,46 @@ local function payloadFor(D, S)
 	out.derby = { title = string.format("DERBY DAY: %s v %s", S.profile.clubName, D[other(S.side)].profile.clubName) }
 	out.bench = ctx.bench(S.profile, m, S.side) -- (always: SUBS can be open while the match waits at a shot)
 	out.state = ctx.state(S.profile)
+	if D.pens then Pens.payload(D, S, out) end
 	return out
+end
+
+------------------------------------------------------------
+-- PENALTY SHOOTOUT (Mark, 28 Dec): walk up to somebody and play one, no match first. Five kicks each, turn about, then sudden
+-- death. The same live game as a match (D, wait, progress) with nothing but ONE AGAINST ONE penalties in it (Engine.spotKick).
+-- D.pens = { home = { true, false... }, away = {...}, won = side }. The one who asked shoots first; in a rematch, the other one.
+-- It never counts as a match: no record, tiredness, injuries or XP. Coins: ctx.pensSettle.
+------------------------------------------------------------
+-- who has won, from both lists of kicks (nil = not over). home always goes first.
+function Pens.winner(home, away)
+	local h, a = 0, 0
+	for _, x in ipairs(home) do if x then h += 1 end end
+	for _, x in ipairs(away) do if x then a += 1 end end
+	if #home <= Duel.KICKS and #away <= Duel.KICKS then
+		if h > a + Duel.KICKS - #away then return "home" end
+		if a > h + Duel.KICKS - #home then return "away" end
+	end
+	if #home == #away and #home >= Duel.KICKS and h ~= a then return h > a and "home" or "away" end
+	return nil
+end
+function Pens.next(D)
+	local P = D.pens
+	local side = #P.home == #P.away and "home" or "away"
+	ctx.Engine.spotKick(D.m, side, #P[side] + 1)
+end
+-- a kick's been taken: true = that settles it
+function Pens.taken(D, side)
+	local P = D.pens
+	table.insert(P[side], D.m.lastShot.outcome == "goal")
+	P.won = Pens.winner(P.home, P.away)
+	if not P.won then Pens.next(D) end
+	return P.won ~= nil
+end
+function Pens.payload(D, S, out)
+	local P = D.pens
+	out.events, out.derby, out.notes, out.coach, out.halfTime, out.bench = {}, nil, {}, nil, nil, nil
+	out.shootout = { mine = table.clone(P[S.side]), theirs = table.clone(P[other(S.side)]), kicks = Duel.KICKS,
+		won = P.won and P.won == S.side or nil, lost = P.won and P.won ~= S.side or nil, left = P.left }
 end
 
 ------------------------------------------------------------
@@ -256,7 +301,10 @@ local function finish(D)
 	for _, side in ipairs({ "home", "away" }) do
 		D[side].profile.duel = nil
 	end
-	local ok, extra = pcall(ctx.settle, D)
+	for _, side in ipairs({ "home", "away" }) do
+		lastFoe[D[side].player] = { foe = D[other(side)].player, pens = D.pens ~= nil, host = D.away.player, at = now() }
+	end
+	local ok, extra = pcall(D.pens and ctx.pensSettle or ctx.settle, D)
 	if not ok then warn("[Duel] full time: " .. tostring(extra)) end
 	local okGate, gate = pcall(shutGate, D) -- TICKETS: the owner's told on his full-time screen
 	if not okGate then warn("[Duel] gate: " .. tostring(gate)) end
@@ -271,6 +319,7 @@ local function finish(D)
 			for k, v in pairs(ok and type(extra) == "table" and extra[side] or {}) do out[k] = v end
 			out.duel = nil -- it's only a recording now: this player can skip on his own
 			out.duelDone = true
+			out.rematch = not D.quit and { name = nameOf(D[other(side)].player), pens = D.pens ~= nil } or nil
 			out.state = ctx.state(S.profile)
 			S.final = out
 		else
@@ -284,6 +333,15 @@ end
 -- play whatever's left with nobody choosing anything (both skipped, or one left)
 local function playOut(D)
 	if D.done then return end
+	if D.pens then -- one left (the other one wins), or something broke: it stops here
+		local P = D.pens
+		local h, a = ctx.Engine.result(D.m).homeGoals, ctx.Engine.result(D.m).awayGoals
+		P.won = P.won or D.quit and other(D.quit) or h > a and "home" or a > h and "away" or math.random() < 0.5 and "home" or "away"
+		P.left = D.quit ~= nil or nil
+		D.m.pending, D.home.lastShot, D.away.lastShot = nil, nil, nil
+		finish(D)
+		return
+	end
 	D.m.duel = nil
 	for _ = 1, 2 do -- (twice: a free kick's own shot)
 		local c = D.m.pending
@@ -334,6 +392,12 @@ local function progress(D)
 		E.takeShot(m, mover.answer and mover.answer.aim or nil, keeper and keeper.answer and keeper.answer.aim or nil)
 		mover.lastShot = m.lastShot
 		if keeper then keeper.lastShot = m.lastSave end
+		if D.pens then
+			local over = Pens.taken(D, mover.side)
+			moved(D)
+			if over then finish(D) end
+			return
+		end
 		if not m.pending then applyWaiting(D) end -- subs sent in while the other player was choosing
 	else
 		for _, side in ipairs({ "home", "away" }) do
@@ -453,6 +517,7 @@ local function tellSkip(D, go)
 end
 function Duel.skip(player)
 	local D, S = mine(player)
+	if D and D.pens then return end -- (nothing to skip: it's all kicks)
 	if not D or D.done then
 		-- the match is over and his screen is only catching up: nobody left to ask
 		if finals[player] then send(player, { t = "skip", mine = true, theirs = true, go = true }) end
@@ -478,7 +543,7 @@ end
 -- ASKING, STARTING, LEAVING
 ------------------------------------------------------------
 -- why these two can't play now (nil = they can)
-local function whyNot(visitor, owner)
+local function whyNot(visitor, owner, pens)
 	local p, q = ctx.profiles[visitor], ctx.profiles[owner]
 	if not p or not q or visitor == owner then return "You can't challenge that player just now." end
 	if p.duel or p.live then return "Finish your match first." end
@@ -486,23 +551,30 @@ local function whyNot(visitor, owner)
 	if p.opening then return "Finish opening your pack first." end
 	if q.opening then return nameOf(owner) .. " is opening a pack. Try again in a moment." end
 	if ctx.trading and (ctx.trading(visitor) or ctx.trading(owner)) then return "Finish the trade first." end
-	local rest = ctx.tooSoon(p)
+	local rest = not pens and ctx.tooSoon(p)
 	if rest then return string.format("Your lads need a breather! Challenge again in %d seconds.", rest) end
 	return nil
 end
 
-function Duel.ask(visitor, owner)
-	local why = whyNot(visitor, owner)
+-- how (optional) = { pens = a shootout, again = REMATCH }
+function Duel.ask(visitor, owner, how)
+	how = how or {}
+	local why = whyNot(visitor, owner, how.pens)
 	if why then ctx.notice(visitor, why) return end
 	local wait = Duel.ASK_AGAIN - (now() - (lastAsk[visitor] or -math.huge))
 	if wait > 0 then ctx.notice(visitor, string.format("Wait %d seconds before challenging again.", math.ceil(wait))) return end
+	local no = saidNo[visitor] and saidNo[visitor][owner]
+	if no and now() - no < Duel.NO_AGAIN then
+		ctx.notice(visitor, string.format("%s said not now. Try again in %d seconds.", nameOf(owner), math.ceil(Duel.NO_AGAIN - (now() - no))))
+		return
+	end
 	local a = asks[owner]
 	if a and a.from ~= visitor and now() - a.at < Duel.ASK_LIFE then
 		ctx.notice(visitor, nameOf(owner) .. " has a challenge waiting. Try again in a moment.")
 		return
 	end
 	lastAsk[visitor] = now()
-	local mineAsk = { from = visitor, at = now() }
+	local mineAsk = { from = visitor, at = now(), pens = how.pens, again = how.again }
 	asks[owner] = mineAsk
 	if ctx.later then
 		ctx.later(Duel.ASK_LIFE + 2, function()
@@ -511,13 +583,14 @@ function Duel.ask(visitor, owner)
 			ctx.notice(visitor, "No answer from " .. nameOf(owner) .. ".")
 		end)
 	end
-	send(owner, { t = "ask", id = visitor.UserId, name = nameOf(visitor), club = ctx.profiles[visitor].clubName, seconds = Duel.ASK_LIFE })
-	ctx.notice(visitor, "Challenge sent to " .. nameOf(owner) .. ". Waiting for a yes...")
+	send(owner, { t = "ask", id = visitor.UserId, name = nameOf(visitor), club = ctx.profiles[visitor].clubName, seconds = Duel.ASK_LIFE,
+		pens = how.pens, again = how.again })
+	ctx.notice(visitor, (how.again and "Rematch? Asking " or how.pens and "Shootout challenge sent to " or "Challenge sent to ") .. nameOf(owner) .. ". Waiting for a yes...")
 end
 
-local function begin(visitor, owner)
+local function begin(visitor, owner, pens)
 	local p, q = ctx.profiles[visitor], ctx.profiles[owner]
-	local live, theirs = ctx.kickOff(visitor, p, owner, q) -- a live table for each side, sharing one match
+	local live, theirs = (pens and ctx.pensOff or ctx.kickOff)(visitor, p, owner, q) -- a live table for each side, sharing one match
 	local m = live.m
 	local function stops() return { shotsLeft = ctx.Engine.YOUR_SHOTS, savesLeft = ctx.Engine.YOUR_SAVES, choicesLeft = ctx.Engine.CHOICES } end
 	m.duel = { home = stops(), away = stops() }
@@ -526,6 +599,10 @@ local function begin(visitor, owner)
 	end
 	local D = { m = m, v = 1, at = now(), secondHalf = false,
 		home = side("home", visitor, p, live), away = side("away", owner, q, theirs) }
+	if pens then
+		D.pens = { home = {}, away = {} }
+		Pens.next(D)
+	end
 	p.duel, q.duel = D, D
 	finals[visitor], finals[owner] = D.home, D.away
 	local first
@@ -533,6 +610,7 @@ local function begin(visitor, owner)
 		first = look(D, S) -- (the owner's comes last: the one the fans' pitch is set up from)
 		ctx.show(S.player, first)
 	end
+	if pens then return D end -- (no tickets for a shootout)
 	local okGate, err = pcall(openGate, D, first)
 	if not okGate then warn("[Duel] tickets: " .. tostring(err)) end
 	pcall(showFans, D) -- (the first few minutes are played already)
@@ -548,17 +626,45 @@ function Duel.answer(player, yes)
 		return
 	end
 	if not yes then
+		saidNo[a.from] = saidNo[a.from] or {}
+		saidNo[a.from][player] = now()
 		ctx.notice(a.from, nameOf(player) .. " can't play just now.")
 		return
 	end
-	local why = whyNot(a.from, player)
+	local why = whyNot(a.from, player, a.pens)
 	if why then
 		ctx.notice(a.from, "The match couldn't start: " .. why)
 		ctx.notice(player, "The match couldn't start.")
 		return
 	end
 	asks[a.from] = nil
-	begin(a.from, player)
+	-- a rematch is at the other one's ground (and in a shootout the other one shoots first)
+	local L = a.again and lastFoe[player]
+	if L and L.host == player then begin(player, a.from, a.pens) else begin(a.from, player, a.pens) end
+end
+
+-- SHOOTOUT: he pressed the button over another player's head
+Duel.NEAR = 25 -- studs (the button works from 7; both may be walking)
+function Duel.shootout(player, id)
+	local foe = type(id) == "number" and ctx.find and ctx.find(id) or nil
+	if not foe or foe == player or not ctx.profiles[foe] or not ctx.pensOff then return end
+	if ctx.near and not ctx.near(player, foe, Duel.NEAR) then return end
+	Duel.ask(player, foe, { pens = true })
+end
+
+-- REMATCH on the full-time screen: the same two, the same game. If the other one has pressed it too, it starts.
+function Duel.again(player)
+	local L = lastFoe[player]
+	if not L or not ctx.profiles[L.foe] or now() - L.at > Duel.AGAIN_LIFE then
+		ctx.notice(player, "That rematch has gone.")
+		return
+	end
+	local a = asks[player]
+	if a and a.from == L.foe and a.again and now() - a.at <= Duel.ASK_LIFE then
+		Duel.answer(player, true)
+		return
+	end
+	Duel.ask(player, L.foe, { pens = L.pens, again = true })
 end
 
 -- he's leaving (call this before his profile is saved): the match is finished as it stands and both are paid
@@ -566,13 +672,16 @@ function Duel.leaving(player)
 	local D, S = mine(player)
 	if D and not D.done then
 		local O = D[other(S.side)]
+		D.quit = S.side
 		if S.side == "away" then pcall(groundGone, D) end
 		playOut(D)
-		ctx.notice(O.player, nameOf(player) .. " left, so the rest was played without choices. You can watch it or SKIP.")
+		ctx.notice(O.player, D.pens and nameOf(player) .. " left, so you win the shootout!" or nameOf(player) .. " left, so the rest was played without choices. You can watch it or SKIP.")
 		send(O.player, { t = "left", name = nameOf(player) })
 	end
 	if ctx.pitch then pcall(ctx.pitch.leaveSeat, player) end
-	asks[player], lastAsk[player], finals[player] = nil, nil, nil
+	asks[player], lastAsk[player], finals[player], saidNo[player], lastFoe[player] = nil, nil, nil, nil, nil
+	for _, who in pairs(saidNo) do who[player] = nil end
+	for who, L in pairs(lastFoe) do if L.foe == player then lastFoe[who] = nil end end
 	for owner, a in pairs(asks) do
 		if a.from == player then
 			asks[owner] = nil
@@ -584,6 +693,7 @@ end
 -- c = { Engine, profiles, remotes, STEP, now, wait, notice(player, words), show(player, payload), tooSoon(profile), trading(player),
 --   later(seconds, fn) (nil = nobody's told when a challenge isn't answered), payload(profile, live, r), bench(profile, m, side), changes(profile, m, changes, side), state(profile),
 --   for tickets (all optional): pitch (LivePitchServer's hook; nil = no tickets), everyone() -> players, push(player) (his new coins),
+--   shootouts (optional): pensOff (as kickOff, nothing played), pensSettle(D) (as settle), find(userId) -> player, near(a, b, studs),
 --   kickOff(visitor, vp, owner, op) -> his live, the owner's live, settle(D) -> { home = extra, away = extra } }
 function Duel.start(c)
 	ctx = c
@@ -595,11 +705,13 @@ function Duel.start(c)
 		event.Name = "Duel"
 		event.Parent = c.remotes
 	end
-	Duel._event, Duel._ctx = event, ctx -- for tests
+	Duel._event, Duel._ctx, Duel._pens = event, ctx, Pens -- for tests
 	event.OnServerEvent:Connect(function(player, what, value)
 		local ok, err = pcall(function()
 			if what == "answer" then Duel.answer(player, value == true)
 			elseif what == "skip" then Duel.skip(player)
+			elseif what == "shootout" then Duel.shootout(player, value)
+			elseif what == "again" then Duel.again(player)
 			elseif what == "ticket" then Duel.ticket(player, value)
 			elseif what == "seatLeave" then if ctx.pitch then ctx.pitch.leaveSeat(player) end
 			elseif what == "ticketBack" then Duel.ticketBack(player)
