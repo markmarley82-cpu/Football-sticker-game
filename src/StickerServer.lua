@@ -4532,7 +4532,7 @@ task.spawn(function()
 		task.wait(1)
 		sinceSave += 1
 		for player, profile in pairs(profiles) do
-			if profile.live and os.clock() - profile.live.started > (profile.live.cupTie and 150 or HALF_TIME_LIMIT) then -- (the others in the cup are waiting)
+			if profile.live and os.clock() - profile.live.started > (profile.live.cupTie and not profile.live.cupTie.patient and 150 or HALF_TIME_LIMIT) then -- (the others in the cup are waiting)
 				local ok, _, out = pcall(fullTime, player, profile)
 				if ok and out then
 					StateChanged:FireClient(player, out.state)

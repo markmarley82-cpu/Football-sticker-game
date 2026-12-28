@@ -4845,7 +4845,9 @@ screens.CL = function(message)
 		local line = v.myTie.open and string.format("Your %s: v %s", string.lower(v.myTie.round), v.myTie.opponent or "?")
 			or string.format("Your %s: waiting to see who you play.", string.lower(v.myTie.round))
 		text(right, line, 16, top, rw - 220, 40, 16, THEME.text, Enum.Font.GothamBold)
-		if v.myTie.open then
+		if v.myTie.open and v.myTie.playing then
+			text(right, "They're playing it right now!", rw - 236, top, 220, 40, 15, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		elseif v.myTie.open then
 			local play = btn(right, "PLAY TIE", rw - 196, top, 180, 40, THEME.accent, 17, THEME.header)
 			play.Name = "PlayTie"
 			play.Activated:Connect(function()
@@ -4853,12 +4855,10 @@ screens.CL = function(message)
 					return
 				end
 				locked = true
-				play.Text = "PLAYING..."
+				play.Text = "GETTING READY..."
 				local res = compAsk("clPlay")
 				locked = false
-				if res and res.match then
-					show("MATCH", res.match)
-				else
+				if not (res and res.started) then -- (started: the match comes by itself)
 					show("CL", res and res.message or "Couldn't reach the server. Try again.")
 				end
 			end)
@@ -16989,7 +16989,7 @@ task.spawn(function()
 				end, info.seconds or 90, "signup")
 		elseif info.kind == "tie" then
 			-- your own cup tie: play it, or let your team get on with it (no answer = the same as NO)
-			screens.duel.askCard("CupTie", "YOUR CUP TIE!", string.format("Server Cup %s against %s. Do you want to play it?", info.round or "tie", info.foe or "?"),
+			screens.duel.askCard("CupTie", "YOUR CUP TIE!", string.format("%s %s against %s. Do you want to play it?", info.cup or "Server Cup", info.round or "tie", info.foe or "?"),
 				"PLAY!", "PLAY IT FOR ME", info.seconds, function()
 					if locked then notice("Finish what you're doing first, then press PLAY!") return false end
 					task.spawn(function()

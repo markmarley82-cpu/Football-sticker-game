@@ -40,6 +40,7 @@ local players={PlayerRemoving=new(),GetPlayerByUserId=function(_,id)return peopl
 local store={}
 local function copy(x) if type(x)~="table" then return x end local o={} for k,y in pairs(x) do o[k]=copy(y) end return o end
 function store:GetAsync(k)return copy(self[k]) end
+function store:SetAsync(k,v) self[k]=copy(v) end
 function store:UpdateAsync(k,fn) local n=fn(copy(self[k])) if n==nil then return nil end self[k]=copy(n) return copy(n) end
 local nonce=0
 local delayed={}
@@ -92,7 +93,7 @@ modules.Missions=nil -- (a great call in a cup tie counts for the daily mission:
 script.Parent.FindFirstChild=function(_,k) return k=="DuelServer" and k or nil end
 players.GetPlayers=function() local l={} for _,p in pairs(people) do l[#l+1]=p end table.sort(l,function(x,y) return x.UserId<y.UserId end) return l end
 local api=assert(load(server.."\nTrade.server=nil Comp=dofile('Competitions.lua')\n"..block..[[
-return {load=loadProfile,p=profiles,Duel=DuelHook,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,Comp=Comp,remotes=remotes,finish=fullTime,
+return {load=loadProfile,save=saveProfile,p=profiles,Duel=DuelHook,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,Comp=Comp,remotes=remotes,finish=fullTime,
  half=SecondHalfRemote.OnServerInvoke,play=PlayMatchRemote.OnServerInvoke,show=ChallengeResultEvent,notice=NoticeEvent}
 ]]))()
 local C,Duel=assert(api.Comp,"cups started: "..table.concat(warned," / ")),assert(api.Duel,"duels started")
@@ -112,7 +113,7 @@ local function gone(p) -- as PlayerRemoving does it
  people[p.UserId]=nil p.Parent=nil
  Duel.leaving(p)
  if api.p[p] and api.p[p].live then api.finish(p,api.p[p]) end
- api.p[p]=nil count.left+=1
+ if api.p[p] then api.save(p,api.p[p],true,true) end api.p[p]=nil count.left+=1
 end
 -- his match screen: answers every stop, asks for the next part
 api.show.FireClient=function(_,p,first)
@@ -164,7 +165,7 @@ for n=1,70 do
   coins[id],cups[id],rec[id]=api.p[p].coins,api.p[p].trophies.serverCups,api.p[p].record.played
  end
  if n%5==0 then -- his own league match is still going when the first round starts: it waits for him
-  local p=squad[1] kind[p.UserId]="plays" api.p[p].lastMatch=-1e9 local r=api.play(p,"","league") ok(r and r.events,"his own match") rec[p.UserId]+=1 count.held+=1
+  local p=squad[1] kind[p.UserId]="plays" api.p[p].lastMatch=-1e9 local r=api.play(p,D.CLUBS[1].name) ok(r and r.events,"his own match") rec[p.UserId]+=1 count.held+=1
   spawn(function() local at=t while api.p[p] and api.p[p].live and t-at<130 do task.wait(2) end if api.p[p] and api.p[p].live then api.finish(p,api.p[p]) coins[p.UserId]=api.p[p].coins end end)
  end
  ok(ask(squad[1],"start").message:find("open"),"started") for i=2,#squad do ok(ask(squad[i],"join").message:find("in the"),"joined") end
@@ -194,6 +195,73 @@ for n=1,70 do
   local w=ask(here,"watch").match ok(w and w.watch and w.winnerName==champ and not w.cupPens and w.pendingShot==nil,"the final can be watched afterwards")
   for _,e in ipairs(w.events) do ok(e.yours==nil,"all of it is shown") end
  end
+end
+print("cups done")
+-- THE CHAMPIONS LEAGUE'S TIES, played live the same way. A draw of four is put in the store each week: 301 v 302, 303 v 304.
+do
+ local cl={played=0,both=0,left=0,again=0,other=0,saved=0,titles=0}
+ local week=C.weekOf(os.time()) local T0=os.time() local addT=0
+ os.time=function() return T0+addT end
+ local screen=api.show.FireClient
+ local asks,show={},nil
+ newsEv.FireClient=function(_,p,info) if info.kind=="tie" and info.cup=="Champions League" then asks[p.UserId]=info
+  local k=kind[p.UserId] if k~="ignores" then spawn(function() task.wait(3) if people[p.UserId]==p then ask(p,k=="no" and "tieNo" or "tieYes") end end) end end end
+ api.show.FireClient=function(_,p,first)
+  ok(not busy[p] and first.contest.name=="CHAMPIONS LEAGUE","the right cup") busy[p]=true if first.duel then cl.both+=1 end cl.played+=1
+  spawn(function() local r=first
+   while true do task.wait(2)
+    if kind[p.UserId]=="leaves" and r.minute>=30 then gone(p) C.leaving(p,{}) cl.left+=1 busy[p]=nil return end
+    local s,q=r.pendingShot if s then q=api.shot(p,s.choice and {choice=s.options[1].key} or s.defend and {col=math.random(3),row=1,timing="good"} or {col=math.random(3),row=1,power=.65}) elseif r.halfTime then q=api.half(p,{}) else q=api.on(p) end
+    if q==nil then break end r=q if r.coinsEarned then break end end
+   ok(r.coinsEarned==0 and r.backTo=="CL" and r.competition:find("^Champions League"),"full time: "..tostring(r.competition))
+   ok((r.trophyParty~=nil)==(r.contest.round=="FINAL" and r.competition:find("CHAMPIONS!")~=nil),"the party's for the champions") lastOut[p.UserId]=r busy[p]=nil end)
+ end
+ local function draw() return store["cl_"..week] end
+ for n=1,60 do
+  week+=1 addT+=7*86400 t+=100
+  local away=n%3==0 -- (every third week the other two aren't on this server)
+  for id=301,304 do if not people[id] then join(id) end end runAll(60)
+  local coins,titles={},{} for id=301,304 do local p=people[id] kind[id]=({"plays","plays","no","ignores","leaves"})[n<6 and 1 or math.random(5)] busy[p]=nil api.p[p].clPlayAt=nil coins[id]=api.p[p].coins titles[id]=api.p[p].trophies.championsLeagues lastOut[id]=nil end
+  local seeds={} for i=1,4 do seeds[i]={id=300+i,name="Club "..(300+i),points=20-i} store["u"..(300+i)]=nil end
+  for i=1,4 do C.leaving(people[300+i],api.p[people[300+i]]) local q=api.p[people[300+i]] q.clSnapDirty=true C.leaving(people[300+i],q) end
+  store["cl_"..week]={week=week,size=4,seeds=seeds,slots={1,2,3,4},res={}} t+=31
+  if away then for _,id in ipairs({302,304}) do gone(people[id]) end end
+  local function press(id) local p=people[id] if not p or busy[p] or api.p[p].live or api.p[p].duel then return end t+=C.CL_PLAY_COOLDOWN+1 return ask(p,"clPlay") end
+  for round=1,2 do
+   local ids=round==1 and {301,303} or {} 
+   if round==2 then for i=1,2 do local r=draw().res["t"..i] if not r then break end ids[i]=(r.win=="a") and 299+i*2 or 300+i*2 end if #ids<2 then break end if not people[ids[1]] then ids[1]=ids[2] end ids[2]=nil if not people[ids[1]] then break end end -- (neither finalist's here: the server plays it on Sunday)
+   for _,id in ipairs(ids) do if people[id] then
+    -- somebody on another server has it: told so, nothing starts
+    local i=round==2 and 3 or id==301 and 1 or 2
+    if n%7==0 then draw().claim=draw().claim or {} draw().claim["t"..i]={who=999,at=os.time()} t+=31 local r=press(id) ok(r.message:find("playing this tie") and not api.p[people[id]].live and ask(people[id],"cl").cl.myTie.playing,"taken: "..tostring(r.message)) draw().claim=nil t+=31 cl.other+=1
+     draw().claim={["t"..i]={who=999,at=os.time()-C.CL_CLAIM-1}} end -- (and one whose server crashed doesn't block it)
+    local r=press(id) ok(r and (r.started or r.message:find("Asking")),"on: "..tostring(r and r.message))
+    -- the store fails for a wee while just as it ends: kept in the end
+    if n%4==0 then local real=store.UpdateAsync local fails=0 spawn(function() while people[id] and (busy[people[id]] or fails==0 and api.p[people[id]].live) do task.wait(1) end end)
+     local th=0 store.UpdateAsync=function(self,k,fn) if k=="cl_"..week and fails<2 and (function() local probe=fn(copy(self[k])) return probe and probe.res["t"..i] and not self[k].res["t"..i] end)() then fails+=1 error("simulated") end return real(self,k,fn) end
+     if not runAll(4000) then error("stuck") end store.UpdateAsync=real ok(fails==2 or fails==0,"tried again") if fails==2 then cl.saved+=1 end
+    elseif round==2 or id==303 or n%2==0 then if not runAll(4000) then error("stuck") end end
+   end end
+   if not runAll(4000) then error("stuck") end
+   for _,id in ipairs(ids) do local i=round==2 and 3 or id==301 and 1 or 2
+    local res=draw().res["t"..i] ok(res and res.by=="play" and res.who==id,"kept, whoever left: "..tostring(res and res.by))
+    if kind[id]=="leaves" and not people[id] then local p=join(id) runAll(60) kind[id]="plays"
+     if round==2 or (res.win=="b")==(id%2==1) then local r=press(id) ok(r and r.message:find("no tie") and not api.p[p].live and #threads==0,"leaving doesn't get him another go: "..tostring(r and r.message)) cl.again+=1 end end
+    local r=lastOut[id] if r and r.contest.round==(round==2 and "FINAL" or "SEMI FINAL") and people[id] and api.p[people[id]].clubName==r.home then local mineA=round==2 and id<=302 or round==1 and id%2==1 local g,h=mineA and res.ag or res.bg,mineA and res.bg or res.ag
+     ok(r.homeGoals==g and r.awayGoals==h,"the score he saw is the one kept")
+     ok((r.competition:find("through") or r.competition:find("CHAMPIONS!"))~=nil==((res.win=="a")==mineA),"and who won") end
+   end
+  end
+  t+=31 for id=301,304 do if not people[id] then join(id) end end runAll(60) C.clTick() t+=100 C.clTick() runAll(60)
+  local d=draw() if d.res.t3 then local won=0 for id=301,304 do local q=api.p[people[id]] if table.find(q.cl.prized,week) then won+=1 end end ok(won==4,"all four paid: "..won) end
+ end
+ -- one more Monday: a final nobody played was settled by the server. One trophy a week, whoever left, crashed or came back
+ addT+=7*86400 t+=100 C.clTick() t+=100 C.clTick() runAll(60) for id=301,304 do cl.titles+=api.p[people[id]].trophies.championsLeagues end
+ ok(cl.titles==60,"one trophy a week: "..cl.titles)
+ local s="" for k,v in pairs(cl) do s..=" "..k.."="..v end
+ ok(cl.played>60 and cl.both>8 and cl.left>4 and cl.again>4 and cl.other>5 and cl.saved>3 and cl.titles>30,"all of it happened:"..s)
+ print("PASS Champions League ties played live:"..s)
+ local real={} for _,w in ipairs(warned) do if not w:find("simulated") then real[#real+1]=w end end warned=real
 end
 for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
 ok(count.solo>40 and count.duel>25 and count.extra>5 and count.pens>3 and count.left>3 and count.down>3 and count.party>10,"all of it happened")

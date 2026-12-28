@@ -329,9 +329,11 @@ ok(draw.slots[1]==1 and draw.slots[2]==8 and draw.slots[3]==4 and draw.slots[4]=
 cv=ask(p1,"cl").cl
 ok(cv.myTie and cv.myTie.open and cv.myTie.opponent==api.p[people[8]].clubName,"your tie: seed 1 v seed 8")
 local coinsBefore={} for _,p in ipairs(ps) do coinsBefore[p.UserId]=api.p[p].coins end
-local played=ask(p1,"clPlay")
-ok(played.match and played.match.backTo=="CL" and played.match.competition:find("Champions League") and #played.match.homeXI==11,"tie played: "..tostring(played.message))
-ok(not played.match.watch and played.match.home==api.p[p1].clubName,"you're the home side")
+local played=ask(p1,"clPlay") -- (seed 8 is on this server: he's asked, and presses PLAY IT FOR ME)
+ok(played.message:find("Asking") and api.p[p1].live and api.p[p1].live.cupTie,"his tie kicks off: "..tostring(played.message))
+ok(ask(people[8],"clPlay").message:find("playing this tie"),"nobody else can start it meanwhile")
+local _,fin=api.fullTime(p1,api.p[p1])
+ok(fin.backTo=="CL" and fin.competition:find("Champions League") and #fin.homeXI==11 and fin.home==api.p[p1].clubName,"tie played: "..tostring(fin.competition))
 draw=stores["Competitions_v4"].data["cl_"..week1]
 ok(draw.res.t1 and draw.res.t1.by=="play" and draw.res.t1.who==1,"result kept for both")
 clock+=20
@@ -342,7 +344,7 @@ clock+=20
 failUpdate=true
 local f=ask(people[4],"clPlay")
 failUpdate=false
-ok(f.message and f.message:find("didn't count"),"failed save: "..tostring(f.message))
+ok(f.message and f.message:find("Try again") and not api.p[people[4]].live,"failed save: "..tostring(f.message))
 ok(not stores["Competitions_v4"].data["cl_"..week1].res.t2,"no result after a failed save")
 -- seed 9 isn't in it
 ok(ask(people[9],"clPlay").message:find("not in"),"not in it")

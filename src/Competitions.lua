@@ -12,7 +12,9 @@
 -- CHAMPIONS LEAGUE: SEASON FIXTURES (league and cup, from the SEASON screen or PLAY NEXT
 -- FIXTURE) earn weekly points (3 a win, 1 a draw, 10 fixtures a day counted). Friendlies picked
 -- from PLAY MATCH and challenges earn none (StickerServer fullTime decides). Each Monday last week's top 8 (or top 4)
--- go into a knockout, one tie per round, played by whichever player plays it first.
+-- go into a knockout, one tie per round, played by whichever player plays it first: live, with his own shots, saves and
+-- choices (Mark, 28 Dec: "Aye go"), against the other club run by the computer, or against him if he's on this server and says PLAY!
+-- Whoever starts it has the tie to himself (claimTie), and leaving half way doesn't get him another go.
 -- Fair play: nothing bought helps. Prizes are coins, packs and trophies.
 
 local Comp = {}
@@ -47,6 +49,7 @@ Comp.CL_DAILY_CAP = 10       -- matches a day that count (so it isn't just hours
 Comp.CL_PRIZES = { QF = 50, SF = 100, F = 200, W = 500 }
 Comp.CL_WIN_PACKS = 2
 Comp.CL_PLAY_COOLDOWN = 10
+Comp.CL_CLAIM = 1500         -- a tie somebody has started is his for this long (after that his server must have crashed)
 -- day of the UTC week (0 = Monday) when a round's unplayed ties are simulated by the
 -- server: quarter finals on Wednesday, semis on Friday, the final on Sunday
 local SIM_DAY = { [4] = 2, [2] = 4, [1] = 6 } -- by number of ties in the round
@@ -538,7 +541,10 @@ local function tickTies(c)
 	end
 	return not going
 end
+local clAnswer -- (the Champions League's own card: below)
 local function answerTie(player, yes)
+	local said = clAnswer and clAnswer(player, yes)
+	if said then return said end
 	for _, T in ipairs(cup and cup.open or {}) do
 		for _, A in ipairs(T.asks) do
 			if A.player == player and A.asked and not A.say and not T.at then
@@ -937,6 +943,29 @@ local function commitTie(week, i, result)
 	return ok and kept or nil
 end
 
+-- PLAY pressed: the tie is his while he plays it. "ok", "taken" (the other one is playing it now), "played", or nil (couldn't ask)
+local function claimed(draw, i, userId) -- by somebody else, just now
+	local c = draw.claim and draw.claim["t" .. i]
+	return c ~= nil and c.who ~= userId and os.time() - c.at < Comp.CL_CLAIM
+end
+local function claimTie(week, i, userId, drop)
+	local said
+	local ok = storeCall("Starting a tie", function()
+		mainStore:UpdateAsync("cl_" .. week, function(old)
+			said = nil
+			if type(old) ~= "table" then return nil end
+			if old.res and old.res["t" .. i] then said = "played" return nil end
+			if claimed(old, i, userId) then said = "taken" return nil end
+			old.claim = old.claim or {}
+			old.claim["t" .. i] = not drop and { who = userId, at = os.time() } or nil
+			said = "ok"
+			return old
+		end)
+	end)
+	drawCache[week] = nil
+	return ok and said or nil
+end
+
 local function snapTeam(userId)
 	local ok, snap = storeCall("Reading a team", function() return teamStore:GetAsync("u" .. userId) end)
 	if not ok then return nil, false end
@@ -978,7 +1007,7 @@ local function settle(week)
 	local changed = false
 	for i, t in ipairs(ties) do
 		local res = resList(draw)
-		if tieOpen(ties, res, i) and day >= SIM_DAY[t.size] then
+		if tieOpen(ties, res, i) and day >= SIM_DAY[t.size] and not claimed(draw, i, nil) then -- (not one being played now)
 			if simulateTie(week, draw, i, ties) then
 				changed = true
 				draw = readDraw(week, true) or draw
@@ -1036,7 +1065,75 @@ local function clArch(draw)
 	archRefresh()
 end
 
--- PLAY your tie: your saved team now v their snapshot. The first result is the one kept.
+-- A TIE THAT'S JUST BEEN PLAYED: kept (tried again if the store doesn't answer: he's played a whole match for it), then the
+-- prizes, once his screen has had time to show the end. T = { week, i, size, a, b (user ids) }
+local function keepTie(T, result, who)
+	local function mark(on) for _, x in ipairs(who) do x.profile.clSaving = on end end
+	mark(true)
+	for _, x in ipairs(who) do x.profile.clHold = now() + Comp.FINAL_SETTLE end
+	task.spawn(function()
+		local kept
+		for try = 1, 6 do
+			kept = commitTie(T.week, T.i, result)
+			if kept then break end
+			task.wait(try * 2)
+		end
+		mark(nil)
+		if not kept or kept.who ~= result.who or kept.at ~= result.at then
+			for _, x in ipairs(who) do
+				notice(x.player, kept and "That tie had already been played: " .. Comp.scoreText(kept) or "The Champions League couldn't save your tie. Sorry! You can play it again.")
+			end
+			return
+		end
+		task.wait(Comp.FINAL_SETTLE)
+		for _, x in ipairs(who) do
+			if ctx.profiles[x.player] == x.profile then checkPrizes(x.player, x.profile, T.week) end -- (gone: he gets it when he's next on)
+		end
+		clArch(readDraw(T.week, true))
+	end)
+end
+-- his full-time screen. side = which side of the match he was
+local function clExtra(T, r, side, x, result, foeName)
+	local won = (result.win == "a") == (T.a == x.player.UserId)
+	return { coinsEarned = 0, backTo = "CL", levelNews = ctx.giveXP(x.profile, r, side),
+		competition = string.format("Champions League %s: %s", string.lower(Comp.roundName(T.size)):gsub("s$", ""),
+			won and (T.size == 1 and "CHAMPIONS!" or "you're through!") or "you're out. Unlucky!"),
+		trophyParty = won and T.size == 1 and { kind = "champions", title = "CHAMPIONS!", line = "Champions League winners: beat " .. foeName .. " in the final" } or nil }
+end
+local clAsks = {} -- player -> { say }: the other one's been asked if he wants to play it too
+function clAnswer(player, yes)
+	local ask = clAsks[player]
+	if not ask or ask.say then return nil end
+	if yes and ctx.tieBusy(player) then return "Finish what you're doing first, then press PLAY!" end
+	ask.say = yes and "yes" or "no"
+	return yes and "Kick off!" or "Your team will play it for you."
+end
+-- T is claimed: kick off. me = { player, profile }; other = his seed; theirs = his team; foe = { player, profile } if he's playing too
+local function startCL(T, me, other, theirs, foe)
+	local flip = T.b == me.player.UserId -- (he's always the match's home side)
+	local contest = { name = "CHAMPIONS LEAGUE", round = T.size == 4 and "QUARTER FINAL" or T.size == 2 and "SEMI FINAL" or "FINAL", cup = true }
+	local function resultOf(r)
+		local result = Comp.playedResult(r, flip)
+		result.by, result.who, result.at = "play", me.player.UserId, os.time()
+		return result
+	end
+	if foe then
+		local m = ctx.tieDuel(me.player, foe.player, { contest = contest, settle = function(D)
+			local r = Engine.result(D.m)
+			local result = resultOf(r)
+			keepTie(T, result, { me, foe })
+			return { home = clExtra(T, r, "home", me, result, other.name), away = clExtra(T, r, "away", foe, result, me.profile.clubName) }
+		end })
+		if m then return true end
+	end
+	return ctx.tieSolo(me.player, theirs, { contest = contest, patient = true, done = function(r)
+		local result = resultOf(r)
+		keepTie(T, result, { me })
+		return clExtra(T, r, "home", me, result, other.name)
+	end }) ~= nil
+end
+
+-- PLAY your tie. The match comes to his screen like a challenge does (started = true); message = why it can't
 local function playTie(player)
 	local profile = ctx.profiles[player]
 	if clOff or not mainStore then return { message = clOff or "The Champions League is resting just now. Try later." } end
@@ -1062,38 +1159,56 @@ local function playTie(player)
 		if not (a and b) then return { message = "Your next opponent isn't known yet." } end
 		local meA = a == slot
 		local other = draw.seeds[draw.slots[meA and b or a]]
+		if ctx.tieBusy(player) then return { message = "Finish what you're doing first." } end
+		if clAsks[player] then return { message = "You've been asked to play it: press PLAY! on the card." } end
 		local theirs, okRead = snapTeam(other.id)
-		local mine = ctx.teamFor(player)
-		if not okRead or not mine then return { message = "Couldn't get the teams. Try again in a minute." } end
-		local result, r
-		if theirs then
-			r = Engine.simulateMatch(mine, theirs) -- you're the home side on screen
-			local mg, tg = r.homeGoals, r.awayGoals
-			result = Comp.tieResult(meA and mg or tg, meA and tg or mg)
-		else
-			result = { ag = 0, bg = 0, by = "walkover", win = meA and "a" or "b" }
-		end
-		result.by = result.by or "play"
-		result.who = player.UserId
-		result.at = os.time()
-		local kept = commitTie(week, i, result)
-		if not kept then return { message = "Couldn't save the result, so it didn't count. Try again in a minute." } end
-		if kept.who ~= player.UserId or kept.at ~= result.at then
-			return { message = "Your tie was just played: " .. Comp.scoreText(kept) }
-		end
-		local won = (result.win == "a") == meA
-		local name = Comp.roundName(ties[i].size)
-		local pens = result.pa and string.format(" (%d-%d on penalties)", meA and result.pa or result.pb, meA and result.pb or result.pa) or ""
-		local line = string.format("Champions League %s: %s%s", string.lower(name),
-			won and (ties[i].size == 1 and "CHAMPIONS!" or "you're through!") or "you're out.", pens)
-		if not r then
+		if not okRead or not ctx.teamFor(player) then return { message = "Couldn't get the teams. Try again in a minute." } end
+		local id = player.UserId
+		local said = claimTie(week, i, id)
+		if said == "taken" then return { message = other.name .. " is playing this tie right now! Come back soon for the result." } end
+		if said == "played" then return { message = "This tie has just been played." } end
+		if said ~= "ok" then return { message = "Couldn't reach the Champions League. Try again in a minute." } end
+		if not theirs then
+			local kept = commitTie(week, i, { ag = 0, bg = 0, by = "walkover", win = meA and "a" or "b", who = id, at = os.time() })
+			if not kept then return { message = "Couldn't save the result, so it didn't count. Try again in a minute." } end
+			checkPrizes(player, profile, week)
+			clArch(readDraw(week, true))
 			return { message = "Your opponent's team couldn't be found, so you go through on a walkover." }
 		end
-		local xp = ctx.giveXP(profile, r, "home")
-		checkPrizes(player, profile, week)
-		clArch(readDraw(week, true))
-		local view = matchView(r, mine, theirs, { backTo = "CL", competition = line, levelNews = xp, state = ctx.stateFor(profile) })
-		return { match = view }
+		local T = { week = week, i = i, size = ties[i].size, a = meA and id or other.id, b = meA and other.id or id }
+		local me = { player = player, profile = profile }
+		local function go(foe)
+			local ok, on = pcall(startCL, T, me, other, theirs, foe)
+			if ok and on then return true end
+			if not ok then warn("[Competitions] Champions League tie: " .. tostring(on)) end
+			claimTie(week, i, id, true) -- given back
+			return false
+		end
+		-- the other one's on this server too: does he want to play it?
+		local foePlayer = Players:GetPlayerByUserId(other.id)
+		local foeProfile = foePlayer and ctx.profiles[foePlayer]
+		if foeProfile and not ctx.tieBusy(foePlayer) and not clAsks[foePlayer] then
+			local ask = {}
+			clAsks[foePlayer], clAsks[player] = ask, { say = "yes" }
+			NewsEvent:FireClient(foePlayer, { kind = "tie", cup = "Champions League", round = string.lower(Comp.roundName(T.size)):gsub("s$", ""),
+				foe = profile.clubName, seconds = Comp.TIE_ASK })
+			task.spawn(function()
+				local t0 = now()
+				while not ask.say and now() - t0 < Comp.TIE_ASK and ctx.profiles[foePlayer] and ctx.profiles[player] do task.wait(0.25) end
+				clAsks[foePlayer], clAsks[player] = nil, nil
+				if not ctx.profiles[player] or ctx.tieBusy(player) then
+					claimTie(week, i, id, true)
+					if ctx.profiles[player] then notice(player, "Your Champions League tie didn't start: you were busy. Press PLAY TIE again.") end
+					return
+				end
+				local yes = ask.say == "yes" and ctx.profiles[foePlayer] == foeProfile and not ctx.tieBusy(foePlayer)
+				if not yes then theirs = ctx.profiles[foePlayer] and ctx.teamFor(foePlayer) or theirs end
+				if not go(yes and { player = foePlayer, profile = foeProfile } or nil) then notice(player, "The tie couldn't start. Try again in a minute.") end
+			end)
+			return { message = "Asking " .. other.name .. " if they want to play it with you..." }
+		end
+		if not go() then return { message = "The tie couldn't start. Try again in a minute." } end
+		return { started = true }
 	end)()
 	profile.clBusy = false
 	return out
@@ -1139,7 +1254,7 @@ local function clView(player)
 				for i, tie in ipairs(ties) do
 					local a, b = Comp.sides(ties, res, i)
 					if (a == slot or b == slot) and not res[i] then
-						v.myTie = { round = Comp.roundName(tie.size), open = a ~= nil and b ~= nil,
+						v.myTie = { round = Comp.roundName(tie.size), open = a ~= nil and b ~= nil, playing = claimed(draw, i, player.UserId) or nil,
 							opponent = (a and b) and draw.seeds[draw.slots[a == slot and b or a]].name or nil }
 					end
 				end
@@ -1235,6 +1350,8 @@ function Comp.joined(player, profile)
 end
 
 function Comp.leaving(player, profile)
+	local t0 = now()
+	while profile.clSaving and now() - t0 < 10 do task.wait(0.1) end -- (a tie finished for him as he left)
 	pcall(flush, player, profile, true)
 end
 
@@ -1252,8 +1369,10 @@ function Comp.clTick()
 		settle(week - 1)
 		local draw = settle(week)
 		for player, profile in pairs(ctx.profiles) do
-			checkPrizes(player, profile, week)
-			checkPrizes(player, profile, week - 1)
+			if now() >= (profile.clHold or 0) then -- (not while his screen's still showing the end of the tie)
+				checkPrizes(player, profile, week)
+				checkPrizes(player, profile, week - 1)
+			end
 		end
 		clArch(draw)
 	end)
