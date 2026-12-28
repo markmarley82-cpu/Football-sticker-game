@@ -1237,7 +1237,7 @@ do
    local function clash(top) -- everything straight on a panel: inside it, and nothing over anything else
     local rects={}
     for i=#nodes,1,-1 do local o=nodes[i] if o==top then break end
-     if o.Parent==top and o.Position and o.Size and o.kind~="UIStroke" and o.kind~="UICorner" and o.Name~="Mic" and alive(o) then
+     if o.Parent==top and o.Position and o.Size and o.kind~="UIStroke" and o.kind~="UICorner" and o.Name~="Mic" and not tostring(o.Name):find("^Art_") and alive(o) then -- (Art_ = the picture behind it all)
       local x,y,w,hh=o.Position.X.Offset,o.Position.Y.Offset,o.Size.X.Offset,o.Size.Y.Offset
       assert(x>=0 and y>=0 and x+w<=top.Size.X.Offset+1 and y+hh<=top.Size.Y.Offset+1,tostring(o.Name).." on "..top.Name)
       for _,q in ipairs(rects) do assert(x+w<=q[1]+1 or q[3]<=x+1 or y+hh<=q[2]+1 or q[4]<=y+1,tostring(o.Name).." over "..tostring(q[5])) end

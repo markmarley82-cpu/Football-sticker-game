@@ -3985,6 +3985,12 @@ Data.MATCHDAY_ART = {
 -- files tools/prepare_art_upload.py makes (art_<name>.png). "" = not uploaded yet: that place looks as it did before.
 Data.ART = {
 	["offside"] = "", -- the linesman with his flag up (offside.png, to come): on screen while an offside is given; empty = nothing shows
+	-- GPT's league pictures (28 Dec, assets/league-broadcast): the table, the fixtures and the big match card
+	["league-stadium-desktop"] = "", ["league-stadium-phone"] = "", ["league-sheet"] = "", ["league-row"] = "", ["league-row-alt"] = "",
+	["league-row-club"] = "", ["league-row-next"] = "", ["league-rank"] = "", ["league-rank-up"] = "", ["league-rank-down"] = "",
+	["league-win"] = "", ["league-draw"] = "", ["league-loss"] = "", ["league-head-to-head"] = "", ["league-play"] = "",
+	-- and assets/after-christmas: the wall behind the QUICK CHAT, and the shelves in TROPHIES
+	["interview-desk"] = "", ["interview-phone"] = "", ["trophy-room-desk"] = "", ["trophy-room-phone"] = "",
 	["act-icons"] = "rbxassetid://99852847523275",
 	["board-pie"] = "rbxassetid://133931027983431",
 	["board-shin"] = "rbxassetid://131269948751299",
@@ -4083,6 +4089,8 @@ Data.SHEETS = {
 	{ id = "", cols = 3, w = 341, h = 341, names = { "trade-give", "trade-get", "trade-swap", "trade-referee", "trade-ready", "trade-coins",
 		"trade-slot", "trade-cancel", "trade-complete" } }, -- assets/ui/badge-sheets/trade-desk.png
 	{ id = "", cols = 3, w = 341, h = 341, names = { "ev-injury", "ev-corner", "ev-dive", "ev-tactic", "ev-goal", "ev-save", "ev-miss" } }, -- assets/ui/badge-sheets/match-events.png
+	{ id = "", cols = 4, w = 256, h = 256, names = { "mm-shootout", "mm-sudden", "mm-result", "mm-rematch", "-", "mm-wait", "mm-history", "-", "mm-no-spares",
+		"mm-no-offers", "mm-no-trophy", "mm-coins" } }, -- assets/match-and-market/icons.png ("-" = an empty place)
 }
 -- a picture on a sheet: its image, where it starts and its size (pixels), or nil
 function Data.cell(name)

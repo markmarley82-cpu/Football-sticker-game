@@ -23,8 +23,14 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-BOOT PICTURES FOR THE SHOP (Mark, 25 Dec: "still missing"; phone Claude, 27 Dec). They were never uploaded: the eight boot entries in Data.LOOKS have icon="" (art = assets/robux-looks/icons/*.png).
-GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upload the eight boots-*.png and put the ids in icon. The shop itself stays as it is (coming soon). (New boot art has to go in LooksShop.PREVIEWS as well: the big picture comes from there.)
+ALL THE PICTURES TO IMPORT ARE IN ONE FOLDER (28 Dec): TO-IMPORT on Mark's PC (47 pictures, not in git). One go: Studio, Asset Manager, Import, pick them all, Confirm. The entries below say where each id goes.
+GPT'S FIVE SETS OF 28 DEC TO IMPORT (#96, #97, #98, #99 and match-and-market). Wired in, all "" until imported, so nothing has changed yet:
+- coin-toss-ref -> Data.ART["coin-toss-ref"]; comedy-5-new -> Data.ART["comedy-5"]; offside -> Data.ART["offside"]; boots-*-new (8) -> icon in Data.LOOKS and LooksShop.PREVIEWS (the shop stays coming soon).
+- league-* (15) -> the same names in Data.ART: LEAGUE TABLE, FIXTURES, the big match card, the last-five chips. interview-*, trophy-room-* -> the same names (QUICK CHAT; TROPHIES stands your cups on the three shelves).
+- match-market-icons -> the fourth line of Data.SHEETS: shootout and sudden death headlines, the PENALTIES card, REMATCH, no trades / spares / offers / trophies yet.
+Then look at every one of those screens on a computer and a phone: nobody has seen them with the real pictures.
+Left out on purpose: two badges on a fixtures row (too busy on a phone), title.png (the new title plates stay), physio.png (the event sheet has him), coins-short (no room beside that message).
+MENU STYLE (GPT's #99, assets/menu-style): the pictures are on main but NOT wired in: a skin for every button, and four banners. It changes the look of the whole menu, so it goes in by itself, looked at screen by screen.
 
 BADGE PICTURES TO IMPORT (Mark, 28 Dec: "the badge work isnt in"). The code is in and waits for seven pictures: assets/ui/badge-sheets/badge-crests-1..5.png, badge-laurels.png, badge-ribbons.png.
 When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua), look at CRESTS and RIBBONS on a computer and a phone, and save a version. Until then the two tabs stay hidden.
@@ -36,19 +42,8 @@ When Mark has imported it, put its id in the third line of Data.SHEETS (src/Foot
 FULL-TIME CARDS TO IMPORT (28 Dec, GPT's art/results-a708599): six pictures in assets/ui/full-time: win and draw (desktop, compact) and the two loss ones ending -dry (GPT's had rain on it; tools/make_dry_loss_cards.py lifts it out: Mark wants no weather).
 Same sizes and places as the old ones, so only the ids in FULL_TIME_ART (top of StickerBook) change once Mark has imported them.
 
-CUP EXTRA TIME AND PENALTIES, TO SEE IN STUDIO (Mark, 28 Dec: "I forgot about extra time and penalty shootouts for cup games", then "do it"; phone Claude wrote and tested it, nobody has seen it in Studio). Drawn pictures: docs/qa/cup-extra-time/.
-To get there quickly in a LOCAL test only (never save it): in MatchEngine CUP.whistle, make the goals equal at minute 90 and at 120, then play a cup fixture from SEASON.
-1. 90': whistle, EXTRA TIME! over the play, a kick off, the clock carries on to 120. A short whistle and kick off at 105. SUBS still works if there are any left.
-2. Still level: PENALTIES!, then your shot and your save turn about, the row of circles, one cut between kicks. The score box stays 1-1 (or whatever it was).
-3. The card: PENALTIES, YOU WON! or YOU LOST, "You won 4-3 on penalties!". On a phone MATCH DETAILS is back beside CONTINUE. Win the final that way: the cup party comes up.
-4. SKIP in extra time goes straight to the result. Leaving in the middle finishes it by the stats.
-Fix what's wrong, pictures in docs/qa/cup-extra-time/.
-
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
-
-GPT'S #94 (seven match events) IS IN (see MATCH EVENT PICTURES TO IMPORT), like #93 and #95.
-WAITING FOR GPT (round 22): offside.png (Data.ART.offside) and ref-logo.png (Data.ART["coin-toss-ref"]): both places are ready, nothing shows until the ids are in.
 
 ONLY MARK: publish (Alt+P); a real phone; the 8 old board pictures on his account (delete?); half-time SUBS question; whether the action-screens pictures are still wanted. PC PROMO CAPTURES wait until he likes the version.
 
@@ -69,6 +64,11 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+CUP EXTRA TIME AND PENALTIES, SEEN IN STUDIO (28 Dec, PC). On the phone emulator, a cup tie forced level (local copy only): EXTRA TIME! at 90', play to 120', PENALTIES! over the two colours, the row of kicks filling in, the card "PENALTIES, YOU LOST, You lost 0-2 on penalties!" with MATCH DETAILS beside CONTINUE. No errors. Fixed: the EXTRA TIME plate covered the fans' song box. Pictures: docs/qa/cup-extra-time/studio-phone-*.png.
+Not seen: winning one, the 105' whistle, SKIP in extra time, a cup final won that way, a computer screen (the tests cover the rules).
+TRADE INSPECTION, SHOP READABILITY, RESULT SCREEN (branch fix/trade-inspection-results-shop-b277004) merged the same day with GPT's match events: 45 of 45 test parts pass in Studio. Nobody has seen those by eye yet.
+Saved in the real place: version 285 (shootout, rematch, cup extra time; not yet the trade inspection and match events).
 - **28 Dec, PC: PENALTY SHOOTOUT + REMATCH seen in Studio** with two test players (computer screens), and three things fixed:
   the name plate covered both badges on the SHOOTOUT! screen (now under them); the SHOOTOUT button sat below TRADE, not above (UIOffset: up is plus);
   REMATCH stuck on ASKING... for 21 seconds when it was refused or he said NOT NOW (now ready again at once: Duel "againNo").

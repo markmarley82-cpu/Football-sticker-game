@@ -1745,6 +1745,34 @@ screens.cellOn = function(i, name)
 	i.Image, i.ImageRectOffset, i.ImageRectSize = image, at, size
 	return true
 end
+-- a picture from Data.ART laid UNDER what's on its parent, or nil if it isn't uploaded (then the plain colours stay).
+-- slice = the nine-slice middle, size = how much smaller its corners are drawn
+screens.under = function(parent, key, x, y, w, h, slice, size)
+	local i = picture(parent, Data.art(key), x, y, w, h, "Art_" .. key)
+	if not i then return nil end
+	i.ZIndex = 0
+	i.ScaleType = Enum.ScaleType.Stretch
+	if slice then i.ScaleType, i.SliceCenter, i.SliceScale = Enum.ScaleType.Slice, slice, size or 1 end
+	return i
+end
+-- GPT's stadium behind the league table and the fixtures, with a navy wash so the words read
+screens.leagueBack = function(name, x, y, w, h)
+	local back = screens.under(content, PHONE and "league-stadium-phone" or "league-stadium-desktop", 0, 0, CW, CH)
+	if back then
+		back.ScaleType = Enum.ScaleType.Crop
+		local wash = box(content, 0, 0, CW, CH, Color3.fromRGB(8, 14, 34), "LeagueWash")
+		wash.BackgroundTransparency = 0.67
+		wash.ZIndex = 0
+	end
+	local sheet = box(content, x, y, w, h, THEME.panel, name)
+	if screens.under(sheet, "league-sheet", 0, 0, w, h, Rect.new(24, 24, 276, 196), PHONE and 0.6 or 1) then sheet.BackgroundTransparency = 1 end
+	return sheet
+end
+screens.leagueRow = function(row, kind, w, h)
+	local art = screens.under(row, "league-" .. kind, 0, 0, w, h, Rect.new(64, 16, 896, 48), h / 64)
+	if art then row.BackgroundTransparency = 1 end
+	return art
+end
 screens.cellPic = function(parent, name, x, y, w, h, nameOf)
 	local image = Data.cell(name)
 	local i = image and picture(parent, image, x, y, w, h, nameOf or "SheetPicture")
@@ -8785,6 +8813,8 @@ screens.MATCH = function(result)
 		local h, fw = math.floor(math.min(midH * 0.3, 110)), W - pad * 2
 		local head = screens.popHead(f, screens.POPUP_ART[kind], fw / 2, midH / 2 - h, math.min(fw - 20, h * 6), h)
 		MATCH_PACE.popIn(head, 1.4)
+		local above = math.floor(math.min(midH / 2 - h * 1.5 - 4, 110)) -- GPT's ball over the letters, if there's room
+		if above >= 36 then screens.cellPic(f, kind == "sudden" and "mm-sudden" or (kind == "shootout" or kind == "pens") and "mm-shootout" or "", math.floor((fw - above) / 2), 2, above, above, "HeadlinePicture") end
 		screens.popPlate(f, words, fw / 2, kind == "extra" and midH / 2 + 10 or math.floor(midH * 0.71), fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
 		local t0 = os.clock()
 		while not skipping and content.Parent and os.clock() - t0 < 2.2 do task.wait(0.05) end
@@ -10071,6 +10101,14 @@ screens.MATCH = function(result)
 			logo.ScaleType = Enum.ScaleType.Fit
 			logo.ZIndex = 8
 			logo.Parent = card
+			if won and kicks then -- won on penalties: the golden ball in the other top corner
+				local gold = screens.cellPic(card, "mm-result", 0, 0, ph * 0.17, ph * 0.17, "PenaltyResult")
+				if gold then
+					gold.AnchorPoint = Vector2.new(0.5, 0.5)
+					gold.Position = UDim2.fromOffset(0.945 * pw - ph * 0.03, 0.06 * ph + ph * 0.06)
+					gold.ZIndex = 8
+				end
+			end
 			-- the two badges, in the round wells
 			local crestS = math.floor(ph * 0.3)
 			local function well(crest, club, cx, name)
@@ -10340,6 +10378,12 @@ function screens.chat.show(parent, result, scorers, roomW, roomH, crest, done)
 	panel.ZIndex = 44 -- where the paper goes: over the pitch and its score box, under the Man of the Match
 	panel.Active = true
 	THEME.cardEdge(panel)
+	local wall = screens.under(panel, PHONE and "interview-phone" or "interview-desk", 0, 0, w, h) -- the interview wall, dimmed so the questions read
+	if wall then
+		wall.ScaleType = Enum.ScaleType.Crop
+		wall.ImageColor3 = Color3.fromRGB(130, 130, 150)
+		corner(wall, PHONE and 9 or 13)
+	end
 	-- the microphone, whose chat it is, and the way out
 	local mic = PHONE and 24 or 38
 	corner(box(panel, gap + 4 + mic * 0.3, gap + mic * 0.5, mic * 0.4, mic * 0.75, Color3.fromRGB(70, 76, 96), "Mic"), 3)
@@ -12512,7 +12556,10 @@ screens.placeChip=function(panel,i,h,size)
 	local gold=division==1 and i==1
 	local chip=box(panel,3,3,h-4,h-6,gold and THEME.accent or up and THEME.good or down and THEME.bad or THEME.tab,"PlaceChip")
 	corner(chip,7)
-	text(chip,tostring(i),0,0,h-4,h-6,size,(gold or up) and THEME.header or Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+	local plate=screens.under(chip,"league-rank"..(up and "-up" or down and "-down" or ""),0,0,h-4,h-6)
+	if plate then chip.BackgroundTransparency=1 end
+	-- (the picture's arrow is over the number going up, under it going down)
+	text(chip,tostring(i),0,plate and math.floor((h-6)*(up and .06 or down and -.06 or 0)) or 0,h-4,h-6,size,plate and gold and THEME.accent or (gold or up) and THEME.header or Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 end
 screens.placeWords=function()
 	local division=manager.season and manager.season.division or 3
@@ -12541,6 +12588,7 @@ screens.fixtureList=function(parent,x,y,w,h,rowH,size)
 		local row=box(list,0,0,w-12,rowH,f.next and THEME.accent or (i%2==1 and THEME.rowA or THEME.rowB),f.next and "NextFixture" or "FixtureRow")
 		row.LayoutOrder=i
 		corner(row,8)
+		screens.leagueRow(row,f.next and "row-next" or i%2==1 and "row" or "row-alt",w-12,rowH)
 		if f.next then nextAt=i end
 		local c=f.next and THEME.header or (f.done or f.out) and THEME.dim or THEME.text
 		local tag=f.kind=="cup" and ("CUP "..(({"QF","SEMI","FINAL"})[f.round] or "")) or "GAME "..f.round
@@ -12562,6 +12610,7 @@ screens.fixtureList=function(parent,x,y,w,h,rowH,size)
 		if how and not f.next and not f.out then -- won, drawn or lost, in the same colours as the home screen's last five
 			local chip=box(row,w-12-rowH-2,3,rowH-3,rowH-6,how=="W" and THEME.good or how=="D" and THEME.draw or THEME.bad,"ResultChip")
 			corner(chip,6)
+			if screens.under(chip,how=="W" and "league-win" or how=="D" and "league-draw" or "league-loss",0,0,rowH-3,rowH-6) then chip.BackgroundTransparency=1 end
 			text(chip,how,0,0,rowH-3,rowH-6,size-1,how=="L" and Color3.new(1,1,1) or THEME.header,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 			text(row,res,w-12-92,0,86-rowH-2,rowH,size,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
 		else
@@ -12826,7 +12875,7 @@ screens.leagueTable=function(parent,x,y,w,rowH)
 		local panel=box(parent,x,y+22+(i-1)*rowH,w,rowH-3,you and THEME.header or i%2==1 and THEME.rowA or THEME.rowB,"LeagueRow")
 		corner(panel,PHONE and 7 or 10)
 		local c=you and THEME.accent or THEME.text
-		if you then
+		if not screens.leagueRow(panel,you and "row-club" or i%2==1 and "row" or "row-alt",w,rowH-3) and you then -- (the picture has its own gold edge)
 			local e=Instance.new("UIStroke")
 			e.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 			e.Color,e.Thickness=THEME.accent,2
@@ -12923,7 +12972,7 @@ screens.FIXTURELIST=function()
 	local top,inner=PHONE and 44 or 72,PHONE and 8 or 16
 	local h,w=CH-top-(PHONE and 6 or 18),math.min(CW-(PHONE and 16 or 40),PHONE and 620 or 900)
 	local x=math.floor((CW-w)/2)
-	box(content,x,top,w,h,THEME.panel,"FixtureSheet")
+	screens.leagueBack("FixtureSheet",x,top,w,h)
 	screens.fixtureList(content,x+inner,top+inner,w-inner*2+8,h-inner*2,PHONE and 38 or 56,PHONE and 16 or 22)
 end
 screens.LEAGUETABLE=function()
@@ -12932,11 +12981,38 @@ screens.LEAGUETABLE=function()
 	local top,inner=PHONE and 44 or 72,PHONE and 8 or 16
 	local h,w=CH-top-(PHONE and 6 or 18),math.min(CW-(PHONE and 16 or 40),PHONE and 620 or 900)
 	local x=math.floor((CW-w)/2)
-	box(content,x,top,w,h,THEME.panel,"LeagueSheet")
+	screens.leagueBack("LeagueSheet",x,top,w,h)
 	local rows=math.max(1,#(manager.ranking or {}))
 	screens.leagueTable(content,x+inner,top+inner,w-inner*2,math.min(PHONE and 48 or 76,math.floor((h-inner*2-22)/rows)))
 end
 -- what you've won
+-- GPT's trophy room: three empty shelves, and your own trophies stood on them, the newest first (its README gives each shelf's
+-- place). false = the picture isn't uploaded, or there's nothing to stand on it: the list as before
+screens.trophyShelves=function(won,x,y,w,h)
+	local size=PHONE and Vector2.new(760,390) or Vector2.new(1280,660)
+	local cup=HEADER_ART._comp and HEADER_ART._comp.cup or ""
+	if #won==0 or cup=="" then return false end
+	local k=math.min(w/size.X,h/size.Y)
+	local rw,rh=math.floor(size.X*k),math.floor(size.Y*k)
+	local room=picture(content,Data.art(PHONE and "trophy-room-phone" or "trophy-room-desk"),x+math.floor((w-rw)/2),y,rw,rh,"TrophyShelf")
+	if not room then return false end
+	corner(room,PHONE and 6 or 10)
+	local shelves=PHONE and {{41,111},{133,197},{217,281}} or {{70,187},{225,333},{368,476}}
+	local left,right,lip=PHONE and 40 or 68,PHONE and 720 or 1212,PHONE and 20 or 32
+	local each=(right-left)/5
+	for i=1,math.min(15,#won) do
+		local shelf=shelves[math.floor((i-1)/5)+1]
+		local cx,tall=left+each*((i-1)%5+.5),shelf[2]-shelf[1]
+		picture(room,cup,math.floor((cx-tall/2)*k),math.floor(shelf[1]*k),math.floor(tall*k),math.floor(tall*k),"Trophy"..i)
+		local words=tostring(won[i]):gsub("%s*/%s*",": "):gsub("Season ","S"):gsub("Division ","Div ")
+		local line=text(room,words,math.floor((cx-each/2)*k)+2,math.floor(shelf[2]*k),math.floor(each*k)-4,math.floor(lip*k),PHONE and 12 or 17,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+		line.TextWrapped=false
+		line.TextScaled=true
+		local cap=Instance.new("UITextSizeConstraint") cap.MaxTextSize=PHONE and 12 or 17 cap.Parent=line
+	end
+	if #won>15 then text(room,"and "..(#won-15).." more!",0,rh-math.floor(60*k),rw,math.floor(40*k),PHONE and 14 or 22,Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center) end
+	return true
+end
 screens.TROPHIES=function()
 	title(content,"TROPHIES")
 	if screens.trophiesFrom then screens.trophiesFrom=nil screens.backButton(content,"LeagueBack",function() show("SEASON") end) end -- (from the LEAGUE cards, not from CLUB)
@@ -12947,11 +13023,15 @@ screens.TROPHIES=function()
 	local size=math.min(h,PHONE and 200 or 380)
 	local art=screens.seasonEndArt(content,s,CW-pad-size,top,size)
 	local w=CW-pad*2-(art and size+pad or 0)
+	if screens.trophyShelves(s.trophies,pad,top,w,h) then return end
 	screens.cabinet(pad,top,w,h)
 	local rowH=PHONE and 34 or 50
 	local shelf=scroller(content,pad+(PHONE and 8 or 20),top+(PHONE and 8 or 18),w-(PHONE and 16 or 40),h-(PHONE and 16 or 36))
 	shelf.Name="TrophyShelf"
-	if #s.trophies==0 then text(shelf,"Nothing yet. Win your division or the FCG Cup!",0,0,w-60,rowH,PHONE and 16 or 24,THEME.text,Enum.Font.GothamBold) end
+	if #s.trophies==0 then
+		text(shelf,"Nothing yet. Win your division or the FCG Cup!",0,0,w-60,rowH,PHONE and 16 or 24,THEME.text,Enum.Font.GothamBold)
+		screens.cellPic(shelf,"mm-no-trophy",0,0,PHONE and 150 or 260,PHONE and 150 or 260,"NoTrophyPicture")
+	end
 	for i,t in ipairs(s.trophies) do
 		local line=text(shelf,"★   "..t,0,0,w-60,rowH,PHONE and 17 or 26,THEME.accent,Enum.Font.GothamBold)
 		line.LayoutOrder=-i -- the newest at the top
@@ -15590,7 +15670,7 @@ screens.MARKET = function(tab, response)
 			sb.Activated:Connect(function() if not locked then show("MARKET", "TRADE", action("sellProspect", k)) end end)
 		end
 	end)()
-	if n == 0 then text(left, "No spares yet. Open packs or buy players to get some!", 0, 0, leftW - 16, 44, PHONE and 13 or 16, THEME.dim) end
+	if n == 0 then text(left, "No spares yet. Open packs or buy players to get some!", 0, 0, leftW - 16, 44, PHONE and 13 or 16, THEME.dim) screens.cellPic(left, "mm-no-spares", 0, 0, PHONE and 96 or 140, PHONE and 96 or 140, "NoSparesPicture") end
 	if #r.board == 0 then
 		text(right, "No offers yet. Press REFRESH later.", 0, 0, rightW - 16, 44, PHONE and 14 or 17, THEME.dim, Enum.Font.GothamBold)
 		-- GPT's sticker gull ("Quiet stall") under the hint, if there's room
@@ -15600,6 +15680,7 @@ screens.MARKET = function(tab, response)
 			gi.Image = "rbxassetid://86684260999886" gi.ImageRectSize = Vector2.new(512, 512) gi.ImageRectOffset = Vector2.new(512, 0)
 			gi.ScaleType = Enum.ScaleType.Fit
 			gi.Position = UDim2.fromOffset(math.floor((rightW - 16 - gs) / 2), 50) gi.Size = UDim2.fromOffset(gs, gs) gi.Parent = right
+			screens.cellOn(gi, "mm-no-offers")
 		end
 	end
 	for i, o in ipairs(r.board) do
@@ -16252,6 +16333,7 @@ end)()
 		halves.Rotation = 20
 		halves.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.497, a), ColorSequenceKeypoint.new(0.503, z), ColorSequenceKeypoint.new(1, z) })
 		halves.Parent = big
+		screens.under(big, "league-head-to-head", 0, 0, bigW, bigH)
 		local ring = big:FindFirstChildOfClass("UIStroke")
 		if ring then ring.Color = Color3.fromRGB(255, 205, 40) end
 		local U = bigH / 480 -- the big card is drawn 480 high
@@ -16284,6 +16366,7 @@ end)()
 		gloss.Rotation = 90
 		gloss.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 180, 120))
 		gloss.Parent = play
+		if screens.under(play, "league-play", 0, 0, bigW - u(40), playH, Rect.new(48, 48, 592, 176), math.min(1, playH / 224)) then play.BackgroundTransparency = 1 end
 		local word = fitted(play, over and "NEXT SEASON" or "PLAY", 6, 0, bigW - u(40) - 12, playH, over and (PHONE and 22 or 36) or (PHONE and 40 or 72), Color3.fromRGB(16, 24, 52))
 		word.Name = "PlayWord"
 		big.Activated:Connect(function()
@@ -16441,6 +16524,7 @@ end)()
 			local r = m.pens or m.scored > m.conceded and "W" or m.scored < m.conceded and "L" or "D"
 			local b = box(strip, strip.Size.X.Offset - dotsW + (i - 1) * (dot + 4), math.floor((topH - dot) / 2), dot, dot, r == "W" and THEME.good or r == "L" and THEME.bad or THEME.draw, "Form")
 			corner(b, 5)
+			if screens.under(b, r == "W" and "league-win" or r == "L" and "league-loss" or "league-draw", 0, 0, dot, dot) then b.BackgroundTransparency = 1 end
 			text(b, r, 0, 0, dot, dot, PHONE and 11 or 16, Color3.fromRGB(14, 20, 38), Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		end
 
@@ -17642,6 +17726,8 @@ task.spawn(function()
 		local log = r.log or {}
 		if #log == 0 then
 			text(list, "No trades yet. Walk up to another player and press TRADE.", 4, 0, w - 40, 40, PHONE and 13 or 16, THEME.dim, Enum.Font.GothamBold).ZIndex = 42
+			local book = screens.cellPic(list, "mm-history", 0, 0, PHONE and 96 or 160, PHONE and 96 or 160, "NoTradesPicture")
+			if book then book.ZIndex = 42 end
 		end
 		local function lot(l)
 			local parts = {}
@@ -17922,16 +18008,23 @@ end)
 		local w = PHONE and 138 or 200
 		local b = btn(beside.Parent, "REMATCH", PHONE and beside.Position.X.Offset - w - 8 or 0, 0, w, beside.Size.Y.Offset, THEME.good, PHONE and 17 or 20, THEME.header)
 		b.Name = "Rematch"
+		local bh = beside.Size.Y.Offset
+		local pic = not PHONE and screens.cellPic(b, "mm-rematch", 6, 4, bh - 8, bh - 8, "RematchPicture") -- (no room on a phone)
+		if pic then pic.ZIndex = 5 end
 		local asked
 		b.MouseButton1Click:Connect(function()
 			if asked or locked then return end
 			b.Text = "ASKING..."
+			screens.cellOn(pic, "mm-wait")
 			local mine = {}
 			asked = mine
 			U.againNo = function() -- (he said no, or it couldn't be asked: press it again when you like)
 				if asked ~= mine then return end
 				asked = nil
-				if b.Parent then b.Text = "REMATCH" end
+				if b.Parent then
+					b.Text = "REMATCH"
+					screens.cellOn(pic, "mm-rematch")
+				end
 			end
 			U.fire("again")
 			task.delay(21, U.againNo)
@@ -17951,6 +18044,8 @@ end)
 						if locked then notice("Finish what you're doing first, then press PLAY!") return false end
 						U.fire("answer", true)
 					end, function() U.fire("answer", false) end)
+				local again = info.again and U.card and screens.cellPic(U.card, "mm-rematch", 392, 4, 40, 40, "RematchPicture")
+				if again then again.ZIndex = 61 end
 			elseif info.t == "matches" then
 				U.setMatches(info)
 			elseif info.t == "askGone" then
