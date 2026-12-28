@@ -34,13 +34,6 @@ When Mark has imported them, put the ids in Data.SHEETS (src/FootballData.lua, "
 FULL-TIME CARDS TO IMPORT (28 Dec, GPT's art/results-a708599): six pictures in assets/ui/full-time: win and draw (desktop, compact) and the two loss ones ending -dry (GPT's had rain on it; tools/make_dry_loss_cards.py lifts it out: Mark wants no weather).
 Same sizes and places as the old ones, so only the ids in FULL_TIME_ART (top of StickerBook) change once Mark has imported them.
 
-PENALTY SHOOTOUT + REMATCH, TO SEE IN STUDIO (Mark, 28 Dec: "Aye, start on the shootout and rematch button"; phone Claude wrote and tested it, nobody has seen it in Studio). Drawn pictures: docs/qa/shootout/. Two players (Studio, 2 clients):
-1. Stand still beside the other player: PENALTY SHOOTOUT (P, hold 1 s) shows ABOVE TRADE (T) and they don't overlap, on a computer and on the phone emulator. Both can be pressed on a phone. If they overlap, change UIOffset (ShootoutPrompt in StickerBook).
-2. Play one: SHOOTOUT! over the two colours, one shoots while the other dives, the row of circles fills in when the ball is seen to go in (or not), one cut between kicks (not two), SUDDEN DEATH! at 5 each if level, then the card with PENALTIES.
-3. REMATCH on the full-time card, after a shootout and after a normal match: the other one is asked, and both pressing it starts it. On a phone it sits beside CONTINUE.
-4. Leave in the middle of one: the other player is told that player left and wins it.
-Fix what's wrong, pictures in docs/qa/shootout/, then it goes in the next saved version (with the badges if they're imported).
-
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
@@ -66,6 +59,12 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+- **28 Dec, PC: PENALTY SHOOTOUT + REMATCH seen in Studio** with two test players (computer screens), and three things fixed:
+  the name plate covered both badges on the SHOOTOUT! screen (now under them); the SHOOTOUT button sat below TRADE, not above (UIOffset: up is plus);
+  REMATCH stuck on ASKING... for 21 seconds when it was refused or he said NOT NOW (now ready again at once: Duel "againNo").
+  Seen: the ask card, two shootouts, the row filling in, sudden death, the PENALTIES card with coins and "Shootouts so far", REMATCH after a shootout and
+  after a normal match, one player leaving half way (the other wins). 43 of 43 tests pass, with 3 new checks in tests/duel.lua. Pictures: docs/qa/shootout/studio-*.png.
+  NOT seen: a phone (only the drawn pictures); the two buttons side by side by eye (Studio's picture tool leaves them out: worked out from their sizes, 84 apart and 72 high).
 
 28 Dec: GPT'S REFEREES AND TRADE DESK (branch art/trade-desk-match-officials). 19 pictures packed on 2 sheets (tools/make_trade_ref_sheets.py). Match pop-ups: the referee stands beside free kicks, penalties and subs, is the picture for OFFSIDE, holds the card in the flat view, and there are new HALF TIME and FULL TIME moments (1.5 s, none on SKIP). Kick-off referee on match notices and the WATCH card. Trade window: your side blue, theirs gold (shows now), plus trays, coins, empty place, READY stamp, swap arrows / referee in the middle, cancel, and the trade-done card. Checked in a test copy with stand-in pictures at computer size: trade ready and held, offside, penalty, half time, full time, no errors from the new code; all 43 test parts. Not checked: the real pictures in the game, the flat view card, free kick and sub pop-ups, a phone, two real players trading. Pictures: docs/qa/trade-desk-referees.
 28 Dec: GPT'S BADGE WORK (Mark: "the badge work isnt in"). It was on branch art/football-heraldry and never on this list. The art is on main now (assets/ui/heraldry) and wired in:

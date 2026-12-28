@@ -104,7 +104,7 @@ local pa,pb=api.p[a],api.p[b]
 local shown,notices,skips={},{},{}
 api.show.FireClient=function(_,who,res) shown[who]=res end
 api.notice.FireClient=function(_,who,msg) notices[who]=notices[who] or {} table.insert(notices[who],msg) end
-Duel._event.FireClient=function(_,who,info) if info.t=="skip" then skips[who]=info elseif info.t=="ask" then shown[who]=info end end
+Duel._event.FireClient=function(_,who,info) if info.t=="skip" then skips[who]=info elseif info.t=="ask" or info.t=="againNo" then shown[who]=info end end
 
 -- THE SCREEN: the same loop as StickerBook's screens.MATCH (minute by minute, the list read afresh, where it asks for more)
 -- opt.pace = seconds a line, opt.pick = answers its stops, opt.away = never answers after that minute
@@ -374,7 +374,7 @@ do
   groundOf=function(p) if home and p==b then return v(0,0,0),false end end})
  Instance.new=make
  Duel._ctx.pitch,Duel._ctx.everyone=hook,function() return players:GetPlayers() end
- Duel._event.FireClient=function(_,who,info) if info.t=="matches" then lists[who]=info elseif info.t=="skip" then skips[who]=info elseif info.t=="ask" then shown[who]=info end end
+ Duel._event.FireClient=function(_,who,info) if info.t=="matches" then lists[who]=info elseif info.t=="skip" then skips[who]=info elseif info.t=="ask" or info.t=="againNo" then shown[who]=info end end
  local function report(who,minute) at[who]=minute hook.report(who,minute) end
  local function last(p) local n=notices[p] return n and n[#n] or "" end
  local function sent(kind) local n,x=0,nil for _,q in ipairs(packets) do if q.x.t==kind then n+=1 x=q.x end end return n,x end
@@ -527,6 +527,9 @@ do
  t+=100 match({},{}) t+=100 shown,notices={},{}
  Duel.again(a) ok(shown[b].again and not shown[b].pens and not pa.duel,"he's asked") Duel.again(b) ok(pa.duel and pa.duel.home.player==b and pa.duel.away.player==a and not pa.duel.pens,"both pressed: on, at the other ground")
  local A,B=screen(a,{}),screen(b,{}) ok(runAll(4000),"played") mirrored(A,B) ok(A.result.rematch and A.result.rematch.name=="Bro2","and again")
+ shown={} Duel.again(a) ok(shown[b] and shown[b].again and not (shown[a] and shown[a].t=="againNo"),"asked: the button waits")
+ Duel.answer(b,false) ok(shown[a] and shown[a].t=="againNo","he said no: the button's ready again")
+ shown={} Duel.again(a) ok(shown[a] and shown[a].t=="againNo" and not shown[b],"refused: the button's ready again")
  t+=400 notices={} Duel.again(a) ok(notices[a][1]:find("has gone"),"too late")
  for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
  print("PASS shootouts: 60 played, "..sudden.." to sudden death, turn about, coins capped, record kept, leaving, NOT NOW, rematch both ways")

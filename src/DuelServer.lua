@@ -629,6 +629,7 @@ function Duel.answer(player, yes)
 		saidNo[a.from] = saidNo[a.from] or {}
 		saidNo[a.from][player] = now()
 		ctx.notice(a.from, nameOf(player) .. " can't play just now.")
+		if a.again then send(a.from, { t = "againNo" }) end
 		return
 	end
 	local why = whyNot(a.from, player, a.pens)
@@ -665,6 +666,7 @@ function Duel.again(player)
 		return
 	end
 	Duel.ask(player, L.foe, { pens = L.pens, again = true })
+	if not asks[L.foe] or asks[L.foe].from ~= player then send(player, { t = "againNo" }) end -- not asked (he's been told why): his button's ready again
 end
 
 -- he's leaving (call this before his profile is saved): the match is finished as it stands and both are paid

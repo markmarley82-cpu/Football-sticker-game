@@ -8823,7 +8823,7 @@ screens.MATCH = function(result)
 			local h, fw = math.floor(math.min(midH * 0.3, 110)), W - pad * 2
 			local head = screens.popHead(f, screens.POPUP_ART[kind], fw / 2, midH / 2 - h, math.min(fw - 20, h * 6), h)
 			MATCH_PACE.popIn(head, 1.4)
-			screens.popPlate(f, words, fw / 2, midH / 2 + 10, fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
+			screens.popPlate(f, words, fw / 2, math.floor(midH * 0.71), fw - 40, PHONE and 30 or 44, screens.POPUP_ART[kind])
 			local t0 = os.clock()
 			while not skipping and content.Parent and os.clock() - t0 < 2.2 do task.wait(0.05) end
 			f:Destroy()
@@ -17369,7 +17369,7 @@ task.spawn(function()
 			k.ObjectText = other.DisplayName
 			k.KeyboardKeyCode = Enum.KeyCode.P
 			k.GamepadKeyCode = Enum.KeyCode.ButtonY
-			k.UIOffset = Vector2.new(0, -84)
+			k.UIOffset = Vector2.new(0, 84) -- (up is plus)
 			k.HoldDuration = 1
 			k.MaxActivationDistance = 7
 			k.RequiresLineOfSight = false
@@ -17734,13 +17734,16 @@ end)
 		local asked
 		b.MouseButton1Click:Connect(function()
 			if asked or locked then return end
-			asked = true
 			b.Text = "ASKING..."
-			U.fire("again")
-			task.delay(21, function()
+			local mine = {}
+			asked = mine
+			U.againNo = function() -- (he said no, or it couldn't be asked: press it again when you like)
+				if asked ~= mine then return end
 				asked = nil
 				if b.Parent then b.Text = "REMATCH" end
-			end)
+			end
+			U.fire("again")
+			task.delay(21, U.againNo)
 		end)
 		return b
 	end
@@ -17761,6 +17764,8 @@ end)
 				U.setMatches(info)
 			elseif info.t == "askGone" then
 				drop()
+			elseif info.t == "againNo" then
+				if U.againNo then U.againNo() end
 			elseif info.t == "skip" then
 				if info.go then
 					drop()
