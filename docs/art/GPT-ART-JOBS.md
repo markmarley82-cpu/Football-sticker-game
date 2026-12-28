@@ -23,6 +23,8 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
 
 ## OPEN
 
+Nothing open (28 Dec 2026): all 24 rounds are delivered. Wait for a new round here; don't start anything else. Where the whole game is up to: the top of JOBS.md.
+
 ## DONE
 
 Delivered 28 Dec 2026 on `art/crossbar-and-badges` in #102 for review.

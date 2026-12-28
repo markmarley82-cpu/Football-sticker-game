@@ -4,6 +4,16 @@ Mark (19 Dec 2026): Claude Code on his PC builds the game. The Claude he talks t
 passes his instructions on by adding them here. Mark wants the builder to get on with them
 straight away: no questions, no "shall I?", no waiting for "go".
 
+## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
+As of 28 Dec 2026, about midnight.
+- LIVE: Mark says he has published version 290. Studio's saved copy is 290 too, and its scripts match git at ba03004 (only notes and art have changed since).
+- main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
+- WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: only adds Mark's jobs to JOBS.md, and art rounds to docs/art/GPT-ART-JOBS.md. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
+- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) the STILL TO SEE checks in OPEN.
+- ChatGPT: nothing open. All 24 rounds delivered.
+- OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
+- Before any push: fetch, and check the list of changed files has only yours in it.
+
 ## How this works
 - Check this file at the start of every session, after every job, and every 15 minutes or so
   while idle (`git fetch` then read `origin/main:JOBS.md`).
@@ -31,7 +41,7 @@ ROBLOX BADGES AND INVITE MATES (left over from the crossbar job, 28 Dec). INVITE
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
-ONLY MARK: publish (Alt+P); a real phone; the 8 old board pictures on his account (delete?); half-time SUBS question; whether the action-screens pictures are still wanted. PC PROMO CAPTURES wait until he likes the version.
+ONLY MARK: a real phone; the 8 old board pictures on his account (delete?); half-time SUBS question; whether the action-screens pictures are still wanted. PC PROMO CAPTURES wait until he likes the version.
 
 SCREENSHOTS (standing rule): every Studio picture used as proof goes in docs/qa/<job>/, PNG, at most 1280 wide.
 
