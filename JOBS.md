@@ -30,8 +30,6 @@ SERVER CUP TIES YOU PLAY YOURSELF (phone Claude, 28 Dec; Mark: "Aye, start with 
 
 CHAMPIONS LEAGUE TIES YOU PLAY YOURSELF (phone Claude, 28 Dec; Mark: "Aye go"). PLAY TIE on the CHAMPIONS LEAGUE screen now starts a real match with your own shots, saves and choices, extra time and penalties. If the other club's player is on the same server he's asked first (PLAY! / PLAY IT FOR ME); otherwise the computer runs his team. Starting a tie claims it, so a second server can't play it at the same time (the screen says "They're playing it right now!"); leaving half way finishes it as it stands. Code: Competitions (claimTie, keepTie, startCL, playTie). Tests: tests/servercup.lua. To do in Studio: this needs API access on and a draw in the store, so use a TEST copy of the place and never the live store's data; see PLAY TIE start a match, CHAMPIONS LEAGUE and the round on the score box, CONTINUE going back to the CL screen, and the trophy party after a final.
 
-SHOOTOUT AGAINST THE COMPUTER (phone Claude, 28 Dec; Mark: "Go ahead"). MORE GAMES has a fifth card, SHOOTOUT: five kicks each then sudden death, you shoot then you save, no second player needed. Code and tests are done (DuelServer Pens.solo, MatchEngine CUP.only, StickerServer soloOff / soloSettle). To do in Studio: put the scripts in, then look at (a) the five cards on MORE GAMES, computer and phone, with the picture on the new one; (b) one whole shootout: the ends, the row of kicks, the winner's card, NEXT TEAM / TRY AGAIN beside CONTINUE, and CONTINUE going back to MORE GAMES; (c) pressing NEXT TEAM three or four times running: nothing left over from the last one.
-
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
@@ -54,6 +52,10 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**SHOOTOUT AGAINST THE COMPUTER SEEN IN STUDIO (28 Dec, night, PC). Saved in the real place: VERSION 289.** Not published. 45 of 45 test parts, 40 of 40 scripts the same as git. Nothing needed fixing.
+- (a) MORE GAMES has its five cards with the picture on SHOOTOUT, computer and phone emulator. (b) Whole shootouts: your shot, your save, the row of kicks, the lost card with TRY AGAIN, the won card with NEXT TEAM and "2 wins in a row", and CONTINUE going back to MORE GAMES. (c) Five in a row on the phone, a new club each time: nothing left over, 10 coins each.
+- The win was forced in a test copy (so the picture says 1-3 with YOU WON). Not seen: a real win, the sixth shootout with no coins left (the tests cover it), a real phone. Pictures: docs/qa/solo-shootout/.
 
 **MENU STYLE (GPT's #99) IS IN (28 Dec, evening, PC). Saved in the real place: VERSION 288.** Not published. 45 of 45 test parts, 40 of 40 scripts the same as git.
 - Every menu button has GPT's look now: a light band along the top, a darker lip along the bottom, a white line under the tab you're on. Drawn in code (`skin` in StickerBook) instead of from controls.png, so it takes each club's own colours and there's nothing to import.
