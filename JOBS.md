@@ -29,6 +29,9 @@ GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upl
 BADGE PICTURES TO IMPORT (Mark, 28 Dec: "the badge work isnt in"). The code is in and waits for seven pictures: assets/ui/badge-sheets/badge-crests-1..5.png, badge-laurels.png, badge-ribbons.png.
 When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua), look at CRESTS and RIBBONS on a computer and a phone, and save a version. Until then the two tabs stay hidden.
 
+REFEREES AND TRADE DESK TO IMPORT (28 Dec, GPT's art/trade-desk-match-officials). Wired in, waiting for two pictures in the same folder: assets/ui/badge-sheets/referees.png and trade-desk.png.
+When Mark has imported them, put the ids in Data.SHEETS (src/FootballData.lua, "rbxassetid://..."), look at a match and a trade with the real pictures, save a version. Until then those pictures don't show.
+
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
@@ -53,6 +56,8 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+28 Dec: GPT'S REFEREES AND TRADE DESK (branch art/trade-desk-match-officials). 19 pictures packed on 2 sheets (tools/make_trade_ref_sheets.py). Match pop-ups: the referee stands beside free kicks, penalties and subs, is the picture for OFFSIDE, holds the card in the flat view, and there are new HALF TIME and FULL TIME moments (1.5 s, none on SKIP). Kick-off referee on match notices and the WATCH card. Trade window: your side blue, theirs gold (shows now), plus trays, coins, empty place, READY stamp, swap arrows / referee in the middle, cancel, and the trade-done card. Checked in a test copy with stand-in pictures at computer size: trade ready and held, offside, penalty, half time, full time, no errors from the new code; all 43 test parts. Not checked: the real pictures in the game, the flat view card, free kick and sub pop-ups, a phone, two real players trading. VAR picture packed but not used (the game has no VAR). Pictures: docs/qa/trade-desk-referees.
 28 Dec: GPT'S BADGE WORK (Mark: "the badge work isnt in"). It was on branch art/football-heraldry and never on this list. The art is on main now (assets/ui/heraldry) and wired in:
 - 108 crests: nine take over from picture characters (dragon, eagle, tiger...), 99 are new badges 68 to 166 (old numbers unchanged). They take your logo colour, or white/navy if that would vanish into the backdrop.
 - 12 laurels, 12 name ribbons, 3 year plates, in your border colour; your own words go on the ribbon. Drawn from 96 across; smaller badges and the round sign over the gate show just the crest. Little block badges on shirts use the nearest drawn logo.

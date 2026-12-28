@@ -4075,6 +4075,24 @@ Data.ART = {
 	["stage-legend"] = "rbxassetid://78895911755209",
 	["stage-silver"] = "rbxassetid://91112579440713",
 }
+-- PICTURES PACKED ON ONE SHEET (28 Dec, GPT's referees and trade desk; tools/make_trade_ref_sheets.py makes them from the same order).
+-- id "" = not uploaded: Data.cell gives nil and the screens stay as they were.
+Data.SHEETS = {
+	{ id = "", cols = 4, w = 256, h = 341, names = { "ref-kickoff", "ref-freekick", "ref-penalty", "ref-offside", "ref-yellow", "ref-red",
+		"ref-sub", "ref-halftime", "ref-fulltime", "ref-var" } }, -- assets/ui/badge-sheets/referees.png
+	{ id = "", cols = 3, w = 341, h = 341, names = { "trade-give", "trade-get", "trade-swap", "trade-referee", "trade-ready", "trade-coins",
+		"trade-slot", "trade-cancel", "trade-complete" } }, -- assets/ui/badge-sheets/trade-desk.png
+}
+-- a picture on a sheet: its image, where it starts and its size (pixels), or nil
+function Data.cell(name)
+	for _, sheet in ipairs(Data.SHEETS) do
+		local at = sheet.id ~= "" and table.find(sheet.names, name)
+		if at then
+			return sheet.id, Vector2.new((at - 1) % sheet.cols * sheet.w, math.floor((at - 1) / sheet.cols) * sheet.h), Vector2.new(sheet.w, sheet.h)
+		end
+	end
+	return nil
+end
 -- the picture for a name, "" if it isn't uploaded
 function Data.art(name)
 	local id = tostring(Data.ART[name] or "")
