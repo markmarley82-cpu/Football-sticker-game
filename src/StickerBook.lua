@@ -9360,6 +9360,7 @@ screens.MATCH = function(result)
 					end
 					if pop then pop:Destroy() end
 					while not acted and not skipping and os.clock() - t0 < secs + 2 do task.wait(0.05) end
+					if in3D() then mclock.seen = math.max(mclock.seen or 0, os.clock() + (speed == MATCH_PACE.FAST and 1 or 2)) end -- the free kick is seen before the next cut
 					mclock.go()
 				end
 			elseif ev.kind == "offside" then
@@ -9682,14 +9683,14 @@ screens.MATCH = function(result)
 					-- the kick and the post), flat as the dot's shot arrives. Your shot/save's 3D did its own post.
 					local show3D = in3D() and not ev.yours
 					if not show3D then
-						sounds.on(saved and "save" or "miss", { post = not ev.yours and string.find(ev.text or "", "post") ~= nil, at = 0.3 })
+						sounds.on(saved and "save" or "miss", { post = not ev.yours and string.find(ev.text or "", "post") ~= nil, wood = string.find(ev.text or "", "post") ~= nil, at = 0.3 })
 					end
 					actShot(ev)
 					if show3D then
 						scene.shot(ev, speed == MATCH_PACE.FAST, false, function(headed)
 							if not skipping then caption(MATCH_PACE.leadLine(ev, headed), nil, nil, stripes[ev.side]) end
 						end)
-						sounds.on(saved and "save" or "miss")
+						sounds.on(saved and "save" or "miss", { wood = string.find(ev.text or "", "post") ~= nil }) -- (the 3D view plays the post itself; the crowd's "ooh" goes with it)
 					else
 						task.wait(speed == MATCH_PACE.FAST and 0.3 or 0.45) -- the dot's shot gets there
 					end

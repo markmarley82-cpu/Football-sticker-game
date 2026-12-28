@@ -23,6 +23,15 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
+MARK SAYS THE PICTURES ARE IMPORTED (28 Dec, evening): put the ids in now (the entries below say where each one goes), look at the screens, save a version.
+
+TO SEE IN STUDIO: ONE MOMENT FOLLOWS ON FROM THE LAST (28 Dec, phone Claude; Mark: "foul in box, no penalty", "I'm concerned about continuity" in the match). Tested offline only, nobody has seen it.
+- A foul that's only a booking is never in either box now, nor near enough for a shot (it was put wherever the man stood, up to 16 studs from the goal line). The same for a man going down injured.
+- After the card there's a free kick: the ball is on the spot during the card, a team-mate of the man fouled walks up and plays it.
+- After YOUR SHOT / YOUR SAVE play goes on from what happened: saved or wide = their keeper has it, off the post or the wall = a defender has it, a goal = it lies in the net till the kick off. It used to be put down in midfield every time.
+- Off the post in 3D: the crowd goes "ooh", not the groan for one that's wide.
+POST SOUND (Mark, 28 Dec: "i uploaded a proper post sound"): the made-up one is out. It isn't in git, so look for his newest audio in Roblox (Studio, Asset Manager / Creator Hub, Audio). Put its id in MatchSounds `post` (src/MatchSounds.lua), check the game is allowed to play it, set the volume beside the kick, hear it once off the post in Studio, save a version. If there isn't one there, say so in DONE and Mark will be asked where he put it.
+
 ALL THE PICTURES TO IMPORT ARE IN ONE FOLDER (28 Dec): TO-IMPORT on Mark's PC (47 pictures, not in git). One go: Studio, Asset Manager, Import, pick them all, Confirm. The entries below say where each id goes.
 GPT'S FIVE SETS OF 28 DEC TO IMPORT (#96, #97, #98, #99 and match-and-market). Wired in, all "" until imported, so nothing has changed yet:
 - coin-toss-ref -> Data.ART["coin-toss-ref"]; comedy-5-new -> Data.ART["comedy-5"]; offside -> Data.ART["offside"]; boots-*-new (8) -> icon in Data.LOOKS and LooksShop.PREVIEWS (the shop stays coming soon).

@@ -406,6 +406,8 @@ function MatchDay.start(parent,result,soundIds,layout)
  local PEN,FREE=GX>0 and 19 or 15,GX>0 and 48 or 24
  -- WALL: how far the wall stands off a free kick: 10 yards at this pitch's own scale (Mark, 25 Dec: "it isn't always 10 yards back"). It was 7 studs, about 3 yards.
  local WALL=GX>0 and 22 or 9
+ -- BOX: how deep the penalty area is (StadiumBuilder draws it)
+ local BOX=GX>0 and 28 or 16
  local SHAPE=GX>0 and {1.75,3,.62,.35} or {KX,KZ,.43,.23}
  -- the goal: from the middle to a post, the height of the bar, how deep the net is (the big pitch has bigger goals)
  local HALF,TOP,DEEP=6,7.4,3
@@ -2426,7 +2428,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not man or world then scene.injured(side,name) return false end
 		local wasHeld=live.held
 		live.held,live.on,live.setUntil=true,true,nil
-		local spot=onPitch(man.p,42,24)
+		local spot=onPitch(man.p,50-BOX-8,24) -- (never in a box: a man going down in there looks like a penalty)
 		local pace=fast and .5 or 1
 		local down,on,tend,off=.55*pace,1.5*pace,2.6*pace,1.5*pace -- goes down, physio runs on, sees to him, gets up
 		local total=down+on+tend+off
@@ -3522,7 +3524,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		keeper.high=nil
 		move(keeper,landing,0,false,nil,nil,math.pi/2)
 		if shot.outcome=="save" then ball.CFrame=CF(cut.hands(keeper)) end
-		backTo=pose(gx*.3,0)
+		backTo={what=shot.outcome,d=1,z=ball.Position.Z}
 	end
 	-- YOUR SAVE: you're the keeper, seeing their shooter through your own eyes (home
 	-- defends -X). tell = 1..3: the side he's eyeing, as you see it. The dive is then
@@ -3711,7 +3713,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		keeper.high=nil
 		move(keeper,landing,0,false,nil,nil,-math.pi/2)
 		if shot.outcome=="save" then ball.CFrame=CF(cut.hands(keeper)) end
-		backTo=pose(-gx*.3,0)
+		backTo={what=shot.outcome,d=-1,z=ball.Position.Z}
 	end
 	-- After your shot or save has been shown: back to the match camera
 	-- a cut: everyone in his place for where the ball is, keepers in their goals
@@ -3767,8 +3769,17 @@ function MatchDay.start(parent,result,soundIds,layout)
 		net.rest()
 		cut.letGo()
 		if not backTo then return end
-		pos=backTo
+		-- IT GOES ON FROM WHAT HAPPENED (Mark, 28 Dec: "I'm concerned about continuity"): the ball was put down in midfield whatever
+		-- came of it. A goal: it lies in the net till they kick off. Saved, or past the goal: their keeper has it. Off the post or the
+		-- wall: a defender gets to it first.
+		local was,d=backTo,backTo.d
 		backTo=nil
+		local keeper
+		for _,a in ipairs(actors) do if a.side==-d and a.line=="GK" then keeper=a end end
+		local goal,loose=was.what=="goal",was.what=="post" or was.what=="wall"
+		if goal then pos=pose(d*(net.back-1.95),was.z)
+		elseif loose or not keeper then pos=pose(d*(50+GX-(was.what=="wall" and BOX+6 or BOX*.6)),math.clamp(was.z,-20,20))
+		else pos=pose(keeper.base.X,keeper.base.Z) end
 		ball.CFrame=CF(at(pos,0,.7,0))
 		live.owner,live.fly,live.chase,live.focus,live.against=nil,nil,nil,nil,nil
 		cam.FieldOfView=TV_FOV
@@ -3776,6 +3787,20 @@ function MatchDay.start(parent,result,soundIds,layout)
 		-- a cut back to the play: everyone in his place for where the ball is. (They carried on from the line-up, so a keeper
 		-- could be 100 studs from his goal: Mark, 23 Dec, "the keeper is getting way out of position")
 		allToPlaces()
+		if not goal then
+			local t=os.clock()
+			local has=not loose and keeper or nearestTo(pos,-d)
+			if has then
+				if has==keeper then
+					keeper.hold=true
+					move(keeper,keeper.base,0)
+					live.hands,live.keep=1,keeper -- (in his arms already)
+					ball.CFrame=CF(cut.hands(keeper))
+				else move(has,at(pos,d*1.4,0,0),0) end
+				hasIt(has,t)
+				live.side,live.kickSide,live.kickUntil=-d,-d,t+3
+			end
+		end
 		camera(pos)
 		banner.Text="LIVE"
 		live.on=true -- play goes on straight away (everyone stood frozen in rows until the next minute came)
@@ -4213,15 +4238,33 @@ function MatchDay.start(parent,result,soundIds,layout)
 			local here=base*ref.cf card.CFrame=here*CF((here:Inverse()*CF(inHand(ref))).Position) -- flat on to the camera
 			card.Transparency=up>.35 and 0 or 1
 		end
+		-- THE FREE KICK FOR IT (Mark, 28 Dec: one moment didn't follow on from the last): the ball's on the spot while he's in the book,
+		-- one of the side that was fouled walks up to it, and he plays it as soon as the card's away. (Nobody ever took one.)
+		local fk=cut.foulAt
+		cut.foulAt=nil
+		if fk and os.clock()-fk.at>15 then fk=nil end
+		local taker,kickFrom,walked
+		if fk then
+			pos=at(fk.spot,-fk.d,0,5) -- (clear of the man who's down)
+			ball.CFrame=CF(at(pos,0,.7,0))
+			live.owner,live.fly,live.chase,live.focus,live.against,live.kickTo=nil,nil,nil,nil,nil,nil
+			taker=nearestTo(pos,fk.d,fk.man)
+			if taker then kickFrom,walked=taker.shown or taker.p,os.clock() end
+		end
+		local function walkUp(t)
+			if taker then move(taker,toward(kickFrom,at(pos,-fk.d*1.4,0,.3),MV.jog*(fast and 1.6 or 1)*(os.clock()-walked)),t) end
+		end
 		local jog=math.min(total*.3,.9)
 		frame(jog,function(f,t)
+			walkUp(t)
 			move(ref,from:Lerp(stand,smooth(f)),t,false,nil,nil,f>.7 and faceRef or nil)
 			move(man,spot,0,false,nil,nil,faceMan)
 			cam.CFrame=CFrame.lookAt(camPos,look)
 		end)
 		local up=fast and .2 or .35
 		local swapAt=second and (total-jog)*.5 or nil
-		frame(total-jog,function(f)
+		frame(total-jog,function(f,t)
+			walkUp(t)
 			local s=f*(total-jog)
 			arm(math.min(1,s/up))
 			if swapAt and s>=swapAt then card.Color=C(226,38,38) end
@@ -4235,6 +4278,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 			-- off he goes towards the tunnel, then he's gone for the rest of the match
 			local off=pose(spot.X,math.min(36+GZ,GZ>0 and spot.Z+24 or 99))
 			frame(fast and .5 or 1,function(f,t)
+				walkUp(t)
 				move(man,spot:Lerp(off,f),t)
 				cam.CFrame=CFrame.lookAt(camPos,look)
 			end)
@@ -4245,6 +4289,11 @@ function MatchDay.start(parent,result,soundIds,layout)
 		end
 		move(ref,stand,0)
 		-- back up to the match camera (a choice straight after a booking was seen from the close-up: you couldn't see the attack)
+		if taker then
+			live.on,live.chase=true,taker
+			live.side,live.kickSide,live.kickUntil=fk.d,fk.d,os.clock()+4
+			live.eye=pos
+		end
 		if not world then camera(pos) cam.FieldOfView=cut.zoom(pos) end
 		live.held=wasHeld
 	end
@@ -4275,7 +4324,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local spot
 		if foul.spot=="penalty" then spot=pose(d*(gx-(GX>0 and 16 or 10.5)),z>=0 and 5 or -5)
 		elseif foul.spot=="freekick" then z=math.clamp(z,-7,7) live.foulZ=z spot=pose(d*(gx-FREE),z)
-		else spot=pose(math.clamp(man.p.X,-34-GX,34+GX),z) end
+		else
+			-- NEVER IN A BOX (Mark, 28 Dec: "foul in box, no penalty"): the words only say he's booked for it, and it happened wherever
+			-- the man was standing, a step from goal sometimes. Not in the shooting spots for a free kick either
+			spot=pose(d*math.clamp(man.p.X*d,-(50+GX-BOX-14),50+GX-FREE-(GX>0 and 14 or 10)),z)
+			cut.foulAt={spot=spot,d=d,man=man,at=os.clock()} -- (scene.booking gives the free kick)
+		end
 		local how=foul.how
 		if how~="trip" and how~="slide" and how~="pull" and how~="push" then how=({"trip","slide","pull","push"})[math.random(4)] end
 		live.foulHow=how
@@ -4666,6 +4720,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if ref then ref.signal=nil end
 		-- play on (or their free kick, after the card): the defender goes and gets it
 		live.owner,live.fly,live.focus,live.against,live.chase=nil,nil,nil,nil,by
+		cut.foulAt=e.kind=="card" and {spot=spot,d=-d,man=man,at=os.clock()} or nil
 		live.side,live.kickSide,live.kickUntil=-d,-d,os.clock()+(e.kind=="card" and 6 or 3)
 		live.held=wasHeld
 		return true

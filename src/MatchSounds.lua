@@ -206,7 +206,7 @@ function MatchSounds.cues(moment, info)
 		end
 		if not fast then
 			-- a save or off the post = the "ooh"; a plain miss (wide, over) = the near-miss groan
-			local key = (moment == "miss" and not info.post) and "crowd_miss" or "crowd_ooh"
+			local key = (moment == "miss" and not info.post and not info.wood) and "crowd_miss" or "crowd_ooh"
 			add(key, 1, info.post and 0.15 or 0)
 		end
 	elseif moment == "whistle" then -- the ref stops play (a penalty)

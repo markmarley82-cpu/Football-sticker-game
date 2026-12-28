@@ -418,6 +418,50 @@ do
 	go(1) for a,p in pairs(was) do if a.line~="BENCH" and dist(a.shown,p)>1 then moved+=1 end end
 	ok(moved>=6,"play goes on after a shot nobody took: "..moved.." men moving")
 end
+-- ONE MOMENT FOLLOWS ON FROM THE LAST (Mark, 28 Dec: "foul in box, no penalty"; "I'm concerned about continuity")
+do
+	local half=(modules.GroundPreview.MATCH_LENGTH or 100)/2
+	local box,free=half>50 and 28 or 16,half>50 and 48 or 24
+	for _,phone in ipairs({false,true}) do
+		local scene=start(phone) scene.enter() scene.minute(1,"home",0) go(1)
+		local by={} for _,a in ipairs(scene._actors) do if a.name then by[a.name]=a end end
+		local l=scene._live
+		-- fouls he's only booked for: never in a box, wherever the man was; then a free kick to the side that was fouled
+		local worst=0
+		for n,x in ipairs(phone and {half-6,-half+20} or {half-6,half-20,0,-half+6}) do for _,c in ipairs({{"home","Red9","Blue3",1},{"away","Blue9","Red3",-1}}) do
+			scene.cutTo(c[1]) go(.3)
+			local man=by[c[2]]
+			scene._move(man,Vector3.new(x,man.p.Y,n*5-15),0)
+			onFrame=function() local X=scene.ball().X worst=math.max(worst,math.abs(man.p.X)) end
+			scene.foul({side=c[1],who=c[2],by=c[3]},n%2==0)
+			onFrame=nil
+			local b=scene.ball()
+			ok(math.abs(b.X)<half-box,"the ball's not in a box either: "..math.floor(b.X)) ok(b.X*c[4]<half-free,"and no shot from the free kick: "..math.floor(b.X*c[4]))
+			local spot=man.p
+			scene.booking({side=c[1]=="home" and "away" or "home",who=c[3],card="yellow",against=c[2]},n%2==0,2.5)
+			local k=scene.ball() ok(dist(k,spot)<9,"the free kick's where the foul was: "..math.floor(dist(k,spot)))
+			local first go(1.5,function() first=first or l.owner end)
+			ok(first and first.side==c[4] and first~=man,"one of his mates takes it: "..tostring(first and first.name))
+		end end
+		ok(worst<half-box-1,"no foul in a box without a penalty: "..math.floor(worst).." of "..half-box)
+		-- your shot, your save: it goes on from what came of it
+		for _,mine in ipairs({true,false}) do for _,out in ipairs({"save","miss","post","goal"}) do
+			scene.cutTo(mine and "home" or "away") go(.3)
+			local d=mine and 1 or -1
+			if mine then scene.lineUp("Red10",false,false) scene.kick({col=1,row=1,keeperCol=out=="save" and 1 or 3,outcome=out})
+			else scene.lineUpSave("Blue10",1) scene.runUp(1) scene.save({col=1,row=1,keeperCol=out=="save" and 1 or 3,outcome=out,timing="good"}) end
+			scene.backToMatch()
+			local b,what=scene.ball(),(mine and "your shot, " or "your save, ")..out
+			ok(b.X*d>half-box-8,what..": play goes on at that end: "..math.floor(b.X*d))
+			if out=="goal" then ok(scene.restarting() and not l.owner,what..": they kick off next") else
+				ok(l.owner and l.owner.side==-d and (out=="post" or l.owner.line=="GK"),what..": the right man has it")
+				go(1) ok(l.side==-d,what..": and his side keep it")
+			end
+			if out=="goal" then scene.minute(3,nil,0) go(.5) ok(math.abs(scene.ball().X)<12,"kick off") end
+		end end
+	end
+	print("PASS one moment follows on from the last: no booked foul in a box, a free kick after it, play goes on from your shot and save")
+end
 -- "JUST HOOFS IT UP THE PITCH!": he really does: the ball leaves him, long and high, for a team-mate well up the pitch
 do
 	local scene=start(false) scene.enter() scene.minute(1,"home",0) go(1)
@@ -1145,7 +1189,7 @@ for _,phone in ipairs({false,true}) do
 			if mine then scene.kick({col=col,row=row,keeperCol=col,outcome="save"}) else scene.save({col=col,row=row,keeperCol=col,outcome="save",timing="good"}) end
 			onFrame=nil
 			ok(got and held>=40,what..": he catches it: "..held.." frames") ok(reach(gk)<1.5,what..": still has it at the end: "..reach(gk))
-			scene.backToMatch() ok(not gk.hold,"and play goes on") go(.2)
+			scene.backToMatch() ok(gk.hold==true and scene._live.owner==gk,"back in the match he still has it") go(3) ok(scene._live.owner~=gk,"and play goes on") go(.2)
 		end
 	end end
 	ok(worst<1.5 and fastest<1.2,"your shot and save: the ball stays in his hands: "..worst.." away, "..fastest.." in a frame")
