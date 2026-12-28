@@ -310,7 +310,7 @@ local function humansIn(c)
 end
 
 -- names and results for the screen's bracket (hideLast = the final isn't shown yet)
-local function bracketView(ties, res, nameOf, mySlot, hideFinal)
+local function bracketView(ties, res, nameOf, mySlot, hideFinal, styleOf) -- styleOf = a player's own club design, for his badge
 	local rounds = {}
 	for i, t in ipairs(ties) do
 		local r = rounds[t.round]
@@ -322,6 +322,7 @@ local function bracketView(ties, res, nameOf, mySlot, hideFinal)
 		local done = res[i] and not (hideFinal and t.size == 1)
 		table.insert(r.ties, {
 			a = a and nameOf(a) or "?", b = b and nameOf(b) or "?",
+			aStyle = a and styleOf(a) or nil, bStyle = b and styleOf(b) or nil,
 			score = done and Comp.scoreText(res[i]) or "", win = done and res[i].win or nil,
 			you = mySlot ~= nil and (a == mySlot or b == mySlot),
 		})
@@ -373,7 +374,17 @@ local function cupView(player)
 	if c.ties then
 		local mine
 		for slot, e in ipairs(c.slots) do if e.id == player.UserId then mine = slot end end
-		v.bracket = bracketView(c.ties, c.res, function(s) return c.slots[s].name end, mine, not c.revealed)
+		local res = c.res
+		for _, T in ipairs(c.open or {}) do -- the tie he's just played himself: he knows the score, so his own box has it
+			for _, A in ipairs(T.res and T.players or {}) do
+				if A.player == player then res = table.clone(res) res[T.i] = T.res end
+			end
+		end
+		v.bracket = bracketView(c.ties, res, function(s) return c.slots[s].name end, mine, not c.revealed, function(s)
+			local e = c.slots[s]
+			local p = e.id and Players:GetPlayerByUserId(e.id)
+			return p and ctx.profiles[p] and ctx.profiles[p].style or e.look
+		end)
 	end
 	return v
 end
@@ -796,7 +807,7 @@ local function joinCup(player)
 	if humansIn(c) >= Comp.MAX_HUMANS then return "The Server Cup is full (8 players)." end
 	local team = ctx.teamFor(player)
 	if not team then return "Pick your team first." end
-	local e = { id = player.UserId, name = profile.clubName, team = team }
+	local e = { id = player.UserId, name = profile.clubName, team = team, look = profile.style } -- look = his badge, for the bracket
 	c.humans[player.UserId] = e
 	table.insert(c.order, e)
 	pushCup()
@@ -1249,7 +1260,7 @@ local function clView(player)
 			local ties = Comp.bracket(draw.size)
 			local res = resList(draw)
 			local slot = seedSlotOf(draw, player.UserId)
-			v.bracket = bracketView(ties, res, function(s) return draw.seeds[draw.slots[s]].name end, slot, false)
+			v.bracket = bracketView(ties, res, function(s) return draw.seeds[draw.slots[s]].name end, slot, false, function(s) return draw.seeds[draw.slots[s]].style end)
 			if slot then
 				for i, tie in ipairs(ties) do
 					local a, b = Comp.sides(ties, res, i)

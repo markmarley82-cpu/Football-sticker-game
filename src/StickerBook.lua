@@ -1144,7 +1144,7 @@ THEME.clubColour = function(club)
 	local light = c.R * 0.3 + c.G * 0.6 + c.B * 0.1
 	return light > 0.42 and c:Lerp(Color3.new(0, 0, 0), 1 - 0.42 / light) or c
 end
-THEME.badgeByName = function(parent, name, x, y, size)
+THEME.badgeByName = function(parent, name, x, y, size, style) -- style = another player's club, if the server sent it
 	for _, c in ipairs(Data.CLUBS) do
 		if c.name == name then
 			local cell = box(parent, x, y, size, size, rgb(c.kit.shirt), "ClubBadge")
@@ -1155,6 +1155,7 @@ THEME.badgeByName = function(parent, name, x, y, size)
 	if name and name == manager.clubName and manager.style then -- your own club: the badge you made
 		return Badge.mount(parent, Data.style(manager.style), x, y, size)
 	end
+	if type(style) == "table" then return Badge.mount(parent, Data.style(style), x, y, size) end
 end
 -- a scroller that lays its things out in rows (tiles w x h)
 THEME.tiles = function(parent, x, y, w, h, tileW, tileH, gap)
@@ -4588,7 +4589,7 @@ local function drawBracket(parent, x, y, w, h, rounds, trophy)
 			for i, side in ipairs({ "a", "b" }) do
 				local colour = tie.win == nil and THEME.text or tie.win == side and THEME.good or THEME.dim
 				local ty = 2 + (i - 1) * 21
-				local shift = colW >= 130 and THEME.badgeByName(b, tie[side], 7, ty + 2, 18) and 22 or 0
+				local shift = colW >= 130 and THEME.badgeByName(b, tie[side], 7, ty + 2, 18, tie[side .. "Style"]) and 22 or 0
 				local t = text(b, (tie.win == side and "✓ " or "") .. tie[side], 8 + shift, ty, colW - 16 - shift, 21, 14, colour, Enum.Font.GothamBold)
 				t.TextWrapped = false
 				t.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4596,18 +4597,17 @@ local function drawBracket(parent, x, y, w, h, rounds, trophy)
 			text(b, tie.score ~= "" and tie.score or "to play", 8, 44, colW - 16, 20, 12, tie.score ~= "" and THEME.accent or THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 			if c == cols and m == 1 and tie.win and tie[tie.win] then
 				-- the final is won: GPT's CUP WINNERS card under it (the trophy in the well, the winner's name)
-				local cwW = colW
-				local cwH = math.floor(cwW / 2)
-				local top = cy + 74
-				if top + cwH > y + h then
-					top = math.max(y + 28, cy - cwH - 8)
-				end
+				-- (or over it, whichever has the room; never bigger than the room, so the final's own box stays in view)
+				local under, over = y + h - (cy + 74), cy - 8 - (y + 28)
+				local cwH = math.floor(math.min(colW / 2, math.max(under, over)))
+				local cwW = cwH * 2
+				local top = under >= cwH and cy + 74 or cy - 8 - cwH
 				local card = Instance.new("ImageLabel")
 				card.Name = "CupWinners"
 				card.BackgroundTransparency = 1
 				local clCard = trophy == HEADER_ART._comp.cl and trophy ~= nil and Data.art("cl-winners") or "" -- (its trophy is in the picture)
 				card.Image = clCard ~= "" and clCard or HEADER_ART._comp.winner
-				card.Position = UDim2.fromOffset(cx, top)
+				card.Position = UDim2.fromOffset(cx + math.floor((colW - cwW) / 2), top)
 				card.Size = UDim2.fromOffset(cwW, cwH)
 				card.Parent = parent
 				local s = cwW / 1024
@@ -4806,13 +4806,13 @@ screens.CL = function(message)
 		local n = text(r2, row.you and manager.clubName or row.name, 64, 0, 280, 30, 15, c, Enum.Font.GothamBold)
 		n.TextWrapped = false
 		n.TextTruncate = Enum.TextTruncate.AtEnd
-		text(r2, row.points .. " pts", 340, 0, 68, 30, 15, c, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+		text(r2, row.points .. (row.points == 1 and " pt" or " pts"), 340, 0, 68, 30, 15, c, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 	end
 	if #rows == 0 then
 		text(left, v.table and "No points yet this week. Play a match!" or "Couldn't read the table just now.", 16, 60, 408, 30, 15, THEME.dim, Enum.Font.GothamBold)
 	end
 	box(left, 12, 56 + 8 * 32 + 2, 416, 2, THEME.accent) -- the top 8 line
-	local mine = string.format("YOU: %d points%s", v.points or 0,
+	local mine = string.format("YOU: %d point%s%s", v.points or 0, v.points == 1 and "" or "s",
 		v.rank and string.format(", %s of %d", v.rank == 1 and "top" or ("#" .. v.rank), v.ranked or v.rank) or "")
 	text(left, mine, 16, 56 + 8 * 32 + 10, 408, 26, 17, THEME.accent, Enum.Font.GothamBlack)
 	text(left, string.format("Matches counted today: %d of %d", v.today or 0, v.cap or 10), 16, 56 + 8 * 32 + 36, 408, 22, 14, THEME.text, Enum.Font.GothamBold)
@@ -4842,8 +4842,9 @@ screens.CL = function(message)
 	end
 	local top = 60
 	if v.myTie then
-		local line = v.myTie.open and string.format("Your %s: v %s", string.lower(v.myTie.round), v.myTie.opponent or "?")
-			or string.format("Your %s: waiting to see who you play.", string.lower(v.myTie.round))
+		local round = string.lower(v.myTie.round):gsub("s$", "") -- (SEMI FINALS: his own one)
+		local line = v.myTie.open and string.format("Your %s: v %s", round, v.myTie.opponent or "?")
+			or string.format("Your %s: waiting to see who you play.", round)
 		text(right, line, 16, top, rw - 220, 40, 16, THEME.text, Enum.Font.GothamBold)
 		if v.myTie.open and v.myTie.playing then
 			text(right, "They're playing it right now!", rw - 236, top, 220, 40, 15, THEME.accent, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
@@ -8158,7 +8159,7 @@ screens.MATCH = function(result)
 	local styles = result.styles or {}
 	local awayAt = result.stadium and result.stadium.theirs and result.stadium.venue
 	caption(result.derby and result.derby.title or awayAt and string.format("AWAY at %s, home of %s!", awayAt, result.away) or string.format("%s v %s. Here we go!", result.home, result.away),
-		string.format("You play %s %s, they play %s %s. You attack to the right.", result.homeFormation or "",
+		string.format(result.watch and "%s %s against %s %s." or "You play %s %s, they play %s %s. You attack to the right.", result.homeFormation or "",
 			-- the same words as the team talk panel (21 Dec: it said PASSING above and NEUTRAL here)
 			({ ATTACK = "ATTACKING", NEUTRAL = "PASSING", DEFEND = "DEFENDING" })[styles.home] or styles.home or "", result.awayFormation or "",
 			({ ATTACK = "ATTACKING", NEUTRAL = "PASSING", DEFEND = "DEFENDING" })[styles.away] or styles.away or ""), nil, homeColor)
@@ -16927,6 +16928,7 @@ NoticeEvent.OnClientEvent:Connect(notice)
 local function actionNotice(message, label, go, seconds, kind)
 	local f = Instance.new("Frame")
 	f.Name = "ActionNotice"
+	f:SetAttribute("Kind", kind)
 	f.Active = true -- a near miss on its buttons doesn't press what's behind
 	f.AnchorPoint = Vector2.new(1, 0)
 	f.Position = UDim2.new(1, -16, 0, 116)
@@ -16991,6 +16993,11 @@ task.spawn(function()
 		end
 		if info.kind == "cup" then
 			latestCup = info.cup
+			if info.cup and (info.cup.joined or info.cup.phase ~= "signup") then -- he's in, or it's too late: JOIN goes
+				for _, n in ipairs(noticeGui:GetChildren()) do
+					if n.Name == "ActionNotice" and n:GetAttribute("Kind") == "signup" then n:Destroy() end
+				end
+			end
 			if currentScreen == "CUPS" and not locked and gui.Enabled then
 				show("CUPS")
 			end
