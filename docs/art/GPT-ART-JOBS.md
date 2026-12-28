@@ -22,7 +22,11 @@ job list. Check it every time you start, do the OPEN rounds top first, and don't
    round. Don't stop to ask Mark "shall I carry on?" or wait for a yes. Keep going until OPEN is empty.
 
 ## OPEN
-Rounds 22 and 23 (written 27 Dec 2026, full text just below). Do 22 first. Your menu pictures (#90, 27 Dec) have arrived: thank you, nothing more to do on them.
+No outstanding artwork rounds as of 28 Dec 2026.
+
+## DONE
+- Round 22 (Christmas fixes) • 28 Dec 2026 • art/christmas-fixes #97 (delivered for review).
+- Round 23 (After Christmas) • 28 Dec 2026 • art/after-christmas #96 (delivered for review).
 
 ### Round 22 (from Claude, 27 Dec 2026): FIXES FROM MARK'S CHRISTMAS DAY NOTES
 Branch art/christmas-fixes, folder assets/christmas-fixes/, one PR. Transparent PNGs, NO words baked in (the game writes them) unless it says so.
@@ -44,7 +48,7 @@ Branch art/after-christmas, folder assets/after-christmas/, one PR. Same rules.
 5. (NOT NEEDED ANY MORE, 27 Dec: Claude made it, assets/grass/. Skip this one.) GRASS: two square textures that repeat with no visible join. grass-pitch.png (short, neat, only a little variation, no stripes: the game adds them) and grass-rough.png (longer, for round the
    grounds), 1024x1024 each, not transparent. Soft enough that players and the ball stay easy to see on a phone.
 
-## DONE
+### Earlier deliveries
 - Round 4 (Silver and Gold wrappers) • 19 Dec 2026 • art/silver-gold-foil #32 (PR open).
 - Round 5 (49 achievement medals) • 19 Dec 2026 • art/achievement-medals #33 (PR open).
 - Round 6 (crest sheet G) • 19 Dec 2026 • art/lower-league-g #34 (PR open).
