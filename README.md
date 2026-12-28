@@ -26,6 +26,7 @@ matches with commentary and 3D highlights.
 | `src/TradeServer.lua` | ModuleScript | ServerScriptService | `TradeServer` (face-to-face trading) |
 | `src/DuelServer.lua` | ModuleScript | ServerScriptService | `DuelServer` (live player v player; not in the Studio game file yet, see JOBS.md) |
 | `src/LivePitchServer.lua` | ModuleScript | ServerScriptService | `LivePitchServer` (live match on your real pitch: server) |
+| `src/Crossbar.lua` | ModuleScript | ReplicatedStorage | `Crossbar` (crossbar challenge and the kick-about pitch) |
 | `src/LivePitch.lua` | ModuleScript | ReplicatedStorage | `LivePitch` (live match on your real pitch: watchers' devices) |
 | `src/MatchdayStreets.lua` | ModuleScript | ReplicatedStorage | `MatchdayStreets` (exactly: matchday streets) |
 | `src/StreetArt.lua` | ModuleScript | ReplicatedStorage | `StreetArt` (exactly: GPT's street models, generated) |

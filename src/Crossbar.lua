@@ -161,7 +161,9 @@ function Crossbar.build(parent)
 	make("GoalLine", A.X, A.Y + 0.02, A.Z, 30, 0.06, 0.4, WHITE)
 	for i, out in ipairs(Crossbar.LINES) do
 		make("KickLine", A.X, A.Y + 0.02, A.Z - out - 0.9, 26, 0.06, 0.3, i == #Crossbar.LINES and GOLD or WHITE)
-		words(make("LineNumber", A.X - 14, A.Y + 0.03, A.Z - out - 0.9, 1.8, 0.06, 1.8, NAVY), Enum.NormalId.Top, { { tostring(i), 0.05, 0.9, GOLD } }, 100, 100)
+		local n = make("LineNumber", A.X - 14, A.Y + 0.03, A.Z - out - 0.9, 1.8, 0.06, 1.8, NAVY)
+		n.CFrame *= CFrame.Angles(0, math.rad(90), 0) -- (the right way up from behind the ball)
+		words(n, Enum.NormalId.Top, { { tostring(i), 0.05, 0.9, GOLD } }, 100, 100)
 	end
 	local bar = goal(make, A.X, A.Y, A.Z, Crossbar.HALF, Crossbar.HEIGHT, 4.2, 1)
 	bar.Color = GOLD
@@ -176,7 +178,7 @@ function Crossbar.build(parent)
 	local board = make("ChallengeBoard", A.X - 21, A.Y + 8, A.Z + 2.6, 14, 8, 0.4, NAVY, nil, true)
 	local lines = words(board, FRONT, { { "BEST ON THIS SERVER", 0.05, 0.2, GOLD }, { "Nobody yet. Have a go!", 0.28, 0.16 }, { "", 0.45, 0.16 }, { "", 0.62, 0.16 }, { "", 0.79, 0.16 } }, 560, 320)
 	-- where you ask for a go: a stand off to the side (behind the lines it was in front of the camera)
-	local stand = make("ChallengeStand", A.X - 19, A.Y + 1.7, A.Z - far - 5, 5, 3.4, 1.4, NAVY, nil, true)
+	local stand = make("ChallengeStand", A.X - 26, A.Y + 1.7, A.Z - far - 5, 5, 3.4, 1.4, NAVY, nil, true)
 	words(stand, FRONT, { { "HAVE A GO!", 0.15, 0.7, GOLD } }, 300, 200)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CrossbarPrompt"
@@ -384,6 +386,10 @@ function Crossbar.server(ctx)
 		end
 		if K.outAt and now - K.outAt > 1.6 or y < -20 then K.reset() return end
 		if K.scored then return end
+		if y < 1.25 then -- rolling: the grass slows it
+			local v = football.AssemblyLinearVelocity
+			if v.X * v.X + v.Z * v.Z > 1 then football.AssemblyLinearVelocity = V(v.X * 0.9, v.Y, v.Z * 0.9) end
+		end
 		for _, player in ipairs(Players:GetPlayers()) do
 			local root = rootOf(player)
 			if root then
@@ -398,7 +404,7 @@ function Crossbar.server(ctx)
 						-- mostly the way he's running, a bit the way the ball is from him
 						local dx, dz = v.X / pace * 0.7 + d.X / flat * 0.3, v.Z / pace * 0.7 + d.Z / flat * 0.3
 						local n = math.max(0.1, math.sqrt(dx * dx + dz * dz))
-						local hard = math.min(20 + pace * 0.9, 50)
+						local hard = math.min(14 + pace * 0.85, 45) -- (seen in Studio: at 20 one touch from the middle was a goal)
 						football.AssemblyLinearVelocity = V(dx / n * hard, 7 + pace * 0.25, dz / n * hard)
 						event:FireAllClients("touch")
 					end
@@ -492,17 +498,18 @@ function Crossbar.client(ctx)
 		if not hip or U.swinging and U.swinging[hip] then return end
 		U.swinging = U.swinging or {}
 		U.swinging[hip] = true
-		local rest, r6 = hip.C0, upper == nil
+		local r6 = upper == nil
 		task.spawn(function()
+			-- (Transform, after the animations each frame: Roblox's new avatar joints won't let anything write C0)
 			local t0 = os.clock()
 			while hip.Parent do
 				local t = os.clock() - t0
 				if t > 0.55 then break end
 				local a = t < 0.14 and -40 * t / 0.14 or t < 0.26 and -40 + 120 * (t - 0.14) / 0.12 or 80 * (1 - (t - 0.26) / 0.29)
-				hip.C0 = rest * (r6 and CFrame.Angles(0, 0, math.rad(-a)) or CFrame.Angles(math.rad(a), 0, 0))
-				Run.Heartbeat:Wait()
+				hip.Transform = r6 and CFrame.Angles(0, 0, math.rad(-a)) or CFrame.Angles(math.rad(a), 0, 0)
+				Run.PreSimulation:Wait()
 			end
-			hip.C0 = rest
+			hip.Transform = CFrame.new()
 			U.swinging[hip] = nil
 		end)
 	end
@@ -563,7 +570,8 @@ function Crossbar.client(ctx)
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.FieldOfView = 55
 		-- (over his right shoulder: from the other side he stands in front of his own ball)
-		cam.CFrame = CFrame.lookAt(V(A.X + Crossbar.LANES[g.lane] - 4, A.Y + 7.5, A.Z - out - 13), V(A.X, A.Y + 5, A.Z))
+		-- far enough back that the ball at his feet is in the picture
+		cam.CFrame = CFrame.lookAt(V(A.X + Crossbar.LANES[g.lane] - 5, A.Y + 8.5, A.Z - out - 20), V(A.X, A.Y + 5, A.Z))
 	end
 	function U.kick()
 		local g = U.g
@@ -606,17 +614,24 @@ function Crossbar.client(ctx)
 		g.top = ctx.text(top, "", 8, 0, 324, small and 34 or 44, small and 16 or 20, T.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		g.words = ctx.text(f, "TAP KICK! ON THE GOLD LINE", math.floor(W / 2 - 300), small and 46 or 72, 600, small and 34 or 50, small and 24 or 36, T.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 		g.words.TextStrokeTransparency = 0.3
-		-- the meter
+		if small then -- (on a phone it's over the boards)
+			g.words.Position, g.words.Size = UDim2.fromOffset(math.floor(W / 2 - 180), 44), UDim2.fromOffset(360, 30)
+			g.words.BackgroundTransparency, g.words.BackgroundColor3 = 0.15, T.header
+			g.words.TextSize = 20
+			ctx.corner(g.words, 8)
+		end
+		-- KICK! under your right thumb with the meter over it: the ball and the whole goal are clear of them (28 Dec, seen in Studio)
+		local kw, kh, edge = small and 170 or 240, small and 64 or 80, small and 14 or 40
+		local kx, ky = W - kw - edge, H - kh - edge
 		local mh, mw = small and 190 or 330, small and 44 or 60
-		local mx, my = math.floor(W / 2 + (small and 130 or 220)), math.floor(H * 0.5 - mh / 2) + 10
+		local mx, my = kx + math.floor((kw - mw) / 2), ky - mh - (small and 12 or 24)
 		local m = ctx.box(f, mx, my, mw, mh, T.header, "CrossbarMeter")
 		ctx.corner(m, 10)
 		g.gold = ctx.box(m, 4, 0, mw - 8, 10, T.accent, "GoldLine")
 		g.mark = ctx.box(m, -8, 0, mw + 16, 6, Color3.new(1, 1, 1), "Marker")
 		g.mark.ZIndex = 5
 		g.mh = mh
-		local kw, kh = small and 170 or 240, small and 64 or 80
-		local b = ctx.btn(f, "KICK!", math.floor(W / 2 - kw / 2), H - kh - (small and 12 or 28), kw, kh, T.good or T.accent, small and 26 or 34, T.header)
+		local b = ctx.btn(f, "KICK!", kx, ky, kw, kh, T.good or T.accent, small and 26 or 34, T.header)
 		b.Name = "CrossbarKick"
 		b.MouseButton1Down:Connect(U.kick) -- (the press, not the letting go)
 		g.button = b
@@ -654,16 +669,18 @@ function Crossbar.client(ctx)
 		local g = U.g
 		if not g then return end
 		g.live = false
-		g.button.Visible = false
+		g.words.Visible = false
+		for _, name in ipairs({ "CrossbarKick", "CrossbarMeter", "CrossbarLeave" }) do -- (the card has its own way out)
+			local o = g.frame:FindFirstChild(name)
+			if o then o.Visible = false end
+		end
 		local W, H = area()
 		local small = H < 500
 		local w, h = 420, small and 210 or 236
 		local c = ctx.box(g.frame, math.floor((W - w) / 2), math.floor((H - h) / 2), w, h, T.header, "CrossbarDone")
 		ctx.corner(c, 12)
-		c.ZIndex = 60
 		local function line(s, y, tall, size, colour)
 			local t = ctx.text(c, s, 10, y, w - 20, tall, size, colour, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-			t.ZIndex = 61
 			return t
 		end
 		line(r.hits == Crossbar.BALLS and "ALL FIVE! UNREAL!" or r.new and "NEW BEST!" or r.hits == 0 and "NOT YOUR DAY!" or "GOOD GO!", 10, 36, 28, T.accent)
@@ -672,7 +689,6 @@ function Crossbar.client(ctx)
 		if r.full then line(string.format("That's today's coins used up (%d a day). Play on for your best!", Crossbar.COINS_DAY), 118, 22, 13, T.text) end
 		local again = ctx.btn(c, "GO AGAIN", 16, h - 66, 188, 52, T.good or T.accent, 20, T.header)
 		again.Name = "CrossbarAgain"
-		again.ZIndex = 61
 		again.Activated:Connect(function()
 			if U.g ~= g or g.asked then return end
 			g.asked = true
@@ -680,7 +696,6 @@ function Crossbar.client(ctx)
 		end)
 		local out = ctx.btn(c, "DONE", w - 204, h - 66, 188, 52, T.panel2, 20)
 		out.Name = "CrossbarOut"
-		out.ZIndex = 61
 		out.Activated:Connect(function()
 			local menu = U.menu
 			U.stop()

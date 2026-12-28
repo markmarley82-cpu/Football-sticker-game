@@ -79,7 +79,7 @@ local remotes=new("Folder") local people={}
 local gone=signal()
 local Players={GetPlayers=function() return people end,PlayerRemoving=gone,GetPlayerByUserId=function(_,id) for _,p in ipairs(people) do if p.UserId==id then return p end end end}
 local input=signal()
-game={GetService=function(_,k) return ({RunService={Heartbeat=beat,RenderStepped=render},UserInputService={InputBegan=input,GetFocusedTextBox=function() return typing end},Players=Players})[k] end}
+game={GetService=function(_,k) return ({RunService={Heartbeat=beat,PreSimulation=beat,RenderStepped=render},UserInputService={InputBegan=input,GetFocusedTextBox=function() return typing end},Players=Players})[k] end}
 local profiles,notes,pushed,busy={},{},{},{}
 local ctx={Players=Players,remotes=remotes,profiles=profiles,day=function() return day0 end,busy=function(p) return busy[p]==true end,
  push=function(p) pushed[p]=(pushed[p] or 0)+1 end,notice=function(p,w) notes[p]=w end}

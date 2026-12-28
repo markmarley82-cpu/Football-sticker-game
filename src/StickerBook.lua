@@ -18054,13 +18054,23 @@ end)()
 			return okM and type(m) == "table" and m or nil
 		end
 		local CardMan = other("CardPlayer")
-		local okC, U = pcall(C.client, { remotes = remotes, player = localPlayer, gui = noticeGui, phone = function() return PHONE end,
+		-- (its own layer: on the notices' one a button's skin goes behind the card it's on)
+		local layer = Instance.new("ScreenGui")
+		layer.Name = "CrossbarScreen"
+		layer.ResetOnSpawn = false
+		layer.DisplayOrder = 4
+		layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		layer.Parent = playerGui
+		local okC, U = pcall(C.client, { remotes = remotes, player = localPlayer, gui = layer, phone = function() return PHONE end,
 			text = text, btn = btn, box = box, corner = corner, theme = THEME, sounds = other("MatchSounds"),
 			dress = CardMan and function(part)
 				if CardMan.ballReady then CardMan.dress(part, "football", part.Size) end
 			end or nil,
 			windowOpen = function() return gui.Enabled end, setWindowOpen = setWindowOpen,
-			touch = function(on) GuiService.TouchControlsEnabled = on end,
+			touch = function(on)
+				GuiService.TouchControlsEnabled = on
+				openGui.Enabled = on and not gui.Enabled -- (MANAGER would sit under his feet)
+			end,
 			back = function() if not locked then setWindowOpen(true) show("HUB") end end })
 		if okC and U then
 			screens.crossbar = U
