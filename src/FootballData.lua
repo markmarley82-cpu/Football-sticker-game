@@ -3400,11 +3400,13 @@ Data.FREE_PITCHES=3 -- pitch patterns after this need the Pitch Patterns pass
 Data.colours={{0,190,190},{240,55,56},{31,86,210},{255,197,0},{240,245,250},{26,34,54},{0,142,65},{143,69,208}}
 Data.mascots={"Fox","Owl","Bee","Ram","Cat","Bat","Football","Rocket","Star","Cup","Anchor","Paw","Bolt","Skull","Flame","Duck","None","Ship","Castle","Hammers","Wings","Oak","Bridge","Peaks","Rose","Lion","Shark","Bull","Wolf","Crown","Shield Ball","Magpie",
  -- 33 = your own initials, the rest are pictures (Badge.marks); add new ones to the end, never renumber
- "Initials","Dragon","Eagle","Tiger","Bear","Elephant","Gorilla","Crocodile","Snake","Dinosaur","Unicorn","Horse","Panda","Monkey","Frog","Penguin","Octopus","Dolphin","Crab","Butterfly","Parrot","Robot","Alien","Ghost","Pirates","Trophy","Diamond","Volcano","Rainbow","Shamrock","Snowflake","Pizza","Gamepad","Drum","Swords"}
+ "Initials","Dragon","Eagle","Tiger","Bear","Elephant","Gorilla","Crocodile","Snake","Dinosaur","Unicorn","Horse","Panda","Monkey","Frog","Penguin","Octopus","Dolphin","Crab","Butterfly","Parrot","Robot","Alien","Ghost","Pirates","Trophy","Diamond","Volcano","Rainbow","Shamrock","Snowflake","Pizza","Gamepad","Drum","Swords",
+ -- 68 and up: GPT's crests (Badge.crests from the tenth on, same order)
+ "Lion","Wolf","Stag","Bull","Fox","Boar","Ram","Hare","Lynx","Owl","Swan","Raven","Falcon","Heron","Rooster","Swallow","Peacock","Pelican","Anchor","Ship","Lighthouse","Salmon","Wave","Dolphin","Octopus","Seahorse","Wheel","Castle","Bridge","Windmill","Cathedral","Train","Gate","Peaks","Temple","Mill","Oak","Rose","Thistle","Fleur de Lis","Maple","Pine","Sunflower","Wheat","Acorn","Hammers","Anvil","Pit Wheel","Gear","Keys","Harp","Quill","Pickaxes","Torch","Cranes","City Hall","Liner","Cliffs","Round Tower","Clock","Museum","Knot","Basalt","Football","Boot","Gloves","Flag","Whistle","Floodlights","Winged Ball","Medal","Shirt","Crown","Knight","Compass","Sun","Crescent","Lightning","Longship","Horn","Bow","Fiddle","Drum","Lyre","Book","Lantern","Bell","Spinning Wheel","Thread","Jug","Goal","Flags","Grandstand","Laurel","Stopwatch","Running Shoe","Chevrons","Fireball","Cap"}
 Data.places={"Harbour","Orchard","Riverside","Lantern","Meadow","Summit","Willow","Belfast"}
 Data.ends={"Park","Road","Arena","Ground","Field"}
 Data.patterns={"stripes","sash","hoops","plain"}
-Data.options={home=8,away=8,trim=8,seats=8,badge=#Data.mascots,place=8,suffix=5,pitch=6,pattern=4,shape=16,backdrop=16,edge=6,plate=6,word=12,suffixId=8,lettering=4}
+Data.options={home=8,away=8,trim=8,seats=8,badge=#Data.mascots,place=8,suffix=5,pitch=6,pattern=4,shape=16,backdrop=16,edge=6,plate=6,word=12,suffixId=8,lettering=4,laurel=13,ribbon=13,plaque=4}
 Data.kitSlots={"home","away","keeper"}
 Data.kitColours={"Teal","Scarlet","Royal blue","Gold","Ice white","Midnight","Grass green","Violet","Tangerine","Sky blue","Claret","Forest","★ Real gold","★ Silver","★ Black","★ Hot pink"}
 Data.kitPalette={table.unpack(Data.colours)}
@@ -3572,7 +3574,7 @@ function Data.badgeWords(text)
 	return text
 end
 function Data.style(raw)
-	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1,backdrop=4,edge=1,plate=1,word=1,suffixId=1,lettering=2,year=1892}
+	local t={home=1,away=5,trim=4,seats=1,badge=1,place=1,suffix=1,pitch=1,pattern=2,shape=1,backdrop=4,edge=1,plate=1,word=1,suffixId=1,lettering=2,laurel=1,ribbon=1,plaque=1,year=1892}
 	for k,max in pairs(Data.options) do
 		local n=type(raw)=="table" and raw[k]
 		if type(n)=="number" and n%1==0 and n>=1 and n<=max then t[k]=n end

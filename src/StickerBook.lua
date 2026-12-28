@@ -13599,7 +13599,9 @@ screens.BADGES=function(original)
 	local t=Data.style(original)
 	local history={}
 	local layer=1
-	local tab=10
+	local crestPage=1
+	local crestsIn=Badge.crestAt(68)~=nil -- (nothing new is offered until its pictures are uploaded)
+	local tab=crestsIn and 12 or 10
 	local choices={}
 	local preview
 	local panel=PHONE and box(content,4,4,124,124,THEME.panel,"BadgeMini") or box(content,24,64,324,391,THEME.panel)
@@ -13733,14 +13735,58 @@ screens.BADGES=function(original)
 			refresh()
 		end)
 	end
-	local function inscriptions()
-		local function picker(titleText,key,values,y)
-			text(options,titleText,4,y,155,46,16,THEME.dim,Enum.Font.GothamBold)
-			local function cycle(step) set(key,(t[key]-1+step)%#values+1) end
-			button(options,"<",163,y,60,46,function() cycle(-1) end)
-			button(options,string.upper(values[t[key]]),232,y,381,46,function() cycle(1) end)
-			button(options,">",621,y,60,46,function() cycle(1) end)
+	local function picker(titleText,key,values,y)
+		text(options,titleText,4,y,155,46,16,THEME.dim,Enum.Font.GothamBold)
+		local function cycle(step) set(key,(t[key]-1+step)%#values+1) end
+		button(options,"<",163,y,60,46,function() cycle(-1) end).Name="Back_"..key
+		button(options,string.upper(values[t[key]]),232,y,381,46,function() cycle(1) end)
+		button(options,">",621,y,60,46,function() cycle(1) end).Name="Next_"..key
+	end
+	-- GPT's 108 crests, 27 to a page, in your logo colour
+	local function crests()
+		for i=1,27 do
+			local n=(crestPage-1)*27+i
+			local id=Badge.idOf[n]
+			local sheet,at=Badge.crestAt(id)
+			if sheet then
+				local b=button(options,"",(i-1)%9*76,math.floor((i-1)/9)*92,72,87,function() set("badge",id) end)
+				b.Name="Crest_"..id
+				highlight(b,t.badge==id)
+				local art=Instance.new("ImageLabel")
+				art.Name="Art"
+				art.BackgroundTransparency=1
+				art.Position=UDim2.fromOffset(8,4)
+				art.Size=UDim2.fromOffset(56,56)
+				art.Image=sheet
+				art.ImageRectOffset=at
+				art.ImageRectSize=Vector2.new(204,204)
+				art.ImageColor3=b.TextColor3
+				art.ZIndex=b.ZIndex+1
+				art.Parent=b
+				local label=text(b,string.upper(Badge.crests[n]),2,62,68,20,11,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+				label.TextWrapped=false
+				label.TextScaled=true
+				local limit=Instance.new("UITextSizeConstraint") limit.MaxTextSize=11 limit.Parent=label
+			end
 		end
+		for i,name in ipairs({"ANIMALS & BIRDS","SEA, PLACES, PLANTS","TRADES & FOOTBALL","KNIGHTS & MUSIC"}) do
+			local b=button(options,name,(i-1)*172,286,165,46,function() crestPage=i refresh() end,13)
+			b.Name="CrestPage_"..i
+			highlight(b,i==crestPage)
+		end
+	end
+	local function ribbons()
+		picker("LAUREL","laurel",Badge.laurels,0)
+		picker("NAME RIBBON","ribbon",Badge.ribbons,58)
+		picker("YEAR PLATE","plaque",Badge.plaques,116)
+		text(options,"FOUNDED",4,174,152,46,16,THEME.dim,Enum.Font.GothamBold)
+		for i,step in ipairs({-10,-1,1,10}) do
+			button(options,(step>0 and "+" or "")..step,({163,251,514,602})[i],174,79,46,function() set("year",math.clamp(t.year+step,1850,2026)) end)
+		end
+		text(options,tostring(t.year),334,174,176,46,24,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+		text(options,"Your own name goes on the ribbon: type it in YOUR WORDS. They all take your BORDER colour. Small badges show just the crest.",4,236,677,60,16,THEME.text)
+	end
+	local function inscriptions()
 		-- YOUR OWN WORDS (Mark, 24 Dec: "it doesn't take custom text"): through Roblox's filter on the server, then on every badge
 		text(options,"YOUR WORDS",4,0,155,46,16,THEME.accent,Enum.Font.GothamBold)
 		local own=Instance.new("TextBox")
@@ -13828,14 +13874,29 @@ screens.BADGES=function(original)
 			return
 		end
 		if tab==9 then inscriptions() return end
+		if tab==12 then crests() return end
+		if tab==13 then ribbons() return end
 		if tab==11 then -- your initials and 34 picture logos, seven to a row
-			for i=33,#Data.mascots do
+			for i=33,67 do -- (68 and up are on CRESTS)
 				local j=i-33
 				local b=button(options,"",j%7*98,math.floor(j/7)*68,92,63,function() set("badge",i) end)
 				b.Name="Logo_"..i
 				highlight(b,t.badge==i)
 				local mark=Badge.marks[i]
-				text(b,i==33 and Badge.initials(t) or mark[1],0,3,92,40,i==33 and 24 or 32,i==33 and Badge.colour(t.symbol) or Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+				text(b,i==33 and Badge.initials(t) or Badge.crestAt(i) and "" or mark[1],0,3,92,40,i==33 and 24 or 32,i==33 and Badge.colour(t.symbol) or Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+				local sheet,at=Badge.crestAt(i)
+				if sheet then -- a proper picture took over from the character
+					local art=Instance.new("ImageLabel")
+					art.Name="Art"
+					art.BackgroundTransparency=1
+					art.Position=UDim2.fromOffset(26,3)
+					art.Size=UDim2.fromOffset(40,40)
+					art.Image=sheet
+					art.ImageRectOffset=at
+					art.ImageRectSize=Vector2.new(204,204)
+					art.ImageColor3=THEME.text
+					art.Parent=b
+				end
 				local label=text(b,string.upper(Data.mascots[i]),0,44,92,16,11,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 				choices[#choices+1]={button=b,label=label,key="badge",value=i}
 			end
@@ -13869,9 +13930,11 @@ screens.BADGES=function(original)
 			refresh()
 		end,PHONE and 12 or nil)
 	end
-	for i,name in ipairs({"CLASSIC","EMBLEMS","YOUR WORDS","CLUB PRESETS","MORE LOGOS"}) do
-		local w=PHONE and (PW-16)/5 or 132
-		tabs[6+i]=button(content,name,PHONE and 136+(i-1)*(w+4) or 369+(i-1)*138,PHONE and 4 or 9,w,PHONE and 37 or 43,function()
+	local more=crestsIn and {"CLASSIC","EMBLEMS","YOUR WORDS","CLUBS","LOGOS","CRESTS","RIBBONS"} or {"CLASSIC","EMBLEMS","YOUR WORDS","CLUB PRESETS","MORE LOGOS"}
+	for i,name in ipairs(more) do
+		local gap=PHONE and 4 or 6
+		local w=((PHONE and PW or 687)-gap*(#more-1))/#more
+		tabs[6+i]=button(content,name,(PHONE and 136 or 369)+(i-1)*(w+gap),PHONE and 4 or 9,w,PHONE and 37 or 43,function()
 			tab=6+i
 			if choicePane then choicePane.CanvasPosition=Vector2.zero end
 			if tab==9 and t.shape<13 and not t.badgeText then
@@ -13879,7 +13942,8 @@ screens.BADGES=function(original)
 				t.shape=14
 			end
 			refresh()
-		end,PHONE and 12 or nil)
+		end,PHONE and (crestsIn and 11 or 12) or crestsIn and 13 or nil)
+		tabs[6+i].Name="BadgeTab_"..(6+i)
 	end
 	-- the bottom row: { x, y, wide, high } on the computer, or pinned on a phone
 	local function place(name,x,w,px,py,pw,click)
@@ -13889,7 +13953,7 @@ screens.BADGES=function(original)
 	local by,bw=CH-43,(PW-12)/9
 	place("SHUFFLE",24,154,4,132,124,function()
 		remember()
-		for _,key in ipairs({"shape","backdrop","edge","plate","badge"}) do t[key]=math.random(Data.options[key]) end
+		for _,key in ipairs({"shape","backdrop","edge","plate","badge"}) do t[key]=math.random(key=="badge" and not crestsIn and 67 or Data.options[key]) end
 		local palette={}
 		for i,n in ipairs(Badge.palette) do palette[i]=n end
 		for _,key in ipairs(Badge.layers) do t[key]=table.remove(palette,math.random(#palette)) end
@@ -17619,6 +17683,7 @@ local function track(p)
 			if style then
 				style=Data.style(style)
 				local size=p:GetAttribute("BadgeSize") or 100
+				if size<200 then style=Badge.plain(style) end -- (laurels and ribbons only on the big ones: the one over the gate is a round sign)
 				pcall(Badge.mount,p,style,0,0,size,math.min(size,style.shape>=13 and 112 or 56))
 			end
 		end

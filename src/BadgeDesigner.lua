@@ -10,7 +10,7 @@ Badge.palette={0x0B132B,0x344057,0x707A8C,0xB0BFCE,0xF8FAFF,0xFFE4B0,0xDB9F57,0x
 	0x820C32,0xCF153A,0xFF4A48,0xFF7831,0xFFB900,0xFFE342,0xC9F641,0x61D646,
 	0x075139,0x009963,0x00DF99,0x35F0D0,0x00AABA,0x72D6FF,0x1290EA,0x254DDA,
 	0x142479,0x48209E,0x803BDF,0xBA99FF,0xE655ED,0xF62C89,0xFF9FB7,0x000000}
-Badge.keys={"shape","badge","backdrop","edge","plate","field","motif","rim","symbol","detail","word","suffixId","year","lettering"}
+Badge.keys={"shape","badge","backdrop","edge","plate","field","motif","rim","symbol","detail","word","suffixId","year","lettering","laurel","ribbon","plaque"}
 -- Shape, backdrop, edge, inset, then five palette indices.
 local presets={
 {4,4,2,1,24,25,13,12,10},
@@ -55,7 +55,7 @@ function Badge.decode(s)
 		if not Badge.keys[i] then return nil end
 		t[Badge.keys[i]]=tonumber(n)
 	end
-	if i==#Badge.keys or i==10 then return t end
+	if i==#Badge.keys or i==14 or i==10 then return t end -- (14: before the laurels, ribbons and year plates)
 end
 
 -- Original mirrored sprites. Seven columns include the centre pixel.
@@ -81,6 +81,28 @@ local sprites={
 -- LOGOS 33 AND UP (Mark, 24 Dec: the badges were "very limited"): 33 = your initials, the others a picture character. The second
 -- value is the drawn logo that stands in where only little squares can be used (flags, the tiny badge on a match shirt).
 Badge.marks={[33]={"",9},[34]={"🐉",11},[35]={"🦅",2},[36]={"🐯",5},[37]={"🐻",1},[38]={"🐘",4},[39]={"🦍",14},[40]={"🐊",27},[41]={"🐍",13},[42]={"🦖",27},[43]={"🦄",30},[44]={"🐴",30},[45]={"🐼",5},[46]={"🐵",1},[47]={"🐸",16},[48]={"🐧",16},[49]={"🐙",14},[50]={"🐬",27},[51]={"🦀",3},[52]={"🦋",3},[53]={"🦜",2},[54]={"🤖",31},[55]={"👽",14},[56]={"👻",14},[57]={"🏴‍☠️",14},[58]={"🏆",10},[59]={"💎",9},[60]={"🌋",15},[61]={"🌈",9},[62]={"🍀",22},[63]={"❄️",9},[64]={"🍕",9},[65]={"🎮",7},[66]={"🥁",7},[67]={"⚔️",20}}
+-- THE 108 CRESTS, LAURELS, RIBBONS AND YEAR PLATES (GPT's art/football-heraldry, 27 Dec; packed by tools/make_badge_sheets.py). White pictures,
+-- so they take your colours. Badge.crests[i] = its place on the sheets, five to a row. The nine in Badge.crestOf took over from picture
+-- characters; the rest are badges 68 and up, in this order. "" = not uploaded: not offered, and a saved one shows its drawn logo.
+Badge.SHEETS={crests={"","","","",""},laurels="",ribbons=""}
+Badge.crests={"Dragon","Eagle","Tiger","Bear","Elephant","Horse","Cup","Clover","Swords","Lion","Wolf","Stag","Bull","Fox","Boar","Ram","Hare","Lynx","Owl","Swan","Raven","Falcon","Heron","Rooster","Swallow","Peacock","Pelican","Anchor","Ship","Lighthouse","Salmon","Wave","Dolphin","Octopus","Seahorse","Wheel","Castle","Bridge","Windmill","Cathedral","Train","Gate","Peaks","Temple","Mill","Oak","Rose","Thistle","Fleur de Lis","Maple","Pine","Sunflower","Wheat","Acorn","Hammers","Anvil","Pit Wheel","Gear","Keys","Harp","Quill","Pickaxes","Torch","Cranes","City Hall","Liner","Cliffs","Round Tower","Clock","Museum","Knot","Basalt","Football","Boot","Gloves","Flag","Whistle","Floodlights","Winged Ball","Medal","Shirt","Crown","Knight","Compass","Sun","Crescent","Lightning","Longship","Horn","Bow","Fiddle","Drum","Lyre","Book","Lantern","Bell","Spinning Wheel","Thread","Jug","Goal","Flags","Grandstand","Laurel","Stopwatch","Running Shoe","Chevrons","Fireball","Cap"}
+Badge.crestOf={[34]=1,[35]=2,[36]=3,[37]=4,[38]=5,[44]=6,[58]=7,[62]=8,[67]=9}
+Badge.laurels={"None","Bay","Olive","Oak","Laurel","Clover","Wheat","Palm","Heart","Cut leaf","Berry","Fern","Sprig"}
+Badge.ribbons={"None","Classic","Arch","Points","High arch","Sweep","Notch","Scroll","Cut ends","Sash","Steps","Flourish","Diamond"}
+Badge.plaques={"None","Shield","Classic","Hexagon"}
+for i,logo in ipairs({26,29,4,28,1,28,4,12,5,2,16,32,2,16,32,21,32,16,11,18,19,27,27,27,14,27,11,19,23,24,19,8,19,24,19,19,22,25,25,25,22,22,25,22,22,20,20,20,20,20,30,21,20,15,23,19,18,24,19,9,19,9,24,7,7,7,9,7,13,21,9,31,30,31,9,9,9,13,18,11,20,30,7,30,31,15,30,20,20,10,7,9,19,22,7,21,13,15,12}) do
+	Badge.crestOf[67+i]=9+i
+	Badge.marks[67+i]={"",logo}
+end
+Badge.idOf={}
+for id,i in pairs(Badge.crestOf) do Badge.idOf[i]=id end
+-- the sheet a crest is on (nil until it's uploaded) and its place there
+function Badge.crestAt(id)
+	local i=Badge.crestOf[id]
+	local sheet=i and Badge.SHEETS.crests[math.floor((i-1)/25)+1]
+	if not sheet or sheet=="" then return nil end
+	return sheet,Vector2.new((i-1)%25%5*204,math.floor((i-1)%25/5)*204)
+end
 function Badge.initials(t)
 	local words=t.badgeText or (Badge.clubs[t.word].." "..Badge.suffixes[t.suffixId])
 	if not words:find(" ") then return string.upper(#words<=4 and words or words:sub(1,1)) end
@@ -695,7 +717,26 @@ local function drawMark(root,t,size,art)
 		if t.plate~=6 then texture(root,art.bases,32+t.plate-1,px,py,d,ink,5,"CrestPlate") end
 		texture(root,art.bases,38+t.plate-1,px,py,d,t.rim,6,"CrestPlateEdge")
 	end
-	if t.badge>32 then
+	local sheet,at=Badge.crestAt(t.badge)
+	if sheet then
+		-- your logo colour, unless it would vanish into what's behind it
+		local tint=t.symbol
+		local function apart(a,b) -- how different two colours are, 0 to about 765
+			return math.abs(math.floor(a/65536)-math.floor(b/65536))+math.abs(math.floor(a/256)%256-math.floor(b/256)%256)+math.abs(a%256-b%256)
+		end
+		local function clear(c) return apart(c,t.field)>=110 and (t.backdrop==1 or apart(c,t.motif)>=60) end
+		if not clear(tint) then
+			local best=-1
+			for _,c in ipairs({white,ink,t.rim}) do
+				local score=t.backdrop==1 and apart(c,t.field) or math.min(apart(c,t.field),apart(c,t.motif))
+				if score>best then best,tint=score,c end
+			end
+		end
+		local d=math.floor(emblemSize*1.08+.5)
+		local mark=texture(root,sheet,0,math.floor((size-d)/2+.5),math.floor(size*centreY-d/2+.5),d,tint,8,"CrestSymbol")
+		mark.ImageRectOffset=at
+		mark.ImageRectSize=Vector2.new(204,204)
+	elseif t.badge>32 then
 		local mark=Badge.marks[t.badge]
 		local f=Instance.new("TextLabel")
 		f.Name="CrestMark"
@@ -738,7 +779,89 @@ local function drawMark(root,t,size,art)
 	end
 end
 
+-- LAURELS, A RIBBON WITH THE NAME, A YEAR PLATE: round the crest, which gets smaller to make room. Only from 96 across (the words can't be
+-- read smaller than that): anywhere smaller shows the plain crest, full size. Drawn on GPT's 512 square.
+local plainMount
+local function decorated(parent,t,x,y,size,samples)
+	local laurel=(t.laurel or 1)>1 and Badge.SHEETS.laurels~="" and t.laurel-1
+	local banner=(t.ribbon or 1)>1 and Badge.SHEETS.ribbons~="" and t.ribbon-1
+	local plaque=(t.plaque or 1)>1 and Badge.SHEETS.ribbons~="" and t.plaque-1
+	if size<96 or not (laurel or banner or plaque) then return nil end
+	local root=Instance.new("Frame")
+	root.Name="ClubCrest"
+	root.Position=UDim2.fromOffset(x,y)
+	root.Size=UDim2.fromOffset(size,size)
+	root.BackgroundTransparency=1
+	local middle,k=256,1 -- (nothing under the crest: it all moves down and grows a bit)
+	if not plaque then middle,k=banner and 235 or 225,banner and 1.04 or 1.1 end
+	local u=size/512
+	local function X(v) return math.floor((256+(v-256)*k)*u+.5) end
+	local function Y(v) return math.floor((256+(v-middle)*k)*u+.5) end
+	local function part(name,id,rx,ry,rw,rh,top,high,tint,z)
+		local p=Instance.new("ImageLabel")
+		p.Name=name
+		p.BackgroundTransparency=1
+		p.Position=UDim2.fromOffset(X(0),Y(top))
+		p.Size=UDim2.fromOffset(X(512)-X(0),Y(top+high)-Y(top))
+		p.Image=id
+		p.ImageRectOffset=Vector2.new(rx,ry)
+		p.ImageRectSize=Vector2.new(rw,rh)
+		p.ImageColor3=tint
+		p.ZIndex=z
+		p.Parent=root
+	end
+	local c=t.rim
+	local pale=math.floor(c/65536)*.299+math.floor(c/256)%256*.587+(c%256)*.114>=140
+	local trim=Badge.colour(c)
+	local function words(name,str,middleY,w,h,turn)
+		local f=Instance.new("TextLabel")
+		f.Name=name
+		f.BackgroundTransparency=1
+		f.AnchorPoint=Vector2.new(.5,.5)
+		f.Position=UDim2.fromOffset(X(256),Y(middleY))
+		f.Size=UDim2.fromOffset(math.floor(w*k*u),math.floor(h*k*u))
+		f.Font=Enum.Font.GothamBlack
+		f.TextWrapped=false
+		f.TextScaled=true
+		f.TextColor3=Badge.colour(pale and ink or white)
+		f.Text=str
+		f.Rotation=turn or 0
+		f.ZIndex=14
+		f.Parent=root
+	end
+	if laurel then
+		local i=laurel-1
+		part("CrestLaurel",Badge.SHEETS.laurels,i%4*256,math.floor(i/4)*200,256,200,20,400,trim,1)
+	end
+	local crest={}
+	for key,v in pairs(t) do crest[key]=v end
+	if banner then crest.lettering=1 end -- (the name's on the ribbon)
+	plainMount(root,crest,X(98),Y(36),X(414)-X(98),samples).Name="CrestMiddle"
+	local function strip(name,i,top,tint,z) part(name,Badge.SHEETS.ribbons,i%2*512,math.floor(i/2)*104,512,104,top,104,tint,z) end
+	if banner then
+		strip("CrestTails",12,333,trim:Lerp(Color3.new(0,0,0),.35),12)
+		strip("CrestRibbon",banner-1,333,trim,13)
+		words("RibbonName",string.upper(t.badgeText or Badge.clubs[t.word].." "..Badge.suffixes[t.suffixId]),banner==4 and 377 or banner==5 and 394 or 385,310,34,banner==9 and -4 or 0)
+	end
+	if plaque then
+		strip("CrestPlaque",12+plaque,400,trim,13)
+		words("PlaqueYear",tostring(t.year),446,96,28)
+	end
+	root.Parent=parent
+	return root
+end
+
 function Badge.mount(parent,t,x,y,size,samples)
+	return decorated(parent,t,x,y,size,samples) or plainMount(parent,t,x,y,size,samples)
+end
+-- the crest on its own: round signs (over the gate) have no room for ribbons
+function Badge.plain(t)
+	local p={}
+	for k,v in pairs(t) do p[k]=v end
+	p.laurel,p.ribbon,p.plaque=1,1,1
+	return p
+end
+plainMount=function(parent,t,x,y,size,samples)
 	local root=Instance.new("Frame")
 	root.Name="ClubCrest"
 	root.Position=UDim2.fromOffset(x,y)
@@ -750,6 +873,14 @@ function Badge.mount(parent,t,x,y,size,samples)
 		render={}
 		for k,v in pairs(t) do render[k]=v end
 		render.lettering=1
+	end
+	if render.badge>67 and not Badge.crestAt(render.badge) then -- saved, but its picture isn't there: the drawn logo nearest to it
+		local logo=Badge.marks[render.badge] and Badge.marks[render.badge][2] or 1
+		if render==t then
+			render={}
+			for k,v in pairs(t) do render[k]=v end
+		end
+		render.badge=logo
 	end
 	local art=artPlan(render)
 	if art and art.bases then drawShell(root,render,size,art)

@@ -26,6 +26,9 @@ straight away: no questions, no "shall I?", no waiting for "go".
 BOOT PICTURES FOR THE SHOP (Mark, 25 Dec: "still missing"; phone Claude, 27 Dec). They were never uploaded: the eight boot entries in Data.LOOKS have icon="" (art = assets/robux-looks/icons/*.png).
 GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upload the eight boots-*.png and put the ids in icon. The shop itself stays as it is (coming soon). (New boot art has to go in LooksShop.PREVIEWS as well: the big picture comes from there.)
 
+BADGE PICTURES TO IMPORT (Mark, 28 Dec: "the badge work isnt in"). The code is in and waits for seven pictures: assets/ui/badge-sheets/badge-crests-1..5.png, badge-laurels.png, badge-ribbons.png.
+When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua), look at CRESTS and RIBBONS on a computer and a phone, and save a version. Until then the two tabs stay hidden.
+
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
@@ -50,6 +53,14 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+28 Dec: GPT'S BADGE WORK (Mark: "the badge work isnt in"). It was on branch art/football-heraldry and never on this list. The art is on main now (assets/ui/heraldry) and wired in:
+- 108 crests: nine take over from picture characters (dragon, eagle, tiger...), 99 are new badges 68 to 166 (old numbers unchanged). They take your logo colour, or white/navy if that would vanish into the backdrop.
+- 12 laurels, 12 name ribbons, 3 year plates, in your border colour; your own words go on the ribbon. Drawn from 96 across; smaller badges and the round sign over the gate show just the crest. Little block badges on shirts use the nearest drawn logo.
+- BADGE STUDIO gets two tabs, CRESTS (four pages) and RIBBONS. Saves: three new numbers at the end; old saves and signs read as before.
+- 135 pictures packed into 7 sheets (tools/make_badge_sheets.py). NOT SHOWING YET: the seven need Mark's import, and nothing new is offered until the ids are in.
+- Checked: all 43 test parts, with new badge tests; both tabs, APPLY and the ground signs in a test copy with stand-in pictures. Not checked: the real pictures in Roblox (docs/qa/heraldry is made on the PC, not a game screenshot), phone size, a real phone.
+- Not wired: the 32 extra outlines, A to Z letters, two-letter combos and the four heritage clubs. ui/simple-home-extras was already covered by EXTRAS on the home screen.
+
 
 ### VERSION 284: THE FIVE IMPORTED FILES, THEIR CHECKS AND THE LOOK-ROUND (PC, 28 Dec). Mark: "you have work do it", then "done" (imported)
 All 40 scripts the same as git. Has scouting, the trade bar, the grass and the pop-ups in it too (none of them were in 281). NOT published: that's Mark's Alt+P.

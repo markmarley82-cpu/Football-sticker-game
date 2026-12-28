@@ -49,3 +49,38 @@ local own=D.style({badge=33,badgeText="Spartan Boys FC",shape=3})
 assert(own.badgeText=="Spartan Boys FC" and B.decode(B.key(own)).badgeText=="Spartan Boys FC" and B.key(D.style(B.decode(B.key(own))))==B.key(own))
 assert(B.initials(own)=="SBF" and B.initials(D.style({badgeText="Wolf"}))=="WOLF")
 print("PASS own words and "..(#D.mascots-32).." more logos")
+
+-- GPT's 108 crests, laurels, ribbons and year plates (28 Dec)
+assert(#B.crests==108 and #B.idOf==108 and #D.mascots==166)
+assert(#B.laurels==D.options.laurel and #B.ribbons==D.options.ribbon and #B.plaques==D.options.plaque)
+for i=1,108 do
+ local id=B.idOf[i]
+ assert(id>=34 and id<=166 and B.crestOf[id]==i and D.mascots[id])
+ if i>9 then assert(id==58+i and D.mascots[id]==B.crests[i] and B.marks[id][2]<=32) end
+end
+-- old saves and old signs (14 numbers) still read, and get no laurel
+local before=B.decode("4,1,2,1,1,12345,345,42,255,2,1,1,1900,2|The Lads")
+assert(before and before.badgeText=="The Lads" and D.style(before).laurel==1 and D.style(before).ribbon==1 and D.style(before).plaque==1)
+assert(not B.decode("1,1,1,1,1,1,1,1,1,1,1,1,1900,2,1"))
+local full=D.style({badge=120,laurel=13,ribbon=13,plaque=4})
+local again=D.style(B.decode(B.key(full)))
+assert(again.badge==120 and again.laurel==13 and again.ribbon==13 and again.plaque==4)
+for _,bad in ipairs({0,-1,14,1.5,"2"}) do assert(D.style({laurel=bad}).laurel==1 and D.style({ribbon=bad}).ribbon==1 and D.style({plaque=bad}).plaque==1) end
+assert(D.style({badge=167}).badge==1)
+local plain=B.plain(full)
+assert(plain.laurel==1 and full.laurel==13 and plain.badge==120)
+-- not uploaded: not on offer. Uploaded: each has its own place on a sheet
+local real=B.SHEETS
+B.SHEETS={crests={"","","","",""},laurels="",ribbons=""}
+assert(not B.crestAt(68) and not B.crestAt(34))
+B.SHEETS={crests={"a","b","c","d","e"},laurels="l",ribbons="r"}
+local places={}
+for i=1,108 do
+ local sheet,at=B.crestAt(B.idOf[i])
+ local where=sheet..at.X..","..at.Y
+ assert(at.X+204<=1024 and at.Y+204<=1024 and not places[where])
+ places[where]=true
+end
+assert(not B.crestAt(33) and not B.crestAt(1))
+B.SHEETS=real
+print("PASS 108 crests, laurels, ribbons and year plates, old saves the same")
