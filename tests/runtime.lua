@@ -1048,6 +1048,12 @@ do
   end
   duelView=Instance.new("ViewportFrame")
   local done=0
+  -- GPT's match events (#94) switched on for these: the goal / save / miss picture comes up in its corner, and only ever one at a time
+  local Fd,events=modules.FootballData,{} local sheet=Fd.SHEETS[3] assert(sheet.names[1]=="ev-injury") local wasId=sheet.id sheet.id="rbxassetid://77"
+  local makeNode=Instance.new
+  Instance.new=function(kind) local o=makeNode(kind)
+   if kind=="ImageLabel" then local up=0 for _,p in ipairs(namedAs("EventPicture")) do if not p.dead and p.Parent and alive(p) then up+=1 end end assert(up<=1,"one event picture at a time: "..up) end
+   return o end
   for n=1,6 do
    t=t+1000
    me.season.cup,me.season.cupOut=1,nil
@@ -1073,6 +1079,8 @@ do
    show2("MATCH",out)
    task.wait=plain
    assert(me.live==nil,"played to the end")
+   for _,p in ipairs(namedAs("EventPicture")) do if p.ImageRectOffset then
+    local name=sheet.names[p.ImageRectOffset.Y/341*3+p.ImageRectOffset.X/341+1] assert(p.Image=="rbxassetid://77" and name,"a cell of the sheet") events[name]=true end end
    if rows>0 then
     done+=1
     local h=me.history[1]
@@ -1091,6 +1099,10 @@ do
    end
   end
   assert(done>0,"a cup shootout seen")
+  Instance.new=makeNode sheet.id=wasId
+  local list={} for k in pairs(events) do list[#list+1]=k end table.sort(list)
+  assert(events["ev-goal"] and events["ev-save"] and events["ev-miss"],"goal, save and miss pictures: "..table.concat(list,", "))
+  print("PASS match event pictures: "..table.concat(list,", "))
   E.playTo=real modules.MatchDay.start=realStart duelView=nil
   me.season.cup,me.season.cupOut=1,nil
  end
