@@ -779,7 +779,11 @@ do
   if inSpawned() then pause(1/20) return 1/20 end
   step(1/20)
  end
- local show2,applyState2,screens2=assert(load(scriptSrc.."\n return show,applyState,screens"))()
+ -- with the part for matches against another player (screens.duel): SENT = what it tells the server, ASKED = the server's message to it
+ local duelSrc=assert(whole:match("(;%(function%(%)\n\tlocal U = { card = nil }.-\nend%)%(%))"),"screens.duel")
+ local SENT,ASKED={},nil
+ mocks.Duel={FireServer=function(_,what,v) table.insert(SENT,{what,v}) end,OnClientEvent={Connect=function(_,f) ASKED=f end}}
+ local show2,applyState2,screens2=assert(load(scriptSrc.."\nlocal noticeGui=Instance.new('ScreenGui') local function notice() end screens.chatBox=screens.chatBox or function() end\n"..duelSrc.."\n return show,applyState,screens"))()
  local function named(name)
   for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end
  end
@@ -931,6 +935,43 @@ do
    assert(named("Score").Text==h.scored.."-"..h.conceded,"the score on screen is the server's: "..named("Score").Text.." v "..h.scored.."-"..h.conceded)
    assert(me.record.played==before+1 and me.duel==nil and api.p[b].duel==nil,"played once, both free")
    assert(named("Continue").Text=="CONTINUE","the full-time screen")
+   assert(named("Rematch") and named("Rematch").Position.X.Offset+named("Rematch").Size.X.Offset<named("Continue").Position.X.Offset,"REMATCH beside CONTINUE")
+   -- A PENALTY SHOOTOUT on the same screen, pressing the same buttons: every kick is acted out, then the winner's card
+   if n<=2 then
+    t=t+200 pressed=nil
+    local d0,s0,k0,v0=dives,shots,#showed.kick,#showed.save
+    if n==1 then Duel.ask(a,b,{pens=true}) Duel.answer(b,true) else Duel.ask(b,a,{pens=true}) Duel.answer(a,true) end
+    assert(first.shootout and first.pendingShot,"a shootout starts on this screen")
+    local heads,rows={},0
+    task.wait=function(s)
+     local h=named("ShootoutHead") if h and alive(h) then local w=named("Words") heads[w and w.Text or "?"]=true end
+     local r=named("ShootoutRow") if r and alive(r) then rows+=1 assert(not named("Fast").Visible and not named("Skip").Visible,"no match buttons") end
+     local d=me.duel
+     local stop=d and (d.home.player==a and d.home or d.away).stop
+     if inSpawned() or not stop or stop==pressed then return plain(s) end
+     local dive,spot,shoot=named("Dive1Low"),named("Spot31"),named("Shoot")
+     if dive and alive(dive) and named("DiveNow").Text=="TAP A RING" then dives+=1 pressed=stop dive.MouseButton1Click.cb()
+     elseif spot and alive(spot) and shoot and alive(shoot) and shoot.Text~="SHOOT!" then shots+=1 pressed=stop spot.MouseButton1Click.cb() end
+     return plain(s)
+    end
+    show2("MATCH",first)
+    task.wait=plain
+    local kicks=(dives-d0)+(shots-s0)
+    assert(kicks>=6 and #showed.kick-k0==shots-s0 and #showed.save-v0==dives-d0,"every kick picked and shown: "..kicks)
+    assert(rows>0 and next(heads),"the row of kicks and the headline") local hs={} for x in pairs(heads) do hs[#hs+1]=x end
+    local v=named("Verdict").Text
+    assert((v=="YOU WON!" or v=="YOU LOST") and named("FTLabel").Text=="PENALTIES" and named("Clock").Text=="PENS","the card: "..v)
+    assert(named("Why").Text:find("Shootouts so far: You %d+, .+ %d+") and named("Coins").Text:find("coins"),"the record and the coins: "..named("Why").Text)
+    assert(not named("ShootoutRow") and named("Rematch") and named("Continue").Text=="CONTINUE" and me.duel==nil,"over, with a REMATCH")
+    assert(me.record.played==before+1,"not a match")
+    -- REMATCH: asks once; the other one's question comes up as a card, NOT NOW says so
+    local n0=#SENT local rb=named("Rematch") rb.MouseButton1Click.cb() rb.MouseButton1Click.cb()
+    assert(#SENT==n0+1 and SENT[#SENT][1]=="again","REMATCH asks the server, once")
+    ASKED({t="ask",name="Bro",club="Bro FC",seconds=20,pens=true,again=true}) assert(named("DuelAsk"),"the question") find("Bro (Bro FC) wants to play you again!")
+    local no=named("No") no.Activated.cb() assert(SENT[#SENT][1]=="answer" and SENT[#SENT][2]==false,"NOT NOW")
+    ASKED({t="ask",name="Bro",club="Bro FC",seconds=20,pens=true}) find("Bro (Bro FC) wants a shootout. Five kicks each!") named("Yes").Activated.cb() assert(SENT[#SENT][2]==true,"PLAY!")
+    print("PASS shootout on the real match screen: "..(shots-s0).." shots, "..(dives-d0).." dives, "..named("Score").Text.." "..v.." ("..table.concat(hs,", ")..") "..named("Why").Text)
+   end
   end
   ctx.wait,ctx.show=realWait,realShow
   frames.Wait=stillFrames

@@ -29,6 +29,13 @@ GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upl
 BADGE PICTURES TO IMPORT (Mark, 28 Dec: "the badge work isnt in"). The code is in and waits for seven pictures: assets/ui/badge-sheets/badge-crests-1..5.png, badge-laurels.png, badge-ribbons.png.
 When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua), look at CRESTS and RIBBONS on a computer and a phone, and save a version. Until then the two tabs stay hidden.
 
+PENALTY SHOOTOUT + REMATCH, TO SEE IN STUDIO (Mark, 28 Dec: "Aye, start on the shootout and rematch button"; phone Claude wrote and tested it, nobody has seen it in Studio). Drawn pictures: docs/qa/shootout/. Two players (Studio, 2 clients):
+1. Stand still beside the other player: PENALTY SHOOTOUT (P, hold 1 s) shows ABOVE TRADE (T) and they don't overlap, on a computer and on the phone emulator. Both can be pressed on a phone. If they overlap, change UIOffset (ShootoutPrompt in StickerBook).
+2. Play one: SHOOTOUT! over the two colours, one shoots while the other dives, the row of circles fills in when the ball is seen to go in (or not), one cut between kicks (not two), SUDDEN DEATH! at 5 each if level, then the card with PENALTIES.
+3. REMATCH on the full-time card, after a shootout and after a normal match: the other one is asked, and both pressing it starts it. On a phone it sits beside CONTINUE.
+4. Leave in the middle of one: the other player is told that player left and wins it.
+Fix what's wrong, pictures in docs/qa/shootout/, then it goes in the next saved version (with the badges if they're imported).
+
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
 
@@ -42,6 +49,7 @@ SCREENSHOTS (standing rule): every Studio picture used as proof goes in docs/qa/
 - Training ground
 - Youth academy
 - Kit sponsor
+- FCG Cup: extra time and a penalty shootout when a tie is level (Mark, 28 Dec: "I forgot about extra time and penalty shootouts for cup games"). Now a level tie is replayed (Season.lua). The shootout itself is built: DuelServer Pens / Engine.spotKick / mclock.pens
 - Floodlights unlock night / cup matches (check with Mark first: he has said no night in matches)
 
 Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after Christmas"):
