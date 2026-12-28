@@ -29,6 +29,11 @@ GPT is redrawing them (docs/art/GPT-ART-JOBS.md round 22). When that arrives upl
 BADGE PICTURES TO IMPORT (Mark, 28 Dec: "the badge work isnt in"). The code is in and waits for seven pictures: assets/ui/badge-sheets/badge-crests-1..5.png, badge-laurels.png, badge-ribbons.png.
 When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua), look at CRESTS and RIBBONS on a computer and a phone, and save a version. Until then the two tabs stay hidden.
 
+REFEREES AND TRADE DESK TO IMPORT (28 Dec, GPT's art/trade-desk-match-officials). Wired in, waiting for two pictures in the same folder: assets/ui/badge-sheets/referees.png and trade-desk.png.
+When Mark has imported them, put the ids in Data.SHEETS (src/FootballData.lua, "rbxassetid://..."), look at a match and a trade with the real pictures, save a version. Until then those pictures don't show.
+FULL-TIME CARDS TO IMPORT (28 Dec, GPT's art/results-a708599): six pictures in assets/ui/full-time: win and draw (desktop, compact) and the two loss ones ending -dry (GPT's had rain on it; tools/make_dry_loss_cards.py lifts it out: Mark wants no weather).
+Same sizes and places as the old ones, so only the ids in FULL_TIME_ART (top of StickerBook) change once Mark has imported them.
+
 PENALTY SHOOTOUT + REMATCH, TO SEE IN STUDIO (Mark, 28 Dec: "Aye, start on the shootout and rematch button"; phone Claude wrote and tested it, nobody has seen it in Studio). Drawn pictures: docs/qa/shootout/. Two players (Studio, 2 clients):
 1. Stand still beside the other player: PENALTY SHOOTOUT (P, hold 1 s) shows ABOVE TRADE (T) and they don't overlap, on a computer and on the phone emulator. Both can be pressed on a phone. If they overlap, change UIOffset (ShootoutPrompt in StickerBook).
 2. Play one: SHOOTOUT! over the two colours, one shoots while the other dives, the row of circles fills in when the ball is seen to go in (or not), one cut between kicks (not two), SUDDEN DEATH! at 5 each if level, then the card with PENALTIES.
@@ -69,6 +74,8 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+28 Dec: GPT'S REFEREES AND TRADE DESK (branch art/trade-desk-match-officials). 19 pictures packed on 2 sheets (tools/make_trade_ref_sheets.py). Match pop-ups: the referee stands beside free kicks, penalties and subs, is the picture for OFFSIDE, holds the card in the flat view, and there are new HALF TIME and FULL TIME moments (1.5 s, none on SKIP). Kick-off referee on match notices and the WATCH card. Trade window: your side blue, theirs gold (shows now), plus trays, coins, empty place, READY stamp, swap arrows / referee in the middle, cancel, and the trade-done card. Checked in a test copy with stand-in pictures at computer size: trade ready and held, offside, penalty, half time, full time, no errors from the new code; all 43 test parts. Not checked: the real pictures in the game, the flat view card, free kick and sub pop-ups, a phone, two real players trading. Pictures: docs/qa/trade-desk-referees.
 28 Dec: GPT'S BADGE WORK (Mark: "the badge work isnt in"). It was on branch art/football-heraldry and never on this list. The art is on main now (assets/ui/heraldry) and wired in:
 - 108 crests: nine take over from picture characters (dragon, eagle, tiger...), 99 are new badges 68 to 166 (old numbers unchanged). They take your logo colour, or white/navy if that would vanish into the backdrop.
 - 12 laurels, 12 name ribbons, 3 year plates, in your border colour; your own words go on the ribbon. Drawn from 96 across; smaller badges and the round sign over the gate show just the crest. Little block badges on shirts use the nearest drawn logo.

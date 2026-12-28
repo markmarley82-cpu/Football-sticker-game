@@ -1738,6 +1738,19 @@ screens.mdsArt = function(folder, name)
 	local group = art and art[folder]
 	return group and group[name] or ""
 end
+-- a picture off one of the packed sheets (Data.SHEETS), or nil if the sheet isn't uploaded. cellOn puts one on a picture that's there.
+screens.cellOn = function(i, name)
+	local image, at, size = Data.cell(name)
+	if not (image and i) then return false end
+	i.Image, i.ImageRectOffset, i.ImageRectSize = image, at, size
+	return true
+end
+screens.cellPic = function(parent, name, x, y, w, h, nameOf)
+	local image = Data.cell(name)
+	local i = image and picture(parent, image, x, y, w, h, nameOf or "SheetPicture")
+	screens.cellOn(i, name)
+	return i
+end
 screens.mdsPic = function(parent, folder, name, x, y, w, h, nameOf)
 	local image = screens.mdsArt(folder, name)
 	if image == "" or not parent then
@@ -5213,6 +5226,8 @@ screens.POPUP_ART = (function()
 		penalty = look("PENALTY!", blue),
 		freekick = look("FREE KICK!", blue), -- (Mark, 21 Dec play test: "There should be a notification")
 		offside = look("OFFSIDE!", gold),
+		halftime = look("HALF TIME", blue),
+		fulltime = look("FULL TIME", gold),
 		dive = look("NO FOUL!", gold),
 		hattrick = look("HAT-TRICK!", gold),
 		late = look("LATE WINNER!", purple),
@@ -5328,7 +5343,7 @@ screens.loadMatchArt = function()
 		end
 		-- the coin toss comes first (its TOSS and COIN_ART)
 		add({ 86329724695545, 106472330932109, 117512390811259, 71521188554178, 140640891218668, 76346759413019, 81849539852695, 85758443703513,
-			128769471790461, 88120775484898, 98155482478412, Data.art("coin-toss-ref") })
+			128769471790461, 88120775484898, 98155482478412, Data.art("coin-toss-ref"), (Data.cell("ref-kickoff")) or "" })
 		for _, t in ipairs({ "CHOICE_ART", "COACH_ART", "POPUP_ART" }) do add(screens[t]) end
 		pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
 		for _, i in ipairs(list) do i:Destroy() end
@@ -7122,6 +7137,9 @@ screens.MATCH = function(result)
 	--   "injury"  INJURED!: his card, wobbling (limping).
 	--   "sub"     SUBSTITUTION: OFF (dimmed) and ON; ev.more = the other changes made at the same time, listed under the plate.
 	--   "penalty" the taker and their keeper.  "freekick" "hattrick" "late" "save" "offside" "dive": one card.
+	--   "halftime" "fulltime": the referee and the score, no card.
+	-- GPT's referees (28 Dec, Data.SHEETS): the flat view's card, offside, half and full time are his picture; he stands beside the
+	-- sticker for a free kick, a penalty and a sub. Until the sheet is uploaded it's all as it was.
 	-- Tap it to close. Reduced Motion: nothing moves.
 	local function cardPopup(ev, secs)
 		local calm = GuiService.ReducedMotionEnabled
@@ -7247,7 +7265,11 @@ screens.MATCH = function(result)
 			cardAt(ev.keeper, other, b)
 		elseif kind == "card" then
 			local hs = math.floor(g * 0.95)
-			if not live then
+			if not live and Data.cell("ref-yellow") then
+				holder, shade = cardAt(ev.who, ev.side, a)
+				hs = math.floor(g * 0.98)
+				handAt = UDim2.fromOffset(b, math.floor(g / 2))
+			elseif not live then
 				holder, shade = cardAt(ev.who, ev.side, a)
 				-- the referee (GPT's Round 10 preview: black kit, white trim, dark brown hair, tan skin), raising the card
 				refView = Instance.new("ViewportFrame")
@@ -7262,12 +7284,17 @@ screens.MATCH = function(result)
 				handAt = UDim2.fromOffset(math.floor(b + g * 0.2), math.floor(g * 0.2))
 			end
 			hand = img(stage, "Hand", look.hand, handAt.X.Offset, handAt.Y.Offset, hs, hs, 34)
+			if not live then screens.cellOn(hand, (red and not second) and "ref-red" or "ref-yellow") end
+		elseif (kind == "offside" or kind == "halftime" or kind == "fulltime") and Data.cell("ref-" .. kind) then
+			screens.cellOn(img(stage, "RefereePicture", "", gw / 2, g / 2, g, g, 32), "ref-" .. kind)
 		elseif kind == "offside" and Data.art("offside") ~= "" then
 			img(stage, "OffsidePicture", Data.art("offside"), gw / 2, g / 2, g, g, 32)
 		else
 			holder, shade = cardAt(who, ev.side, gw / 2)
 		end
-		if kind == "card" or kind == "penalty" or kind == "freekick" then
+		local beside = (kind == "sub" or kind == "penalty" or kind == "freekick")
+			and screens.cellOn(img(stage, "RefereePicture", "", math.floor(g * (pair and -0.06 or 0.1)), math.floor(g * 0.7), g * 0.6, g * 0.6, 42), "ref-" .. kind)
+		if not beside and (kind == "card" or kind == "penalty" or kind == "freekick") then
 			puff = img(stage, "Whistle", "rbxassetid://129841313220438", math.floor(g * 0.2), math.floor(g * 0.2), g * 0.38, g * 0.38, 42)
 			puff.ImageTransparency = 1
 		end
@@ -7339,7 +7366,8 @@ screens.MATCH = function(result)
 			if kind ~= "card" then return end
 			if second then -- the second yellow becomes a red
 				if not at(1.6) then return end
-				burst.Image, hand.Image = ART.red.burst, ART.red.hand
+				burst.Image = ART.red.burst
+				if live or not screens.cellOn(hand, "ref-red") then hand.Image = ART.red.hand end
 				reword(ART.red)
 				plate.BackgroundColor3, plate.TextColor3 = ART.red.colour, ART.red.ink
 				hand.Position = handAt + UDim2.fromOffset(0, math.floor(g * 0.06))
@@ -7405,6 +7433,14 @@ screens.MATCH = function(result)
 		mclock.go()
 		if not ok then error(out, 0) end
 		return out
+	end
+	-- the referee for a moment at half time and full time (needs his picture; not on SKIP)
+	function mclock.whistle(kind)
+		if skipping or not content.Parent or not Data.cell("ref-" .. kind) then return end
+		local pop, wasClosed = cardPopup({ kind = kind, side = "home", who = string.format("%s  %d - %d  %s", result.home, score.home, score.away, result.away) }, 1.5)
+		local t0 = os.clock()
+		while os.clock() - t0 < (speed == MATCH_PACE.FAST and 0.9 or 1.5) and not wasClosed() and not skipping and content.Parent do task.wait(0.05) end
+		pop:Destroy()
 	end
 	local function readTime(words, why)
 		local letters = #(words or "") + #(why or "") / 2
@@ -9095,6 +9131,7 @@ screens.MATCH = function(result)
 					caption(string.format("Half time: %s %d - %d %s", result.home, score.home, score.away, result.away),
 						result.halfTime and "Change your style or make subs, then press 2ND HALF." or "Press 2ND HALF when you're ready.")
 					lineUp()
+					mclock.whistle("halftime")
 				end
 				if result.halfTime then
 					-- your team talk, then the server plays the second half
@@ -9673,6 +9710,8 @@ screens.MATCH = function(result)
 		local ok, err = pcall(scene.whistle, speed == MATCH_PACE.FAST)
 		if not ok then warn("[Whistle] " .. tostring(err)) end
 	end
+	if not skipping then caption("That's full time!", "", THEME.accent) end
+	mclock.whistle("fulltime")
 	-- LATE WINNER! (PR #48): you won, and the match's last goal was yours at 85'+ and put you ahead
 	if not skipping and not result.watch and (result.homeGoals or 0) > (result.awayGoals or 0) then
 		local last, before = nil, { home = 0, away = 0 }
@@ -15559,6 +15598,7 @@ end
 				p.Name = "CardPicture"
 				p.BackgroundTransparency = 1
 				p.Image = c.pic
+				if c.name == "WatchMatch" then screens.cellOn(p, "ref-kickoff") end
 				p.ScaleType = Enum.ScaleType.Fit
 				p.AnchorPoint = Vector2.new(0.5, 0.5)
 				p.Position = UDim2.fromOffset(math.floor(cardW / 2), math.floor(picH / 2))
@@ -16628,6 +16668,7 @@ screens.noticeArt = function(f, words, kind, x, y, size)
 	local image = Data.art("notice-" .. kind)
 	if image == "" then return end
 	local p = picture(f, image, x, y, size, size, "NoticePicture")
+	if kind == "kickoff" then screens.cellOn(p, "ref-kickoff") end
 	if p then p.ZIndex = 2 end
 	words.Position = UDim2.fromOffset(x + size + 10, words.Position.Y.Offset)
 	words.Size = UDim2.fromOffset(368 - x - size - 10, words.Size.Y.Offset)
@@ -16985,11 +17026,17 @@ task.spawn(function()
 	end
 
 	local function drawSide(parent, side, mine, x, w, v)
-		local panel = box(parent, x, L.panelY, w, L.panelH, THEME.panel, mine and "YouGive" or "YouGet")
+		-- (GPT's trade desk: your side blue, theirs gold)
+		local panel = box(parent, x, L.panelY, w, L.panelH, mine and Color3.fromRGB(14, 62, 134) or Color3.fromRGB(98, 70, 8), mine and "YouGive" or "YouGet")
 		corner(panel, 8)
+		local rim = Instance.new("UIStroke")
+		rim.Color = mine and Color3.fromRGB(46, 142, 246) or Color3.fromRGB(255, 200, 30)
+		rim.Thickness = L.phone and 2 or 3
+		rim.Parent = panel
 		local heading = mine and "YOU GIVE" or ("YOU GET (" .. string.upper(v.with.name) .. ")")
 		local tH = L.phone and 22 or 28
-		local h = text(panel, heading, 8, 2, w - 150, tH, L.phone and 16 or 17, THEME.accent, Enum.Font.GothamBlack)
+		local tray = screens.cellPic(panel, mine and "trade-give" or "trade-get", 8, 2, tH + 10, tH, "Tray") and tH + 16 or 0
+		local h = text(panel, heading, 8 + tray, 2, w - 150 - tray, tH, L.phone and 16 or 17, THEME.accent, Enum.Font.GothamBlack)
 		h.TextTruncate = Enum.TextTruncate.AtEnd
 		h.TextWrapped = false
 		local state = side.confirm and "✓ CONFIRMED" or side.ready and "✓ READY" or "not ready"
@@ -17022,11 +17069,21 @@ task.spawn(function()
 				end
 			end
 		end
+		-- an empty place for the next card
+		if not v.held and #side.cards < 8 and 8 + #side.cards * L.gap + L.cw <= w then
+			local slot = #side.cards > 0 and screens.cellPic(panel, "trade-slot", 8 + #side.cards * L.gap, y, L.cw, L.ch, "EmptySlot")
+			if slot then slot.ImageTransparency = 0.25 end
+		end
 		if #side.cards == 0 then
 			text(panel, mine and "Tap your spares below to put them on the table." or "Nothing yet.", 8, y, w - 16, L.ch, L.phone and 16 or 15, THEME.dim, Enum.Font.GothamBold)
 		end
 		local cy = y + L.ch + (L.phone and 17 or 18)
-		text(panel, side.coins > 0 and ("+ " .. side.coins .. " COINS") or "", 8, cy, w - 16, L.panelH - cy - 2, 17, THEME.accent, Enum.Font.GothamBlack)
+		local coinH = math.min(L.panelH - cy - 2, 44)
+		local pile = side.coins > 0 and screens.cellPic(panel, "trade-coins", 8, cy + math.floor((L.panelH - cy - 2 - coinH) / 2), coinH, coinH, "CoinPile") and coinH + 6 or 0
+		text(panel, side.coins > 0 and ("+ " .. side.coins .. " COINS") or "", 8 + pile, cy, w - 16 - pile, L.panelH - cy - 2, 17, THEME.accent, Enum.Font.GothamBlack)
+		if (side.ready or side.confirm) and not v.held and not L.phone then
+			screens.cellPic(panel, "trade-ready", mine and w - 150 or w - 98, L.panelH - 92, 88, 88, "ReadyStamp")
+		end
 		if v.held and not L.phone then
 			local stamp = text(panel, "HELD", 0, 0, w, L.panelH, L.phone and 40 or 64, THEME.good, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			stamp.Name = "Held"
@@ -17151,16 +17208,17 @@ task.spawn(function()
 		-- header: who, the clock, CANCEL
 		local head = box(body, 0, 0, L.W, L.head, THEME.header, "TradeHead")
 		corner(head, 10)
-		text(head, "TRADE WITH " .. string.upper(v.with.name), 14, 0, L.W - 330, L.head, L.title, THEME.accent, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
+		text(head, "TRADE WITH " .. string.upper(v.with.name), 14, 0, L.W - 360, L.head, L.title, THEME.accent, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
 		-- (just a bar, no numbers: Mark, 27 Dec. It fills up again whenever somebody does something; empty = the trade closes)
 		local barH = L.phone and 8 or 10
-		local track = box(head, L.W - 290, math.floor((L.head - barH) / 2), 124, barH, THEME.panel2, "TradeTime")
+		local track = box(head, L.W - (Data.cell("trade-cancel") and not L.phone and 330 or 290), math.floor((L.head - barH) / 2), 124, barH, THEME.panel2, "TradeTime")
 		corner(track, 5)
 		timerBar = box(track, 0, 0, 124, barH, THEME.dim, "Left")
 		corner(timerBar, 5)
 		timerBar.Size = UDim2.fromScale(math.clamp((F.deadlineView == v and F.endsAt - os.clock() or v.timeLeft or 60) / 60, 0, 1), 1)
 		local cancel = btn(head, "CANCEL", L.W - (L.phone and 118 or 150), 4, L.phone and 110 or 140, L.phone and 44 or L.head - 8, THEME.bad, L.btn)
 		cancel.Name = "TradeCancel"
+		if not L.phone then screens.cellPic(head, "trade-cancel", L.W - 190, 7, L.head - 14, L.head - 14, "CancelPicture") end
 		cancel.MouseButton1Click:Connect(function() ask("cancel") end)
 		-- what's missing (or that it's fair)
 		local msg = v.message or v.theirMessage
@@ -17176,6 +17234,7 @@ task.spawn(function()
 			rev.Position = UDim2.fromOffset(10, L.head + 2)
 			rev.Size = UDim2.fromOffset(L.msg, L.msg)
 			rev.Parent = body
+			screens.cellOn(rev, "trade-referee")
 		end
 		local m = text(body, msg or (v.held and "Both sides HELD. Check YOU GIVE / YOU GET, then CONFIRM." or "FAIR SWAP! Both press READY."),
 			10 + reviewW, L.head + 2, L.W - 20 - reviewW, L.msg, L.msgSize, msg and THEME.bad or THEME.good, Enum.Font.GothamBlack)
@@ -17183,6 +17242,12 @@ task.spawn(function()
 		local half = (L.W - 30) / 2
 		drawSide(body, v.mine, true, 10, half, v)
 		drawSide(body, v.theirs, false, 20 + half, half, v)
+		-- between the two: the swap arrows, or the referee while he's holding both sides (a phone has no room under its cards)
+		if not L.phone then
+			local s = 88
+			local mid = screens.cellPic(body, v.held and "trade-referee" or "trade-swap", math.floor((L.W - s) / 2), L.panelY + L.panelH - s - 2, s, s, "DeskMiddle")
+			if mid then mid.ZIndex = 16 end
+		end
 		drawBrowse(body, v)
 		if L.phone and not v.held then
 			local album = body:FindFirstChild("TradeAlbum")
@@ -17309,6 +17374,7 @@ task.spawn(function()
 		shake.Size = UDim2.fromOffset(ps, ps)
 		shake.ZIndex = 30
 		shake.Parent = win
+		screens.cellOn(shake, "trade-complete")
 		task.delay(2.2, function()
 			if banner.Parent then banner:Destroy() end
 			if shake.Parent then shake:Destroy() end
