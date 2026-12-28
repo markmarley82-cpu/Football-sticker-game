@@ -334,7 +334,7 @@ function Ach.afterMatch(profile, info)
 	local other = side == "home" and "away" or "home"
 	local us = side == "home" and r.homeGoals or r.awayGoals
 	local them = side == "home" and r.awayGoals or r.homeGoals
-	local won = us > them
+	local won = us > them or r.pens ~= nil and r.pens.won == side -- (a cup tie on penalties)
 	s.goals += us
 	if them == 0 then s.cleanSheets += 1 end
 	if won then
@@ -379,7 +379,7 @@ function Ach.afterMatch(profile, info)
 					if subs[ev.who] then subScored = true end
 				end
 				if a == b + 1 then winnerMinute = ev.minute end -- went ahead: the winner if we stay ahead
-				if (tonumber(ev.minute) or 0) >= 90 then larry = true end
+				if (tonumber(ev.minute) or 0) == 90 then larry = true end
 				if info.you and ev.yours then s.shotsScored += 1 end
 			elseif ev.side == other then
 				b += 1
@@ -398,7 +398,7 @@ function Ach.afterMatch(profile, info)
 	if larry then s.larrys += 1 end
 	if yellows >= 3 then s.yellowFevers += 1 end
 	if won and worst <= -2 then s.comebacks += 1 end
-	if won and winnerMinute and winnerMinute >= Ach.LAST_GASP_MINUTE then s.lastGasps += 1 end
+	if us > them and winnerMinute and winnerMinute >= Ach.LAST_GASP_MINUTE then s.lastGasps += 1 end
 	local giant = won and Ach.giantLevel(info.mine, info.theirs) or 0
 	if giant >= 1 then s.giantKills += 1 end
 	if giant >= 2 then s.superGiantKills += 1 end

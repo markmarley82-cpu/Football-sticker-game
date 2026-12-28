@@ -113,18 +113,7 @@ end
 -- D.pens = { home = { true, false... }, away = {...}, won = side }. The one who asked shoots first; in a rematch, the other one.
 -- It never counts as a match: no record, tiredness, injuries or XP. Coins: ctx.pensSettle.
 ------------------------------------------------------------
--- who has won, from both lists of kicks (nil = not over). home always goes first.
-function Pens.winner(home, away)
-	local h, a = 0, 0
-	for _, x in ipairs(home) do if x then h += 1 end end
-	for _, x in ipairs(away) do if x then a += 1 end end
-	if #home <= Duel.KICKS and #away <= Duel.KICKS then
-		if h > a + Duel.KICKS - #away then return "home" end
-		if a > h + Duel.KICKS - #home then return "away" end
-	end
-	if #home == #away and #home >= Duel.KICKS and h ~= a then return h > a and "home" or "away" end
-	return nil
-end
+function Pens.winner(home, away) return ctx.Engine.shootoutWinner(home, away, Duel.KICKS) end
 function Pens.next(D)
 	local P = D.pens
 	local side = #P.home == #P.away and "home" or "away"

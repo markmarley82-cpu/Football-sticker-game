@@ -67,7 +67,7 @@ function HallOfFame.clean(saved)
 end
 
 -- after a real match: goals = { [sticker key] = goals this match }, scored, conceded, rating = the XI's strength
-function HallOfFame.record(profile, goals, conceded, rating, scored)
+function HallOfFame.record(profile, goals, conceded, rating, scored, won) -- won = true: a level cup tie won on penalties
 	profile.hall = profile.hall or HallOfFame.clean(nil)
 	local h = profile.hall
 	for key, n in pairs(goals or {}) do
@@ -75,7 +75,7 @@ function HallOfFame.record(profile, goals, conceded, rating, scored)
 	end
 	if conceded == 0 then h.cleanSheets += 1 end
 	h.games = (h.games or 0) + 1
-	if (tonumber(scored) or 0) > (tonumber(conceded) or 0) then h.wins = (h.wins or 0) + 1 end
+	if won or (tonumber(scored) or 0) > (tonumber(conceded) or 0) then h.wins = (h.wins or 0) + 1 end
 	local r = math.floor(tonumber(rating) or 0)
 	if r > h.bestTeam and r <= 99 then h.bestTeam = r end
 end

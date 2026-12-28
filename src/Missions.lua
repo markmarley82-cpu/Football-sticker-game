@@ -214,7 +214,8 @@ function M.afterMatch(profile, userId, info, now)
 	end
 	add("play-2", 1)
 	add("goals-3", us)
-	if us > them then add("win", 1) end
+	local won = us > them or r.pens ~= nil and r.pens.won == side -- (a cup tie on penalties)
+	if won then add("win", 1) end
 	if them == 0 then add("clean-sheet", 1) end
 	if r.motm and r.motm.side == side then add("motm", 1) end
 	add("your-shot", shots)
@@ -223,7 +224,7 @@ function M.afterMatch(profile, userId, info, now)
 	local step = M.progressOf(profile, "celebrate")
 	if step == 1 and us > 0 then add("celebrate", 1) end -- picked one earlier today, now scored
 	local m = profile.missions
-	if us > them and m.form and info.formation and info.formation ~= m.form then add("new-formation", 1) end
+	if won and m.form and info.formation and info.formation ~= m.form then add("new-formation", 1) end
 	return got
 end
 

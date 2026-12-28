@@ -445,7 +445,7 @@ do
 		t+=46 -- MATCH_COOLDOWN is 45 s
 		local out,half=api.match(lad,club,mode),nil
 		local steps=0
-		while out and (out.minute<90 or out.pendingShot) do
+		while out and (out.minute<(out.last or 90) or out.pendingShot) do
 			steps+=1
 			ok(steps<500,"the match ends")
 			if out.halfTime then
@@ -489,3 +489,58 @@ do
 end
 print("PASS other matches' scores: half time <= full time = the league table; none for cups and friendlies")
 print(string.format("ALL PASS fixtures (%d checks)",checks))
+
+-- 9. A LEVEL CUP TIE through the real server (Mark, 28 Dec): 120 minutes, penalties, and what it pays. Forced level by hand.
+do
+	local real=E.playTo
+	local force=true
+	E.playTo=function(m,last)
+		local w=E.lastMinute(m)
+		if force and m.knockout and m.minute<w and last>=w and not m.pending then
+			real(m,w-1)
+			if m.pending then return end
+			m.sides[2].goals=m.sides[1].goals
+		end
+		return real(m,last)
+	end
+	local seen={won=0,lost=0,left=0}
+	for n=1,40 do
+		t+=1000
+		local lad={Name="Cup"..n,DisplayName="Cup"..n,UserId=5000+n,Parent=true}
+		people[lad.UserId]=lad
+		api.p[lad]=api.load(lad)
+		local p=api.p[lad]
+		local out=api.match(lad,"","cup")
+		ok(out and out.contest.cup,"a cup tie")
+		local coins,extra,kicks,left=p.coins,false,0,n%8==0
+		for step=1,500 do
+			if not p.live then break end
+			if out.halfTime then out=api.half(lad,{})
+			elseif out.pendingShot then
+				if out.pendingShot.shootout then
+					kicks+=1
+					ok(out.last==120 and out.minute==120 and out.homeGoals==out.awayGoals and out.cupPens and #out.cupPens.mine+#out.cupPens.theirs==kicks-1 and not out.cupPens.won and not out.cupPens.lost,"the screen has every kick so far")
+					if left and kicks==3 then local _,o=api.fullTime(lad,p) out=o seen.left+=1 break end -- he walks away in the middle
+				end
+				out=api.shot(lad,out.pendingShot.defend and {col=1,row=1,timing="good"} or not out.pendingShot.choice and {col=1,row=1,power=.65} or nil)
+			else
+				if out.minute>90 then extra=true end
+				out=api.on(lad)
+			end
+		end
+		ok(p.live==nil and out.state,"finished and paid")
+		if out.cupPens then
+			local P=out.cupPens
+			ok(extra or left,"after extra time") ok(P.won~=P.lost and (P.won or P.lost),"one winner")
+			ok(p.record.played==1 and p.record.won==(P.won and 1 or 0) and p.record.lost==(P.won and 0 or 1) and p.record.drawn==0,"a win or a defeat, never a draw")
+			ok(p.season.cup==(P.won and 2 or 4) and p.season.cupResults[1].pf~=p.season.cupResults[1].pa,"the cup goes on, or it's over: no replay")
+			ok(p.history[1].scored==out.homeGoals and p.history[1].conceded==out.awayGoals and out.homeGoals==out.awayGoals and p.history[1].pens==(P.won and "W" or "L"),"the score is the match's")
+			ok(p.hall==nil or p.hall.wins==(P.won and 1 or 0),"the Hall of Fame counts it too")
+			ok(p.coins-coins==out.coinsEarned,"the coins on the card are the coins he got")
+			seen[P.won and "won" or "lost"]+=1
+		end
+	end
+	E.playTo=real
+	ok(seen.won>3 and seen.lost>3 and seen.left>0,"both seen: "..seen.won.." "..seen.lost.." "..seen.left)
+	print("PASS level cup ties on the server: "..seen.won.." won and "..seen.lost.." lost on penalties, "..seen.left.." walked away from")
+end
