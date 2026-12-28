@@ -3,12 +3,13 @@ math.atan2=math.atan2 or math.atan
 math.randomseed(9214)
 local t=0
 os.clock=function()return t end
+local setmetatable,rawget,sqrt,sin,cos=setmetatable,rawget,math.sqrt,math.sin,math.cos -- (asked for millions of times: as locals they're quicker)
 local mt={}
 local function v(x,y,z)return setmetatable({X=x or 0,Y=y or 0,Z=z or 0,R=x or 0,G=y or 0,B=z or 0},mt)end
 mt.__add=function(a,b)return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z)end
 mt.__sub=function(a,b)return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z)end
 mt.__index=function(a,k)
- if k=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z)end
+ if k=='Magnitude' then return sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z)end
  if k=='Lerp' then return function(o,b,f)local r=v(o.X*(1-f)+f*b.X,o.Y*(1-f)+f*b.Y,o.Z*(1-f)+f*b.Z);r.target=b.target or o.target;return r end end -- a smoothed camera keeps looking at something
  if k=='Position' then return a end
  if k=='Unit' then return a/a.Magnitude end
@@ -20,10 +21,12 @@ local function cf(x,y,z)if type(x)=='table' then return x end;return v(x,y,z)end
 mt.__div=function(a,n)return v(a.X/n,a.Y/n,a.Z/n)end
 mt.__mul=function(a,b)
  if type(b)=='number' then return v(a.X*b,a.Y*b,a.Z*b) end
- local f,g=a.yaw or 0,a.tilt or 0
- local y=b.Y*math.cos(g)-b.Z*math.sin(g)
- local z=b.Z*math.cos(g)+b.Y*math.sin(g)
- local c=v(a.X+math.cos(f)*b.X+math.sin(f)*z,a.Y+y,a.Z+math.cos(f)*z-math.sin(f)*b.X)
+ local f,g=rawget(a,"yaw") or 0,rawget(a,"tilt") or 0
+ local cf,sf,cg,sg=cos(f),sin(f),cos(g),sin(g)
+ local bx,by,bz=b.X,b.Y,b.Z
+ local y=by*cg-bz*sg
+ local z=bz*cg+by*sg
+ local c=v(a.X+cf*bx+sf*z,a.Y+y,a.Z+cf*z-sf*bx)
  c.yaw=f+(b.yaw or 0);c.tilt=g+(b.tilt or 0);return c
 end
 Vector3={new=v};Color3={fromRGB=v,new=v,fromHSV=function()return v(23,64,90) end}
@@ -292,6 +295,48 @@ print("PASS stadium crest and separate sign text, duplicate mount prevented")
 local badge=modules.BadgeDesigner
 local nodes={}
 local halfPanel
+-- Who is inside what, and who has which name, kept up to date as they are set: looking through every node there has
+-- ever been took most of this test's time. Both hand back exactly what a look through `nodes` would, oldest first.
+-- (Parent and Name live in _parent and _name, so that every change comes past here.)
+local kidsOf,namedAs
+do
+ local kids,names={},{}
+ local function put(index,key,o)
+  if key==nil or rawget(o,"swept") then return end
+  local list=index[key]
+  if not list then index[key]={o} return end
+  local last=list[#list]
+  if last==o then return end
+  if last.at>o.at then -- an older one moved in: back in the order they were made
+   if table.find(list,o) then return end
+   local i=#list while i>1 and list[i-1].at>o.at do i-=1 end
+   table.insert(list,i,o)
+  else list[#list+1]=o end
+ end
+ local function get(index,field,key) -- (without the ones that have moved out or been renamed since)
+  local list,stale=index[key],false
+  if not list then return {} end
+  for _,o in ipairs(list) do if rawget(o,field)~=key then stale=true break end end
+  if stale then
+   local left={} for _,o in ipairs(list) do if rawget(o,field)==key then left[#left+1]=o end end
+   index[key]=left list=left
+  end
+  return list -- (the list itself: only to be looked at)
+ end
+ function kidsOf(o) return get(kids,"_parent",o) end
+ function namedAs(name) return get(names,"_name",name) end
+ function PLACE(o,key,value)
+  if key=="Parent" then rawset(o,"_parent",value) put(kids,value,o) else rawset(o,"_name",value) put(names,value,o) end
+ end
+ function FORGET() -- the swept ones aren't in `nodes` any more
+  for _,index in ipairs({kids,names}) do
+   for key,list in pairs(index) do
+    local left={} for _,o in ipairs(list) do if not rawget(o,"swept") then left[#left+1]=o end end
+    index[key]=#left>0 and left or nil
+   end
+  end
+ end
+end
 local function connect() return {Connect=function(self,cb) self.cb=cb end} end
 services.RunService.Heartbeat=connect()
 Enum.TextXAlignment={Center="center"}
@@ -300,20 +345,23 @@ Instance.new=function(kind)
  if kind=="AudioPlayer" then o.Play=function()end;o.Stop=function()end end
  function o:GetPropertyChangedSignal() return connect() end
  function o:GetAttributeChangedSignal() return connect() end
- function o:FindFirstChild(name) for _,n in ipairs(nodes) do if n.Parent==self and n.Name==name and not n.dead then return n end end end
- function o:FindFirstChildOfClass(class) for _,n in ipairs(nodes) do if n.Parent==self and n.kind==class and not n.dead then return n end end end
- function o:GetChildren() local list={} for _,n in ipairs(nodes) do if n.Parent==self and not n.dead then list[#list+1]=n end end return list end
+ function o:FindFirstChild(name) for _,n in ipairs(kidsOf(self)) do if n.Name==name and not n.dead then return n end end end
+ function o:FindFirstChildOfClass(class) for _,n in ipairs(kidsOf(self)) do if n.kind==class and not n.dead then return n end end end
+ function o:GetChildren() local list={} for _,n in ipairs(kidsOf(self)) do if not n.dead then list[#list+1]=n end end return list end
  function o:SetAttribute(k,val) rawset(self,"@"..k,val) end
  function o:GetAttribute(k) return rawget(self,"@"..k) end
  function o:IsDescendantOf(q) local p=self.Parent while p do if p==q then return true end p=p.Parent end return false end
  function o:IsA(class) return class==kind or (class=="GuiObject" and (kind=="Frame" or kind=="ImageLabel" or kind=="TextLabel" or kind=="TextButton")) end
- function o:GetDescendants() local list={} for _,node in ipairs(nodes) do local p=node.Parent;while p do if p==self then if not node.dead then list[#list+1]=node end;break end;p=p.Parent end end;return list end
- setmetatable(o,{__newindex=function(self,key,value) rawset(self,key,value);if key=="Name" and value=="HalfTime" then halfPanel=self end end,__index=function(self,key) if key~="UIStroke" then return nil end; for _,n in ipairs(nodes) do if n.Parent==self and (n.Name or n.kind)==key and not n.dead then return n end end end})
+ function o:GetDescendants() local list={}
+  local function inside(q) for _,n in ipairs(kidsOf(q)) do if not n.dead then list[#list+1]=n end inside(n) end end
+  inside(self) table.sort(list,function(a,b) return a.at<b.at end) return list end
+ setmetatable(o,{__newindex=function(self,key,value) if key=="Parent" or key=="Name" then PLACE(self,key,value) else rawset(self,key,value) end if key=="Name" and value=="HalfTime" then halfPanel=self end end,__index=function(self,key) if key=="Parent" then return rawget(self,"_parent") elseif key=="Name" then return rawget(self,"_name") elseif key~="UIStroke" then return nil end; for _,n in ipairs(kidsOf(self)) do if (n.Name or n.kind)==key and not n.dead then return n end end end})
  o.Destroying=connect()
  function o:Destroy() self.dead=true if self.Destroying.cb then self.Destroying.cb() end end
  function o:ClearAllChildren()
-  for _,child in ipairs(nodes) do if child.Parent==self then child.dead=true end end
+  for _,child in ipairs(kidsOf(self)) do child.dead=true end
  end
+ o.at=#nodes+1
  nodes[#nodes+1]=o
  return o
 end
@@ -324,8 +372,9 @@ do local due=40000
   if #list<due then return end
   due=#list+40000
   for i,o in ipairs(list) do
-   if not rawget(o,"stub") and not alive(o) then list[i]={stub=true,dead=true,Name=o.Name,kind=o.kind,Image=o.Image,Text=o.Text} end
+   if not rawget(o,"stub") and not alive(o) then list[i]={stub=true,dead=true,Name=o.Name,kind=o.kind,Image=o.Image,Text=o.Text} o.swept=true end
   end
+  FORGET()
  end
 end
 local function alive(o)
@@ -347,7 +396,7 @@ local function press(label)
  if b.kind=="TextLabel" then b=b.Parent end
  assert(b.Activated.cb,label)()
 end
-local function pressName(name) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return assert(o.Activated.cb,name)() end end error("Missing button "..name) end -- a picture card
+local function pressName(name) local list=namedAs(name) for i=#list,1,-1 do local o=list[i] if alive(o) then return assert(o.Activated.cb,name)() end end error("Missing button "..name) end -- a picture card
 remotes.ClubAction={InvokeServer=function(_,k,value) return act(a,k,value) end}
 -- the scout's counter button calls SetTeam: let the client find the mocked remotes
 remotes.WaitForChild=function(self,k) return rawget(self,k) or k end
@@ -388,7 +437,7 @@ press("CANCEL")
 assert(api.p[a].style.badge==16)
 -- HOME'S EXTRAS (27 Dec): medals, looks and feedback wait behind one button in the form strip's place; MISSIONS never hides
 do
- local function one(name) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end end
+ local function one(name) local list=namedAs(name) for i=#list,1,-1 do local o=list[i] if alive(o) then return o end end end
  show("CLUB")
  local feedback,strip=assert(one("FeedbackButton")),assert(one("HowYoureDoing"))
  assert(one("HomeExtras").Text=="EXTRAS" and feedback.Visible==false and strip.Visible~=false,"closed to start")
@@ -403,7 +452,7 @@ do
 end
 -- EDIT YOUR CLUB keeps what you've typed and changed (24 Dec)
 do
- local function box(name) for _,o in ipairs(nodes) do if o.Name==name and alive(o) then return o end end end
+ local function box(name) for _,o in ipairs(namedAs(name)) do if alive(o) then return o end end end
  local function type_(name,words) local b=assert(box(name),name) b.Text=words for _,c in pairs(b.changed or {}) do pcall(c) end return b end
  local function note() return box("StudioMessage").Text end
  show("DESIGN")
@@ -477,7 +526,7 @@ classic.lettering=2
 assert(inscriptions(280)=="EASTVALEUNITED1901")
 print("PASS classic selection, emblem, lettering, year, mock reload, header and sign scales")
 do
- local function named(n) for i=#nodes,1,-1 do local o=nodes[i] if o.Name==n and alive(o) then return o end end end
+ local function named(n) local list=namedAs(n) for i=#list,1,-1 do local o=list[i] if alive(o) then return o end end end
  local P=api.p[a]
  P.tester=false
  P.coins=200
@@ -496,7 +545,7 @@ do
  assert(select(1,SCOUTENV()).scout.man and named("ScoutMarked").Text:find(select(1,SCOUTENV()).scout.man:upper(),1,true),"the marked man is named")
  for _,n in ipairs({"ScoutClub","ScoutFormation","ScoutStyle","ScoutStrength","ScoutCounter","PlayNextFixture"}) do assert(named(n),n) end
  -- LEAGUE: the big match card, the table, and the FIXTURES and TROPHIES cards with a way back
- local function count(n) local c=0 for _,o in ipairs(nodes) do if o.Name==n and alive(o) then c=c+1 end end return c end
+ local function count(n) local c=0 for _,o in ipairs(namedAs(n)) do if alive(o) then c=c+1 end end return c end
  show("SEASON")
  assert(named("PlayNextFixture") and named("PlayWord").Text=="PLAY" and named("ScoutCard"),"league screen")
  named("TableCard").Activated.cb()
@@ -719,12 +768,12 @@ do
   o.Rotation=0
   o.PivotTo=function(self,cf) self.CFrame=cf end
   o.GetPivot=function(self) return self.CFrame or v() end
-  o.GetChildren=function(self) local list={} for _,c in ipairs(nodes) do if c.Parent==self then list[#list+1]=c end end return list end
+  o.GetChildren=function(self) return table.clone(kidsOf(self)) end
   o.SetAttribute=function(self,k2,val) self[k2]=val end
   o.GetAttribute=function(self,k2) return self[k2] end
   o.Clone=function(self) return Instance.new(kind) end
   o.FindFirstChild=function(_,k) return k=="MatchDay" and duelView or nil end
-  o.FindFirstChildOfClass=function(self,class) for _,n in ipairs(nodes) do if n.Parent==self and n.kind==class and not n.dead then return n end end end
+  o.FindFirstChildOfClass=function(self,class) for _,n in ipairs(kidsOf(self)) do if n.kind==class and not n.dead then return n end end end
   return o
  end
  -- the match clock runs on Heartbeat (mclock in screens.MATCH): every wait steps the beats on by that long
@@ -785,7 +834,7 @@ do
  mocks.Duel={FireServer=function(_,what,v) table.insert(SENT,{what,v}) end,OnClientEvent={Connect=function(_,f) ASKED=f end}}
  local show2,applyState2,screens2=assert(load(scriptSrc.."\nlocal noticeGui=Instance.new('ScreenGui') local function notice() end screens.chatBox=screens.chatBox or function() end\n"..duelSrc.."\n return show,applyState,screens"))()
  local function named(name)
-  for i=#nodes,1,-1 do local o=nodes[i] if o.Name==name and alive(o) then return o end end
+  local list=namedAs(name) for i=#list,1,-1 do local o=list[i] if alive(o) then return o end end
  end
  local me=api.p[a]
  me.injuries={} me.fitness={}
@@ -1260,11 +1309,10 @@ do
    local secs,wipes,longest,up,shut=0,0,0,nil,0
    local man,was,born=nil,{},{}
    local make,opened,btns=Instance.new,{},{}
-   local views={}
+   local first=#nodes
    Instance.new=function(kind) local o=make(kind)
-    if kind=="ViewportFrame" then table.insert(views,o) end
     -- (the mock finds nothing by name: let the match screen find its 3D view, or your shot never opens)
-    o.FindFirstChild=function(self,n) if n=="MatchDay" then for i=#views,1,-1 do if views[i].Name==n and views[i].Parent==self and not views[i].dead then return views[i] end end end end
+    o.FindFirstChild=function(self,n) if n=="MatchDay" then local list=namedAs(n) for i=#list,1,-1 do local w=list[i] if w.at<=first then break end if w.kind=="ViewportFrame" and w.Parent==self and not w.dead then return w end end end end
     if kind=="CanvasGroup" then table.insert(opened,o) born[o]=t elseif kind=="TextButton" or kind=="TextLabel" then table.insert(btns,o) end return o end
    local start=modules.MatchDay.start
    modules.MatchDay.start=function(...) man=start(...) was={}
@@ -1645,7 +1693,7 @@ do
  assert(dirty.kits.home.shirt==1 and dirty.kits.home.shorts==6 and dirty.kits.home.socks==1
   and dirty.kits.home.pattern==2 and dirty.kits.keeper.shirt==9 and dirty.kits.keeper.collar==1 and dirty.kits.keeper.sponsor==5)
  local function findAlive(name)
-  for _,obj in ipairs(nodes) do if obj.Name==name and alive(obj) then return obj end end
+  for _,obj in ipairs(namedAs(name)) do if alive(obj) then return obj end end
  end
  t=t+8
  local start=D.style({home=1,away=5,crest=1})
