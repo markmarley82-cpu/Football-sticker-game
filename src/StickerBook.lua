@@ -132,9 +132,9 @@ local PACK_ART = {
 }
 local TILE_ART = { MATCH = "rbxassetid://114718944633445", PACKS = "rbxassetid://108257200187673", GROUND = "rbxassetid://79819899202414" }
 local FULL_TIME_ART = {
-	win = { desk = "rbxassetid://130182910622291", phone = "rbxassetid://102567449345878" },
-	draw = { desk = "rbxassetid://140306304592233", phone = "rbxassetid://111758795002214" },
-	loss = { desk = "rbxassetid://76218252845759", phone = "rbxassetid://103224084519424" },
+	win = { desk = "rbxassetid://136667061975838", phone = "rbxassetid://73494309400896" },
+	draw = { desk = "rbxassetid://137680126381594", phone = "rbxassetid://71970643520555" },
+	loss = { desk = "rbxassetid://129919472783164", phone = "rbxassetid://104766641763320" },
 }
 -- GPT's room pictures (assets/ui/illustrated-scenes): decoration behind a screen only.
 -- Each has a computer and a phone version; the dark middle is where the panels go.
@@ -12615,7 +12615,7 @@ screens.fixtureList=function(parent,x,y,w,h,rowH,size)
 			text(chip,how,0,0,rowH-3,rowH-6,size-1,how=="L" and Color3.new(1,1,1) or THEME.header,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
 			text(row,res,w-12-92,0,86-rowH-2,rowH,size,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
 		else
-			text(row,res,w-12-92,0,86,rowH,size,c,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
+			text(row,res,w-12-92,0,76,rowH,size,c,Enum.Font.GothamBold,Enum.TextXAlignment.Right)
 		end
 	end
 	if nextAt then
@@ -13004,7 +13004,7 @@ screens.trophyShelves=function(won,x,y,w,h)
 	for i=1,math.min(15,#won) do
 		local shelf=shelves[math.floor((i-1)/5)+1]
 		local cx,tall=left+each*((i-1)%5+.5),shelf[2]-shelf[1]
-		picture(room,cup,math.floor((cx-tall/2)*k),math.floor(shelf[1]*k),math.floor(tall*k),math.floor(tall*k),"Trophy"..i)
+		picture(room,cup,math.floor((cx-tall/2)*k),math.floor((shelf[1]+(PHONE and 4 or 8))*k),math.floor(tall*k),math.floor(tall*k),"Trophy"..i) -- (its picture has a bit of air under the cup: down on to the glass)
 		local words=tostring(won[i]):gsub("%s*/%s*",": "):gsub("Season ","S"):gsub("Division ","Div ")
 		local line=text(room,words,math.floor((cx-each/2)*k)+2,math.floor(shelf[2]*k),math.floor(each*k)-4,math.floor(lip*k),PHONE and 12 or 17,THEME.accent,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
 		line.TextWrapped=false
@@ -16367,7 +16367,7 @@ end)()
 		gloss.Rotation = 90
 		gloss.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 180, 120))
 		gloss.Parent = play
-		if screens.under(play, "league-play", 0, 0, bigW - u(40), playH, Rect.new(48, 48, 592, 176), math.min(1, playH / 224)) then play.BackgroundTransparency = 1 end
+		if screens.under(play, "league-play", 0, 0, bigW - u(40), playH) then play.BackgroundTransparency = 1 end
 		local word = fitted(play, over and "NEXT SEASON" or "PLAY", 6, 0, bigW - u(40) - 12, playH, over and (PHONE and 22 or 36) or (PHONE and 40 or 72), Color3.fromRGB(16, 24, 52))
 		word.Name = "PlayWord"
 		big.Activated:Connect(function()

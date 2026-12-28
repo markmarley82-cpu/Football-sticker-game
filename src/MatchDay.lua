@@ -4245,14 +4245,24 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if fk and os.clock()-fk.at>15 then fk=nil end
 		local taker,kickFrom,walked
 		if fk then
-			pos=at(fk.spot,-fk.d,0,5) -- (clear of the man who's down)
+			-- (clear of the man who's down, and on the far side of him from the camera)
+			local far=camPos.Z>mid.Z and -5 or 5
+			pos=at(fk.spot,-fk.d,0,math.abs(fk.spot.Z+far)<30+GZ and far or -far)
 			ball.CFrame=CF(at(pos,0,.7,0))
 			live.owner,live.fly,live.chase,live.focus,live.against,live.kickTo=nil,nil,nil,nil,nil,nil
 			taker=nearestTo(pos,fk.d,fk.man)
 			if taker then kickFrom,walked=taker.shown or taker.p,os.clock() end
 		end
 		local function walkUp(t)
-			if taker then move(taker,toward(kickFrom,at(pos,-fk.d*1.4,0,.3),MV.jog*(fast and 1.6 or 1)*(os.clock()-walked)),t) end
+			if not taker then return end
+			local now=os.clock()
+			local to=toward(kickFrom,at(pos,-fk.d*1.4,0,.3),MV.jog*(fast and 1.6 or 1)*(now-walked))
+			walked=now
+			-- he waits rather than walk between the camera and the card (seen in Studio, 28 Dec: his back hid the referee)
+			local see,v=V(mid.X-camPos.X,0,mid.Z-camPos.Z),V(to.X-camPos.X,0,to.Z-camPos.Z)
+			local deep=v:Dot(see.Unit)
+			if world or deep<-1 or deep>see.Magnitude+3 or (v-see.Unit*deep).Magnitude>math.max(deep,0)*.9+2 then kickFrom=to end
+			move(taker,kickFrom,t)
 		end
 		local jog=math.min(total*.3,.9)
 		frame(jog,function(f,t)

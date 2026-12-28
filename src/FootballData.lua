@@ -3327,14 +3327,14 @@ Data.LOOKS={
 		{key="frameDiamond",tab="CARDS",slot="frame",frame="diamond",name="DIAMOND FRAME",price=99,id=3747986043,icon="",art="assets/robux-looks/icons/diamond.png",image="",about="Sparkling diamond borders."},
 		{key="frameRainbow",tab="CARDS",slot="frame",frame="rainbow",name="RAINBOW FRAME",price=99,id=3747986048,icon="",art="assets/robux-looks/icons/rainbow.png",image="",about="Every colour of the rainbow, turning slowly."},
 		-- PLAYER: your own avatar walking about the world
-		{key="bootsCherry",tab="PLAYER",slot="boots",boots={220,30,60},name="CHERRY BOOTS",price=25,id=3747986130,icon="",art="assets/robux-looks/icons/cherry.png",about="Bright red boots for walking about."},
-		{key="bootsCitrus",tab="PLAYER",slot="boots",boots={255,200,40},name="CITRUS BOOTS",price=25,id=3747986136,icon="",art="assets/robux-looks/icons/citrus.png",about="Lemon-yellow boots."},
-		{key="bootsCobalt",tab="PLAYER",slot="boots",boots={40,80,220},name="COBALT BOOTS",price=25,id=3747986145,icon="",art="assets/robux-looks/icons/cobalt.png",about="Deep blue boots."},
-		{key="bootsOnyx",tab="PLAYER",slot="boots",boots={25,25,30},name="ONYX BOOTS",price=25,id=3747986222,icon="",art="assets/robux-looks/icons/onyx.png",about="Classic black boots."},
-		{key="bootsOrchid",tab="PLAYER",slot="boots",boots={190,90,220},name="ORCHID BOOTS",price=25,id=3747986225,icon="",art="assets/robux-looks/icons/orchid.png",about="Purple boots."},
-		{key="bootsPearl",tab="PLAYER",slot="boots",boots={240,240,235},name="PEARL BOOTS",price=25,id=3747986231,icon="",art="assets/robux-looks/icons/pearl.png",about="Pearly white boots."},
-		{key="bootsGlowAqua",tab="PLAYER",slot="boots",boots={60,240,230},glow=true,name="GLOW AQUA BOOTS",price=49,id=3747986315,icon="",art="assets/robux-looks/icons/glow-aqua.png",about="Boots that glow aqua in the dark."},
-		{key="bootsGlowLime",tab="PLAYER",slot="boots",boots={150,255,60},glow=true,name="GLOW LIME BOOTS",price=49,id=3747986322,icon="",art="assets/robux-looks/icons/glow-lime.png",about="Boots that glow lime in the dark."},
+		{key="bootsCherry",tab="PLAYER",slot="boots",boots={220,30,60},name="CHERRY BOOTS",price=25,id=3747986130,icon="rbxassetid://94074320006348",art="assets/robux-looks/icons/cherry.png",about="Bright red boots for walking about."},
+		{key="bootsCitrus",tab="PLAYER",slot="boots",boots={255,200,40},name="CITRUS BOOTS",price=25,id=3747986136,icon="rbxassetid://102670515770281",art="assets/robux-looks/icons/citrus.png",about="Lemon-yellow boots."},
+		{key="bootsCobalt",tab="PLAYER",slot="boots",boots={40,80,220},name="COBALT BOOTS",price=25,id=3747986145,icon="rbxassetid://79861593559449",art="assets/robux-looks/icons/cobalt.png",about="Deep blue boots."},
+		{key="bootsOnyx",tab="PLAYER",slot="boots",boots={25,25,30},name="ONYX BOOTS",price=25,id=3747986222,icon="rbxassetid://106977931032356",art="assets/robux-looks/icons/onyx.png",about="Classic black boots."},
+		{key="bootsOrchid",tab="PLAYER",slot="boots",boots={190,90,220},name="ORCHID BOOTS",price=25,id=3747986225,icon="rbxassetid://116123275026676",art="assets/robux-looks/icons/orchid.png",about="Purple boots."},
+		{key="bootsPearl",tab="PLAYER",slot="boots",boots={240,240,235},name="PEARL BOOTS",price=25,id=3747986231,icon="rbxassetid://116825950186357",art="assets/robux-looks/icons/pearl.png",about="Pearly white boots."},
+		{key="bootsGlowAqua",tab="PLAYER",slot="boots",boots={60,240,230},glow=true,name="GLOW AQUA BOOTS",price=49,id=3747986315,icon="rbxassetid://99591629876201",art="assets/robux-looks/icons/glow-aqua.png",about="Boots that glow aqua in the dark."},
+		{key="bootsGlowLime",tab="PLAYER",slot="boots",boots={150,255,60},glow=true,name="GLOW LIME BOOTS",price=49,id=3747986322,icon="rbxassetid://95615429791807",art="assets/robux-looks/icons/glow-lime.png",about="Boots that glow lime in the dark."},
 		{key="hairCrew",tab="PLAYER",slot="hair",name="CREW CUT",price=49,id=0,icon="",art="assets/robux-looks/icons/crew.png",about="A neat crew cut.",soon=true},
 		{key="hairQuiff",tab="PLAYER",slot="hair",name="QUIFF",price=49,id=0,icon="",art="assets/robux-looks/icons/quiff.png",about="A big quiff.",soon=true},
 		{key="hairMohawk",tab="PLAYER",slot="hair",name="MOHAWK",price=49,id=0,icon="",art="assets/robux-looks/icons/mohawk.png",about="A mohawk in your club colour.",soon=true},
@@ -3353,7 +3353,7 @@ Data.LOOKS={
 		{key="bundleMakeover",name="STADIUM MAKEOVER",price=249,id=3747986517,icon="",art="assets/ui/match-shop/stands.png",items={"paintStripes","finishMetallic","ledRoof","flags","nameSign"},about="Striped stands, metal finish, LED roof, flags and a name sign."},
 		{key="bundleGoalParty",name="GOAL PARTY",price=225,id=3747986522,icon="",art="assets/robux-looks/icons/confetti.png",items={"goalSmoke","goalLightning","goalConfetti","lightShow"},about="All three goal effects and the light show."},
 		{key="bundleFrames",name="FRAME COLLECTION",price=349,id=3747986525,icon="",art="assets/robux-looks/icons/rainbow.png",items={"frameGold","frameFlaming","frameIce","frameLightning","frameDiamond","frameRainbow"},about="All six card frames."},
-		{key="bundleBoots",name="BOOT ROOM",price=199,id=3747986594,icon="",art="assets/robux-looks/icons/glow-aqua.png",items={"bootsCherry","bootsCitrus","bootsCobalt","bootsOnyx","bootsOrchid","bootsPearl","bootsGlowAqua","bootsGlowLime"},about="All eight pairs of boots."},
+		{key="bundleBoots",name="BOOT ROOM",price=199,id=3747986594,icon="rbxassetid://99591629876201",art="assets/robux-looks/icons/glow-aqua.png",items={"bootsCherry","bootsCitrus","bootsCobalt","bootsOnyx","bootsOrchid","bootsPearl","bootsGlowAqua","bootsGlowLime"},about="All eight pairs of boots."},
 		{key="bundleMascots",name="MASCOT SQUAD",price=399,id=3747986600,icon="",art="assets/mascots/FCG-Mascot-Collection.jpg",items={"mascotBear","mascotSeagull","mascotBulldog","mascotSheep","mascotBadger","mascotFox"},about="All six mascots. Swap who's out on matchday."},
 	},
 	-- STADIUM UPGRADES for Robux (Mark): each level can be built with coins OR Robux. One developer
@@ -3984,13 +3984,13 @@ Data.MATCHDAY_ART = {
 -- ART STILL TO UPLOAD (Mark, 23 Dec 2026: "Add the artwork"): one list for the screens and the 3D world. The names are the
 -- files tools/prepare_art_upload.py makes (art_<name>.png). "" = not uploaded yet: that place looks as it did before.
 Data.ART = {
-	["offside"] = "", -- the linesman with his flag up (offside.png, to come): on screen while an offside is given; empty = nothing shows
+	["offside"] = "rbxassetid://102093080803225", -- the linesman with his flag up (offside.png, to come): on screen while an offside is given; empty = nothing shows
 	-- GPT's league pictures (28 Dec, assets/league-broadcast): the table, the fixtures and the big match card
-	["league-stadium-desktop"] = "", ["league-stadium-phone"] = "", ["league-sheet"] = "", ["league-row"] = "", ["league-row-alt"] = "",
-	["league-row-club"] = "", ["league-row-next"] = "", ["league-rank"] = "", ["league-rank-up"] = "", ["league-rank-down"] = "",
-	["league-win"] = "", ["league-draw"] = "", ["league-loss"] = "", ["league-head-to-head"] = "", ["league-play"] = "",
+	["league-stadium-desktop"] = "rbxassetid://86399681762744", ["league-stadium-phone"] = "rbxassetid://73951332830966", ["league-sheet"] = "rbxassetid://108144365281610", ["league-row"] = "rbxassetid://101132408610593", ["league-row-alt"] = "rbxassetid://76689435450403",
+	["league-row-club"] = "rbxassetid://101338437102865", ["league-row-next"] = "rbxassetid://137288405965602", ["league-rank"] = "rbxassetid://94824446587131", ["league-rank-up"] = "rbxassetid://91016135439030", ["league-rank-down"] = "rbxassetid://72854334184358",
+	["league-win"] = "rbxassetid://121661646882799", ["league-draw"] = "rbxassetid://121943924049206", ["league-loss"] = "rbxassetid://85619630592896", ["league-head-to-head"] = "rbxassetid://75309747434527", ["league-play"] = "rbxassetid://102742179281870",
 	-- and assets/after-christmas: the wall behind the QUICK CHAT, and the shelves in TROPHIES
-	["interview-desk"] = "", ["interview-phone"] = "", ["trophy-room-desk"] = "", ["trophy-room-phone"] = "",
+	["interview-desk"] = "rbxassetid://124985802425357", ["interview-phone"] = "rbxassetid://117220667431629", ["trophy-room-desk"] = "rbxassetid://72439874774305", ["trophy-room-phone"] = "rbxassetid://131421632063147",
 	["act-icons"] = "rbxassetid://99852847523275",
 	["board-pie"] = "rbxassetid://133931027983431",
 	["board-shin"] = "rbxassetid://131269948751299",
@@ -3999,12 +3999,12 @@ Data.ART = {
 	["chant-benficka"] = "rbxassetid://121726720035151",
 	["cl-winners"] = "rbxassetid://122787838981101",
 	["club-ready"] = "rbxassetid://82017255563891",
-	["coin-toss-ref"] = "", -- the FCG logo with the referee blowing his whistle (GPT round 22, ref-logo.png): the mystery coin shows till then
+	["coin-toss-ref"] = "rbxassetid://76509140529498", -- the FCG logo with the referee blowing his whistle (GPT round 22, ref-logo.png): the mystery coin shows till then
 	["comedy-1"] = "rbxassetid://130807438767326",
 	["comedy-2"] = "rbxassetid://133950780413159",
 	["comedy-3"] = "rbxassetid://101410911371754",
 	["comedy-4"] = "rbxassetid://122536905430490",
-	["comedy-5"] = "rbxassetid://125356067819944",
+	["comedy-5"] = "rbxassetid://110988936203759",
 	["comedy-6"] = "rbxassetid://135486737770522",
 	["derby-strip"] = "rbxassetid://74855914309880",
 	["derby-tunnel"] = "rbxassetid://125020404471996",
@@ -4084,12 +4084,12 @@ Data.ART = {
 -- PICTURES PACKED ON ONE SHEET (28 Dec, GPT's referees and trade desk; tools/make_trade_ref_sheets.py makes them from the same order).
 -- id "" = not uploaded: Data.cell gives nil and the screens stay as they were.
 Data.SHEETS = {
-	{ id = "", cols = 4, w = 256, h = 341, names = { "ref-kickoff", "ref-freekick", "ref-penalty", "ref-offside", "ref-yellow", "ref-red",
+	{ id = "rbxassetid://81630713395341", cols = 4, w = 256, h = 341, names = { "ref-kickoff", "ref-freekick", "ref-penalty", "ref-offside", "ref-yellow", "ref-red",
 		"ref-sub", "ref-halftime", "ref-fulltime" } }, -- assets/ui/badge-sheets/referees.png
-	{ id = "", cols = 3, w = 341, h = 341, names = { "trade-give", "trade-get", "trade-swap", "trade-referee", "trade-ready", "trade-coins",
+	{ id = "rbxassetid://86803193367081", cols = 3, w = 341, h = 341, names = { "trade-give", "trade-get", "trade-swap", "trade-referee", "trade-ready", "trade-coins",
 		"trade-slot", "trade-cancel", "trade-complete" } }, -- assets/ui/badge-sheets/trade-desk.png
-	{ id = "", cols = 3, w = 341, h = 341, names = { "ev-injury", "ev-corner", "ev-dive", "ev-tactic", "ev-goal", "ev-save", "ev-miss" } }, -- assets/ui/badge-sheets/match-events.png
-	{ id = "", cols = 4, w = 256, h = 256, names = { "mm-shootout", "mm-sudden", "mm-result", "mm-rematch", "-", "mm-wait", "mm-history", "-", "mm-no-spares",
+	{ id = "rbxassetid://124440270544689", cols = 3, w = 341, h = 341, names = { "ev-injury", "ev-corner", "ev-dive", "ev-tactic", "ev-goal", "ev-save", "ev-miss" } }, -- assets/ui/badge-sheets/match-events.png
+	{ id = "rbxassetid://119158478442788", cols = 4, w = 256, h = 256, names = { "mm-shootout", "mm-sudden", "mm-result", "mm-rematch", "-", "mm-wait", "mm-history", "-", "mm-no-spares",
 		"mm-no-offers", "mm-no-trophy", "mm-coins" } }, -- assets/match-and-market/icons.png ("-" = an empty place)
 }
 -- a picture on a sheet: its image, where it starts and its size (pixels), or nil

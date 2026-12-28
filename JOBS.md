@@ -23,33 +23,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-MARK SAYS THE PICTURES ARE IMPORTED (28 Dec, evening): put the ids in now (the entries below say where each one goes), look at the screens, save a version.
-
-TO SEE IN STUDIO: ONE MOMENT FOLLOWS ON FROM THE LAST (28 Dec, phone Claude; Mark: "foul in box, no penalty", "I'm concerned about continuity" in the match). Tested offline only, nobody has seen it.
-- A foul that's only a booking is never in either box now, nor near enough for a shot (it was put wherever the man stood, up to 16 studs from the goal line). The same for a man going down injured.
-- After the card there's a free kick: the ball is on the spot during the card, a team-mate of the man fouled walks up and plays it.
-- After YOUR SHOT / YOUR SAVE play goes on from what happened: saved or wide = their keeper has it, off the post or the wall = a defender has it, a goal = it lies in the net till the kick off. It used to be put down in midfield every time.
-- Off the post in 3D: the crowd goes "ooh", not the groan for one that's wide.
-POST SOUND (Mark, 28 Dec: "i uploaded a proper post sound"): the made-up one is out. It isn't in git, so look for his newest audio in Roblox (Studio, Asset Manager / Creator Hub, Audio). Put its id in MatchSounds `post` (src/MatchSounds.lua), check the game is allowed to play it, set the volume beside the kick, hear it once off the post in Studio, save a version. If there isn't one there, say so in DONE and Mark will be asked where he put it.
-
-ALL THE PICTURES TO IMPORT ARE IN ONE FOLDER (28 Dec): TO-IMPORT on Mark's PC (47 pictures, not in git). One go: Studio, Asset Manager, Import, pick them all, Confirm. The entries below say where each id goes.
-GPT'S FIVE SETS OF 28 DEC TO IMPORT (#96, #97, #98, #99 and match-and-market). Wired in, all "" until imported, so nothing has changed yet:
-- coin-toss-ref -> Data.ART["coin-toss-ref"]; comedy-5-new -> Data.ART["comedy-5"]; offside -> Data.ART["offside"]; boots-*-new (8) -> icon in Data.LOOKS and LooksShop.PREVIEWS (the shop stays coming soon).
-- league-* (15) -> the same names in Data.ART: LEAGUE TABLE, FIXTURES, the big match card, the last-five chips. interview-*, trophy-room-* -> the same names (QUICK CHAT; TROPHIES stands your cups on the three shelves).
-- match-market-icons -> the fourth line of Data.SHEETS: shootout and sudden death headlines, the PENALTIES card, REMATCH, no trades / spares / offers / trophies yet.
-Then look at every one of those screens on a computer and a phone: nobody has seen them with the real pictures.
-Left out on purpose: two badges on a fixtures row (too busy on a phone), title.png (the new title plates stay), physio.png (the event sheet has him), coins-short (no room beside that message).
 MENU STYLE (GPT's #99, assets/menu-style): the pictures are on main but NOT wired in: a skin for every button, and four banners. It changes the look of the whole menu, so it goes in by itself, looked at screen by screen.
 
-BADGE PICTURES TO IMPORT (Mark, 28 Dec: "the badge work isnt in"). The code is in and waits for seven pictures: assets/ui/badge-sheets/badge-crests-1..5.png, badge-laurels.png, badge-ribbons.png.
-When Mark has imported them, put the ids in Badge.SHEETS (src/BadgeDesigner.lua), look at CRESTS and RIBBONS on a computer and a phone, and save a version. Until then the two tabs stay hidden.
-
-REFEREES AND TRADE DESK TO IMPORT (28 Dec, GPT's art/trade-desk-match-officials). Wired in, waiting for two pictures in the same folder: assets/ui/badge-sheets/referees.png and trade-desk.png.
-When Mark has imported them, put the ids in Data.SHEETS (src/FootballData.lua, "rbxassetid://..."), look at a match and a trade with the real pictures, save a version. Until then those pictures don't show.
-MATCH EVENT PICTURES TO IMPORT (28 Dec, GPT's #94, Mark said aye). Wired in by phone Claude, waiting for one picture in the same folder: assets/ui/badge-sheets/match-events.png.
-When Mark has imported it, put its id in the third line of Data.SHEETS (src/FootballData.lua). Then look at a match: the physio by INJURED!, the referee by NO FOUL!, the keeper by WHAT A SAVE!, the corner referee over the corner cards, and goal (3D, yours only) / save / miss / tactic small in the bottom corner of that team's side for 2 s. Drawn pictures: docs/qa/match-events/. Nobody has seen them in Studio.
-FULL-TIME CARDS TO IMPORT (28 Dec, GPT's art/results-a708599): six pictures in assets/ui/full-time: win and draw (desktop, compact) and the two loss ones ending -dry (GPT's had rain on it; tools/make_dry_loss_cards.py lifts it out: Mark wants no weather).
-Same sizes and places as the old ones, so only the ids in FULL_TIME_ART (top of StickerBook) change once Mark has imported them.
+STILL TO SEE FROM THE 28 DEC PICTURES: the trade desk ones (needs two players), OFFSIDE, the shootout and sudden death headlines, comedy-5, the boots (the shop is coming soon), and on a phone the league table, fixtures and trophy shelves without a pop-up over them.
+And from ONE MOMENT FOLLOWS ON: the free kick being struck after a card, and play going on after YOUR SHOT / YOUR SAVE; the post sound off the post, heard.
 
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
@@ -73,6 +50,13 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**THE 47 PICTURES ARE IN, AND ONE MOMENT FOLLOWS ON (28 Dec, evening, PC). Saved in the real place: VERSION 287.** 40 of 40 scripts the same as git, 45 of 45 test parts. Not published.
+- Every id Mark imported is in (Data.ART, Data.SHEETS, boots icons, Badge.SHEETS, FULL_TIME_ART; list in docs/art/roblox-asset-ids.md). Badge Studio now shows CRESTS and RIBBONS.
+- Seen in a test copy, computer: league table, fixtures, badge studio (crests, laurel, ribbon, year plate), trophy shelves, next match, transfer market, a match with the physio and the diving keeper, the new YOU LOST card. Phone emulator: crests, next match, a booking, full time, the interview, the coin toss. No errors. Pictures: docs/qa/new-pictures/.
+- Fixed on the way: the free kick taker walked right in front of the camera and hid the referee and the card (he waits out of the way now); a square seam in the shine on PLAY; cups floating above their shelf; NEXT tight against the edge of a fixture row.
+- POST SOUND: the newest audio on Mark's account called "post" (28 Dec) is 117664831701149, and that's the one already in the game since version 284. If he uploaded a different one, it isn't on that account. Not heard by me.
+- Not seen: the list under OPEN.
 
 CUP EXTRA TIME AND PENALTIES, SEEN IN STUDIO (28 Dec, PC). On the phone emulator, a cup tie forced level (local copy only): EXTRA TIME! at 90', play to 120', PENALTIES! over the two colours, the row of kicks filling in, the card "PENALTIES, YOU LOST, You lost 0-2 on penalties!" with MATCH DETAILS beside CONTINUE. No errors. Fixed: the EXTRA TIME plate covered the fans' song box. Pictures: docs/qa/cup-extra-time/studio-phone-*.png.
 Not seen: winning one, the 105' whistle, SKIP in extra time, a cup final won that way, a computer screen (the tests cover the rules).

@@ -406,3 +406,55 @@ Wired in MatchSounds (SOUNDS, CROWD_LOOPS).
 | stage-gold | 130512762907324 |
 | stage-legend | 78895911755209 |
 | stage-silver | 91112579440713 |
+
+## Imported by Mark, 28 Dec 2026 (evening): the TO-IMPORT folder, all wired in
+
+| Picture | Id |
+|---|---|
+| badge-crests-1 | 126094760300794 |
+| badge-crests-2 | 100679978176777 |
+| badge-crests-3 | 72703717842696 |
+| badge-crests-4 | 124320459293398 |
+| badge-crests-5 | 103099902504914 |
+| badge-laurels | 82070354049787 |
+| badge-ribbons | 87293854043429 |
+| boots-cherry-new | 94074320006348 |
+| boots-citrus-new | 102670515770281 |
+| boots-cobalt-new | 79861593559449 |
+| boots-glow-aqua-new | 99591629876201 |
+| boots-glow-lime-new | 95615429791807 |
+| boots-onyx-new | 106977931032356 |
+| boots-orchid-new | 116123275026676 |
+| boots-pearl-new | 116825950186357 |
+| coin-toss-ref | 76509140529498 |
+| comedy-5-new | 110988936203759 |
+| fulltime-draw-compact | 71970643520555 |
+| fulltime-draw-desktop | 137680126381594 |
+| fulltime-loss-compact-dry | 104766641763320 |
+| fulltime-loss-desktop-dry | 129919472783164 |
+| fulltime-win-compact | 73494309400896 |
+| fulltime-win-desktop | 136667061975838 |
+| interview-desk | 124985802425357 |
+| interview-phone | 117220667431629 |
+| league-draw | 121943924049206 |
+| league-head-to-head | 75309747434527 |
+| league-loss | 85619630592896 |
+| league-play | 102742179281870 |
+| league-rank | 94824446587131 |
+| league-rank-down | 72854334184358 |
+| league-rank-up | 91016135439030 |
+| league-row | 101132408610593 |
+| league-row-alt | 76689435450403 |
+| league-row-club | 101338437102865 |
+| league-row-next | 137288405965602 |
+| league-sheet | 108144365281610 |
+| league-stadium-desktop | 86399681762744 |
+| league-stadium-phone | 73951332830966 |
+| league-win | 121661646882799 |
+| match-events | 124440270544689 |
+| match-market-icons | 119158478442788 |
+| offside | 102093080803225 |
+| referees | 81630713395341 |
+| trade-desk | 86803193367081 |
+| trophy-room-desk | 72439874774305 |
+| trophy-room-phone | 131421632063147 |
