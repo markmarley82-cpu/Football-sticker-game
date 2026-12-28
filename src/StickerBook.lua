@@ -15766,6 +15766,18 @@ end
 			table.insert(CARDS, 3, { name = "SoloShootout", label = "SHOOTOUT", sub = "Beat the computer", colour = Color3.fromRGB(190, 48, 84),
 				pic = screens.mdsArt("controls", "shoot"), run = function() screens.duel.solo() end })
 		end
+		-- CROSSBAR CHALLENGE (Mark, 28 Dec: "make it a mini game on the map"): takes you to it, past West Park
+		if screens.crossbar then
+			table.insert(CARDS, 4, { name = "CrossbarCard", label = "CROSSBAR", sub = "Hit the bar", colour = Color3.fromRGB(226, 160, 30),
+				pic = Data.art("hub-crossbar") ~= "" and Data.art("hub-crossbar") or Data.art("hub-friendly"), run = function() screens.crossbar.play() end })
+		end
+		-- INVITE MATES: Roblox's own invite window
+		do
+			local w = PHONE and 130 or 200
+			local b = btn(content, "INVITE MATES", CW - w - (PHONE and 8 or 18), PHONE and 1 or 8, w, PHONE and 44 or 46, THEME.good, PHONE and 14 or 18, THEME.header)
+			b.Name = "InviteMates"
+			b.Activated:Connect(function() if not locked then screens.invite() end end)
+		end
 		-- two other players are playing each other: a ticket to watch them
 		if screens.duel and #screens.duel.matches > 0 then
 			table.insert(CARDS, { name = "WatchMatch", label = "WATCH", sub = string.format("Ticket: %d coins", screens.duel.price), colour = Color3.fromRGB(200, 60, 70),
@@ -16517,6 +16529,7 @@ end)()
 			extra("MenuLooksShop", PHONE and "SHOP" or "LOOKS SHOP", PHONE and 60 or 130, THEME.panel2, THEME.text, function() show("LOOKS") end)
 		end
 		extra("FeedbackButton", PHONE and "IDEAS" or "FEEDBACK", PHONE and 60 or 130, THEME.alt, THEME.text, function() screens.openFeedback() end)
+		extra("SoundButton", screens.sound and screens.sound.off and "SOUND: OFF" or "SOUND: ON", PHONE and 60 or 130, THEME.panel2, THEME.text, function() if screens.sound then screens.sound.set(not screens.sound.off, true) end end)
 		little("HomeExtras", "EXTRAS", PHONE and 76 or 120, THEME.panel2, THEME.text, function() toggleExtras() end)
 		little("HowToPlay", "HELP", PHONE and 56 or 100, THEME.accent, THEME.header, function() if startTutorial then startTutorial() end end)
 		local gap = PHONE and 5 or 8
@@ -17965,6 +17978,93 @@ OpenManagerEvent.OnClientEvent:Connect(function()
 end)
 
 ------------------------------------------------------------
+-- SOUND ON / OFF (EXTRAS, Mark 28 Dec): everything you hear, on your own screen only. While it's off every Sound goes through one
+-- group turned down to nothing (new ones as they're made); on = nothing's touched, so it costs nothing. The server remembers it.
+------------------------------------------------------------
+;(function()
+	local M = { off = false }
+	screens.sound = M
+	local group, watching
+	local function hush(o)
+		if o:IsA("Sound") and o.SoundGroup == nil then o.SoundGroup = group end
+	end
+	function M.set(off, save)
+		off = off == true
+		if off ~= M.off then
+			M.off = off
+			local places = { workspace, game:GetService("SoundService"), playerGui }
+			if off and not group then
+				group = Instance.new("SoundGroup")
+				group.Name = "Mute"
+				group.Parent = game:GetService("SoundService")
+			end
+			if group then group.Volume = off and 0 or 1 end
+			for _, c in ipairs(watching or {}) do c:Disconnect() end
+			watching = nil
+			if off then
+				watching = {}
+				for _, place in ipairs(places) do
+					table.insert(watching, place.DescendantAdded:Connect(hush))
+					for _, o in ipairs(place:GetDescendants()) do hush(o) end
+				end
+			end
+		end
+		if save then
+			local b = content:FindFirstChild("SoundButton")
+			if b then b.Text = off and "SOUND: OFF" or "SOUND: ON" end
+			task.spawn(function()
+				for _ = 1, 5 do -- (the server's sometimes in the middle of saving)
+					local ok, r = pcall(function() return remotes.ClubAction:InvokeServer("mute", off) end)
+					if ok and r and r.applied ~= false and r.message == "" or M.off ~= off then return end
+					task.wait(1)
+				end
+			end)
+		end
+	end
+	-- INVITE MATES: Roblox's own window (it won't open for everybody: some accounts can't send invites)
+	function screens.invite()
+		local ok, can = pcall(function()
+			local Social = game:GetService("SocialService")
+			if not Social:CanSendGameInviteAsync(localPlayer) then return false end
+			Social:PromptGameInvite(localPlayer)
+			return true
+		end)
+		if not (ok and can) then notice("Roblox can't send invites from this account just now.") end
+	end
+end)()
+
+------------------------------------------------------------
+-- CROSSBAR CHALLENGE and the kick-about pitch (src/Crossbar.lua, ModuleScript in ReplicatedStorage; missing = no card, nothing
+-- there). screens.crossbar.play() = the MORE GAMES card.
+------------------------------------------------------------
+;(function()
+	task.spawn(function()
+		local mod = ReplicatedStorage:FindFirstChild("Crossbar") or ReplicatedStorage:WaitForChild("Crossbar", 10)
+		local ok, C = pcall(function() return mod and require(mod) end)
+		if not ok or type(C) ~= "table" or not C.client then return end
+		local function other(name)
+			local okM, m = pcall(function() return require(ReplicatedStorage:FindFirstChild(name)) end)
+			return okM and type(m) == "table" and m or nil
+		end
+		local CardMan = other("CardPlayer")
+		local okC, U = pcall(C.client, { remotes = remotes, player = localPlayer, gui = noticeGui, phone = function() return PHONE end,
+			text = text, btn = btn, box = box, corner = corner, theme = THEME, sounds = other("MatchSounds"),
+			dress = CardMan and function(part)
+				if CardMan.ballReady then CardMan.dress(part, "football", part.Size) end
+			end or nil,
+			windowOpen = function() return gui.Enabled end, setWindowOpen = setWindowOpen,
+			touch = function(on) GuiService.TouchControlsEnabled = on end,
+			back = function() if not locked then setWindowOpen(true) show("HUB") end end })
+		if okC and U then
+			screens.crossbar = U
+			if currentScreen == "HUB" and gui.Enabled and not locked then show("HUB") end
+		elseif not okC then
+			warn("[Crossbar] " .. tostring(U))
+		end
+	end)
+end)()
+
+------------------------------------------------------------
 -- PLAYER V PLAYER, LIVE (src/DuelServer.lua; Mark, 22 Dec): the challenge card (PLAY / NOT NOW), and SKIP, which only
 -- happens when both players agree. The match itself is screens.MATCH. All on screens.duel: no new locals here.
 ------------------------------------------------------------
@@ -18248,6 +18348,7 @@ task.spawn(function()
 		end
 	until state
 	applyState(state)
+	if screens.sound then screens.sound.set(state and state.mute) end -- SOUND: OFF, as he left it last time
 	task.delay(0.1, function() hello:Destroy() end) -- (whatever happens below, it goes)
 	-- first time (or an old save): pick your player-manager's position first; the guided
 	-- tour then starts when they press DONE (see screens.YOURPLAYER)

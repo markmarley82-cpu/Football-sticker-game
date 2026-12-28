@@ -15,7 +15,7 @@ SERVER_SCRIPT = ["StickerServer"]  # Script in ServerScriptService
 SERVER = ["MatchEngine", "Season", "StadiumBuilder", "Competitions", "TradeServer", "LooksServer", "LooksWorld",
           "LivePitchServer", "FeedbackServer", "DuelServer"]  # ModuleScripts next to it
 CLIENT = ["StickerBook", "Sprint"]  # LocalScripts in StarterPlayerScripts
-SHARED = ["Achievements", "BadgeDesigner", "CardPlayer", "Celebrations", "ClubCrests", "EastTownArt", "FootballData",
+SHARED = ["Achievements", "BadgeDesigner", "CardPlayer", "Celebrations", "ClubCrests", "Crossbar", "EastTownArt", "FootballData",
           "GroundArt", "HallOfFame", "LeagueArchArt", "LeagueTV", "LivePitch", "Looks", "LooksShop", "MascotArt", "MatchDay",
           "MatchSounds", "MatchdayStreets", "Missions", "PackShow", "PlayerShapes", "StreetArt", "Supporters", "TownArt", "TradeRules",
           "TrophyArt", "WorldArt"]  # ModuleScripts in ReplicatedStorage

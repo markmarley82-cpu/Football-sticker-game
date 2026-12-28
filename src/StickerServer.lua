@@ -49,6 +49,16 @@ function FAIR_PAY.solo(saved)
 	end
 	return o
 end
+-- CROSSBAR CHALLENGE and the kick-about pitch (ModuleScript "Crossbar" in ReplicatedStorage). Missing = neither is there.
+FAIR_PAY.crossbar = (function()
+	local module = game:GetService("ReplicatedStorage"):FindFirstChild("Crossbar")
+	local ok, m = pcall(function() return module and require(module) end)
+	return ok and type(m) == "table" and m.clean and m or nil
+end)()
+function FAIR_PAY.cross(saved) -- what's saved: best, hits, goes and today's coins
+	if FAIR_PAY.crossbar then return FAIR_PAY.crossbar.clean(saved) end
+	return type(saved) == "table" and saved or {}
+end
 local ARCH_X = 740 -- League Arch's forecourt starts about here (DRESSED TO IMPRESS achievement)
 local MATCH_COOLDOWN = 45         -- seconds between kick-offs, so coins can't be farmed (was 10: abandoning and restarting paid a full match every 10 s)
 local GATE_MONEY_PER_LEVEL = 0    -- was 5 a level a home match; 0 since looks-shop: upgrades can be bought with
@@ -1269,6 +1279,8 @@ local function loadProfile(player)
 		derbies = {}, -- DERBY record v each player: [tostring(UserId)] = { w, d, l, name, day, doubles }
 		lastRival = nil, -- tostring(UserId) of the last derby opponent (Club screen)
 		solo = FAIR_PAY.solo(nil), -- shootouts against the computer
+		cross = FAIR_PAY.cross(nil), -- the crossbar challenge
+		mute = nil, -- true = SOUND OFF (EXTRAS)
 		achievements = {}, -- ACHIEVEMENTS: id -> unix time earned
 		stats = Ach and Ach.cleanStats(nil) or {}, -- counters for achievements (goals, clean sheets, streaks...)
 		userId = player.UserId, -- daily missions are picked by user id and day (not saved)
@@ -1332,6 +1344,8 @@ local function loadProfile(player)
 				profile.tutorialDone=saved.tutorialDone==true
 				profile.derbies,profile.lastRival=cleanDerbies(saved.derbies,saved.lastRival)
 				profile.solo=FAIR_PAY.solo(saved.solo)
+				profile.cross=FAIR_PAY.cross(saved.cross)
+				profile.mute=saved.mute==true or nil
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
 				if type(saved.f2f)=="table" then profile.f2f=saved.f2f end -- trading: held cards are given back on join (TradeServer)
 				profile.celebs=cleanCelebs(saved.celebs)
@@ -1517,7 +1531,7 @@ local function writeProfile(player,p,pending,release)
 				nameText=p.nameText,groundText=p.groundText,badgeTyped=p.badgeTyped,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,hall=p.hall,
 				trophies=p.trophies,cl=p.cl,market=p.market,
-				derbies=p.derbies,lastRival=p.lastRival,solo=p.solo,
+				derbies=p.derbies,lastRival=p.lastRival,solo=p.solo,cross=p.cross,mute=p.mute,
 				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,looks=p.looks,
 				me={role=p.me.role,xp=p.me.xp,rating=p.me.rating,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
@@ -1627,6 +1641,7 @@ local function stateFor(profile)
 		groundName = profile.groundName, -- typed ground name (filtered); nil = Data.venue(style)
 		wearKit = profile.wearKit,
 		matchView = profile.matchView,
+		mute = profile.mute,
 		tutorialDone = profile.tutorialDone or profile.record.played > 0, -- old saves with matches played count as done
 		clubCreated = profile.clubCreated or profile.record.played > 0, -- CREATE YOUR CLUB wizard done (see loadProfile)
 		clubStep = profile.clubStep,
@@ -1688,6 +1703,7 @@ end
 local function achieve(player, profile, quiet, line)
 	if not Ach then return 0 end
 	local got = Ach.check(profile, achCtx)
+	if player then Ach.giveBadges(player, profile) end
 	if #got == 0 then return 0 end
 	local cards, coins, packs = {}, 0, 0
 	for _, a in ipairs(got) do
@@ -3539,6 +3555,10 @@ ClubAction.OnServerInvoke=function(player,action,value)
     else message=saveProfile(player,p) and "Shirt number saved." or "Number applied. Save not confirmed." end
    end
   end
+	elseif action=="mute" then -- SOUND ON / OFF (your own screen does it; this only remembers it)
+		p.mute=value==true or nil
+		p.dirty=true
+		applied=true
 	elseif action=="style" or action=="kitStyle" then
 		local t=Data.style(value)
 		t.boots=p.style.boots -- (what you've bought, never what the screen sent)
@@ -4469,6 +4489,24 @@ game:BindToClose(function()
 		task.wait(0.2)
 	end
 end)
+
+-- CROSSBAR CHALLENGE and the kick-about pitch, by West Park (src/Crossbar.lua, ModuleScript in ReplicatedStorage)
+;(function()
+	if not FAIR_PAY.crossbar then warn("[Stickers] No Crossbar module: no crossbar challenge.") return end
+	local ok, err = pcall(FAIR_PAY.crossbar.server, {
+		Players = Players, remotes = remotes, profiles = profiles, day = derbyToday,
+		busy = function(player)
+			local p = profiles[player]
+			return not p or p.live ~= nil or p.duel ~= nil or Trade.server ~= nil and Trade.server._trades[player] ~= nil
+		end,
+		push = function(player)
+			local p = profiles[player]
+			if p then StateChanged:FireClient(player, stateFor(p)) end
+		end,
+		notice = function(player, words) NoticeEvent:FireClient(player, words) end,
+	})
+	if not ok then warn("[Stickers] The crossbar challenge didn't start: " .. tostring(err)) end
+end)()
 
 ------------------------------------------------------------
 -- LOOKS SHOP (src/LooksServer.lua, ModuleScript in ServerScriptService; missing = no looks shop).

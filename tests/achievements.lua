@@ -63,6 +63,7 @@ local src=io.open('StickerServer.lua'):read('*a')
 local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local A=dofile('Achievements.lua')
 modules.Achievements=A
+modules.Crossbar=dofile('Crossbar.lua')
 local api=assert(load(server..[[
 return {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,
  match=PlayMatchRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,
@@ -345,4 +346,8 @@ local hs,as=pr.history[1],op.history[1]
 ok(pr.stats.goals==g0+hs.scored and op.stats.goals==og0+as.scored,"both sides' goals counted")
 ok(pr.stats.derbyWins==w0+(hs.scored>hs.conceded and 1 or 0) and op.stats.derbyWins==ow0+(as.scored>as.conceded and 1 or 0),"derby wins for whoever won")
 print("PASS challenge ("..hs.scored.."-"..hs.conceded..")")
+-- 9. SOUND: OFF and the crossbar challenge's best are remembered
+t+=5 local r=api.act(kid,"mute",true) ok(r.applied and r.message=="" and r.state.mute==true,"sound off") pr.cross.best=4 pr.cross.paid=25
+t+=5 ok(api.save(kid,pr,true),"saved") local again=api.load(kid) ok(again.mute==true and again.cross.best==4 and again.cross.paid==25,"remembered")
+t+=5 r=api.act(kid,"mute",false) ok(r.state.mute==nil,"and on again")
 print("ACHIEVEMENTS: all "..checks.." checks passed")

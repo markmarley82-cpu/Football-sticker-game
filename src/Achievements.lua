@@ -432,6 +432,36 @@ function Ach.packOpened(profile, keys)
 end
 
 -- What the screen needs: when each was earned, and how far along the rest are
+-- ROBLOX BADGES (Mark, 28 Dec: they show on a player's own Roblox profile): achievement id -> the badge's id. 0 = not made yet.
+-- Mark's PC makes them on the Creator Dashboard; the pictures are GPT's (assets/roblox-badges/<achievement id>.png).
+-- Given for the achievement, so anybody who's earned it already gets the badge the next time he joins.
+Ach.BADGES = {
+	["first-goal"] = 0, ["first-win"] = 0, ["hat-trick"] = 0, ["clean-sheet"] = 0, ["giant-killer"] = 0,
+	["what-a-save"] = 0, ["cheeky-chip"] = 0, ["loyal-fan"] = 0, ["goals-100"] = 0, ["full-house"] = 0,
+}
+Ach.badged = setmetatable({}, { __mode = "k" }) -- profile -> the ones asked about since he joined
+function Ach.giveBadges(player, profile)
+	for id, badge in pairs(Ach.BADGES) do
+		if badge ~= 0 and profile.achievements and profile.achievements[id] then
+			local done = Ach.badged[profile] or {}
+			Ach.badged[profile] = done
+			if not done[id] then
+				done[id] = true
+				task.spawn(function()
+					local ok, err = pcall(function()
+						local service = game:GetService("BadgeService")
+						if not service:UserHasBadgeAsync(player.UserId, badge) then service:AwardBadgeAsync(player.UserId, badge) end
+					end)
+					if not ok then
+						done[id] = nil -- (asked again the next time he earns something, or joins)
+						warn("[Badges] " .. id .. ": " .. tostring(err))
+					end
+				end)
+			end
+		end
+	end
+end
+
 function Ach.state(profile, ctx)
 	local p = Ach.progress(profile, ctx)
 	local have = {}
