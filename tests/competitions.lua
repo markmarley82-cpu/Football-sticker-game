@@ -129,8 +129,9 @@ local news={}
 local function find(name) for _,o in ipairs(api.remotes:GetChildren()) do if o.Name==name then return o end end end
 local compFn=assert(find("Competition"),"no Competition remote")
 local newsEv=assert(find("CompetitionNews"),"no CompetitionNews remote")
-newsEv.FireClient=function(_,p,info) news[p.UserId]=news[p.UserId] or {} table.insert(news[p.UserId],info) end
 local function ask(p,what) return compFn.OnServerInvoke(p,what) end
+-- (your own cup ties played live: tests/servercup.lua. Here everyone presses PLAY IT FOR ME)
+newsEv.FireClient=function(_,p,info) news[p.UserId]=news[p.UserId] or {} table.insert(news[p.UserId],info) if info.kind=="tie" then ask(p,"tieNo") end end
 local checks=0
 local function ok(cond,msg) assert(cond,msg) checks+=1 end
 

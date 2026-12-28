@@ -2165,6 +2165,13 @@ local function fullTime(player, profile)
 	m.youShoot, m.youSave, m.youChoose = nil, nil, nil
 	Engine.finish(m)
 	local r = Engine.result(m)
+	if live.cupTie then -- SERVER CUP: XP and the cup's own prizes, nothing else (Competitions settles it)
+		local extra = live.cupTie.done(r)
+		local out = FAIR_PAY.cupLook(live, payload(profile, live, r))
+		for k, v in pairs(extra or {}) do out[k] = v end
+		out.state = stateFor(profile)
+		return r, out
+	end
 	local pensWon = r.pens ~= nil and r.pens.won == "home" -- a cup tie won on penalties is a win (r's goals stay level)
 	local injuryNews = updateInjuries(profile, r, "home")
 	for _, line in ipairs(updateSuspensions(profile, r, "home")) do
@@ -2295,6 +2302,12 @@ local function fullTime(player, profile)
 	return r, out
 end
 
+-- SERVER CUP: what's different on the match screen in one of its ties
+function FAIR_PAY.cupLook(live, out)
+	if live.cupTie then out.cupTie, out.backTo, out.contest = true, "CUPS", live.cupTie.contest end
+	return out
+end
+
 -- The whole match with no half-time changes (challenges, or a match left at half time)
 local function playAndPay(player, profile, opponent, atHome)
 	kickOff(player, profile, opponent, atHome)
@@ -2318,7 +2331,7 @@ local function respond(player, profile)
 		return out
 	end
 	local r = Engine.result(m)
-	local out = payload(profile, live, r)
+	local out = FAIR_PAY.cupLook(live, payload(profile, live, r))
 	if LivePitchHook and live.interactive then pcall(LivePitchHook.step, player, out, false, live) end -- LIVE PITCH
 	do -- (at a stop too: the screen is still playing the minutes before it, and SUBS can be open)
 		-- who could come on: not anyone on the pitch, or already taken off
@@ -4174,6 +4187,39 @@ if Comp then
 		teamFor = teamFor, snapshot = snapshot, teamFromSnapshot = teamFromSnapshot,
 		giveXP = giveXP, sheet = sheet, strength = strength, stateFor = stateFor,
 		clubsByStrength = clubsByStrength, arch = archShow,
+		-- A SERVER CUP TIE PLAYED LIVE. tieBusy: something else is on his screen. tieSolo: against the computer (it runs foe's
+		-- team: a wee club, or a player who isn't there). tieDuel: two players, one match. cup = { contest, done(r) -> his extra }
+		-- for tieSolo, { contest, settle(D) } for tieDuel. Both give back the match, or nil if it couldn't start.
+		tieBusy = function(player)
+			local p = profiles[player]
+			return not p or p.live ~= nil or p.duel ~= nil or p.opening == true or (Trade.server ~= nil and Trade.server._trades[player] ~= nil)
+		end,
+		tieSolo = function(player, foe, cup)
+			local p = profiles[player]
+			if not p or p.live or p.duel then return nil end
+			local mine = teamFor(player)
+			if not mine then return nil end
+			local m = Engine.startMatch(mine, foe)
+			m.knockout = true
+			m.youShoot, m.youSave, m.youChoose = "home", "home", "home"
+			m.shotsLeft, m.savesLeft, m.choicesLeft = Engine.YOUR_SHOTS, Engine.YOUR_SAVES, Engine.CHOICES
+			Engine.playTo(m, MATCH_STEP)
+			p.live = { m = m, mine = mine, opponent = foe, atHome = true, started = os.clock(), ownerName = player.DisplayName, interactive = true,
+				weather = "SUN", cupTie = cup, ratings = { home = strength(m.sides[1].xi), away = strength(m.sides[2].xi) } }
+			ChallengeResultEvent:FireClient(player, respond(player, p))
+			return m
+		end,
+		tieDuel = function(a, b, cup)
+			if not DuelHook then return nil end
+			local D = DuelHook.begin(a, b, nil, cup)
+			return D and D.m
+		end,
+		-- it's gone on too long and the others are waiting: the computer finishes it
+		tieStop = function(player, m)
+			local p = profiles[player]
+			if not p then return end
+			if p.live and p.live.m == m then fullTime(player, p) elseif p.duel and p.duel.m == m then DuelHook.playOut(p.duel) end
+		end,
 		saveNow = function(player, p) return saveProfile(player, p, true) end, -- a prize kept while away: saved at once
 		notice = function(player, msg) NoticeEvent:FireClient(player, msg) end,
 		pushState = function(player)
@@ -4486,7 +4532,7 @@ task.spawn(function()
 		task.wait(1)
 		sinceSave += 1
 		for player, profile in pairs(profiles) do
-			if profile.live and os.clock() - profile.live.started > HALF_TIME_LIMIT then
+			if profile.live and os.clock() - profile.live.started > (profile.live.cupTie and 150 or HALF_TIME_LIMIT) then -- (the others in the cup are waiting)
 				local ok, _, out = pcall(fullTime, player, profile)
 				if ok and out then
 					StateChanged:FireClient(player, out.state)

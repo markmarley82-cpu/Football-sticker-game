@@ -103,8 +103,8 @@ function LivePitch.seatView(view, ball)
 	return Vector3.new(ball.X * 0.72, C.height, C.back), Vector3.new(ball.X * 0.8, 0, ball.Z * 0.4), C.follow
 end
 -- the clock on a ticket holder's score box
-function LivePitch.seatClock(minute, ended, hold) -- (matches between two players: always 90)
-	if ended and minute >= 90 then return "FT" end
+function LivePitch.seatClock(minute, ended, hold, last) -- last: 120 for a cup tie with extra time
+	if ended and minute >= (last or 90) then return "FT" end
 	if hold == "half" then return "HALF TIME" end
 	return math.max(minute, 0) .. "'" .. (hold == "choice" and "  CHOOSING..." or "")
 end
@@ -723,10 +723,10 @@ function LivePitch.start(opts)
 					drawSeat()
 					local m = sg.build and sg.build.shown or sg.minute
 					local h, a = LivePitch.score(sg.events, m)
-					if sg.ended and m >= 90 and sg.final then h, a = sg.final[1] or h, sg.final[2] or a end
+					if sg.ended and m >= (sg.last or 90) and sg.final then h, a = sg.final[1] or h, sg.final[2] or a end
 					bug.Visible = true
 					bug.Text = string.format("%s  %d - %d  %s   %s", string.upper(tostring(sg.info.home or "HOME")), h, a,
-						string.upper(tostring(sg.info.away or "AWAY")), LivePitch.seatClock(m, sg.ended, m >= sg.minute and sg.hold or nil))
+						string.upper(tostring(sg.info.away or "AWAY")), LivePitch.seatClock(m, sg.ended, m >= sg.minute and sg.hold or nil, sg.last))
 					bug.Size = small and UDim2.fromOffset(0, 30) or UDim2.fromOffset(0, 38)
 					bug.TextSize = small and 15 or 20
 					-- two long club names run under the TV button: then it's a row down

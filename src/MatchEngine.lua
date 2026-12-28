@@ -797,6 +797,9 @@ function CUP.whistle(m, minute)
 		if m.youShoot then m.shotsLeft = math.max(m.shotsLeft or 0, 1) end -- one more of each for you
 		if m.youSave then m.savesLeft = math.max(m.savesLeft or 0, 1) end
 		if m.youChoose then m.choicesLeft = math.max(m.choicesLeft or 0, 1) end
+		for _, left in pairs(m.duel or {}) do -- (two players: one more of each for both)
+			for _, k in ipairs({ "shotsLeft", "savesLeft", "choicesLeft" }) do left[k] = math.max(left[k] or 0, 1) end
+		end
 		say(m, 90, string.format("All square after 90 minutes: %s %d - %d %s. EXTRA TIME!", m.home.name, a.goals, b.goals, m.away.name), nil, "extratime")
 	elseif minute == 105 and m.extra then
 		say(m, 105, string.format("Half time in extra time: %s %d - %d %s.", m.home.name, a.goals, b.goals, m.away.name), nil, "extrahalf")
@@ -1435,7 +1438,7 @@ local function pendingShot(m, forSide)
 	end
 	if c.versus and forSide == c.def.side then
 		-- you're the keeper, and he's choosing his spot right now: no hint
-		return { defend = true, versus = true, penalty = c.penalty, freekick = c.freekick, minute = c.minute, who = c.shooter.player.name,
+		return { defend = true, versus = true, shootout = c.shootout, penalty = c.penalty, freekick = c.freekick, minute = c.minute, who = c.shooter.player.name,
 			keeper = c.keeperE.player.name, att = round(c.shot), gk = round(c.keeper) }
 	end
 	if c.choice then
@@ -1738,7 +1741,7 @@ end
 function CUP.kick(m)
 	local side = #m.pens.home == #m.pens.away and "home" or "away"
 	local c = spotKick(m, side, #m.pens[side] + 1)
-	c.versus = nil
+	c.versus = m.duel ~= nil or nil -- (two players: one shoots, the other dives)
 	c.att.shots -= 1 -- (a shootout isn't in the match's numbers)
 	c.before = { #m.events }
 	for i, x in ipairs(m.sides) do c.before[i + 1] = { goals = x.goals, shots = x.shots, onTarget = x.onTarget } end

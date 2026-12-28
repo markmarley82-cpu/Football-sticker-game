@@ -4705,6 +4705,9 @@ screens.CUPS = function(message)
 		local b = button((v.humans or 0) >= (v.minHumans or 2) and "START NOW" or "WAITING FOR 2+", act("go"))
 		b.Name = "StartNow"
 	end
+	if v.tieWaiting then -- (the card's gone, or he pressed nothing yet)
+		button("PLAY YOUR TIE", act("tieYes"), THEME.accent).Name = "PlayTie"
+	end
 	if v.canWatch and bx < 400 then
 		button("WATCH FINAL", function()
 			if locked then
@@ -16984,6 +16987,16 @@ task.spawn(function()
 					local r = compAsk("join")
 					notice(r and r.message or "Couldn't join. Try the CUPS screen.")
 				end, info.seconds or 90, "signup")
+		elseif info.kind == "tie" then
+			-- your own cup tie: play it, or let your team get on with it (no answer = the same as NO)
+			screens.duel.askCard("CupTie", "YOUR CUP TIE!", string.format("Server Cup %s against %s. Do you want to play it?", info.round or "tie", info.foe or "?"),
+				"PLAY!", "PLAY IT FOR ME", info.seconds, function()
+					if locked then notice("Finish what you're doing first, then press PLAY!") return false end
+					task.spawn(function()
+						local r = compAsk("tieYes")
+						if r and r.message and r.message ~= "Kick off!" then notice(r.message) end
+					end)
+				end, function() task.spawn(compAsk, "tieNo") end)
 		elseif info.kind == "finalSoon" then
 			notice(string.format("Server Cup final at League Arch in %d s: %s v %s!", info.seconds or 30, info.home or "?", info.away or "?"))
 		elseif info.kind == "final" then
@@ -18006,6 +18019,7 @@ end)
 		n.Activated:Connect(function() if U.card == f then drop() if onNo then onNo() end end end)
 		task.delay(secs or 20, function() if U.card == f then drop() end end)
 	end
+	U.askCard = card -- (the Server Cup asks with it too)
 	-- TICKETS (Mark: "watch other players' matches when two players play each other, by buying a ticket"): U.matches = what's on
 	-- in this server, { id, home, away }. A card says so once (not on top of anything else, and not for a while after NOT NOW);
 	-- the WATCH card on MORE GAMES is there as long as a match is on. The watching itself is LivePitch's (handle.sit).
@@ -18093,7 +18107,9 @@ end)
 		U.event = ev
 		ev.OnClientEvent:Connect(function(info)
 			if type(info) ~= "table" then return end
-			if info.t == "ask" then
+			if info.t == "ask" and U.card and U.card.Name == "CupTie" then
+				U.fire("answer", false) -- (his cup tie comes first)
+			elseif info.t == "ask" then
 				card("DuelAsk", info.again and "REMATCH?" or info.pens and "PENALTY SHOOTOUT!" or "DERBY CHALLENGE!",
 					string.format(info.again and "%s (%s) wants to play you again!" or info.pens and "%s (%s) wants a shootout. Five kicks each!" or "%s (%s) wants to play you. You both make the choices!", info.name or "Someone", info.club or ""),
 					"PLAY!", "NOT NOW", info.seconds, function()
@@ -18132,7 +18148,7 @@ end)()
 
 -- You challenged someone's ground: watch the match
 ChallengeResultEvent.OnClientEvent:Connect(function(result)
-	if locked and result.duel then
+	if locked and (result.duel or result.cupTie) then
 		-- a live match is starting and something's still on this screen (a pack, a final): a few seconds to finish it
 		local waited = 0
 		while locked and waited < 15 do waited += task.wait(0.25) end

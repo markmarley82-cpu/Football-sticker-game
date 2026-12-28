@@ -71,6 +71,7 @@ function Duel.viewOf(r, side)
 	if turn then
 		out.homeGoals, out.awayGoals = r.awayGoals, r.homeGoals
 		out.homeXI, out.awayXI = r.awayXI, r.homeXI
+		if r.pens then out.pens = { home = r.pens.away, away = r.pens.home, won = r.pens.won and other(r.pens.won) } end -- (a cup tie's shootout)
 		out.styles, out.subsUsed, out.stats = swapped(r.styles), swapped(r.subsUsed), swapped(r.stats)
 		if r.motm then
 			out.motm = {}
@@ -96,11 +97,12 @@ local function payloadFor(D, S)
 	out.coach = out.halfTime and E.coach and E.coach(m, S.side, false) or nil
 	out.challenge = true
 	out.duel = { with = nameOf(D[other(S.side)].player) }
+	if D.cup then out.contest, out.backTo = D.cup.contest, "CUPS" end
 	if m.pending and not his then
 		local c = m.pending
 		out.duel.waiting = string.format(WAITING[c.choice and "choice" or c.defend and "save" or "shot"], out.duel.with)
 	end
-	out.derby = { title = string.format("DERBY DAY: %s v %s", S.profile.clubName, D[other(S.side)].profile.clubName) }
+	out.derby = not D.cup and { title = string.format("DERBY DAY: %s v %s", S.profile.clubName, D[other(S.side)].profile.clubName) } or nil
 	out.bench = ctx.bench(S.profile, m, S.side) -- (always: SUBS can be open while the match waits at a shot)
 	out.state = ctx.state(S.profile)
 	if D.pens then Pens.payload(D, S, out) end
@@ -193,7 +195,7 @@ local function moved(D)
 	D.home.answer, D.away.answer = nil, nil
 end
 local function nextStop(D)
-	return math.min(D.secondHalf and 90 or 45, (math.floor(D.m.minute / ctx.STEP) + 1) * ctx.STEP)
+	return math.min(D.secondHalf and ctx.Engine.lastMinute(D.m) or 45, (math.floor(D.m.minute / ctx.STEP) + 1) * ctx.STEP)
 end
 
 ------------------------------------------------------------
@@ -243,7 +245,7 @@ local function showFans(D)
 	r.homeName, r.awayName = m.home.name, m.away.name
 	local v = Duel.viewOf(r, "away") -- the pitch is the owner's: he's "home" on it
 	local why = m.pending and "choice" or m.minute == 45 and not D.secondHalf and "half" or nil
-	ctx.pitch.duelStep(D, v.events, m.minute, why, D.done and { v.homeGoals, v.awayGoals } or nil)
+	ctx.pitch.duelStep(D, v.events, m.minute, why, D.done and { v.homeGoals, v.awayGoals } or nil, r.last)
 end
 local function payBack(D, fan)
 	local F, p = D.fans[fan], ctx.profiles[fan]
@@ -340,10 +342,10 @@ local function finish(D)
 	for _, side in ipairs({ "home", "away" }) do
 		D[side].profile.duel = nil
 	end
-	for _, side in ipairs({ "home", "away" }) do
+	for _, side in ipairs(D.cup and {} or { "home", "away" }) do -- (no rematch of a cup tie)
 		lastFoe[D[side].player] = { foe = D[other(side)].player, pens = D.pens ~= nil, host = D.away.player, at = now() }
 	end
-	local ok, extra = pcall(D.pens and ctx.pensSettle or ctx.settle, D)
+	local ok, extra = pcall(D.cup and D.cup.settle or D.pens and ctx.pensSettle or ctx.settle, D)
 	if not ok then warn("[Duel] full time: " .. tostring(extra)) end
 	local okGate, gate = pcall(shutGate, D) -- TICKETS: the owner's told on his full-time screen
 	if not okGate then warn("[Duel] gate: " .. tostring(gate)) end
@@ -358,7 +360,7 @@ local function finish(D)
 			for k, v in pairs(ok and type(extra) == "table" and extra[side] or {}) do out[k] = v end
 			out.duel = nil -- it's only a recording now: this player can skip on his own
 			out.duelDone = true
-			out.rematch = not D.quit and { name = nameOf(D[other(side)].player), pens = D.pens ~= nil } or nil
+			out.rematch = not D.quit and not D.cup and { name = nameOf(D[other(side)].player), pens = D.pens ~= nil } or nil
 			out.state = ctx.state(S.profile)
 			S.final = out
 		else
@@ -394,7 +396,7 @@ local function playOut(D)
 		end
 	end
 	D.secondHalf = true
-	ctx.Engine.playTo(D.m, 90)
+	ctx.Engine.finish(D.m) -- (a cup tie: extra time and penalties too)
 	finish(D)
 end
 
@@ -450,11 +452,11 @@ local function progress(D)
 		if m.minute == 45 then D.secondHalf = true end
 	end
 	-- on to the next stop, except: a free kick's own shot comes next, or it's half time (that waits for both)
-	if not m.pending and not (m.minute == 45 and not D.secondHalf) and m.minute < 90 then
+	if not m.pending and not (m.minute == 45 and not D.secondHalf) and m.minute < E.lastMinute(m) then
 		E.playTo(m, nextStop(D))
 	end
 	moved(D)
-	if m.minute >= 90 and not m.pending then finish(D) else pcall(showFans, D) end
+	if m.minute >= E.lastMinute(m) and not m.pending then finish(D) else pcall(showFans, D) end
 end
 
 -- is there anything new for this player's screen? It can only take a new part of the match at a later minute, at half
@@ -631,16 +633,21 @@ function Duel.ask(visitor, owner, how)
 	ctx.notice(visitor, (how.again and "Rematch? Asking " or how.pens and "Shootout challenge sent to " or "Challenge sent to ") .. nameOf(owner) .. ". Waiting for a yes...")
 end
 
-local function begin(visitor, owner, pens)
+-- cup = a SERVER CUP tie (Competitions): { contest = for the match screen, settle(D) -> { home = extra, away = extra } }
+local function begin(visitor, owner, pens, cup)
 	local p, q = ctx.profiles[visitor], ctx.profiles[owner]
-	local live, theirs = (pens and ctx.pensOff or ctx.kickOff)(visitor, p, owner, q) -- a live table for each side, sharing one match
+	local live, theirs = ((pens or cup) and ctx.pensOff or ctx.kickOff)(visitor, p, owner, q) -- a live table for each side, sharing one match
 	local m = live.m
 	local function stops() return { shotsLeft = ctx.Engine.YOUR_SHOTS, savesLeft = ctx.Engine.YOUR_SAVES, choicesLeft = ctx.Engine.CHOICES } end
 	m.duel = { home = stops(), away = stops() }
 	local function side(which, player, profile, l)
 		return { side = which, player = player, profile = profile, live = l, seen = 0, minute = 0, ready = -1, missed = 0 }
 	end
-	local D = { m = m, v = 1, at = now(), secondHalf = false,
+	if cup then
+		m.knockout = true
+		ctx.Engine.playTo(m, ctx.STEP)
+	end
+	local D = { m = m, v = 1, at = now(), secondHalf = false, cup = cup,
 		home = side("home", visitor, p, live), away = side("away", owner, q, theirs) }
 	if pens then
 		D.pens = { home = {}, away = {} }
@@ -660,6 +667,7 @@ local function begin(visitor, owner, pens)
 	return D
 end
 Duel.begin = begin
+Duel.playOut = playOut -- (a cup tie that's gone on too long: Competitions)
 
 function Duel.answer(player, yes)
 	local a = asks[player]

@@ -6,6 +6,9 @@
 -- SERVER CUP: players on the same server sign up (90 s), the server fills the
 -- draw to 4 or 8 with wee league clubs and plays a round every 45 s. The final is
 -- announced 30 s ahead and played at League Arch; everyone can watch it.
+-- YOUR OWN TIES ARE YOURS TO PLAY (Mark, 28 Dec: "Aye, start with the Server Cup"): when a round starts, each player still in is asked
+-- PLAY! or PLAY IT FOR ME. Two who both say PLAY play each other (DuelServer); one plays the computer, which runs the other team;
+-- nobody = worked out at once, as before. The next round waits for the ties being played.
 -- CHAMPIONS LEAGUE: SEASON FIXTURES (league and cup, from the SEASON screen or PLAY NEXT
 -- FIXTURE) earn weekly points (3 a win, 1 a draw, 10 fixtures a day counted). Friendlies picked
 -- from PLAY MATCH and challenges earn none (StickerServer fullTime decides). Each Monday last week's top 8 (or top 4)
@@ -22,6 +25,10 @@ Comp.ROUND_GAP = 45          -- seconds between rounds
 Comp.FIRST_ROUND_WAIT = 8    -- after sign-ups close, the first round
 Comp.FINAL_WARNING = 30      -- the final is announced this long before kick-off
 Comp.FINAL_SHOW_SECONDS = 100 -- League Arch's display runs the final over this long, then FULL TIME
+Comp.TIE_ASK = 45            -- your tie's card waits this long for PLAY! or PLAY IT FOR ME
+Comp.TIE_HOLD = 180          -- ...and this long for you to finish what you're doing before it's shown at all
+Comp.TIE_MAX = 720           -- a tie still being played after this is finished by the computer
+Comp.FINAL_SETTLE = 20       -- a final that was played live: the players' screens show the end of it before the prizes
 Comp.CUP_KEEP = 300          -- a finished cup stays on the CUPS screen this long
 Comp.CUP_GAP = 600           -- a new Server Cup only this long after the last one finished (two accounts could
                              -- otherwise farm a cup's coins and pack every ~2.5 minutes; exploit fix, 20 Dec)
@@ -126,6 +133,17 @@ function Comp.tieResult(ag, bg)
 	return res
 end
 
+-- ...from a match somebody played (extra time and penalties already in it). flip: b was the match's home side
+function Comp.playedResult(r, flip)
+	local ag, bg = r.homeGoals, r.awayGoals
+	if flip then ag, bg = bg, ag end
+	if ag ~= bg or not (r.pens and r.pens.won) then return Comp.tieResult(ag, bg) end
+	local n = { home = 0, away = 0 }
+	for side in pairs(n) do for _, k in ipairs(r.pens[side]) do if k then n[side] += 1 end end end
+	local a = flip and "away" or "home"
+	return { ag = ag, bg = bg, pa = n[a], pb = n[flip and "home" or "away"], win = r.pens.won == a and "a" or "b" }
+end
+
 function Comp.scoreText(res)
 	if not res then return "" end
 	local s = res.ag .. " - " .. res.bg
@@ -223,7 +241,7 @@ local function matchView(r, home, away, extra)
 		home = home.name, away = away.name, homeKit = hk, awayKit = ak, homeKeeperKit = hkk, awayKeeperKit = akk,
 		homeCrest = home.crest, awayCrest = away.crest,
 		stadium = table.clone(ARCH_GROUND), weather = "SUN", -- Mark: no night (was NIGHT for the cup final)
-		homeGoals = r.homeGoals, awayGoals = r.awayGoals, minute = 90, halfTime = false,
+		homeGoals = r.homeGoals, awayGoals = r.awayGoals, minute = r.last or 90, last = r.last, extraTime = r.extra, halfTime = false,
 		events = r.events, notes = r.notes, styles = r.styles, subsUsed = r.subsUsed.home, maxSubs = Engine.MAX_SUBS,
 		homeFormation = home.formation, awayFormation = away.formation, stats = r.stats, attacks = r.attacks, efforts = r.efforts,
 		homeXI = ctx.sheet(r.homeXI, home.shirtNumbers), awayXI = ctx.sheet(r.awayXI, away.shirtNumbers),
@@ -311,13 +329,18 @@ end
 local function cupStatus(c)
 	if c.phase == "signup" then
 		return string.format("Sign-ups close in %d s. %d of %d joined.", math.max(0, math.ceil(c.closes - now())), humansIn(c), Comp.MAX_HUMANS)
+	elseif c.open then
+		local left = 0
+		for _, T in ipairs(c.open) do if not T.res then left += 1 end end
+		if c.phase == "final" then return "The final is being played right now!" end
+		return string.format("%s: %d %s being played right now.", Comp.roundName(c.nextSize or 4), left, left == 1 and "tie is" or "ties are")
 	elseif c.phase == "playing" then
 		if c.finalAt then
 			return string.format("Final at League Arch in %d s!", math.max(0, math.ceil(c.finalAt - now())))
 		end
 		return string.format("%s in %d s.", Comp.roundName(c.nextSize or 4), math.max(0, math.ceil(c.nextAt - now())))
 	elseif c.phase == "final" then
-		return "The final is LIVE at League Arch! Press WATCH FINAL."
+		return c.played and "The final's just finished!" or "The final is LIVE at League Arch! Press WATCH FINAL."
 	elseif c.phase == "done" then
 		return c.champion and (c.champion .. " won the Server Cup!") or "The Server Cup is over."
 	end
@@ -327,7 +350,7 @@ end
 local function cupView(player)
 	local c = cup or lastCup
 	local v = { phase = c and c.phase or "none", canWatch = lastFinal ~= nil, canStart = cup == nil or cup.phase == "done",
-		rules = string.format("%d-%d players on this server. Free to enter. Your saved team plays. Wee league clubs fill the gaps. A round every %d s; the final is at League Arch. Prizes: everyone %d coins, runner-up +%d, winner +%d and %d pack and a trophy.",
+		rules = string.format("%d-%d players on this server. Free to enter. Play your own ties, or let your team play them for you. Wee league clubs fill the gaps. A round every %d s; the final is at League Arch. Prizes: everyone %d coins, runner-up +%d, winner +%d and %d pack and a trophy.",
 			Comp.MIN_HUMANS, Comp.MAX_HUMANS, Comp.ROUND_GAP, Comp.CUP_ENTRY_COINS, Comp.CUP_RUNNER_UP_COINS, Comp.CUP_WIN_COINS, Comp.CUP_WIN_PACKS) }
 	if not c then return v end
 	v.status = cupStatus(c)
@@ -337,8 +360,11 @@ local function cupView(player)
 	v.humans = humansIn(c)
 	v.minHumans = Comp.MIN_HUMANS
 	-- seconds to the next thing (sign-ups closing, the next round, the final), for the countdown
-	local nextAt = c.phase == "signup" and c.closes or c.phase == "playing" and (c.finalAt or c.nextAt) or nil
+	local nextAt = c.phase == "signup" and c.closes or c.phase == "playing" and not c.open and (c.finalAt or c.nextAt) or nil
 	v.secs = nextAt and math.max(0, nextAt - now()) or nil
+	for _, T in ipairs(c.open or {}) do
+		for _, A in ipairs(T.asks) do v.tieWaiting = v.tieWaiting or (A.player == player and A.asked and not A.say and not T.at) or nil end
+	end
 	v.entrants = {}
 	for _, e in ipairs(c.order) do table.insert(v.entrants, { name = e.name, human = true, you = e.id == player.UserId }) end
 	if c.ties then
@@ -394,24 +420,157 @@ local function cupLine(ea, eb, res)
 	return string.format("%s %s %s", ea.name, Comp.scoreText(res), eb.name)
 end
 
-local function playCupRound(c)
-	local round = c.round
-	local lines = {}
+------------------------------------------------------------
+-- THE TIES OF A ROUND. c.open = this round's ties still going, each { i, ea, eb, size, since, asks = { { e, player, say } }, m, res, r, flip }.
+-- say = nil until he's answered, then "yes" or "no". cupTick moves them on; the match itself runs on its own.
+------------------------------------------------------------
+local function openTies(c, only)
+	c.open = {}
 	for i, t in ipairs(c.ties) do
-		if t.round == round and not c.res[i] then
-			local res, _, ea, eb = playCupTie(c, i)
-			c.res[i] = res
-			table.insert(lines, cupLine(ea, eb, res))
-			for _, e in ipairs({ ea, eb }) do
+		if not c.res[i] and (only and i == only or not only and t.round == c.round) then
+			local a, b = Comp.sides(c.ties, c.res, i)
+			local T = { i = i, ea = c.slots[a], eb = c.slots[b], size = t.size, since = now(), asks = {} }
+			for _, e in ipairs({ T.ea, T.eb }) do
 				local player = e.id and Players:GetPlayerByUserId(e.id)
-				if player then
-					local won = (res.win == "a") == (e == ea)
-					notice(player, string.format("Server Cup %s: %s. %s", string.lower(Comp.roundName(t.size)), cupLine(ea, eb, res),
-						won and "You're through!" or "You're out. Unlucky!"))
+				if player and ctx.profiles[player] and ctx.tieBusy then
+					table.insert(T.asks, { e = e, player = player })
+					if ctx.tieBusy(player) then notice(player, "Your Server Cup tie is ready! Finish what you're doing and you're on.") end
 				end
+			end
+			table.insert(c.open, T)
+		end
+	end
+end
+-- his full-time screen: how the cup stands for him, and his players' XP
+local function tieExtra(T, r, side, e)
+	local won = (T.res.win == "a") == (e == T.ea)
+	local player = Players:GetPlayerByUserId(e.id)
+	local profile = player and ctx.profiles[player]
+	local line = profile and ctx.giveXP(profile, r, side) or nil
+	local final = T.size == 1
+	local foe = e == T.ea and T.eb or T.ea
+	return { coinsEarned = 0, levelNews = line,
+		competition = final and (won and "YOU'VE WON THE SERVER CUP!" or "Server Cup runners-up! So close.")
+			or won and "You're through to the " .. string.lower(Comp.roundName(T.size / 2)) .. " of the Server Cup!" or "Out of the Server Cup. Unlucky!",
+		trophyParty = final and won and { kind = "cup", title = "CUP WINNERS!", line = "Server Cup winners: beat " .. foe.name .. " in the final" } or nil }
+end
+local function startTie(c, T)
+	local yes = {}
+	for _, A in ipairs(T.asks) do
+		if A.say == "yes" and ctx.profiles[A.player] and not ctx.tieBusy(A.player) then table.insert(yes, A) end
+	end
+	local contest = { name = "SERVER CUP", round = T.size == 4 and "QUARTER FINAL" or T.size == 2 and "SEMI FINAL" or "FINAL", cup = true }
+	if #yes == 2 then
+		T.home, T.away = T.ea, T.eb
+		T.home.team, T.away.team = cupTeam(T.home), cupTeam(T.away)
+		T.m = ctx.tieDuel(yes[1].player, yes[2].player, { contest = contest, settle = function(D)
+			local r = Engine.result(D.m)
+			T.res, T.r = T.res or Comp.playedResult(r, false), r
+			return { home = tieExtra(T, r, "home", T.ea), away = tieExtra(T, r, "away", T.eb) }
+		end })
+	end
+	if not T.m and yes[1] then
+		local e = yes[1].e
+		local foe = e == T.ea and T.eb or T.ea
+		T.flip = e == T.eb
+		T.home, T.away = e, foe
+		local against = cupTeam(foe)
+		T.m = ctx.tieSolo(yes[1].player, against, { contest = contest, done = function(r)
+			T.res, T.r = T.res or Comp.playedResult(r, T.flip), r
+			local other = foe.id and Players:GetPlayerByUserId(foe.id)
+			if other and ctx.profiles[other] then -- he let the computer play it: his men still get their XP
+				local line = ctx.giveXP(ctx.profiles[other], r, "away")
+				if line then notice(other, line) end
+			end
+			return tieExtra(T, r, "home", e)
+		end })
+	end
+	T.at = now()
+	T.players = yes
+	if T.m then return end
+	-- nobody's playing it: all at once
+	T.players = nil
+	if T.size == 1 then return end -- (the final has its own show: playFinal)
+	T.res = playCupTie(c, T.i)
+end
+-- moves every tie on; true once they've all been played (or, for the final, once it's known nobody's playing it)
+local function tickTies(c)
+	local t, going = now(), false
+	for _, T in ipairs(c.open) do
+		if not T.at then
+			local waiting = false
+			for _, A in ipairs(T.asks) do
+				if not A.say then
+					if not ctx.profiles[A.player] then
+						A.say = "no"
+					elseif not A.asked then
+						if not ctx.tieBusy(A.player) then
+							A.asked = t
+							NewsEvent:FireClient(A.player, { kind = "tie", round = string.lower(Comp.roundName(T.size)):gsub("s$", ""),
+								foe = (A.e == T.ea and T.eb or T.ea).name, seconds = Comp.TIE_ASK })
+						elseif t - T.since > Comp.TIE_HOLD then
+							A.say = "no"
+						end
+					elseif t - A.asked > Comp.TIE_ASK then
+						A.say = "no"
+					end
+				end
+				waiting = waiting or not A.say
+			end
+			if not waiting then
+				local ok, err = pcall(startTie, c, T)
+				if not ok then
+					warn("[Competitions] Cup tie: " .. tostring(err))
+					T.at, T.players = t, nil
+					if T.size > 1 and not T.res then T.res = playCupTie(c, T.i) end
+				end
+				pushCup()
+			end
+		elseif T.m and not T.res and t - T.at > Comp.TIE_MAX then
+			for _, A in ipairs(T.players or {}) do pcall(ctx.tieStop, A.player, T.m) end
+			if not T.res then -- (his screen and his match are both gone)
+				Engine.finish(T.m)
+				T.r = Engine.result(T.m)
+				T.res = Comp.playedResult(T.r, T.flip)
+			end
+		end
+		if not T.at or T.m and not T.res then going = true end
+	end
+	return not going
+end
+local function answerTie(player, yes)
+	for _, T in ipairs(cup and cup.open or {}) do
+		for _, A in ipairs(T.asks) do
+			if A.player == player and A.asked and not A.say and not T.at then
+				if yes and ctx.tieBusy(player) then return "Finish what you're doing first, then press PLAY!" end
+				A.say = yes and "yes" or "no"
+				for _, B in ipairs(T.asks) do
+					if yes and B ~= A and not B.say then return "You're ready! Waiting for " .. B.e.name .. "..." end
+				end
+				return yes and "Kick off!" or "Your team will play it for you."
 			end
 		end
 	end
+	return "That tie has been played."
+end
+
+-- every tie of this round has been played: tell everyone, and set the clock for the next one
+local function closeRound(c)
+	for _, T in ipairs(c.open) do
+		local res = T.res
+		c.res[T.i] = res
+		local played = {}
+		for _, A in ipairs(T.players or {}) do played[A.e] = true end
+		for _, e in ipairs({ T.ea, T.eb }) do
+			local player = e.id and Players:GetPlayerByUserId(e.id)
+			if player and not played[e] then -- (who played it: his own full-time screen says it, and may not have got there yet)
+				local won = (res.win == "a") == (e == T.ea)
+				notice(player, string.format("Server Cup %s: %s. %s", string.lower(Comp.roundName(T.size)), cupLine(T.ea, T.eb, res),
+					won and "You're through!" or "You're out. Unlucky!"))
+			end
+		end
+	end
+	c.open = nil
 	c.round += 1
 	local nextSize
 	for _, t in ipairs(c.ties) do if t.round == c.round then nextSize = t.size end end
@@ -468,14 +627,28 @@ local function closeSignup(c)
 	pushCup()
 end
 
-local function playFinal(c)
+-- T = the final as a player (or two) has just played it; nil = worked out now, and shown at League Arch
+local function playFinal(c, T)
 	c.phase = "final"
+	c.open = nil
 	local fi = #c.ties
 	local a, b = Comp.sides(c.ties, c.res, fi)
 	local ea, eb = c.slots[a], c.slots[b]
 	-- a player's team at home on the screen if there is one (only for show)
 	local flip = ea.club ~= nil and eb.club == nil
-	local res, r, _, _, home, away = playCupTie(c, fi, flip)
+	local res, r, _, home, away
+	if T then
+		flip, res, r, home, away = T.flip == true, T.res, table.clone(T.r), cupTeam(T.home), cupTeam(T.away)
+		r.events = {}
+		for i, e in ipairs(T.r.events) do -- (for everyone else: nobody at home has acted any of it out)
+			local x = table.clone(e)
+			x.yours, x.dived, x.by, x.why = nil, nil, nil, nil
+			r.events[i] = x
+		end
+		c.played = true
+	else
+		res, r, _, _, home, away = playCupTie(c, fi, flip)
+	end
 	local winner = res.win == "a" and ea or eb
 	local scoreLine = Comp.scoreText(res)
 	local view = matchView(r, home, away, {
@@ -486,7 +659,7 @@ local function playFinal(c)
 	lastFinal = view
 	c.finalRes = res
 	pushCup()
-	for _, p in ipairs(Players:GetPlayers()) do
+	for _, p in ipairs(T and {} or Players:GetPlayers()) do
 		NewsEvent:FireClient(p, { kind = "final", home = home.name, away = away.name })
 	end
 	-- League Arch's display: LIVE with the score as it goes, then FULL TIME
@@ -494,9 +667,10 @@ local function playFinal(c)
 		local hg, ag, at = 0, 0, 1
 		local events = r.events or {}
 		local step = Comp.FINAL_SHOW_SECONDS / 90
-		archCup = { "SERVER CUP FINAL", home.name, away.name, "0 - 0", "LIVE" }
+		archCup = { "SERVER CUP FINAL", home.name, away.name, T and r.homeGoals .. " - " .. r.awayGoals or "0 - 0", "LIVE" }
 		archRefresh()
-		for minute = 1, 90 do
+		if T then task.wait(Comp.FINAL_SETTLE) end -- (everyone's seen the score at League Arch as it went)
+		for minute = 1, T and 0 or 90 do
 			task.wait(step)
 			while events[at] and (events[at].minute or 0) <= minute do
 				local e = events[at]
@@ -567,9 +741,37 @@ local function cupTick()
 				end
 				pushCup()
 			end
-			if t >= c.finalAt then playFinal(c) end
+			if t >= c.finalAt then
+				c.phase = "final"
+				openTies(c, #c.ties)
+				pushCup()
+			end
+		elseif c.open then
+			if tickTies(c) then closeRound(c) end
 		elseif t >= c.nextAt then
-			playCupRound(c)
+			openTies(c)
+			if tickTies(c) then closeRound(c) else pushCup() end
+		end
+	end
+	if c.phase == "final" and c.open then
+		local T = c.open[1]
+		local on = T.m ~= nil
+		if tickTies(c) then
+			playFinal(c, T.res and T.r and T or nil)
+		elseif T.m then -- being played: the score at League Arch as it goes
+			if not on then
+				for _, p in ipairs(Players:GetPlayers()) do
+					local playing = false
+					for _, A in ipairs(T.players) do playing = playing or A.player == p end
+					if not playing then notice(p, string.format("The Server Cup final has kicked off: %s v %s! The score's up at League Arch.", T.home.name, T.away.name)) end
+				end
+			end
+			local shown = T.m.sides[1].goals .. " - " .. T.m.sides[2].goals
+			if shown ~= T.shown then
+				T.shown = shown
+				archCup = { "SERVER CUP FINAL", T.home.name, T.away.name, shown, "LIVE" }
+				archRefresh()
+			end
 		end
 	elseif c.phase == "done" and t >= (c.clearAt or 0) then
 		lastCup = c
@@ -1103,6 +1305,7 @@ function Comp.start(c)
 					return { message = "Sign-ups closed. The draw is made!", cup = cupView(player) }
 				end
 				return { message = "You need at least 2 players to start.", cup = cupView(player) }
+			elseif what == "tieYes" or what == "tieNo" then local m = answerTie(player, what == "tieYes"); return { message = m, cup = cupView(player) }
 			elseif what == "watch" then return { match = lastFinal }
 			elseif what == "cl" then return { cl = clView(player) }
 			elseif what == "clPlay" then return playTie(player)

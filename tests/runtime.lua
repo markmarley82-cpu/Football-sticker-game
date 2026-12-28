@@ -1043,6 +1043,45 @@ do
      n1=#SENT rb.MouseButton1Click.cb() rb.MouseButton1Click.cb() assert(#SENT==n1+1 and SENT[#SENT][1]=="solo","it asks once")
      print("PASS shootout against the computer on the real match screen: "..(shots-s1).." shots, "..(dives-d1).." dives, "..named("Score").Text.." "..v.." "..named("Why").Text)
     end
+    -- A SERVER CUP TIE between the two of them, level all the way: extra time, then the shootout, one shooting and the other diving
+    do
+     t=t+200 pressed=nil first=nil
+     local realPlay=E.playTo
+     E.playTo=function(m,to) local w=E.lastMinute(m)
+      if m.knockout and m.minute<w and to>=w and not m.pending then realPlay(m,w-1) if m.pending then return end m.sides[2].goals=m.sides[1].goals end return realPlay(m,to) end
+     local cup={contest={name="SERVER CUP",round="FINAL",cup=true},settle=function(D) local w=D.m.pens and D.m.pens.won local function x(side) return {coinsEarned=0,competition=w==side and "YOU'VE WON THE SERVER CUP!" or "Runners-up",trophyParty=w==side and {kind="cup",title="CUP WINNERS!",line="Server Cup winners"} or nil} end return {home=x("home"),away=x("away")} end}
+     if n==1 then Duel.begin(a,b,nil,cup) else Duel.begin(b,a,nil,cup) end
+     assert(first and first.duel and first.contest.cup and not first.derby and first.home==me.clubName,"the cup tie starts on this screen")
+     local d1,s1,k1,v1,rows,clocks=dives,shots,#showed.kick,#showed.save,0,{}
+     task.wait=function(s)
+      local c=named("Clock") if c then clocks[c.Text]=true end
+      local r=named("ShootoutRow") if r and alive(r) then rows+=1 end
+      local d=me.duel local stop=d and (d.home.player==a and d.home or d.away).stop
+      if inSpawned() or not stop or stop==pressed or stop.choice then return plain(s) end
+      local was=pressed
+      local dive,spot,shoot=named("Dive1Low"),named("Spot31"),named("Shoot")
+      if dive and alive(dive) and named("DiveNow").Text=="TAP A RING" then dives+=1 pressed=stop dive.MouseButton1Click.cb()
+      elseif spot and alive(spot) and shoot and alive(shoot) and shoot.Text~="SHOOT!" then shots+=1 pressed=stop spot.MouseButton1Click.cb() end
+      if pressed~=was and stop.shootout then assert(r and alive(r),"every kick is on the shootout's own screen, the first dive too") end
+      return plain(s)
+     end
+     show2("MATCH",first) task.wait=plain E.playTo=realPlay
+     local v=named("Verdict").Text
+     assert((v=="YOU WON!" or v=="YOU LOST") and named("FTLabel").Text=="PENALTIES" and rows>0 and me.duel==nil and me.record.played==before+1,"to penalties, and over: "..v.." "..named("FTLabel").Text)
+     assert(clocks["91'"] or clocks["95'"] or clocks["119'"] or clocks["120'"],"extra time on the clock")
+     assert(dives>d1 and shots>s1 and #showed.kick+#showed.save-k1-v1>=6,"both ends of it")
+     assert(named("Why").Text:find(v=="YOU WON!" and "You won" or "You lost") and not named("Rematch") and named("Continue").Text=="CONTINUE","the card: "..named("Why").Text)
+     print("PASS cup tie against another player on the real match screen: "..named("Score").Text.." "..v.." "..named("Why").Text)
+     -- the card that asks him, and what it sends
+     local newsSrc=assert(whole:match("\n\tnews%.OnClientEvent:Connect%((function%(info%).-\n\tend)%)\nend%)"),"the cups' news")
+     local asked,said,busyNow={},{},false
+     local tell=assert(load("local screens,compAsk,notice,isLocked=... local locked=setmetatable({},{}) return "..newsSrc:gsub("if locked then","if isLocked() then")))(screens2,function(w) asked[#asked+1]=w return {message="You're ready! Waiting for Bro..."} end,function(m) said[#said+1]=m end,function() return busyNow end)
+     tell({kind="tie",round="semi final",foe="Bro FC",seconds=45}) find("Server Cup semi final against Bro FC. Do you want to play it?")
+     busyNow=true named("Yes").Activated.cb() assert(#asked==0 and said[1]:find("Finish what") and named("CupTie"),"busy: the card stays") busyNow=false
+     local n2=#SENT ASKED({t="ask",name="Bro",club="Bro FC",seconds=20}) assert(named("CupTie") and #SENT==n2+1 and SENT[#SENT][2]==false,"a challenge doesn't take the card away")
+     named("Yes").Activated.cb() assert(asked[1]=="tieYes" and not named("CupTie") and said[2]:find("Waiting"),"PLAY!")
+     tell({kind="tie",round="final",foe="Bro FC",seconds=45}) named("No").Activated.cb() assert(asked[2]=="tieNo","PLAY IT FOR ME")
+    end
    end
   end
   ctx.wait,ctx.show=realWait,realShow
@@ -1102,7 +1141,7 @@ do
    show2("MATCH",out)
    task.wait=plain
    assert(me.live==nil,"played to the end")
-   for _,p in ipairs(namedAs("EventPicture")) do if p.ImageRectOffset then
+   for _,p in ipairs(namedAs("EventPicture")) do if p.ImageRectOffset and p.Image=="rbxassetid://77" then -- (not one left over from a match before)
     local name=sheet.names[p.ImageRectOffset.Y/341*3+p.ImageRectOffset.X/341+1] assert(p.Image=="rbxassetid://77" and name,"a cell of the sheet") events[name]=true end end
    if rows>0 then
     done+=1

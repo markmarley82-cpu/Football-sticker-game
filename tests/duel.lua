@@ -114,8 +114,8 @@ local function screen(who,opt)
   local result=shown[who]
   local skipping=false
   local function call(f,x) local at=t local out=f(who,x) S.waited+=t-at return out end
-  for minute=1,90 do
-   if S.abandoned or S.left then break end
+  for minute=1,120 do -- (120: a cup tie with extra time)
+   if S.abandoned or S.left or minute>(result.last or 90) then break end
    if opt.report then opt.report(who,minute) end
    if opt.leave==minute then S.left=true Duel.leaving(who) api.p[who]=nil break end
    if opt.gone==minute then S.left=true break end -- closed the app without Roblox noticing
@@ -130,13 +130,13 @@ local function screen(who,opt)
     for _,e in ipairs(result.events) do if e.minute==minute then n+=1 if n==i then ev=e break end end end
     if not ev then
      local p=result.pendingShot
-     local waitsHere=result.minute==minute and not result.halfTime and (minute<90 or (result.duel and result.duel.waiting))
+     local waitsHere=result.minute==minute and not result.halfTime and (minute<(result.last or 90) or (result.duel and result.duel.waiting))
      if not p and not stepped and waitsHere then
       stepped=true i-=1
       local rest=call(api.on,opt.changes and opt.changes(result))
       if rest then result=rest continue end
       S.abandoned=true
-     elseif p and p.minute==minute and (shotsHere==0 or (p.freekick and shotsHere==1)) then
+     elseif p and p.minute==minute and (shotsHere==0 or p.shootout or (p.freekick and shotsHere==1)) then
       shotsHere+=1 i-=1
       local kind=p.choice and "choice" or p.defend and "save" or "shot"
       S.stops[kind]+=1
@@ -362,8 +362,8 @@ do
    ok(who==c3,"only the ticket holder is sent the match")
    -- never anything before BOTH screens have gone past it
    local lo=math.min(at[a] or 0,at[b] or 0)
-   for _,e in ipairs(x.events or {}) do ok(at.free or e.minute<lo or lo==90,"event at "..e.minute.." sent with the screens at "..lo) end
-   ok(at.free or not x.final or lo==90,"no final score before both screens have full time")
+   for _,e in ipairs(x.events or {}) do ok(at.free or e.minute<lo or lo==90 and not at.cup or lo==120 or lo>=90 and x.final,"event at "..e.minute.." sent with the screens at "..lo) end
+   ok(at.free or not x.final or lo>=90,"no final score before both screens have full time")
    local function secrets(v,deep) if type(v)~="table" or deep>5 then return end for k,y in pairs(v) do
     ok(k~="pendingShot" and k~="lastShot" and k~="col" and k~="keeperCol" and k~="aim" and k~="options" and k~="hint" and k~="stopAt" and k~="text" and k~="bench","secret sent: "..tostring(k)) secrets(y,deep+1) end end
    secrets(x.events,0) ok(x.stopAt==nil and (x.info==nil or x.info.notes==nil),"nor where it stops")
@@ -438,7 +438,21 @@ do
  ok(D9.v==v9 and D9.m.minute==m9 and D9.home.skipAt==nil and select(2,sent("start")).minute==0,"nothing he sends moves it")
  hook.step(c3,{events={},minute=5},false,{}) ok(sent("stop")==1 and pa.duel==D9,"his own match starts: he's out of his seat")
  Duel.leaving(b)
+ -- a SERVER CUP tie between them (Competitions): the fan sees all 120 minutes when there's extra time, and never early
+ Duel._ctx.pitch=hook local extra,pens=0,0
+ for n=1,40 do
+  t+=100 packets,lists,shown,notices,skips,at={},{},{},{},{},{} at.cup=true P3.coins=50 home=true
+  local D=Duel.begin(a,b,nil,{contest={name="SERVER CUP",round="FINAL",cup=true},settle=function() return {home={coinsEarned=0},away={coinsEarned=0}} end})
+  buy(c3,lists[c3].list[1].id) ok(sent("start")==1,"he's in")
+  local A,B=finishUp({pace=.3,think=2},{pace=.6,think=3}) local x,y=A.result,B.result
+  ok(x.homeGoals==y.awayGoals and x.contest and x.rematch==nil and x.last==y.last,"both have it")
+  local _,e=sent("end") ok(e and e.final[1]==y.homeGoals and e.final[2]==y.awayGoals and e.minute==x.last,"the fan sees it to the end: "..tostring(e and e.minute))
+  if x.last==120 then extra+=1 end
+  if x.cupPens then pens+=1 ok(x.cupPens.won==y.cupPens.lost and x.cupPens.won~=y.cupPens.won and table.concat(x.cupPens.mine and {#x.cupPens.mine} or {})==tostring(#y.cupPens.theirs) and x.homeGoals==x.awayGoals,"the same shootout, turned round") else ok(x.homeGoals~=x.awayGoals,"somebody won") end
+ end
+ ok(extra>3 and pens>1,"extra time and penalties seen: "..extra.." "..pens)
  for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
+ print("PASS cup ties between two players: 40 played, "..extra.." to extra time, "..pens.." to penalties, watched by a fan")
  print("PASS tickets: paid once, seen only after both screens, gate money, coins back, nothing secret")
 end
 -- 10. PENALTY SHOOTOUT: walk up, ask, five each turn about, sudden death; no match on the record; coins capped; REMATCH

@@ -147,18 +147,19 @@ function LP.start(ctx)
 	-- what may be shown by now
 	local function release(m)
 		local t = now()
+		local full = m.last or 90 -- (120 for a cup tie with extra time)
 		local low, last = nil, 0
 		for p, at in pairs(m.reports) do
-			if p.Parent == Players and not (at < 90 and t - m.heard[p] > LP.DUEL_IDLE) then
-				low = math.min(low or 90, at)
+			if p.Parent == Players and not (at < full and t - m.heard[p] > LP.DUEL_IDLE) then
+				low = math.min(low or full, at)
 				last = math.max(last, m.heard[p])
 			end
 		end
 		local upTo
 		if not low then
 			upTo = m.over and m.shown + 1 or m.shown -- nobody's screen is left to wait for: once it's over, the rest a minute at a time
-		elseif m.over and low >= 90 and t - last >= LP.DUEL_END then
-			upTo = 90
+		elseif m.over and low >= full and t - last >= LP.DUEL_END then
+			upTo = full
 		else
 			upTo = low - 1
 		end
@@ -167,7 +168,7 @@ function LP.start(ctx)
 			table.insert(m.events, table.remove(m.hidden, 1))
 		end
 		m.hold = not m.over and (low == nil or low >= m.played) and m.wait or nil
-		if m.over and m.shown >= 90 and not m.ended then
+		if m.over and m.shown >= full and not m.ended then
 			m.ended = true
 			m.final = m.result
 			m.endedAt = t
@@ -175,9 +176,10 @@ function LP.start(ctx)
 	end
 	-- after each part: every event so far (the owner's way round), the minute, why it's stopped ("choice", "half"
 	-- or nil), and the final score { home, away } once it's all played
-	function hook.duelStep(key, events, minute, wait, final)
+	function hook.duelStep(key, events, minute, wait, final, last)
 		local m = duels[key]
 		if not m or m.over then return end
+		m.last = last
 		for _, e in ipairs(LP.slimEvents(events, m.raw + 1)) do table.insert(m.hidden, e) end
 		m.raw = #events
 		minute = tonumber(minute) or m.played
@@ -185,7 +187,7 @@ function LP.start(ctx)
 		m.wait = wait
 		if final then
 			m.over = true
-			m.played = 90
+			m.played = last or 90
 			m.result = final
 			for p in pairs(m.heard) do m.heard[p] = now() end
 		end
