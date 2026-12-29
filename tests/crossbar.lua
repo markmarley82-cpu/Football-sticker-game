@@ -191,6 +191,11 @@ for _,size in ipairs({{1280,720},{844,390},{667,375}}) do
  ok(a.root.CFrame.p.X==5 and not a.root.Anchored,"and he's back where he was")
  run(2) U.play() ok(U.g,"in again") open=true run(.1) ok(not U.g and not srv.goes[a] and not a.root.Anchored,"the menu opened (or a match started): he's out of it") open=false
  run(2) U.play() for _=1,5 do run(1) U.kick() run(4) end find("CrossbarOut").Activated:Fire() ok(menu and not srv.goes[a],"DONE goes back to MORE GAMES")
+ -- told no from the card (all four spots taken), then he walks up to the stand: DONE leaves him where he is (29 Dec: it opened the menu)
+ local z=join(90+#people) menu=false open=true run(2) for _,p in ipairs({z,c,d,e}) do say(p,"off") say(p,"go") end U.play() run(1) ok(not U.g,"no room")
+ for _,p in ipairs({z,c,d,e}) do say(p,"off") end leave(z) open=false run(1) srv.go(a) run(1) ok(U.g,"on foot") for _=1,5 do run(1) U.kick() run(4) end
+ find("CrossbarAgain").Activated:Fire() run(1) for _=1,5 do run(1) U.kick() run(4) end find("CrossbarOut").Activated:Fire() ok(not menu and not open and not srv.goes[a],"DONE doesn't open the menu on him")
+ open=true run(2) U.play() for _=1,5 do run(1) U.kick() run(4) end find("CrossbarAgain").Activated:Fire() for _=1,5 do run(1) U.kick() run(4) end find("CrossbarOut").Activated:Fire() ok(menu,"from the card, GO AGAIN, DONE: back to the menu")  open=false
  -- somebody else's kick: seen, and cleared away
  workspace.CurrentCamera.CFrame=cf(A.X,10,A.Z-60) say(d,"go") run(1) say(d,"kick",.6) run(.5) local seen for _,o in ipairs(workspace.kids) do if o.Name=="ChallengeBall" and not o.dead then seen=o end end ok(seen,"his mate's kick is on his screen") run(5) ok(seen.dead,"and tidied up") say(d,"off")
  a.screen=nil

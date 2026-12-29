@@ -213,10 +213,10 @@ function M.afterMatch(profile, userId, info, now)
 		for _, x in ipairs(M.add(profile, userId, id, n, now)) do table.insert(got, x) end
 	end
 	add("play-2", 1)
-	add("goals-3", us)
+	add("goals-3", r.scored and r.scored[side] or us) -- (scored: the other one left, and these are the real ones)
 	local won = us > them or r.pens ~= nil and r.pens.won == side -- (a cup tie on penalties)
 	if won then add("win", 1) end
-	if them == 0 then add("clean-sheet", 1) end
+	if them == 0 and not r.forfeit then add("clean-sheet", 1) end
 	if r.motm and r.motm.side == side then add("motm", 1) end
 	add("your-shot", shots)
 	add("your-save", saves)

@@ -1043,6 +1043,25 @@ do
      n1=#SENT rb.MouseButton1Click.cb() rb.MouseButton1Click.cb() assert(#SENT==n1+1 and SENT[#SENT][1]=="solo","it asks once")
      print("PASS shootout against the computer on the real match screen: "..(shots-s1).." shots, "..(dives-d1).." dives, "..named("Score").Text.." "..v.." "..named("Why").Text)
     end
+    -- THE OTHER ONE SHUTS HIS GAME (29 Dec): half way, or while this one's lining up his shot. It's his win, and the screen says why
+    for _,when in ipairs({"minute","stop"}) do
+     t=t+200 pressed=nil first=nil Duel.begin(a,b) local D=me.duel local at,ftl
+     local before,score=me.record.won
+     task.wait=function(s)
+      local d=me.duel local stop=d and (d.home.player==a and d.home or d.away).stop
+      if d and not at and (when=="minute" and d.m.minute>=25 or when=="stop" and stop and not stop.choice) then at=d.m.minute Duel.leaving(b) end
+      return plain(s)
+     end
+     show2("MATCH",first) task.wait=plain
+     if at then
+      local m=D.m assert(m.forfeit and me.duel==nil and me.record.won==before+1,"the win's his: "..when)
+      local h=me.history[1] assert(named("Verdict").Text:find("WON") or named("Verdict").Text:find("WINNER") or named("Verdict").Text:find("WIN!"),named("Verdict").Text)
+      assert(named("Score").Text==h.scored.."-"..h.conceded and h.scored-h.conceded>=3,"the score: "..named("Score").Text)
+      assert(named("Why").Text:find("left the match") and not named("Rematch") and named("Continue").Text=="CONTINUE","and why: "..named("Why").Text)
+      print("PASS the other player left ("..when.." "..at.."): "..named("Verdict").Text.." "..named("Score").Text.." "..named("Why").Text)
+     else print("(nobody left: no stop came up)") end
+    end
+    before=me.record.played-1 -- (counted below)
     -- A SERVER CUP TIE between the two of them, level all the way: extra time, then the shootout, one shooting and the other diving
     do
      t=t+200 pressed=nil first=nil

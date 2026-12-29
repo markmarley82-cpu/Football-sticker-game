@@ -109,10 +109,12 @@ local kind={} -- UserId -> how he behaves
 local notices,busy,lastOut,count={},{},{},{solo=0,duel=0,extra=0,pens=0,left=0,down=0,cups=0,party=0,held=0}
 api.notice.FireClient=function(_,p,m) notices[p.UserId]=notices[p.UserId] or {} table.insert(notices[p.UserId],m) end
 Duel._event.FireClient=function() end
+local gaveUp={} -- UserId -> he left with his match still on (both leaving: only the first)
 local function gone(p) -- as PlayerRemoving does it
+ gaveUp[p.UserId]=api.p[p]~=nil and (api.p[p].live~=nil or api.p[p].duel~=nil) or nil
  people[p.UserId]=nil p.Parent=nil
  Duel.leaving(p)
- if api.p[p] and api.p[p].live then api.finish(p,api.p[p]) end
+ if api.p[p] and api.p[p].live then api.finish(p,api.p[p],true) end
  if api.p[p] then api.save(p,api.p[p],true,true) end api.p[p]=nil count.left+=1
 end
 -- his match screen: answers every stop, asks for the next part
@@ -181,6 +183,7 @@ for n=1,70 do
   view=ask(here,"cup").cup ok(view.phase=="done","over: "..view.status) longest=math.max(longest,t-at)
   local f=view.bracket[#view.bracket].ties[1] local champ=f.win=="a" and f.a or f.b
   for _,round in ipairs(view.bracket) do for _,x in ipairs(round.ties) do ok(x.win and x.score~="","every tie has a score") end end
+  for _,p in ipairs(squad) do if gaveUp[p.UserId] and people[p.UserId]~=p then ok(champ~="Club "..p.UserId,"he left his tie: he's out") count.out=(count.out or 0)+1 end end
   for _,p in ipairs(squad) do local id=p.UserId
    if people[id]==p then local me=api.p[p]
     ok(me.live==nil and me.duel==nil,"free again") ok(me.record.played==rec[id],"a cup tie isn't on the match record")
@@ -245,8 +248,8 @@ do
    if not runAll(4000) then error("stuck") end
    for _,id in ipairs(ids) do local i=round==2 and 3 or id==301 and 1 or 2
     local res=draw().res["t"..i] ok(res and res.by=="play" and res.who==id,"kept, whoever left: "..tostring(res and res.by))
-    if kind[id]=="leaves" and not people[id] then local p=join(id) runAll(60) kind[id]="plays"
-     if round==2 or (res.win=="b")==(id%2==1) then local r=press(id) ok(r and r.message:find("no tie") and not api.p[p].live and #threads==0,"leaving doesn't get him another go: "..tostring(r and r.message)) cl.again+=1 end end
+    if kind[id]=="leaves" and not people[id] then local mineA=round==2 and id<=302 or round==1 and id%2==1 ok(not gaveUp[id] or (res.win=="a")~=mineA,"he left it, so he's out") local p=join(id) runAll(60) kind[id]="plays"
+     if (res.win=="a")~=mineA or round==2 then local r=press(id) ok(r and r.message:find("no tie") and not api.p[p].live and #threads==0,"leaving doesn't get him another go: "..tostring(r and r.message)) cl.again+=1 end end
     local r=lastOut[id] if r and r.contest.round==(round==2 and "FINAL" or "SEMI FINAL") and people[id] and api.p[people[id]].clubName==r.home then local mineA=round==2 and id<=302 or round==1 and id%2==1 local g,h=mineA and res.ag or res.bg,mineA and res.bg or res.ag
      ok(r.homeGoals==g and r.awayGoals==h,"the score he saw is the one kept")
      ok((r.competition:find("through") or r.competition:find("CHAMPIONS!"))~=nil==((res.win=="a")==mineA),"and who won") end
@@ -258,6 +261,38 @@ do
  -- one more Monday: a final nobody played was settled by the server. One trophy a week, whoever left, crashed or came back
  addT+=7*86400 t+=100 C.clTick() t+=100 C.clTick() runAll(60) for id=301,304 do cl.titles+=api.p[people[id]].trophies.championsLeagues end
  ok(cl.titles==60,"one trophy a week: "..cl.titles)
+ -- TWO CARDS (29 Dec): a Champions League tie being asked about when a Server Cup round starts. One card at a time, and PLAY! starts
+ -- the one he's looking at. Then a slow tie: the claim's kept up while it's played here, and let go once it isn't
+ week+=1 -- (the extra Monday above)
+ for go=1,2 do
+  local cards,starts={},{} local realNews,realShow=newsEv.FireClient,api.show.FireClient
+  newsEv.FireClient=function(_,p,info) if info.kind=="tie" then ok(not cards[p.UserId],"one card at a time") cards[p.UserId]=info.cup or "SERVER CUP" end end
+  api.show.FireClient=function(_,p,r) starts[p.UserId]=r.contest.name end
+  week+=1 addT+=7*86400 t+=1000
+  for id=301,304 do if people[id] then gone(people[id]) end end for id=301,304 do join(id) end runAll(60)
+  local seeds={} for i=1,4 do seeds[i]={id=300+i,name="Club "..(300+i),points=20-i} local q=api.p[people[300+i]] q.clPlayAt=nil q.clSnapDirty=true C.leaving(people[300+i],q) end
+  store["cl_"..week]={week=week,size=4,seeds=seeds,slots={1,2,3,4},res={}} t+=31
+  for _=1,3000 do C.cupTick() t+=.5 end
+  ok(ask(people[301],"start").message:find("open"),"a cup") for id=302,304 do ask(people[id],"join") end ok(ask(people[301],"go").message:find("draw"),"drawn")
+  if go==1 then t+=C.FIRST_ROUND_WAIT-2 ok(ask(people[301],"clPlay").message:find("Asking"),"302's asked") runAll(1)
+   for _=1,8 do C.cupTick() t+=.5 end ok(cards[302]=="Champions League" and not cards[301] and cards[303]=="SERVER CUP","only the one card")
+   ask(people[302],"tieYes") runAll(5) for _=1,8 do C.cupTick() t+=.5 end ok(starts[301]=="CHAMPIONS LEAGUE" and starts[302]=="CHAMPIONS LEAGUE","the one he said yes to") ok(not cards[301],"the cup waits for them")
+   Duel.playOut(api.p[people[301]].duel) runAll(60) cards={} for _=1,8 do C.cupTick() t+=.5 end ok(cards[301]=="SERVER CUP" and cards[302]=="SERVER CUP","then the cup's card")
+  else for _=1,30 do C.cupTick() t+=.5 end ok(cards[301]=="SERVER CUP" and cards[302]=="SERVER CUP","the cup's card first")
+   ok(ask(people[301],"clPlay").message:find("Server Cup tie's ready"),"not both") t+=C.CL_PLAY_COOLDOWN+1
+   ask(people[302],"tieYes") ask(people[301],"tieYes") C.cupTick() for id,n in pairs(starts) do ok(n=="SERVER CUP","the one he said yes to") end end
+  for id=301,304 do if people[id] then gone(people[id]) end end runAll(200) for _=1,6000 do C.cupTick() t+=.5 end runAll(200)
+  newsEv.FireClient,api.show.FireClient=realNews,realShow
+ end
+ do local realShow=api.show.FireClient api.show.FireClient=function() end
+  week+=1 addT+=7*86400 t+=1000 for id=301,304 do join(id) end runAll(60)
+  local seeds={} for i=1,4 do seeds[i]={id=300+i,name="Club "..(300+i),points=20-i} local q=api.p[people[300+i]] q.clPlayAt=nil q.clSnapDirty=true C.leaving(people[300+i],q) end
+  store["cl_"..week]={week=week,size=4,seeds=seeds,slots={1,2,3,4},res={}} t+=31 gone(people[302])
+  ok(ask(people[301],"clPlay").started,"on") runAll(5)
+  for _=1,80 do addT+=60 t+=60 C.clTick() runAll(5) end -- 80 minutes of it
+  local p2=join(302) runAll(60) local r=ask(p2,"clPlay") ok(not r.started and r.message:find("playing this tie"),"still his after 80 minutes: "..tostring(r.message))
+  api.p[people[301]].live=nil for _=1,30 do addT+=60 t+=60 C.clTick() runAll(5) end t+=C.CL_PLAY_COOLDOWN+1 r=ask(p2,"clPlay") ok(r.started or r.message:find("Asking"),"a match that's vanished lets it go: "..tostring(r.message)) runAll(100)
+  api.show.FireClient=realShow for id=301,304 do if people[id] then gone(people[id]) end end runAll(200) end
  local s="" for k,v in pairs(cl) do s..=" "..k.."="..v end
  ok(cl.played>60 and cl.both>8 and cl.left>4 and cl.again>4 and cl.other>5 and cl.saved>3 and cl.titles>30,"all of it happened:"..s)
  print("PASS Champions League ties played live:"..s)

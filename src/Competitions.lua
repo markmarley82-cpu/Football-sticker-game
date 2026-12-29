@@ -50,6 +50,7 @@ Comp.CL_PRIZES = { QF = 50, SF = 100, F = 200, W = 500 }
 Comp.CL_WIN_PACKS = 2
 Comp.CL_PLAY_COOLDOWN = 10
 Comp.CL_CLAIM = 1500         -- a tie somebody has started is his for this long (after that his server must have crashed)
+Comp.CL_RENEW = 300          -- ...and while it's still being played here that starts again this often
 -- day of the UTC week (0 = Monday) when a round's unplayed ties are simulated by the
 -- server: quarter finals on Wednesday, semis on Friday, the final on Sunday
 local SIM_DAY = { [4] = 2, [2] = 4, [1] = 6 } -- by number of ties in the round
@@ -460,7 +461,7 @@ local function tieExtra(T, r, side, e)
 	local won = (T.res.win == "a") == (e == T.ea)
 	local player = Players:GetPlayerByUserId(e.id)
 	local profile = player and ctx.profiles[player]
-	local line = profile and ctx.giveXP(profile, r, side) or nil
+	local line = profile and r.forfeit ~= side and ctx.giveXP(profile, r, side) or nil -- (he left: none)
 	local final = T.size == 1
 	local foe = e == T.ea and T.eb or T.ea
 	return { coinsEarned = 0, levelNews = line,
@@ -507,6 +508,18 @@ local function startTie(c, T)
 	if T.size == 1 then return end -- (the final has its own show: playFinal)
 	T.res = playCupTie(c, T.i)
 end
+local clAnswer -- (the Champions League's own card: below)
+local clAsks = {} -- player -> { say }: he's in a Champions League tie that's just being asked about
+-- his Server Cup card's up, or he's said yes and it's about to start. One card at a time (29 Dec: with both up, PLAY! on this
+-- one started the Champions League tie)
+local function cupWaiting(player)
+	for _, T in ipairs(cup and cup.open or {}) do
+		for _, A in ipairs(T.asks) do
+			if A.player == player and A.asked and A.say ~= "no" and not T.at then return true end
+		end
+	end
+	return false
+end
 -- moves every tie on; true once they've all been played (or, for the final, once it's known nobody's playing it)
 local function tickTies(c)
 	local t, going = now(), false
@@ -518,7 +531,7 @@ local function tickTies(c)
 					if not ctx.profiles[A.player] then
 						A.say = "no"
 					elseif not A.asked then
-						if not ctx.tieBusy(A.player) then
+						if not ctx.tieBusy(A.player) and not clAsks[A.player] then
 							A.asked = t
 							NewsEvent:FireClient(A.player, { kind = "tie", round = string.lower(Comp.roundName(T.size)):gsub("s$", ""),
 								foe = (A.e == T.ea and T.eb or T.ea).name, seconds = Comp.TIE_ASK })
@@ -552,7 +565,6 @@ local function tickTies(c)
 	end
 	return not going
 end
-local clAnswer -- (the Champions League's own card: below)
 local function answerTie(player, yes)
 	local said = clAnswer and clAnswer(player, yes)
 	if said then return said end
@@ -1078,7 +1090,9 @@ end
 
 -- A TIE THAT'S JUST BEEN PLAYED: kept (tried again if the store doesn't answer: he's played a whole match for it), then the
 -- prizes, once his screen has had time to show the end. T = { week, i, size, a, b (user ids) }
+local clOn = {} -- the ties being played on this server: T -> { me, at }. The claim's kept up while they are (clTick)
 local function keepTie(T, result, who)
+	clOn[T] = nil
 	local function mark(on) for _, x in ipairs(who) do x.profile.clSaving = on end end
 	mark(true)
 	for _, x in ipairs(who) do x.profile.clHold = now() + Comp.FINAL_SETTLE end
@@ -1106,12 +1120,11 @@ end
 -- his full-time screen. side = which side of the match he was
 local function clExtra(T, r, side, x, result, foeName)
 	local won = (result.win == "a") == (T.a == x.player.UserId)
-	return { coinsEarned = 0, backTo = "CL", levelNews = ctx.giveXP(x.profile, r, side),
+	return { coinsEarned = 0, backTo = "CL", levelNews = r.forfeit ~= side and ctx.giveXP(x.profile, r, side) or nil,
 		competition = string.format("Champions League %s: %s", string.lower(Comp.roundName(T.size)):gsub("s$", ""),
 			won and (T.size == 1 and "CHAMPIONS!" or "you're through!") or "you're out. Unlucky!"),
 		trophyParty = won and T.size == 1 and { kind = "champions", title = "CHAMPIONS!", line = "Champions League winners: beat " .. foeName .. " in the final" } or nil }
 end
-local clAsks = {} -- player -> { say }: the other one's been asked if he wants to play it too
 function clAnswer(player, yes)
 	local ask = clAsks[player]
 	if not ask or ask.say then return nil end
@@ -1128,6 +1141,7 @@ local function startCL(T, me, other, theirs, foe)
 		result.by, result.who, result.at = "play", me.player.UserId, os.time()
 		return result
 	end
+	clOn[T] = { me = me, at = now() }
 	if foe then
 		local m = ctx.tieDuel(me.player, foe.player, { contest = contest, settle = function(D)
 			local r = Engine.result(D.m)
@@ -1172,10 +1186,15 @@ local function playTie(player)
 		local other = draw.seeds[draw.slots[meA and b or a]]
 		if ctx.tieBusy(player) then return { message = "Finish what you're doing first." } end
 		if clAsks[player] then return { message = "You've been asked to play it: press PLAY! on the card." } end
+		if cupWaiting(player) then return { message = "Your Server Cup tie's ready: play that one first." } end
 		local theirs, okRead = snapTeam(other.id)
 		if not okRead or not ctx.teamFor(player) then return { message = "Couldn't get the teams. Try again in a minute." } end
 		local id = player.UserId
 		local said = claimTie(week, i, id)
+		if ctx.tieBusy(player) or cupWaiting(player) then -- (something started while the store was answering)
+			if said == "ok" then claimTie(week, i, id, true) end
+			return { message = "Finish what you're doing first." }
+		end
 		if said == "taken" then return { message = other.name .. " is playing this tie right now! Come back soon for the result." } end
 		if said == "played" then return { message = "This tie has just been played." } end
 		if said ~= "ok" then return { message = "Couldn't reach the Champions League. Try again in a minute." } end
@@ -1192,13 +1211,14 @@ local function playTie(player)
 			local ok, on = pcall(startCL, T, me, other, theirs, foe)
 			if ok and on then return true end
 			if not ok then warn("[Competitions] Champions League tie: " .. tostring(on)) end
+			clOn[T] = nil
 			claimTie(week, i, id, true) -- given back
 			return false
 		end
 		-- the other one's on this server too: does he want to play it?
 		local foePlayer = Players:GetPlayerByUserId(other.id)
 		local foeProfile = foePlayer and ctx.profiles[foePlayer]
-		if foeProfile and not ctx.tieBusy(foePlayer) and not clAsks[foePlayer] then
+		if foeProfile and not ctx.tieBusy(foePlayer) and not clAsks[foePlayer] and not cupWaiting(foePlayer) then
 			local ask = {}
 			clAsks[foePlayer], clAsks[player] = ask, { say = "yes" }
 			NewsEvent:FireClient(foePlayer, { kind = "tie", cup = "Champions League", round = string.lower(Comp.roundName(T.size)):gsub("s$", ""),
@@ -1376,6 +1396,13 @@ function Comp.clTick()
 	if clOff or not mainStore then return end
 	local ok, err = pcall(function()
 		for player, profile in pairs(ctx.profiles) do flush(player, profile) end
+		-- a slow one (a phone put down now and then) is still his after CL_CLAIM: only a crashed server lets it go
+		local renew = {}
+		for T, on in pairs(clOn) do
+			if not ctx.profiles[on.me.player] or not ctx.tieBusy(on.me.player) then clOn[T] = nil
+			elseif now() - on.at > Comp.CL_RENEW then on.at = now() table.insert(renew, { T, on.me.player.UserId }) end
+		end
+		for _, x in ipairs(renew) do claimTie(x[1].week, x[1].i, x[2]) end
 		local week = Comp.weekOf(os.time())
 		settle(week - 1)
 		local draw = settle(week)

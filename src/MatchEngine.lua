@@ -1767,7 +1767,34 @@ function CUP.taken(m, c)
 	if not P.won then CUP.kick(m) end
 end
 -- all the way to the end, extra time and penalties too, with the stats deciding every stop
+-- LEAVE A MATCH AND YOU LOSE IT (Mark, 29 Dec: "No quit scumming if you leave a game while in play you take the L"). side = who left.
+-- 0-3, or the score as it stands if he's already losing by three or more; in a shootout he misses the rest and they score theirs.
+-- m.scored = what was really scored (goals nobody scored don't pay). Nothing more happens in the match after this.
+function CUP.forfeit(m, side)
+	if m.forfeit or m.pens and m.pens.won or not m.pens and not m.pending and m.minute >= CUP.last(m) then return end
+	local him, them = m.sides[side == "away" and 2 or 1], m.sides[side == "away" and 1 or 2]
+	m.forfeit, m.pending = side, nil
+	m.scored = { home = m.sides[1].goals, away = m.sides[2].goals }
+	m.playedTo = m.minute -- (minutes on the pitch stop here)
+	local score
+	if m.pens then
+		local P = m.pens
+		while not P.won do
+			local kicker = #P.home == #P.away and "home" or "away"
+			table.insert(P[kicker], kicker ~= side)
+			P.won = CUP.winner(P.home, P.away, CUP.kicks)
+		end
+		score = "on penalties"
+	else
+		if them.goals - him.goals < 3 then him.goals, them.goals = 0, 3 end
+		score = string.format("%d-%d", them.goals, him.goals)
+	end
+	local last = CUP.last(m)
+	say(m, math.min(m.minute + 1, last), string.format("%s have left the match! %s win it %s.", him.team.name, them.team.name, score), them.side, "forfeit")
+	m.minute = last
+end
 function CUP.finish(m)
+	if m.forfeit then return end
 	playTo(m, 90)
 	if CUP.last(m) > 90 then playTo(m, CUP.last(m)) end
 	while m.pens and m.pending do takeShot(m, nil) end
@@ -1909,10 +1936,10 @@ local function result(m)
 	local function minutes(side)
 		local list = {}
 		for _, e in ipairs(side.xi) do
-			table.insert(list, { key = e.key, player = e.player, minutes = (e.offAt or m.minute) - (e.on or 0) })
+			table.insert(list, { key = e.key, player = e.player, minutes = (e.offAt or m.playedTo or m.minute) - (e.on or 0) })
 		end
 		for _, e in ipairs(side.off) do
-			table.insert(list, { key = e.key, player = e.player, minutes = (e.off or m.minute) - (e.on or 0) })
+			table.insert(list, { key = e.key, player = e.player, minutes = (e.off or m.playedTo or m.minute) - (e.on or 0) })
 		end
 		return list
 	end
@@ -1930,7 +1957,8 @@ local function result(m)
 		efforts = m.efforts,
 		injuries = m.injuries,
 		cards = m.cards,
-		motm = m.minute >= CUP.last(m) and not m.pending and manOfTheMatch(m) or nil,
+		forfeit = m.forfeit, scored = m.scored, -- (somebody left: see CUP.forfeit)
+		motm = not m.forfeit and m.minute >= CUP.last(m) and not m.pending and manOfTheMatch(m) or nil,
 		styles = { home = sides[1].style, away = sides[2].style },
 		subsUsed = { home = sides[1].subs, away = sides[2].subs },
 		played = { home = minutes(sides[1]), away = minutes(sides[2]) },
@@ -2166,6 +2194,7 @@ return {
 	lastMinute = CUP.last,
 	KICKS = CUP.kicks,
 	finish = CUP.finish,
+	forfeit = CUP.forfeit,
 	pendingShot = pendingShot,
 	pendingSide = pendingSide,
 	pendingFor = pendingFor,

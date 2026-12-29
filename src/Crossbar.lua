@@ -251,7 +251,7 @@ function Crossbar.server(ctx)
 	end
 	local function ball(player, g, first)
 		g.readyAt = os.clock()
-		event:FireClient(player, "ball", { lane = g.lane, line = g.line, ball = g.ball, hits = g.hits, first = first, best = g.best })
+		event:FireClient(player, "ball", { lane = g.lane, line = g.line, ball = g.ball, hits = g.hits, first = first, best = g.best, menu = g.from ~= nil or nil })
 	end
 	function S.leave(player)
 		local g = goes[player]
@@ -653,7 +653,10 @@ function Crossbar.client(ctx)
 		end)
 	end
 	function U.ball(info)
-		if info.first or not U.g then start(info) end
+		if info.first or not U.g then
+			start(info)
+			U.menu = info.menu -- (he came from MORE GAMES, so DONE goes back there; not if he walked up)
+		end
 		local g = U.g
 		g.line, g.ball, g.hits = info.line, info.ball, info.hits
 		g.t0, g.live, g.stopped = os.clock(), true, nil
@@ -705,7 +708,7 @@ function Crossbar.client(ctx)
 	-- the MORE GAMES card
 	function U.play()
 		if U.g or os.clock() - (U.at or -9) < 1.5 then return end
-		U.at, U.menu = os.clock(), true
+		U.at = os.clock()
 		event:FireServer("go")
 	end
 	event.OnClientEvent:Connect(function(what, info)

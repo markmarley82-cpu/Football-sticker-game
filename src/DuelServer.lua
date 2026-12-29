@@ -72,6 +72,7 @@ function Duel.viewOf(r, side)
 		out.homeGoals, out.awayGoals = r.awayGoals, r.homeGoals
 		out.homeXI, out.awayXI = r.awayXI, r.homeXI
 		if r.pens then out.pens = { home = r.pens.away, away = r.pens.home, won = r.pens.won and other(r.pens.won) } end -- (a cup tie's shootout)
+		out.forfeit, out.scored = to(r.forfeit), r.scored and swapped(r.scored) or nil
 		out.styles, out.subsUsed, out.stats = swapped(r.styles), swapped(r.subsUsed), swapped(r.stats)
 		if r.motm then
 			out.motm = {}
@@ -171,11 +172,22 @@ function Pens.solo(player)
 	p.duel = D
 	local function check()
 		if p.duel ~= D then return end
-		if now() - D.at > Pens.SOLO_LIFE then p.duel = nil else ctx.later(30, check) end
+		if now() - D.at > Pens.SOLO_LIFE then Pens.soloEnd(D) else ctx.later(30, check) end
 	end
 	if ctx.later then ctx.later(30, check) end
 	ctx.show(player, Pens.look(D))
 	return D
+end
+-- it stops here. left = he's shut the game: a loss, and no coins for it. Otherwise (no kick for ages) the computer takes the rest
+function Pens.soloEnd(D, left)
+	if D.done then return end
+	local S = D.home
+	D.done, S.profile.duel = true, nil
+	for _ = 1, left and 0 or 100 do
+		if D.m.pens.won or not D.m.pending then break end
+		ctx.Engine.takeShot(D.m, nil)
+	end
+	ctx.soloSettle(S.profile, not left and D.m.pens.won == "home", left)
 end
 function Pens.soloKick(D, S, aim)
 	if not D.m.pending or S.stop ~= D.m.pending then return nil end
@@ -384,6 +396,7 @@ local function playOut(D)
 		return
 	end
 	D.m.duel = nil
+	if D.forfeit and D.m.pens then D.m.pending, D.home.lastShot, D.away.lastShot = nil, nil, nil end -- (a cup tie's shootout: no more kicks)
 	for _ = 1, 2 do -- (twice: a free kick's own shot)
 		local c = D.m.pending
 		if not c then break end
@@ -396,6 +409,7 @@ local function playOut(D)
 		end
 	end
 	D.secondHalf = true
+	if D.forfeit then ctx.Engine.forfeit(D.m, D.quit) end -- (he left: he loses it)
 	ctx.Engine.finish(D.m) -- (a cup tie: extra time and penalties too)
 	finish(D)
 end
@@ -720,16 +734,28 @@ function Duel.again(player)
 	if not asks[L.foe] or asks[L.foe].from ~= player then send(player, { t = "againNo" }) end -- not asked (he's been told why): his button's ready again
 end
 
--- he's leaving (call this before his profile is saved): the match is finished as it stands and both are paid
-function Duel.leaving(player)
+-- he's leaving (call this before his profile is saved): he loses the match (Engine.forfeit) and the other one's paid for the win.
+-- closing = the server's shutting down, which isn't his fault: the rest is played out. Gives back what to tell him next time he's on
+function Duel.leaving(player, closing)
 	local D, S = mine(player)
-	if D and D.solo then ctx.profiles[player].duel = nil -- (against the computer: nobody to tell)
+	local told
+	if D and D.solo then
+		Pens.soloEnd(D, not closing)
+		told = not closing and "You left your last shootout, so it counts as a loss." or nil
 	elseif D and not D.done then
 		local O = D[other(S.side)]
 		D.quit = S.side
+		D.forfeit = not closing and not D.pens
 		if S.side == "away" then pcall(groundGone, D) end
 		playOut(D)
-		ctx.notice(O.player, D.pens and nameOf(player) .. " left, so you win the shootout!" or nameOf(player) .. " left, so the rest was played without choices. You can watch it or SKIP.")
+		local r = D.m.forfeit == S.side and ctx.Engine.result(D.m) or nil
+		local score = r and (r.pens and "on penalties" or math.max(r.homeGoals, r.awayGoals) .. "-" .. math.min(r.homeGoals, r.awayGoals))
+		ctx.notice(O.player, D.pens and nameOf(player) .. " left, so you win the shootout!" or r and string.format("%s left, so you win %s!", nameOf(player), score)
+			or nameOf(player) .. " left, so the rest was played without choices. You can watch it or SKIP.")
+		if not closing then
+			told = D.pens and "You left your last shootout, so it counts as a loss."
+				or r and string.format("You left your last match, so it counts as a %s.", r.pens and "defeat on penalties" or score .. " defeat") or nil
+		end
 		send(O.player, { t = "left", name = nameOf(player) })
 	end
 	if ctx.pitch then pcall(ctx.pitch.leaveSeat, player) end
@@ -742,13 +768,14 @@ function Duel.leaving(player)
 			send(owner, { t = "askGone" })
 		end
 	end
+	return told
 end
 
 -- c = { Engine, profiles, remotes, STEP, now, wait, notice(player, words), show(player, payload), tooSoon(profile), trading(player),
 --   later(seconds, fn) (nil = nobody's told when a challenge isn't answered), payload(profile, live, r), bench(profile, m, side), changes(profile, m, changes, side), state(profile),
 --   for tickets (all optional): pitch (LivePitchServer's hook; nil = no tickets), everyone() -> players, push(player) (his new coins),
 --   shootouts (optional): pensOff (as kickOff, nothing played), pensSettle(D) (as settle), find(userId) -> player, near(a, b, studs),
---   shootouts against the computer (optional): soloOff(player, profile) -> live, soloSettle(profile, won) -> extra for his screen,
+--   shootouts against the computer (optional): soloOff(player, profile) -> live, soloSettle(profile, won, left) -> extra for his screen,
 --   kickOff(visitor, vp, owner, op) -> his live, the owner's live, settle(D) -> { home = extra, away = extra } }
 function Duel.start(c)
 	ctx = c

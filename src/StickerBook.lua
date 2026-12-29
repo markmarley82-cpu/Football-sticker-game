@@ -9449,6 +9449,13 @@ screens.MATCH = function(result)
 						hold("line")
 					end
 				end
+			elseif ev.kind == "forfeit" then -- the other one's left: it's over
+				say(minute .. "'", "MATCH OVER", clubNames[ev.side], THEME.accent, ev.side)
+				if not skipping then
+					caption(ev.text, nil, THEME.accent, stripes[ev.side])
+					lineSecs = readTime(ev.text)
+					hold("line")
+				end
 			elseif ev.kind == "buildup" then
 				-- Only the last few lines of a move are shown (MATCH_PACE): goalSteps before a goal,
 				-- yourSteps before your shot or save, bigChanceSteps before the engine's long moves
@@ -9887,6 +9894,7 @@ screens.MATCH = function(result)
 		end
 		-- WHY YOU WON OR LOST: on the full-time card, and kept in Key Moments
 		local why = not result.watch and type(result.why) == "table" and result.why.text and result.why or nil
+		if result.awarded and not result.watch then why = { text = string.format("%s left the match, so the win's yours!", result.away) } end
 		if result.pensRecord then -- a shootout: how the two of you stand
 			local d = result.pensRecord
 			why = { text = string.format("Shootouts so far: You %d, %s %d", d.w, d.rival or "them", d.l) }

@@ -335,8 +335,15 @@ function Ach.afterMatch(profile, info)
 	local us = side == "home" and r.homeGoals or r.awayGoals
 	local them = side == "home" and r.awayGoals or r.homeGoals
 	local won = us > them or r.pens ~= nil and r.pens.won == side -- (a cup tie on penalties)
-	s.goals += us
-	if them == 0 then s.cleanSheets += 1 end
+	if r.forfeit == side then -- he left the match: his winning runs are over, and nothing else counts
+		s.winStreak = 0
+		if info.atHome then s.homeWinStreak = 0 end
+		profile.dirty = true
+		return nil
+	end
+	local given = r.forfeit ~= nil -- the other one left: a win, but not a clean sheet, a thrashing or a giant killed
+	s.goals += r.scored and r.scored[side] or us
+	if them == 0 and not given then s.cleanSheets += 1 end
 	if won then
 		s.wins += 1
 		s.winStreak += 1
@@ -348,7 +355,7 @@ function Ach.afterMatch(profile, info)
 		s.homeWinStreak = won and s.homeWinStreak + 1 or 0
 		s.bestHomeWinStreak = math.max(s.bestHomeWinStreak, s.homeWinStreak)
 	end
-	if won and us - them >= 5 then s.thrashings += 1 end
+	if won and us - them >= 5 and not given then s.thrashings += 1 end
 	if won and info.derby then s.derbyWins += 1 end
 	-- just for fun: the scoreline
 	if us == 0 and them == 0 then s.boreDraws += 1 end
@@ -397,9 +404,9 @@ function Ach.afterMatch(profile, info)
 	if subScored then s.superSubs += 1 end
 	if larry then s.larrys += 1 end
 	if yellows >= 3 then s.yellowFevers += 1 end
-	if won and worst <= -2 then s.comebacks += 1 end
-	if us > them and winnerMinute and winnerMinute >= Ach.LAST_GASP_MINUTE then s.lastGasps += 1 end
-	local giant = won and Ach.giantLevel(info.mine, info.theirs) or 0
+	if won and worst <= -2 and not given then s.comebacks += 1 end
+	if us > them and not given and winnerMinute and winnerMinute >= Ach.LAST_GASP_MINUTE then s.lastGasps += 1 end
+	local giant = won and not given and Ach.giantLevel(info.mine, info.theirs) or 0
 	if giant >= 1 then s.giantKills += 1 end
 	if giant >= 2 then s.superGiantKills += 1 end
 	profile.dirty = true

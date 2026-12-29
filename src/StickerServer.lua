@@ -940,7 +940,8 @@ local function giveXP(profile, r, side)
 			if e and goals[e.player.name] then byKey[x.key] = goals[e.player.name] end
 		end
 		local okRating, rating = pcall(function() return strength(myTeamForMatch(profile).lineup) end)
-		HALL.record(profile, byKey, theirs, okRating and rating or nil, ours, won)
+		-- (the other one left: the goals really scored, and no clean sheet for it)
+		HALL.record(profile, byKey, r.forfeit and math.max(1, theirs) or theirs, okRating and rating or nil, r.scored and r.scored[side] or ours, won)
 		profile.ownCelebNews = {}
 		for key, n in pairs(byKey) do
 			local now = profile.hall.goals[key]
@@ -1346,6 +1347,7 @@ local function loadProfile(player)
 				profile.solo=FAIR_PAY.solo(saved.solo)
 				profile.cross=FAIR_PAY.cross(saved.cross)
 				profile.mute=saved.mute==true or nil
+				profile.leftNews=type(saved.leftNews)=="string" and #saved.leftNews<200 and saved.leftNews or nil
 				profile.market=cleanMarket(saved.market) -- nil (a fresh list) if it's from an older period or bad
 				if type(saved.f2f)=="table" then profile.f2f=saved.f2f end -- trading: held cards are given back on join (TradeServer)
 				profile.celebs=cleanCelebs(saved.celebs)
@@ -1531,7 +1533,7 @@ local function writeProfile(player,p,pending,release)
 				nameText=p.nameText,groundText=p.groundText,badgeTyped=p.badgeTyped,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,hall=p.hall,
 				trophies=p.trophies,cl=p.cl,market=p.market,
-				derbies=p.derbies,lastRival=p.lastRival,solo=p.solo,cross=p.cross,mute=p.mute,
+				derbies=p.derbies,lastRival=p.lastRival,solo=p.solo,cross=p.cross,mute=p.mute,leftNews=p.leftNews,
 				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,looks=p.looks,
 				me={role=p.me.role,xp=p.me.xp,rating=p.me.rating,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
 					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
@@ -2079,6 +2081,7 @@ local function payload(profile, live, r)
 		away = opponent.name,
 		homeGoals = r.homeGoals,
 		awayGoals = r.awayGoals,
+		awarded = r.forfeit == "away" or nil, -- the other one left: it's your win
 		minute = r.minute,
 		-- a cup tie that's level: 120 minutes, then the shootout (yours first; the goals above stay as they were)
 		last = r.last, extraTime = r.extra,
@@ -2172,15 +2175,19 @@ local function startSecondHalf(live)
 	end
 end
 
--- Play the rest of the match (nobody takes any more shots) and pay out
-local function fullTime(player, profile)
+-- Play the rest of the match (nobody takes any more shots) and pay out.
+-- quit = he's left the game: he loses it, with no coins and no XP (Engine.forfeit)
+local function fullTime(player, profile, quit)
 	local live = profile.live
 	profile.live = nil
 	local m, opponent, atHome = live.m, live.opponent, live.atHome
-	startSecondHalf(live)
+	if quit then Engine.forfeit(m, "home") end
+	if not m.forfeit then startSecondHalf(live) end
 	m.youShoot, m.youSave, m.youChoose = nil, nil, nil
 	Engine.finish(m)
 	local r = Engine.result(m)
+	local left = r.forfeit == "home" -- he left (a match between two players comes here with it done already: DuelServer)
+	local scored = r.scored and r.scored.home or r.homeGoals -- (goals nobody scored don't pay)
 	if live.cupTie then -- SERVER CUP: XP and the cup's own prizes, nothing else (Competitions settles it)
 		local extra = live.cupTie.done(r)
 		local out = FAIR_PAY.cupLook(live, payload(profile, live, r))
@@ -2198,20 +2205,21 @@ local function fullTime(player, profile)
 	-- PLAY MATCH gives no XP (stickers, player-manager, MOTM; so no Hall of Fame either) and pays gate money only
 	-- (0 since looks-shop). Season fixtures, challenges, cups and CL ties are unchanged.
 	local levelNews, motmNews
-	if not live.friendly then
+	if not live.friendly and not left then
 		levelNews, motmNews = giveXP(profile, r, "home")
 	end
-	local celebNews = celebGoals(profile, r.homeGoals) -- every few goals: a new celebration
+	local celebNews = not left and celebGoals(profile, scored) or nil -- every few goals: a new celebration
 	Season.daily(profile,r.homeGoals,math.floor(os.time()/86400))
 	-- FAIR PAY: the win bonus and goal coins scaled by the kick-off ratings (normal matches v league clubs only)
 	local fair = live.fair and live.ratings and FAIR_PAY.multiplier(live.ratings.home, live.ratings.away) or 1
-	local coins, fullScaled = FAIR_PAY.coins(r.homeGoals, r.awayGoals, fair, pensWon)
+	local coins, fullScaled = FAIR_PAY.coins(scored, r.awayGoals, fair, pensWon or r.forfeit == "away")
 	local gate = atHome and gateMoney(profile) or 0
 	if live.friendly then
 		coins, fullScaled = 0, 0
 		gate = FAIR_PAY.friendlyGate(live.ratings and live.ratings.home,
 			FAIR_PAY.ratings[live.opponent.name] or (live.ratings and live.ratings.away))
 	end
+	if left then coins, fullScaled, gate = 0, 0, 0 end
 	coins += gate
 	profile.record.played += 1
 	if r.homeGoals > r.awayGoals or pensWon then
@@ -2240,7 +2248,7 @@ local function fullTime(player, profile)
 			fairNews = string.format("Big win: %s are stronger than your team, so +%d bonus coins!", opponent.name, diff)
 		end
 	end
-	local stalls = live.homeFixture and FAIR_PAY.stalls(profile) or 0 -- what the stands, burger van and club shop took
+	local stalls = live.homeFixture and not left and FAIR_PAY.stalls(profile) or 0 -- what the stands, burger van and club shop took
 	coins += stalls
 	profile.coins += stalls
 	-- Champions League points for this week: SEASON FIXTURES only (league and cup, live.mode, set by the
@@ -2264,7 +2272,7 @@ local function fullTime(player, profile)
 		achieve(player, profile, false, line)
 	end
 	local missionNews = live.missionNews or {} -- missions finished during the match (a great call)
-	if Missions and not live.friendly then
+	if Missions and not live.friendly and not left then
 		local meName = profile.meKey and Data.BY_KEY[profile.meKey] and Data.BY_KEY[profile.meKey].player.name or nil
 		local got = Missions.afterMatch(profile, player.UserId, { r = r, side = "home", you = live.interactive, meName = meName,
 			formation = live.mine and live.mine.formation })
@@ -3275,9 +3283,9 @@ local function settleDerby(visitor, vp, owner, op, r, result)
 		result.coinsEarned = (result.coinsEarned or 0) + extra
 	end
 	-- the defender: +15 for not losing as before, but a derby win pays double a normal win
-	local earned = (away >= home) and COINS_FOR_DEFENDING or 0
+	local earned = (away >= home and r.forfeit ~= "away") and COINS_FOR_DEFENDING or 0
 	if doubled and winner == "defender" then
-		earned = winCoins(away) * DERBY_PAY_MULTIPLIER
+		earned = winCoins(r.scored and r.scored.away or away) * DERBY_PAY_MULTIPLIER
 	end
 	local capLine = string.format("Double derby coins used up for today (%d a day v %%s): normal pay.", DERBY_DOUBLES_PER_DAY)
 	local myNews = (doubled and winner == "challenger") and string.format("DERBY WINNER! Double coins: +%d extra.", extra)
@@ -3360,8 +3368,10 @@ challenge = function(visitor, owner, duel)
 		table.insert(hurtNews, line)
 	end
 	useFitness(op, r, "away")
-	local levelNews, motmNews = giveXP(op, r, "away") -- the defenders played too, so they earn XP
-	local celebNews = celebGoals(op, r.awayGoals) -- their goals count towards celebrations too
+	local gone = r.forfeit == "away" -- he left: he's lost it, and gets nothing for it
+	local levelNews, motmNews
+	if not gone then levelNews, motmNews = giveXP(op, r, "away") end -- the defenders played too, so they earn XP
+	local celebNews = not gone and celebGoals(op, r.scored and r.scored.away or r.awayGoals) or nil -- their goals count towards celebrations too
 	if Ach then
 		-- the defenders played too: their side of it counts (no your shot/save in a challenge)
 		local line = Ach.afterMatch(op, { r = r, side = "away", atHome = true, derby = true,
@@ -3374,7 +3384,7 @@ challenge = function(visitor, owner, duel)
 	if duel then
 		-- he played too: his daily missions count, and his news is on his own full-time screen (no pile of messages)
 		local missionNews = {}
-		if Missions then
+		if Missions and not gone then
 			local e = op.meKey and Data.BY_KEY[op.meKey]
 			local got = Missions.afterMatch(op, owner.UserId, { r = r, side = "away", you = false, meName = e and e.player.name or nil,
 				formation = defenders.formation })
@@ -4036,6 +4046,11 @@ local function onJoin(player)
 		for _, line in ipairs(profile.goldNews or {}) do
 			NoticeEvent:FireClient(player, line)
 		end
+		if profile.leftNews then -- he left his last match half way: told once
+			NoticeEvent:FireClient(player, profile.leftNews)
+			profile.leftNews = nil
+			profile.dirty = true
+		end
 		local sn = profile.seasonNews
 		if sn and #sn > 0 then -- one card of its own, after the streak card (a corner notice was hidden behind it)
 			if AchievementEvent then
@@ -4396,12 +4411,12 @@ end)()
 				profile.soloFoe = foe.name
 				return { m = Engine.startMatch(mine, foe), mine = mine, opponent = foe, atHome = true, ownerName = player.DisplayName, weather = "SUN" }
 			end,
-			soloSettle = function(profile, won)
+			soloSettle = function(profile, won, left) -- left = he shut the game: a loss with no coins
 				local WIN, LOSE, PAID = 20, 10, 5 -- the same coins as one against another player, 5 a day
 				local s, today = profile.solo, derbyToday()
 				if s.day ~= today then s.day, s.paid = today, 0 end
-				local coins = s.paid < PAID and (won and WIN or LOSE) or 0
-				s.paid += 1
+				local coins = not left and s.paid < PAID and (won and WIN or LOSE) or 0
+				if not left then s.paid += 1 end
 				local was = s.best
 				if won then
 					s.w, s.run = s.w + 1, s.run + 1
@@ -4450,10 +4465,22 @@ Players.PlayerRemoving:Connect(function(player)
 	local profile = profiles[player]
 	SESSION.leaving[player.UserId] = true
 	SESSION.pending += 1
-	if profile and DuelHook then pcall(DuelHook.leaving, player) end -- a live match against another player: finished and paid first
+	-- LEAVE A MATCH AND YOU LOSE IT (Mark, 29 Dec). Unless the whole server's shutting down (an update): Roblox says so within a
+	-- moment, so wait for that first. The last player leaving shuts the server too, but that IS him leaving (BindToClose, below)
+	if profile and (profile.live or profile.duel) and not SESSION.closing then task.wait(1) end
+	local closing = SESSION.closing == true
+	if profile and DuelHook then -- a live match against another player: finished and paid first
+		local ok, told = pcall(DuelHook.leaving, player, closing)
+		if ok and told then profile.leftNews = told end
+	end
 	if profile and profile.live then
-		-- left at half time: the match is finished as it stands, so it still counts
-		pcall(fullTime, player, profile)
+		local m = profile.live.m
+		pcall(fullTime, player, profile, not closing)
+		if m.forfeit then
+			local r = Engine.result(m)
+			profile.leftNews = string.format("You left your last match, so it counts as a %s.",
+				r.pens and "defeat on penalties" or string.format("%d-%d defeat", r.awayGoals, r.homeGoals))
+		end
 	end
 	freePlot(player)
 	if profile and Trade.server then pcall(Trade.server.leaving, player, profile) end -- held cards go back before the save
@@ -4475,9 +4502,11 @@ Players.PlayerRemoving:Connect(function(player)
 	SESSION.pending -= 1
 end)
 
-game:BindToClose(function()
+game:BindToClose(function(reason)
+	SESSION.closing = reason ~= Enum.CloseReason.ServerEmpty -- (everybody's gone: whoever left, left)
 	local waiting = 0
 	for player, profile in pairs(profiles) do
+		if SESSION.leaving[player.UserId] then continue end -- (his own leave-save is on its way: waited for below)
 		waiting += 1
 		task.spawn(function()
 			pcall(saveProfile, player, profile, true, true)
