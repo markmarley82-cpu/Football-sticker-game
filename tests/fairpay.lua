@@ -152,6 +152,7 @@ local function play(club,mode)
 	pr.injuries,pr.suspended={},{} -- nobody missing from the last one: this is about the pay
 	before=api.strength(api.myTeam(pr).lineup)
 	local result=api.match(kid,club,mode)
+	if mode then t+=F.played end -- (played, not skipped)
 	for _=1,200 do
 		assert(result,"match failed to advance")
 		if result.tooSoon then error("too soon") end
@@ -203,6 +204,7 @@ print("PASS Season fixtures: double pay")
 do
 	local wins={0,0,0}
 	local kinds={}
+	local skips
 	for n=1,90 do
 		local mode=modules.Season.nextFixture(pr.season,D.CLUBS)
 		if not mode then break end
@@ -210,20 +212,26 @@ do
 		pr.season.division=d
 		t+=46
 		local coins0=pr.coins
+		local skip=n%4==0 -- every fourth is skipped: over inside a minute, the old pay
 		local res=api.match(kid,"",mode)
+		t+=skip and F.played-1 or F.played
 		for _=1,200 do
 			if res.coinsEarned~=nil then break end
 			if res.pendingShot then res=api.shot(kid,nil) elseif res.halfTime then res=api.half(kid,{}) else res=api.on(kid) end
 		end
 		local h,a=res.homeGoals,res.awayGoals
-		local extra=mode=="league" and h>a and ({60,30,0})[d] or 0
-		local base=2*F.coins(h,a,1,res.cupPens and res.cupPens.won)+(res.gateMoney or 0)+(res.stalls or 0)
+		local extra=mode=="league" and h>a and (skip and {30,15,0} or {60,30,0})[d] or 0
+		local base=(skip and 1 or 2)*F.coins(h,a,1,res.cupPens and res.cupPens.won)+(res.gateMoney or 0)+(res.stalls or 0)
 		ok(res.coinsEarned==base+extra and pr.coins==coins0+res.coinsEarned,"Division "..d.." "..mode.." "..h.."-"..a..": "..res.coinsEarned.." for "..base.."+"..extra)
+		ok((res.skippedPay==true)==skip,"the card says when it was skipped")
+		skips=(skips or 0)+(skip and 1 or 0)
 		ok((res.divisionBonus and res.divisionBonus.coins or 0)==extra and (extra==0 or res.divisionBonus.division==d),"the card says why")
 		if extra>0 or (d==3 and h>a and mode=="league") then wins[d]+=1 end
 		kinds[mode]=(kinds[mode] or 0)+1
 	end
 	ok(wins[1]>0 and wins[2]>0 and wins[3]>0 and (kinds.cup or 0)>0,"a win in every division, and cup games: "..table.concat(wins,",").." cup "..tostring(kinds.cup))
+	ok(skips>=8,"plenty skipped: "..skips)
+	print("PASS skipped matches: the old pay, "..skips.." of them")
 	print("PASS going up pays: wins in Divisions 1, 2, 3: "..table.concat(wins,", ").."; "..kinds.league.." league and "..kinds.cup.." cup games")
 end
 

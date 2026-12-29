@@ -10234,7 +10234,7 @@ screens.MATCH = function(result)
 			-- ONE CLEAR GOAL: after a league or cup match, what you're playing for now has the second line (the pack goes up beside the coins)
 			local goal = result.competition and not result.watch and not result.newSeason and not tip and not result.fairPayNews and type(result.state) == "table" and result.state.goal or nil
 			if goal then words("★ " .. goal, 0.5, 0.902, 0.44, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "SeasonGoal") end
-			local nextPack = pay ~= "" and not result.watch and screens.nextPack(result.state) or nil
+			local nextPack = pay ~= "" and not result.watch and (result.skippedPay and "Skipped: play it for DOUBLE!" or screens.nextPack(result.state)) or nil
 			if nextPack and (tip or goal or result.fairPayNews) then
 				pay, nextPack = string.format("+%d coins.  %s", result.coinsEarned, nextPack), nil -- (the tip has the second line)
 			elseif nextPack then

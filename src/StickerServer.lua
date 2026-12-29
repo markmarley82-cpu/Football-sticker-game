@@ -45,6 +45,9 @@ FAIR_PAY.divisionWin = { [1] = 60, [2] = 30 } -- (were 30 and 15: doubled with t
 -- DOUBLE MATCH PAY (29 Dec, Mark: "Aye, write those three now"): what a LEAGUE or FCG CUP match pays (playing, win or draw, goals)
 -- times this. Friendlies (gate only), challenges (a derby win is double already), server cups and what the ground earns are as before.
 FAIR_PAY.season = 2
+-- ...ONLY FOR A MATCH THAT'S PLAYED (29 Dec, Mark: "Yea"): over in less than this many seconds from kick-off (SKIP pressed early),
+-- it pays the old amount, win bonus and all. SHORT and FAST take 100 s or more, so nobody who watches his match loses out.
+FAIR_PAY.played = 60
 -- SHOOTOUTS AGAINST THE COMPUTER: { w, l, run = wins in a row, best = the longest run, day, paid = how many paid coins that day }
 function FAIR_PAY.solo(saved)
 	saved = type(saved) == "table" and saved or {}
@@ -2201,6 +2204,7 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	local live = { m = m, ratings = ratings, mine = mine, opponent = opponent, atHome = atHome, mode = mode, started = os.clock(), ownerName = player.DisplayName, interactive = interactive,
 		weather = "SUN" } -- Mark: no weather (no rain, snow or night in matches)
 	live.interactive = interactive == true
+	live.kickOff = live.started -- (started is set again at every step; this isn't: FAIR_PAY.played)
 	live.first = first
 	-- FAIR PAY: only a normal match (no Season fixture) against a league club
 	live.fair = not mode and not opponent.isPlayer and FAIR_PAY.ratings[opponent.name] ~= nil and findClub(opponent.name) == opponent
@@ -2264,11 +2268,13 @@ local function fullTime(player, profile, quit)
 		gate = FAIR_PAY.friendlyGate(live.ratings and live.ratings.home,
 			FAIR_PAY.ratings[live.opponent.name] or (live.ratings and live.ratings.away))
 	end
-	if live.mode then coins *= FAIR_PAY.season end
+	local skipped = live.mode ~= nil and not left and os.clock() - (live.kickOff or 0) < FAIR_PAY.played
+	if live.mode and not skipped then coins *= FAIR_PAY.season end
 	if left then coins, fullScaled, gate = 0, 0, 0 end
 	local divisionBonus -- { coins, division }: a league win above Division 3 (the division he's in as he plays it)
 	if live.mode == "league" and not left and r.homeGoals > r.awayGoals and FAIR_PAY.divisionWin[profile.season.division] then
 		divisionBonus = { coins = FAIR_PAY.divisionWin[profile.season.division], division = profile.season.division }
+		if skipped then divisionBonus.coins = math.floor(divisionBonus.coins / FAIR_PAY.season) end
 		coins += divisionBonus.coins
 	end
 	coins += gate
@@ -2343,6 +2349,7 @@ local function fullTime(player, profile, quit)
 	out.gateMoney = gate
 	out.stalls = stalls > 0 and stalls or nil
 	out.divisionBonus = divisionBonus
+	out.skippedPay = skipped or nil -- the full-time card says how to get double
 	out.welcomePack = welcomePack
 	out.fairPay = live.fair and not live.friendly and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
 	out.fairPayNews = fairNews
