@@ -5,12 +5,12 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 28 Dec 2026, about midnight.
-- LIVE: Mark says he has published version 290. Studio's saved copy is 290 too, and its scripts match git at ba03004 (only notes and art have changed since).
+As of 29 Dec 2026, early hours.
+- LIVE: Mark says he has published version 290. Studio's saved copy is now 291 (leave a match and you lose it, and the bug hunt fixes), its 41 scripts match git at c2cbdc2. 291 is ready for Mark to publish (Alt+P).
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
-- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) look at the phone's code in Studio: LEAVE A MATCH AND YOU LOSE IT and the bug hunt fixes, top of OPEN (nothing stops these); (4) the STILL TO SEE checks in OPEN.
+- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) Mark publishes 291, then the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -34,11 +34,9 @@ As of 28 Dec 2026, about midnight.
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-LEAVE A MATCH AND YOU LOSE IT, AND THE BUG HUNT FIXES: WRITTEN BY THE PHONE (29 Dec, the PC was off), NOT SEEN IN STUDIO. Details in DONE. PC: put the eight changed scripts in (MatchEngine, StickerServer, DuelServer, Competitions, Crossbar, StickerBook, Achievements, Missions), look at these, save, tell Mark it's ready:
-- Two players, one shuts his game at about 25 minutes, and again while the other's lining up a shot: "<club> have left the match!" on the pitch, a 3-0 win, "<club> left the match, so the win's yours!" on the card, no REMATCH, CONTINUE works. The one who left: one notice next time he's on.
-- One player on his own leaves a league match: a 3-0 defeat in the table when he's back (needs real saving, so the published game or API access on).
-- THE BIT ONLY ROBLOX CAN SHOW: PlayerRemoving waits 1 second to hear if the whole server's closing (BindToClose's reason). Check in the published game, if you can, that "shut down all servers" in the middle of a match does NOT count as leaving, and that the last player on a server leaving does.
-- Crossbar: from the card, DONE goes back to MORE GAMES; from HAVE A GO at the stand it doesn't.
+LEAVING A MATCH: WHAT ONLY THE LIVE GAME CAN SHOW (the rest is seen and saved in 291: see DONE). After Mark publishes it:
+- One player on his own leaves a league match: a 3-0 defeat in the table when he's back, and one notice saying so.
+- "Shut down all servers" in the middle of a match does NOT count as leaving; the last player on a server leaving does. (PlayerRemoving waits 1 second to hear BindToClose's reason.)
 
 STILL TO SEE FROM THE 28 DEC PICTURES: the trade desk ones (needs two players), OFFSIDE, the shootout and sudden death headlines, comedy-5, the boots (the shop is coming soon), and on a phone the league table, fixtures and trophy shelves without a pop-up over them.
 And from ONE MOMENT FOLLOWS ON: the free kick being struck after a card, and play going on after YOUR SHOT / YOUR SAVE; the post sound off the post, heard.
@@ -67,6 +65,12 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**LEAVE A MATCH AND YOU LOSE IT, AND THE BUG HUNT FIXES: SEEN IN STUDIO (29 Dec, early hours, PC). Saved in the real place: VERSION 291.** Not published. The phone's code as it stands on main, nothing changed. 48 of 48 test parts, movement ones too; 41 of 41 scripts the same as git.
+- Two players in a test server, one shut out at 25 minutes while the other had a shot to save: "Player1 FC have left the match! Player2 FC win it 3-0." on the pitch, 3-0 and "left the match, so the win's yours!" on the card, +80 coins (nobody had scored for him, so no goal coins), no REMATCH, CONTINUE goes back to the menu. No errors from the game's scripts. Pictures in docs/qa/leave-and-lose.
+- Crossbar: from the card DONE goes back to MORE GAMES; from HAVE A GO at the stand it leaves him on the grass.
+- Only seen by tests, not on screen: the notice next time he's on, two cup cards at once, a slow Champions League tie, leaving in extra time or penalties. On a phone: not looked at.
+- The PC had written the same job at the same time (its fetch was before the phone's "changing" line went up). The phone's was kept; the PC's is only on a branch on the PC, pc-leave-backup, not pushed. Both of us: fetch again just before starting to write code, not only before pushing.
 
 **LEAVE A MATCH AND YOU LOSE IT, AND THREE BUGS FIXED (29 Dec, phone Claude; Mark: "pc is off, write all four fixes").** Not in the real place yet, not seen in Studio. 40 of 40 test groups, old saves as before, test place 41 scripts the same as git. MatchDay not touched, so its movement parts weren't run.
 - LEAVING: Engine.forfeit(m, side) for every kind of match. 0-3, or the score as it stands if he's already losing by three or more; in a cup shootout he misses the rest. The one who left: a loss everywhere it counts, runs over, no coins, no XP (injuries and red cards stay). The other player: a proper win with coins and XP; only goals really scored pay or count, and no clean sheet, thrashing or giant-killer from it. Told once next time (saved as leftNews). Shootouts against the computer: leaving is a loss and ends the run; left alone for two and a half minutes, the computer takes the rest. Not leaving: a match that's already over, or the server closing (anything but ServerEmpty).
