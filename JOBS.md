@@ -5,12 +5,12 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 29 Dec 2026, early hours.
-- LIVE: Mark says he has published version 292 (29 Dec, about 04:15 UTC; not confirmed in the live game yet). Studio's saved copy is 292 (291's leave a match and you lose it and bug hunt fixes, plus going up pays, how far to your next pack, and the new player counts), its 41 scripts match git at 7d522d4.
+As of 29 Dec 2026, teatime.
+- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 294 (292 plus the simpler phone menus and the crossbar picture), its 41 scripts match git at 5227f01. 294 is ready for Mark to publish (Alt+P).
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
-- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) 292 is published: the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
+- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) Mark publishes 294, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -34,15 +34,6 @@ As of 29 Dec 2026, early hours.
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-### SIMPLER MENUS ON A PHONE: LOOK AT THEM IN STUDIO (written by the phone, 29 Dec). Mark: "a bit complicated in the menus still", "Go ahead let me see it when done"
-Code is in (src/StickerBook.lua only; 40 of 40 suites, not seen in Studio). Phones only, apart from one name: MORE GAMES is now GAME MODES everywhere (Mark: "seems like I'm advertising different games").
-- GAME MODES: LEAGUE, FRIENDLY, CUPS, MINI GAMES (+ WATCH). MINI GAMES (new screen MINIGAMES): SHOOTOUT, CROSSBAR, TOUR.
-- YOUR CLUB (new screen MYCLUB): GROUND, EDIT CLUB, CELEBRATIONS, TROPHIES, with SCOUT and CLUB INFO small at the top.
-- EDIT YOUR CLUB: four cards; NAMES and GROUND LOOK open a page each. APPLY DESIGN only shows when there's something to keep.
-- No tabs in those two parts: HOME and BACK beside it, always the same place (screens.takeBack gives BACK a screen's own way back).
-- PACKS: one button a pack (OPEN or BUY), odds behind the ? on it. SQUAD: name, position, rating, fitness; tap a man for the rest.
-CHECK in the phone emulator, then save a version and send Mark pictures: (a) every card's picture, mostly MINI GAMES, the ground cards' corners and the man on CELEBRATIONS; (b) the ? is easy to hit and the pack under it still opens; (c) BACK from every screen, from the kit designer and the badge editor too; (d) after a solo shootout and after the crossbar, where he lands; (e) the computer looks the same as before. Drawn pictures: docs/qa/phone-menus.
-
 WHERE NEW PLAYERS STOP: a day or two after Mark publishes 292, look at his creator page, Analytics, Funnel, for the five steps.
 
 LEAVING A MATCH: WHAT ONLY THE LIVE GAME CAN SHOW (the rest is seen and saved in 291: see DONE). After Mark publishes it:
@@ -52,7 +43,7 @@ LEAVING A MATCH: WHAT ONLY THE LIVE GAME CAN SHOW (the rest is seen and saved in
 STILL TO SEE FROM THE 28 DEC PICTURES: the trade desk ones (needs two players), OFFSIDE, the shootout and sudden death headlines, comedy-5, the boots (the shop is coming soon), and on a phone the league table, fixtures and trophy shelves without a pop-up over them.
 And from ONE MOMENT FOLLOWS ON: the free kick being struck after a card, and play going on after YOUR SHOT / YOUR SAVE; the post sound off the post, heard.
 
-ROBLOX BADGES AND INVITE MATES (left over from the crossbar job, 28 Dec). INVITE MATES can only be seen in the real game, not Studio. CROSSBAR CARD PICTURE: Mark imports assets/roblox-badges/hub-crossbar.png, then its id goes in Data.ART as hub-crossbar (until then the card uses the friendly picture). Badges: the ten pictures are in assets/roblox-badges/ (looked at, 28 Dec, all 512 x 512); MARK SAID YES, ONLY IF FREE (28 Dec, late). Roblox: 5 free a day (GMT) for a game, then 100 Robux each, so five one day and five the next, always with expectedCost 0. None made yet: Roblox wants Mark to share the assets/roblox-badges folder with the Assistant first (Start Page > Background agents > Permissions), and to allow the badge permission. Make the ten on the Creator Dashboard, put the ids in Ach.BADGES in src/Achievements.lua (0 = not made, nothing happens). Check on the page what each one costs before making it; stop and ask Mark if it wants Robux.
+ROBLOX BADGES AND INVITE MATES (left over from the crossbar job, 28 Dec). INVITE MATES can only be seen in the real game, not Studio. CROSSBAR CARD PICTURE: done, 29 Dec. Badges: the ten pictures are in assets/roblox-badges/ (looked at, 28 Dec, all 512 x 512); MARK SAID YES, ONLY IF FREE (28 Dec, late). Roblox: 5 free a day (GMT) for a game, then 100 Robux each, so five one day and five the next, always with expectedCost 0. None made yet: Roblox wants Mark to share the assets/roblox-badges folder with the Assistant first (Start Page > Background agents > Permissions), and to allow the badge permission. Make the ten on the Creator Dashboard, put the ids in Ach.BADGES in src/Achievements.lua (0 = not made, nothing happens). Check on the page what each one costs before making it; stop and ask Mark if it wants Robux.
 
 STILL TO SEE BY EYE (PC, one go, when Mark isn't on the PC; the tests cover the rules, nobody has watched these): a red card on the pitch and the player walking off; the keeper's catch; fans walking out after a home match;
 the PENALTY, NO FOUL, late winner and your-save pop-ups with pictures, a tap closing one, Reduced Motion, the flat view at computer size; two players: a free kick with SHOOT where the keeper picks his dive.
@@ -76,6 +67,15 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**SIMPLER MENUS ON A PHONE, AND THE CROSSBAR PICTURE: SEEN IN STUDIO (29 Dec, PC). Saved in the real place: VERSION 294.** Not published. The phone's code (3bef899) with one line changed, below. 48 of 48 test parts; 41 of 41 scripts the same as git. Pictures in docs/qa/phone-menus (all-phone-screens.png has eight on one sheet).
+- Seen in the phone emulator (iPhone 17 Pro, sideways): GAME MODES, MINI GAMES, YOUR CLUB, EDIT YOUR CLUB, NAMES, GROUND LOOK, PACKS, SQUAD, a player's page, LEAGUE. Every card has its picture; the ground cards' corners are round; the man on CELEBRATIONS is there.
+- PACKS: on all five packs the ? is on top where it's drawn and the rest of the picture is still the pack; the ? opens that pack's odds, a tap on the MATCHDAY pack opened it.
+- BACK goes to the right place from GROUND, EDIT CLUB, CELEBRATIONS, TROPHIES, CLUB INFO, SCOUT, LEAGUE, FRIENDLY, CUPS, TOUR, MINI GAMES, NAMES, the kit designer (its own BACK) and the badge editor (its CANCEL).
+- FIXED: after a shootout against the computer CONTINUE went to GAME MODES; on a phone it now goes back to MINI GAMES, where he started it, the same as DONE after the crossbar. (LEAVE halfway through the crossbar puts him back at his own ground, as before.)
+- hub-crossbar = 86313205847606 (Mark imported it), on the card on phone and computer.
+- Computer: GAME MODES, EDIT CLUB, PACKS and SQUAD keep their full layouts. One of the "Chicago Fire Engines" pictures (103136794809457, Supporters.lua) said it couldn't load three times in Output: not looked into.
+- Not checked: a real phone, a smaller phone, APPLY DESIGN showing after a change, BACK from CHAMPIONS LEAGUE, FIXTURES and TABLE.
 
 **GOING UP PAYS, HOW FAR TO YOUR NEXT PACK, AND WHERE NEW PLAYERS STOP: SEEN IN STUDIO (29 Dec, PC). Saved in the real place: VERSION 292.** Not published. The phone's code as it stands on main, nothing changed. 48 of 48 test parts; 41 of 41 scripts the same as git.
 - Full-time card, on the computer and the phone emulator (test copy with a made-up 3-1 win and a ground that earns, to get the longest words): "+115 coins (30 Division 1 win bonus, 30 ground)" with "305 more for a CLASSIC PACK" under it; with a tip, "+115 coins.  180 more for a CLASSIC PACK" and the NEXT TIME line. All of it fits, smallest writing on the phone 13. "You can buy a CLASSIC PACK!" once he can afford them all. Pictures in docs/qa/next-pack.
