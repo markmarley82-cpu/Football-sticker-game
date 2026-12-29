@@ -6,7 +6,7 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
 As of 29 Dec 2026, night.
-- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 296 (292 plus the simpler phone menus, the crossbar picture, the bug sweep, the new badge screen, the swap board and the ball), its 41 scripts match git. 296 is ready for Mark to publish (Alt+P).
+- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 296 (292 plus the simpler phone menus, the crossbar picture, the bug sweep, the new badge screen, the swap board and the ball), its 41 scripts match git. 296 is ready for Mark to publish (Alt+P); the bug hunt on it is at the top of OPEN.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing (finished 29 Dec; the PC's bug sweep branch is merged into main with it).
@@ -33,6 +33,32 @@ As of 29 Dec 2026, night.
 
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
+
+BUG HUNT ON 296 (phone, 29 Dec, late. Mark: "Look for game bugs"). For the PC, top first. Nothing here is a crash and nothing loses a card or a coin from an album. "Test" = seen offline on the real scripts; "read" = traced in the code only. None of it has been seen in Studio.
+A. BEFORE MARK PUBLISHES
+1. A SESSION WHOSE SAVE DIDN'T LOAD OVERWRITES HIS REAL SCORES (test). canSave=false means he plays from scratch, and those numbers still go out: Competitions.lua `flush` (15 points became 1; it isn't sent right again until his next fixture that counts) and HallOfFame.lua `submit` (60 wins became 1, best team 80 became 55; put right the next time he plays with his save). Fix: `if not profile.canSave then return end` at the top of `flush`, and the same in `submit` (`profile.canSave == false`). On leaving, `Comp.leaving` runs before the save lets go and a good save leaves canSave true, so neither is blocked. Also `givePrize`: with canSave false the prize goes into a profile that's never saved; use the waiting `prize_` store.
+2. FULL TIME: NOBODY CELEBRATES A NORMAL WIN IN 3D (test). MatchDay `scene.finish` reads the `result` it was started with (0-0 or the first few minutes); StickerBook has swapped in newer ones since. Fix: StickerBook 9979, always pass the winner: 1 / 0 / -1 from the current result's goals when there are no cupPens.
+3. A CORNER OR CROSSED FREE KICK IS NEVER DELIVERED IF HE TAKES OVER 9 SECONDS TO PICK (test: 57 studs at 5 s and 8.5 s, 0 at 10 s). MatchDay 2757 `setUntil` = 9 s; the card waits 14 s, 25 s in a first match. Fix: in `deliver` don't look at the clock, only that `live.set` is still this one; or renew setUntil when the hold ends.
+4. WATCH FINAL PRESSED TWICE PLAYS TWO MATCHES AT ONCE (test). StickerBook 4719: set `locked` round `compAsk("watch")` as PLAY TIE does, and check it again after the reply. The notice's WATCH button (17226) has the same gap.
+5. TRADE WINDOW ON A COMPUTER: THE SPARES LIST JUMPS TO THE TOP AFTER EVERY TAP (read). StickerBook 17721 and 17772 keep the place only when `L.phone`: do it on computers too.
+B. SCREENS THAT DRAG HIM BACK (a slow reply, or a quick tap to another screen)
+6. A friendly opens over whatever screen he's gone to (test, 4514): `locked=true` round the PlayMatch call, as startNextFixture does.
+7. TACTICS after picking a man (test, 4272), SCOUT's TAP TO PLAY (read, 16217): only `show` it if he's still on that screen. The book after SELL, if he taps ALBUM (test, 12362-12388): those buttons don't look at `locked`.
+8. TRADE REQUEST during a pack reveal or the end of a match: ACCEPT opens the desk over it (read, 17372): if `locked`, say "Finish what you're doing first" and keep the card. And the 2.2 s after TRADE DONE closes whatever trade is open by then (17901): only close if it's still the old one.
+9. TRADE HISTORY can open twice, or on the wrong screen (read, 18015): check again after the reply.
+10. SWAP BOARD: REQUEST / ACCEPT does nothing and says nothing when he has nothing on offer (read, 15877): "Press OFFER on one of your spares first."
+C. IN THE MATCH, RARER
+11. SKIP while a card is being shown: the men start playing again behind the full-time screen (test: 23 of them). `finish` sets `live.over=true`; the end of `scene.booking` (4335) leaves play and the camera alone when it's set.
+12. PHONES: a fouled man who takes your shot within a few seconds keeps his hurt face for the rest of the match (test). `cut.face(a,false)` before he's lent a card body in `star()`.
+13. A tired man never looks tired early (test): `cut.tire` (2407) looks for `e.player.name`; the server's sheet() sends `e.name`. Use either.
+14. An injured KEEPER is put 35 studs out of his goal (test, 2434): don't move him when he's the GK.
+15. A red card for a man with a plaster on leaves the plaster hanging there (test, 4331 and sendOff 4842): `cut.mend(man)` when he goes to the BENCH.
+16. MY OWN from earlier today: about 1 booking in 170 the free kick taker dawdles (3.5 to 4.8 s instead of 1 or 2; the right side still takes it). It makes tests/matchmovement.lua stop at "slide true: their free kick, taken: 4.8 s" on 296. He is 7 studs from the ball and it's his (`live.chase`): why he hangs about isn't found.
+D. SMALL
+17. CHAMPIONS LEAGUE PRIZES ARE LOST if he's away two weeks or more after the final (test: 1 week later paid, 2 and 3 not). Comp.joined: look back 6 weeks (cl.prized remembers 8, so nothing is paid twice).
+18. Stands level 4: all 24 pennants are inside the back wall (test, StadiumBuilder 1120): z -56.5, or above the wall.
+19. Reset during your own pack opening in the world: the camera may stay on the old body (read only, look in Studio first; PackShow 603): use the new Humanoid if `oldCam.subject` has no Parent.
+E. LOOKS SHOP, BEFORE IT OPENS (ALL_SOON hides all of this now; LooksWorld.lua): old ad-board words never come off and new ones pile on top; the sponsor pictures cover the middle of the words; a goal during the kick-off light show leaves the floodlights the wrong colour; the big name sign's posts float; the striped stands don't alternate.
 
 WHERE NEW PLAYERS STOP: a day or two after Mark publishes 292, look at his creator page, Analytics, Funnel, for the five steps.
 
