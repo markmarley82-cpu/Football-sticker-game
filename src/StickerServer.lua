@@ -1236,6 +1236,8 @@ end
 -- loading a save another server still has (a quick rejoin) waits for that server's leave-save first, so the two
 -- never save over each other (that used to switch saving off for the whole new session).
 local SESSION={job=tostring(game.JobId or ""),leaving={},pending=0,LOCK_SECONDS=60}
+-- "1 second", "2 seconds"
+function SESSION.secondsWord(n) return n==1 and "1 second" or string.format("%d seconds",n) end
 -- WHERE NEW PLAYERS STOP (Mark, 29 Dec): five steps, each told to Roblox once a player, for the Funnel page of the game's own
 -- Analytics (create.roblox.com). Only counts: it changes nothing in the game. profile.steps = the last one reached (saved);
 -- saves from before this never start it, nor does a save that didn't load. Roblox only takes these from the published game.
@@ -3347,7 +3349,7 @@ challenge = function(visitor, owner, duel)
 	end
 	local wait = not duel and tooSoon(vp)
 	if wait then
-		NoticeEvent:FireClient(visitor, string.format("Your lads need a breather! Challenge again in %d seconds.", wait))
+		NoticeEvent:FireClient(visitor, string.format("Your lads need a breather! Challenge again in %s.", SESSION.secondsWord(wait)))
 		return
 	end
 	if vp.live then
@@ -3469,6 +3471,15 @@ local function cancel(who)
 		if other==who or q.sender==who then requests[other]=nil end
 	end
 end
+-- An offer that's no longer good (he's been sold, or a prospect's been put in the team) comes off the board, and
+-- the requests it was part of go too, so nobody's left blocked. Run before every look at the board.
+function SESSION.sweepOffers()
+	local gone
+	for who,key in pairs(offers) do
+		if profiles[who] and not spare(profiles[who],key) then gone=gone or {} table.insert(gone,who) end
+	end
+	for _,who in ipairs(gone or {}) do cancel(who) end
+end
 local function award(profile,key)
 	local rec=profile.collection[key] or {count=0,shiny=0}
 	rec.count=rec.count+1
@@ -3561,6 +3572,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	local p=profiles[player]
 	if not p or (throttle[player] or 0)>os.clock() then return nil end
 	throttle[player]=os.clock()+.25
+	SESSION.sweepOffers()
 	local s=p.season
 	local message=""
 	local applied=false
@@ -3608,7 +3620,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		elseif action=="kitStyle" and (t.kits.keeper.shirt==t.kits.home.shirt or t.kits.keeper.shirt==t.kits.away.shirt) then message="Choose a different goalkeeper shirt."
 		elseif not p.passes.goldKit and paidKitColour(t) then message="★ colours need GOLD KIT COLOURS from the SHOP (on the PACKS screen)."
 		elseif not p.passes.pitch and t.pitch>Data.FREE_PITCHES then message="★ pitches need PITCH PATTERNS from the SHOP (on the PACKS screen)."
-		elseif os.clock()<(p.styleTime or 0) then message=string.format("Wait a moment: you can save again in %d seconds.",math.ceil(p.styleTime-os.clock()))
+		elseif os.clock()<(p.styleTime or 0) then message=string.format("Wait a moment: you can save again in %s.",SESSION.secondsWord(math.ceil(p.styleTime-os.clock())))
 		else
 			p.style=t
 			applied=true
@@ -3690,7 +3702,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local text,why=cleanName(value)
 		if not text then message=why or "Type a name for your club."
 		elseif os.clock()<(p.nameTime or 0) then
-			message=string.format("You can rename again in %d seconds.",math.ceil(p.nameTime-os.clock()))
+			message=string.format("You can rename again in %s.",SESSION.secondsWord(math.ceil(p.nameTime-os.clock())))
 		else
 			-- one try a minute, even if it's turned down; while the club is being made the first 5 come quicker, so a
 			-- new player whose name Roblox turns down isn't stuck on the first screen for a minute
@@ -3718,7 +3730,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local text=Data.badgeWords(value)
 		if not blank and not text then message="Up to 16 letters, numbers, spaces and . ' & - only."
 		elseif os.clock()<(p.badgeTextTime or 0) then
-			message=string.format("You can change the words again in %d seconds.",math.ceil(p.badgeTextTime-os.clock()))
+			message=string.format("You can change the words again in %s.",SESSION.secondsWord(math.ceil(p.badgeTextTime-os.clock())))
 		else
 			p.badgeTextTime=os.clock()+10
 			local shown=not blank and filterName(text,player) or nil
@@ -3740,7 +3752,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 		local text,why=cleanName(value)
 		if not blank and not text then message=why or "Type a name for your ground."
 		elseif os.clock()<(p.groundTime or 0) then
-			message=string.format("You can rename the ground again in %d seconds.",math.ceil(p.groundTime-os.clock()))
+			message=string.format("You can rename the ground again in %s.",SESSION.secondsWord(math.ceil(p.groundTime-os.clock())))
 		else
 			p.groundTime=os.clock()+NAME_WAIT
 			local shown=not blank and filterName(text,player) or nil
@@ -3914,7 +3926,8 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			local rec=p.collection[k]
 			local e=Data.BY_KEY[k]
 			if not rec or not e or e.youth or e.gold or rec.count<=1 then return 0 end
-			if offers[player]==k and rec.count<=2 then return 0 end
+			-- the one on the swap board is a plain copy: it stays, and so does the one you always keep
+			if offers[player]==k and (rec.count<=2 or rec.count-rec.shiny<=1) then return 0 end
 			local shiny=rec.count<=rec.shiny -- sell a plain copy first if there is one
 			local earned=price(k,shiny,1) -- a spare, never the levelled copy you keep
 			rec.count=rec.count-1

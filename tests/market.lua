@@ -60,7 +60,7 @@ workspace={SetAttribute=function(self,k,x) self["@"..k]=x end,GetAttribute=funct
 local src=io.open('StickerServer.lua'):read('*a')
 local server=src:match('^(.-)%-%- JOINING AND LEAVING')
 local api=assert(load(server..[[
-return {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,state=stateFor}
+return {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,state=stateFor,team=SetTeamRemote.OnServerInvoke}
 ]]))()
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
@@ -197,4 +197,80 @@ r=act("sell",target.key)
 ok(pr.collection[target.key].count==2 and pr.coins>0,"sell a spare")
 r=act("sell","ME|31")
 ok(not pr.collection["ME|31"],"ME card never sold")
+-- THE SWAP BOARD (GPT's bug report, 29 Dec): a listed card is never sold, and an offer that stops being good leaves the board
+do
+	local lads={}
+	for i,name in ipairs({"Ann","Bob","Cat"}) do
+		local l={Name=name,DisplayName=name,UserId=100+i}
+		people[l.UserId]=l
+		api.p[l]=api.load(l)
+		api.p[l].canSave=true
+		lads[i]=l
+	end
+	local A,B,C=lads[1],lads[2],lads[3]
+	local function go(who,what,value) t+=1 local r=api.act(who,what,value) ok(r,"answered "..what) return r end
+	local function onBoard(who,owner) for _,x in ipairs(go(who,"market").board) do if x.id==owner.UserId then return x end end end
+	local fives={}
+	for _,e in ipairs(D.ALL) do if e.stars==5 and #fives<3 then fives[#fives+1]=e.key end end
+	local function give(who,key,count,shiny) api.p[who].collection={[key]={count=count,shiny=shiny}} end
+	-- 1, 2 and 3 plain copies, 0 to 3 shiny ones on top, SELL 1 (pressed lots) and SELL ALL
+	for plain=1,3 do for shiny=0,3 do for _,how in ipairs({"sell","sellall"}) do
+		for _,l in ipairs(lads) do go(l,"cancel") end
+		give(A,fives[1],plain+shiny,shiny) give(B,fives[2],2,0) give(C,fives[3],2,0)
+		local what=plain.." plain, "..shiny.." shiny, "..how
+		local mine=go(A,"post",fives[1]).mine
+		ok((mine==fives[1])==(plain+shiny>1),what..": listed if there's a spare")
+		if mine then
+			go(B,"post",fives[2]) go(C,"post",fives[3])
+			go(A,"request",{id=B.UserId,give=fives[1],take=fives[2]})
+			for _=1,6 do go(A,how,fives[1]) end
+			local rec=api.p[A].collection[fives[1]]
+			ok(rec.count-rec.shiny>=1 and rec.count>=2,what..": the listed plain copy is still there")
+			local r=go(B,"accept",{id=A.UserId,give=fives[2],take=fives[1]})
+			ok(api.p[B].collection[fives[1]] and api.p[A].collection[fives[2]],what..": the swap goes through: "..r.message)
+		end
+	end end end
+	-- not listed: SELL ALL still leaves just one
+	for _,l in ipairs(lads) do go(l,"cancel") end
+	give(A,fives[1],4,1) go(A,"sellall")
+	ok(api.p[A].collection[fives[1]].count==1,"not listed: sells down to one")
+	-- a prospect put in the team comes off the board, and doesn't block whoever he was offered to
+	local pk=D.prospectKey(4242,1)
+	for auto=1,2 do
+		local pa=api.p[A]
+		pa.collection={[pk]={count=1,shiny=0}}
+		local was=pa.team.slots[11]
+		ok(go(A,"post",pk).mine==pk and onBoard(B,A),"prospect listed")
+		local same
+		for _,e in ipairs(D.ALL) do if e.stars==D.BY_KEY[pk].stars and not same then same=e.key end end
+		give(B,same,2,0)
+		go(B,"post",same)
+		go(A,"request",{id=B.UserId,give=pk,take=same})
+		if auto==1 then
+			local slots=table.clone(pa.team.slots)
+			slots[11]=pk
+			ok(api.team(A,pa.team.formation,slots,pa.team.style),"he's picked")
+		else -- (AUTO PICK, or anything else that changes the team)
+			pa.team.slots[11]=pk
+		end
+		ok(table.find(pa.team.slots,pk),"he's in the team")
+		ok(not onBoard(B,A),"off the board for the others")
+		ok(go(A,"market").mine==nil,"off the board for him")
+		-- B can be asked by somebody else straight away
+		local ck
+		for _,e in ipairs(D.ALL) do if e.stars==D.BY_KEY[pk].stars and e.key~=same then ck=e.key break end end
+		give(C,ck,2,0)
+		go(C,"post",ck)
+		local r=go(C,"request",{id=B.UserId,give=ck,take=same})
+		ok(r.message=="Request sent.","B can be asked again: "..r.message)
+		pa.team.slots[11]=was
+		ok(go(A,"post",pk).mine==pk and onBoard(B,A),"out of the team: he can be listed again")
+		for _,l in ipairs(lads) do go(l,"cancel") end
+	end
+	-- "1 second", not "1 seconds"
+	api.p[A].nameTime=t+1.9
+	local words=go(A,"clubName","Some Town").message
+	ok(words:find("in 1 second%.$"),"one second: "..words)
+	print("PASS the swap board: a listed card is never sold, a picked prospect comes off, nobody is left blocked")
+end
 print(string.format("PASS player market: %d checks, 400 lists, 5-star in %d",checks,fives))
