@@ -2063,6 +2063,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 			live.presser,live.pressUntil=nearestTo(pos,-withIt,live.beaten and live.beaten.act and live.beaten or nil),t+1.2
 		end
 		local presser=live.winner and t<live.winTill and o and o.side~=live.winner.side and live.winner or f and live.against or withIt and live.presser or nil
+		-- a free kick (or the kick off): till it's taken they back off, nobody closes the ball down. (29 Dec: one stood three studs from it,
+		-- and the man coming to take it couldn't get by him for up to four seconds)
+		if not o and not fly and live.kickUntil and t<live.kickUntil and presser and presser.side~=live.kickSide then presser=nil end
 		-- now and then he dives in and misses: the man on the ball is past him, and somebody else has to come across
 		live.missAt=live.missAt or t+2+math.random()*3
 		if o and o.line~="GK" and not o.act and presser and plays(presser) and not presser.act and t>=live.missAt and o.v.Magnitude>4 and t<live.holdUntil then
@@ -2087,6 +2090,25 @@ function MatchDay.start(parent,result,soundIds,layout)
 					goal,top=pose(math.min(x+9,37+GX)*a.side,x>30+GX and a.p.Z*.3 or a.p.Z*.85),MV.dribble
 				elseif a==chaser then
 					goal,top=fly and (fly.meet and not (fly.up and not fly.leapt) and fly.meet-wayTo(fly.meet,fly.from,1)*MatchDay.HEADER.out or fly.to) or pose(pos.X,pos.Z),MV.sprint
+					if not fly and not o then
+						-- going for a loose ball with a man stood in the way: round him (29 Dec: he ran up against him and stood there for seconds)
+						local to=V(goal.X-a.p.X,0,goal.Z-a.p.Z)
+						local far=to.Magnitude
+						if far>MV.reach then
+							local u,near=to/far,nil
+							for _,b in ipairs(actors) do
+								if b~=a and b.line~="BENCH" and b.p then
+									local r=V(b.p.X-a.p.X,0,b.p.Z-a.p.Z)
+									local along=r:Dot(u)
+									local off=u*along-r -- from him out to the way there
+									if along>0 and along<math.min(far,6) and off.Magnitude<MatchDay.SPACE+.2 and (not near or along<near) then
+										near=along
+										goal=b.p+(off.Magnitude>.1 and off.Unit or V(-u.Z,0,u.X))*(MatchDay.SPACE+1)
+									end
+								end
+							end
+						end
+					end
 				elseif a==presser and a.line~="GK" then
 					-- goal side of him, close enough to bother him
 					local m=o and o.p or pos
@@ -2405,7 +2427,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				if a.freshAt==true then a.freshAt=minute end
 				local fit
 				for _,e in ipairs(type(result[a.side==1 and "homeXI" or "awayXI"])=="table" and result[a.side==1 and "homeXI" or "awayXI"] or {}) do
-					if type(e)=="table" and type(e.player)=="table" and e.player.name==a.name then fit=tonumber(e.fit) end
+					if type(e)=="table" and (e.name or type(e.player)=="table" and e.player.name)==a.name then fit=tonumber(e.fit) end
 				end
 				a.tired=math.clamp((minute-(a.freshAt or 0)-55)/35*.8+math.max(0,75-(fit or 100))/60,0,1)
 			end
@@ -2431,7 +2453,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		if not man or world then scene.injured(side,name) return false end
 		local wasHeld=live.held
 		live.held,live.on,live.setUntil=true,true,nil
-		local spot=onPitch(man.p,50-BOX-8,24) -- (never in a box: a man going down in there looks like a penalty)
+		local spot=man.line=="GK" and pose(man.p.X,man.p.Z) or onPitch(man.p,50-BOX-8,24) -- (a keeper stays in his goal; anybody else never in a box: a man going down in there looks like a penalty)
 		local pace=fast and .5 or 1
 		local down,on,tend,off=.55*pace,1.5*pace,2.6*pace,1.5*pace -- goes down, physio runs on, sees to him, gets up
 		local total=down+on+tend+off
@@ -3269,6 +3291,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	local function star(a)
 		if a.card then showActor(a,true) return end
 		if a.star or not cardOk then return end
+		cut.face(a,false) -- (just fouled: his own face back first, or he'd look hurt for the rest of the match)
 		local lent=cardMan(a,a.kit or {shirt={210,210,210},trim={40,40,40},shorts={40,40,40}},a.crest,a.shirtNumber)
 		if not lent then dress(a,"stand") table.insert(dressed,a) return end
 		showActor(a,false)
@@ -4336,10 +4359,24 @@ function MatchDay.start(parent,result,soundIds,layout)
 			if man.shadow then man.shadow.part.Transparency=1 end
 			man.line="BENCH"
 			man.sentOff=true
+			cut.mend(man) -- (his plaster goes with him)
 		end
+		if live.over then live.held=wasHeld return end -- (SKIP while the card was up: it's full time, nobody plays on)
 		move(ref,stand,0)
 		-- back up to the match camera (a choice straight after a booking was seen from the close-up: you couldn't see the attack)
 		if taker then
+			-- (the picture cuts here: he's by the ball when it comes back, not still on his way round the referee: 29 Dec)
+			local off=V(taker.p.X-pos.X,0,taker.p.Z-pos.Z)
+			if not world and off.Magnitude>3.5 then
+				local way=math.atan2(off.Z,off.X)
+				for k=0,11 do
+					local turn=way+(k%2==0 and 1 or -1)*math.ceil(k/2)*.5
+					local p=at(pos,math.cos(turn)*3.5,0,math.sin(turn)*3.5)
+					local free=true
+					for _,b in ipairs(actors) do if b~=taker and b.line~="BENCH" and b.p and flat(b.p-p)<MatchDay.SPACE+.3 then free=false end end
+					if free then move(taker,p,0) break end
+				end
+			end
 			live.on,live.chase=true,taker
 			live.side,live.kickSide,live.kickUntil=fk.d,fk.d,os.clock()+4
 			live.eye=pos
@@ -4847,6 +4884,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 				if a.shadow then a.shadow.part.Transparency=1 end
 				a.line="BENCH"
 				a.sentOff=true
+				cut.mend(a)
 				if live.owner==a then live.owner=nil end
 				return true
 			end
@@ -4869,7 +4907,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- for the offline tests and films (tests/matchmovement.lua): the men and who has the ball
 	scene._actors,scene._live,scene._move,scene._tackles=actors,live,move,MatchDay.TACKLES
 	function scene.finish(score,won) -- won: 1 or -1 when the goals don't say who won (a cup tie on penalties)
-		live.on=false -- full time: everyone stops where they are
+		live.on,live.over=false,true -- full time: everyone stops where they are
 		if tag then tag.Visible=false end
 		banner.Text="FULL TIME   "..score
 		sound("whistle")

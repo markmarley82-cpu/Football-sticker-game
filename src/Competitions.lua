@@ -1378,8 +1378,7 @@ function Comp.joined(player, profile)
 	task.spawn(function()
 		claimWaiting(player, profile)
 		local week = Comp.weekOf(os.time())
-		checkPrizes(player, profile, week)
-		checkPrizes(player, profile, week - 1)
+		for back = 0, 6 do checkPrizes(player, profile, week - back) end -- (away a few weeks: it's still his. cl.prized remembers 8, so never twice)
 		if cup then NewsEvent:FireClient(player, { kind = "cup", cup = cupView(player) }) end
 	end)
 end

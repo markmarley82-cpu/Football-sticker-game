@@ -4278,8 +4278,9 @@ screens.TACTICS = function(pickSlot)
 				slots[at] = slots[pickSlot] -- swap places
 			end
 			slots[pickSlot] = e.key
+			local here = currentScreen
 			setTeam(team.formation, slots)
-			show("TACTICS")
+			if currentScreen == here then show("TACTICS") end -- (not if he's gone somewhere else meanwhile)
 		end)
 	end
 end
@@ -4524,11 +4525,11 @@ screens.PLAY = function()
 			if starting or locked then
 				return
 			end
-			starting = true
+			starting, locked = true, true -- (locked: he stays here till the match is ready)
 			local ok, result = pcall(function()
 				return PlayMatchRemote:InvokeServer(c.club.name)
 			end)
-			starting = false
+			starting, locked = false, false
 			if not ok or not result then
 				msg.Text = "Couldn't start the match. Try again."
 			elseif result.tooSoon then
@@ -12438,6 +12439,7 @@ screens.BOOK = function(page,featured)
 		locked=false
 		if ok and response then
 			applyState(response.state)
+			if currentScreen~="BOOK" then return end
 			show("BOOK",page,featured)
 			if response.message then sellNote=text(content,response.message,24,CH-24,CW-48,22,15,THEME.draw,Enum.Font.GothamBold) sellNote.Name="SellNote" sellNote.ZIndex=3 end
 		end
@@ -15933,7 +15935,8 @@ screens.MARKET = function(tab, response)
 		b.TextWrapped = true
 		b.LayoutOrder = i
 		b.Activated:Connect(function()
-			if r.mine and not locked then
+			if not r.mine then screens.notice("Press OFFER on one of your spares first, then you can swap.") return end
+			if not locked then
 				show("MARKET", "TRADE", action(o.incoming and "accept" or "request", { id = o.id, give = r.mine, take = o.key }))
 			end
 		end)
@@ -16273,7 +16276,7 @@ end)()
 			cb.Activated:Connect(function()
 				if locked or not team then return end
 				setTeam(team.formation, team.slots, counter)
-				show("SCOUT")
+				if currentScreen == "SCOUT" then show("SCOUT") end
 			end)
 		end
 		y += ch + gap
@@ -17440,6 +17443,7 @@ task.spawn(function()
 		text(f, (from.name or "Someone") .. " wants to TRADE cards with you!", 82, 6, 286, 64, 17, THEME.text, Enum.Font.GothamBold)
 		local function answer(yes, block)
 			if requestCard ~= f then return end
+			if yes and locked then notice("Finish what you're doing first, then press ACCEPT.") return end
 			dropRequest()
 			local r = ask("answer", { id = from.id, yes = yes, block = block })
 			if r.message then notice(r.message) end
@@ -17908,6 +17912,11 @@ task.spawn(function()
 
 	local function openWindow(view)
 		F.view, F.open, F.tab = view, true, "MINE"
+		F.trades = (F.trades or 0) + 1
+		for _, name in ipairs({ "TradeDone", "TradeSuccessPicture" }) do -- (the last one's TRADE DONE)
+			local old = win:FindFirstChild(name)
+			if old then old:Destroy() end
+		end
 		sg.Enabled = true
 		F.albums = {}
 		redraw()
@@ -17967,10 +17976,11 @@ task.spawn(function()
 		shake.ZIndex = 30
 		shake.Parent = win
 		screens.cellOn(shake, "trade-complete")
+		local this = F.trades
 		task.delay(2.2, function()
 			if banner.Parent then banner:Destroy() end
 			if shake.Parent then shake:Destroy() end
-			closeWindow()
+			if F.trades == this then closeWindow() end -- (not a new trade he's started since)
 		end)
 	end
 
@@ -18083,6 +18093,7 @@ task.spawn(function()
 	------------------------------------------------------------
 	local function historyPanel()
 		local r = ask("history")
+		if currentScreen ~= "MARKET" or content:FindFirstChild("TradeHistoryPanel") then return end -- (he's gone, or it's open already)
 		local f = box(content, 0, 0, CW, CH, THEME.header, "TradeHistoryPanel") -- the whole content area, so BACK sits where it always does
 		f.ZIndex = 40
 		corner(f, 10)
