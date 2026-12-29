@@ -4037,6 +4037,7 @@ Data.ART = {
 	["home-desk-tint"] = "rbxassetid://93275920575141",
 	["home-phone"] = "rbxassetid://90456600953274",
 	["home-phone-tint"] = "rbxassetid://72251122958684",
+	["hub-crossbar"] = "rbxassetid://86313205847606",
 	["hub-cups"] = "rbxassetid://87713683785255",
 	["hub-friendly"] = "rbxassetid://84600788371087",
 	["hub-tour"] = "rbxassetid://140704180833379",

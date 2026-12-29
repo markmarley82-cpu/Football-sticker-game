@@ -369,6 +369,7 @@ Wired in MatchSounds (SOUNDS, CROWD_LOOPS).
 | home-phone | 90456600953274 |
 | home-phone-tint | 72251122958684 |
 | hub-cups | 87713683785255 |
+| hub-crossbar | 86313205847606 |
 | hub-friendly | 84600788371087 |
 | hub-tour | 140704180833379 |
 | lion-tifo | 134744077936445 |

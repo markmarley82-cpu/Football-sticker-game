@@ -10077,7 +10077,7 @@ screens.MATCH = function(result)
 				show("OPENING")
 				return
 			end
-			show(result.backTo or (result.competition and "SEASON" or "CLUB"))
+			show(PHONE and result.solo and "MINIGAMES" or result.backTo or (result.competition and "SEASON" or "CLUB")) -- (a phone: back to the card he came from)
 		end)
 
 		if (result.rematch or result.solo) and screens.duel and not result.watch then
