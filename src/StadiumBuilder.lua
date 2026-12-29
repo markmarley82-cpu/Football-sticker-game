@@ -1119,9 +1119,10 @@ function Builder.build(parent, origin, levels, info)
 		pushing=true
 		for j=1,2+s do
 			local x=i*(8+j*6)
-			piece("BannerPole",x,6,-55,.2,10,.2,steel)
-			piece("Pennant",x+1.65,10,-55,3.3,2.2,.14,j%2==0 and trim or club)
-   if j<=2 then piece("PennantStripe",x+1.65,9.7,-54.91,3.3,.45,.12,j%2==0 and club or trim) end
+			local z=s>=4 and -56.5 or -55 -- (the biggest stand's back wall is at -55: they were inside it)
+			piece("BannerPole",x,6,z,.2,10,.2,steel)
+			piece("Pennant",x+1.65,10,z,3.3,2.2,.14,j%2==0 and trim or club)
+   if j<=2 then piece("PennantStripe",x+1.65,9.7,z+(s>=4 and -.09 or .09),3.3,.45,.12,j%2==0 and club or trim) end
 		end
 	end
 

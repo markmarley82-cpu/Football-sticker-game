@@ -603,7 +603,14 @@ function PackShow.play(opts)
 		if cam and oldCam then
 			cam.CFrame = oldCam.cf -- look the way he was looking before (it was left staring through the gate's bars)
 			cam.CameraType = Enum.CameraType.Custom
-			cam.CameraSubject = oldCam.subject
+			-- (he was reset while it played: the camera goes to his new body, not the old one)
+			local subject = oldCam.subject
+			if not (subject and subject.Parent) then
+				local players = game:GetService("Players")
+				local me = players and players.LocalPlayer
+				subject = me and me.Character and me.Character:FindFirstChildOfClass("Humanoid") or subject
+			end
+			cam.CameraSubject = subject
 		end
 		folder:Destroy()
 	end

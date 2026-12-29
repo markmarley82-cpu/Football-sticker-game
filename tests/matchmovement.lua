@@ -359,7 +359,28 @@ do
 		scene.shot({kind="miss",side=side,shooter=side=="home" and "Red10" or "Blue10",who=side=="home" and "Red10" or "Blue10",minute=n,step="end"},false,false)
 		onFrame=nil ok(before and not inside,"a miss from a corner stayed out") go(.5)
 	end
+	-- THE BUG HUNT (29 Dec)
+	do
+		local function one(name) for _,a in ipairs(scene._actors) do if a.name==name and a.line~="BENCH" then return a end end end
+		-- the keeper hurt: he stays in his goal
+		local gk=one("Red1") local x0=gk.p.X local far=0
+		onFrame=function() if gk.fall then far=math.max(far,math.abs(gk.p.X-x0)) end end
+		ok(scene.injury("home","Red1",false)==true,"the keeper's hurt") onFrame=nil ok(far<3,"and he stays in his goal: "..far)
+		-- a hurt man sent off takes his plaster with him
+		scene.injury("away","Blue4",true) local red=one("Blue4") ok(red.mended~=nil,"a plaster")
+		scene.booking({side="away",who="Blue4",card="red"},true) ok(red.sentOff and red.mended==nil,"sent off: no plaster left behind")
+		-- the last whistle goes while a card is up: nobody plays on
+		scene.finish("0 - 0",0) scene.booking({side="away",who="Blue3",card="yellow"},true) ok(L.on==false,"full time: play stays stopped after a card")
+	end
 	print(string.format("PASS after-Christmas list: ball turned alone %d of %d",alone,turns))
+end
+-- fitness from the server's sheet (name and fit beside each other) reaches the 3D men (29 Dec: it never did)
+do
+	local made=result() for _,e in ipairs(made.homeXI) do if e.name=="Red8" then e.fit=30 end end
+	loops={} partsMade={}
+	local scene=MD.start(new("Frame"),made,{},{0,0,716,316}) scene.enter() scene.minute(40,"home",0)
+	local a,b for _,m in ipairs(scene._actors) do if m.name=="Red8" then a=m elseif m.name=="Red7" then b=m end end
+	ok(a.tired>.3 and b.tired==0,"a man at 30% fitness is heavy before half time: "..a.tired)
 end
 -- HEADERS (Mark, 25 Dec): he jumps, the ball meets his head, and a defender heads it clear when that's what the words say
 do

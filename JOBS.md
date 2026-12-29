@@ -6,11 +6,11 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
 As of 29 Dec 2026, night.
-- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 296 (292 plus the simpler phone menus, the crossbar picture, the bug sweep, the new badge screen, the swap board and the ball), its 41 scripts match git. Before he publishes: the first five fixes from the bug hunt (top of OPEN) go into Studio.
+- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 297 (296 plus all 19 of the bug hunt), its 41 scripts match git at the 297 commit. 297 is the one to publish.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: StickerBook, StickerServer and the season home card (29 Dec, Mark: "Aye, write those three now", PC off): short matches, double league and cup match coins, one goal on the home screen. PC: leave these scripts alone until this says nothing.
-- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) Mark publishes 296, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
+- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) Mark publishes 297, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -34,32 +34,9 @@ As of 29 Dec 2026, night.
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-BUG HUNT ON 296 (phone, 29 Dec, late. Mark: "Look for game bugs"). For the PC, top first. Nothing here is a crash and nothing loses a card or a coin from an album. "Test" = seen offline on the real scripts; "read" = traced in the code only. None of it has been seen in Studio.
-A. THE FIRST FIVE: WRITTEN BY THE PHONE (Mark, 29 Dec: "Aye, fix those five now"). PC: put Competitions, HallOfFame, MatchDay and StickerBook into Studio, see 2 to 5 there, save, and tell Mark it's ready. Each has a test that fails on the old code and passes now; not seen in Studio.
-1. A session whose save didn't load no longer goes over his real Champions League points and team, or his Hall of Fame numbers. A cup prize won in one waits in the store until he next joins (that last bit by reading only).
-2. Full time: the 3D view is told who won from the newest result, so the winners put their arms up and their fans cheer. LOOK AT: win a normal match in 3D.
-3. A corner or crossed free kick is delivered however long he takes to pick. LOOK AT: wait 12 seconds on the card, then NEAR.
-4. WATCH FINAL (the CUPS button and the notice's WATCH) locks while it asks: two presses, one match.
-5. Trade window on a computer: the spares list stays where he'd scrolled to. LOOK AT: needs two players and more than 18 spares.
-All suites pass except the one in 16 below.
-B. SCREENS THAT DRAG HIM BACK (a slow reply, or a quick tap to another screen)
-6. A friendly opens over whatever screen he's gone to (test, 4514): `locked=true` round the PlayMatch call, as startNextFixture does.
-7. TACTICS after picking a man (test, 4272), SCOUT's TAP TO PLAY (read, 16217): only `show` it if he's still on that screen. The book after SELL, if he taps ALBUM (test, 12362-12388): those buttons don't look at `locked`.
-8. TRADE REQUEST during a pack reveal or the end of a match: ACCEPT opens the desk over it (read, 17372): if `locked`, say "Finish what you're doing first" and keep the card. And the 2.2 s after TRADE DONE closes whatever trade is open by then (17901): only close if it's still the old one.
-9. TRADE HISTORY can open twice, or on the wrong screen (read, 18015): check again after the reply.
-10. SWAP BOARD: REQUEST / ACCEPT does nothing and says nothing when he has nothing on offer (read, 15877): "Press OFFER on one of your spares first."
-C. IN THE MATCH, RARER
-11. SKIP while a card is being shown: the men start playing again behind the full-time screen (test: 23 of them). `finish` sets `live.over=true`; the end of `scene.booking` (4335) leaves play and the camera alone when it's set.
-12. PHONES: a fouled man who takes your shot within a few seconds keeps his hurt face for the rest of the match (test). `cut.face(a,false)` before he's lent a card body in `star()`.
-13. A tired man never looks tired early (test): `cut.tire` (2407) looks for `e.player.name`; the server's sheet() sends `e.name`. Use either.
-14. An injured KEEPER is put 35 studs out of his goal (test, 2434): don't move him when he's the GK.
-15. A red card for a man with a plaster on leaves the plaster hanging there (test, 4331 and sendOff 4842): `cut.mend(man)` when he goes to the BENCH.
-16. MY OWN from earlier today: about 1 booking in 170 the free kick taker dawdles (3.5 to 4.8 s instead of 1 or 2; the right side still takes it). It makes tests/matchmovement.lua stop at "slide true: their free kick, taken: 4.8 s" on 296. He is 7 studs from the ball and it's his (`live.chase`): why he hangs about isn't found.
-D. SMALL
-17. CHAMPIONS LEAGUE PRIZES ARE LOST if he's away two weeks or more after the final (test: 1 week later paid, 2 and 3 not). Comp.joined: look back 6 weeks (cl.prized remembers 8, so nothing is paid twice).
-18. Stands level 4: all 24 pennants are inside the back wall (test, StadiumBuilder 1120): z -56.5, or above the wall.
-19. Reset during your own pack opening in the world: the camera may stay on the old body (read only, look in Studio first; PackShow 603): use the new Humanoid if `oldCam.subject` has no Parent.
-E. LOOKS SHOP, BEFORE IT OPENS (ALL_SOON hides all of this now; LooksWorld.lua): old ad-board words never come off and new ones pile on top; the sponsor pictures cover the middle of the words; a goal during the kick-off light show leaves the floodlights the wrong colour; the big name sign's posts float; the striped stands don't alternate.
+LOOKS SHOP, LEFT OVER (hidden till the shop opens): on the big name sign one or two letters near the middle look dark, by the gate's badge ("HARBOUR ROVERS": the VE; docs/qa/bug-hunt-297/name-sign-on-posts.png). Cause not looked for.
+
+STILL TO SEE FROM THE BUG HUNT (297): the corner after a slow pick, the winners' arms up behind the full time card, the trade desk ones (two players), the reset during a pack.
 
 WHERE NEW PLAYERS STOP: a day or two after Mark publishes 292, look at his creator page, Analytics, Funnel, for the five steps.
 
@@ -94,6 +71,14 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**THE BUG HUNT, ALL 19, AND THE LOOKS SHOP (29 Dec, PC and phone). Saved in the real place: VERSION 297.** Not published. 48 of 48 test parts on the final code; 41 of 41 scripts the same as git; one whole match played in Studio (won 3-2, no script errors). Pictures in docs/qa/bug-hunt-297.
+- A 1 to 5: the phone's versions, as they were on main.
+- B 6 to 10, C 11 to 15, D 17 to 19: done as the phone suggested. 6: he stays put till the friendly is ready. 7: TACTICS, SCOUT and the book only redraw if he's still there. 8: ACCEPT while busy keeps the card; TRADE DONE only shuts its own trade. 18: pennants 1.5 studs further back, only at stands level 4.
+- 16, THE SLOW FREE KICK, FOUND: an opponent "pressed" the free kick, three studs from the ball, and the taker couldn't get by him. Now they back off till it's taken, a man going for a loose ball goes round anybody in the way, and the taker is by the ball when the picture cuts back from the card. Measured: 26 of 192 took 2.5 s or more, the worst 4.1 s; now 80 of 80 take 0.4 s.
+- E, LOOKS SHOP (still COMING SOON): words come off and don't pile up, sponsor pictures hide while his words are up, two light shows at once leave all 24 lamps their own colour, the sign's posts reach the ground, the rows alternate. Checked on a real level 4 ground in Studio.
+- NEW TESTS (matchmovement): a hurt keeper stays in his goal, no plaster left by a man sent off, no play after full time, fitness reaches the 3D men.
+- SEEN IN STUDIO: the pennants, sign, striped stand and full time card. BY READING ONLY: 6, 7, 8, 9, 10, 12, 17, 19. Not checked: a phone, two players, the live game.
 
 **BUG SWEEP, NEW BADGE SCREEN, SWAP BOARD, BALL (29 Dec, PC and phone; Mark: "run a sweep for bugs and game glitches"). Saved in the real place: VERSION 296 (295 plus the position fix).** Not published. 48 of 48 test parts (after the position fix the 6 match-movement parts were not run again: it only changes StickerServer); 41 of 41 scripts the same as git. Pictures in docs/qa/bug-sweep-29-dec.
 - THE PC'S 14 (found by reading the code). SAVING: long names in other alphabets were cut in the middle of a letter, and the store then refuses that player's whole save; a save that finished after he'd left locked his save again. SCREENS: an unsaved badge, kit or typed name was lost when he bought something or went HOME; BUILD and pack BUY pressed twice bought two; APPLY DESIGN stayed on after new badge words and CANCEL; CUPS and TACTICS pulled him back after he'd left; a phone message sat on its title. MATCH: a man sent off kept playing in the 2D view and on the real pitch; half time ran out unseen from ON PITCH; "just wide" with an OVER THE BAR picture. RULES: moving a banned player-manager used up the week; FORTRESS counted away games.

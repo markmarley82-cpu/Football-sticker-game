@@ -98,7 +98,13 @@ function World.undress(model)
 	local old = model:FindFirstChild("Looks")
 	if old then old:Destroy() end
 	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("BasePart") and d:GetAttribute("LooksColor") ~= nil then
+		if d:GetAttribute("LooksGone") ~= nil then -- a sponsor's picture that was covering your words
+			d.Transparency = d:GetAttribute("LooksGone")
+			d:SetAttribute("LooksGone", nil)
+		end
+		if d:IsA("SurfaceGui") and d.Name == "LooksWords" then
+			d:Destroy()
+		elseif d:IsA("BasePart") and d:GetAttribute("LooksColor") ~= nil then
 			d.Color = d:GetAttribute("LooksColor")
 			d.Material = Enum.Material[d:GetAttribute("LooksMaterial")] or Enum.Material.SmoothPlastic
 			d.Reflectance = d:GetAttribute("LooksReflect") or 0
@@ -185,8 +191,16 @@ function World.dress(model, on, info)
 	local paintKey = on.paint and on.paint.key
 	if paintKey then
 		any = true
+		-- the rows, lowest first (counted: working them out from the height gave the same number twice)
+		local rowOf, heights = {}, {}
 		for _, t in ipairs(parts("Terrace")) do
-			local row = math.floor(t.at.Y / 1.65 + 0.5)
+			local h = math.floor(t.at.Y * 20 + 0.5)
+			if not rowOf[h] then rowOf[h] = 0 table.insert(heights, h) end
+		end
+		table.sort(heights)
+		for i, h in ipairs(heights) do rowOf[h] = i end
+		for _, t in ipairs(parts("Terrace")) do
+			local row = rowOf[math.floor(t.at.Y * 20 + 0.5)]
 			local c = club
 			if paintKey == "paintStripes" then c = row % 2 == 0 and club or trim end
 			paint(t.p, c)
@@ -232,6 +246,16 @@ function World.dress(model, on, info)
 	-- YOUR OWN AD BOARDS: your words (or your club name) over the sponsor boards
 	if on.ads then
 		any = true
+		for _, s in ipairs(parts("SponsorPanel")) do -- (their pictures stand in front of the boards)
+			local hide = s.p:GetChildren()
+			table.insert(hide, s.p)
+			for _, d in ipairs(hide) do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					d:SetAttribute("LooksGone", d.Transparency)
+					d.Transparency = 1
+				end
+			end
+		end
 		for _, b in ipairs(parts("Board")) do
 			for _, g in ipairs(b.p:GetChildren()) do
 				if g:IsA("SurfaceGui") and g.Enabled then
@@ -250,7 +274,7 @@ function World.dress(model, on, info)
 		words(sign, string.upper(info.clubName or ""), Enum.NormalId.Back, trim)
 		words(sign, string.upper(info.clubName or ""), Enum.NormalId.Front, trim)
 		for _, y in ipairs({ 17.4, 21.8 }) do part(folder, "LooksNameSignGlow", V(30.4, 0.3, 0.7), at(0, y, 62), club, Enum.Material.Neon) end
-		for _, x in ipairs({ -14, 14 }) do part(folder, "LooksNameSignPost", V(0.6, 6, 0.6), at(x, 15, 62), NAVY) end
+		for _, x in ipairs({ -14, 14 }) do part(folder, "LooksNameSignPost", V(0.6, 17.4, 0.6), at(x, 8.7, 62), NAVY) end
 	end
 	-- FLAGS on the roofs (or along the back of the stands with no roof)
 	if on.flags then
@@ -399,11 +423,17 @@ function World.lightShow(model, info, seconds)
 	end
 	task.spawn(function()
 		local before = {}
-		for _, l in ipairs(lamps) do before[l] = l.Color end
+		-- (another show already going, like a goal in the middle of the kick off one: its colours aren't the lamps' own)
+		local run = (model:GetAttribute("LooksShowRun") or 0) + 1
+		model:SetAttribute("LooksShowRun", run)
+		for _, l in ipairs(lamps) do
+			before[l] = l:GetAttribute("LooksShowColor") or l.Color
+			l:SetAttribute("LooksShowColor", before[l])
+		end
 		local colours = { info.club, info.trim, WHITE }
 		local t0 = os.clock()
 		local step = 0
-		while os.clock() - t0 < seconds and model.Parent do
+		while os.clock() - t0 < seconds and model.Parent and model:GetAttribute("LooksShowRun") == run do
 			step += 1
 			for i, l in ipairs(lamps) do
 				if l.Parent then TweenService:Create(l, TweenInfo.new(0.5), { Color = colours[(i + step) % #colours + 1] }):Play() end
@@ -415,8 +445,12 @@ function World.lightShow(model, info, seconds)
 			end
 			task.wait(0.6)
 		end
+		if model:GetAttribute("LooksShowRun") ~= run then return end -- (the newer show puts them back)
 		for l, c in pairs(before) do
-			if l.Parent then l.Color = c end
+			if l.Parent then
+				TweenService:Create(l, TweenInfo.new(0.3), { Color = c }):Play()
+				l:SetAttribute("LooksShowColor", nil)
+			end
 		end
 	end)
 end
