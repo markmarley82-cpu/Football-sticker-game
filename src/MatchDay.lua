@@ -3104,7 +3104,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 				recover(math.min(1,f*1.6),t)
 				coast({[keeper]=true})
 				if not cut.off then look() end
-				if offPost then pos=finish:Lerp(out,f) ball.CFrame=CF(at(pos,0,.7*f+math.abs(math.sin(f*math.pi*1.5))*1.1,0)) end
+				if offPost then pos=finish:Lerp(out,f) ball.CFrame=CF(at(pos,0,.7*f+math.abs(math.sin(f*math.pi*1.5))*1.1,0))
+				elseif cut.off and f>.4 then -- (no change of picture to hide it: it's thrown back to him from behind the goal)
+					keeper.hold=true
+					local u=(f-.4)/.6
+					ball.CFrame=CF(at(finish:Lerp(cut.hands(keeper),u),0,math.sin(u*math.pi)*4,0))
+				end
 			end)
 		elseif e.kind=="goal" then
 			sound("net")
@@ -3157,7 +3162,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 		else
 			hasIt(keeper,os.clock())
 			live.side=-d
-			if e.kind=="miss" and not offPost then pos=pose(d*(45+GX),keeper.p.Z*.5) end
+			if e.kind=="miss" and not offPost then -- the picture changes, and he has it in his arms (both at once: never a ball that hops)
+				keeper.hold=true
+				live.hands,live.keep=1,keeper
+				pos=pose(keeper.p.X,keeper.p.Z)
+				ball.CFrame=CF(cut.hands(keeper))
+				if not cut.off and not replay then camera(pos) cam.FieldOfView=cut.zoom(pos) end
+			end
 		end
 		live.on=true -- (your shot's clock ran out, so the stats took it: play goes on, nobody stands frozen till the next minute)
 		banner.Text="LIVE"
@@ -4246,8 +4257,12 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local taker,kickFrom,walked
 		if fk then
 			-- (clear of the man who's down, and on the far side of him from the camera)
-			local far=camPos.Z>mid.Z and -5 or 5
-			pos=at(fk.spot,-fk.d,0,math.abs(fk.spot.Z+far)<30+GZ and far or -far)
+			-- (29 Dec: taken from where the ball rolled to. It was put back by the man who's down, and you saw it hop 13 studs)
+			local rolled=flat(pos-fk.spot)
+			if rolled>16 or flat(pos-mid)<5 or math.abs(pos.Z)>30+GZ then
+				local far=camPos.Z>mid.Z and -5 or 5
+				pos=at(fk.spot,-fk.d,0,math.abs(fk.spot.Z+far)<30+GZ and far or -far)
+			end
 			ball.CFrame=CF(at(pos,0,.7,0))
 			live.owner,live.fly,live.chase,live.focus,live.against,live.kickTo=nil,nil,nil,nil,nil,nil
 			taker=nearestTo(pos,fk.d,fk.man)
@@ -4256,12 +4271,27 @@ function MatchDay.start(parent,result,soundIds,layout)
 		local function walkUp(t)
 			if not taker then return end
 			local now=os.clock()
-			local to=toward(kickFrom,at(pos,-fk.d*1.4,0,.3),MV.jog*(fast and 1.6 or 1)*(now-walked))
+			local step=MV.run*(fast and 1.4 or 1)*(now-walked)
 			walked=now
-			-- he waits rather than walk between the camera and the card (seen in Studio, 28 Dec: his back hid the referee)
-			local see,v=V(mid.X-camPos.X,0,mid.Z-camPos.Z),V(to.X-camPos.X,0,to.Z-camPos.Z)
-			local deep=v:Dot(see.Unit)
-			if world or deep<-1 or deep>see.Magnitude+3 or (v-see.Unit*deep).Magnitude>math.max(deep,0)*.9+2 then kickFrom=to end
+			-- he never walks between the camera and the card (seen in Studio, 28 Dec: his back hid the referee): he goes round behind them
+			-- (29 Dec: he stood and waited, 19 studs from the ball, till it was all over)
+			local see=V(mid.X-camPos.X,0,mid.Z-camPos.Z)
+			local away,far=see.Unit,see.Magnitude+3
+			local function clear(p)
+				local v=V(p.X-camPos.X,0,p.Z-camPos.Z)
+				local deep=v:Dot(away)
+				return world or deep<-1 or deep>far or (v-away*deep).Magnitude>math.max(deep,0)*.9+2
+			end
+			local goal=at(pos,-fk.d*1.4,0,.3)
+			local to=toward(kickFrom,goal,step)
+			if not clear(to) then
+				local way=V(goal.X-kickFrom.X,0,goal.Z-kickFrom.Z)
+				local across=way-away*way:Dot(away)
+				to=across.Magnitude>.05 and at(kickFrom,across.Unit.X*step,0,across.Unit.Z*step) or kickFrom
+				if not clear(to) then to=at(kickFrom,away.X*step,0,away.Z*step) end
+				if not clear(to) and clear(kickFrom) then to=kickFrom end
+			end
+			kickFrom=to
 			move(taker,kickFrom,t)
 		end
 		local jog=math.min(total*.3,.9)

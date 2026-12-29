@@ -440,7 +440,7 @@ do
 			local spot=man.p
 			scene.booking({side=c[1]=="home" and "away" or "home",who=c[3],card="yellow",against=c[2]},n%2==0,2.5)
 			local k=scene.ball() ok(dist(k,spot)<9,"the free kick's where the foul was: "..math.floor(dist(k,spot)))
-			local first go(1.5,function() first=first or l.owner end)
+			local first go(2.5,function() first=first or l.owner end) -- (he jogs to where the ball rolled)
 			ok(first and first.side==c[4] and first~=man,"one of his mates takes it: "..tostring(first and first.name))
 		end end
 		ok(worst<half-box-1,"no foul in a box without a penalty: "..math.floor(worst).." of "..half-box)
@@ -797,6 +797,24 @@ for _,phone in ipairs({false,true}) do
 		scene.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)
 		onFrame=nil ok(flat==0 and not man.fall,"up on his feet to shoot: "..flat) scene.minute(4,"home",.01) go(1)
 	end
+	-- the free kick after a booking (Mark, 28/29 Dec, continuity): it's taken from where the ball rolled to, nobody sees it hop, and one of the
+	-- side that was fouled gets to it and plays it
+	for n,how in ipairs({"trip","slide","pull","push"}) do for _,fast in ipairs({false,true}) do
+		local side=n%2==0 and "home" or "away"
+		local who,by=side=="home" and "Red10" or "Blue10",side=="home" and "Blue3" or "Red3"
+		scene.minute(5,side,.01) go(1.5)
+		scene.foul({side=side,who=who,by=by,how=how},fast)
+		local b=scene.ball() local last2,hop=b,0
+		onFrame=function() local q=scene.ball() hop=math.max(hop,math.sqrt((q.X-last2.X)^2+(q.Z-last2.Z)^2)) last2=q end
+		scene.booking({side=side=="home" and "away" or "home",who=by,card="yellow",minute=5},fast)
+		ok(hop<.5,how.." "..tostring(fast)..": the ball stays where it rolled to: "..hop)
+		local t2,took=clock,nil
+		local me=side=="home" and 1 or -1
+		onFrame=function() if not took and scene._live.owner then took={clock-t2,scene._live.owner.side} end end
+		go(5) onFrame=nil
+		ok(took and took[2]==me and took[1]<3.2,how.." "..tostring(fast)..": their free kick, taken: "..tostring(took and took[1]).." s, side "..tostring(took and took[2]))
+		print(string.format("  free kick after a booking (%s%s): picked up after %.1f s",how,fast and ", fast" or "",took[1]))
+	end end
 	local t0,n=clock,0
 	scene.foul({side="home",who="Red10",by="Blue3",spot="penalty"},false,function() n+=1 return n>5 end)
 	ok(clock-t0<.3,"SKIP ends it") go(1)

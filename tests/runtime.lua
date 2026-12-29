@@ -478,6 +478,7 @@ do
  pressName("BadgeTab_PICTURE") pressName("BadgeKind_CARTOON") pressName("Picture_16") pressName("SaveBadge")
  assert(api.p[a].style.badge==16 and api.p[a].style.badgeText==nil,"words cleared")
  show("DESIGN",D.style(api.p[a].style)) t=t+8
+ api.text(nil) -- (the filter as it was, for the tests after)
  print("PASS badge screen: every design it had is there, one SAVE, BACK asks, HOME loses nothing")
 end
 -- HOME'S EXTRAS (27 Dec): medals, looks and feedback wait behind one button in the form strip's place; MISSIONS never hides
