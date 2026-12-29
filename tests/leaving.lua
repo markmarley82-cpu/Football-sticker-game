@@ -95,10 +95,12 @@ players.GetPlayers=function() local l={} for _,p in pairs(people) do l[#l+1]=p e
 local onLeave=assert(src:match('\n(Players%.PlayerRemoving:Connect%(function%(player%)\n\tlocal profile = profiles.-\nend%)\n)'),'the leaving block')
 local onClose=assert(src:match('\n(game:BindToClose.-\nend%)\n)'),'the closing block')
 local onTold=assert(src:match('\n(\t\tif profile%.leftNews then.-\n\t\tend\n)'),'the words on joining')
-local api=assert(load(server.."\nTrade.server=nil Comp=dofile('Competitions.lua')\n"..block..'\nlocal function freePlot() end\nPlayers.PlayerRemoving={Connect=function(_,f) LEAVE=f end}\n'..onLeave..onClose..'\nlocal function told(player,profile)\n'..onTold..'end\n'..[[
-return {told=told,SESSION=SESSION,award=award,Season=Season,load=loadProfile,save=saveProfile,p=profiles,Duel=DuelHook,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,Comp=Comp,remotes=remotes,finish=fullTime,
+local onJoin=assert(src:match('\n(local function onJoin%(player%)\n.-\nend\n)'),'the joining block')
+local api=assert(load(server.."\nTrade.server=nil Comp=dofile('Competitions.lua')\n"..block..'\nlocal function freePlot() end\nPlayers.PlayerRemoving={Connect=function(_,f) LEAVE=f end}\n'..onLeave..onClose..'\nlocal function told(player,profile)\n'..onTold..'end\nlocal function checkShop() end local function claimPlot() end local function watchKit() end local function readSkin() end\n'..onJoin..[[
+return {joined=onJoin,pack=OpenPackRemote.OnServerInvoke,told=told,SESSION=SESSION,award=award,Season=Season,load=loadProfile,save=saveProfile,p=profiles,Duel=DuelHook,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,Comp=Comp,remotes=remotes,finish=fullTime,
  half=SecondHalfRemote.OnServerInvoke,play=PlayMatchRemote.OnServerInvoke,show=ChallengeResultEvent,notice=NoticeEvent}
 ]]))()
+services.AnalyticsService={LogOnboardingFunnelStepEvent=function() end} -- (Roblox's counter: the last test watches it)
 local C,Duel=assert(api.Comp,"cups started: "..table.concat(warned," / ")),assert(api.Duel,"duels started")
 task.spawn=spawn -- (League Arch's display runs on its own from here)
 warned={}
@@ -210,4 +212,35 @@ for n=1,1500 do local m=E.startMatch(D.CLUBS[1+n%20],D.CLUBS[21+n%20]) m.knockou
 for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
 local s="" for _,k in ipairs((function() local l={} for k in pairs(seen) do l[#l+1]=k end table.sort(l) return l end)()) do s..=" "..k.."="..seen[k] end
 for _,k in ipairs({"league ten","league half","league shot","cup extra","cup pens","friendly half","duel shot","solo","engine pens","closing empty"}) do ok(seen[k],"it happened: "..k) end
+-- WHERE NEW PLAYERS STOP: the five steps told to Roblox, once each and in order, by the real joining, pack and match code
+do
+ local sent={}
+ services.AnalyticsService={LogOnboardingFunnelStepEvent=function(_,p,n,name) sent[p.UserId]=sent[p.UserId] or {} table.insert(sent[p.UserId],n) ok(name==api.SESSION.STEPS[n],"named") end}
+ local function steps(id) return table.concat(sent[id] or {},",") end
+ local function arrive(id) local p={Name="N"..id,DisplayName="New"..id,UserId=id,Parent=true} people[id]=p spawn(api.joined,p) runAll(200) return p,api.p[p] end
+ local function finish(p,q) for _=1,300 do if not q.live then return end local m=q.live.m
+  if m.pending then api.shot(p,nil) elseif m.minute==45 and not q.live.secondHalf then api.half(p,{}) else api.on(p) end end error("never finished") end
+ local p,q=arrive(9001) ok(steps(9001)=="1","joined: "..steps(9001))
+ leave(p) p,q=arrive(9001) ok(steps(9001)=="1","back again: joined isn't counted twice")
+ ok(api.pack(p,"normal"),"a pack") ok(steps(9001)=="1,2","pack")
+ ok(api.play(p,"","next").homeXI,"kick off") ok(steps(9001)=="1,2,3","kick off")
+ leave(p) p,q=arrive(9001) ok(steps(9001)=="1,2,3" and q.record.played==1,"left it: a defeat, but not a finished match")
+ t+=50 api.play(p,"","next") ok(steps(9001)=="1,2,3","the next try isn't his second match") finish(p,q) ok(steps(9001)=="1,2,3,4","finished: "..steps(9001))
+ leave(p) p,q=arrive(9001) t+=50 api.play(p,"","next") ok(steps(9001)=="1,2,3,4,5","second match") finish(p,q)
+ t+=50 api.pack(p,"normal") api.play(p,"","next") finish(p,q) leave(p) p,q=arrive(9001) ok(steps(9001)=="1,2,3,4,5" and q.steps==5,"nothing after that")
+ -- a save from before this: never counted
+ p,q=arrive(9002) leave(p) sent[9002]=nil local old=assert(saved(9002)) old.steps=nil
+ p,q=arrive(9002) api.pack(p,"normal") t+=50 api.play(p,"","next") finish(p,q) ok(steps(9002)=="" and q.steps==5,"an old save isn't a new player: "..steps(9002))
+ -- a save that didn't load: never counted. Roblox's counter failing: the game carries on
+ local get=store.UpdateAsync local get2=store.GetAsync store.GetAsync=function() error("down") end store.UpdateAsync=function() error("down") end
+ p,q=arrive(9003) store.UpdateAsync,store.GetAsync=get,get2 ok(q and not q.canSave and steps(9003)=="","a save that didn't load isn't a new player")
+ services.AnalyticsService={LogOnboardingFunnelStepEvent=function() error("limit") end}
+ p,q=arrive(9004) ok(api.pack(p,"normal") and api.play(p,"","next").homeXI,"Roblox's counter failing stops nothing") finish(p,q) ok(q.steps==4,"kept in the save")
+ -- two new players' first match is against each other (as DuelServer starts and settles it)
+ sent={} services.AnalyticsService={LogOnboardingFunnelStepEvent=function(_,p2,n) sent[p2.UserId]=sent[p2.UserId] or {} table.insert(sent[p2.UserId],n) end}
+ local a,qa=arrive(9005) local b,qb=arrive(9006)
+ local D=Duel.begin(a,b) ok(D and steps(9005)=="1,3" and steps(9006)=="1,3","both kicked off: "..steps(9005).." / "..steps(9006))
+ leave(a) ok(steps(9005)=="1,3" and steps(9006)=="1,3,4","one left: only the other finished: "..steps(9005).." / "..steps(9006))
+ print("PASS where new players stop: five steps, once each")
+end
 print("PASS leave a match and you lose it: "..checks.." checks,"..s)

@@ -9,7 +9,7 @@ As of 29 Dec 2026, early hours.
 - LIVE: Mark says he has published version 290. Studio's saved copy is now 291 (leave a match and you lose it, and the bug hunt fixes), its 41 scripts match git at c2cbdc2. 291 is ready for Mark to publish (Alt+P).
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
-- PHONE IS CHANGING: StickerServer (counting where new players stop, for Roblox's own Analytics page). The coin change is written and in main: PC, see top of OPEN.
+- PHONE IS CHANGING: nothing. (Two jobs of its are written and in main: PC, see top of OPEN.)
 - NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) Mark publishes 291, then the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
@@ -38,6 +38,8 @@ GOING UP PAYS, AND HOW FAR TO YOUR NEXT PACK (Mark, 29 Dec: "Do whats best in th
 - A league win in Division 1 or 2: "+75 coins (30 Division 1 win bonus)", and with a ground that earns, "(30 Division 1 win bonus, 30 ground)": does it fit and read well?
 - Under the coins: "120 more for a SILVER PACK". When there's a NEXT TIME tip it goes on the coins line instead ("+15 coins.  120 more for a SILVER PACK"): too small on a phone?
 - A spare 5-star sells for 150.
+
+WHERE NEW PLAYERS STOP (Mark, 29 Dec: "Aye, add those five steps"): WRITTEN BY THE PHONE, NOT IN 291. StickerServer only; goes in the same new version as GOING UP PAYS, above. PC: start a play test with a fresh test save, open a pack, play a match: no "[Steps]" warnings in Output. Nothing to see on screen. The counts only come from the published game: a day or two after Mark publishes, his creator page, Analytics, Funnel.
 
 LEAVING A MATCH: WHAT ONLY THE LIVE GAME CAN SHOW (the rest is seen and saved in 291: see DONE). After Mark publishes it:
 - One player on his own leaves a league match: a 3-0 defeat in the table when he's back, and one notice saying so.
@@ -70,6 +72,11 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**WHERE NEW PLAYERS STOP (29 Dec, phone).** 40 of 40 test groups, old saves as before, test place the same as src. Not seen in Studio or the live game.
+- SESSION.step (StickerServer) tells Roblox's AnalyticsService (LogOnboardingFunnelStepEvent) five steps, once a player: Joined, Opened first pack, Kicked off first match, Finished first match, Started a second match.
+- Leaving a match isn't finishing it. Matches against the computer and live ones against another player count; shootouts don't. Saved as steps; saves from before this count as past all five, so only new players show. A save that didn't load isn't counted. If Roblox's counter fails, the game carries on.
+- Tests: the end of tests/leaving.lua, with the real joining, pack, match and leaving code.
 
 **GOING UP PAYS, AND HOW FAR TO YOUR NEXT PACK (29 Dec, phone).** Not seen in Studio. 40 of 40 test groups, old saves as before, test place 41 scripts the same as src.
 - Why: four pretend careers of 200 matches through the real server earned about 46 coins a match in the first 10 and about 36 in matches 51 to 200: going up cut your pay.

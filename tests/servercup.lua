@@ -48,7 +48,7 @@ task={wait=function(n) return n or 0.03 end,delay=function(s,f) table.insert(del
 warn=function() end
 local storage=new()
 function storage:FindFirstChild(k) return modules[k] and k or nil end
-local services={HttpService={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end},Players=players,
+local services={AnalyticsService={LogOnboardingFunnelStepEvent=function() end},HttpService={GenerateGUID=function() nonce=nonce+1 return tostring(nonce) end},Players=players,
  DataStoreService={GetDataStore=function()return store end,GetOrderedDataStore=function() return {SetAsync=function() end,GetSortedAsync=function() return {GetCurrentPage=function() return {} end} end} end},
  ReplicatedStorage=storage,RunService={IsStudio=function() return false end}}
 game={GetService=function(_,k)return services[k] end}

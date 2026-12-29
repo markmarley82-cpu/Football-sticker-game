@@ -1236,10 +1236,24 @@ end
 -- loading a save another server still has (a quick rejoin) waits for that server's leave-save first, so the two
 -- never save over each other (that used to switch saving off for the whole new session).
 local SESSION={job=tostring(game.JobId or ""),leaving={},pending=0,LOCK_SECONDS=60}
+-- WHERE NEW PLAYERS STOP (Mark, 29 Dec): five steps, each told to Roblox once a player, for the Funnel page of the game's own
+-- Analytics (create.roblox.com). Only counts: it changes nothing in the game. profile.steps = the last one reached (saved);
+-- saves from before this never start it, nor does a save that didn't load. Roblox only takes these from the published game.
+SESSION.STEPS={"Joined","Opened first pack","Kicked off first match","Finished first match","Started a second match"}
+function SESSION.step(player,profile,n)
+	if not profile or not profile.canSave or n<=(profile.steps or #SESSION.STEPS) or not SESSION.STEPS[n] then return end
+	profile.steps=n
+	profile.dirty=true
+	local ok,err=pcall(function() game:GetService("AnalyticsService"):LogOnboardingFunnelStepEvent(player,n,SESSION.STEPS[n]) end)
+	if not ok then warn("[Steps] "..tostring(err)) end
+end
+-- a match kicks off: the second one only counts once he's finished one
+function SESSION.kickedOff(player,profile) SESSION.step(player,profile,(profile.steps or 0)>=4 and 5 or 3) end
 local function loadProfile(player)
 	local profile = {
 		season=Season.new(),style=Data.style(),shirtNumbers={},
 		packs = STARTING_PACKS,
+		steps = 0, -- WHERE NEW PLAYERS STOP: the last of SESSION.STEPS reached
 		welcomePacks = WELCOME_PACKS, -- free packs still to come, one after each of a new player's first matches
 		legendPacks = 0, -- legendary packs bought with coins, not opened yet
 		silverPacks = 0, -- silver packs bought with coins, not opened yet
@@ -1325,6 +1339,7 @@ local function loadProfile(player)
 				profile.me=cleanMe(saved.me,player)
 				refreshMe(profile) -- before the team is checked, so a team with you in it is kept
 				profile.packs = math.max(0, math.floor(tonumber(saved.packs) or STARTING_PACKS))
+				profile.steps = math.clamp(math.floor(tonumber(saved.steps) or #SESSION.STEPS), 0, #SESSION.STEPS) -- (older saves aren't new players)
 				profile.welcomePacks = math.clamp(math.floor(tonumber(saved.welcomePacks) or 0), 0, WELCOME_PACKS) -- (older saves had all 3 at the start)
 				profile.legendPacks = math.max(0, math.floor(tonumber(saved.legendPacks) or 0))
 				profile.silverPacks = math.max(0, math.floor(tonumber(saved.silverPacks) or 0))
@@ -1530,7 +1545,7 @@ local function writeProfile(player,p,pending,release)
 			return {
 				version=3,revision=revision,pendingTrade=pending,
 				lock=not release and {job=SESSION.job,t=os.time()} or nil,
-				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,welcomePacks=p.welcomePacks,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
+				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,steps=p.steps,welcomePacks=p.welcomePacks,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,groundText=p.groundText,badgeTyped=p.badgeTyped,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
@@ -1887,6 +1902,7 @@ OpenPackRemote.OnServerInvoke = function(player, kind, inWorld)
 		achieve(player, profile)
 	end
 	missionStep(player, profile, "open-pack")
+	SESSION.step(player, profile, 2)
 	profile.opening = false
 	if inWorld == true then
 		local ok, err = pcall(packShowNearby, player, tier.id, cards)
@@ -2360,6 +2376,7 @@ local function respond(player, profile)
 	live.started = os.clock()
 	if not m.pending and m.minute >= Engine.lastMinute(m) then
 		local _, out = fullTime(player, profile)
+		SESSION.step(player, profile, 4)
 		if LivePitchHook and live.interactive then pcall(LivePitchHook.step, player, out, true, live) end -- LIVE PITCH
 		return out
 	end
@@ -2413,6 +2430,7 @@ PlayMatchRemote.OnServerInvoke = function(player, clubName,mode)
 	end
 	local homeFixture = mode and select(2, Season.fixture(profile.season, mode, Data.CLUBS)) == true or false
 	local live = kickOff(player, profile, club, true, mode, true)
+	SESSION.kickedOff(player, profile)
 	live.homeFixture = homeFixture -- (kickOff's atHome is true for every match picked here, away ones too)
 	live.matchLabel = mode and Season.label(profile.season, mode, Data.CLUBS) or FRIENDLY_LABEL
 	live.contest = mode and Season.contest(profile.season, mode) or nil
@@ -3345,6 +3363,8 @@ challenge = function(visitor, owner, duel)
 	if duel then
 		vp.live = duel.home.live
 		r, result = fullTime(visitor, vp)
+		if r.forfeit ~= "home" then SESSION.step(visitor, vp, 4) end -- (not for the one who left)
+		if r.forfeit ~= "away" then SESSION.step(owner, op, 4) end
 	else
 		r, result = playAndPay(visitor, vp, defenders, false)
 	end
@@ -4045,6 +4065,7 @@ local function onJoin(player)
 	checkShop(player, profile)
 	if player.Parent then
 		profiles[player] = profile
+		SESSION.step(player, profile, 1)
 		-- take the SESSION LOCK now: before this the first save came 30 s in (autosave), so a server hop in the first
 		-- 30 s wasn't covered: lost progress, and saving off for the whole next session (tests/sessionlock.lua)
 		task.spawn(function()
@@ -4388,6 +4409,8 @@ end)()
 				if isTester(owner) then theirs.edge = TESTER_EDGE end
 				local live = kickOff(visitor, vp, theirs, false)
 				vp.live = nil -- it's vp.duel's now
+				SESSION.kickedOff(visitor, vp)
+				SESSION.kickedOff(owner, op)
 				-- both screens show the same kits: the owner's home strip and the visitor's away one
 				live.visiting, live.mine.visiting = true, true
 				return live, { m = live.m, mine = theirs, opponent = live.mine, atHome = true, ownerName = owner.DisplayName, weather = live.weather }
