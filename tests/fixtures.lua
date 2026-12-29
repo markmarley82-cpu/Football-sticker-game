@@ -544,3 +544,45 @@ do
 	ok(seen.won>3 and seen.lost>3 and seen.left>0,"both seen: "..seen.won.." "..seen.lost.." "..seen.left)
 	print("PASS level cup ties on the server: "..seen.won.." won and "..seen.lost.." lost on penalties, "..seen.left.." walked away from")
 end
+
+-- ONE CLEAR GOAL (Season.goal, 29 Dec): 400 whole seasons with made-up scores. Whatever it promises must come true, and it's always short
+do
+	local S=dofile('Season.lua')
+	local seen,n={},0
+	local function res(a,b) return {homeGoals=a,awayGoals=b} end
+	local function look(name) return name end
+	for game=1,400 do
+		local s=S.new() s.division=game%3+1
+		S.setup(s,D.CLUBS,"Us")
+		local lean=math.random(0,4) -- some of us win a lot, some hardly ever
+		local sure,near=nil,nil
+		for _=1,20 do
+			local mode,_,home=S.nextFixture(s,D.CLUBS)
+			if not mode then break end
+			local g=S.goal(s,D.CLUBS)
+			ok(g==nil or #g<=32,"short enough: "..tostring(g))
+			if g then seen[g:gsub("%d+","n")]=true n+=1 end
+			if g=="YOU'RE GOING UP!" or g=="YOU'RE THE CHAMPIONS!" then sure=g end
+			if sure and mode=="league" then ok(g==sure,"once it's certain it stays certain: "..tostring(g)) end
+			local x,y=math.random(0,lean),math.random(0,4-lean)
+			if mode=="cup" and x==y then x+=1 end
+			local before,div=g,s.division
+			local party=S.finish(s,mode,res(x,y),look,function() return res(math.random(0,3),math.random(0,3)) end)
+			if mode=="cup" then
+				if before=="WIN THIS TO LIFT THE CUP!" then ok((party~=nil)==(x>y),"the cup's lifted if he wins it") end
+			else
+				if x>y and before=="WIN THIS AND YOU'RE UP!" then near="up" elseif x>y and before=="WIN THIS FOR THE TITLE!" then near="title" end
+				if s.nextDivision then
+					if sure=="YOU'RE GOING UP!" or near=="up" then ok(s.place<=2 and s.nextDivision==div-1,"promised up: finished "..s.place) end
+					if sure=="YOU'RE THE CHAMPIONS!" or near=="title" then ok(s.place==1,"promised the title: finished "..s.place) end
+				end
+			end
+		end
+	end
+	for _,g in ipairs({"FINISH TOP n TO GO UP","FINISH TOP TO WIN IT ALL","WIN THIS AND YOU'RE UP!","WIN n MORE AND YOU'RE UP!","WIN THIS FOR THE TITLE!","n POINTS OFF GOING UP","YOU'RE GOING UP!","n WINS TO LIFT THE CUP","DON'T FINISH LAST: STAY UP!"}) do ok(seen[g],"seen: "..g) end
+	local own={a=true,b=true,c=true}
+	ok(S.pageGoal({Zed={"a","x"},Abc={"b","y","z"},Full={"c"}},function(k) return own[k] end)=="1 STICKER TO FINISH ZED","the page nearest to full, never a full one")
+	ok(S.pageGoal({Full={"c"}},function(k) return own[k] end)==nil,"nothing left to collect")
+	local kinds=0 for _ in pairs(seen) do kinds+=1 end
+	print("PASS one clear goal: "..n.." goals in 400 seasons, "..kinds.." kinds, every promise kept")
+end

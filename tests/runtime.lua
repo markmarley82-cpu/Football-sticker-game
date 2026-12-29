@@ -1563,6 +1563,21 @@ do
    print("PASS paper after a real match: "..named("PaperHead").Text.." / "..named("PaperGoals").Text)
    pp.MouseButton1Click.cb() assert(not alive(pp),"gone")
   end
+  -- (the screen starts on SHORT; FULL is the match as it was)
+  local fullSrc,k0=scriptSrc:gsub("result%.shootout or screens%.fullMatches","true",1) assert(k0==1)
+  off=(off:gsub("result%.shootout or screens%.fullMatches","true",1))
+  local sF=watch(fullSrc,n)
+  -- SHORT MATCH: what's left out goes by in no time at all (nothing waits while it's marked as skipped), and plenty is
+  do
+   local k1,k2 LEFTOUT={n=0}
+   local short short,k1=scriptSrc:gsub("(skipping = true%s+smalls %+= 1)","%1 LEFTOUT.n+=1 LEFTOUT.at=os.clock()",1)
+   short,k2=short:gsub("if leftOut then skipping = false end","if leftOut then skipping = false assert(LEFTOUT.at==os.clock(),'a left out moment held the match up') end",1)
+   assert(k1==1 and k2==1)
+   local sS=watch(short,n)
+   assert(LEFTOUT.n>=3*n,"left out: "..LEFTOUT.n)
+   assert((s1+sS)/2<sF,"SHORT is shorter than FULL: "..(s1+sS)/2 .." v "..sF)
+   print(string.format("PASS short match: %.0f s on average, FULL %.0f s (from the team talk to CONTINUE, your shots and saves taken); %.1f moments left out a match",(s1+sS)/2,sF,LEFTOUT.n/n))
+  end
   QUIETS=0 local s0,w0=watch(off,n) QUIET_SKIPS.off=QUIETS
   for i=1,math.min(#SEEN,25) do print("SEEN "..SEEN[i]) end
   print("jumps "..JUMPS..", seen "..#SEEN)

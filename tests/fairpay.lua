@@ -174,7 +174,7 @@ local function checkPaid(res,club,friendly)
 		ok(res.levelNews==nil and res.motmNews==nil,"friendly: no XP lines")
 		return
 	end
-	ok(not res.friendly and res.coinsEarned==c(h,a,1)+gate+(res.stalls or 0),"fixture pay: "..res.coinsEarned.." for "..h.."-"..a)
+	ok(not res.friendly and res.coinsEarned==2*c(h,a,1)+gate+(res.stalls or 0),"fixture pay: "..res.coinsEarned.." for "..h.."-"..a)
 end
 local seen={}
 for _,club in ipairs({weakest,nearest,strongest}) do
@@ -192,14 +192,14 @@ ok(seen[weakest]<seen[nearest] or seen[weakest]==seen[nearest],"weak club's gate
 ok(seen[strongest]>seen[weakest],"biggest club pays the biggest gate")
 print(string.format("PASS friendlies: gate only, %s %d, %s %d, %s %d",weakest.name,seen[weakest],nearest.name,seen[nearest],strongest.name,seen[strongest]))
 
--- 4. a Season fixture (league and cup modes): old pay, whoever it is
+-- 4. a Season fixture (league and cup modes): DOUBLE pay since 29 Dec, whoever it is; the gate and the ground as before
 for _,mode in ipairs({"league","league","league"}) do
 	local res=play(nil,mode)
 	checkPaid(res,res.away,false)
 end
-print("PASS Season fixtures: unchanged")
+print("PASS Season fixtures: double pay")
 
--- GOING UP PAYS: a league win is worth 30 more in Division 1 and 15 in Division 2; draws, defeats and cup games as before
+-- GOING UP PAYS: a league win is worth 60 more in Division 1 and 30 in Division 2; draws, defeats and cup games as before
 do
 	local wins={0,0,0}
 	local kinds={}
@@ -216,8 +216,8 @@ do
 			if res.pendingShot then res=api.shot(kid,nil) elseif res.halfTime then res=api.half(kid,{}) else res=api.on(kid) end
 		end
 		local h,a=res.homeGoals,res.awayGoals
-		local extra=mode=="league" and h>a and ({30,15,0})[d] or 0
-		local base=F.coins(h,a,1,res.cupPens and res.cupPens.won)+(res.gateMoney or 0)+(res.stalls or 0)
+		local extra=mode=="league" and h>a and ({60,30,0})[d] or 0
+		local base=2*F.coins(h,a,1,res.cupPens and res.cupPens.won)+(res.gateMoney or 0)+(res.stalls or 0)
 		ok(res.coinsEarned==base+extra and pr.coins==coins0+res.coinsEarned,"Division "..d.." "..mode.." "..h.."-"..a..": "..res.coinsEarned.." for "..base.."+"..extra)
 		ok((res.divisionBonus and res.divisionBonus.coins or 0)==extra and (extra==0 or res.divisionBonus.division==d),"the card says why")
 		if extra>0 or (d==3 and h>a and mode=="league") then wins[d]+=1 end

@@ -74,6 +74,15 @@ local MATCH_PACE = {
 -- 6 s to read three free kick cards, 4 s of half time), and your shot waits twice as long.
 MATCH_PACE.FIRST = table.clone(MATCH_PACE.NORMAL)
 for k, v in pairs({ half = 28, halfTime = 20, coachRead = 5, quietEvery = 0, goalSteps = 1, choice = 25 }) do MATCH_PACE.FIRST[k] = v end
+MATCH_PACE.FIRSTFULL = table.clone(MATCH_PACE.FIRST)
+-- SHORT MATCH (Mark, 29 Dec: "Aye, write those three now"; the lads thought it was cool but wouldn't play on): the usual way to
+-- play. Straight from one big moment to the next: your shots, saves and choices, every goal, red cards, your own injuries and
+-- subs (mclock.small is the list of what's left out); only your own scorers celebrate, and the cuts are quicker. The rest still happens, and is in the numbers and Key Moments. No coin
+-- toss. FULL = the match as it was. Nothing here changes a result.
+MATCH_PACE.SHORT = table.clone(MATCH_PACE.NORMAL)
+for k, v in pairs({ short = true, half = 30, goal = 2, afterGoal = 0.3, goalSteps = 1, kickOff = 2, wipeStay = 0.6, halfTime = 8, coachRead = 3,
+	lineBase = 0.7, perLetter = 0.015, lineMin = 1.3, lineMax = 2 }) do MATCH_PACE.SHORT[k] = v end
+MATCH_PACE.FIRST.short = true
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
@@ -6162,7 +6171,8 @@ screens.MATCH = function(result)
 	--------------------------------------------------------
 	-- Speed buttons and live stats along the bottom
 	--------------------------------------------------------
-	local speed = result.first and MATCH_PACE.FIRST or MATCH_PACE.NORMAL
+	local long = result.duel or result.watch or result.shootout or screens.fullMatches -- (two players must see the same; FULL is remembered till you leave)
+	local speed = long and (result.first and MATCH_PACE.FIRSTFULL or MATCH_PACE.NORMAL) or result.first and MATCH_PACE.FIRST or MATCH_PACE.SHORT
 	local paused = false
 	-- MATCH SOUNDS (src/MatchSounds.lua): sounds.on(moment, info) plays a moment's cues with this match's
 	-- speed (FAST = fewer) and SKIP (none); sounds.crowd("flat" / "3D" / nil) is the crowd bed. Its Folder
@@ -6184,32 +6194,35 @@ screens.MATCH = function(result)
 		end
 	end or nil
 	local controls = box(content, pad, controlsY, W - pad * 2, btnH, THEME.bg, "Controls")
-	local normalW, skipW, goW = PHONE and 84 or 120, PHONE and 66 or 100, PHONE and 150 or 200
-	local normalB = btn(controls, "NORMAL", 0, 0, normalW, btnH, THEME.accent, PHONE and 15 or 18, THEME.header)
-	local fastB = btn(controls, "FAST", normalW + 8, 0, skipW, btnH, nil, PHONE and 15 or 18)
-	local skipB = btn(controls, "SKIP", normalW + skipW + 16, 0, skipW, btnH, nil, PHONE and 15 or 18)
+	-- SHORT and FULL share the room NORMAL had, and a bit (normalW = the two of them)
+	local normalW, skipW, goW = PHONE and 84 or 196, PHONE and 66 or 90, PHONE and 150 or 200
+	local shortB = btn(controls, "SHORT", 0, 0, 104, btnH, long and THEME.panel2 or THEME.accent, PHONE and 12 or 18, long and THEME.text or THEME.header)
+	shortB.Name = "Short"
+	local normalB = btn(controls, "FULL", 112, 0, 84, btnH, long and THEME.accent or THEME.panel2, PHONE and 12 or 18, long and THEME.header or THEME.text)
+	local fastB = btn(controls, "FAST", normalW + 8, 0, skipW, btnH, nil, PHONE and 12 or 18)
+	local skipB = btn(controls, "SKIP", normalW + skipW + 16, 0, skipW, btnH, nil, PHONE and 12 or 18)
 	normalB.Name, fastB.Name, skipB.Name = "Normal", "Fast", "Skip"
-	screens.btnIcon(normalB, "controls", "normal")
-	screens.btnIcon(fastB, "controls", "fast")
-	screens.btnIcon(skipB, "controls", "skip")
+	if not PHONE then screens.btnIcon(shortB, "controls", "normal") end -- (seven in a row on a phone: words only)
+	if not PHONE then screens.btnIcon(fastB, "controls", "fast") end
+	if not PHONE then screens.btnIcon(skipB, "controls", "skip") end
 	local viewW = PHONE and 66 or 120
 	local function viewWords()
 		-- in 3D the button offers the low-power flat view; in flat it offers 3D back
 		return want3D and "2D LITE" or (PHONE and "3D" or "3D VIEW")
 	end
-	local viewB = btn(controls, viewWords(), normalW + skipW * 2 + 24, 0, viewW, btnH, nil, PHONE and 15 or 18)
+	local viewB = btn(controls, viewWords(), normalW + skipW * 2 + 24, 0, viewW, btnH, nil, PHONE and 12 or 18)
 	viewB.Name = "View3D"
-	screens.btnIcon(viewB, "controls", "view-3d")
+	if not PHONE then screens.btnIcon(viewB, "controls", "view-3d") end
 	-- NO VIEW BUTTONS BEFORE KICK OFF (Mark, 24 Dec: "hit 2D view or 3D view or on match view, the match kicks off before
 	-- anything happens. You don't get to pick your team"): bug.live turns true at the kick off
 	viewB.Visible = false
 	-- SUBS: make changes at any time (they happen within a few minutes)
 	local subsW = PHONE and 76 or 110
-	local subsB = btn(controls, "SUBS", normalW + skipW * 2 + viewW + 32, 0, subsW, btnH, nil, PHONE and 15 or 18)
+	local subsB = btn(controls, "SUBS", normalW + skipW * 2 + viewW + 32, 0, subsW, btnH, nil, PHONE and 12 or 18)
 	subsB.Name = "Subs"
-	screens.btnIcon(subsB, "controls", "tactics")
+	if not PHONE then screens.btnIcon(subsB, "controls", "tactics") end
 	if not PHONE then -- the same white edge as the cards on the home screen
-		for _, b in ipairs({ normalB, fastB, skipB, viewB, subsB }) do
+		for _, b in ipairs({ shortB, normalB, fastB, skipB, viewB, subsB }) do
 			local e = Instance.new("UIStroke")
 			e.Name = "CardEdge"
 			e.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -6223,7 +6236,7 @@ screens.MATCH = function(result)
 	-- computer: 120 wide "ON PITCH" so the BALL / SHOTS / ON TARGET numbers after it have room (21 Dec: the old
 	-- 190-wide "WATCH ON PITCH" sat on top of the possession numbers)
 	local pitchB = btn(controls, "ON PITCH", normalW + skipW * 2 + viewW + subsW + 40, 0,
-		PHONE and 76 or 120, btnH, nil, PHONE and 13 or 18)
+		PHONE and 76 or 112, btnH, nil, PHONE and 11 or 18)
 	pitchB.Name = "WatchOnPitch"
 	pitchB.Visible = false
 	bug.half = function(on) -- half time: back from the pitch, and no going out again till it's done (the panel ran out unseen)
@@ -6277,7 +6290,7 @@ screens.MATCH = function(result)
   local toggler=btn(controls,"MATCH CONTROLS",0,0,173,btnH,THEME.panel2,15)
   toggler.Name="MatchControls"
   phoneHud.toggle=toggler
-  local keys={normalB,fastB,skipB,viewB,subsB,pitchB}
+  local keys={shortB,normalB,fastB,skipB,viewB,subsB,pitchB}
   local w=math.floor((feedW-gap*(#keys-1))/#keys)
   for i,b in ipairs(keys) do
    b.Parent=phoneHud.drawer
@@ -6307,14 +6320,23 @@ screens.MATCH = function(result)
   phoneHud.refresh()
  end
 	local function setSpeed(which)
-		speed = which == "NORMAL" and result.first and MATCH_PACE.FIRST or MATCH_PACE[which]
+		speed = result.first and (which == "SHORT" and MATCH_PACE.FIRST or which == "NORMAL" and MATCH_PACE.FIRSTFULL) or MATCH_PACE[which]
 		tempo = which == "FAST" and 2.6 or 1
-		for name, b in pairs({ NORMAL = normalB, FAST = fastB }) do
+		for name, b in pairs({ SHORT = shortB, NORMAL = normalB, FAST = fastB }) do
 			b.BackgroundColor3 = name == which and THEME.accent or THEME.panel2
 			b.TextColor3 = name == which and THEME.header or THEME.text
 		end
 	end
+	shortB.MouseButton1Click:Connect(function()
+		if result.duel and screens.duel then
+			screens.duel.notice("You're both watching this one, so you both see the full match.")
+			return
+		end
+		screens.fullMatches = nil
+		setSpeed("SHORT")
+	end)
 	normalB.MouseButton1Click:Connect(function()
+		if not (result.duel or result.watch) then screens.fullMatches = true end
 		setSpeed("NORMAL")
 	end)
 	fastB.MouseButton1Click:Connect(function()
@@ -6871,7 +6893,7 @@ screens.MATCH = function(result)
 		return aim, acts
 	end
 
- local statsX = PHONE and 9 or normalW + skipW * 2 + viewW + subsW + 40 + 120 + 8
+ local statsX = PHONE and 9 or normalW + skipW * 2 + viewW + subsW + 40 + 112 + 8
  local statW = math.floor((PHONE and feedW or W - pad * 2 - goW - 10 - statsX) / 3)
  local statsY = PHONE and btnH+10 or 0
  local statRows = {}
@@ -7511,7 +7533,7 @@ screens.MATCH = function(result)
 	function mclock.stop() mclock.stops += 1 end
 	-- the kick off of each half is seen (MATCH_PACE.kickOff seconds) before the first cut
 	function mclock.kickOff(side)
-		mclock.seen = os.clock() + (speed == MATCH_PACE.FAST and 0.6 or 1) * MATCH_PACE.kickOff
+		mclock.seen = os.clock() + (speed == MATCH_PACE.FAST and 0.6 or 1) * (speed.kickOff or MATCH_PACE.kickOff)
 		if skipping or not (in3D() and scene and scene.kickOff) then return end
 		local ok, err = pcall(scene.kickOff, side)
 		if not ok then warn("[KickOff] " .. tostring(err)) end
@@ -8514,7 +8536,7 @@ screens.MATCH = function(result)
 	-- the coin toss: normal matches only (not challenges, cups or someone else's match)
 	local kickOffSide = "home"
 	if result.interactive and not result.watch and not result.challenge and not result.first then
-		kickOffSide = coinToss()
+		if speed.short then kickOffSide = math.random(2) == 1 and "home" or "away" else kickOffSide = coinToss() end
 	end
 	matchEffects(false)
 	bug.live = true
@@ -8531,12 +8553,32 @@ screens.MATCH = function(result)
 	local abandoned, lastGoal = false, nil
 	-- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet). mclock.ahead: the next minute with something in it, and whose it is;
 	-- as far as the server has played if there's nothing yet (then known = false, and the wipe stays up while it asks for more).
+	-- SHORT MATCH: is this one left out? (list = the minute's events, i = which one)
+	function mclock.small(list, i)
+		local ev = list[i]
+		if not speed.short or skipping or abandoned or result.duel or ev.yours then return false end
+		local kind = ev.kind
+		if kind == "offside" or kind == "dive" or kind == "tactic" then return true end
+		if kind == "card" then return ev.card ~= "red" end
+		if kind == "injury" or kind == "sub" then return ev.side ~= "home" end
+		if kind ~= "save" and kind ~= "miss" and kind ~= "buildup" then return false end
+		for _, e in ipairs(list) do if e.kind == "choice" then return false end end -- what came of your call
+		if kind ~= "buildup" then return true end
+		for j = i + 1, #list do -- the way to a goal, or to your shot or save, is seen
+			local e = list[j]
+			if e.side == ev.side and e.kind ~= "buildup" then return e.kind ~= "goal" and not e.yours end
+		end
+		local p = result.pendingShot
+		return not (p and p.minute == ev.minute and ev.side == (p.defend and "away" or "home"))
+	end
+	function mclock.firstBig(k)
+		for i, ev in ipairs(byMinute[k] or {}) do if not mclock.small(byMinute[k], i) then return ev end end
+	end
 	function mclock.ahead(minute)
 		local p, last = result.pendingShot, math.min(result.minute or 90, result.last or 90)
 		for k = minute + 1, last do
-			local list = byMinute[k]
-			if list and list[1] then
-				local ev = list[1]
+			local ev = mclock.firstBig(k)
+			if ev then
 				local kind, other = ev.kind, ev.side == "home" and "away" or "home"
 				-- whose attack it is: a booking comes from the other side's, so does being put under pressure; a sub is nobody's
 				return k, true, (kind == "buildup" or kind == "goal" or kind == "save" or kind == "miss" or kind == "offside" or kind == "dive" or ev.dive) and ev.side
@@ -8633,8 +8675,8 @@ screens.MATCH = function(result)
 	end
 	-- the minute on the plate runs on to this one, up long enough to read
 	function mclock.run(c, minute)
-		while not skipping and content.Parent and os.clock() - c.at < MATCH_PACE.wipe.stay do
-			local u = math.clamp((os.clock() - c.at) / (MATCH_PACE.wipe.stay - 0.08), 0, 1)
+		while not skipping and content.Parent and os.clock() - c.at < (speed.wipeStay or MATCH_PACE.wipe.stay) do
+			local u = math.clamp((os.clock() - c.at) / ((speed.wipeStay or MATCH_PACE.wipe.stay) - 0.08), 0, 1)
 			c.clock.Text = math.floor(c.minute + (minute - c.minute) * u + 0.5) .. "'"
 			task.wait()
 		end
@@ -8654,7 +8696,7 @@ screens.MATCH = function(result)
 	-- what comes next has a scene of its own (a foul, a corner or free kick, your shot or save): the cut goes straight to it
 	function mclock.opens(k)
 		if not in3D() then return false end
-		local p, ev = result.pendingShot, byMinute[k] and byMinute[k][1]
+		local p, ev = result.pendingShot, mclock.firstBig(k)
 		if ev then
 			return ev.kind == "card" and (ev.against ~= nil or ev.dive == true) or ev.kind == "offside" or ev.kind == "dive"
 				or ev.kind == "choice" and ev.step == "setup" and (ev.call == "corner" or ev.call == "freekick" or ev.call == "penalty")
@@ -8683,7 +8725,7 @@ screens.MATCH = function(result)
 			pic.ZIndex = 9
 			corner(pic, 10)
 			local t0 = os.clock()
-			while not skipping and content.Parent and os.clock() - t0 < (speed == MATCH_PACE.FAST and 0.8 or 2) do task.wait() end
+			while not skipping and content.Parent and os.clock() - t0 < ((speed == MATCH_PACE.FAST or speed.wipeStay) and 0.8 or 2) do task.wait() end
 		elseif sports and PACK_ART.sports ~= "" then
 			local plate = c.frame:FindFirstChild("WipePlate")
 			if plate then plate:Destroy() end
@@ -8692,7 +8734,7 @@ screens.MATCH = function(result)
 			local pic = picture(c.frame, PACK_ART.sports, math.floor((fw - h * 457 / 380) / 2), math.floor((fh - h) / 2), math.floor(h * 457 / 380), h, "WipePlate")
 			pic.ZIndex = 9
 			local t0 = os.clock()
-			while not skipping and content.Parent and os.clock() - t0 < (speed == MATCH_PACE.FAST and 0.6 or 1.1) do task.wait() end
+			while not skipping and content.Parent and os.clock() - t0 < ((speed == MATCH_PACE.FAST or speed.wipeStay) and 0.6 or 1.1) do task.wait() end
 		end
 		local ok, err = pcall(fn)
 		if not ok then warn("[Sweep] " .. tostring(err)) end
@@ -8705,7 +8747,7 @@ screens.MATCH = function(result)
 		end
 		if minute then -- the restart is seen before the next cut
 			mclock.at = math.min(mclock.at, minute)
-			mclock.seen = math.max(mclock.seen or 0, os.clock() + (speed == MATCH_PACE.FAST and 1 or 2))
+			mclock.seen = math.max(mclock.seen or 0, os.clock() + ((speed == MATCH_PACE.FAST or speed.wipeStay) and 1 or 2))
 		end
 		task.spawn(mclock.part, c)
 	end
@@ -8749,7 +8791,7 @@ screens.MATCH = function(result)
 		task.spawn(mclock.part, c)
 		local ok, shown = pcall(scene[name], ev, speed == MATCH_PACE.FAST, function() return skipping or not content.Parent end, given)
 		if not ok then warn("[Stop3D] " .. tostring(shown)) end
-		mclock.seen = math.max(mclock.seen or 0, os.clock() + (speed == MATCH_PACE.FAST and 1 or 2)) -- the restart is seen before the next cut
+		mclock.seen = math.max(mclock.seen or 0, os.clock() + ((speed == MATCH_PACE.FAST or speed.wipeStay) and 1 or 2)) -- the restart is seen before the next cut
 		return ok and shown == true
 	end
 	function mclock.offside(ev, minute)
@@ -8929,7 +8971,7 @@ screens.MATCH = function(result)
 	-- PENALTY SHOOTOUT (Mark, 28 Dec; the rules are DuelServer's Pens): kick after kick, YOUR SHOT and YOUR SAVE turn about, with
 	-- both rows of kicks where the match buttons were. The two clubs' colours stay shut between kicks, so it's one cut, not two.
 	function mclock.pens()
-		for _, b in ipairs({ normalB, fastB, skipB, viewB, subsB }) do b.Visible = false end
+		for _, b in ipairs({ shortB, normalB, fastB, skipB, viewB, subsB }) do b.Visible = false end
 		bug.live = false
 		if PHONE then
 			phoneHud.abandoned = true -- (no MATCH CONTROLS)
@@ -9177,7 +9219,7 @@ screens.MATCH = function(result)
 			end
 		end
 		-- the list is read afresh each time: half time and your shots bring more of the match
-		local i, shotsHere, steppedHere = 0, 0, false
+		local i, shotsHere, steppedHere, smalls = 0, 0, false, 0
 		while true do
 			i += 1
 			local ev = (byMinute[minute] or {})[i]
@@ -9251,9 +9293,16 @@ screens.MATCH = function(result)
 				end
 				break
 			end
+			-- SHORT MATCH: left out. It's gone through as SKIP does (the numbers, Key Moments, the scoreboard), all in one go
+			local leftOut = mclock.small(byMinute[minute], i)
+			if leftOut then
+				skipping = true
+				smalls += 1
+			end
 			-- a sub or a tactic straight after half time, with the colours still shut for the next minute's scene (3.9 s of it was
 			-- played behind them): open on the kick off first. The same for anything else that isn't what they're shut for.
-			if mclock.wipe and i > 1 then
+			if leftOut then -- (the colours stay as they are)
+			elseif mclock.wipe and i - smalls > 1 then
 				local c = mclock.wipe
 				mclock.wipe = nil
 				mclock.part(c)
@@ -9434,7 +9483,7 @@ screens.MATCH = function(result)
 					end
 					if pop then pop:Destroy() end
 					while not acted and not skipping and os.clock() - t0 < secs + 2 do task.wait(0.05) end
-					if in3D() then mclock.seen = math.max(mclock.seen or 0, os.clock() + (speed == MATCH_PACE.FAST and 1 or 2)) end -- the free kick is seen before the next cut
+					if in3D() then mclock.seen = math.max(mclock.seen or 0, os.clock() + ((speed == MATCH_PACE.FAST or speed.wipeStay) and 1 or 2)) end -- the free kick is seen before the next cut
 					mclock.go()
 				end
 			elseif ev.kind == "offside" then
@@ -9566,7 +9615,7 @@ screens.MATCH = function(result)
 				-- before the goal is scored")
 				-- THEIR GOAL CELEBRATES TOO (Mark, 21 Dec: "computer team too"): their scorer does a move picked at
 				-- random (the same man always does the same one), in their kit. Ours = your picked move.
-				if Celebs and ev.side == "away" and not ev.celebKey then
+				if Celebs and ev.side == "away" and not ev.celebKey and not speed.short then -- (SHORT: only yours)
 					local moves = {}
 					for _, m in ipairs(Celebs.MOVES or {}) do if not m.finale then table.insert(moves, m.key) end end
 					if #moves > 0 then
@@ -9802,6 +9851,7 @@ screens.MATCH = function(result)
 					scripted = false
 				end
 			end
+			if leftOut then skipping = false end
 		end
 		updateStats()
 		sync3D()
@@ -9845,7 +9895,7 @@ screens.MATCH = function(result)
 	if abandoned then
 		sounds.crowd(nil)
   if PHONE then phoneHud.abandoned=true;phoneHud.refresh() end
-		normalB.Visible, fastB.Visible, skipB.Visible, viewB.Visible, subsB.Visible = false, false, false, false, false
+		shortB.Visible, normalB.Visible, fastB.Visible, skipB.Visible, viewB.Visible, subsB.Visible = false, false, false, false, false, false
 		goB.Text = "CONTINUE"
 		goB.Visible = true
 		locked = false
@@ -10071,6 +10121,7 @@ screens.MATCH = function(result)
 			end)
 		end
 		applyState(result.state)
+		shortB.Visible = false
 		normalB.Visible = false
 		fastB.Visible = false
 		skipB.Visible = false
@@ -10177,13 +10228,16 @@ screens.MATCH = function(result)
 			words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
 			local tip = why and why.tip and not result.fairPayNews and why.tip or nil
 			-- HOW FAR TO YOUR NEXT PACK (29 Dec): the cheapest one you can't buy yet. Just a number: no timer, nothing to press.
+			-- ONE CLEAR GOAL: after a league or cup match, what you're playing for now has the second line (the pack goes up beside the coins)
+			local goal = result.competition and not result.watch and not result.newSeason and not tip and not result.fairPayNews and type(result.state) == "table" and result.state.goal or nil
+			if goal then words("★ " .. goal, 0.5, 0.902, 0.44, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "SeasonGoal") end
 			local nextPack = pay ~= "" and not result.watch and screens.nextPack(result.state) or nil
-			if nextPack and (tip or result.fairPayNews) then
+			if nextPack and (tip or goal or result.fairPayNews) then
 				pay, nextPack = string.format("+%d coins.  %s", result.coinsEarned, nextPack), nil -- (the tip has the second line)
 			elseif nextPack then
 				words(nextPack, 0.5, 0.902, 0.44, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "NextPack")
 			end
-			words(pay, 0.5, (result.fairPayNews or tip or nextPack) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip or nextPack) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
+			words(pay, 0.5, (result.fairPayNews or tip or goal or nextPack) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip or goal or nextPack) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
 			if why then
 				-- the reason, between the two club names; what to try next time, inside the coins box
 				local w = words(why.text, 0.5, 0.752, 0.325, 0.1, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
@@ -16668,7 +16722,16 @@ end)()
 		fitted(names, atHome and my or their, 5, 0, math.floor(bigW / 2) - 24, u(40), PHONE and 13 or 19, Color3.new(1, 1, 1))
 		fitted(names, atHome and their or my, math.floor(bigW / 2) + 19, 0, math.floor(bigW / 2) - 24, u(40), PHONE and 13 or 19, Color3.new(1, 1, 1))
 		fitted(names, "V", math.floor(bigW / 2) - 18, 0, 36, u(40), PHONE and 15 or 24, Color3.fromRGB(255, 214, 70))
-		local playY = nameY + u(40) + u(20)
+		-- ONE CLEAR GOAL (Mark, 29 Dec): what you're playing for, right over PLAY
+		local goalH = not over and manager.goal and u(44) or 0
+		if goalH > 0 then
+			local plate = box(big, u(20), nameY + u(40) + u(12), bigW - u(40), goalH, Color3.fromRGB(10, 16, 36), "SeasonGoal")
+			plate.BackgroundTransparency = 0.1
+			corner(plate, PHONE and 7 or 10)
+			fitted(plate, "★ " .. manager.goal, 4, 0, bigW - u(40) - 8, goalH, PHONE and 14 or 20, Color3.fromRGB(255, 214, 70)).Name = "GoalWords"
+			goalH += u(4)
+		end
+		local playY = nameY + u(40) + u(20) + goalH
 		local playH = bigH - playY - u(24)
 		local play = box(big, u(20), playY, bigW - u(40), playH, Color3.fromRGB(255, 205, 40), "PlayPlate")
 		corner(play, PHONE and 10 or 16)

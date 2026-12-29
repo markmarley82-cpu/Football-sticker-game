@@ -41,7 +41,10 @@ local FAIR_PAY = {
 }
 -- A LEAGUE win pays more the higher your division (29 Dec, Mark: "Do whats best in the interest of retention"). Going up used
 -- to cut your pay: the teams get harder, so fewer wins and goals (about 46 coins a match at first, 36 in Division 1).
-FAIR_PAY.divisionWin = { [1] = 30, [2] = 15 }
+FAIR_PAY.divisionWin = { [1] = 60, [2] = 30 } -- (were 30 and 15: doubled with the rest, below)
+-- DOUBLE MATCH PAY (29 Dec, Mark: "Aye, write those three now"): what a LEAGUE or FCG CUP match pays (playing, win or draw, goals)
+-- times this. Friendlies (gate only), challenges (a derby win is double already), server cups and what the ground earns are as before.
+FAIR_PAY.season = 2
 -- SHOOTOUTS AGAINST THE COMPUTER: { w, l, run = wins in a row, best = the longest run, day, paid = how many paid coins that day }
 function FAIR_PAY.solo(saved)
 	saved = type(saved) == "table" and saved or {}
@@ -1673,6 +1676,7 @@ local function stateFor(profile)
 	local s=profile.season
 	Season.daily(profile,nil,math.floor(os.time()/86400))
 	return {
+		goal=Season.goal(s,Data.CLUBS) or Season.pageGoal(Data.CLUB_KEYS,function(k) local r=profile.collection[k] return r~=nil and r.count>0 end), -- the one thing to play for (home, full time)
 		style=profile.style, shirtNumbers=Data.lineupNumbers(profile.team.slots,profile.shirtNumbers), season=s,ranking=Season.ranking(s),
 		league=Season.fixture(s,"league",Data.CLUBS),cup=Season.fixture(s,"cup",Data.CLUBS),
 		fixtures=Season.fixtures(s,Data.CLUBS), -- the season's fixture list, next one marked (SEASON screen, PLAY NEXT FIXTURE)
@@ -2260,6 +2264,7 @@ local function fullTime(player, profile, quit)
 		gate = FAIR_PAY.friendlyGate(live.ratings and live.ratings.home,
 			FAIR_PAY.ratings[live.opponent.name] or (live.ratings and live.ratings.away))
 	end
+	if live.mode then coins *= FAIR_PAY.season end
 	if left then coins, fullScaled, gate = 0, 0, 0 end
 	local divisionBonus -- { coins, division }: a league win above Division 3 (the division he's in as he plays it)
 	if live.mode == "league" and not left and r.homeGoals > r.awayGoals and FAIR_PAY.divisionWin[profile.season.division] then
@@ -2350,6 +2355,7 @@ local function fullTime(player, profile, quit)
 			live.others = live.others or Season.others(profile.season, findClub, Engine.simulateMatch)
 			out.scores = Season.scores(live.others, true)
 		end
+		local number = profile.season.number
 		out.trophyParty = Season.finish(profile.season,live.mode,r,findClub,Engine.simulateMatch,live.others)
 		if out.scores then
 			for place, row in ipairs(Season.ranking(profile.season)) do
@@ -2364,6 +2370,7 @@ local function fullTime(player, profile, quit)
 			if reward then profile.season.news ..= " " .. reward.name .. " won!" end
 		end
 		out.competition=profile.season.news
+		out.newSeason=profile.season.number~=number or nil -- (its goal is for the home screen, not for this match's card)
 		-- PLAYER CAREERS: a league title or the FCG Cup goes to everyone who played in the match that won it
 		if HALL and out.trophyParty and (out.trophyParty.kind=="champions" or out.trophyParty.kind=="cup") then
 			HALL.credit(profile,"honours",fillSeats.whoPlayed(r,"home"))

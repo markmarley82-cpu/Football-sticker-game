@@ -119,6 +119,58 @@ function Season.nextFixture(s,clubs)
 		if f.next then return f.kind,f.name,f.home,f end
 	end
 end
+-- ONE CLEAR GOAL (Mark, 29 Dec: "Aye, write those three now"): the one thing you're playing for, in a few words, for the big match
+-- card and the full-time card. Before a cup tie: how many wins lift the cup. Before a league game: going up (the title in
+-- Division 1). "WIN n MORE" is only said when it's certain whatever the others do. nil = nothing left to play for in the league.
+function Season.goal(s,clubs)
+	local mode=Season.nextFixture(s,clubs)
+	if not mode then return nil end
+	if mode=="cup" then
+		local n=4-s.cup
+		return n==1 and "WIN THIS TO LIFT THE CUP!" or n.." WINS TO LIFT THE CUP"
+	end
+	local up=s.division>1 -- (Division 1: only the top one will do)
+	local spots=up and 2 or 1
+	local length=s.length or Season.ROUNDS
+	local me=s.tableRows[1]
+	if not me then return nil end
+	if me.played==0 then return up and "FINISH TOP 2 TO GO UP" or "FINISH TOP TO WIN IT ALL" end
+	local left=length-s.round+1
+	local most,now={},{}
+	for i=2,#s.tableRows do
+		local r=s.tableRows[i]
+		most[#most+1]=r.points+3*(length-r.played)
+		now[#now+1]=r.points
+	end
+	table.sort(most,function(a,b) return a>b end)
+	table.sort(now,function(a,b) return a>b end)
+	local need=math.floor(((most[spots] or 0)-me.points)/3)+1 -- wins that put you past all but the ones allowed above you
+	if need<=0 then return up and "YOU'RE GOING UP!" or "YOU'RE THE CHAMPIONS!" end
+	if need<=left then
+		if need==1 then return up and "WIN THIS AND YOU'RE UP!" or "WIN THIS FOR THE TITLE!" end
+		return "WIN "..need..(up and " MORE AND YOU'RE UP!" or " MORE FOR THE TITLE!")
+	end
+	local place
+	for i,r in ipairs(Season.ranking(s)) do if r==me then place=i end end
+	if place<=spots then return up and (place==1 and "YOU'RE 1st: STAY IN THE TOP 2" or "YOU'RE 2nd: STAY IN THE TOP 2") or "YOU'RE TOP: STAY THERE!" end
+	local gap=(now[spots] or 0)-me.points
+	if me.points+3*left>=(now[spots] or 0) then
+		if gap<=0 then return up and "LEVEL WITH 2nd: GET PAST THEM!" or "LEVEL AT THE TOP: GET PAST THEM!" end
+		return gap..(gap==1 and " POINT" or " POINTS")..(up and " OFF GOING UP" or " OFF THE TOP")
+	end
+	if s.division<3 and place==#s.tableRows then return "DON'T FINISH LAST: STAY UP!" end
+	return nil
+end
+-- ...then it's the album: the club page nearest to full. keys = Data.CLUB_KEYS, has(key) = he owns that sticker
+function Season.pageGoal(keys,has)
+	local name,least
+	for club,list in pairs(keys) do
+		local n=0
+		for _,k in ipairs(list) do if not has(k) then n=n+1 end end
+		if n>0 and (not least or n<least or n==least and club<name) then name,least=club,n end
+	end
+	return name and least..(least==1 and " STICKER" or " STICKERS").." TO FINISH "..string.upper(name) or nil
+end
 -- the line on the match screen for a fixture
 function Season.label(s,mode,clubs)
 	if mode=="cup" and s.cup<=3 then return "FCG CUP "..Season.CUP_NAMES[s.cup]..": a season fixture" end
