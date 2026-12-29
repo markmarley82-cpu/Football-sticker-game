@@ -28,8 +28,8 @@ As of 28 Dec 2026, about midnight.
      without his OK.
   2. Roblox's "Would you like to import the selected files?" Confirm box on uploads. Queue the
      files, then tell him it's waiting.
-- Only one Claude touches Studio and the game code: you. The phone Claude only edits this
-  file (and docs/art/GPT-ART-JOBS.md for ChatGPT's art jobs).
+- Only the PC Claude touches Studio. Who writes game code, and when: see WHO DOES WHAT above. Before
+  changing a script, look at PHONE IS CHANGING.
 
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
