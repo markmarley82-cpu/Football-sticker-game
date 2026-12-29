@@ -1213,11 +1213,17 @@ do
   local why=assert(named("Why"),"the reason is on the card")
   assert(why.Text==(card and why.Text) and #why.Text>5)
   local function rect(o) return o.Position.X.Offset,o.Position.Y.Offset,o.Position.X.Offset+o.Size.X.Offset,o.Position.Y.Offset+o.Size.Y.Offset end
-  local parts={"Why","WhyTip","Coins","Score","HomeName","AwayName"}
+  local parts={"Why","WhyTip","NextPack","Coins","Score","HomeName","AwayName"}
   for i,n1 in ipairs(parts) do local p1=named(n1) if p1 then
    local x1,y1,x2,y2=rect(p1) assert(x1>=0 and y1>=0 and x2<=card.Size.X.Offset and y2<=card.Size.Y.Offset,n1.." inside the card")
    for j=i+1,#parts do local p2=named(parts[j]) if p2 then local a1,b1,a2,b2=rect(p2)
     assert(x2<=a1+1 or a2<=x1+1 or y2<=b1+1 or b2<=y1+1,n1.." over "..parts[j]) end end end end
+  assert(named("NextPack") or named("Coins").Text:find("more for a %u+ PACK") or named("Coins").Text:find("You can buy a"),"how far to the next pack: "..named("Coins").Text)
+  local np=screens2.nextPack
+  local function st(c,sold) return {coins=c,shop={randomOk=sold},tiers={normal={price=150}}} end
+  assert(np(st(0,true))=="150 more for a MATCHDAY PACK" and np(st(150,true))=="250 more for a SILVER PACK" and np(st(5999,true))=="1 more for a CLASSIC PACK"
+   and np(st(6000,true))=="You can buy a CLASSIC PACK!" and np(st(900,false))=="You can buy a MATCHDAY PACK!" and np(nil)==nil,"next pack words")
+  print("PASS next pack: "..tostring(named("NextPack") and named("NextPack").Text or named("Coins").Text))
   print("PASS full-time card: "..why.Text.." / "..tostring(named("WhyTip") and named("WhyTip").Text))
  end
  -- WHO GETS INTO YOUR TEAM bar after a pack (cut out of screens.OPENING), computer and phones; the button puts him in

@@ -199,6 +199,34 @@ for _,mode in ipairs({"league","league","league"}) do
 end
 print("PASS Season fixtures: unchanged")
 
+-- GOING UP PAYS: a league win is worth 30 more in Division 1 and 15 in Division 2; draws, defeats and cup games as before
+do
+	local wins={0,0,0}
+	local kinds={}
+	for n=1,90 do
+		local mode=modules.Season.nextFixture(pr.season,D.CLUBS)
+		if not mode then break end
+		local d=n%3+1
+		pr.season.division=d
+		t+=46
+		local coins0=pr.coins
+		local res=api.match(kid,"",mode)
+		for _=1,200 do
+			if res.coinsEarned~=nil then break end
+			if res.pendingShot then res=api.shot(kid,nil) elseif res.halfTime then res=api.half(kid,{}) else res=api.on(kid) end
+		end
+		local h,a=res.homeGoals,res.awayGoals
+		local extra=mode=="league" and h>a and ({30,15,0})[d] or 0
+		local base=F.coins(h,a,1,res.cupPens and res.cupPens.won)+(res.gateMoney or 0)+(res.stalls or 0)
+		ok(res.coinsEarned==base+extra and pr.coins==coins0+res.coinsEarned,"Division "..d.." "..mode.." "..h.."-"..a..": "..res.coinsEarned.." for "..base.."+"..extra)
+		ok((res.divisionBonus and res.divisionBonus.coins or 0)==extra and (extra==0 or res.divisionBonus.division==d),"the card says why")
+		if extra>0 or (d==3 and h>a and mode=="league") then wins[d]+=1 end
+		kinds[mode]=(kinds[mode] or 0)+1
+	end
+	ok(wins[1]>0 and wins[2]>0 and wins[3]>0 and (kinds.cup or 0)>0,"a win in every division, and cup games: "..table.concat(wins,",").." cup "..tostring(kinds.cup))
+	print("PASS going up pays: wins in Divisions 1, 2, 3: "..table.concat(wins,", ").."; "..kinds.league.." league and "..kinds.cup.." cup games")
+end
+
 -- 5. a derby (challenge between two players): unchanged, derby doubles as before
 local bro={Name="Bro",DisplayName="Bro",UserId=42,Parent=true}
 people[42]=bro

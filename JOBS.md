@@ -9,8 +9,13 @@ As of 29 Dec 2026, early hours.
 - LIVE: Mark says he has published version 290. Studio's saved copy is now 291 (leave a match and you lose it, and the bug hunt fixes), its 41 scripts match git at c2cbdc2. 291 is ready for Mark to publish (Alt+P).
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
+<<<<<<< Updated upstream
 - PHONE IS CHANGING: nothing.
 - NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) Mark publishes 291, then the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
+=======
+- PHONE IS CHANGING: StickerServer, StickerBook (coins: a bigger league win bonus as you go up, 5-star spares 150, "x more for a ... PACK" on the full-time card).
+- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) look at the phone's code in Studio: LEAVE A MATCH AND YOU LOSE IT and the bug hunt fixes, top of OPEN (nothing stops these); (4) the STILL TO SEE checks in OPEN.
+>>>>>>> Stashed changes
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.

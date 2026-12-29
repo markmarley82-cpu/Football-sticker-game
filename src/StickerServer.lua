@@ -39,6 +39,9 @@ local FAIR_PAY = {
 	bonusCap = 0.50,      -- ...up to +50%
 	goodMatch = 5,        -- PLAY MATCH says GOOD MATCH for clubs within this many points either side of you
 }
+-- A LEAGUE win pays more the higher your division (29 Dec, Mark: "Do whats best in the interest of retention"). Going up used
+-- to cut your pay: the teams get harder, so fewer wins and goals (about 46 coins a match at first, 36 in Division 1).
+FAIR_PAY.divisionWin = { [1] = 30, [2] = 15 }
 -- SHOOTOUTS AGAINST THE COMPUTER: { w, l, run = wins in a row, best = the longest run, day, paid = how many paid coins that day }
 function FAIR_PAY.solo(saved)
 	saved = type(saved) == "table" and saved or {}
@@ -71,7 +74,7 @@ local DERBY_CROWD_RATING = 100    -- the host ground's seats fill right up (90+ 
 -- Selling spare stickers (you always keep one): coins by stars, rare shiny ones pay double
 -- 22 Dec: was 2/4/7/12/20, so a spare 5-star (6000 to buy) sold for 20. Still far below what a pack costs: see
 -- tests/packtiers.lua (selling every card of a pack never pays for the pack)
-local SELL_PRICES = { [1] = 3, [2] = 6, [3] = 12, [4] = 30, [5] = 100 }
+local SELL_PRICES = { [1] = 3, [2] = 6, [3] = 12, [4] = 30, [5] = 150 } -- (29 Dec: 5-star 100 -> 150; any more and a top team nearly gets a pack's price back)
 local SELL_PER_LEVEL = 3 -- a levelled copy (if one is ever sold) pays this much more for each level after LV 1
 -- Stamina: playing a full match uses this much fitness (out of 100). Attacking
 -- runs the legs off them, defending is easier. Players get it back over time
@@ -2220,6 +2223,11 @@ local function fullTime(player, profile, quit)
 			FAIR_PAY.ratings[live.opponent.name] or (live.ratings and live.ratings.away))
 	end
 	if left then coins, fullScaled, gate = 0, 0, 0 end
+	local divisionBonus -- { coins, division }: a league win above Division 3 (the division he's in as he plays it)
+	if live.mode == "league" and not left and r.homeGoals > r.awayGoals and FAIR_PAY.divisionWin[profile.season.division] then
+		divisionBonus = { coins = FAIR_PAY.divisionWin[profile.season.division], division = profile.season.division }
+		coins += divisionBonus.coins
+	end
 	coins += gate
 	profile.record.played += 1
 	if r.homeGoals > r.awayGoals or pensWon then
@@ -2291,6 +2299,7 @@ local function fullTime(player, profile, quit)
 	out.coinsEarned = coins
 	out.gateMoney = gate
 	out.stalls = stalls > 0 and stalls or nil
+	out.divisionBonus = divisionBonus
 	out.welcomePack = welcomePack
 	out.fairPay = live.fair and not live.friendly and { pct = math.floor(fair * 100 + 0.5), mine = live.ratings.home, theirs = live.ratings.away } or nil
 	out.fairPayNews = fairNews

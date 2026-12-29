@@ -1405,7 +1405,7 @@ end
 local function fitColour(fit)
 	return fit >= 80 and Color3.fromRGB(80, 200, 110) or fit >= 60 and Color3.fromRGB(230, 170, 60) or Color3.fromRGB(220, 80, 80)
 end
-local sellPrices = { 3, 6, 12, 30, 100 }
+local sellPrices = { 3, 6, 12, 30, 150 }
 
 local function collectedCount()
 	local n = 0
@@ -5481,6 +5481,23 @@ screens.scoreStrip = function(parent, scores, x, y, w, h)
 	end
 	return strip
 end
+-- "120 more for a SILVER PACK": the cheapest pack your coins don't reach yet (only ones sold where you live)
+function screens.nextPack(state)
+	if type(state) ~= "table" or type(state.tiers) ~= "table" then return nil end
+	local sold = state.shop and state.shop.randomOk
+	local can
+	for _, tier in ipairs(Data.PACK_TIERS) do
+		if tier.id == "normal" or sold then
+			local price = state.tiers[tier.id] and tonumber(state.tiers[tier.id].price) or tier.price
+			if price > (state.coins or 0) then
+				return string.format("%d more for a %s", price - (state.coins or 0), tier.name)
+			end
+			can = tier
+		end
+	end
+	return can and string.format("You can buy a %s!", can.name) or nil
+end
+
 screens.MATCH = function(result)
 	screens.loadMatchArt()
 	locked = true
@@ -9857,8 +9874,11 @@ screens.MATCH = function(result)
 			verdict, vcol = "YOU LOST", THEME.bad
 		end
 		-- cup matches pay their prizes separately, so no coins line
+		local bonus = type(result.divisionBonus) == "table" and result.divisionBonus or nil -- a league win in Division 1 or 2
 		local pay = (result.coinsEarned or 0) > 0 and string.format("+%d coins%s", result.coinsEarned,
-			result.friendly and " gate money" or result.stalls and string.format(" (%d from your ground)", result.stalls)
+			result.friendly and " gate money"
+				or bonus and string.format(" (%d Division %d win bonus%s)", bonus.coins, bonus.division, result.stalls and string.format(", %d ground", result.stalls) or "")
+				or result.stalls and string.format(" (%d from your ground)", result.stalls)
 				or (result.gateMoney or 0) > 0 and string.format(" (including %d gate money)", result.gateMoney) or "") or ""
 		local news = {}
 		for _, s in ipairs(result.injuryNews or {}) do
@@ -10125,7 +10145,14 @@ screens.MATCH = function(result)
 			words(string.upper(result.home), 0.1845, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "HomeName")
 			words(string.upper(result.away), 0.8155, 0.682, 0.27, 0.07, 0.05, Color3.new(1, 1, 1), "AwayName")
 			local tip = why and why.tip and not result.fairPayNews and why.tip or nil
-			words(pay, 0.5, (result.fairPayNews or tip) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
+			-- HOW FAR TO YOUR NEXT PACK (29 Dec): the cheapest one you can't buy yet. Just a number: no timer, nothing to press.
+			local nextPack = pay ~= "" and not result.watch and screens.nextPack(result.state) or nil
+			if nextPack and (tip or result.fairPayNews) then
+				pay, nextPack = string.format("+%d coins.  %s", result.coinsEarned, nextPack), nil -- (the tip has the second line)
+			elseif nextPack then
+				words(nextPack, 0.5, 0.902, 0.44, 0.055, PHONE and 0.042 or 0.036, Color3.new(1, 1, 1), "NextPack")
+			end
+			words(pay, 0.5, (result.fairPayNews or tip or nextPack) and 0.842 or 0.868, 0.48, (result.fairPayNews or tip or nextPack) and 0.045 or 0.06, 0.045, THEME.accent, "Coins")
 			if why then
 				-- the reason, between the two club names; what to try next time, inside the coins box
 				local w = words(why.text, 0.5, 0.752, 0.325, 0.1, PHONE and 0.044 or 0.04, Color3.new(1, 1, 1), "Why")
