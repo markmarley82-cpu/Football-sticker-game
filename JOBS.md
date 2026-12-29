@@ -9,13 +9,8 @@ As of 29 Dec 2026, early hours.
 - LIVE: Mark says he has published version 290. Studio's saved copy is now 291 (leave a match and you lose it, and the bug hunt fixes), its 41 scripts match git at c2cbdc2. 291 is ready for Mark to publish (Alt+P).
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
-<<<<<<< Updated upstream
-- PHONE IS CHANGING: nothing.
+- PHONE IS CHANGING: nothing. (The coin change is written and in main: PC, see top of OPEN.)
 - NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) Mark publishes 291, then the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
-=======
-- PHONE IS CHANGING: StickerServer, StickerBook (coins: a bigger league win bonus as you go up, 5-star spares 150, "x more for a ... PACK" on the full-time card).
-- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) look at the phone's code in Studio: LEAVE A MATCH AND YOU LOSE IT and the bug hunt fixes, top of OPEN (nothing stops these); (4) the STILL TO SEE checks in OPEN.
->>>>>>> Stashed changes
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -38,6 +33,11 @@ As of 29 Dec 2026, early hours.
 
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
+
+GOING UP PAYS, AND HOW FAR TO YOUR NEXT PACK (Mark, 29 Dec: "Do whats best in the interest of retention"): WRITTEN BY THE PHONE, NOT IN 291, NOT SEEN IN STUDIO. PC: put StickerServer, StickerBook and FootballData (one comment) in, look at the full-time card at computer and phone size, save a new version, tell Mark:
+- A league win in Division 1 or 2: "+75 coins (30 Division 1 win bonus)", and with a ground that earns, "(30 Division 1 win bonus, 30 ground)": does it fit and read well?
+- Under the coins: "120 more for a SILVER PACK". When there's a NEXT TIME tip it goes on the coins line instead ("+15 coins.  120 more for a SILVER PACK"): too small on a phone?
+- A spare 5-star sells for 150.
 
 LEAVING A MATCH: WHAT ONLY THE LIVE GAME CAN SHOW (the rest is seen and saved in 291: see DONE). After Mark publishes it:
 - One player on his own leaves a league match: a 3-0 defeat in the table when he's back, and one notice saying so.
@@ -70,6 +70,13 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**GOING UP PAYS, AND HOW FAR TO YOUR NEXT PACK (29 Dec, phone).** Not seen in Studio. 40 of 40 test groups, old saves as before, test place 41 scripts the same as src.
+- Why: four pretend careers of 200 matches through the real server earned about 46 coins a match in the first 10 and about 36 in matches 51 to 200: going up cut your pay.
+- A LEAGUE win pays 15 more in Division 2 and 30 more in Division 1 (FAIR_PAY.divisionWin). Same careers now: about 45 a match in matches 51 to 200. Cups, friendlies, derbies, draws and defeats as before.
+- A spare 5-star sells for 150 (was 100). 200 or more fails tests/packtiers.lua: a top team nearly gets a pack's price back.
+- Full-time card: how many more coins to the cheapest pack you can't buy yet (screens.nextPack; only packs sold where you live). A plain number: no timer, no button. Pack prices unchanged.
+- Tests: fairpay (every division, league and cup), runtime (the words, and that they fit in the card).
 
 **LEAVE A MATCH AND YOU LOSE IT, AND THE BUG HUNT FIXES: SEEN IN STUDIO (29 Dec, early hours, PC). Saved in the real place: VERSION 291.** Not published. The phone's code as it stands on main, nothing changed. 48 of 48 test parts, movement ones too; 41 of 41 scripts the same as git.
 - Two players in a test server, one shut out at 25 minutes while the other had a shot to save: "Player1 FC have left the match! Player2 FC win it 3-0." on the pitch, 3-0 and "left the match, so the win's yours!" on the card, +80 coins (nobody had scored for him, so no goal coins), no REMATCH, CONTINUE goes back to the menu. No errors from the game's scripts. Pictures in docs/qa/leave-and-lose.
