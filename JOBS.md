@@ -5,12 +5,12 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 29 Dec 2026, teatime.
-- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 294 (292 plus the simpler phone menus and the crossbar picture), its 41 scripts match git at 5227f01. 294 is ready for Mark to publish (Alt+P).
+As of 29 Dec 2026, night.
+- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 296 (292 plus the simpler phone menus, the crossbar picture, the bug sweep, the new badge screen, the swap board and the ball), its 41 scripts match git. 296 is ready for Mark to publish (Alt+P).
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing (finished 29 Dec; the PC's bug sweep branch is merged into main with it).
-- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) Mark publishes 294, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
+- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) Mark publishes 296, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -33,14 +33,6 @@ As of 29 Dec 2026, teatime.
 
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
-
-SEE THE PHONE'S THREE FIXES AND YOUR BUG SWEEP TOGETHER, THEN SAVE (phone, 29 Dec; code on main at a929f217, all tests pass, NOT seen in Studio). pc/bug-sweep-29-dec is merged: nothing left to merge from it. Two clashes, both in screens.BADGES: the phone's new screen was kept, the rest of your fixes are in as you wrote them. Please import to Studio, look at these on computer AND phone size, save a new version, and tell Mark its number (it replaces 294 as the one to publish):
-- YOUR BADGE (EDIT YOUR CLUB): five tabs (READY-MADE, PICTURE, SHAPE, COLOURS, WORDS), one SAVE BADGE, and BACK asks first if something isn't saved. Unsaved badge changes are kept in screens.badgeDraft; manager.designDraft is still the rest of the club. Check: change it, press HOME, come back; save, then see it on MY CLUB; your own words on the badge; the ground pitch isn't changed by saving a badge.
-- BOOKINGS: the ball stays where it rolled to, and the taker goes round behind the referee and the man who's down (never between the camera and the card) to take the free kick from there.
-- MISSED SHOTS: the picture changes just as the keeper has the ball in his arms; if the picture doesn't change, the ball is thrown back to him from behind the goal. See that this looks right, it's the one the tests can't judge.
-- SWAP BOARD: with two players if you can: list a card, sell or trade the last spare, and it comes off the board for everyone; cooldown messages say "1 second", not "1 seconds".
-
-POSITION CHANGED WHILE BANNED NEVER HAPPENS (phone's sweep, 29 Dec; small; do it before you save the version above). Change YOUR PLAYER's position while he's banned or injured: the game says "You play CENTRE BACK (CB)!", but placeMe (StickerServer) returns nil and nothing calls it again when he's back. Shown by a test: ST to CB while banned, ban over, three matches later he still stands at ST. The bug sweep's comment says he "moves when he's back": he doesn't. Suggested: remember it (say p.me.toPlace=true, saved with me in writeProfile and read back in loadProfile), and call placeMe once he can play again, unless Mark's player has been moved by hand since (SetTeam clears it). Say so in the message too: "You'll move when you're back." Add the ban running out to tests/playermanager.lua.
 
 WHERE NEW PLAYERS STOP: a day or two after Mark publishes 292, look at his creator page, Analytics, Funnel, for the five steps.
 
@@ -75,6 +67,15 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**BUG SWEEP, NEW BADGE SCREEN, SWAP BOARD, BALL (29 Dec, PC and phone; Mark: "run a sweep for bugs and game glitches"). Saved in the real place: VERSION 296 (295 plus the position fix).** Not published. 48 of 48 test parts (after the position fix the 6 match-movement parts were not run again: it only changes StickerServer); 41 of 41 scripts the same as git. Pictures in docs/qa/bug-sweep-29-dec.
+- THE PC'S 14 (found by reading the code). SAVING: long names in other alphabets were cut in the middle of a letter, and the store then refuses that player's whole save; a save that finished after he'd left locked his save again. SCREENS: an unsaved badge, kit or typed name was lost when he bought something or went HOME; BUILD and pack BUY pressed twice bought two; APPLY DESIGN stayed on after new badge words and CANCEL; CUPS and TACTICS pulled him back after he'd left; a phone message sat on its title. MATCH: a man sent off kept playing in the 2D view and on the real pitch; half time ran out unseen from ON PITCH; "just wide" with an OVER THE BAR picture. RULES: moving a banned player-manager used up the week; FORTRESS counted away games.
+- THE PHONE'S THREE: the swap board (GPT's report), the badge screen (five pages, one SAVE BADGE, BACK asks), and the ball after bookings and misses.
+- THE PHONE'S LAST ONE: a position changed while banned now happens. It's remembered (me.toPlace, saved), he moves when the ban runs out, the message says "you'll play there when you're back", and moving him by hand or changing the shape cancels it. Tested in playermanager.lua, not seen on screen.
+- FOUND WHILE CHECKING, FIXED (MatchDay): a ball in the air when a new chance started, or when nobody was passing it any more, snapped 5 to 8 studs down to the grass in one frame. It falls now. New test: fails on the old code (9 studs in a frame), passes on this.
+- SEEN. Badge screen, computer: changed a badge, HOME, came back (kept), BACK asked, SAVE BADGE, saved and on EDIT YOUR CLUB. Phone emulator: SHAPE and WORDS fit. A match to full time and most of a second on the phone emulator before the last fix, and one to 73 minutes with it, the ball measured every frame: with the fix it only jumps at a goal and at half time, when the scene changes. A miss: the keeper has it in his arms. A booking: no hop. Quick taps on BUILD and BUY = one each; the kit kept; red cards in 2D and on the real pitch; half time from ON PITCH on the phone. No script errors.
+- By the tests or the code only: the swap board (needs two players), your own words saved through Roblox's filter, FORTRESS away, long names, extra time on the real pitch, a ball thrown back from behind the goal.
+- Not checked: a real phone, two players, the live game. Not read line by line: most of MatchDay's scenes, StadiumBuilder, Missions, HallOfFame, the trade window.
 
 **SIMPLER MENUS ON A PHONE, AND THE CROSSBAR PICTURE: SEEN IN STUDIO (29 Dec, PC). Saved in the real place: VERSION 294.** Not published. The phone's code (3bef899) with one line changed, below. 48 of 48 test parts; 41 of 41 scripts the same as git. Pictures in docs/qa/phone-menus (all-phone-screens.png has eight on one sheet).
 - Seen in the phone emulator (iPhone 17 Pro, sideways): GAME MODES, MINI GAMES, YOUR CLUB, EDIT YOUR CLUB, NAMES, GROUND LOOK, PACKS, SQUAD, a player's page, LEAGUE. Every card has its picture; the ground cards' corners are round; the man on CELEBRATIONS is there.

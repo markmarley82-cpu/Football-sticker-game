@@ -797,6 +797,28 @@ for _,phone in ipairs({false,true}) do
 		scene.shot({kind="goal",side="home",shooter="Red10",who="Red10",against="Blue1",minute=3,passer="Red7",step="end"},false,false)
 		onFrame=nil ok(flat==0 and not man.fall,"up on his feet to shoot: "..flat) scene.minute(4,"home",.01) go(1)
 	end
+	-- a ball in the air when a chance starts, or when nobody's passing it any more, comes down: it never snaps to the grass (29 Dec)
+	do
+		local mb for _,p in ipairs(partsMade) do if p.Name=="MatchBall" and p.Parent then mb=p end end
+		local function high() -- a long pass, stopped at its highest
+			scene.minute(6,"home",.01) go(1.2)
+			local l=scene._live local man for _,a in ipairs(scene._actors) do if a.name=="Red10" then man=a end end
+			local from=scene.ball() local to=Vector3.new(from.X+(from.X>0 and -50 or 50),from.Y,from.Z*.5)
+			l.owner,l.chase,l.focus,l.keep,l.hands=nil,nil,nil,nil,0
+			l.fly={man=man,speed=50,from=from,to=to,at=clock,secs=1.2,h=9} go(.6)
+			return mb.CFrame.Position.Y-2.2
+		end
+		for _,how in ipairs({"a chance","nobody's ball"}) do
+			local up=high() ok(up>5,how..": it's up there: "..up)
+			local last2,snap=mb.CFrame.Position.Y,0
+			onFrame=function() local y=mb.CFrame.Position.Y snap=math.max(snap,last2-y) last2=y end
+			if how=="a chance" then scene.shot({kind="save",side="home",shooter="Red9",who="Red9",against="Blue1",minute=6,step="end"},false,false)
+			else scene._live.fly=nil go(1) ok(mb.CFrame.Position.Y<2.6 or scene._live.fly or scene._live.keep,how..": down on the grass") end
+			onFrame=nil
+			ok(snap<1.6,how..": it comes down, no snap: "..snap)
+		end
+		scene.minute(7,"home",.01) go(1)
+	end
 	-- the free kick after a booking (Mark, 28/29 Dec, continuity): it's taken from where the ball rolled to, nobody sees it hop, and one of the
 	-- side that was fouled gets to it and plays it
 	for n,how in ipairs({"trip","slide","pull","push"}) do for _,fast in ipairs({false,true}) do

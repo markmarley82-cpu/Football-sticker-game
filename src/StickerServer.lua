@@ -540,6 +540,7 @@ local function cleanMe(saved, player)
 		me.changedAt = math.max(0, math.floor(tonumber(saved.changedAt) or 0))
 		me.picked = saved.picked == true
 		me.always = saved.always ~= false
+		me.toPlace = saved.toPlace == true or nil -- (he changed position while banned: he moves when he's back)
 		for _, h in ipairs(Data.ME_HAIR) do
 			if h.name == saved.hair then me.hair = h.name end
 		end
@@ -720,7 +721,7 @@ local function placeMe(profile)
 	local shape = team and Data.parseFormation(team.formation)
 	local me = profile.meKey and Data.BY_KEY[profile.meKey]
 	if not shape or not me then return nil end
-	if injured(profile, me.key) then return nil end -- banned after a red card: he keeps his place, and moves when he's back
+	if injured(profile, me.key) then return nil end -- banned after a red card: he keeps his place, and moves when he's back (me.toPlace, updateSuspensions)
 	local role = Data.roleOf(me.player)
 	local slots = table.clone(team.slots)
 	local function tier(i)
@@ -844,6 +845,13 @@ local function updateSuspensions(profile, r, side)
 			profile.suspended[c.key] = RED_CARD_BAN
 			table.insert(news, string.format("%s was sent off and is suspended for your next %d matches.", c.name, RED_CARD_BAN))
 		end
+	end
+	-- YOUR PLAYER changed position while he was banned: his ban's done, so now he moves
+	local me = profile.me
+	if me and me.toPlace and not injured(profile, profile.meKey) then
+		me.toPlace = nil
+		local line = placeMe(profile)
+		if line then table.insert(news, "You're back. " .. line) end
 	end
 	profile.dirty = true
 	return news
@@ -1563,7 +1571,7 @@ local function writeProfile(player,p,pending,release)
 				derbies=p.derbies,lastRival=p.lastRival,solo=p.solo,cross=p.cross,mute=p.mute,leftNews=p.leftNews,
 				achievements=p.achievements,stats=p.stats,missions=p.missions,f2f=p.f2f,looks=p.looks,
 				me={role=p.me.role,xp=p.me.xp,rating=p.me.rating,matches=p.me.matches,changedAt=p.me.changedAt,picked=p.me.picked,
-					always=p.me.always,hair=p.me.hair,skin=p.me.skin},
+					always=p.me.always,hair=p.me.hair,skin=p.me.skin,toPlace=p.me.toPlace},
 			}
 		end)
 	end)
@@ -1965,6 +1973,9 @@ SetTeamRemote.OnServerInvoke = function(player, formation, slots, style)
 		end
 		team.slots = copy
 	end
+	-- he's been moved by hand (or the shape's changed) since he picked a new position: leave him where he's been put
+	if slots and profile.me and (formation ~= profile.team.formation
+		or table.find(team.slots, profile.meKey) ~= table.find(profile.team.slots, profile.meKey)) then profile.me.toPlace = nil end
 	profile.team = team
 	-- the crowd follows the team, but at most every 3 s (each change makes or removes hundreds of fans)
 	fillSeats.later(player, profile)
@@ -3809,7 +3820,10 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			me.role=value
 			me.picked=true
 			refreshMe(p)
+			local out=injured(p,p.meKey)
+			me.toPlace=out and (me.always or table.find(p.team.slots,p.meKey)~=nil) or nil
 			local line=placeMe(p)
+			if me.toPlace then line="You're out for now: you'll play there when you're back." end
 			p.dirty=true
 			applied=true
 			fillSeats.later(player,p)
@@ -3822,6 +3836,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 			p.me.always=value
 			p.dirty=true
 			applied=true
+			if value and injured(p,p.meKey) then p.me.toPlace=true end -- (he comes in when he's back)
 			local line=value and placeMe(p) or nil
 			if line then fillSeats.later(player,p) end
 			message=(value and "AUTO PICK will always pick you." or "AUTO PICK only picks you when you're one of the best.")..(line and ("  "..line) or "")

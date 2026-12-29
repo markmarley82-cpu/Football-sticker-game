@@ -2008,6 +2008,9 @@ function MatchDay.start(parent,result,soundIds,layout)
 		live.roll=(live.roll or 0)+rolled.Magnitude/.71
 		if rolled.Magnitude>.02 then live.rollTo=math.atan2(-rolled.X,-rolled.Z) end
 		local inHands=live.keep and live.hands>.01 -- (then it's drawn once he has been, below)
+		-- a ball in the air that nobody's passed any more (the words moved on, a header to nobody) falls: it doesn't snap to the grass
+		-- (seen in Studio, 29 Dec: 8 studs in one frame). Not when it's just been put somewhere else.
+		if not fly and not inHands and flat(ball.Position-pos)<4 then lift=math.max(lift,math.min(ball.Position.Y-2.2,12)-35*math.min(dt,.05)) end
 		if not inHands then ball.CFrame=CF(at(pos,0,.7+lift,0))*CFrame.Angles(0,live.rollTo or 0,0)*CFrame.Angles(-live.roll%(2*math.pi),0,0) end
 		local withIt=(o or chaser) and (o or chaser).side or live.side
 		-- runs into space for the side on the ball, picked again every few seconds
@@ -2849,7 +2852,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 		lastShooter={name=e.shooter,a=scorer,side=d}
 		banner.Text=(replay and "REPLAY    " or "")..e.minute.."'   "..tostring(e.shooter or "")
 		local start,initial=pos,{}
-		local drop=live.owner and live.owner.line=="GK" and math.clamp(ball.Position.Y-2.2,0,3) or 0 -- (out of a keeper's hands: it comes down, it doesn't jump)
+		local drop=math.clamp(ball.Position.Y-2.2,0,12) -- (out of a keeper's hands, or still in the air from the last pass: it comes down, it doesn't jump)
 		cut.letGo()
 		-- a keeper who isn't home when the chance starts is put there (never dragged across the pitch while they run)
 		if flat(keeper.p-keeper.base)>9 then move(keeper,keeper.base,0) end
@@ -3069,7 +3072,7 @@ function MatchDay.start(parent,result,soundIds,layout)
 					move(a,plan[a],t)
 				end
 			end
-			ball.CFrame=CF(at(pos,0,(shot>0 or headed and now>=contact) and math.sin(shot*math.pi)*(offPost and .5 or 1.2) or .7+lift+drop*math.max(0,1-now*5),0))
+			ball.CFrame=CF(at(pos,0,(shot>0 or headed and now>=contact) and math.sin(shot*math.pi)*(offPost and .5 or 1.2) or .7+lift+(cross and 0 or drop*math.max(0,1-now/math.max(.2,drop*.03))),0))
 			if e.kind=="save" then cut.take(keeper,shot) end
 			cut.trail(solo and not cross and now<contact and scorer or nil,t)
 			if not cut.off and not replay and now>=cutAt then look() else camera(pos,replay,not replay) end

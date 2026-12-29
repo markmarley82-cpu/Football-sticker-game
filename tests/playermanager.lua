@@ -66,7 +66,7 @@ local snaps=assert(src:match('(%-%- your saved team as it takes the field now.-)
 local api=assert(load(server..snaps..[[
 return {load=loadProfile,save=saveProfile,p=profiles,act=ClubAction.OnServerInvoke,pack=OpenPackRemote.OnServerInvoke,
  match=PlayMatchRemote.OnServerInvoke,team=SetTeamRemote.OnServerInvoke,half=SecondHalfRemote.OnServerInvoke,on=PlayOnRemote.OnServerInvoke,
- shot=TakeShotRemote.OnServerInvoke,challenge=challenge,myTeam=myTeamForMatch,injuries=updateInjuries,state=stateFor,
+ shot=TakeShotRemote.OnServerInvoke,challenge=challenge,myTeam=myTeamForMatch,injuries=updateInjuries,bans=updateSuspensions,cleanMe=cleanMe,state=stateFor,
  snapshot=snapshot,teamFromSnapshot=teamFromSnapshot,readSkin=readSkin,clean=cleanCollection,owns=owns,autoTeam=autoTeam,giveXP=giveXP}
 ]]))()
 local checks=0
@@ -198,9 +198,38 @@ T+=7*86400+1
 pa.suspended={["ME|1"]=2}
 r=act(a,"meRole","CB")
 ok(r.applied and pa.me.role=="CB" and has(pa.team.slots,"ME|1"),"a new position while he's banned: "..tostring(r.message))
+-- ...and he moves when the ban runs out, not before (29 Dec: he never did), also after leaving and coming back
+ok(r.message:find("when you're back"),"he's told: "..r.message)
+local function whereAmI() return D.roleFor(D.parseFormation(pa.team.formation),table.find(pa.team.slots,"ME|1")) end
+local before=whereAmI()
+ok(before~="CB" and pa.me.toPlace==true,"he keeps his place for now: "..before)
+api.save(a,pa)
+ok(api.cleanMe({role="CB",toPlace=true},a).toPlace==true and api.cleanMe({role="CB",toPlace="x"},a).toPlace==nil,"remembered in the save")
+local none={cards={},injuries={}}
+api.bans(pa,none,"home")
+ok(whereAmI()==before,"one match left: not yet")
+local news2=api.bans(pa,none,"home")
+ok(whereAmI()=="CB" and pa.me.toPlace==nil and (news2[1] or ""):find("You're back"),"ban over, he's a CB: "..tostring(news2[1]))
+ok(#api.bans(pa,none,"home")==0,"told once")
+-- moved by hand while he's banned: he stays where he was put
+T+=7*86400+1
+pa.suspended={["ME|1"]=1}
+act(a,"meRole","ST")
+ok(pa.me.toPlace==true,"waiting again")
+local hand=table.clone(pa.team.slots)
+local i=table.find(hand,"ME|1") local j=i==5 and 6 or 5
+T+=5
+api.team(a,pa.team.formation,table.clone(hand),"ATTACK")
+ok(pa.me.toPlace==true,"only the style changed: still waiting")
+hand[i],hand[j]=hand[j],hand[i]
+T+=5
+api.team(a,pa.team.formation,hand)
+ok(pa.me.toPlace==nil and table.find(pa.team.slots,"ME|1")==j,"moved by hand: forgotten")
+api.bans(pa,none,"home")
+ok(table.find(pa.team.slots,"ME|1")==j,"and he stays there")
 pa.suspended={}
 T+=7*86400+1
-ok(act(a,"meRole","LW").applied,"and back again")
+ok(act(a,"meRole","LW").applied and pa.me.toPlace==nil,"and back again")
 T+=1
 print("PASS position: free before the first match, then once a week")
 
