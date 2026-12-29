@@ -158,6 +158,12 @@ function HallOfFame.submit(userId, profile, Data, force)
 	return wrote > 0
 end
 
+local function cutText(s, most) -- at most this many bytes, never half a letter (half a letter can't be saved or sent)
+	if type(s) ~= "string" or not utf8.len(s) then return "?" end
+	if #s <= most then return s end
+	while most > 0 and s:byte(most + 1) >= 0x80 and s:byte(most + 1) < 0xC0 do most -= 1 end
+	return s:sub(1, most)
+end
 local function nameOf(id)
 	if nameCache[id] then return nameCache[id] end
 	local ok, name = call("name", function() return ctx.Players:GetNameFromUserIdAsync(id) end)
@@ -188,8 +194,8 @@ function HallOfFame.read(fresh)
 					end
 					local info = infos[id] or {}
 					table.insert(rows, { id = id, value = value, name = nameOf(id),
-						club = type(info.club) == "string" and info.club:sub(1, 40) or nil,
-						scorer = type(info.scorer) == "string" and info.scorer:sub(1, 40) or nil })
+						club = type(info.club) == "string" and cutText(info.club, 40) or nil,
+						scorer = type(info.scorer) == "string" and cutText(info.scorer, 40) or nil })
 				end
 			end
 		end

@@ -193,6 +193,14 @@ r=act(a,"meRole","LW")
 ok(not r.applied and r.message:find("7 days"),"week wait: "..r.message)
 T+=7*86400+1
 ok(act(a,"meRole","LW").applied,"a week later")
+-- banned after a red card: the change still goes through (it used to fail half way and use up the week)
+T+=7*86400+1
+pa.suspended={["ME|1"]=2}
+r=act(a,"meRole","CB")
+ok(r.applied and pa.me.role=="CB" and has(pa.team.slots,"ME|1"),"a new position while he's banned: "..tostring(r.message))
+pa.suspended={}
+T+=7*86400+1
+ok(act(a,"meRole","LW").applied,"and back again")
 T+=1
 print("PASS position: free before the first match, then once a week")
 

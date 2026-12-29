@@ -1586,6 +1586,7 @@ local function applyState(state)
 	if not state then
 		return
 	end
+	state.designDraft, state.typedNames = manager.designDraft, manager.typedNames -- (EDIT CLUB's unsaved changes: only this screen has them)
 	manager=state
 	if type(state.clubName) == "string" then
 		-- your starting lads' cards carry your club's CURRENT name everywhere (some screens read club.name directly)
@@ -3780,7 +3781,7 @@ screens.TACTICS = function(pickSlot)
 		end
 		idx = (idx - 1 + step) % #Data.FORMATIONS + 1
 		setTeam(Data.FORMATIONS[idx], nil)
-		show("TACTICS")
+		if currentScreen == "TACTICS" then show("TACTICS") end
 	end
 	prev.MouseButton1Click:Connect(function()
 		shift(-1)
@@ -3790,7 +3791,7 @@ screens.TACTICS = function(pickSlot)
 	end)
 	auto.MouseButton1Click:Connect(function()
 		setTeam(team.formation, nil)
-		show("TACTICS")
+		if currentScreen == "TACTICS" then show("TACTICS") end
 	end)
 
 	-- playing style: Attack beats Neutral, Neutral beats Defend, Defend beats Attack.
@@ -3806,7 +3807,7 @@ screens.TACTICS = function(pickSlot)
 		screens.btnIcon(b, "controls", string.lower(name))
 		b.MouseButton1Click:Connect(function()
 			setTeam(team.formation, team.slots, name)
-			show("TACTICS", pickSlot)
+			if currentScreen == "TACTICS" then show("TACTICS", pickSlot) end
 		end)
 	end
 	if not PHONE then
@@ -4690,6 +4691,7 @@ screens.CUPS = function(message)
 			if r and r.cup then
 				latestCup = r.cup
 			end
+			if currentScreen ~= "CUPS" then return end -- (he's gone somewhere else while the server answered)
 			show("CUPS", r and r.message or "Couldn't reach the server. Try again.")
 		end
 	end
@@ -5822,6 +5824,20 @@ screens.MATCH = function(result)
 		end
 		return list[math.random(1, math.max(1, #list))]
 	end
+	-- a red card: he's off, so nobody passes to him and no line names him (his dot was only hidden, and he played on)
+	dots.sendOff = function(side, who)
+		local man = dots[side][who]
+		if not man then return end
+		dots[side][who] = nil
+		man.dot.Visible = false
+		local at = table.find(everyone, man)
+		if at then table.remove(everyone, at) end
+		if carrier == man or flight and flight.to == man then
+			local mate = nearestTo(side, ballX, ballY)
+			carrier, flight = nil, nil
+			if mate then give(mate) end
+		end
+	end
 	local function keeperFor(side)
 		for _, man in pairs(dots[side]) do
 			if man.line == "GK" then
@@ -6208,6 +6224,13 @@ screens.MATCH = function(result)
 		PHONE and 76 or 120, btnH, nil, PHONE and 13 or 18)
 	pitchB.Name = "WatchOnPitch"
 	pitchB.Visible = false
+	bug.half = function(on) -- half time: back from the pitch, and no going out again till it's done (the panel ran out unseen)
+		bug.halfTime = on
+		if not on then return end
+		pitchB.Visible = false
+		local lp = screens.livePitch
+		if lp and lp.watch then pcall(lp.watch, false) end
+	end
 	pitchB.Activated:Connect(function()
 		local lp = screens.livePitch
 		if lp and lp.watch and pitchB.Visible then
@@ -6218,7 +6241,7 @@ screens.MATCH = function(result)
 	task.spawn(function()
 		while content.Parent and pitchB.Parent do
 			local lp = screens.livePitch
-			pitchB.Visible = lp ~= nil and type(lp.canWatch) == "function" and lp.canWatch() == true and currentScreen == "MATCH" and bug.live == true
+			pitchB.Visible = lp ~= nil and type(lp.canWatch) == "function" and lp.canWatch() == true and currentScreen == "MATCH" and bug.live == true and not bug.halfTime
 			task.wait(0.5)
 		end
 	end)
@@ -9240,6 +9263,7 @@ screens.MATCH = function(result)
 				mclock.at = 45 -- (long lines had run it on to 57: the second half's first minutes flew by, no kick off seen)
 				say("", string.format("HALF TIME  %d - %d", score.home, score.away), nil, THEME.accent)
 				sounds.on("halftime")
+				if not skipping then bug.half(true) end
 				if not skipping and sounds.bed then
 					-- half time: the singing dies down to a murmur, back up for the second half
 					sounds.crowd(nil)
@@ -9277,6 +9301,7 @@ screens.MATCH = function(result)
 					waitForGo("2ND HALF", speed.halfTime)
 				end
 				mclock.go()
+				bug.half(false)
 				sync3D()
 				if sounds.bed then sounds.bed(nil) end
 				if not skipping then
@@ -9370,14 +9395,11 @@ screens.MATCH = function(result)
 				say(minute .. "'", red and "RED" or "BOOKED", ev.who or clubNames[ev.side], cardColour, ev.side)
 				table.insert(cards[ev.side], { name = ev.who or "", red = red })
 				updateScorers(ev.side)
-				local man = red and dots[ev.side][ev.who or ""]
-				if man then
-					man.dot.Visible = false
-				end
 				if ev.dive then mclock.dive(ev, minute, true) end -- booked for diving: the dive, then the card
 				if not skipping and ev.against then -- the foul he's booked for, then the card
 					mclock.foul({ side = ev.side == "home" and "away" or "home", who = ev.against, by = ev.who, text = ev.text })
 				end
+				if red then dots.sendOff(ev.side, ev.who or "") end
 				if not skipping then
 					spotlight(red and "SENT OFF!" or "BOOKED!", ev.who, ev.side, cardColour)
 					caption(ev.text, ev.why, cardColour, stripes[ev.side])
@@ -11049,9 +11071,11 @@ screens.PACKS = function()
 			buy.Name = names[2]
 			buy.MouseButton1Click:Connect(function()
 				if locked then return end
+				locked = true -- (a second tap while the server answers bought two)
 				local ok, state = pcall(function()
 					return BuyPackRemote:InvokeServer(id ~= "normal" and id or nil)
 				end)
+				locked = false
 				if ok and state then
 					applyState(state)
 					show("PACKS")
@@ -12224,9 +12248,12 @@ screens.GROUND = function()
 			b.Font = Enum.Font.GothamBlack
 			b.Name = "Build_" .. u.id
 			b.MouseButton1Click:Connect(function()
+				if locked then return end
+				locked = true -- (a second tap while the server's building bought the next level too)
 				local ok, state = pcall(function()
 					return BuyUpgradeRemote:InvokeServer(u.id)
 				end)
+				locked = false
 				if ok and state then
 					applyState(state)
 					show("GROUND")
@@ -13139,6 +13166,7 @@ screens.DESIGN=function(t,msg)
 	-- you typed in a name box stays while the screen redraws or a name is turned down (manager.typedNames)
 	if not t then manager.typedNames=nil end
 	t=t or manager.designDraft or Data.style(manager.style)
+	if manager.style then t.boots,t.badgeText=manager.style.boots,manager.style.badgeText end -- (saved by themselves, never by APPLY)
 	local typed=manager.typedNames or {}
 	manager.typedNames=typed
 	local function same(a,b)
@@ -13365,7 +13393,7 @@ screens.DESIGN=function(t,msg)
 	-- header comes back here). The message is always in the same place, and APPLY DESIGN is there when there's something to keep.
 	local page=screens.designPage
 	local applyW=unsaved and 150 or 0
-	local noteX=page=="NAMES" and 130 or 210
+	local noteX=page=="NAMES" and 130 or 224
 	local say=msg or unsaved and "Not saved yet: press APPLY DESIGN." or page=="LOOK" and "Tap one to change it." or page=="NAMES" and "Type a name, then press the button." or ""
 	local m=text(content,say,noteX,1,CW-noteX-16-applyW,44,14,THEME.accent,Enum.Font.GothamBold)
 	m.Name="StudioMessage"
@@ -13857,6 +13885,11 @@ end
 screens.KITS=function(original,slot,draft,message,screenState)
  original=original or Data.style(manager.style)
  local t=draft or Data.style(original)
+ -- (computer: HOME and the tabs are still there, so a kit he left part way is kept till he saves it or presses BACK WITHOUT SAVING)
+ if not draft and not PHONE and screens.kitDraft then
+  t.kits=screens.kitDraft
+  message=message or "The kits you were making are still here. Press SAVE ALL THREE KITS to keep them."
+ end
  slot=slot or "home"
  local k=t.kits[slot]
  redrawKit=function() show("KITS",original,slot,t,message,screenState) end
@@ -13893,6 +13926,15 @@ screens.KITS=function(original,slot,draft,message,screenState)
   return selected
  end
 
+ local function isKitDirty()
+  for _,key in ipairs(Data.kitSlots) do
+   local before,after=original.kits[key],t.kits[key]
+   for field,value in pairs(after) do
+    if before[field]~=value then return true end
+   end
+  end
+  return false
+ end
  if PHONE then
   screenState=screenState or {panel="overview",channel="shirt"}
   local state=screenState
@@ -13935,15 +13977,6 @@ screens.KITS=function(original,slot,draft,message,screenState)
   end
   mountKitPreview(inset,bodyY,previewW,bodyH)
 
-  local function isKitDirty()
-   for _,key in ipairs(Data.kitSlots) do
-    local before,after=original.kits[key],t.kits[key]
-    for field,value in pairs(after) do
-     if before[field]~=value then return true end
-    end
-   end
-   return false
-  end
   local detail=state.panel~="overview"
   local footerW=math.min(math.floor((CW-inset*2-gap)/2),math.max(175,tap*3))
   tapButton(content,detail and "BACK TO KIT" or "BACK",inset,footerY,footerW,function()
@@ -14049,6 +14082,7 @@ screens.KITS=function(original,slot,draft,message,screenState)
   return
  end
  title(content,"KIT DESIGNER")
+ screens.kitDraft=isKitDirty() and t.kits or nil
  -- three kits along the top, then one button for each part of the kit; the choices for that part are pictures underneath
  local state=screenState or {}
  state.part=state.part or "shirt"
@@ -14093,10 +14127,10 @@ screens.KITS=function(original,slot,draft,message,screenState)
  end
  local selected=mountKitPreview(650,70,406,374)
  text(content,string.upper(Data.kitPatterns[k.pattern])..(selected.sponsor and "  /  "..string.upper(selected.sponsor) or ""),656,447,394,35,15,THEME.dim)
- option("BACK WITHOUT SAVING",24,484,280,function() show("DESIGN",original) end)
+ option("BACK WITHOUT SAVING",24,484,280,function() screens.kitDraft=nil show("DESIGN",original) end)
  local save=option("SAVE ALL THREE KITS",330,484,287,function()
   local r=action("kitStyle",t)
-  if r.applied then manager.designDraft=nil show("KITS",Data.style(manager.style),slot,nil,r.message,state)
+  if r.applied then manager.designDraft,screens.kitDraft=nil,nil show("KITS",Data.style(manager.style),slot,nil,r.message,state)
   else show("KITS",original,slot,t,r.message,state) end
  end)
  save.BackgroundColor3=THEME.accent
@@ -14111,6 +14145,7 @@ screens.BADGES=function(original)
 	local typed -- words in the box that USE hasn't been pressed for: APPLY takes them too
 	original=original or manager.designDraft or manager.style -- (redrawn with nothing: your own design, never the plain one)
 	local t=Data.style(original)
+	local before=manager.designDraft
 	local history={}
 	local layer=1
 	local crestPage=1
@@ -14353,6 +14388,7 @@ screens.BADGES=function(original)
 	end
 	refresh=function(reuse)
 		status.Text=PHONE and "APPLY saves your badge." or "Apply saves the whole club design. Keep Draft returns to the kit and stadium controls."
+		manager.designDraft=#history>0 and t or before -- (HOME or a tab: the badge is still here when he comes back; CANCEL puts the old one back)
 		if preview then preview:Destroy() end
 		preview=PHONE and Badge.mount(panel,t,6,6,112) or Badge.mount(panel,t,22,14,280)
 		if caption then caption.Text=string.upper(Badge.shapes[t.shape].."  /  "..Data.mascots[t.badge]) end

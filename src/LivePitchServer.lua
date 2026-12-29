@@ -23,11 +23,11 @@ LP.FALLBACK_MINUTE = 1.2 -- seconds a match minute, for a screen that never repo
 LP.DUEL_IDLE = 45 -- seconds without a new minute from a player's screen before the pitch stops waiting for it (a shot takes up to 32)
 LP.DUEL_END = 6 -- seconds after both screens reach 90 before the final score is sent (the last shot is still being shown)
 LP.DUEL_STAY = 25 -- seconds the ticket holders stay after full time
-LP.KINDS = { goal = true, save = true, miss = true, sub = true, halftime = true }
+LP.KINDS = { goal = true, save = true, miss = true, sub = true, halftime = true, card = true, extratime = true, extrahalf = true, pens = true } -- (card: reds only)
 
 -- only what the pitch needs from an event (no commentary)
 function LP.slimEvent(e)
-	if type(e) ~= "table" or not LP.KINDS[e.kind] then return nil end
+	if type(e) ~= "table" or not LP.KINDS[e.kind] or e.kind == "card" and e.card ~= "red" then return nil end
 	return { kind = e.kind, minute = tonumber(e.minute) or 0, side = e.side, shooter = e.shooter, passer = e.passer,
 		who = e.who, on = e.on, off = e.off,
 		post = (e.kind == "save" or e.kind == "miss") and type(e.text) == "string" and e.text:find("post") ~= nil or nil }

@@ -720,6 +720,7 @@ local function placeMe(profile)
 	local shape = team and Data.parseFormation(team.formation)
 	local me = profile.meKey and Data.BY_KEY[profile.meKey]
 	if not shape or not me then return nil end
+	if injured(profile, me.key) then return nil end -- banned after a red card: he keeps his place, and moves when he's back
 	local role = Data.roleOf(me.player)
 	local slots = table.clone(team.slots)
 	local function tier(i)
@@ -1208,6 +1209,12 @@ end
 
 -- DERBY records from a save: only sensible numbers, at most 50 rivals
 local function cleanDerbies(saved, lastRival)
+	local function cutText(s, most) -- at most this many bytes, never half a letter: a name cut in the middle of one can't be saved at all
+		if type(s) ~= "string" or not utf8.len(s) then return "?" end
+		if #s <= most then return s end
+		while most > 0 and s:byte(most + 1) >= 0x80 and s:byte(most + 1) < 0xC0 do most -= 1 end
+		return s:sub(1, most)
+	end
 	local out, n = {}, 0
 	if type(saved) == "table" then
 		for key, d in pairs(saved) do
@@ -1215,7 +1222,7 @@ local function cleanDerbies(saved, lastRival)
 				local function count(x) return math.max(0, math.floor(tonumber(x) or 0)) end
 				out[key] = { w = count(d.w), d = count(d.d), l = count(d.l), day = count(d.day), doubles = count(d.doubles),
 					pw = count(d.pw), pl = count(d.pl), pday = count(d.pday), paid = count(d.paid),
-					name = type(d.name) == "string" and d.name:sub(1, 40) or "?" }
+					name = cutText(d.name, 40) }
 				n += 1
 			end
 		end
@@ -1569,7 +1576,9 @@ local function writeProfile(player,p,pending,release)
 end
 
 local function saveProfile(player,p,always,release)
+	if release then p.released=true end
 	while p.writing do task.wait(.1) end
+	release=release or p.released -- (a save still on its way when he left: it goes in, but never locks his save again)
 	if not p.canSave or not (p.dirty or always) then return end
 	-- a button that saves straight away (shirt number, kit...): at most one such save every 10 s per player,
 	-- or one player could use up the server's DataStore budget; the change stays dirty for the autosave
@@ -2293,7 +2302,7 @@ local function fullTime(player, profile, quit)
 	r.ratings, r.derby = live.ratings, opponent.isPlayer == true -- the challenge code uses these for the home side
 	-- FRIENDLIES pay gate money only (Mark, 21 Dec late: "fix that"): no achievements or daily missions from them
 	if Ach and not live.friendly then
-		local line = Ach.afterMatch(profile, { r = r, side = "home", atHome = atHome, derby = r.derby, you = live.interactive,
+		local line = Ach.afterMatch(profile, { r = r, side = "home", atHome = atHome and live.homeFixture ~= false, derby = r.derby, you = live.interactive,
 			mine = live.ratings and live.ratings.home, theirs = live.ratings and live.ratings.away, meKey = profile.meKey })
 		achieve(player, profile, false, line)
 	end
