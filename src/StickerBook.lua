@@ -6902,9 +6902,8 @@ screens.MATCH = function(result)
   local x = statsX + (i - 1) * statW
   local parent = PHONE and phoneHud.drawer or controls
   text(parent, stat[1], x, statsY, statW, btnH * 0.42, PHONE and 11 or 14, THEME.dim, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-  statRows[stat[2]]=text(parent, "0 - 0", x, statsY+btnH * 0.42, statW, btnH * 0.58, PHONE and 15 or 19, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
-  statRows[stat[2]].TextWrapped = false
-  if not PHONE then statRows[stat[2]].TextSize = 16 end -- (less room since SHORT and FULL: "50% - 50%" went onto two lines)
+  statRows[stat[2]]=text(parent, "0 - 0", x, statsY+btnH * 0.42, statW, btnH * 0.58, PHONE and 15 or 16, THEME.text, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+  statRows[stat[2]].TextWrapped=false -- ("50% - 50%" lost its second half when the FULL button took some of the room)
  end
 
 	local score = { home = 0, away = 0 }

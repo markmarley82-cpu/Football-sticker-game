@@ -6,11 +6,11 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
 As of 29 Dec 2026, night.
-- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 297 (296 plus all 19 of the bug hunt), its 41 scripts match git at the 297 commit. DON'T publish 297: wait for the version after it, with short matches, double pay and the home goal in (top of OPEN).
+- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 298 (297 plus short matches, double match pay and the home goal), its 41 scripts match git. 298 is the one to publish.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
-- PHONE IS CHANGING: nothing (finished 29 Dec: short matches, double match pay and the goal on the home card are on main, joined with 297; NOT in Studio yet, so 297 is without them).
-- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) PC: the three things at the top of OPEN into Studio, look, save; Mark publishes THAT version, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
+- PHONE IS CHANGING: nothing.
+- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) Mark publishes 298, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -33,11 +33,6 @@ As of 29 Dec 2026, night.
 
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
-
-THREE THINGS TO GET THEM PLAYING ON (Mark, 29 Dec: "Aye, write those three now"). WRITTEN BY THE PHONE, tested offline only. PC: put Season, StickerServer and StickerBook into Studio, look at what's listed, save, tell Mark it's ready to publish.
-1. SHORT MATCH is the usual way to play (MATCH_PACE.SHORT and FIRST; mclock.small is the list of what's left out). Shown: your shots, saves and choices, all goals, red cards, your own injuries and subs. Left out: yellow cards, offsides, dives, their subs and tactics, chances that come to nothing. They still count and are in Key Moments. No coin toss. Buttons are SHORT, FULL, FAST, SKIP; FULL (the old match) is remembered till he leaves. Two players in one match, WATCH and shootouts are always FULL. About 2:10 from kick off to full time, FULL about 3:50 (choices picked in 3 s). LOOK AT: a whole one in 3D on the computer and the phone simulator: do the cuts feel too quick, does anything pop, can the seven buttons in the phone's MATCH CONTROLS be read.
-2. DOUBLE MATCH PAY: FAIR_PAY.season = 2 for league and FCG Cup matches, and the Division 1 / 2 win bonus is 60 / 30. About 83 coins a match over 200 made-up matches (was about 35). Friendlies, derbies, server cups, shootouts and what the ground earns are as before.
-3. ONE CLEAR GOAL on the big match card, over PLAY ("WIN 2 MORE AND YOU'RE UP!", "3 WINS TO LIFT THE CUP"), and on the full-time card after a league or cup match (Season.goal, state.goal). A "win and you're up" is only said when it's certain. LOOK AT: the home card and the full-time card on both sizes.
 
 LOOKS SHOP, LEFT OVER (hidden till the shop opens): on the big name sign one or two letters near the middle look dark, by the gate's badge ("HARBOUR ROVERS": the VE; docs/qa/bug-hunt-297/name-sign-on-posts.png). Cause not looked for.
 
@@ -76,6 +71,14 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**SHORT MATCHES, DOUBLE MATCH PAY, ONE CLEAR GOAL (29 Dec, written by the phone, put in by the PC). Saved in the real place: VERSION 298.** Not published. 42 of 42 lighter and heavy test parts on the final code (the six long match movement ones not run again: MatchDay hasn't changed since 297); 41 of 41 scripts the same as git. Pictures in docs/qa/short-match-298.
+- Three whole SHORT matches in 3D on the computer size: 2:34, 1:55 and 1:54 from the team talk to the full time card, no script errors. In the two that were timed cut by cut, every jump of the ball was behind the colours but one (15 studs, once, with the camera moving too: most likely one slow frame; none in the match after, 6,820 frames).
+- Fixed: "50% - 50%" was cut to "50% -" on the computer (less room since the FULL button). The phone found it too: same fix, one copy kept.
+- Phone size (simulator): the six buttons that show at kick off in MATCH CONTROLS can be read (ON PITCH wasn't up yet), and the goal fits on the home card and the full-time card ("3 WINS TO LIFT THE CUP").
+- WORTH KNOWING: the full-time card only has the goal after a win. In all five draws and defeats seen, the NEXT TIME tip had that line.
+- Pay seen on the phone size, with the ground's coins in it: a 1-0 win paid 175, a 2-2 draw 115.
+- NOT CHECKED: a FULL match in Studio on this version, the full-time goal line on the computer size, a real phone, two players, the live game.
 
 **THE BUG HUNT, ALL 19, AND THE LOOKS SHOP (29 Dec, PC and phone). Saved in the real place: VERSION 297.** Not published. 48 of 48 test parts on the final code; 41 of 41 scripts the same as git; one whole match played in Studio (won 3-2, no script errors). Pictures in docs/qa/bug-hunt-297.
 - A 1 to 5: the phone's versions, as they were on main.
