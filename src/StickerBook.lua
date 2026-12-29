@@ -14103,48 +14103,37 @@ screens.KITS=function(original,slot,draft,message,screenState)
  save.TextColor3=THEME.header
  text(content,message or "Each kit has its own colours and pattern.",24,538,1018,34,16,THEME.text)
 end
--- The badge draft stays local until Apply. Cancel preserves unsaved kit choices.
+-- YOUR BADGE (Mark, 29 Dec: "the badge and brand screen is fucking confusing" -> "Aye"). It had 13 tabs and six more buttons,
+-- and APPLY / KEEP DRAFT / CANCEL to choose between. Now: five pages (READY-MADE, PICTURE, SHAPE, COLOURS, WORDS), one SAVE BADGE
+-- that really saves (the badge only: a pitch you're trying out in EDIT YOUR CLUB isn't touched), and BACK, which asks first if
+-- there's something to lose. Every picture, shape and word it ever had is still here; a saved badge looks the same.
+-- What you've changed is kept in screens.badgeDraft until you save it or say no, so HOME or a redraw never loses it.
 screens.BADGES=function(original)
-	-- phone (24 Dec): it used to be the computer board in a pane you dragged both ways, with APPLY and half the tabs off the
-	-- screen. Now the badge stays on the left, the tabs are along the top, only the choices scroll and APPLY is always there.
-	local PW=PHONE and CW-140 or 687 -- the room for the choices
-	local typed -- words in the box that USE hasn't been pressed for: APPLY takes them too
-	original=original or manager.designDraft or manager.style -- (redrawn with nothing: your own design, never the plain one)
-	local t=Data.style(original)
-	local history={}
-	local layer=1
-	local crestPage=1
+	local saved=Data.style(manager.style)
+	local function badgeOf(to,from) -- the badge's own settings, nothing else of the club's
+		for _,k in ipairs(Badge.keys) do to[k]=from[k] end
+		to.badgeText=from.badgeText
+		return to
+	end
+	local t=badgeOf(Data.style(saved),Data.style(screens.badgeDraft or original or saved))
+	if original or not screens.badgePage then screens.badgePage,screens.badgeGroup="READY",1 end
 	local crestsIn=Badge.crestAt(68)~=nil -- (nothing new is offered until its pictures are uploaded)
-	local tab=crestsIn and 12 or 10
-	local choices={}
-	local preview
-	local panel=PHONE and box(content,4,4,124,124,THEME.panel,"BadgeMini") or box(content,24,64,324,391,THEME.panel)
+	local history,choices={},{}
+	local preview,refresh,tabs
+	local PX,PW=PHONE and 136 or 369,PHONE and CW-144 or CW-393 -- the choices: where they start, how wide
+	local ROW=PHONE and 38 or 44
+
+	-- the badge as it is now, with SAVE right under it
+	local panel=PHONE and box(content,4,4,124,124,THEME.panel,"BadgeMini") or box(content,24,64,324,324,THEME.panel,"BadgeMini")
 	corner(panel,14)
-	if not PHONE then title(content,"BADGE STUDIO") end
-	local status=PHONE and text(content,"",4,214,124,CH-216,11,THEME.dim) or text(content,"Choose a shape, backdrop, logo, finish and colours.",24,548,1020,35,17,THEME.dim)
-	if PHONE then status.TextYAlignment=Enum.TextYAlignment.Top end
-	local caption=not PHONE and text(panel,"",10,303,304,36,19,THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center) or nil
-	local swatches={}
-	for i=1,PHONE and 0 or 5 do
-		swatches[i]=box(panel,34+(i-1)*53,353,44,15,THEME.text)
-		corner(swatches[i],5)
-	end
-	local tabs={}
-	local options,choicePane
-	if PHONE then
-		local s=(PW-8)/687
-		choicePane=screens.pane(content,"BadgeChoices",136,86,PW,CH-134,PW-8,math.ceil(337*s)+6)
-		local fit=box(choicePane,0,0,687,337,THEME.bg,"BadgeFit")
-		local scale=Instance.new("UIScale")
-		scale.Scale=s
-		scale.Parent=fit
-		options=box(fit,0,0,687,337,THEME.bg)
-	else
-		options=box(content,369,122,687,337,THEME.bg)
-	end
-	local refresh
-	local function button(parent,labelText,x,y,w,h,click,size)
-		local b=btn(parent,labelText,x,y,w,h,THEME.panel2,size or 16)
+	if not PHONE then title(content,"YOUR BADGE") end
+	local status=text(content,"",PHONE and 4 or 24,PHONE and 130 or 396,PHONE and 124 or 324,PHONE and 40 or 56,PHONE and 11 or 16,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+	status.Name="BadgeMessage"
+	status.TextWrapped=true
+	local function changed() return Badge.key(t)~=Badge.key(saved) end
+	local function say(words) status.Text=words or changed() and "Not saved yet" or "Tap one to try it" end
+	local function button(parent,words,x,y,w,h,click,size)
+		local b=btn(parent,words,x,y,w,h,THEME.panel2,size or 15)
 		b.Activated:Connect(function() if not locked then click() end end)
 		return b
 	end
@@ -14156,344 +14145,398 @@ screens.BADGES=function(original)
 		history[#history+1]=Data.style(t)
 		if #history>40 then table.remove(history,1) end
 	end
-	local function set(k,v)
+	local function set(k,v,reuse)
 		if t[k]==v then return end
 		remember()
 		t[k]=v
-		local sameGrid=(tab==1 and k=="shape") or (tab==2 and k=="backdrop") or ((tab==3 or tab==8 or tab==11) and k=="badge")
-		refresh(sameGrid)
+		refresh(reuse)
 	end
-	local function tile(k,id,name,x,y,w)
-		local example=Data.style(t)
-		local b=button(options,"",x,y,w,77,function()
-			if k=="classic" then
-				remember()
-				Badge.classic(t,id)
-				refresh(true)
-			elseif k=="template" then
-				remember()
-				Badge.preset(t,id)
-				refresh(true)
-			else
-				set(k,id)
+
+	-- SAVE: your words first (Roblox's filter looks at them on the server), then the badge. The server likes a few seconds
+	-- between two saves: it waits those out by itself, so one press is always enough.
+	local busy=false
+	local function ask(what,value)
+		for _=1,3 do
+			local r=action(what,value)
+			if r and r.applied then return true end
+			local wait_=r and tonumber(r.message:match("again in (%d+) second"))
+			if r and not wait_ and not r.message:find("Please retry") then return false,r.message end -- (too quick for the server: ask again)
+			if wait_ and wait_>12 then return false,r.message end
+			say("Saving...")
+			task.wait(wait_ or .35)
+		end
+		return false,"Couldn't save it. Try again."
+	end
+	local function save()
+		if busy then return end
+		if not changed() then show("DESIGN",manager.designDraft or Data.style(manager.style),"That's your badge already.") return end
+		busy=true
+		say("Saving...")
+		local good,why=true,nil
+		if t.badgeText~=saved.badgeText then
+			good,why=ask("badgeText",t.badgeText or "")
+			if good then
+				t.badgeText=Data.style(manager.style).badgeText -- (as the filter left them)
+				saved.badgeText=t.badgeText
+				task.wait(.35) -- (the server takes one request every quarter of a second)
 			end
-		end)
-		if k=="shape" or k=="backdrop" then
-			example.badge=17
-			example.plate=1
-			if k=="backdrop" then example.shape=2 example.edge=5 end
-		elseif k=="badge" then
-			example.shape=1
-			example.plate=1
-			example.backdrop=1
 		end
-		if k=="template" or k=="classic" then
-			if k=="classic" then Badge.classic(example,id) else Badge.preset(example,id) end
-			highlight(b,Badge.key(example)==Badge.key(t))
-		else
-			example[k]=id
-			highlight(b,t[k]==id)
-		end
-		Badge.mount(b,example,6,10,56,(k=="classic" or id>=18) and 44 or 28)
-		local labelText=text(b,string.upper(name),66,0,w-69,77,14,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
-		choices[#choices+1]={button=b,label=labelText,key=k,value=id,signature=Badge.key(example)}
+		if good then good,why=ask("style",badgeOf(Data.style(manager.style),t)) end
+		busy=false
+		if good then
+			screens.badgeDraft=nil
+			if manager.designDraft then badgeOf(manager.designDraft,t) end
+			if currentScreen=="BADGES" then show("DESIGN",manager.designDraft or Data.style(manager.style),"Badge saved!") end
+		elseif status.Parent then say(why) end
 	end
-	local function colours()
-		local key=Badge.layers[layer]
-		for i,k in ipairs(Badge.layers) do
-			local b=button(options,Badge.names[i],(i-1)*138,0,130,44,function() layer=i refresh() end)
-			highlight(b,i==layer)
-			corner(box(b,8,36,114,5,Badge.colour(t[k])),2)
+	local function leave(message)
+		screens.badgeDraft=nil
+		if manager.designDraft then badgeOf(manager.designDraft,Data.style(manager.style)) end
+		show("DESIGN",manager.designDraft or Data.style(manager.style),message)
+	end
+	-- BACK: straight out if nothing's changed, else it asks
+	local asking
+	screens.backButton(content,"BadgeBack",function()
+		if asking or busy then return end
+		if not changed() then leave() return end
+		asking=btn(content,"",0,0,CW,CH,Color3.new(0,0,0))
+		asking.Name="BadgeAsk"
+		asking.BackgroundTransparency=.35
+		asking.AutoButtonColor=false
+		asking.ZIndex=10
+		local w,h=PHONE and 440 or 520,PHONE and 190 or 220
+		local card=box(asking,math.floor((CW-w)/2),math.floor((CH-h)/2),w,h,THEME.panel,"BadgeAskCard")
+		corner(card,16)
+		text(card,"Save your badge?",16,14,w-32,44,PHONE and 22 or 28,THEME.text,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+		local function away() asking:Destroy() asking=nil end
+		local yes=button(card,"SAVE BADGE",16,68,w-32,50,function() away() save() end,19)
+		yes.Name="BadgeAskSave"
+		highlight(yes,true)
+		button(card,"DON'T SAVE",16,128,math.floor((w-40)/2),46,function() leave("Your badge is as it was.") end,15).Name="BadgeAskNo"
+		button(card,"KEEP DRAWING",24+math.floor((w-40)/2),128,math.floor((w-40)/2),46,away,15).Name="BadgeAskStay"
+	end)
+
+	-- the choices: a row of kinds (when a page has more than one), then what there is to tap
+	local groupRow=box(content,PX,PHONE and 48 or 122,PW,ROW,THEME.bg,"BadgeKinds")
+	groupRow.BackgroundTransparency=1
+	local pane=screens.pane(content,"BadgeChoices",PX,0,PW,10,0,10)
+	local W=PW-(PHONE and 10 or 14)
+	local function tall(h) pane.CanvasSize=UDim2.fromOffset(0,h+6) end
+	local function shrink(label,max)
+		label.TextWrapped=false
+		label.TextScaled=true
+		local limit=Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize,limit.MinTextSize=max,8
+		limit.Parent=label
+	end
+	-- a grid of things to tap. list = { {name=, draw=function(button,size), pick=, on=function() } }
+	local function grid(list,size)
+		local gap=6
+		local cols=math.max(3,math.floor((W+gap)/(size+28+gap)))
+		local w=math.floor((W-gap*(cols-1))/cols)
+		local h=size+(PHONE and 26 or 32)
+		for i,x in ipairs(list) do
+			local b=button(pane,"",2+(i-1)%cols*(w+gap),2+math.floor((i-1)/cols)*(h+gap),w,h,x.pick) -- (2: room for its edge)
+			b.Name=x.id
+			highlight(b,x.on())
+			x.draw(b,math.floor((w-size)/2),5,size)
+			local label=text(b,string.upper(x.name),3,size+6,w-6,PHONE and 17 or 21,PHONE and 11 or 13,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
+			shrink(label,PHONE and 11 or 13)
+			choices[#choices+1]={button=b,label=label,on=x.on}
 		end
+		tall(math.ceil(#list/cols)*(h+gap))
+	end
+	-- a whole badge as the picture, drawn like yours with one thing changed
+	local function badgeTile(id,name,change,on,pick,samples)
+		return {id=id,name=name,on=on,pick=pick,draw=function(b,x,y,size)
+			Badge.mount(b,change(Data.style(t)),x,y,size,samples or 28)
+		end}
+	end
+	local function ready(kind)
+		local list={}
+		if kind=="CARTOON" then
+			for i=1,16 do
+				local key=Badge.key(Badge.preset(Data.style(t),i))
+				list[i]=badgeTile("Ready_preset"..i,Data.mascots[i],function(s) return Badge.preset(s,i) end,function() return Badge.key(t)==key end,
+					function() remember() Badge.preset(t,i) refresh(true) end)
+			end
+		else
+			for i=kind=="CLASSIC" and 1 or Badge.firstClubPreset,kind=="CLASSIC" and Badge.firstClubPreset-1 or #Badge.classics do
+				local a=Badge.classics[i]
+				local key=Badge.key(Badge.classic(Data.style(t),i) or t)
+				list[#list+1]=badgeTile("Ready_classic"..i,Badge.clubs[a[4]]..(kind=="CLUBS" and " "..Badge.suffixes[a[5]] or ""),function(s) Badge.classic(s,i) return s end,
+					function() return Badge.key(t)==key end,function() remember() Badge.classic(t,i) refresh(true) end,44)
+			end
+		end
+		grid(list,PHONE and 70 or 104)
+	end
+	-- the pictures: GPT's crests by kind, the symbols, and the first drawn ones
+	local PAGES=crestsIn and {"ANIMALS","PLACES","FOOTBALL","KNIGHTS","SYMBOLS","CARTOON"} or {"SYMBOLS","CARTOON"}
+	local function pictures(kind)
+		local list={}
+		local function add(id,name,draw) list[#list+1]={id="Picture_"..id,name=name,draw=draw,on=function() return t.badge==id end,pick=function() set("badge",id,true) end} end
+		local function sheetArt(id) return function(b,x,y,size)
+			local sheet,at=Badge.crestAt(id)
+			local art=Instance.new("ImageLabel")
+			art.Name="Art"
+			art.BackgroundTransparency=1
+			art.Position=UDim2.fromOffset(x,y)
+			art.Size=UDim2.fromOffset(size,size)
+			art.Image=sheet
+			art.ImageRectOffset=at
+			art.ImageRectSize=Vector2.new(204,204)
+			art.ImageColor3=THEME.text
+			art.Parent=b
+			return art
+		end end
+		local page=crestsIn and table.find(PAGES,kind)
+		if page and page<=4 then
+			for i=1,27 do
+				local n=(page-1)*27+i
+				local id=Badge.idOf[n]
+				if id and Badge.crestAt(id) then add(id,Badge.crests[n],sheetArt(id)) end
+			end
+		elseif kind=="SYMBOLS" then
+			for id=33,67 do
+				if not (crestsIn and Badge.crestAt(id)) then -- (the ones that got a proper picture are with the crests)
+					add(id,Data.mascots[id],Badge.crestAt(id) and sheetArt(id) or function(b,x,y,size)
+						text(b,id==33 and Badge.initials(t) or Badge.marks[id][1],0,y,b.Size.X.Offset,size,math.floor(size*(id==33 and .5 or .72)),id==33 and Badge.colour(t.symbol) or Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
+					end)
+				end
+			end
+		else
+			for id=1,32 do
+				if id~=17 then add(id,Data.mascots[id],function(b,x,y,size)
+					local s=Data.style(t)
+					s.badge,s.shape,s.plate,s.backdrop=id,1,1,1
+					Badge.mount(b,s,x,y,size,id>=18 and 44 or 28)
+				end) end
+			end
+		end
+		grid(list,PHONE and 50 or 72)
+	end
+	local function shapes(kind)
+		local k=({SHAPE="shape",PATTERN="backdrop",EDGE="edge",MIDDLE="plate"})[kind]
+		local list={}
+		for i,name in ipairs(({shape=Badge.shapes,backdrop=Badge.fields,edge=Badge.edges,plate=Badge.plates})[k]) do
+			list[i]=badgeTile("Shape_"..k..i,name,function(s)
+				if k=="shape" or k=="backdrop" then s.badge,s.plate=17,1 end
+				if k=="backdrop" then s.shape,s.edge=2,5 end
+				s.laurel,s.ribbon,s.plaque=1,1,1
+				s[k]=i
+				return s
+			end,function() return t[k]==i end,function() set(k,i,true) end)
+		end
+		grid(list,PHONE and 64 or 92)
+	end
+	local PARTS={"MAIN","PATTERN","EDGE","PICTURE","DETAIL"} -- what Badge.layers colour, in order
+	local function colours(layer)
+		local key=Badge.layers[layer]
+		local gap=6
+		local w,h=math.floor((W-gap*7)/8),PHONE and 42 or 58
 		for i,n in ipairs(Badge.palette) do
-			local b=button(options,"",2+(i-1)%8*86,58+math.floor((i-1)/8)*52,78,45,function() set(key,n) end)
+			local b=button(pane,"",(i-1)%8*(w+gap),math.floor((i-1)/8)*(h+gap),w,h,function() set(key,n) end)
+			b.Name="Colour_"..i
 			b.BackgroundColor3=Badge.colour(n)
 			if t[key]==n then
 				local stroke=Instance.new("UIStroke")
 				stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
-				stroke.Thickness=3
+				stroke.Thickness=4
 				stroke.Color=THEME.text
 				stroke.Parent=b
 			end
 		end
+		local y=4*(h+gap)+6
+		local half=math.floor((W-8)/2)
+		highlight(button(pane,"MATCH MY KIT",0,y,half,ROW+4,function()
+			remember()
+			local kit,away=Data.strip(saved,"home"),Data.strip(saved,"away")
+			local function n(c) return c[1]*65536+c[2]*256+c[3] end
+			t.field,t.rim,t.motif=n(kit.shirt),n(kit.trim),n(away.shirt)
+			refresh()
+		end),true)
+		button(pane,"SWAP MAIN AND PATTERN",half+8,y,half,ROW+4,function()
+			remember()
+			t.field,t.motif=t.motif,t.field
+			refresh()
+		end,PHONE and 12 or 15)
+		y+=ROW+14
+		-- any colour at all, for whoever knows its number
+		text(pane,"COLOUR NUMBER",4,y,half-4,ROW,PHONE and 12 or 14,THEME.dim,Enum.Font.GothamBold)
 		local input=Instance.new("TextBox")
-		input.Size=UDim2.fromOffset(171,47)
-		input.Position=UDim2.fromOffset(0,277)
+		input.Name="BadgeHex"
+		input.Size=UDim2.fromOffset(half-108,ROW)
+		input.Position=UDim2.fromOffset(half+8,y)
 		input.Font=Enum.Font.GothamBold
-		input.TextSize=19
+		input.TextSize=PHONE and 14 or 18
 		input.TextColor3=THEME.text
 		input.BackgroundColor3=THEME.panel
 		input.Text=string.format("#%06X",t[key])
 		input.ClearTextOnFocus=false
-		input.Parent=options
+		input.Parent=pane
 		corner(input,8)
 		local function useHex()
 			local hex=input.Text:match("^%s*#?(%x%x%x%x%x%x)%s*$")
-			if not hex then status.Text="Enter six colour digits, for example #FFAD32." return end
+			if not hex then say("Six letters or numbers, like #FFAD32") return end
 			set(key,tonumber(hex,16))
 		end
 		input.FocusLost:Connect(function(enter) if enter and not locked then useHex() end end)
-		button(options,"USE HEX",180,277,145,47,useHex)
-		button(options,"MATCH MY KIT",336,277,166,47,function()
-			remember()
-			local kit=Data.strip(t,"home")
-   t.field=kit.shirt[1]*65536+kit.shirt[2]*256+kit.shirt[3]
-   t.rim=kit.trim[1]*65536+kit.trim[2]*256+kit.trim[3]
-			local away=Data.strip(t,"away").shirt
-			t.motif=away[1]*65536+away[2]*256+away[3]
-			refresh()
-		end)
-		button(options,"SWAP BASES",513,277,168,47,function()
-			remember()
-			t.field,t.motif=t.motif,t.field
-			refresh()
-		end)
+		button(pane,"USE",half+8+half-100,y,100,ROW,useHex).Name="UseHex"
+		tall(y+ROW)
 	end
-	local function picker(titleText,key,values,y)
-		text(options,titleText,4,y,155,46,16,THEME.dim,Enum.Font.GothamBold)
-		local function cycle(step) set(key,(t[key]-1+step)%#values+1) end
-		button(options,"<",163,y,60,46,function() cycle(-1) end).Name="Back_"..key
-		button(options,string.upper(values[t[key]]),232,y,381,46,function() cycle(1) end)
-		button(options,">",621,y,60,46,function() cycle(1) end).Name="Next_"..key
-	end
-	-- GPT's 108 crests, 27 to a page, in your logo colour
-	local function crests()
-		for i=1,27 do
-			local n=(crestPage-1)*27+i
-			local id=Badge.idOf[n]
-			local sheet,at=Badge.crestAt(id)
-			if sheet then
-				local b=button(options,"",(i-1)%9*76,math.floor((i-1)/9)*92,72,87,function() set("badge",id) end)
-				b.Name="Crest_"..id
-				highlight(b,t.badge==id)
-				local art=Instance.new("ImageLabel")
-				art.Name="Art"
-				art.BackgroundTransparency=1
-				art.Position=UDim2.fromOffset(8,4)
-				art.Size=UDim2.fromOffset(56,56)
-				art.Image=sheet
-				art.ImageRectOffset=at
-				art.ImageRectSize=Vector2.new(204,204)
-				art.ImageColor3=b.TextColor3
-				art.ZIndex=b.ZIndex+1
-				art.Parent=b
-				local label=text(b,string.upper(Badge.crests[n]),2,62,68,20,11,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
-				label.TextWrapped=false
-				label.TextScaled=true
-				local limit=Instance.new("UITextSizeConstraint") limit.MaxTextSize=11 limit.Parent=label
-			end
-		end
-		for i,name in ipairs({"ANIMALS & BIRDS","SEA, PLACES, PLANTS","TRADES & FOOTBALL","KNIGHTS & MUSIC"}) do
-			local b=button(options,name,(i-1)*172,286,165,46,function() crestPage=i refresh() end,13)
-			b.Name="CrestPage_"..i
-			highlight(b,i==crestPage)
-		end
-	end
-	local function ribbons()
-		picker("LAUREL","laurel",Badge.laurels,0)
-		picker("NAME RIBBON","ribbon",Badge.ribbons,58)
-		picker("YEAR PLATE","plaque",Badge.plaques,116)
-		text(options,"FOUNDED",4,174,152,46,16,THEME.dim,Enum.Font.GothamBold)
-		for i,step in ipairs({-10,-1,1,10}) do
-			button(options,(step>0 and "+" or "")..step,({163,251,514,602})[i],174,79,46,function() set("year",math.clamp(t.year+step,1850,2026)) end)
-		end
-		text(options,tostring(t.year),334,174,176,46,24,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-		text(options,"Your own name goes on the ribbon: type it in YOUR WORDS. They all take your BORDER colour. Small badges show just the crest.",4,236,677,60,16,THEME.text)
-	end
-	local function inscriptions()
-		-- YOUR OWN WORDS (Mark, 24 Dec: "it doesn't take custom text"): through Roblox's filter on the server, then on every badge
-		text(options,"YOUR WORDS",4,0,155,46,16,THEME.accent,Enum.Font.GothamBold)
-		local own=Instance.new("TextBox")
-		own.Name="BadgeWords"
-		own.Size=UDim2.fromOffset(250,46)
-		own.Position=UDim2.fromOffset(163,0)
-		own.Font=Enum.Font.GothamBold
-		own.TextSize=18
-		own.TextColor3=THEME.text
-		own.BackgroundColor3=THEME.panel
-		own.PlaceholderText="Type your own"
-		own.PlaceholderColor3=THEME.dim
-		own.Text=typed or t.badgeText or ""
-		own.ClearTextOnFocus=false
-		own.Parent=options
-		corner(own,8)
-		own:GetPropertyChangedSignal("Text"):Connect(function()
-			if #own.Text>16 then own.Text=own.Text:sub(1,16) end
-			typed=own.Text~=(t.badgeText or "") and own.Text or nil
-		end)
-		local function useWords(words)
-			local r=action("badgeText",words)
-			if r and r.applied then
-				typed=nil
-				t.badgeText=manager.style and manager.style.badgeText or nil
-				if t.badgeText and t.lettering==1 then t.lettering=2 end
+	-- WORDS: every line does one thing; the ones that would show nothing on a plain shape bring what they need with them
+	local function words()
+		local y,step=0,ROW+(PHONE and 6 or 8)
+		local nameW=PHONE and 128 or 190
+		local function label(s) text(pane,s,4,y,nameW-8,ROW,PHONE and 13 or 16,THEME.text,Enum.Font.GothamBold) end
+		local function needsRoom() if t.shape<13 and t.ribbon==1 and not t.badgeText then t.shape=14 end end
+		local function picker(titleText,key,values,needs)
+			label(titleText)
+			local function cycle(by)
+				remember()
+				t[key]=(t[key]-1+by)%#values+1
+				if needs then needs() end
 				refresh()
 			end
-			status.Text=r and r.message or "Couldn't ask the server. Try again."
+			button(pane,"‹",nameW,y,56,ROW,function() cycle(-1) end,22).Name="Back_"..key
+			local b=button(pane,string.upper(values[t[key]]),nameW+62,y,W-nameW-124,ROW,function() cycle(1) end)
+			b.Name="Pick_"..key
+			button(pane,"›",W-56,y,56,ROW,function() cycle(1) end,22).Name="Next_"..key
+			y+=step
 		end
-		local use=button(options,"USE",422,0,125,46,function() useWords(own.Text) end)
-		use.Name="UseBadgeWords"
-		highlight(use,true)
-		button(options,"CLEAR",556,0,125,46,function() useWords("") end)
-		picker("PLACE","word",Badge.clubs,54)
-		picker("CLUB TYPE","suffixId",Badge.suffixes,108)
-		picker("LETTERING","lettering",{"None","Name and year","Initials and year","Name and FC"},162)
-		text(options,"FOUNDED",4,216,152,46,16,THEME.dim,Enum.Font.GothamBold)
-		for i,step in ipairs({-10,-1,1,10}) do
-			local x=({163,251,514,602})[i]
-			button(options,(step>0 and "+" or "")..step,x,216,79,46,function()
-				set("year",math.clamp(t.year+step,1850,2026))
-			end)
+		-- YOUR OWN WORDS (Mark, 24 Dec: "it doesn't take custom text"): SAVE sends them through Roblox's filter; till then only you see them
+		label("YOUR WORDS")
+		local own=Instance.new("TextBox")
+		own.Name="BadgeWords"
+		own.Size=UDim2.fromOffset(W-nameW-(t.badgeText and 106 or 0),ROW)
+		own.Position=UDim2.fromOffset(nameW,y)
+		own.Font=Enum.Font.GothamBold
+		own.TextSize=PHONE and 15 or 18
+		own.TextColor3=THEME.text
+		own.BackgroundColor3=THEME.panel
+		own.PlaceholderText="Type your own here"
+		own.PlaceholderColor3=THEME.dim
+		own.Text=t.badgeText or ""
+		own.ClearTextOnFocus=false
+		own.Parent=pane
+		corner(own,8)
+		own:GetPropertyChangedSignal("Text"):Connect(function() if #own.Text>16 then own.Text=own.Text:sub(1,16) end end)
+		own.FocusLost:Connect(function()
+			if own.Text==(t.badgeText or "") then return end
+			local clean=Data.badgeWords(own.Text)
+			if not clean and own.Text:match("%S") then say("Letters, numbers and . ' & - only, please") return end
+			remember()
+			t.badgeText=clean
+			if clean and t.lettering==1 then t.lettering=2 end
+			-- (not while the tap that ended the typing is still being dealt with: the button it was on would be gone)
+			task.defer(function() if own.Parent and screens.badgePage=="WORDS" then refresh() else say() end end)
+			screens.badgeDraft=t
+		end)
+		if t.badgeText then
+			button(pane,"CLEAR",W-100,y,100,ROW,function() remember() t.badgeText=nil refresh() end).Name="ClearWords"
 		end
-		text(options,tostring(t.year),334,216,176,46,24,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-		for i=13,16 do
-			local b=button(options,string.upper(Badge.shapes[i]),(i-13)*172,280,165,48,function() set("shape",i) end)
-			highlight(b,t.shape==i)
+		y+=step
+		if not t.badgeText then
+			picker("OR PICK A NAME","word",Badge.clubs,needsRoom)
+			picker("AND AN ENDING","suffixId",Badge.suffixes,needsRoom)
 		end
+		picker("IT SAYS","lettering",{"Nothing","Name and year","Initials and year","Name and FC"},function() if t.lettering>1 then needsRoom() end end)
+		label("YEAR")
+		local yw=math.floor((W-nameW-90-24)/4)
+		for i,by in ipairs({-10,-1,1,10}) do
+			button(pane,(by>0 and "+" or "")..by,nameW+(i-1)*(yw+6)+(i>2 and 96-6+6 or 0),y,yw,ROW,function()
+				remember()
+				t.year=math.clamp(t.year+by,1850,2026)
+				if t.shape<13 and t.plaque==1 then t.plaque=2 end -- (a plain shape shows it on a plate)
+				refresh()
+			end).Name="Year"..by
+		end
+		text(pane,tostring(t.year),nameW+2*(yw+6),y,90,ROW,PHONE and 18 or 24,THEME.accent,Enum.Font.GothamBlack,Enum.TextXAlignment.Center).Name="BadgeYear"
+		y+=step
+		picker("RIBBON","ribbon",Badge.ribbons)
+		picker("LEAVES","laurel",Badge.laurels)
+		picker("YEAR PLATE","plaque",Badge.plaques)
+		tall(y)
 	end
+
+	local PAGE={
+		{"READY","READY-MADE",{"CLASSIC","CLUBS","CARTOON"},function(i,name) ready(name) end},
+		{"PICTURE","PICTURE",PAGES,function(i,name) pictures(name) end},
+		{"SHAPE","SHAPE",{"SHAPE","PATTERN","EDGE","MIDDLE"},function(i,name) shapes(name) end},
+		{"COLOURS","COLOURS",PARTS,function(i) colours(i) end},
+		{"WORDS","WORDS",{},words},
+	}
 	refresh=function(reuse)
-		status.Text=PHONE and "APPLY saves your badge." or "Apply saves the whole club design. Keep Draft returns to the kit and stadium controls."
+		screens.badgeDraft=changed() and t or nil
+		say()
 		if preview then preview:Destroy() end
-		preview=PHONE and Badge.mount(panel,t,6,6,112) or Badge.mount(panel,t,22,14,280)
-		if caption then caption.Text=string.upper(Badge.shapes[t.shape].."  /  "..Data.mascots[t.badge]) end
-		for i,k in ipairs(Badge.layers) do if swatches[i] then swatches[i].BackgroundColor3=Badge.colour(t[k]) end end
-		for i,b in ipairs(tabs) do highlight(b,i==tab) end
-		if reuse then
-			for _,choice in ipairs(choices) do
-				local active=(choice.key=="template" or choice.key=="classic") and Badge.key(t)==choice.signature or t[choice.key]==choice.value
-				highlight(choice.button,active)
-				choice.label.TextColor3=choice.button.TextColor3
+		preview=PHONE and Badge.mount(panel,t,6,6,112) or Badge.mount(panel,t,22,22,280)
+		if reuse then -- the same choices, another one lit
+			for _,c in ipairs(choices) do
+				highlight(c.button,c.on())
+				c.label.TextColor3=c.button.TextColor3
 			end
 			return
 		end
 		choices={}
-		options:ClearAllChildren()
-		if tab==7 or tab==10 then
-			local first=tab==7 and 1 or Badge.firstClubPreset
-			local last=tab==7 and Badge.firstClubPreset-1 or #Badge.classics
-			for i=first,last do
-				local a=Badge.classics[i]
-				local j=i-first
-				local label=Badge.clubs[a[4]]
-				if tab==10 then label=label.." "..Badge.suffixes[a[5]] end
-				tile("classic",i,label,j%3*230,math.floor(j/3)*84,222)
-			end
-			return
+		pane:ClearAllChildren()
+		groupRow:ClearAllChildren()
+		local page
+		for i,p in ipairs(PAGE) do
+			highlight(tabs[i],p[1]==screens.badgePage)
+			if p[1]==screens.badgePage then page=p end
 		end
-		if tab==8 then
-			for i=17,32 do
-				local j=i-17
-				tile("badge",i,Data.mascots[i],j%4*172,math.floor(j/4)*84,165)
-			end
-			return
+		local kinds,extra=page[3],page[1]=="PICTURE" and 1 or 0
+		local n=#kinds+extra
+		local gw=n>0 and math.floor((PW-6*(n-1))/n) or 0
+		for i,name in ipairs(kinds) do
+			local b=button(groupRow,name,(i-1)*(gw+6),0,gw,ROW,function()
+				screens.badgeGroup=i
+				pane.CanvasPosition=Vector2.zero
+				refresh()
+			end,PHONE and (n>5 and 11 or 13) or 15)
+			b.Name="BadgeKind_"..name
+			highlight(b,i==screens.badgeGroup)
+			if page[1]=="COLOURS" then corner(box(b,8,ROW-9,gw-16,5,Badge.colour(t[Badge.layers[i]]),"Now"),2) end
 		end
-		if tab==9 then inscriptions() return end
-		if tab==12 then crests() return end
-		if tab==13 then ribbons() return end
-		if tab==11 then -- your initials and 34 picture logos, seven to a row
-			for i=33,67 do -- (68 and up are on CRESTS)
-				local j=i-33
-				local b=button(options,"",j%7*98,math.floor(j/7)*68,92,63,function() set("badge",i) end)
-				b.Name="Logo_"..i
-				highlight(b,t.badge==i)
-				local mark=Badge.marks[i]
-				text(b,i==33 and Badge.initials(t) or Badge.crestAt(i) and "" or mark[1],0,3,92,40,i==33 and 24 or 32,i==33 and Badge.colour(t.symbol) or Color3.new(1,1,1),Enum.Font.GothamBlack,Enum.TextXAlignment.Center)
-				local sheet,at=Badge.crestAt(i)
-				if sheet then -- a proper picture took over from the character
-					local art=Instance.new("ImageLabel")
-					art.Name="Art"
-					art.BackgroundTransparency=1
-					art.Position=UDim2.fromOffset(26,3)
-					art.Size=UDim2.fromOffset(40,40)
-					art.Image=sheet
-					art.ImageRectOffset=at
-					art.ImageRectSize=Vector2.new(204,204)
-					art.ImageColor3=THEME.text
-					art.Parent=b
-				end
-				local label=text(b,string.upper(Data.mascots[i]),0,44,92,16,11,b.TextColor3,Enum.Font.GothamBold,Enum.TextXAlignment.Center)
-				choices[#choices+1]={button=b,label=label,key="badge",value=i}
-			end
-			return
+		if extra==1 then
+			local none=button(groupRow,"NO PICTURE",(n-1)*(gw+6),0,gw,ROW,function() set("badge",17) end,PHONE and 11 or 15)
+			none.Name="NoPicture"
+			highlight(none,t.badge==17)
 		end
-		if tab==6 then
-			for i=1,16 do tile("template",i,Data.mascots[i],(i-1)%4*172,math.floor((i-1)/4)*84,165) end
-			return
-		end
-		if tab==5 then colours() return end
-		if tab==4 then
-			for j,list in ipairs({Badge.edges,Badge.plates}) do
-				for i,name in ipairs(list) do
-					local idx=i-1+(j-1)*6
-					tile(j==1 and "edge" or "plate",i,(j==1 and "Rim " or "Inset ")..name,idx%3*230,math.floor(idx/3)*84,222)
-				end
-			end
-			return
-		end
-		local k=({"shape","backdrop","badge"})[tab]
-		local list=({Badge.shapes,Badge.fields,Data.mascots})[tab]
-		for i,name in ipairs(list) do
-			if i<=16 then tile(k,i,name,(i-1)%4*172,math.floor((i-1)/4)*84,165) end
-		end
+		groupRow.Visible=n>0
+		local top=(PHONE and 48 or 122)+(n>0 and ROW+6 or 0)
+		pane.Position=UDim2.fromOffset(PX,top)
+		pane.Size=UDim2.fromOffset(PW,CH-top-(PHONE and 4 or 14))
+		page[4](screens.badgeGroup,kinds[screens.badgeGroup])
 	end
-	for i,name in ipairs({"SHAPE","BACKDROP","LOGO","FINISH","COLOURS","PRESETS"}) do
-		local w=PHONE and (PW-20)/6 or 108
-		tabs[i]=button(content,name,PHONE and 136+(i-1)*(w+4) or 369+(i-1)*115,PHONE and 44 or 64,w,PHONE and 37 or 46,function()
-			tab=i
-			if choicePane then choicePane.CanvasPosition=Vector2.zero end
+	tabs={}
+	local tw=math.floor((PW-6*4)/5)
+	for i,p in ipairs(PAGE) do
+		tabs[i]=button(content,p[2],PX+(i-1)*(tw+6),PHONE and 4 or 64,tw,PHONE and 40 or 50,function()
+			if screens.badgePage==p[1] then return end
+			screens.badgePage,screens.badgeGroup=p[1],1
+			pane.CanvasPosition=Vector2.zero
 			refresh()
-		end,PHONE and 12 or nil)
+		end,PHONE and 14 or 18)
+		tabs[i].Name="BadgeTab_"..p[1]
 	end
-	local more=crestsIn and {"CLASSIC","EMBLEMS","YOUR WORDS","CLUBS","LOGOS","CRESTS","RIBBONS"} or {"CLASSIC","EMBLEMS","YOUR WORDS","CLUB PRESETS","MORE LOGOS"}
-	for i,name in ipairs(more) do
-		local gap=PHONE and 4 or 6
-		local w=((PHONE and PW or 687)-gap*(#more-1))/#more
-		tabs[6+i]=button(content,name,(PHONE and 136 or 369)+(i-1)*(w+gap),PHONE and 4 or 9,w,PHONE and 37 or 43,function()
-			tab=6+i
-			if choicePane then choicePane.CanvasPosition=Vector2.zero end
-			if tab==9 and t.shape<13 and not t.badgeText then
-				remember()
-				t.shape=14
-			end
-			refresh()
-		end,PHONE and (crestsIn and 11 or 12) or crestsIn and 13 or nil)
-		tabs[6+i].Name="BadgeTab_"..(6+i)
-	end
-	-- the bottom row: { x, y, wide, high } on the computer, or pinned on a phone
-	local function place(name,x,w,px,py,pw,click)
-		if PHONE then return button(content,name,px,py,pw,40,click,13) end
-		return button(content,name,x,480,w,48,click)
-	end
-	local by,bw=CH-43,(PW-12)/9
-	place("SHUFFLE",24,154,4,132,124,function()
+	local go=button(content,"SAVE BADGE",PHONE and 4 or 24,PHONE and 172 or 458,PHONE and 124 or 324,PHONE and 50 or 62,save,PHONE and 16 or 24)
+	go.Name="SaveBadge"
+	highlight(go,true)
+	local sy=PHONE and 230 or 532
+	button(content,"SHUFFLE",PHONE and 4 or 24,sy,PHONE and 59 or 158,PHONE and 40 or 48,function()
 		remember()
 		for _,key in ipairs({"shape","backdrop","edge","plate","badge"}) do t[key]=math.random(key=="badge" and not crestsIn and 67 or Data.options[key]) end
-		local palette={}
-		for i,n in ipairs(Badge.palette) do palette[i]=n end
+		local palette=table.clone(Badge.palette)
 		for _,key in ipairs(Badge.layers) do t[key]=table.remove(palette,math.random(#palette)) end
 		refresh()
-	end)
-	place("UNDO",190,158,4,174,124,function()
-		if #history==0 then status.Text="No earlier changes in this edit." return end
+	end,PHONE and 10 or 15).Name="ShuffleBadge"
+	button(content,"UNDO",PHONE and 69 or 190,sy,PHONE and 59 or 158,PHONE and 40 or 48,function()
+		if #history==0 then say("Nothing to undo") return end
 		t=table.remove(history)
 		refresh()
-	end)
-	place("NO LOGO",369,144,136,by,bw*2,function() set("badge",17) end)
-	place("CANCEL",523,138,140+bw*2,by,bw*2,function() show("DESIGN",original) end)
-	place("KEEP DRAFT",671,167,144+bw*4,by,bw*2,function() show("DESIGN",t) end)
-	local apply=place("APPLY DESIGN",849,202,148+bw*6,by,bw*3,function()
-		if typed then
-			local w=action("badgeText",typed)
-			if not (w and w.applied) then status.Text=w and w.message or "Couldn't ask the server. Try again." return end
-			typed=nil
-			t.badgeText=manager.style and manager.style.badgeText or nil
-			if t.badgeText and t.lettering==1 then t.lettering=2 end
-			task.wait(.35) -- (the server takes one request every quarter of a second)
-		end
-		local r=action("style",t)
-		if r.applied then show("DESIGN",t,r.message) else status.Text=r.message end
-	end)
-	highlight(apply,true)
+	end,PHONE and 12 or 15).Name="UndoBadge"
 	refresh()
 end
 

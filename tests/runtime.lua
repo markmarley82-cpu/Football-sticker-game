@@ -408,33 +408,78 @@ assert(scoutSrc)
 local show,content,SCOUTENV=assert(load(scriptSrc.."\n"..scoutSrc.."\n return show,content,function() return manager,collection,team,action end"))()
 local original=D.style()
 show("BADGES",original)
-press("PRESETS")
-press("FOX")
-press("SHAPE")
-press("HEXAGON")
-press("BACKDROP")
-press("WAVES")
-press("LOGO")
-press("DUCK")
-press("FINISH")
-press("RIM DOUBLE")
-press("INSET DISC")
-press("COLOURS")
-press("Logo")
-for _,o in ipairs(nodes) do if o.kind=="TextBox" and alive(o) then o.Text="#41ACFE" end end
-press("USE HEX")
+local function letter(name) for _,o in ipairs(namedAs(name)) do if alive(o) then return o end end end
+local waited=task.wait
+task.wait=function(n) t=t+(n or .03) return n end -- (SAVE waits out the server's few seconds by itself)
+press("CARTOON") press("FOX")
+press("SHAPE") press("HEXAGON")
+press("PATTERN") press("WAVES")
+press("EDGE") press("DOUBLE")
+press("MIDDLE") press("DISC")
+press("PICTURE") press("CARTOON") press("DUCK")
+press("COLOURS") press("PICTURE") -- (the last one alive with that name: the picture's colour)
+pressName("BadgeKind_PICTURE")
+letter("BadgeHex").Text="#41ACFE"
+pressName("UseHex")
 press("SHUFFLE")
 press("UNDO")
-press("APPLY DESIGN")
+press("SAVE BADGE")
 local resultStyle=api.p[a].style
-assert(resultStyle.symbol==0x41ACFE and resultStyle.badge==16 and resultStyle.shape==5 and resultStyle.backdrop==15)
+assert(resultStyle.symbol==0x41ACFE and resultStyle.badge==16 and resultStyle.shape==5 and resultStyle.backdrop==15,"the badge is saved")
 assert(resultStyle.edge==2 and resultStyle.plate==2 and original.badge==1)
 api.save(a,api.p[a],true)
 assert(badge.key(resultStyle)==badge.key(api.load(a).style))
 pressName("DesignBadge")
-press("NO LOGO")
-press("CANCEL")
-assert(api.p[a].style.badge==16)
+press("PICTURE") press("NO PICTURE")
+pressName("BadgeBack")
+assert(letter("BadgeAsk"),"BACK asks when there's something to lose")
+pressName("BadgeAskStay")
+assert(not letter("BadgeAsk") and letter("SaveBadge") and letter("BadgeMessage").Text=="Not saved yet","carry on drawing")
+pressName("BadgeBack") pressName("BadgeAskNo")
+assert(letter("StudioMessage") and api.p[a].style.badge==16,"DON'T SAVE: as it was")
+-- the badge screen (29 Dec): nothing taken out, one SAVE, nothing lost
+do
+ pressName("DesignBadge")
+ pressName("BadgeBack") assert(letter("StudioMessage"),"nothing changed: BACK goes straight out")
+ pressName("DesignBadge")
+ local seen,taps={},0
+ local function look(prefix) for _,o in ipairs(nodes) do if o.kind=="TextButton" and alive(o) and type(o.Name)=="string" and o.Name:find(prefix) then seen[o.Name]=true end end end
+ for _,g in ipairs({"CLASSIC","CLUBS","CARTOON"}) do pressName("BadgeKind_"..g) look("^Ready_") end
+ pressName("BadgeTab_PICTURE")
+ for _,o in ipairs({"ANIMALS","PLACES","FOOTBALL","KNIGHTS","SYMBOLS","CARTOON"}) do if letter("BadgeKind_"..o) then pressName("BadgeKind_"..o) look("^Picture_") end end
+ pressName("BadgeTab_SHAPE")
+ for _,g in ipairs({"SHAPE","PATTERN","EDGE","MIDDLE"}) do pressName("BadgeKind_"..g) look("^Shape_") end
+ for i=1,16 do assert(seen["Ready_preset"..i],"preset "..i) end
+ for i=1,#badge.classics do assert(seen["Ready_classic"..i],"classic "..i) end
+ for i=1,#D.mascots do assert(i==17 or seen["Picture_"..i],"picture "..i.." "..D.mascots[i]) end
+ for k,n in pairs({shape=16,backdrop=16,edge=6,plate=6}) do for i=1,n do assert(seen["Shape_"..k..i],k.." "..i) end end
+ -- HOME in the middle of it: still there when you come back; an unsaved ground isn't saved with it
+ pressName("BadgeTab_PICTURE") pressName("NoPicture")
+ show("CLUB") show("DESIGN")
+ local pitch=api.p[a].style.pitch
+ for _,o in ipairs(nodes) do if alive(o) and type(o.Text)=="string" and o.Text:find("^PITCH") then press(o.Text) break end end
+ pressName("DesignBadge")
+ assert(letter("BadgeMessage").Text=="Not saved yet","kept: "..letter("BadgeMessage").Text)
+ -- your own words go through the server's filter with the same one press, even straight after another save
+ pressName("BadgeTab_WORDS")
+ local own=letter("BadgeWords")
+ own.Text="Marley Boys" own.FocusLost.cb(false)
+ act(a,"style",api.p[a].style)
+ pressName("SaveBadge")
+ assert(letter("BadgeMessage").Text:find("didn't allow") and api.p[a].style.badge==16,"the filter said no: he's told, and can try again")
+ api.text({FilterStringAsync=function(_,s2) return {GetNonChatStringForBroadcastAsync=function() return s2 end} end})
+ pressName("SaveBadge")
+ local st=api.p[a].style
+ assert(st.badge==17 and st.badgeText=="Marley Boys" and st.pitch==pitch,"saved, the pitch wasn't")
+ assert(letter("StudioMessage").Text:find("Badge saved"),"says so: "..letter("StudioMessage").Text)
+ for _,o in ipairs(nodes) do if alive(o) and type(o.Text)=="string" and o.Text:find("^PITCH") then for _=1,5 do press((function() for _,x in ipairs(nodes) do if alive(x) and type(x.Text)=="string" and x.Text:find("^PITCH") then return x.Text end end end)()) end break end end
+ -- and put back
+ pressName("DesignBadge") pressName("BadgeTab_WORDS") pressName("ClearWords")
+ pressName("BadgeTab_PICTURE") pressName("BadgeKind_CARTOON") pressName("Picture_16") pressName("SaveBadge")
+ assert(api.p[a].style.badge==16 and api.p[a].style.badgeText==nil,"words cleared")
+ show("DESIGN",D.style(api.p[a].style)) t=t+8
+ print("PASS badge screen: every design it had is there, one SAVE, BACK asks, HOME loses nothing")
+end
 -- HOME'S EXTRAS (27 Dec): medals, looks and feedback wait behind one button in the form strip's place; MISSIONS never hides
 do
  local function one(name) local list=namedAs(name) for i=#list,1,-1 do local o=list[i] if alive(o) then return o end end end
@@ -493,18 +538,15 @@ print("PASS editor buttons, preset, hex colour, undo, apply, mock reload and can
 -- Confirm the classic selector, letter and date controls reach the saved style.
 t=t+10
 pressName("DesignBadge")
-press("CLASSIC") -- the editor no longer opens on the CLASSIC tab
-press("HARBOUR")
-press("EMBLEMS")
-press("CASTLE")
-press("YOUR WORDS")
-press("HARBOUR")
-press("ATHLETIC")
-press("NAME AND YEAR")
-press("+10")
-press("-1")
-press("OVAL")
-press("APPLY DESIGN")
+pressName("Ready_classic1")
+press("PICTURE") press("CARTOON") press("CASTLE")
+press("WORDS")
+pressName("Next_word") pressName("Back_word") pressName("Next_word") -- EASTVALE
+pressName("Next_suffixId") pressName("Back_suffixId") pressName("Next_suffixId") -- UNITED
+pressName("Next_lettering") -- INITIALS AND YEAR
+press("+10") press("-1")
+press("SHAPE") press("OVAL")
+press("SAVE BADGE")
 local classic=api.p[a].style
 assert(classic.badge==19 and classic.year==1901 and classic.shape==15)
 assert(classic.word==2 and classic.suffixId==2 and classic.lettering==3)
