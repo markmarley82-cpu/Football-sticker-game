@@ -6,11 +6,11 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
 As of 29 Dec 2026, early hours.
-- LIVE: Mark says he has published version 290. Studio's saved copy is now 291 (leave a match and you lose it, and the bug hunt fixes), its 41 scripts match git at c2cbdc2. 291 is ready for Mark to publish (Alt+P).
+- LIVE: Mark says he has published version 290. Studio's saved copy is now 292 (291's leave a match and you lose it and bug hunt fixes, plus going up pays, how far to your next pack, and the new player counts), its 41 scripts match git at 7d522d4. 292 is ready for Mark to publish (Alt+P).
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
-- PHONE IS CHANGING: nothing. (Two jobs of its are written and in main: PC, see top of OPEN.)
-- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) Mark publishes 291, then the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
+- PHONE IS CHANGING: nothing.
+- NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) Mark publishes 292, then the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -34,12 +34,7 @@ As of 29 Dec 2026, early hours.
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-GOING UP PAYS, AND HOW FAR TO YOUR NEXT PACK (Mark, 29 Dec: "Do whats best in the interest of retention"): WRITTEN BY THE PHONE, NOT IN 291, NOT SEEN IN STUDIO. PC: put StickerServer, StickerBook and FootballData (one comment) in, look at the full-time card at computer and phone size, save a new version, tell Mark:
-- A league win in Division 1 or 2: "+75 coins (30 Division 1 win bonus)", and with a ground that earns, "(30 Division 1 win bonus, 30 ground)": does it fit and read well?
-- Under the coins: "120 more for a SILVER PACK". When there's a NEXT TIME tip it goes on the coins line instead ("+15 coins.  120 more for a SILVER PACK"): too small on a phone?
-- A spare 5-star sells for 150.
-
-WHERE NEW PLAYERS STOP (Mark, 29 Dec: "Aye, add those five steps"): WRITTEN BY THE PHONE, NOT IN 291. StickerServer only; goes in the same new version as GOING UP PAYS, above. PC: start a play test with a fresh test save, open a pack, play a match: no "[Steps]" warnings in Output. Nothing to see on screen. The counts only come from the published game: a day or two after Mark publishes, his creator page, Analytics, Funnel.
+WHERE NEW PLAYERS STOP: a day or two after Mark publishes 292, look at his creator page, Analytics, Funnel, for the five steps.
 
 LEAVING A MATCH: WHAT ONLY THE LIVE GAME CAN SHOW (the rest is seen and saved in 291: see DONE). After Mark publishes it:
 - One player on his own leaves a league match: a 3-0 defeat in the table when he's back, and one notice saying so.
@@ -72,6 +67,12 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**GOING UP PAYS, HOW FAR TO YOUR NEXT PACK, AND WHERE NEW PLAYERS STOP: SEEN IN STUDIO (29 Dec, PC). Saved in the real place: VERSION 292.** Not published. The phone's code as it stands on main, nothing changed. 48 of 48 test parts; 41 of 41 scripts the same as git.
+- Full-time card, on the computer and the phone emulator (test copy with a made-up 3-1 win and a ground that earns, to get the longest words): "+115 coins (30 Division 1 win bonus, 30 ground)" with "305 more for a CLASSIC PACK" under it; with a tip, "+115 coins.  180 more for a CLASSIC PACK" and the NEXT TIME line. All of it fits, smallest writing on the phone 13. "You can buy a CLASSIC PACK!" once he can afford them all. Pictures in docs/qa/next-pack.
+- With a tip up, the card doesn't say where the division bonus came from (no room): it's still in the total.
+- New player steps: a new test save opened a pack, played a match to the end and kicked off a second: five of Roblox's own "event fired" lines in Output, one a step, no "[Steps]" warnings.
+- Only by tests: a spare 5-star selling for 150. Not checked: a real phone, the Funnel page itself (live game only).
 
 **WHERE NEW PLAYERS STOP (29 Dec, phone).** 40 of 40 test groups, old saves as before, test place the same as src. Not seen in Studio or the live game.
 - SESSION.step (StickerServer) tells Roblox's AnalyticsService (LogOnboardingFunnelStepEvent) five steps, once a player: Joined, Opened first pack, Kicked off first match, Finished first match, Started a second match.
