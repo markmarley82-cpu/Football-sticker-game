@@ -50,6 +50,13 @@ function M.clean(text)
 	return text
 end
 
+local function cutText(s, most) -- at most this many bytes, never half a letter (half a letter can't be saved or sent)
+	if type(s) ~= "string" or not utf8.len(s) then return "?" end
+	if #s <= most then return s end
+	while most > 0 and s:byte(most + 1) >= 0x80 and s:byte(most + 1) < 0xC0 do most -= 1 end
+	return s:sub(1, most)
+end
+
 -- the screen name the client says it was on: letters, numbers and spaces only, short
 function M.screenName(s)
 	if type(s) ~= "string" then return "" end
@@ -109,8 +116,8 @@ function M.start(ctx)
 		local entry = {
 			id = idOk and tostring(id) or (tostring(uid) .. "-" .. tostring(t)),
 			userId = uid,
-			name = tostring(player.DisplayName or player.Name or ""):sub(1, 40),
-			club = type(info.club) == "string" and info.club:sub(1, 40) or "",
+			name = cutText(tostring(player.DisplayName or player.Name or ""), 40),
+			club = type(info.club) == "string" and cutText(info.club, 40) or "",
 			kind = kind,
 			text = text,
 			screen = M.screenName(req.screen),

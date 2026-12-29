@@ -1566,7 +1566,7 @@ function takeShot(m, aim, dive)
 					or string.format("%s picked the very spot, and still couldn't keep it out!", keeperName))
 			elseif read == "wrong" and c.freekick and math.random() < 0.6 then
 				shot.outcome = "miss"
-				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... and bends it just wide!", name, keeperName), "So close!")
+				finishChance(m, c, "miss", string.format("%s sends %s the wrong way... but it dips just over the bar!", name, keeperName), "So close!")
 			elseif read == "wrong" then -- (never a save: he went the other way)
 				shot.outcome = "post"
 				finishChance(m, c, "miss", string.format(quality == "tame" and "%s sends %s the wrong way... but scuffs it against the post!"

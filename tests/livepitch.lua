@@ -317,6 +317,11 @@ ok(client:find("Sounds%.cues%(") ~= nil and client:find("InverseTapered") ~= nil
 ok(client:find("WATCH ON PITCH") ~= nil and client:find("BACK TO MATCH") ~= nil, "WATCH ON PITCH and back")
 ok(client:find("Heartbeat") == nil, "one loop per match (MatchDay's), no extra per-frame loop for the men")
 
+-- RED CARDS: the man goes from the real pitch too (yellows aren't sent)
+local red = LPS.slimEvent({ kind = "card", card = "red", minute = 30, side = "away", who = "X" })
+ok(red and red.who == "X" and red.side == "away" and LPS.slimEvent({ kind = "card", card = "yellow", minute = 30, side = "away", who = "X" }) == nil, "only reds are sent to the pitch")
+ok(LPS.slimEvent({ kind = "pens", minute = 120 }) ~= nil and client:find("scene%.sendOff") ~= nil, "the whistles of extra time, and he's taken off")
+
 -- TICKETS: the two views and the score box's clock (the server half is in tests/duel.lua)
 local eye, aim = LivePitch.seatView("TV", v3(40, 0, 10))
 ok(eye.Y == LivePitch.CAMERA.height and eye.Z == LivePitch.CAMERA.back and eye.X > 0 and aim.X > 0, "TV follows the ball")

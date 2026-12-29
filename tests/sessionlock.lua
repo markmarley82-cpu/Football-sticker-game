@@ -82,4 +82,18 @@ for _,case in ipairs({{"a new player",false,10},{"an old save",true,10},{"after 
  ok(c.p[kc].coins==888,name..": and it's there next time")
  leave(c,kc)
 end
+do -- a save still on its way when he leaves: it goes in, but the save isn't locked again
+ local s,k=server("late"),kid(900) s.join(k)
+ local p=s.p[k] leave(s,k)
+ ok(data["player_900"].lock==nil,"left: no lock")
+ p.coins=4321 p.dirty=true
+ ok(s.save(k,p,true)==true and data["player_900"].coins==4321 and data["player_900"].lock==nil,"a late save goes in and doesn't lock it")
+end
+do -- a rival with a very long name in another alphabet: never cut in the middle of a letter (that can't be saved)
+ local long=string.rep("\227\129\130",20)
+ data["player_900"].derbies={["5"]={w=1,name=long},["6"]={w=1,name="\227\129"}}
+ local s,k=server("name"),kid(900) s.join(k)
+ local d=s.p[k].derbies
+ ok(utf8.len(d["5"].name)==13 and d["6"].name=="?","a long name is cut between letters")
+end
 print("PASS session lock: "..checks.." checks, quick server hop as a new player, an old save and after an autosave")

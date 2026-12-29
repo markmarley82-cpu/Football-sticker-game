@@ -57,6 +57,12 @@ local function cleanLot(raw)
 	raw = type(raw) == "table" and raw or {}
 	return { cards = cleanCards(raw.cards), coins = math.max(0, math.floor(tonumber(raw.coins) or 0)) }
 end
+local function cutText(s, most) -- at most this many bytes, never half a letter: a name cut in the middle of one can't be saved at all
+	if type(s) ~= "string" or not utf8.len(s) then return "?" end
+	if #s <= most then return s end
+	while most > 0 and s:byte(most + 1) >= 0x80 and s:byte(most + 1) < 0xC0 do most -= 1 end
+	return s:sub(1, most)
+end
 function Trade.clean(raw)
 	local f = { log = {}, blocks = {}, off = false, held = nil }
 	if type(raw) ~= "table" then return f end
@@ -69,14 +75,14 @@ function Trade.clean(raw)
 	if type(raw.log) == "table" then
 		for _, e in ipairs(raw.log) do
 			if type(e) == "table" and #f.log < Trade.LOG then
-				table.insert(f.log, { t = math.floor(tonumber(e.t) or 0), with = tostring(e.with or "?"):sub(1, 40),
+				table.insert(f.log, { t = math.floor(tonumber(e.t) or 0), with = cutText(tostring(e.with or "?"), 40),
 					withId = math.floor(tonumber(e.withId) or 0), gave = cleanLot(e.gave), got = cleanLot(e.got) })
 			end
 		end
 	end
 	local h = raw.held
 	if type(h) == "table" and type(h.id) == "string" then
-		f.held = { id = h.id, with = tostring(h.with or "?"):sub(1, 40), withId = math.floor(tonumber(h.withId) or 0),
+		f.held = { id = h.id, with = cutText(tostring(h.with or "?"), 40), withId = math.floor(tonumber(h.withId) or 0),
 			give = cleanLot(h.give), take = cleanLot(h.take) }
 	end
 	return f

@@ -325,6 +325,7 @@ function LivePitch.start(opts)
 		end
 		for _, e in ipairs(g.events) do
 			if e.kind == "sub" and e.minute <= start then pcall(scene.sub, e.side, e.off, e.on) end
+			if e.kind == "card" and e.minute <= start and scene.sendOff then pcall(scene.sendOff, e.side, e.who) end
 		end
 		b.shown = math.max(start, 0)
 		drawSign(g, b.shown)
@@ -352,6 +353,8 @@ function LivePitch.start(opts)
 						end
 					elseif e.kind == "sub" then
 						pcall(scene.sub, e.side, e.off, e.on)
+					elseif e.kind == "card" then -- (only reds are sent: he's off)
+						if scene.sendOff then pcall(scene.sendOff, e.side, e.who) end
 					elseif e.kind == "halftime" or e.kind == "extratime" or e.kind == "extrahalf" or e.kind == "pens" then
 						cue(b, "halftime")
 					end
