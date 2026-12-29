@@ -830,7 +830,7 @@ do
  end
  -- with the part for matches against another player (screens.duel): SENT = what it tells the server, ASKED = the server's message to it
  local duelSrc=assert(whole:match("(;%(function%(%)\n\tlocal U = { card = nil }.-\nend%)%(%))"),"screens.duel")
- duelSrc=duelSrc.."\n"..assert(whole:match("(;%(function%(%)\n\tscreens%.HUB = function%(%).-\nend%)%(%))"),"screens.HUB") -- MORE GAMES
+ duelSrc=duelSrc.."\n"..assert(whole:match("(;%(function%(%)\n\tlocal deck\n.-\nend%)%(%))"),"screens.HUB") -- MORE GAMES
  local SENT,ASKED={},nil
  mocks.Duel={FireServer=function(_,what,v) table.insert(SENT,{what,v}) end,OnClientEvent={Connect=function(_,f) ASKED=f end}}
  local show2,applyState2,screens2=assert(load(scriptSrc.."\nlocal noticeGui=Instance.new('ScreenGui') local function notice() end screens.chatBox=screens.chatBox or function() end\n"..duelSrc.."\n return show,applyState,screens"))()
@@ -1781,6 +1781,50 @@ do
  workspace.CurrentCamera.ViewportSize=v(1280,720)
  assert(acted,"phone half time reached")
  print("PASS half-time coach on a phone board: "..coachN.." pieces inside the panel ("..halfPanel.Size.X.Offset.."x"..halfPanel.Size.Y.Offset..")")
+ -- SIMPLER MENUS ON A PHONE (Mark, 29 Dec): four cards, no tabs, HOME and BACK in the header; every page's BACK goes where it should
+ do
+  workspace.CurrentCamera.ViewportSize=v(844,390)
+  local from=#nodes+1
+  local go,scr,where,setState=assert(load(whole:sub(1,assert(whole:find("\ncloseB.MouseButton1Click",1,true))).."\n return show,screens,function() return currentScreen end,applyState"))()
+  scr.TOUR=function() end -- (it needs real grounds in the world)
+  local st=act(a,"cancel").state st.clubCreated=true setState(st)
+  local function has(n) -- (only this book's own buttons)
+   for i=#nodes,from,-1 do local o=nodes[i] if o.Name==n and alive(o) and o.Visible~=false then return o end end
+  end
+  local function press(n) assert(has(n),"no "..n.." on "..tostring(where())) has(n).Activated.cb() end
+  local function at(n) assert(where()==n,"on "..tostring(where())..", not "..n) end
+  local function noTabs() for _,n in ipairs({"SEASON","PLAY","CUPS","TOUR","GROUND","DESIGN","CELEBS","SCOUT","TROPHIES","OVERVIEW"}) do assert(not has("Tab"..n),"tab "..n.." on "..where()) end end
+  go("CLUB") press("MenuPLAY") at("HUB") noTabs() assert(not has("MenuBACK"),"GAME MODES: HOME is enough")
+  for _,n in ipairs({"League","Friendly","Cups","MiniGames"}) do assert(has(n),n) end
+  assert(not has("SoloShootout") and not has("TourGrounds"),"the small games are inside MINI GAMES")
+  press("League") at("SEASON") noTabs()
+  press("TableCard") at("LEAGUETABLE") assert(not has("LeagueBack"),"one BACK") press("MenuBACK") at("SEASON")
+  press("FixturesCard") press("MenuBACK") at("SEASON")
+  press("ScoutCard") at("SCOUT") press("ScoutTabPROSPECTS") press("MenuBACK") at("SEASON") -- (a redraw keeps the way back)
+  press("TrophiesCard") press("MenuBACK") at("SEASON") press("MenuBACK") at("HUB")
+  press("Friendly") at("PLAY") press("MenuBACK") at("HUB")
+  press("MiniGames") at("MINIGAMES") press("TourGrounds") at("TOUR") press("MenuBACK") at("MINIGAMES") press("MenuBACK") at("HUB")
+  go("CLUB") press("MenuMYCLUB") at("MYCLUB") noTabs()
+  press("ClubTrophies") at("TROPHIES") press("MenuBACK") at("MYCLUB")
+  press("ClubScout") at("SCOUT") press("MenuBACK") at("MYCLUB")
+  press("ClubInfo") at("OVERVIEW") press("MenuBACK") at("MYCLUB")
+  if has("ClubCelebs") then press("ClubCelebs") at("CELEBS") if has("MenuBACK") then assert(not has("BackToStudio"),"one BACK") press("MenuBACK") at("MYCLUB") end end
+  go("MYCLUB") press("ClubDesign") at("DESIGN") assert(not has("ApplyDesign"),"nothing to keep yet")
+  press("DesignNames") assert(has("RenameClub") and has("RenameGround") and has("WearKit"),"NAMES page") press("MenuBACK") at("DESIGN") assert(has("DesignBadge"),"back to the cards")
+  press("DesignGround") local g=assert(has("GroundSection"),"GROUND LOOK page") local changed
+  for _,o in ipairs(nodes) do if alive(o) and o.kind=="TextButton" and o.Parent==g and tostring(o.Text):find("PITCH",1,true) then changed=true o.Activated.cb() break end end
+  assert(changed and has("GroundSection") and has("ApplyDesign"),"a change keeps you on the page, with APPLY DESIGN there")
+  press("MenuBACK") at("DESIGN") assert(has("DesignBadge") and has("ApplyDesign"),"the change isn't lost") press("MenuBACK") at("MYCLUB")
+  go("PACKS") assert(has("PackOdds") and has("SilverOdds") and has("ClassicOdds"),"every pack's odds are one tap away") assert(not has("OddsButton"),"no ALL ODDS")
+  for _,k in ipairs({{"OpenPack","BuyPack"},{"OpenSilver","BuySilver"},{"OpenGold","BuyGold"},{"OpenLegend","BuyLegend"},{"OpenClassic","BuyClassic"}}) do
+   assert(not (has(k[1]) and has(k[2])),"one button on a pack: "..k[1])
+  end
+  has("SilverOdds").MouseButton1Click.cb() at("ODDS")
+  go("SQUAD")
+  go("TOUR") -- (the empty stand-in: nothing of this book's is left for the checks after this one to find)
+  workspace.CurrentCamera.ViewportSize=v(1280,720)
+  print("PASS phone menus: every card and every BACK pressed, nothing lost")
+ end
 end
 
 -- Exercise the real Kit Designer callbacks, datastore load and match assembly.

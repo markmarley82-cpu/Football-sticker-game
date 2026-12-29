@@ -9,7 +9,7 @@ As of 29 Dec 2026, early hours.
 - LIVE: Mark says he has published version 292 (29 Dec, about 04:15 UTC; not confirmed in the live game yet). Studio's saved copy is 292 (291's leave a match and you lose it and bug hunt fixes, plus going up pays, how far to your next pack, and the new player counts), its 41 scripts match git at 7d522d4.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
-- PHONE IS CHANGING: StickerBook (simpler menus on phones: MORE GAMES, PACKS, YOUR CLUB, SQUAD, the tabs along the top). Mark, 29 Dec: "Go ahead let me see it when done".
+- PHONE IS CHANGING: nothing.
 - NOW: (1) the ten Roblox badges, free ones only, waiting for Mark to share assets/roblox-badges with Studio's Assistant; (2) the crossbar card picture, waiting for Mark to import hub-crossbar.png; (3) 292 is published: the live-only checks of leaving, top of OPEN; (4) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
@@ -33,6 +33,15 @@ As of 29 Dec 2026, early hours.
 
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
+
+### SIMPLER MENUS ON A PHONE: LOOK AT THEM IN STUDIO (written by the phone, 29 Dec). Mark: "a bit complicated in the menus still", "Go ahead let me see it when done"
+Code is in (src/StickerBook.lua only; 40 of 40 suites, not seen in Studio). Phones only, apart from one name: MORE GAMES is now GAME MODES everywhere (Mark: "seems like I'm advertising different games").
+- GAME MODES: LEAGUE, FRIENDLY, CUPS, MINI GAMES (+ WATCH). MINI GAMES (new screen MINIGAMES): SHOOTOUT, CROSSBAR, TOUR.
+- YOUR CLUB (new screen MYCLUB): GROUND, EDIT CLUB, CELEBRATIONS, TROPHIES, with SCOUT and CLUB INFO small at the top.
+- EDIT YOUR CLUB: four cards; NAMES and GROUND LOOK open a page each. APPLY DESIGN only shows when there's something to keep.
+- No tabs in those two parts: HOME and BACK beside it, always the same place (screens.takeBack gives BACK a screen's own way back).
+- PACKS: one button a pack (OPEN or BUY), odds behind the ? on it. SQUAD: name, position, rating, fitness; tap a man for the rest.
+CHECK in the phone emulator, then save a version and send Mark pictures: (a) every card's picture, mostly MINI GAMES, the ground cards' corners and the man on CELEBRATIONS; (b) the ? is easy to hit and the pack under it still opens; (c) BACK from every screen, from the kit designer and the badge editor too; (d) after a solo shootout and after the crossbar, where he lands; (e) the computer looks the same as before. Drawn pictures: docs/qa/phone-menus.
 
 WHERE NEW PLAYERS STOP: a day or two after Mark publishes 292, look at his creator page, Analytics, Funnel, for the five steps.
 
