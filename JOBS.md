@@ -40,6 +40,8 @@ SEE THE PHONE'S THREE FIXES AND YOUR BUG SWEEP TOGETHER, THEN SAVE (phone, 29 De
 - MISSED SHOTS: the picture changes just as the keeper has the ball in his arms; if the picture doesn't change, the ball is thrown back to him from behind the goal. See that this looks right, it's the one the tests can't judge.
 - SWAP BOARD: with two players if you can: list a card, sell or trade the last spare, and it comes off the board for everyone; cooldown messages say "1 second", not "1 seconds".
 
+POSITION CHANGED WHILE BANNED NEVER HAPPENS (phone's sweep, 29 Dec; small; do it before you save the version above). Change YOUR PLAYER's position while he's banned or injured: the game says "You play CENTRE BACK (CB)!", but placeMe (StickerServer) returns nil and nothing calls it again when he's back. Shown by a test: ST to CB while banned, ban over, three matches later he still stands at ST. The bug sweep's comment says he "moves when he's back": he doesn't. Suggested: remember it (say p.me.toPlace=true, saved with me in writeProfile and read back in loadProfile), and call placeMe once he can play again, unless Mark's player has been moved by hand since (SetTeam clears it). Say so in the message too: "You'll move when you're back." Add the ban running out to tests/playermanager.lua.
+
 WHERE NEW PLAYERS STOP: a day or two after Mark publishes 292, look at his creator page, Analytics, Funnel, for the five steps.
 
 LEAVING A MATCH: WHAT ONLY THE LIVE GAME CAN SHOW (the rest is seen and saved in 291: see DONE). After Mark publishes it:
