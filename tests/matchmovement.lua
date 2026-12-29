@@ -382,6 +382,15 @@ do
 		ok(L.headed==was+1 and struck==true,call..": headed at goal") ok(up>1,"he jumps: "..up) ok(gap<2.6,"off his head, not near it: "..gap)
 		go(1)
 	end
+	-- he takes his time to pick (29 Dec: after 9 seconds the ball was never delivered). The card holds the match; 25 s is the longest
+	for _,wait in ipairs({3,12,25}) do
+		scene.minute(8,"home",0) go(.5) scene.setPiece("corner","home","Red7","Red10") scene.hold(true) go(wait) scene.hold(false) go(1)
+		local b0=scene.ball() scene.deliver("FAR","home","Red10",false)
+		ok(dist(scene.ball(),b0)>15,"delivered after "..wait.." s: "..dist(scene.ball(),b0)) go(3)
+	end
+	-- one that's been and gone isn't brought back by a later card
+	scene.minute(8,"home",0) go(.5) scene.setPiece("corner","home","Red7","Red10") go(12) scene.hold(true) go(1) scene.hold(false)
+	ok(not (L.setUntil and clock<L.setUntil),"an old corner stays over") go(1)
 	-- a corner headed clear: the ball goes away from goal off the defender
 	scene.minute(9,"home",0) go(.5) scene.setPiece("corner","home","Red7","Red10")
 	local n0=L.headers or 0

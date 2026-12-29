@@ -131,6 +131,7 @@ end
 -- write a player's changed numbers (at most once a minute; force = leaving the game)
 function HallOfFame.submit(userId, profile, Data, force)
 	if not ctx.DataStoreService or type(userId) ~= "number" or userId <= 0 then return false end
+	if profile.canSave == false then return false end -- his save didn't load: he's playing from nothing, and it would go over his real numbers
 	local last = sent[profile]
 	if not force and last and ctx.now() - last.at < HallOfFame.SUBMIT_GAP then return false end
 	last = last or { values = {} }

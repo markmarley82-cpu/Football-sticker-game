@@ -4720,7 +4720,9 @@ screens.CUPS = function(message)
 			if locked then
 				return
 			end
+			locked = true -- (pressed twice, it played two matches at once)
 			local r = compAsk("watch")
+			locked = false
 			if r and r.match then
 				show("MATCH", r.match)
 			else
@@ -9976,7 +9978,9 @@ screens.MATCH = function(result)
 			say("", s, nil, THEME.draw)
 		end
 		if scene then
-			scene.finish(scoreT.Text, result.cupPens and (result.cupPens.won and 1 or -1) or nil)
+			-- (who won, from the newest result: the 3D view only knows the one it was started with)
+			local pens = result.cupPens or result.shootout
+			scene.finish(scoreT.Text, pens and (pens.won and 1 or -1) or math.sign(result.homeGoals - result.awayGoals))
 		end
 		-- whoever scored the most gets his picture up at the end
 		local star, starSide, most = nil, nil, 0
@@ -17228,7 +17232,9 @@ task.spawn(function()
 			notice("Finish what you're doing first, then press WATCH FINAL on the CUPS screen.")
 			return
 		end
+		locked = true
 		local r = compAsk("watch")
+		locked = false
 		if r and r.match then
 			setWindowOpen(true)
 			show("MATCH", r.match)
@@ -17718,7 +17724,7 @@ task.spawn(function()
 		local old = win:FindFirstChild("Body")
 		local preview = win:FindFirstChild("TradeInspect")
 		if preview then preview:Destroy() end
-		local previous = L.phone and old and old:FindFirstChild("TradeAlbum")
+		local previous = old and old:FindFirstChild("TradeAlbum") -- (the list stays where he'd scrolled to)
 		local offset = previous and previous:GetAttribute("Tab") == F.tab and previous.CanvasPosition
 		if old then old:Destroy() end
 		local sure = win:FindFirstChild("AreYouSure")
@@ -17769,8 +17775,8 @@ task.spawn(function()
 			if mid then mid.ZIndex = 16 end
 		end
 		drawBrowse(body, v)
-		if L.phone and not v.held then
-			local album = body:FindFirstChild("TradeAlbum")
+		local album = not v.held and body:FindFirstChild("TradeAlbum")
+		if album then
 			album:SetAttribute("Tab", F.tab)
 			if offset then
 				task.defer(function() if album.Parent then album.CanvasPosition = offset end end)

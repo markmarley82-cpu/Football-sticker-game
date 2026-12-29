@@ -2562,6 +2562,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 	-- the match screen is waiting for you (quick choice, your shot, your save): true = the live play
 	-- stands still (men, ball, camera) until hold(false); scripted moments still play
 	function scene.hold(on)
+		-- a corner / free kick that was set up when the card came up is still set up when he's picked, however long he took
+		-- (29 Dec: it ran out after 9 seconds, and the ball was never delivered)
+		if on==true and not live.held then live.setKept=live.setUntil and os.clock()<live.setUntil and live.set or nil end
+		if on~=true then
+			if live.setKept and live.setKept==live.set and live.setUntil then live.setUntil=math.max(live.setUntil,os.clock()+9) end
+			live.setKept=nil
+		end
 		live.held=on==true or nil
 	end
 	local saved

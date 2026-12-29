@@ -429,6 +429,12 @@ do
  ok(q.clPointsDirty==true,"a failed send stays waiting")
  C.clTick()
  ok(st.data["9001"]==3*C.CL_WIN,"and goes next time")
+ -- a session whose save didn't load (canSave=false, he starts from nothing) never goes over his real points or team
+ local real,team=st.data["9001"],teams.data["u9001"]
+ q.canSave,q.cl.points,q.clSnapAt=false,0,nil
+ C.matchPlayed(p,q,1,1) C.clTick()
+ ok(q.cl.points==1 and st.data["9001"]==real and teams.data["u9001"]==team,"a save that didn't load: the table keeps his real points ("..tostring(st.data["9001"])..")")
+ q.canSave=true
  leave(p)
  print("PASS points sent while matches finish")
 end

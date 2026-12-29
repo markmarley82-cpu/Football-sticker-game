@@ -6,10 +6,10 @@ straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
 As of 29 Dec 2026, night.
-- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 296 (292 plus the simpler phone menus, the crossbar picture, the bug sweep, the new badge screen, the swap board and the ball), its 41 scripts match git. 296 is ready for Mark to publish (Alt+P); the bug hunt on it is at the top of OPEN.
+- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 296 (292 plus the simpler phone menus, the crossbar picture, the bug sweep, the new badge screen, the swap board and the ball), its 41 scripts match git. Before he publishes: the first five fixes from the bug hunt (top of OPEN) go into Studio.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
-- PHONE IS CHANGING: Competitions, HallOfFame, MatchDay, StickerBook (Mark, 29 Dec: "Aye, fix those five now": A1 to A5 at the top of OPEN). PC: leave these four alone till this says nothing.
+- PHONE IS CHANGING: nothing (finished 29 Dec: A1 to A5 of the bug hunt are written and on main; NOT in Studio yet).
 - NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) Mark publishes 296, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
@@ -35,12 +35,13 @@ As of 29 Dec 2026, night.
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
 BUG HUNT ON 296 (phone, 29 Dec, late. Mark: "Look for game bugs"). For the PC, top first. Nothing here is a crash and nothing loses a card or a coin from an album. "Test" = seen offline on the real scripts; "read" = traced in the code only. None of it has been seen in Studio.
-A. BEFORE MARK PUBLISHES
-1. A SESSION WHOSE SAVE DIDN'T LOAD OVERWRITES HIS REAL SCORES (test). canSave=false means he plays from scratch, and those numbers still go out: Competitions.lua `flush` (15 points became 1; it isn't sent right again until his next fixture that counts) and HallOfFame.lua `submit` (60 wins became 1, best team 80 became 55; put right the next time he plays with his save). Fix: `if not profile.canSave then return end` at the top of `flush`, and the same in `submit` (`profile.canSave == false`). On leaving, `Comp.leaving` runs before the save lets go and a good save leaves canSave true, so neither is blocked. Also `givePrize`: with canSave false the prize goes into a profile that's never saved; use the waiting `prize_` store.
-2. FULL TIME: NOBODY CELEBRATES A NORMAL WIN IN 3D (test). MatchDay `scene.finish` reads the `result` it was started with (0-0 or the first few minutes); StickerBook has swapped in newer ones since. Fix: StickerBook 9979, always pass the winner: 1 / 0 / -1 from the current result's goals when there are no cupPens.
-3. A CORNER OR CROSSED FREE KICK IS NEVER DELIVERED IF HE TAKES OVER 9 SECONDS TO PICK (test: 57 studs at 5 s and 8.5 s, 0 at 10 s). MatchDay 2757 `setUntil` = 9 s; the card waits 14 s, 25 s in a first match. Fix: in `deliver` don't look at the clock, only that `live.set` is still this one; or renew setUntil when the hold ends.
-4. WATCH FINAL PRESSED TWICE PLAYS TWO MATCHES AT ONCE (test). StickerBook 4719: set `locked` round `compAsk("watch")` as PLAY TIE does, and check it again after the reply. The notice's WATCH button (17226) has the same gap.
-5. TRADE WINDOW ON A COMPUTER: THE SPARES LIST JUMPS TO THE TOP AFTER EVERY TAP (read). StickerBook 17721 and 17772 keep the place only when `L.phone`: do it on computers too.
+A. THE FIRST FIVE: WRITTEN BY THE PHONE (Mark, 29 Dec: "Aye, fix those five now"). PC: put Competitions, HallOfFame, MatchDay and StickerBook into Studio, see 2 to 5 there, save, and tell Mark it's ready. Each has a test that fails on the old code and passes now; not seen in Studio.
+1. A session whose save didn't load no longer goes over his real Champions League points and team, or his Hall of Fame numbers. A cup prize won in one waits in the store until he next joins (that last bit by reading only).
+2. Full time: the 3D view is told who won from the newest result, so the winners put their arms up and their fans cheer. LOOK AT: win a normal match in 3D.
+3. A corner or crossed free kick is delivered however long he takes to pick. LOOK AT: wait 12 seconds on the card, then NEAR.
+4. WATCH FINAL (the CUPS button and the notice's WATCH) locks while it asks: two presses, one match.
+5. Trade window on a computer: the spares list stays where he'd scrolled to. LOOK AT: needs two players and more than 18 spares.
+All suites pass except the one in 16 below.
 B. SCREENS THAT DRAG HIM BACK (a slow reply, or a quick tap to another screen)
 6. A friendly opens over whatever screen he's gone to (test, 4514): `locked=true` round the PlayMatch call, as startNextFixture does.
 7. TACTICS after picking a man (test, 4272), SCOUT's TAP TO PLAY (read, 16217): only `show` it if he's still on that screen. The book after SELL, if he taps ALBUM (test, 12362-12388): those buttons don't look at `locked`.

@@ -279,12 +279,15 @@ Comp._addPrize = addPrize -- for tests/competitions.lua
 local function givePrize(userId, what, line)
 	local player = Players:GetPlayerByUserId(userId)
 	local profile = player and ctx.profiles[player]
-	if profile then
+	-- (his save didn't load: this profile is never saved, so his prize waits in the store for the next time he joins)
+	local waits = profile and profile.canSave == false and mainStore ~= nil
+	if profile and not waits then
 		addPrize(profile, what)
 		ctx.pushState(player)
 		if line then notice(player, line) end
 		return
 	end
+	if waits and line then notice(player, line .. " It's kept for you: rejoin to get it.") end
 	if not mainStore then
 		warn("[Competitions] Prize for " .. userId .. " not given: saving is off.")
 		return
@@ -1315,6 +1318,7 @@ end
 -- send weekly points and the team snapshot to the DataStores (only what changed)
 local function flush(player, profile, force)
 	if clOff or not teamStore then return end
+	if profile.canSave == false then return end -- his save didn't load: these aren't his real points or team, and they'd go over them
 	if profile.clPointsDirty then
 		local ordered = pointsStore(profile.cl.week)
 		-- marked as sent BEFORE sending (21 Dec): a match that finishes during the send marks it again, so its points

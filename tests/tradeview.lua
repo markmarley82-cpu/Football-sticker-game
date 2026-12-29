@@ -113,3 +113,48 @@ for _,board in ipairs({{760,290},{760,330},{844,330},{900,354}}) do
 	assert(w>=170 and pic>=36 and h-pic-24-button-6>=42)
 end
 print("PASS phone shop description and image space on four boards")
+
+-- the list of spares stays where he'd scrolled to, on a computer as well as a phone (29 Dec), and starts at the top on the other tab
+local redrawAt = assert(load([[
+return function(phone,held,tab)
+	local L={phone=phone,W=900,H=600,head=50,msg=40,msgSize=20,title=20,btn=18,panelY=100,panelH=100}
+	local THEME,Enum={},{Font={},TextTruncate={},ScaleType={}}
+	local UDim2={fromScale=function() end,fromOffset=function() end}
+	local Data={cell=function() end}
+	local screens={cellPic=function() end,cellOn=function() end}
+	local function node() local n={kids={},at={}}
+		function n:FindFirstChild(k) return self.kids[k] end function n:Destroy() self.gone=true end
+		function n:GetAttribute(k) return self.at[k] end function n:SetAttribute(k,v) self.at[k]=v end
+		n.MouseButton1Click={Connect=function() end} return n end
+	local Instance={new=node}
+	local win=node()
+	local function box(p,_,_,_,_,_,name) local n=node() n.Parent=p if p.kids then p.kids[name]=n end return n end
+	local function btn() return node() end
+	local function text() return node() end
+	local function corner() end local function layout() end local function drawSide() end local function ask() end
+	local function drawBrowse(body,v) if v.held then return end local a=node() a.Parent=body a.CanvasPosition=0 body.kids.TradeAlbum=a end
+	local task={defer=function(f) f() end}
+	local F={open=true,tab="MINE",endsAt=0,view={held=false,timeLeft=60,mine={},theirs={},with={name="A"}}}
+	local timerBar,redraw
+]] .. section("	redraw = function()\n		local v = F.view", "		-- the bottom row: USE COINS, READY, CONFIRM") .. [[ end
+	redraw()
+	win.kids.Body.kids.TradeAlbum.CanvasPosition=240
+	F.tab=tab F.view.held=held redraw()
+	local a=win.kids.Body.kids.TradeAlbum
+	return a and a.CanvasPosition
+end]]))()
+for _,phone in ipairs({true,false}) do
+	assert(redrawAt(phone,false,"MINE")==240,"the list stays where it was")
+	assert(redrawAt(phone,false,"THEIRS")==0,"the other tab starts at the top")
+	assert(redrawAt(phone,true,"MINE")==nil,"no list while they're held")
+end
+print("PASS the trade list keeps its place on phones and computers")
+
+-- full time: the 3D view is told who won from the newest result (29 Dec: it only knew the first one, 0-0, so nobody cheered)
+local told = assert(load("return function(result) local out local scoreT={Text=''} local scene={finish=function(_,won) out=won end}\n" ..
+	section("local pens = result.cupPens or result.shootout", "		end\n		-- whoever scored the most") .. "return out end"))()
+for _,c in ipairs({{3,1,1},{1,1,0},{0,2,-1}}) do assert(told({homeGoals=c[1],awayGoals=c[2]})==c[3]) end
+for _,mode in ipairs({"cupPens","shootout"}) do for _,won in ipairs({true,false}) do
+	assert(told({homeGoals=1,awayGoals=1,[mode]={won=won or nil}})==(won and 1 or -1))
+end end
+print("PASS full time: the winners celebrate")

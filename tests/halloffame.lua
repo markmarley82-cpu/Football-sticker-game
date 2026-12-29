@@ -359,4 +359,16 @@ store["player_21"].hall={goals={x=-3},apps={y="lots",z=2},honours=7,cleanSheets=
 local cleaned=api.load(pa)
 ok(cleaned.hall.cleanSheets==0 and cleaned.hall.goals.x==nil and cleaned.hall.apps.y==nil and cleaned.hall.apps.z==2 and next(cleaned.hall.honours)==nil and cleaned.hall.bestTeam==0,"bad saved hall cleaned")
 print("PASS hall of fame in the server: counted in matches (both sides), sent to the boards, saved, loaded, bad saves")
+-- a session whose save didn't load (canSave=false) never goes over his real numbers
+do
+ local st,now={},0
+ local H2=dofile("HallOfFame.lua")
+ H2.init({now=function() return now end,DataStoreService={GetDataStore=function() return {SetAsync=function() end} end,
+  GetOrderedDataStore=function(_,_,id) return {SetAsync=function(_,k,v) st[id..k]=v end} end}})
+ local real=H2.clean({games=100,wins=60,bestTeam=80})
+ H2.submit(5,{hall=real,clubName="A",canSave=true},{BY_KEY={}},true)
+ local fresh={hall=H2.clean(nil),clubName="A",canSave=false}
+ H2.record(fresh,{},0,55,1) H2.submit(5,fresh,{BY_KEY={}},true)
+ ok(st.wins5==60 and st.team5==80 and st.games5==100,"a save that didn't load leaves the boards alone: "..tostring(st.wins5))
+end
 print("ALL PASS: "..checks.." checks")

@@ -930,6 +930,21 @@ do
   screens2.OPENING,screens2.LOOKS=oldO,oldL
  end
 
+ -- WATCH FINAL pressed twice while the server's thinking plays one match, not two (29 Dec)
+ do
+  t=t+100
+  local asked,shown=0,0
+  local r={}
+  local comp={InvokeServer=function(_,what) if what=="watch" then asked+=1 task.wait(.3) return {match=r} end return {cup={phase="done",canWatch=true,canStart=true}} end}
+  local showW,stW,scrW,setW=assert(load(scriptSrc.."\nlocal noticeGui=Instance.new('ScreenGui') local function notice() end screens.chatBox=screens.chatBox or function() end\n return show,applyState,screens,function(c) compRemote=c end"))()
+  stW(api.state(a)) setW(comp)
+  scrW.MATCH=function() shown+=1 end
+  showW("CUPS")
+  local b=assert(named("WatchFinal"),"WATCH FINAL")
+  task.spawn(function() b.Activated.cb() end) task.wait(.1) b.Activated.cb() task.wait(1)
+  assert(asked==1 and shown==1,"one final: asked "..asked..", shown "..shown)
+  print("PASS WATCH FINAL pressed twice plays it once")
+ end
  -- watch a whole match on the new screen with nobody pressing anything
  t=t+100
  local result=api.match(a,D.CLUBS[3].name)
