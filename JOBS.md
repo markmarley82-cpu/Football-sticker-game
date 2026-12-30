@@ -36,6 +36,13 @@ As of 30 Dec 2026, 03:45.
 
 OPENING THE GAME TO UNDER 16s: 0 of 100 highly engaged players of 16+ (30 Dec). Look at Manage audience now and then (look only) and write the number here. Everything else on that list is ticked.
 
+FOUND IN THE LIVE GAME (Mark, on his phone, 30 Dec, 299). For version 300. Mark publishes it AFTER his advert ends on 1 January, so everyone who comes from it has played the same version. Don't publish.
+- THE LEAGUE TV IS BLANK (docs/qa/live-299/league-tv-blank-phone.png): the casing is there but nothing at all is on the screen, not even the LEAGUE TABLE words, so no face was attached. Most likely cause (read in the code, NOT seen happening): the TV reaches a phone late, or is dropped when he's far off and comes back when he walks up (Roblox streaming; check workspace.StreamingEnabled in the real place and write it here). drawLeagueTV (StickerBook) looks for "Display -Z" / "Display +Z" only when a new state comes in (a coin, pack or match). If they aren't there then, it draws nothing, or its Adornee is a part that's gone, and nothing tries again while you walk about.
+  FIX: make and draw the two faces whether or not the parts are there, and once a second set each face's Adornee to the TV's part if it's missing or a different one (cheap: two FindFirstChilds; no redraw unless the table changed). Don't give up for good after WaitForChild's 15 s. Keep the "only redraw when the table changes" rule (21 Dec, speed). New things on an existing table or in a block: StickerBook is near the 200-local limit.
+  TEST: an offline one (TV not there at first, then there; part taken away and a new one put back; the face is on the new part and the table isn't rebuilt), then in Studio on the phone simulator with streaming ON: walk to the far end (League Arch), come back, look at both sides.
+  LivePitch.lua line 217 (sg.Adornee = screen) sets its screen once too: see if it can go blank the same way.
+- HIS OWN CLOTHES: in the same picture he's in a denim shirt and jeans, not his club kit. Right if he has WEAR KIT off. If it's on in his save, find out why the kit didn't go on.
+
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
 - A day or two later: Analytics, Funnel (the five steps) and the feedback that's come in. Fix the step where most of them stop, first.
