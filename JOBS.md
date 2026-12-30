@@ -34,6 +34,14 @@ As of 30 Dec 2026, 00:50.
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
+THE GAME'S PAGE ON ROBLOX (Mark, 30 Dec: "get the PC to do it"). He wants as little to do as possible. Do this first.
+- On create.roblox.com, open FCG League and set the name, description, icon and four thumbnails. All the words and files, in order, are in docs/promo/GAME-PAGE.md.
+- FIRST write down the old name and description in that file and take a picture of the page (docs/qa/game-page/), so it can be put back.
+- Only those four things. Don't touch the server size, who can play, prices or anything else. NO ADVERT, and nothing that costs Robux or money: if anything asks for payment, stop and tell Mark.
+- If the icon is already that picture, leave it. If a picture needs a folder shared or a Confirm box pressed, that's Mark's: do all the rest first, then tell him the one button to press, in one line.
+- If Roblox turns down a word or a picture, leave the old one there and say which. Don't try to get round it.
+- After saving, look at the public page and say what really shows (pictures may still be waiting to be checked by Roblox).
+
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
 - A day or two later: Analytics, Funnel (the five steps) and the feedback that's come in. Fix the step where most of them stop, first.
