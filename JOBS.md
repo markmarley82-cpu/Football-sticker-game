@@ -5,13 +5,13 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 30 Dec 2026, 00:50.
+As of 30 Dec 2026, 03:45.
 - LIVE: Mark says he has published version 299 = THE TEST BUILD (30 Dec; not confirmed in the live game yet). Studio's saved copy is 299 too, its 41 scripts match git.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
 - NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 299 is out: the server size is set to 6 (Mark; Roblox's public page shows 6); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
-- ChatGPT: nothing open. All 24 rounds delivered. Its January campaign (eight banners and a 24 s trailer) is on main in promo/fcg-january-2027: Mark puts the banners on the game page, the trailer is for social only (nobody on this side has watched it).
+- ChatGPT: nothing open. All 24 rounds delivered. Its January campaign (eight banners and a 24 s trailer) is on main in promo/fcg-january-2027: four of the banners are on the game's page (30 Dec), the trailer is for social only (nobody on this side has watched it).
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
 
@@ -33,6 +33,8 @@ As of 30 Dec 2026, 00:50.
 
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
+
+OPENING THE GAME TO UNDER 16s: 0 of 100 highly engaged players of 16+ (30 Dec). Look at Manage audience now and then (look only) and write the number here. Everything else on that list is ticked.
 
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
@@ -78,17 +80,18 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 
 ## DONE
 
-THE GAME'S PAGE, TWO MORE BITS (phone, 30 Dec). Do these first. Nothing that costs Robux or money.
-- NEW ICON. Mark spotted that he's shooting away from the goal: the keeper dives behind him. Same picture with the goal and keeper taken out: assets/league-art/listing/icon-no-keeper.png. Change the icon on the game's page to it. Only the icon.
-- "AGES 16+" IS WHY KIDS CAN'T PLAY. Roblox's rules now: a new game only opens to age-checked players of 16 and over (and trusted friends) until it passes its checks for Kids (5-8) and Select (9-15). LOOK ONLY, change nothing: Creator Hub > the game > Publish Settings > Manage Audience (or Audience > Reach). Write here which of these are ticked and which aren't: account checked with ID, 2-step verification, the whole content questionnaire, the fee (1,000 Robux, given back later) or 2 months of Roblox Plus / Premium, and the count of highly engaged players (needs 100 in 60 days). Picture in docs/qa/game-page/, with nothing personal of Mark's in it. DON'T pay anything, and leave his ID and his account to him.
-- Then tell Mark in two or three plain lines what's left for him to do.
+THE GAME'S PAGE, TWO MORE BITS (PC, 30 Dec): DONE.
+- NEW ICON: icon-no-keeper.png is on the game's page and shows publicly (docs/qa/game-page/after-icon.png).
+- FRONT PAGE PICTURES (Mark: "Swap them"): the five old ones on the Home Page tab are switched off (not deleted) and the four January ones are on. Checked after a reload (after-home-thumbnails.png).
+- WHY IT SAYS 16+ (looked only, nothing changed; ages-16-checklist.png). TICKED: game details, content rating questions, ID check, 2-step verification, the publishing fee (paid; the page says it's refunded 22 Mar 2027). NOT TICKED: "Reach 100 highly engaged players": 0 so far (29 Dec, 11 pm). That's the only thing left.
+- What it means (Roblox's own page, create.roblox.com/docs/production/publishing/kids-and-select): 100 plays by real, age-checked players of 16+ inside 60 days; Roblox judges them by account age, play history and spending on Roblox, updated hourly. After that it opens to 5-8s and 9-15s. The fast way is 50,000 Robux: NOT suggested. Trusted friends can play now, and a parent can allow a single game for their own child in Roblox's parental settings.
+- So the first posts and any advert should be aimed at players of 16 and over.
 
 THE GAME'S PAGE ON ROBLOX (PC, 30 Dec): DONE, live on the public page.
 - Name is now "FCG League: Football Cards", with the new description, the new icon (it was a different picture) and the four January pictures in the order asked: Dream Team, No Pay To Win, Stadium, Challenge. Roblox passed all of them.
 - Checked on the public page and in Roblox's public listing. Pictures in docs/qa/game-page/ (before and after). Old name and description are in docs/promo/GAME-PAGE.md.
 - The old overview picture is still there, fifth. Nothing else was touched and nothing cost anything.
-- NOT changed: the five older pictures on the "Home Page" tab (the ones shown on Roblox's own front page). They're a separate set and the job didn't name them.
-- The page still says Ages 16+.
+- The page still says Ages 16+ (why: the note above).
 
 **THE TEST BUILD (30 Dec). Saved in the real place: VERSION 299.** Not published. Same code as git (41 scripts, sum 1536308200).
 - TESTS: 43 of 43 lighter and heavy parts pass on the final code, the new 7th player one (T_plots) included. The 6 slow match movement parts were not run again (MatchDay hasn't changed since they passed on 297).
