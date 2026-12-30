@@ -1,7 +1,7 @@
 # A shorter first match: the plan (30 Dec 2026)
 
-**DON'T BUILD THIS YET.** It waits for Mark's go, after the Funnel from his advert is in (31 Dec or later).
-Build it if a lot of people reach "Kicked off first match" and don't reach "Finished first match".
+**Step A is written (30 Dec, for version 300). DON'T BUILD B AND C YET.** They wait for Mark's go, after the Funnel from his advert is in (31 Dec or later).
+Build them if a lot of people reach "Kicked off first match" and don't reach "Finished first match".
 
 Why: Mark watched a stranger make their club, kick off, and leave half way through the first match. One person, so not proof.
 
@@ -17,9 +17,9 @@ the PC's first match as a stranger took about 3 minutes in 3D):
 **The first match is the slowest one in the game.** MATCH_PACE.FIRST (StickerBook) was copied from NORMAL on 23 Dec. When SHORT
 came in on 29 Dec, FIRST only got its `short = true` (what's left out), not its quicker lines, goals, cuts and half time.
 
-## Step A: the quick win (small, looks only)
+## Step A: the quick win (small, looks only): WRITTEN, not seen in Studio. Measured the same way: 144 s down to 99
 - MATCH_PACE.FIRST = SHORT's timings, but keep the long waits for the player: choice 25, and your shot and save as they are.
-  Half time 8 s, not 20. FIRSTFULL stays as it is. About 45 s off, no result changed.
+  Half time 8 s (and 3 more for the coach's picture), not 20. FIRSTFULL stays as it is. About 45 s off, no result changed.
 
 ## Step B: something to do straight away
 - Only in the very first match (`live.first`, StickerServer kickOff): the first moment is YOUR SHOT, in the first 3 match minutes,

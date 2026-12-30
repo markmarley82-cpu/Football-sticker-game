@@ -72,9 +72,8 @@ local MATCH_PACE = {
 -- bit shorter. Only how long things show: everything not listed is as NORMAL. From the second match on it's the usual.
 -- 24 Dec play-through as a new player: the PLAY is shorter but the waits for YOU are longer (they were the shortest of all:
 -- 6 s to read three free kick cards, 4 s of half time), and your shot waits twice as long.
-MATCH_PACE.FIRST = table.clone(MATCH_PACE.NORMAL)
-for k, v in pairs({ half = 28, halfTime = 20, coachRead = 5, quietEvery = 0, goalSteps = 1, choice = 25 }) do MATCH_PACE.FIRST[k] = v end
-MATCH_PACE.FIRSTFULL = table.clone(MATCH_PACE.FIRST)
+MATCH_PACE.FIRSTFULL = table.clone(MATCH_PACE.NORMAL)
+for k, v in pairs({ half = 28, halfTime = 20, coachRead = 5, quietEvery = 0, goalSteps = 1, choice = 25 }) do MATCH_PACE.FIRSTFULL[k] = v end
 -- SHORT MATCH (Mark, 29 Dec: "Aye, write those three now"; the lads thought it was cool but wouldn't play on): the usual way to
 -- play. Straight from one big moment to the next: your shots, saves and choices, every goal, red cards, your own injuries and
 -- subs (mclock.small is the list of what's left out); only your own scorers celebrate, and the cuts are quicker. The rest still happens, and is in the numbers and Key Moments. No coin
@@ -82,7 +81,10 @@ MATCH_PACE.FIRSTFULL = table.clone(MATCH_PACE.FIRST)
 MATCH_PACE.SHORT = table.clone(MATCH_PACE.NORMAL)
 for k, v in pairs({ short = true, half = 30, goal = 2, afterGoal = 0.3, goalSteps = 1, kickOff = 2, wipeStay = 0.6, halfTime = 8, coachRead = 3,
 	lineBase = 0.7, perLetter = 0.015, lineMin = 1.3, lineMax = 2 }) do MATCH_PACE.SHORT[k] = v end
-MATCH_PACE.FIRST.short = true
+-- 30 Dec: the first match had kept the old, slower timings, so it was the longest in the game (a stranger left half way through
+-- it). It's as quick as SHORT now; only the wait for your answer stays long. (docs/FIRST-MATCH-PLAN.md, step A)
+MATCH_PACE.FIRST = table.clone(MATCH_PACE.SHORT)
+for k, v in pairs({ half = 28, quietEvery = 0, choice = 25 }) do MATCH_PACE.FIRST[k] = v end
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
@@ -1469,10 +1471,17 @@ end
 -- league-tv-layout.json on a 1200 x 670 face.
 --------------------------------------------------------
 local LEAGUE_TV_FACE = "rbxassetid://116448951314121"
-local tvFaces = {}
+local tvFaces = { sides = { { "Display -Z", Enum.NormalId.Front }, { "Display +Z", Enum.NormalId.Back } } }
+-- Put the faces on the TV that's in the world now. A phone only has the parts near you (30 Dec, Mark's own phone: a blank
+-- screen), so the TV can come late, or go and come back as you walk about: looked at once a second (near the end of this script), never redrawn for it.
+function tvFaces.hang()
+	local tv = workspace:FindFirstChild("LeagueTableTV")
+	for _, side in ipairs(tvFaces.sides) do
+		local face, screen = tvFaces[side[1]], tv and tv:FindFirstChild(side[1])
+		if face and screen and face.Adornee ~= screen then face.Adornee = screen end
+	end
+end
 local function drawLeagueTV()
-	local tv = workspace:WaitForChild("LeagueTableTV", 15)
-	if not tv then return end
 	local s = manager.season
 	local rows = manager.ranking
 	-- only when the table has changed (Mark 21 Dec, "make sure nothing is slowing the game down"): the state comes
@@ -1484,11 +1493,10 @@ local function drawLeagueTV()
 	end
 	sig = table.concat(sig, ";")
 	local live = tvFaces["Display -Z"]
-	if sig == tvFaces.sig and live and live.Parent and live.Adornee and live.Adornee.Parent then return end
+	if sig == tvFaces.sig and live and live.Parent then return tvFaces.hang() end
 	tvFaces.sig = sig
-	for _, side in ipairs({ { "Display -Z", Enum.NormalId.Front }, { "Display +Z", Enum.NormalId.Back } }) do
-		local screen = tv:FindFirstChild(side[1])
-		if screen then
+	for _, side in ipairs(tvFaces.sides) do
+		do -- (drawn whether or not the TV is here yet: tvFaces.hang puts it up)
 			local gui = tvFaces[side[1]]
 			if not gui or not gui.Parent then
 				gui = Instance.new("SurfaceGui")
@@ -1503,7 +1511,6 @@ local function drawLeagueTV()
 				gui.Parent = localPlayer:WaitForChild("PlayerGui")
 				tvFaces[side[1]] = gui
 			end
-			gui.Adornee = screen
 			gui:ClearAllChildren()
 			local face = Instance.new("ImageLabel")
 			face.Name = "Face"
@@ -1588,6 +1595,7 @@ local function drawLeagueTV()
 			end
 		end
 	end
+	tvFaces.hang()
 end
 
 local meEntry -- your own player-manager card (Data.registerMe, from state.me)
@@ -18785,6 +18793,7 @@ local grounds=workspace:WaitForChild("Grounds")
 grounds.DescendantAdded:Connect(track)
 grounds.DescendantRemoving:Connect(function(p) crowd[p]=nil groundOf[p]=nil end)
 for _,p in ipairs(grounds:GetDescendants()) do track(p) end
+task.spawn(function() while true do task.wait(1) pcall(tvFaces.hang) end end) -- THE LEAGUE TV: its faces on whatever TV is in the world now
 -- FAR-GROUND DETAIL (Mark 21 Dec, "just needs to be optimised so everyone can play"): on this screen only, a ground
 -- far from the camera keeps its fans' bodies and heads; their wee pieces (eyes, hands, scarves, caps: Supporters.isDetail)
 -- are taken out of the world until you come back near. A full ground goes from about 2970 parts to 1500. Phones and
