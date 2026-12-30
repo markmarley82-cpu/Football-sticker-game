@@ -5,12 +5,12 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 29 Dec 2026, night.
-- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 298 (297 plus short matches, double match pay and the home goal), its 41 scripts match git. DON'T publish 298: wait for 299 (top of OPEN).
+As of 30 Dec 2026, 00:50.
+- LIVE: Mark says he has published version 292 (29 Dec; not confirmed in the live game yet). Studio's saved copy is now 299 = THE TEST BUILD, its 41 scripts match git. 299 IS THE ONE TO PUBLISH.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
-- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) PC: THE TEST BUILD at the top of OPEN, saved as 299; Mark publishes 299, then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
+- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) MARK: publish 299 (Alt+P) and set the server size to 6 on the Creator page; then the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -34,18 +34,11 @@ As of 29 Dec 2026, night.
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-THE TEST BUILD (Mark, 30 Dec: "I want a build that's good enough to push out for a test"). That's 299. No new features go in it. PC: do the five below, then this, and only then tell Mark it's ready.
-- PLAY IT AS A STRANGER, on the phone simulator with a brand new save (test stores): WELCOME, first pack, name and kit, first match to full time, the free pack, the second match kicked off. Write down: seconds to the first pack, to the first kick-off, to the second kick-off; any script error; anything cut off, stuck or covered. The first match is on the SHORT pace now and nobody has seen that with a new save.
-- STOPS IT GOING OUT: a script error, a screen he can't get out of, a match that doesn't finish or pay, a save that doesn't come back after rejoining. Fix those. Anything else goes on a list for after the test.
-- Mark sets the SERVER SIZE to 6 on the Creator page (there are 6 grounds).
-- AFTER IT'S OUT: a day or two later, Analytics, Funnel (the five steps) and the feedback that's come in. Fix the step where most of them stop, first.
-
-FIVE SMALL ONES AFTER 298 (Mark, 29 Dec: "Yea" and "do whats best for the game"; written by the phone, tested offline only). PC: put StickerServer and StickerBook into Studio, look, save as 299, tell Mark 299 is the one to publish.
-1. SKIPPED MATCHES PAY THE OLD AMOUNT. A league or FCG Cup match over within 60 s of kick-off (FAIR_PAY.played) gets single pay and the 30 / 15 win bonus, and the full-time card says "Skipped: play it for DOUBLE!". Without it, SKIP every 45 s was about 6,000 coins an hour. The quickest watched match took 95 s. LOOK AT: SKIP a league match and read the card; then play one and check it's double.
-2. THE GOAL SHOWS AFTER A DRAW OR DEFEAT TOO: the NEXT TIME tip keeps its line, the goal goes beside the coins. LOOK AT: a defeat, both sizes.
-3. MORE PLAYERS THAN GROUNDS: the 7th on a server got no ground, even after someone left. Now he's told why, and the first one freed is his (claimPlot, freePlot; tests/plots.lua). LOOK AT if Studio can run enough players: 7 in, 1 out. If it can't, say so.
-4. SELL IS EASY TO FIND (Mark, 30 Dec: "I can't find where to sell cards"): a SELL tab beside PACKS, BOOK and MARKET (it opens the market's TRADE & SELL side), and the PACKS card on the home screen says "Open, buy, sell". LOOK AT: the four tabs on the phone.
-5. LOOKS SHOP IS A CARD ON YOUR CLUB (Mark, 30 Dec: "The looks shop is well hidden"): a fifth card, "Coming soon" while ALL_SOON is on. Card names on YOUR CLUB and GAME MODES are now one line, as big as fits. LOOK AT: the five cards on the phone, and GAME MODES on the computer.
+TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
+- Mark publishes 299 and sets the SERVER SIZE to 6 on the Creator page (there are 6 grounds).
+- A day or two later: Analytics, Funnel (the five steps) and the feedback that's come in. Fix the step where most of them stop, first.
+- AFTER THE TEST (small, nothing that stops it): right after a first match the achievement pop-ups come one after another in the bottom left corner and sit over the first two YOUR CLUB cards for a few seconds each.
+- Not seen: 7 players on one server (needs 7; the rule passes in tests/plots.lua).
 
 LOOKS SHOP, LEFT OVER (hidden till the shop opens): on the big name sign one or two letters near the middle look dark, by the gate's badge ("HARBOUR ROVERS": the VE; docs/qa/bug-hunt-297/name-sign-on-posts.png). Cause not looked for.
 
@@ -84,6 +77,15 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+**THE TEST BUILD (30 Dec). Saved in the real place: VERSION 299.** Not published. Same code as git (41 scripts, sum 1536308200).
+- TESTS: 43 of 43 lighter and heavy parts pass on the final code, the new 7th player one (T_plots) included. The 6 slow match movement parts were not run again (MatchDay hasn't changed since they passed on 297).
+- PLAYED AS A STRANGER, brand new save, iPhone 13 simulator (a robot pressing the real buttons, so a child will be slower): the first pack is on screen 2 s after the game appears; first match kicked off at 24 s; full time at 3:26 (5-1, SHORT pace, two shots, a free kick and a save); free pack opened; a look round SELL, YOUR CLUB and LOOKS SHOP; second match's team talk at 4:08; it finished 5-0 and paid 130 coins. No script errors, nothing stuck, no words cut off.
+- LEFT AND CAME BACK: that save put in a new session: 835 coins, 1 pack, 15 cards, 2 played 2 won, the purple kit, 1st in Division 3, next match 3 of 10. All there. (Pretend stores, not Roblox's real ones.)
+- THE FIVE SMALL ONES: (1) a skipped win paid single, 125 coins, with "Skipped: play it for DOUBLE!"; a played draw paid double. (2) The goal is beside the coins after a draw, phone and computer size (a defeat not seen: same code). (3) 7th player: tests only. (4) SELL tab: four tabs fit on the phone, SELL opens TRADE & SELL. (5) Five cards on YOUR CLUB fit on the phone, LOOKS SHOP opens with everything COMING SOON; GAME MODES' six cards are one line each on the computer.
+- A FULL match at computer size: 3:07 from pressing FULL to full time, no errors, "42% - 58%" shows whole.
+- EVERY BRANCH looked at: nothing missing from main. ChatGPT's two market bugs were already fixed.
+- NOT CHECKED: a real phone, two real players, 7 players, the live game. Pictures: docs/qa/test-build-299/.
 
 **SHORT MATCHES, DOUBLE MATCH PAY, ONE CLEAR GOAL (29 Dec, written by the phone, put in by the PC). Saved in the real place: VERSION 298.** Not published. 42 of 42 lighter and heavy test parts on the final code (the six long match movement ones not run again: MatchDay hasn't changed since 297); 41 of 41 scripts the same as git. Pictures in docs/qa/short-match-298.
 - Three whole SHORT matches in 3D on the computer size: 2:34, 1:55 and 1:54 from the team talk to the full time card, no script errors. In the two that were timed cut by cut, every jump of the ball was behind the colours but one (15 studs, once, with the camera moving too: most likely one slow frame; none in the match after, 6,820 frames).
