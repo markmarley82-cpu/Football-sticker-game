@@ -1,0 +1,7 @@
+const {chromium}=require('playwright'),{spawn}=require('child_process');const [,,n,mode]=process.argv;
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1080,height:1920}});await p.goto('file://'+__dirname+'/page.html');
+await p.evaluate(async()=>{await document.fonts.load('900 40px M');await document.fonts.load('800 40px M');for(const x of ['chelsea','newcastle','bournemouse','feyenoodle','eindhoovering','miaowmi','gnasher','santoast','chicago','orlando','logo']){const i=new Image();i.src=x+'.png';await i.decode();(window.K=window.K||[]).push(i)}for(let k=1;k<7;k++){const i=new Image();i.src='g'+k+'.jpg';await i.decode();K.push(i)}});
+if(mode){for(const t of mode.split(',')){await p.evaluate(([n,t])=>go(n,t),[n,+t]);await p.waitForTimeout(60);await p.screenshot({path:`s_${n}_${t}.png`})}await b.close();return}
+const L=await p.evaluate(n=>LEN(n),n),fps=30,ff=spawn('ffmpeg',['-y','-loglevel','error','-f','image2pipe','-framerate','30','-c:v','mjpeg','-i','-','-c:v','libx264','-threads','1','-preset','veryfast','-crf','18','-pix_fmt','yuv420p',n+'_v.mp4']);ff.stderr.pipe(process.stderr);
+for(let f=0;f<L*fps;f++){await p.evaluate(([n,t])=>new Promise(r=>{go(n,t);requestAnimationFrame(()=>r())}),[n,f/fps]);const s=await p.screenshot({type:'jpeg',quality:93});if(!ff.stdin.write(s))await new Promise(r=>ff.stdin.once('drain',r))}
+ff.stdin.end();await new Promise(r=>ff.on('close',r));await b.close()})()
