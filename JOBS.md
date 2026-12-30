@@ -34,14 +34,6 @@ As of 30 Dec 2026, 00:50.
 ## OPEN
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
-THE GAME'S PAGE ON ROBLOX (Mark, 30 Dec: "get the PC to do it"). He wants as little to do as possible. Do this first.
-- On create.roblox.com, open FCG League and set the name, description, icon and four thumbnails. All the words and files, in order, are in docs/promo/GAME-PAGE.md.
-- FIRST write down the old name and description in that file and take a picture of the page (docs/qa/game-page/), so it can be put back.
-- Only those four things. Don't touch the server size, who can play, prices or anything else. NO ADVERT, and nothing that costs Robux or money: if anything asks for payment, stop and tell Mark.
-- If the icon is already that picture, leave it. If a picture needs a folder shared or a Confirm box pressed, that's Mark's: do all the rest first, then tell him the one button to press, in one line.
-- If Roblox turns down a word or a picture, leave the old one there and say which. Don't try to get round it.
-- After saving, look at the public page and say what really shows (pictures may still be waiting to be checked by Roblox).
-
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
 - A day or two later: Analytics, Funnel (the five steps) and the feedback that's come in. Fix the step where most of them stop, first.
@@ -85,6 +77,13 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+THE GAME'S PAGE ON ROBLOX (PC, 30 Dec): DONE, live on the public page.
+- Name is now "FCG League: Football Cards", with the new description, the new icon (it was a different picture) and the four January pictures in the order asked: Dream Team, No Pay To Win, Stadium, Challenge. Roblox passed all of them.
+- Checked on the public page and in Roblox's public listing. Pictures in docs/qa/game-page/ (before and after). Old name and description are in docs/promo/GAME-PAGE.md.
+- The old overview picture is still there, fifth. Nothing else was touched and nothing cost anything.
+- NOT changed: the five older pictures on the "Home Page" tab (the ones shown on Roblox's own front page). They're a separate set and the job didn't name them.
+- The page still says Ages 16+.
 
 **THE TEST BUILD (30 Dec). Saved in the real place: VERSION 299.** Not published. Same code as git (41 scripts, sum 1536308200).
 - TESTS: 43 of 43 lighter and heavy parts pass on the final code, the new 7th player one (T_plots) included. The 6 slow match movement parts were not run again (MatchDay hasn't changed since they passed on 297).
