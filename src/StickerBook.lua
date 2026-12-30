@@ -15661,6 +15661,7 @@ screens.newSigning = function(e)
 end
 screens.MARKET = function(tab, response)
 	marketTab = (tab == "TRADE" or tab == "BUY") and tab or marketTab
+	if screens.placeMenu then screens.placeMenu() end -- (MARKET or SELL lit along the top)
 	local r = response or action("market")
 	local buying = marketTab == "BUY"
 	title(content, PHONE and "MARKET" or "TRANSFER MARKET")
@@ -16045,6 +16046,20 @@ end
 			{ name = "ClubCelebs", label = "CELEBRATIONS", sub = "When you score", go = "CELEBS", colour = Color3.fromRGB(215, 110, 30), draw = screens.myCelebCard },
 			{ name = "ClubTrophies", label = "TROPHIES", sub = won == 0 and "Win your first!" or won .. " won", go = "TROPHIES", colour = Color3.fromRGB(120, 60, 190),
 				pic = Data.art("hub-cups") ~= "" and Data.art("hub-cups") or HEADER_ART._comp and HEADER_ART._comp.cup or "" },
+			-- (Mark, 30 Dec: "The looks shop is well hidden": it was only in EXTRAS and on GROUND)
+			screens.LOOKS and { name = "ClubLooks", label = "LOOKS SHOP", sub = Data.LOOKS.ALL_SOON and "Coming soon" or "Paint, lights", go = "LOOKS", colour = Color3.fromRGB(200, 50, 110), draw = function(b, w, h)
+				local sheet = THEME.act("LOOKS")
+				if not sheet then return end
+				local size = math.floor(math.min(w, h) * 0.8)
+				local p = Instance.new("ImageLabel")
+				p.Name = "CardPicture"
+				p.BackgroundTransparency = 1
+				p.Image, p.ImageRectOffset, p.ImageRectSize = sheet[1], sheet[2], Vector2.new(128, 128)
+				p.Position = UDim2.fromOffset(math.floor((w - size) / 2), math.floor((h - size) / 2))
+				p.Size = UDim2.fromOffset(size, size)
+				p.ZIndex = 2
+				p.Parent = b
+			end } or nil,
 		})
 	end
 	-- a row of cards across the screen, each with its picture, name and one line
@@ -16084,12 +16099,12 @@ end
 			elseif c.draw then
 				c.draw(b, cardW, picH)
 			end
-			local words = text(plate, c.label, 6, math.floor(plateH * 0.12), cardW - 12, math.floor(plateH * 0.44), PHONE and 20 or 34, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+			-- one line, as big as fits (five cards are narrow: CELEBRATIONS ran off the edge)
+			local big = PHONE and 20 or 34
+			local wide = TextService:GetTextSize(c.label, big, Enum.Font.GothamBlack, Vector2.new(4000, 100)).X
+			local words = text(plate, c.label, 4, math.floor(plateH * 0.12), cardW - 8, math.floor(plateH * 0.44), math.min(big, math.floor(big * (cardW - 14) / math.max(1, wide))), THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
 			words.ZIndex = 2
-			words.TextScaled = true
-			local cap = Instance.new("UITextSizeConstraint")
-			cap.MaxTextSize = PHONE and 20 or 34
-			cap.Parent = words
+			words.TextWrapped = false
 			text(plate, c.sub, 4, math.floor(plateH * 0.58), cardW - 8, math.floor(plateH * 0.32), PHONE and 11 or 16, THEME.text, Enum.Font.GothamBold, Enum.TextXAlignment.Center).ZIndex = 2
 			b.Activated:Connect(function()
 				if locked then return end
@@ -16494,14 +16509,14 @@ end)()
 ------------------------------------------------------------
 ;(function()
 	local GROUPS = {
-		{ key = "HOME", tabs = {}, also = { CLUB = 1, ACHIEVEMENTS = 1, MISSIONS = 1, FEEDBACK = 1, LOOKS = 1 } },
+		{ key = "HOME", tabs = {}, also = { CLUB = 1, ACHIEVEMENTS = 1, MISSIONS = 1, FEEDBACK = 1 } },
 		{ key = "PLAY", tabs = { { "LEAGUE", "SEASON" }, { "FRIENDLY", "PLAY" }, { "CUPS", "CUPS" }, { "TOUR", "TOUR" } },
 			also = { CL = "CUPS", HUB = 1, MINIGAMES = 1, FIXTURELIST = "SEASON", LEAGUETABLE = "SEASON" } },
 		{ key = "TEAM", tabs = { { "PICK TEAM", "TACTICS", "PICK" }, { "SQUAD", "SQUAD" }, { "YOUR PLAYER", "YOURPLAYER", "YOU" } }, also = {} },
-		{ key = "CARDS", tabs = { { "PACKS", "PACKS" }, { "STICKER BOOK", "BOOK", "BOOK" }, { "MARKET", "MARKET" } },
+		{ key = "CARDS", tabs = { { "PACKS", "PACKS" }, { "STICKER BOOK", "BOOK", "BOOK" }, { "MARKET", "MARKET" }, { "SELL", "SELL" } },
 			also = { ODDS = "PACKS", SHOP = "PACKS", OPENING = "PACKS", ALBUM = "BOOK", TRADES = "MARKET" } },
 		{ key = "MYCLUB", tabs = { { "GROUND", "GROUND" }, { "EDIT CLUB", "DESIGN", "EDIT" }, { "CELEBRATIONS", "CELEBS", "CELEBS" }, { "SCOUT", "SCOUT" }, { "TROPHY ROOM", "TROPHIES", "TROPHIES" }, { "CLUB INFO", "OVERVIEW", "INFO" } },
-			also = { BADGES = "DESIGN", KITS = "DESIGN", MYCLUB = 1 } },
+			also = { BADGES = "DESIGN", KITS = "DESIGN", MYCLUB = 1, LOOKS = "GROUND" } },
 	}
 	local tabs = {} -- [screen] = tab button
 	local home = btn(sidebar, "HOME", 0, 0, 120, 44, THEME.accent, 18, THEME.header)
@@ -16544,7 +16559,14 @@ end)()
 			b.Visible = false
 			tabs[t[2]] = b
 			b.Activated:Connect(function()
-				if not locked and currentScreen ~= t[2] then show(t[2]) end
+				if locked then return end
+				-- SELL (Mark, 30 Dec: "I can't find where to sell cards"): the market's TRADE & SELL side, one tap from PACKS
+				if t[2] == "SELL" or t[2] == "MARKET" then
+					local side = t[2] == "SELL" and "TRADE" or "BUY"
+					if currentScreen ~= "MARKET" or marketTab ~= side then show("MARKET", side) end
+				elseif currentScreen ~= t[2] then
+					show(t[2])
+				end
 			end)
 		end
 	end
@@ -16593,6 +16615,7 @@ end)()
 			return
 		end
 		local g, lit = where(currentScreen)
+		if lit == "MARKET" and marketTab == "TRADE" then lit = "SELL" end
 		local x0 = PHONE and headL or 14
 		local statusW = PHONE and 84 or 280
 		local right = headR - (PHONE and 54 or 62) - statusW
@@ -16638,7 +16661,7 @@ end)()
 			b.TextColor3 = sel and Color3.new(1, 1, 1) or THEME.text
 			b.Font = sel and Enum.Font.GothamBlack or Enum.Font.GothamBold
 			if not PHONE then
-				if screens.btnIcon(b, "act", t[2]) then pics += 1 end
+				if screens.btnIcon(b, t[2] == "SELL" and "market" or "act", t[2] == "SELL" and "spares" or t[2]) then pics += 1 end
 			else
 				local was, words = b:FindFirstChild("BtnIcon"), b:FindFirstChild("Label")
 				if was then was:Destroy() end
@@ -16935,7 +16958,7 @@ end)()
 		-- PACKS
 		local waiting = 0
 		for _, n in pairs(tierPacks) do waiting += n end
-		side("MenuCARDS", 2, COLOURS.CARDS, "PACKS", "New players", waiting > 0 and waiting .. " TO OPEN!" or nil, function() show("PACKS") end, function(b, w, h)
+		side("MenuCARDS", 2, COLOURS.CARDS, "PACKS", "Open, buy, sell", waiting > 0 and waiting .. " TO OPEN!" or nil, function() show("PACKS") end, function(b, w, h)
 			local burst = image(b, PACK_ART.burstShiny, -math.floor(w * 0.1), 0, math.floor(w * 1.2), h)
 			if burst then burst.ImageTransparency = 0.45 end
 			image(b, PACK_ART.wrapper, 6, 6, w - 12, h - 10)

@@ -1893,6 +1893,11 @@ do
    assert(not (has(k[1]) and has(k[2])),"one button on a pack: "..k[1])
   end
   has("SilverOdds").MouseButton1Click.cb() at("ODDS")
+  -- SELL and the LOOKS SHOP are easy to find (Mark, 30 Dec)
+  go("CLUB") press("MenuCARDS") at("PACKS") press("TabSELL") at("MARKET") assert(has("SellAll"),"SELL opens the spares") assert(has("TabSELL"):GetAttribute("Lit") and not has("TabMARKET"):GetAttribute("Lit"),"SELL lit")
+  press("TabMARKET") at("MARKET") assert(not has("SellAll") and has("TabMARKET"):GetAttribute("Lit") and not has("TabSELL"):GetAttribute("Lit"),"MARKET is for buying")
+  press("TabSELL") assert(has("SellAll"),"and back to SELL")
+  local realLooks=scr.LOOKS scr.LOOKS=function() end go("MYCLUB") press("ClubLooks") at("LOOKS") scr.LOOKS=realLooks
   go("SQUAD")
   go("TOUR") -- (the empty stand-in: nothing of this book's is left for the checks after this one to find)
   workspace.CurrentCamera.ViewportSize=v(1280,720)

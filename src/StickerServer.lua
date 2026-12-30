@@ -3023,7 +3023,9 @@ local function claimPlot(player)
 			return
 		end
 	end
+	-- more players than grounds (the game's server size should be 6: Mark's setting on the Creator page): he can still play every match
 	warn("[Grounds] No free plot for " .. player.Name)
+	NoticeEvent:FireClient(player, "Every ground here is taken. Yours gets built as soon as someone leaves!")
 end
 
 local function freePlot(player)
@@ -3036,6 +3038,14 @@ local function freePlot(player)
 		groundModel[player]:Destroy()
 		groundModel[player] = nil
 		fillSeats[player]=nil
+	end
+	if not plot then return end
+	for _, other in ipairs(Players:GetPlayers()) do -- the first one waiting for a ground gets this one
+		if other ~= player and profiles[other] and not plotOf[other] and not SESSION.leaving[other.UserId] then
+			local ok, err = pcall(claimPlot, other)
+			if not ok then warn("[Grounds] " .. tostring(err)) end
+			break
+		end
 	end
 end
 
