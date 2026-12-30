@@ -43,6 +43,8 @@ FOUND IN THE LIVE GAME (Mark, on his phone, 30 Dec, 299). For version 300. Mark 
   LivePitch.lua line 217 (sg.Adornee = screen) sets its screen once too: see if it can go blank the same way.
 - HIS OWN CLOTHES: in the same picture he's in a denim shirt and jeans, not his club kit. Right if he has WEAR KIT off. If it's on in his save, find out why the kit didn't go on.
 
+ON HOLD, DON'T BUILD YET: A SHORTER FIRST MATCH. The plan is in docs/FIRST-MATCH-PLAN.md. It waits for the Funnel and Mark's go.
+
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
 - A day or two later: Analytics, Funnel (the five steps) and the feedback that's come in. Fix the step where most of them stop, first.
