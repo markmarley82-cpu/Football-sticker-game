@@ -22,7 +22,7 @@ Start with a muddy pitch and a team of nobodies. End up with a club everyone kno
 No pay to win. Cards and coins are earned by playing.
 ```
 
-Icon: assets/league-art/listing/icon.png
+Icon: assets/league-art/listing/icon-no-keeper.png (30 Dec: the first one, icon.png, had the goal and keeper behind the lad shooting)
 
 Thumbnails, in this order (all in promo/fcg-january-2027):
 1. 02-Dream-Team.png

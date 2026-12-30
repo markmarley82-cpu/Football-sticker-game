@@ -78,6 +78,11 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 
 ## DONE
 
+THE GAME'S PAGE, TWO MORE BITS (phone, 30 Dec). Do these first. Nothing that costs Robux or money.
+- NEW ICON. Mark spotted that he's shooting away from the goal: the keeper dives behind him. Same picture with the goal and keeper taken out: assets/league-art/listing/icon-no-keeper.png. Change the icon on the game's page to it. Only the icon.
+- "AGES 16+" IS WHY KIDS CAN'T PLAY. Roblox's rules now: a new game only opens to age-checked players of 16 and over (and trusted friends) until it passes its checks for Kids (5-8) and Select (9-15). LOOK ONLY, change nothing: Creator Hub > the game > Publish Settings > Manage Audience (or Audience > Reach). Write here which of these are ticked and which aren't: account checked with ID, 2-step verification, the whole content questionnaire, the fee (1,000 Robux, given back later) or 2 months of Roblox Plus / Premium, and the count of highly engaged players (needs 100 in 60 days). Picture in docs/qa/game-page/, with nothing personal of Mark's in it. DON'T pay anything, and leave his ID and his account to him.
+- Then tell Mark in two or three plain lines what's left for him to do.
+
 THE GAME'S PAGE ON ROBLOX (PC, 30 Dec): DONE, live on the public page.
 - Name is now "FCG League: Football Cards", with the new description, the new icon (it was a different picture) and the four January pictures in the order asked: Dream Team, No Pay To Win, Stadium, Challenge. Roblox passed all of them.
 - Checked on the public page and in Roblox's public listing. Pictures in docs/qa/game-page/ (before and after). Old name and description are in docs/promo/GAME-PAGE.md.
