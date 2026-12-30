@@ -10,7 +10,7 @@ As of 30 Dec 2026, 00:50.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
-- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 299 is out: the server size still showed 50 at 01:29 on 30 Dec, it should be 6 (Mark, Creator page); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
+- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 299 is out: the server size is set to 6 (Mark; Roblox's public page shows 6); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered.
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -35,7 +35,7 @@ As of 30 Dec 2026, 00:50.
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
-- Published 30 Dec (Mark says). Mark sets the SERVER SIZE to 6 on the Creator page (there are 6 grounds).
+- Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
 - A day or two later: Analytics, Funnel (the five steps) and the feedback that's come in. Fix the step where most of them stop, first.
 - AFTER THE TEST (small, nothing that stops it): right after a first match the achievement pop-ups come one after another in the bottom left corner and sit over the first two YOUR CLUB cards for a few seconds each.
 - Not seen: 7 players on one server (needs 7; the rule passes in tests/plots.lua).
