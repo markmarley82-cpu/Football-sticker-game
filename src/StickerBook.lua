@@ -6164,7 +6164,9 @@ screens.MATCH = function(result)
 				corner(view3D, 6)
 				view3D.ZIndex = 4
 			end
-			if intro and not skipping then
+			if intro == "straight" and scene.ready then
+				pcall(scene.ready) -- no walk-out: on their spots
+			elseif intro and not skipping then
 				scene.enter() -- the teams walk out
 			elseif scene.settle then
 				pcall(scene.settle) -- switched on part way through: everyone in his place, not on the walk-out line
@@ -8552,7 +8554,7 @@ screens.MATCH = function(result)
 	matchEffects(false)
 	bug.live = true
 	viewB.Visible = true
-	sync3D(not result.shootout)
+	sync3D(speed.tiny and "straight" or not result.shootout) -- (your first match: no 6 seconds of walking out, straight to it. 31 Dec: 4 in 10 new players were gone inside a minute)
 	say("", result.shootout and "Penalty shootout!" or "Kick off!", nil, THEME.accent)
 	if sounds.bed then sounds.bed(nil) end
 	if not skipping then

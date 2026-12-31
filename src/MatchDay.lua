@@ -2351,6 +2351,13 @@ function MatchDay.start(parent,result,soundIds,layout)
 		for _,p in ipairs(stadium:GetChildren()) do if MatchDay.OUTSIDE[p.Name] then p:Destroy() end end
 		coach={}
 	end
+	function scene.ready() -- straight to the kick off (a new player's first match): what the walk-out leaves behind, without the walk
+		shed()
+		for _,a in ipairs(actors) do if a.line~="BENCH" then move(a,a.kick or a.base,0) end end
+		ball.CFrame=CF(0,2.2,0)
+		camera(pose(0,0))
+		banner.Text="LIVE"
+	end
 	function scene.enter()
 		for _,a in ipairs(actors) do move(a,a.p,0) end
 		ball.CFrame=CF(0,2.2,0)

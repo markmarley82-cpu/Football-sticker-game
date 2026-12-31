@@ -7,6 +7,7 @@ What was built, where it differs from the plan below: the three moments are at 2
 half-time stop is gone; your own goals and the first two others are seen, any more are a line with the new score. Each early
 moment takes the place of that side's next chance, so the odds stay near what they were. 24 matches offline with quick answers:
 58 s from kick off to the whistle (69 s with the full-time scene; the plan's 144 and 99 were measured with it).
+Late on 31 Dec the walk-out (6.5 s) was taken out of the first match too: 3.7 s from the match screen opening to a ball to tap, 10.2 before.
 Still Mark's to decide: should leaving count as a defeat in the very first match? It does now.
 
 Why: Mark watched a stranger make their club, kick off, and leave half way through the first match. One person, so not proof.

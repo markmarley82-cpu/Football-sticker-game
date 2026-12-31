@@ -1659,6 +1659,17 @@ do
    -- the first match, with your shots and saves left to the clock (the slowest way)
    local kicked,first
    local real=mocks.PlayMatch.InvokeServer
+   -- straight to it (31 Dec): no walk-out, the outside of the ground gone as after one, everybody on the pitch
+   local start0,ways=modules.MatchDay.start,{}
+   local function outside(a1,b1) local n=0 for i=a1,b1 do local o=nodes[i] if not o.dead and modules.MatchDay.OUTSIDE[o.Name] and o.Parent and not o.Parent.dead then n+=1 end end return n end -- (this ground's own pieces)
+   modules.MatchDay.start=function(...) local a1=#nodes+1 local man=start0(...) local b1=#nodes
+    local ready,enter=assert(man.ready),man.enter
+    man.enter=function(...) table.insert(ways,"enter") return enter(...) end
+    man.ready=function(...) local t0,had=t,outside(a1,b1) ready(...) -- (it's called in a pcall: written down here, looked at below)
+     local lost=0
+     for _,a2 in ipairs(man._actors or {}) do if a2.line~="BENCH" and a2.line~="REF" and a2.kick and (a2.p-a2.kick).Magnitude>=1 then lost+=1 end end
+     table.insert(ways,string.format("ready, waited %d, outside pieces %s, off their spots %d",t-t0,had>0 and outside(a1,b1)<had/4 and "gone" or had.." then "..outside(a1,b1),lost)) end
+    return man end
    mocks.PlayMatch.InvokeServer=function(self,...) local r=real(self,...) kicked=t first=first or r return r end
    task.wait(TAP) named("WizardNext").Activated.cb()
    if game==2 then -- Roblox turns the name down: said on the screen, the name still there, and no minute's wait for the next try
@@ -1671,6 +1682,7 @@ do
    if game==2 then assert(np.style.kits.home.shirt==4 and np.style.kits.home.trim==17,"his own trim colour: "..np.style.kits.home.trim) end
    if game==2 then assert(np.nameText==np.clubName and np.clubName~="New2 FC","your own name: "..np.clubName) end
    assert(kicked and first.first and first.matchLabel and not first.friendly,"straight into the first league match")
+   modules.MatchDay.start=start0 assert(table.concat(ways," ")=="ready, waited 0, outside pieces gone, off their spots 0","straight to the kick off: "..table.concat(ways," "))
    assert(np.record.played==1 and named("Clock").Text:find("FULL TIME"),"played to the end")
    assert(not named("TeamTalk") and not named("CoinToss"),"no team talk, no toss")
    table.insert(lengths,{pack=packAt,kick=kicked-began,match=t-kicked})
