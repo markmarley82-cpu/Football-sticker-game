@@ -46,7 +46,7 @@ Look at them on the phone simulator, save as 300, tell Mark. Don't publish: he d
 - LOOK FOR A FAULT TOO: a new player's first match on a small phone and a slow one (graphics level 1): does it start, is anything stuck, how many frames a second.
 - THE LEAGUE TV WAS BLANK on Mark's phone in the live game (docs/qa/live-299/league-tv-blank-phone.png). Most likely a phone gets the TV late, or loses it and gets it back as he walks about (streaming), and the faces were only put on it when a new state came. Now the faces are drawn whether or not it's there, and hung on whatever TV is in the world once a second (tvFaces.hang); never redrawn for that. CHECK with workspace.StreamingEnabled ON (write here what the real place has): walk to League Arch, come back, look at both sides. LivePitch.lua line 217 (sg.Adornee = screen) sets its screen once too: can it go blank the same way?
 - HIS OWN CLOTHES: in Mark's picture he's in a denim shirt and jeans, not his club kit. Right if he has WEAR KIT off. If it's on in his save, find out why the kit didn't go on.
-- Offline: 42 of 42 suites (new: tests/leaguetv.lua; the first match in tests/choices.lua, leaving it in tests/leaving.lua), the movement parts are being run again (the 26 of 26 said here on 30 Dec was on code from 29 Dec: my mistake), old saves as before, 41 scripts in the test place.
+- Offline: 42 of 42 suites (new: tests/leaguetv.lua; the first match in tests/choices.lua, leaving it in tests/leaving.lua), 26 of 26 movement parts (rebuilt from this code; the run on 30 Dec was on code from 29 Dec), old saves as before, 41 scripts in the test place.
 
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
