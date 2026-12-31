@@ -1270,6 +1270,21 @@ function SESSION.step(player,profile,n)
 	local ok,err=pcall(function() game:GetService("AnalyticsService"):LogOnboardingFunnelStepEvent(player,n,SESSION.STEPS[n]) end)
 	if not ok then warn("[Steps] "..tostring(err)) end
 end
+-- he left in his very first match: how many seconds after kick off, and what was on his screen (Analytics > Explore,
+-- "Left first match"). Nothing about who he is. "Watching": as far as the server knows; it's up to 5 minutes ahead of him.
+function SESSION.leftFirst(player,profile)
+	local live=profile.live
+	if not profile.canSave then return end
+	local p=live.m.pending
+	local doing=p and (p.choice and "A choice" or p.defend and "His save" or "His shot") or "Watching"
+	local ok,err=pcall(function()
+		game:GetService("AnalyticsService"):LogCustomEvent(player,"Left first match",math.floor(os.clock()-(live.kickOff or os.clock())),{
+			[Enum.AnalyticsCustomFieldKeys.CustomField01.Name]="Doing - "..doing,
+			[Enum.AnalyticsCustomFieldKeys.CustomField02.Name]=string.format("Minute - %d",live.m.minute),
+		})
+	end)
+	if not ok then warn("[Steps] "..tostring(err)) end
+end
 -- a match kicks off: the second one only counts once he's finished one
 function SESSION.kickedOff(player,profile) SESSION.step(player,profile,(profile.steps or 0)>=4 and 5 or 3) end
 local function loadProfile(player)
@@ -2165,8 +2180,10 @@ end
 -- Kick off and play the first half. opponent is a club, or another player's team.
 -- atHome: gate money from your ground is paid at full time.
 -- interactive: some of your chances stop the match so you can take the shot yourself
--- a new player's very first match stops for you less often, so it's over sooner (the rest are played by the stats, as ever)
-local FIRST_STOPS = { shots = 2, saves = 1, choices = 1 }
+-- a new player's very first match: a shot straight from kick off, a save, a shot near the end, and nothing else to answer
+-- (docs/FIRST-MATCH-PLAN.md; MatchEngine STOPS.moment). About a minute on the screen.
+FAIR_PAY.first = { { 2, "shot" }, { 32, "save" }, { 74, "shot" } }
+FAIR_PAY.firstPlayed = 20 -- seconds before it counts as played, not skipped (FAIR_PAY.played is for a whole match)
 local function kickOff(player, profile, opponent, atHome, mode, interactive)
 	profile.lastMatch = os.clock()
 	local mine = myTeamForMatch(profile)
@@ -2186,7 +2203,7 @@ local function kickOff(player, profile, opponent, atHome, mode, interactive)
 		m.choicesLeft = Engine.CHOICES
 	end
 	local first = interactive == true and profile.record.played == 0
-	if first then m.shotsLeft, m.savesLeft, m.choicesLeft = FIRST_STOPS.shots, FIRST_STOPS.saves, FIRST_STOPS.choices end
+	if first then m.shotsLeft, m.savesLeft, m.choicesLeft, m.moments = 0, 0, 0, table.clone(FAIR_PAY.first) end
 	for i, line in ipairs(mine.cover) do
 		table.insert(m.notes, i, line)
 	end
@@ -2232,7 +2249,7 @@ local function fullTime(player, profile, quit)
 	local m, opponent, atHome = live.m, live.opponent, live.atHome
 	if quit then Engine.forfeit(m, "home") end
 	if not m.forfeit then startSecondHalf(live) end
-	m.youShoot, m.youSave, m.youChoose = nil, nil, nil
+	m.youShoot, m.youSave, m.youChoose, m.moments = nil, nil, nil, nil
 	Engine.finish(m)
 	local r = Engine.result(m)
 	local left = r.forfeit == "home" -- he left (a match between two players comes here with it done already: DuelServer)
@@ -2268,7 +2285,7 @@ local function fullTime(player, profile, quit)
 		gate = FAIR_PAY.friendlyGate(live.ratings and live.ratings.home,
 			FAIR_PAY.ratings[live.opponent.name] or (live.ratings and live.ratings.away))
 	end
-	local skipped = live.mode ~= nil and not left and os.clock() - (live.kickOff or 0) < FAIR_PAY.played
+	local skipped = live.mode ~= nil and not left and os.clock() - (live.kickOff or 0) < (live.first and FAIR_PAY.firstPlayed or FAIR_PAY.played)
 	if live.mode and not skipped then coins *= FAIR_PAY.season end
 	if left then coins, fullScaled, gate = 0, 0, 0 end
 	local divisionBonus -- { coins, division }: a league win above Division 3 (the division he's in as he plays it)
@@ -4568,6 +4585,7 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	if profile and profile.live then
 		local m = profile.live.m
+		if profile.live.first and not closing then SESSION.leftFirst(player, profile) end
 		pcall(fullTime, player, profile, not closing)
 		if m.forfeit then
 			local r = Engine.result(m)

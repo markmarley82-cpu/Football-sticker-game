@@ -100,7 +100,8 @@ local api=assert(load(server.."\nTrade.server=nil Comp=dofile('Competitions.lua'
 return {joined=onJoin,pack=OpenPackRemote.OnServerInvoke,told=told,SESSION=SESSION,award=award,Season=Season,load=loadProfile,save=saveProfile,p=profiles,Duel=DuelHook,on=PlayOnRemote.OnServerInvoke,shot=TakeShotRemote.OnServerInvoke,Comp=Comp,remotes=remotes,finish=fullTime,
  half=SecondHalfRemote.OnServerInvoke,play=PlayMatchRemote.OnServerInvoke,show=ChallengeResultEvent,notice=NoticeEvent}
 ]]))()
-services.AnalyticsService={LogOnboardingFunnelStepEvent=function() end} -- (Roblox's counter: the last test watches it)
+Enum.AnalyticsCustomFieldKeys={CustomField01={Name="f1"},CustomField02={Name="f2"}}
+services.AnalyticsService={LogOnboardingFunnelStepEvent=function() end,LogCustomEvent=function() end} -- (Roblox's counter: the last test watches it)
 local C,Duel=assert(api.Comp,"cups started: "..table.concat(warned," / ")),assert(api.Duel,"duels started")
 task.spawn=spawn -- (League Arch's display runs on its own from here)
 warned={}
@@ -241,6 +242,15 @@ do
  local a,qa=arrive(9005) local b,qb=arrive(9006)
  local D=Duel.begin(a,b) ok(D and steps(9005)=="1,3" and steps(9006)=="1,3","both kicked off: "..steps(9005).." / "..steps(9006))
  leave(a) ok(steps(9005)=="1,3" and steps(9006)=="1,3,4","one left: only the other finished: "..steps(9005).." / "..steps(9006))
+ -- when he left it: the seconds since kick off and what was on his screen. Only the first match, only his own leaving
+ local logs={} services.AnalyticsService={LogOnboardingFunnelStepEvent=function() end,LogCustomEvent=function(_,p2,name,value,f) table.insert(logs,{p2.UserId,name,value,f.f1,f.f2}) end}
+ p,q=arrive(9010) t+=50 api.play(p,"","next") t+=12 leave(p)
+ ok(#logs==1 and logs[1][1]==9010 and logs[1][2]=="Left first match" and logs[1][3]>=12 and logs[1][3]<=14 and logs[1][4]=="Doing - His shot" and logs[1][5]=="Minute - 2","told once: "..tostring(logs[1] and table.concat(logs[1]," / ")))
+ p,q=arrive(9010) t+=50 api.play(p,"","next") leave(p) ok(#logs==1,"not in his second")
+ p,q=arrive(9011) leave(p) ok(#logs==1,"not without a match") p,q=arrive(9012) t+=50 api.play(p,"","next") finish(p,q) leave(p) ok(#logs==1,"not when it's finished")
+ p,q=arrive(9013) t+=50 api.play(p,"","next") api.SESSION.closing=true leave(p) api.SESSION.closing=nil ok(#logs==1,"not for an update to the game")
+ services.AnalyticsService.LogCustomEvent=function() error("limit") end
+ p,q=arrive(9014) t+=50 api.play(p,"","next") leave(p) p,q=arrive(9014) ok(q.record.played==1 and q.record.lost==1,"Roblox's counter failing stops nothing")
  print("PASS where new players stop: five steps, once each")
 end
 print("PASS leave a match and you lose it: "..checks.." checks,"..s)

@@ -1276,6 +1276,34 @@ end
 
 local takeShot -- below: playTo needs it
 
+-- YOUR FIRST MATCH (Mark, 31 Dec: "build the one-minute first match"; 46 of the 61 new players who kicked off never saw full
+-- time): your shots and your save come when they're put, not when the dice say. m.moments = { { minute, "shot" or "save" }, ... }.
+-- Nothing comes before the first of them. Judged as any other: you can miss, he can score. The same side's next chance is left out for it (m.owed), so the odds stay near.
+function STOPS.moment(m, minute)
+	local due = m.moments[1]
+	if not due or minute < due[1] then return false end
+	table.remove(m.moments, 1)
+	local saving = due[2] == "save"
+	local att, def = m.sides[saving and 2 or 1], m.sides[saving and 1 or 2]
+	local shooter = pickShooter(att.xi)
+	local c = {
+		minute = minute, att = att, def = def, shooter = shooter, passer = pickWeighted(att.xi, PASSERS, "pas"),
+		defender = pickWeighted(def.xi, DEFENDERS, "def"), keeperE = keeperOf(def.xi),
+		firstShotEvent = #m.events + 1, shot = shooter.s.att * att.form, keeper = def.r.keeper * def.form,
+	}
+	if saving then c.defend, c.tell, c.tellRow = true, math.random(1, 3), math.random(1, 2) end
+	att.attacks += 1
+	att.shots += 1
+	table.insert(m.attacks, { minute = minute, side = att.side })
+	for _, s in ipairs(buildMove(att, def, shooter, c.defender, true)) do
+		say(m, minute, s.text, att.side, "buildup", { who = s.who, against = s.against, why = s.why, step = s.step })
+	end
+	m.owed = m.owed or {}
+	m.owed[att.side] = (m.owed[att.side] or 0) + 1
+	m.pending, m.lastStop = c, minute
+	return true
+end
+
 -- Play on up to (and including) a minute: 45 for the first half, 90 for the rest
 local function playTo(m, last)
 	if m.pending then
@@ -1326,8 +1354,9 @@ local function playTo(m, last)
 		if lateChoice(m, minute) then
 			return
 		end
+		if m.moments and STOPS.moment(m, minute) then return end
 		local h, a = sides[1].r, sides[2].r
-		if math.random() < ATTACK_RATE * (minute > 90 and 1 or minute > 85 and WHEN[7] or WHEN[math.ceil(minute / 15)]) then
+		if not (m.moments and minute == 1) and math.random() < ATTACK_RATE * (minute > 90 and 1 or minute > 85 and WHEN[7] or WHEN[math.ceil(minute / 15)]) then
 			-- Who has the ball? Midfield control decides.
 			local hc = (h.control * sides[1].form) ^ CONTROL_POWER
 			local ac = (a.control * sides[2].form) ^ CONTROL_POWER
@@ -1353,7 +1382,11 @@ local function playTo(m, last)
 			local up = att.goals - def.goals
 			local game = up == -1 and GAME.behind or up > 0 and GAME.ahead or up == 0 and minute > 60 and GAME.level or 1
 			local chance = CHANCE_RATE * 2 * edge(myAttack, theirDefence) * game
-			if math.random() < chance then
+			-- (YOUR FIRST MATCH: this side has had one early, so its next one doesn't come. Not more goals, sooner ones)
+			local early = m.owed and (m.owed[att.side] or 0) > 0
+			if early and math.random() < chance then
+				m.owed[att.side] -= 1
+			elseif math.random() < chance then
 				local shooter = pickShooter(att.xi)
 				local c = {
 					minute = minute, att = att, def = def, shooter = shooter,

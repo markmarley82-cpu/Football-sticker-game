@@ -426,4 +426,29 @@ local back=api.load(p1)
 ok(back.collection[pk2] and back.collection[pk2].count==1 and back.team.slots[6]==pk2,"grown prospect saved and loaded")
 ok(api.state(pa).scout and api.state(pa).scout.price>=0,"state sends the scout prices")
 print("PASS young prospect grows in the team, XP carried, saved and loaded")
+-- YOUR FIRST MATCH (31 Dec, docs/FIRST-MATCH-PLAN.md): a shot at 2', a save at 32', a shot at 74', nothing else to answer and
+-- nothing before the first of them; it counts as played after 20 s; the second match is the usual one
+do
+ local function newLad(id) local p={UserId=id,Name="F"..id,DisplayName="F"..id} local q=api.load(p) api.p[p]=q q.lastMatch=-1e9 return p,q end
+ local function through(p,q,aim) local seen,out={},nil
+  for _=1,200 do local l=q.live if not l then break end local x=l.m.pending
+   if x then seen[#seen+1]=(x.choice or x.defend and "save" or "shot")..x.minute out=api.shot(p,aim and aim(x)) elseif l.m.minute==45 and not l.secondHalf then out=api.half(p,{}) else out=api.on(p) end end
+  return table.concat(seen," "),out end
+ local won,goals,chances=0,0,0
+ for i=1,150 do
+  math.randomseed(i*31) local p,q=newLad(700000+i)
+  local r=api.match(p,nil,"next") ok(r.first and r.pendingShot and r.pendingShot.minute==2 and not r.pendingShot.defend and not r.pendingShot.choice,"your shot first")
+  for _,e in ipairs(r.events) do ok(e.minute==2 or e.kind=="card" or e.kind=="injury" or e.minute==0,"nothing before it: "..e.kind.." "..e.minute) end
+  local said,out=through(p,q,i%2==0 and function(x) return x.defend and {col=2,row=1,timing="good"} or {col=1,row=1,power=0.7} end)
+  ok(said=="shot2 save32 shot74","these three and no more: "..said)
+  local yours,n=0,0 for _,e in ipairs(out.events) do if e.yours then yours+=1 end if e.kind=="goal" then n+=1 end end
+  ok(yours==(i%2==0 and 3 or 1) and n==out.homeGoals+out.awayGoals,"the ones you took (and any save) are yours, and the score adds up: "..yours)
+  if out.homeGoals>out.awayGoals then won+=1 end goals+=n
+  if i<=20 then q.lastMatch=-1e9 local r2=api.match(p,nil,"next") ok(not r2.first and q.live.m.moments==nil and q.live.m.choicesLeft and q.live.m.shotsLeft>=2,"the second match is the usual one") through(p,q) end
+ end
+ ok(won>120 and won<150,"most first matches are won, not all of them: "..won.." of 150")
+ -- left to the stats half way (skipped, or the player's gone): nobody waits for the rest of them
+ local p,q=newLad(799001) api.match(p,nil,"next") api.fullTime(p,q) ok(not q.live and q.record.played==1,"played out")
+ print("PASS first match: a shot, a save and a shot, "..won.." of 150 won, "..string.format("%.1f",goals/150).." goals a match")
+end
 print("ALL PASS: "..checks.." checks")

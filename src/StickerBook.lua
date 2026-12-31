@@ -84,7 +84,8 @@ for k, v in pairs({ short = true, half = 30, goal = 2, afterGoal = 0.3, goalStep
 -- 30 Dec: the first match had kept the old, slower timings, so it was the longest in the game (a stranger left half way through
 -- it). It's as quick as SHORT now; only the wait for your answer stays long. (docs/FIRST-MATCH-PLAN.md, step A)
 MATCH_PACE.FIRST = table.clone(MATCH_PACE.SHORT)
-for k, v in pairs({ half = 28, quietEvery = 0, choice = 25 }) do MATCH_PACE.FIRST[k] = v end
+-- 31 Dec (step C): tiny = no stop at half time, and only your own moments and this many other goals are seen (mclock.small).
+for k, v in pairs({ tiny = 2, half = 28, quietEvery = 0, choice = 25 }) do MATCH_PACE.FIRST[k] = v end
 
 -- CARD ARTWORK: upload the blank card frames (Window > Asset Manager >
 -- Import), right-click each one > Copy Asset ID, and paste the
@@ -8563,11 +8564,23 @@ screens.MATCH = function(result)
 	local abandoned, lastGoal = false, nil
 	-- SKIPPING THE QUIET SPELLS (MATCH_PACE.skipQuiet). mclock.ahead: the next minute with something in it, and whose it is;
 	-- as far as the server has played if there's nothing yet (then known = false, and the wipe stays up while it asks for more).
+	-- YOUR FIRST MATCH (tiny): your own goals and the first tiny others are seen; any more are a line with the score
+	function mclock.moreGoals(ev)
+		if not speed.tiny or ev.kind ~= "goal" or ev.yours then return false end
+		local n = 0
+		for _, e in ipairs(result.events or {}) do
+			if e == ev then break end
+			if e.kind == "goal" and not e.yours then n += 1 end
+		end
+		return n >= speed.tiny
+	end
 	-- SHORT MATCH: is this one left out? (list = the minute's events, i = which one)
 	function mclock.small(list, i)
 		local ev = list[i]
 		if not speed.short or skipping or abandoned or result.duel or ev.yours then return false end
 		local kind = ev.kind
+		if speed.tiny and (kind == "halftime" or kind == "card" or kind == "injury" or kind == "sub") then return true end
+		if mclock.moreGoals(ev) then return true end
 		if kind == "offside" or kind == "dive" or kind == "tactic" then return true end
 		if kind == "card" then return ev.card ~= "red" end
 		if kind == "injury" or kind == "sub" then return ev.side ~= "home" end
@@ -8576,7 +8589,7 @@ screens.MATCH = function(result)
 		if kind ~= "buildup" then return true end
 		for j = i + 1, #list do -- the way to a goal, or to your shot or save, is seen
 			local e = list[j]
-			if e.side == ev.side and e.kind ~= "buildup" then return e.kind ~= "goal" and not e.yours end
+			if e.side == ev.side and e.kind ~= "buildup" then return not e.yours and (e.kind ~= "goal" or mclock.moreGoals(e)) end
 		end
 		local p = result.pendingShot
 		return not (p and p.minute == ev.minute and ev.side == (p.defend and "away" or "home"))
@@ -8596,7 +8609,7 @@ screens.MATCH = function(result)
 			end
 			if p and p.minute == k then return k, true, p.defend and "away" or "home" end
 		end
-		return last, last >= (result.last or 90) or last == 45 and result.halfTime ~= nil, nil
+		return last, last >= (result.last or 90) or last == 45 and result.halfTime ~= nil and not speed.tiny, nil
 	end
 	-- The wipe: your colour from the left and theirs from the right meet over the play, with both badges, the minute
 	-- running on and the score. No flash. Reduced Motion: it fades.
@@ -9862,6 +9875,7 @@ screens.MATCH = function(result)
 				end
 			end
 			if leftOut then skipping = false end
+			if leftOut and ev.kind == "goal" then caption(string.format("%s scores! %d - %d", ev.who or clubNames[ev.side], score.home, score.away), nil, nil, stripes[ev.side]) end
 		end
 		updateStats()
 		sync3D()

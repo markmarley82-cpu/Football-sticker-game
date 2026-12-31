@@ -1,7 +1,13 @@
 # A shorter first match: the plan (30 Dec 2026)
 
-**Step A is written (30 Dec, for version 300). DON'T BUILD B AND C YET.** They wait for Mark's go, after the Funnel from his advert is in (31 Dec or later).
-Build them if a lot of people reach "Kicked off first match" and don't reach "Finished first match".
+**WRITTEN, 31 Dec 2026, for version 300. NOT SEEN IN STUDIO YET** (JOBS.md, VERSION 300). Mark said go after the Funnel came in:
+61 kicked off their first match, 15 finished it, 6 started a second.
+
+What was built, where it differs from the plan below: the three moments are at 2', 32' and 74', with no quick choice at all; the
+half-time stop is gone; your own goals and the first two others are seen, any more are a line with the new score. Each early
+moment takes the place of that side's next chance, so the odds stay near what they were. 24 matches offline with quick answers:
+58 s from kick off to the whistle (69 s with the full-time scene; the plan's 144 and 99 were measured with it).
+Still Mark's to decide: should leaving count as a defeat in the very first match? It does now.
 
 Why: Mark watched a stranger make their club, kick off, and leave half way through the first match. One person, so not proof.
 
