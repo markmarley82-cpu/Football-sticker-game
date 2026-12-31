@@ -8202,7 +8202,7 @@ screens.MATCH = function(result)
 
 	-- Tell you once about each tired or hurt man, and light up SUBS
 	local function checkLegs(minute)
-		if skipping or minute > (result.last or 90) - 5 or (result.minute or 0) > (result.last or 90) - 5 or (result.subsUsed or 0) >= (result.maxSubs or 3) then
+		if speed.tiny or skipping or minute > (result.last or 90) - 5 or (result.minute or 0) > (result.last or 90) - 5 or (result.subsUsed or 0) >= (result.maxSubs or 3) then
 			return
 		end
 		local waiting = {}

@@ -5,8 +5,8 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 30 Dec 2026, 03:45.
-- LIVE: Mark says he has published version 299 = THE TEST BUILD (30 Dec; not confirmed in the live game yet). Studio's saved copy is 299 too, its 41 scripts match git.
+As of 31 Dec 2026, 23:55.
+- LIVE: version 299 (Mark published it 30 Dec). SAVED IN STUDIO, NOT PUBLISHED: 300 (Roblox numbers the save 303), 41 scripts match git. Mark publishes it after his advert ends on 1 January.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
@@ -36,18 +36,10 @@ As of 30 Dec 2026, 03:45.
 
 OPENING THE GAME TO UNDER 16s: 0 of 100 highly engaged players of 16+ (30 Dec). Look at Manage audience now and then (look only) and write the number here. Everything else on that list is ticked.
 
-VERSION 300: THE ONE-MINUTE FIRST MATCH AND THE LEAGUE TV, WRITTEN BY THE PHONE (30-31 Dec, the PC was off). Reload src/StickerBook.lua, src/StickerServer.lua, src/MatchEngine.lua and src/MatchDay.lua. NOT SEEN IN STUDIO.
-Look at them on the phone simulator, save as 300, tell Mark. Don't publish: he does it AFTER his advert ends on 1 January, so everyone who comes from it has played the same version.
-- THE FUNNEL (31 Dec, from Mark's advert): joined 75, opened a pack 73, kicked off 61, FINISHED THE FIRST MATCH 15, started a second 6. 46 of the 61 who kicked off left before full time. Why isn't known: too long and too much watching is the guess, a fault on some phones isn't ruled out.
-- HOW LONG NEW PLAYERS STAY (31 Dec, Roblox's Engagement page, 42 people by the size of its steps; read off the graph, so roughly): about 60% still there after 1 minute, 40% after 2, 28% after 3, 14% after 5. 4 in 10 are gone inside a minute, yet 8 in 10 reach kick off: so a lot of them leave in the first moments of the match. WATCH THE FIRST 15 SECONDS AFTER KICK OFF as a stranger on a phone: how long till the 3D is there, is it smooth, is it clear what to do.
-- THE ONE-MINUTE FIRST MATCH (Mark: "Go, build the one-minute first match"; docs/FIRST-MATCH-PLAN.md). Only the very first match (result.first): YOUR SHOT at 2', YOUR SAVE at 32', YOUR SHOT at 74' (FAIR_PAY.first; MatchEngine STOPS.moment), no quick choices, no stop at half time, and after two goals that aren't yours any more go by as a line with the score. FULL still shows it all. It counts as played after 20 s, not 60. Offline, 24 matches with quick answers: 58 s from kick off to the whistle, first shot about 2 s after the clock starts. Won 95.1% if played well (94.7% before): the first opponents were always easy.
-- NO WALK-OUT in the very first match (31 Dec late): the teams walked out for 6.5 s before anything else, so the first shot came about 10 s after PLAY, not 2. Now the men are on their spots (MatchDay scene.ready, which also clears the outside of the ground, as the walk-out did): offline, 3.7 s from the match screen opening to a ball to tap. About 5,000 pieces are made in one go as the match opens (3D view): on a slow phone, see how long the screen stands still there.
-- CHECK IT in Studio, a brand-new save on the phone simulator, three first matches, timed: is the first shot too sudden (does he see what to press?), does half time going straight by look right, does the line for a goal that's left out make sense, errors in the output. Then a second match: the usual one, with half time. Pictures in docs/qa/first-match-300.
-- "LEFT FIRST MATCH": when somebody leaves in his first match, Roblox's Analytics (Explore) gets the seconds since kick off, what was on his screen (his shot / his save / watching) and the match minute. Published game only.
-- LOOK FOR A FAULT TOO: a new player's first match on a small phone and a slow one (graphics level 1): does it start, is anything stuck, how many frames a second.
-- THE LEAGUE TV WAS BLANK on Mark's phone in the live game (docs/qa/live-299/league-tv-blank-phone.png). Most likely a phone gets the TV late, or loses it and gets it back as he walks about (streaming), and the faces were only put on it when a new state came. Now the faces are drawn whether or not it's there, and hung on whatever TV is in the world once a second (tvFaces.hang); never redrawn for that. CHECK with workspace.StreamingEnabled ON (write here what the real place has): walk to League Arch, come back, look at both sides. LivePitch.lua line 217 (sg.Adornee = screen) sets its screen once too: can it go blank the same way?
-- HIS OWN CLOTHES: in Mark's picture he's in a denim shirt and jeans, not his club kit. Right if he has WEAR KIT off. If it's on in his save, find out why the kit didn't go on.
-- Offline: 42 of 42 suites (new: tests/leaguetv.lua; the first match in tests/choices.lua, leaving it in tests/leaving.lua), 26 of 26 movement parts (rebuilt from this code; the run on 30 Dec was on code from 29 Dec), old saves as before, 41 scripts in the test place.
+VERSION 300: SAVED, WAITING FOR MARK TO PUBLISH (after his advert ends on 1 January, so everyone who comes from it has played the same version). What was checked is in DONE. Left:
+- After it's out: Analytics, Funnel: the share getting from "Kicked off" to "Finished" (before: 15 of 61); Explore, "Left first match": how long after kick off, and what was on the screen.
+- Not seen: a real slow or small phone. About 5,000 pieces are made in one go as the match opens; on the PC it never stuttered. If Mark's own phone stands still there, that's the next thing to fix.
+- Mark to decide: should leaving count as a 3-0 defeat in the very first match? It does now.
 
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
@@ -92,6 +84,20 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+VERSION 300: THE ONE-MINUTE FIRST MATCH AND THE LEAGUE TV (written by the phone 30-31 Dec; looked at, two fixes added and saved by the PC, 31 Dec): DONE. Pictures in docs/qa/first-match-300.
+- WHY:
+- THE FUNNEL (31 Dec, from Mark's advert): joined 75, opened a pack 73, kicked off 61, FINISHED THE FIRST MATCH 15, started a second 6. 46 of the 61 who kicked off left before full time. Why isn't known: too long and too much watching is the guess, a fault on some phones isn't ruled out.
+- HOW LONG NEW PLAYERS STAY (31 Dec, Roblox's Engagement page, 42 people by the size of its steps; read off the graph, so roughly): about 60% still there after 1 minute, 40% after 2, 28% after 3, 14% after 5. 4 in 10 are gone inside a minute, yet 8 in 10 reach kick off: so a lot of them leave in the first moments of the match. WATCH THE FIRST 15 SECONDS AFTER KICK OFF as a stranger on a phone: how long till the 3D is there, is it smooth, is it clear what to do.
+- PLAYED in Studio as a brand-new player on the iPhone 13 simulator, streaming on: three first matches to full time (one with the bus, one with the PC's fix, one on the final code), one left at the save. First tap 3.6 to 3.8 s after the match opens (10 s with the bus). 73 s to full time with quick answers, 83 s taking 3 s over every tap. About 60 frames a second, no stutter over 0.08 s, no errors. The shot and save screens say what to do and there was time to read them.
+- THE WALK-OUT: the phone and the PC both fixed it at the same time. The phone's (scene.ready) is the one kept.
+- FIXED BY THE PC: (1) "Big Tam Hedley is hurt. Bring someone on?" came up in the first match, where he can't stop for a sub: not shown there now (checkLegs). (2) LivePitch: a ground's Big Screen could go blank the same way as the League TV; it's looked for again every match minute (hangScreen). Seen: a screen added part way through a match got its picture.
+- LEAGUE TV: the real place has streaming ON (64 to 1024). Took the TV out of the world and put a new one back: both sides showed the table again, nothing redrawn. Not walked to League Arch and back.
+- SECOND MATCH: the usual one, stops at half time with the coach's panel.
+- LEFT FIRST MATCH: kicked out at the save, Studio logged the custom event.
+- HIS OWN CLOTHES: a new player gets his kit on. Mark's own save can't be seen from Studio's test copy: most likely WEAR KIT is off in it.
+- TESTS on the final code, in Studio: 50 of 50 parts pass (40 quick, 4 heavy, 6 match movement).
+- The real place: 41 scripts match git.
 
 THE GAME'S PAGE, TWO MORE BITS (PC, 30 Dec): DONE.
 - NEW ICON: icon-no-keeper.png is on the game's page and shows publicly (docs/qa/game-page/after-icon.png).

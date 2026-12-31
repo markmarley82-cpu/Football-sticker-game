@@ -211,7 +211,7 @@ function LivePitch.start(opts)
 		local model = groundOf(g.ground or g.id)
 		local screen = model and model:FindFirstChild("BigScreen")
 		local theirs = screen and screen:FindFirstChildWhichIsA("SurfaceGui")
-		if screen then
+		do -- (made whether or not the screen is here yet: a phone only has the parts near you. hangScreen puts it up)
 			local sg = Instance.new("SurfaceGui")
 			sg.Name = "LiveScreen_" .. g.id
 			sg.Adornee = screen
@@ -247,9 +247,21 @@ function LivePitch.start(opts)
 		end
 		g.sign = sign
 	end
+	-- the ground's Big Screen can come late on a phone, or go and come back as new parts (as the League TV did, 30 Dec)
+	local function hangScreen(g)
+		local sg = g.sign and g.sign.screen
+		if not sg then return end
+		local model = groundOf(g.ground or g.id)
+		local screen = model and model:FindFirstChild("BigScreen")
+		if not screen or sg.Adornee == screen then return end
+		local theirs = screen:FindFirstChildWhichIsA("SurfaceGui")
+		if theirs then sg.Face = theirs.Face end
+		sg.Adornee = screen
+	end
 	local function drawSign(g, minute)
 		local s = g.sign
 		if not s then return end
+		hangScreen(g)
 		minute = minute or g.minute
 		if s.goalUntil and os.clock() < s.goalUntil then return end -- "GOAL!" stays up a moment
 		local words = LivePitch.signText(g.info, g.events, minute, g.ended, g.final, g.last)
