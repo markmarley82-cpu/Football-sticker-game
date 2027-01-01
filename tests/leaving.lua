@@ -138,12 +138,13 @@ local function play(p,q,stage,his,theirs)
  end
  return nil
 end
+local function been(q) q.record.played,q.record.drawn=1,1 end -- (not his very first match: that one doesn't count, see the end)
 local SCORES={{0,0},{2,0},{1,1},{1,2},{0,4},{1,5},{3,3}}
 print("leaving a match against the computer")
 for _,kind in ipairs({"league","cup","friendly"}) do for _,stage in ipairs({"ten","half","shot","extra","pens"}) do if (stage~="extra" and stage~="pens") or kind=="cup" then for n,sc in ipairs(SCORES) do
- ID+=1 local p,q=join(ID) q.lastMatch=-1e9 q.stats.winStreak,q.stats.homeWinStreak=4,3 q.coins=500
+ ID+=1 local p,q=join(ID) been(q) q.lastMatch=-1e9 q.stats.winStreak,q.stats.homeWinStreak=4,3 q.coins=500
  local m
- for _=1,40 do local r if kind=="friendly" then r=api.play(p,D.CLUBS[1+n].name) else r=api.play(p,nil,kind) end ok(r and r.events,"kick off") m=play(p,q,stage,sc[1],sc[2]) if m then break end q.lastMatch=-1e9 q.season=nil leave(p) ID+=1 p,q=join(ID) q.lastMatch=-1e9 q.stats.winStreak,q.stats.homeWinStreak=4,3 q.coins=500 end
+ for _=1,40 do local r if kind=="friendly" then r=api.play(p,D.CLUBS[1+n].name) else r=api.play(p,nil,kind) end ok(r and r.events,"kick off") m=play(p,q,stage,sc[1],sc[2]) if m then break end q.lastMatch=-1e9 q.season=nil leave(p) ID+=1 p,q=join(ID) been(q) q.lastMatch=-1e9 q.stats.winStreak,q.stats.homeWinStreak=4,3 q.coins=500 end
  ok(m,"got to "..stage)
  local was=snap(q) local table1=q.season.tableRows and q.season.tableRows[1] local lp=table1 and {p=table1.played or table1.p}
  leave(p) tick(kind.." "..stage)
@@ -158,20 +159,33 @@ for _,kind in ipairs({"league","cup","friendly"}) do for _,stage in ipairs({"ten
  notices[ID]={} p,q=join(ID) for _,x in ipairs(notices[ID]) do ok(not x:find("You left"),"only once") end ok(q.record.lost==now.l,"and only one loss") leave(p)
 end end end end
 print("the league table")
-do ID+=1 local p,q=join(ID) q.lastMatch=-1e9 api.play(p,nil,"league") play(p,q,"half",3,0) leave(p) local row=q.season.tableRows[1] local s="" for k,v in pairs(row) do if type(v)~="table" then s..=" "..k.."="..tostring(v) end end print("  his row:"..s) end
+do ID+=1 local p,q=join(ID) been(q) q.lastMatch=-1e9 api.play(p,nil,"league") play(p,q,"half",3,0) leave(p) local row=q.season.tableRows[1] local s="" for k,v in pairs(row) do if type(v)~="table" then s..=" "..k.."="..tostring(v) end end print("  his row:"..s) end
 print("a finished match keeps its result; the server closing isn't leaving; the last one out is")
 do
  ID+=1 local p,q=join(ID) q.lastMatch=-1e9 api.play(p,nil,"league") for _=1,200 do if not q.live then break end local m=q.live.m if m.pending then api.shot(p,m.pending.choice and {choice=E.pendingShot(m).options[1].key} or nil) elseif m.minute==45 and not q.live.secondHalf then api.half(p,{}) else api.on(p) end end
  local was=snap(q) leave(p) local now=snap(q) ok(was.p==now.p and was.l==now.l and q.leftNews==nil,"it was over")
  for _,why in ipairs({"update","unknown","empty"}) do for _,first in ipairs({true,false}) do
-  ID+=1 p,q=join(ID) q.lastMatch=-1e9 api.play(p,nil,"league") local m=play(p,q,"half",5,0) api.SESSION.closing=nil
+  ID+=1 p,q=join(ID) been(q) q.lastMatch=-1e9 api.play(p,nil,"league") local m=play(p,q,"half",5,0) api.SESSION.closing=nil
   people[ID]=nil p.Parent=nil
   if first then spawn(closeFn,why) spawn(LEAVE,p) else spawn(LEAVE,p) spawn(function() task.wait(.3) closeFn(why) end) end
   ok(runAll(100),"closed") local sv=saved(ID)
-  if why=="empty" then ok(m.forfeit=="home" and sv.record.lost==1 and sv.leftNews,"the last one out loses it") else ok(not m.forfeit and sv.record.played==1 and not sv.leftNews,"an update: played out") end
+  if why=="empty" then ok(m.forfeit=="home" and sv.record.lost==1 and sv.leftNews,"the last one out loses it") else ok(not m.forfeit and sv.record.played==2 and not sv.leftNews,"an update: played out") end
   ok(sv.lock==nil,"and the save's let go") api.p[p]=nil api.SESSION.closing=nil tick("closing "..why)
  end end
 end
+print("his very first match: leaving it doesn't count")
+for _,stage in ipairs({"ten","half","shot"}) do for _,sc in ipairs(SCORES) do
+ ID+=1 local p,q=join(ID) local was,line=snap(q),nil q.lastMatch=-1e9
+ local r=api.play(p,"","next") ok(r.first and q.live.first,"his first match") local who=q.live.opponent.name local m=play(p,q,stage,sc[1],sc[2])
+ if m then leave(p) tick("first "..stage)
+  ok(not q.live and not m.forfeit,"gone, not given up") local now=snap(q) for k,x in pairs(was) do ok(now[k]==x,"nothing changed: "..k) end ok(#(q.history or {})==0,"not in his results")
+  local sv=saved(ID) ok(sv and sv.record.played==0 and sv.lock==nil and sv.leftNews,"saved")
+  notices[ID]={} p,q=join(ID) for _,x in ipairs(notices[ID]) do ok(not x:find("defeat"),"no defeat: "..x) if x:find("still waiting") then line=x end end ok(line,"told so")
+  q.lastMatch=-1e9 r=api.play(p,"","next") ok(r.first and q.live.first and q.live.opponent.name==who,"the same match, first again") ok(q.live.m.moments,"with its early shot") leave(p)
+  notices[ID]={} p,q=join(ID) ok(q.record.played==0,"and again") leave(p) end
+end end
+do -- the server closing for an update while he's in it: played out, as any other
+ ID+=1 local p,q=join(ID) q.lastMatch=-1e9 api.play(p,"","next") local m=play(p,q,"half",2,0) api.SESSION.closing=true if m then leave(p) ok(q.record.played==1 and not q.leftNews,"an update: played out") end api.SESSION.closing=nil end
 print("leaving a match against another player")
 local function duel(stage,who,ga,gb)
  ID+=2 local a,pa=join(ID) local b,pb=join(ID+1) ID+=1 t+=200 pa.lastMatch,pb.lastMatch=-1e9,-1e9
@@ -212,7 +226,7 @@ for n=1,1500 do local m=E.startMatch(D.CLUBS[1+n%20],D.CLUBS[21+n%20]) m.knockou
   E.forfeit(m,side=="home" and "away" or "home") ok(m.forfeit==side,"once") end end
 for _,w in ipairs(warned) do ok(false,"no warnings: "..w) end
 local s="" for _,k in ipairs((function() local l={} for k in pairs(seen) do l[#l+1]=k end table.sort(l) return l end)()) do s..=" "..k.."="..seen[k] end
-for _,k in ipairs({"league ten","league half","league shot","cup extra","cup pens","friendly half","duel shot","solo","engine pens","closing empty"}) do ok(seen[k],"it happened: "..k) end
+for _,k in ipairs({"league ten","league half","league shot","cup extra","cup pens","friendly half","duel shot","solo","engine pens","closing empty","first ten","first half","first shot"}) do ok(seen[k],"it happened: "..k) end
 -- WHERE NEW PLAYERS STOP: the five steps told to Roblox, once each and in order, by the real joining, pack and match code
 do
  local sent={}
@@ -225,7 +239,7 @@ do
  leave(p) p,q=arrive(9001) ok(steps(9001)=="1","back again: joined isn't counted twice")
  ok(api.pack(p,"normal"),"a pack") ok(steps(9001)=="1,2","pack")
  ok(api.play(p,"","next").homeXI,"kick off") ok(steps(9001)=="1,2,3","kick off")
- leave(p) p,q=arrive(9001) ok(steps(9001)=="1,2,3" and q.record.played==1,"left it: a defeat, but not a finished match")
+ leave(p) p,q=arrive(9001) ok(steps(9001)=="1,2,3" and q.record.played==0,"left it: it doesn't count, and isn't a finished match")
  t+=50 api.play(p,"","next") ok(steps(9001)=="1,2,3","the next try isn't his second match") finish(p,q) ok(steps(9001)=="1,2,3,4","finished: "..steps(9001))
  leave(p) p,q=arrive(9001) t+=50 api.play(p,"","next") ok(steps(9001)=="1,2,3,4,5","second match") finish(p,q)
  t+=50 api.pack(p,"normal") api.play(p,"","next") finish(p,q) leave(p) p,q=arrive(9001) ok(steps(9001)=="1,2,3,4,5" and q.steps==5,"nothing after that")
@@ -246,11 +260,12 @@ do
  local logs={} services.AnalyticsService={LogOnboardingFunnelStepEvent=function() end,LogCustomEvent=function(_,p2,name,value,f) table.insert(logs,{p2.UserId,name,value,f.f1,f.f2}) end}
  p,q=arrive(9010) t+=50 api.play(p,"","next") t+=12 leave(p)
  ok(#logs==1 and logs[1][1]==9010 and logs[1][2]=="Left first match" and logs[1][3]>=12 and logs[1][3]<=14 and logs[1][4]=="Doing - His shot" and logs[1][5]=="Minute - 2","told once: "..tostring(logs[1] and table.concat(logs[1]," / ")))
- p,q=arrive(9010) t+=50 api.play(p,"","next") leave(p) ok(#logs==1,"not in his second")
- p,q=arrive(9011) leave(p) ok(#logs==1,"not without a match") p,q=arrive(9012) t+=50 api.play(p,"","next") finish(p,q) leave(p) ok(#logs==1,"not when it's finished")
- p,q=arrive(9013) t+=50 api.play(p,"","next") api.SESSION.closing=true leave(p) api.SESSION.closing=nil ok(#logs==1,"not for an update to the game")
+ p,q=arrive(9010) t+=50 api.play(p,"","next") leave(p) ok(#logs==2,"the same first match again: told again")
+ p,q=arrive(9010) t+=50 api.play(p,"","next") finish(p,q) t+=50 api.play(p,"","next") ok(q.live and not q.live.first,"his second") leave(p) ok(#logs==2 and q.record.lost>=1,"not in his second, and that one counts")
+ p,q=arrive(9011) leave(p) ok(#logs==2,"not without a match") p,q=arrive(9012) t+=50 api.play(p,"","next") finish(p,q) leave(p) ok(#logs==2,"not when it's finished")
+ p,q=arrive(9013) t+=50 api.play(p,"","next") api.SESSION.closing=true leave(p) api.SESSION.closing=nil ok(#logs==2,"not for an update to the game")
  services.AnalyticsService.LogCustomEvent=function() error("limit") end
- p,q=arrive(9014) t+=50 api.play(p,"","next") leave(p) p,q=arrive(9014) ok(q.record.played==1 and q.record.lost==1,"Roblox's counter failing stops nothing")
+ p,q=arrive(9014) t+=50 api.play(p,"","next") leave(p) p,q=arrive(9014) ok(q.record.played==0 and q.record.lost==0,"Roblox's counter failing stops nothing")
  print("PASS where new players stop: five steps, once each")
 end
 print("PASS leave a match and you lose it: "..checks.." checks,"..s)

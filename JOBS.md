@@ -5,8 +5,8 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 31 Dec 2026, 23:55.
-- LIVE: version 299 (Mark published it 30 Dec). SAVED IN STUDIO, NOT PUBLISHED: 300 (Roblox numbers the save 303), 41 scripts match git. Mark publishes it after his advert ends on 1 January.
+As of 1 Jan 2027, 00:20.
+- LIVE: version 299 (Mark published it 30 Dec). SAVED IN STUDIO, NOT PUBLISHED: 300 (Roblox numbers the save 304), 41 scripts match git. Mark publishes it after his advert ends on 1 January.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
@@ -39,7 +39,6 @@ OPENING THE GAME TO UNDER 16s: 0 of 100 highly engaged players of 16+ (30 Dec). 
 VERSION 300: SAVED, WAITING FOR MARK TO PUBLISH (after his advert ends on 1 January, so everyone who comes from it has played the same version). What was checked is in DONE. Left:
 - After it's out: Analytics, Funnel: the share getting from "Kicked off" to "Finished" (before: 15 of 61); Explore, "Left first match": how long after kick off, and what was on the screen.
 - Not seen: a real slow or small phone. About 5,000 pieces are made in one go as the match opens; on the PC it never stuttered. If Mark's own phone stands still there, that's the next thing to fix.
-- Mark to decide: should leaving count as a 3-0 defeat in the very first match? It does now.
 
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
 - Published 30 Dec (Mark says). SERVER SIZE is 6 (there are 6 grounds), seen on Roblox's public page.
@@ -84,6 +83,12 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+LEAVING THE VERY FIRST MATCH DOESN'T COUNT (Mark, 1 Jan: "Yes, stop it"; PC): DONE, in 300.
+- If a new player leaves his very first match, it's as if it never kicked off: no defeat, no result, no coins; still match 1 of 10, and he gets the quick first match again. He's told "No harm done: your first match is still waiting for you!" Every match after that still counts as lost if he leaves, and so does a first match that's a Server Cup tie or against another player (somebody else is in it). StickerServer, PlayerRemoving.
+- It also means "Left first match" in Analytics can come more than once from one player; the Funnel's steps still only count once.
+- SEEN in Studio: a new player kicked out at his save; his save had 0 played, 0 lost, round 1; back again, the message showed, he played the same match and got YOUR FIRST WIN!
+- TESTS: 44 of 44 parts pass (tests/leaving.lua has the new rule: every stage and score, twice over). The 6 match movement parts not run again: no match code changed.
 
 VERSION 300: THE ONE-MINUTE FIRST MATCH AND THE LEAGUE TV (written by the phone 30-31 Dec; looked at, two fixes added and saved by the PC, 31 Dec): DONE. Pictures in docs/qa/first-match-300.
 - WHY:

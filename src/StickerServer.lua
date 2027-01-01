@@ -4586,7 +4586,14 @@ Players.PlayerRemoving:Connect(function(player)
 	if profile and profile.live then
 		local m = profile.live.m
 		if profile.live.first and not closing then SESSION.leftFirst(player, profile) end
-		pcall(fullTime, player, profile, not closing)
+		-- HIS VERY FIRST MATCH doesn't count if he leaves it (Mark, 1 Jan: "Yes, stop it"; a 3-0 defeat is a poor welcome back):
+		-- as if it never kicked off, so it's his first match again next time. (A Server Cup tie has other players waiting on it.)
+		if profile.live.first and not closing and not profile.live.cupTie then
+			profile.live, profile.dirty = nil, true
+			profile.leftNews = "No harm done: your first match is still waiting for you!"
+		else
+			pcall(fullTime, player, profile, not closing)
+		end
 		if m.forfeit then
 			local r = Engine.result(m)
 			profile.leftNews = string.format("You left your last match, so it counts as a %s.",
