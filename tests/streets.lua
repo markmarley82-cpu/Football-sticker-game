@@ -599,7 +599,7 @@ do
 			end
 		end
 		count+=n
-		ok(n<=560,"part budget per block: "..n) -- (385 before every house had its own colour, roof and window frames)
+		ok(n<=620,"part budget per block: "..n) -- (385 before every house had its own colour, roof and window frames)
 		ok(math.abs(math.abs(model:FindFirstChild("Stadium street").Position.Z)-34)<.01,"both sides meet stadium streets")
 	end
 	local function visitor(name)

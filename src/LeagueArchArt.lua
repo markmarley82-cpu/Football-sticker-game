@@ -640,6 +640,8 @@ function LeagueArchArt.finish(model,where,kit,life)
 	local first,third=all("FirstTier"),all("ThirdTier")
 	local SKIN={C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)}
 	local SHIRT={C(214,58,58),C(48,104,206),C(250,196,48),C(56,156,92),C(240,126,48),C(244,244,244)}
+	local HAIR={C(56,39,34),C(30,26,30),C(168,110,52),C(224,186,110)}
+	local looks=life and life.looks and life.looks() -- the players' own shapes
 	local fan,taken=0,Random.new(11) -- (the same seats every time)
 	for i,a in ipairs(first) do
 		local b=third[i]
@@ -650,7 +652,7 @@ function LeagueArchArt.finish(model,where,kit,life)
 			local mid=a.Position:Lerp(b.Position,t)
 			return CFrame.new(mid.X,0,mid.Z)*turn,a.Size.X+(b.Size.X-a.Size.X)*t
 		end
-		local function crowd(cf,wide,top,pick,chance)
+		local function crowd(cf,wide,top,pick,chance,row)
 			if packed then -- (a gap at each end of the row to walk up)
 				fan=fan+life.strip(make,cf*CFrame.new(0,top+.1,-.2)*CFrame.Angles(0,math.pi,0),wide-3.4,pick)
 				return
@@ -664,9 +666,17 @@ function LeagueArchArt.finish(model,where,kit,life)
 					local body=make("Arch fan",sit*CFrame.new(0,1.45,0),V(1.35,1.8,1),SHIRT[1+(fan*5+i)%6])
 					local head=make("Arch fan head",sit*CFrame.new(0,2.95,0),V(1.25,1.25,1.25),SKIN[1+(fan*3)%4],nil,"Ball")
 					body.CastShadow,head.CastShadow=false,false
-					local face=Instance.new("Decal")
-					face.Texture="rbxasset://textures/face.png"
-					face.Parent=head
+					if looks then
+						looks.dressAs(body,"torso",{1.6,1.9,1.05},true)
+						if row<6 then -- (hair and a face on the ones you can see)
+							looks.dressAs(make("Arch fan hair",sit*CFrame.new(0,3.25,.05),V(1,1,1),HAIR[1+(fan*7)%4]),"hair_short",{1.58,1.26,1.5},true)
+							if row<4 then looks.dressAs(make("Arch fan eyes",sit*CFrame.new(0,3.02,-.6),V(.5,.3,.1),C(34,28,32)),"eyes",{.66,.3,.1},true) end
+						end
+					elseif row<6 then
+						local face=Instance.new("Decal")
+						face.Texture="rbxasset://textures/face.png"
+						face.Parent=head
+					end
 				end
 			end
 		end
@@ -680,7 +690,7 @@ function LeagueArchArt.finish(model,where,kit,life)
 			step.CanCollide,step.CanQuery=true,true
 			step.CastShadow=false
 			seats(cf,wide,top,(row+i)%6==0 and GOLD or row%3==0 and NAVY or TEAL)
-			crowd(cf,wide,top,i*3+row*2,.09)
+			crowd(cf,wide,top,i*3+row*2,row<5 and .17 or .1,row) -- (spread thin: it's a big ground. The picture fills it)
 		end
 		local back,wide=place(23.3) -- (from the last step to the outside wall)
 		local walk=make("Stand walkway",back*CFrame.new(0,9.75,0),V(wide,17.5,11.7),STONE,M.Concrete)
@@ -690,7 +700,7 @@ function LeagueArchArt.finish(model,where,kit,life)
 			local cf,w=place(11+(row-1)*RUN)
 			local top=LOW+(row-1)*UP
 			if not packed then seats(cf,w,top,(row+i)%6==0 and GOLD or row%3==0 and NAVY or TEAL) end
-			crowd(cf,w,top,i*5+row*3,.05)
+			crowd(cf,w,top,i*5+row*3,.05,99)
 		end
 		local mid=place(11+4*RUN)
 		local _,most=place(11+8*RUN)
