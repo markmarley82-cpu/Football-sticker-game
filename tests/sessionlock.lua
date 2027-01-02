@@ -183,11 +183,16 @@ do
   local function text(f,m,x,y,w,h) f.words=m f.inside=x>=0 and y>=0 and x+w<=f.Size[1] and y+h<=f.Size[2] return frame("t") end
   local say=assert(load("local noticeGui,PHONE,Instance,Vector2,UDim2,THEME,Enum,corner,text,screens,task=... "..body.." return notice"))(gui,phone,{new=function() return frame("new") end},
    {new=function(...) return {...} end},{new=function(...) return {...} end,fromOffset=function(...) return {...} end},{},{Font={}},function() end,text,{noticeArt=function() end},{delay=function() end})
+  local pressed={} local function btn(_,s,x,y,w,h) table.insert(pressed,{x,y,w,h}) return {GetChildren=function() return {} end,MouseButton1Click={Connect=function() end}} end
+  local body2=assert(src:match("\n(local function actionNotice%(.-\nend)\n"))
+  local ask=assert(load("local noticeGui,PHONE,Instance,Vector2,UDim2,THEME,Enum,corner,text,screens,task,btn=... "..body2.." return actionNotice"))(gui,phone,{new=function() return frame("new") end},
+   {new=function(...) return {...} end},{new=function(...) return {...} end,fromOffset=function(...) return {...} end},{},{Font={}},function() end,text,{noticeArt=function() end},{delay=function() end},btn)
   local function clear() for i,a in ipairs(kids) do local y,h=a.Position[4],a.Size[2] ok(a.Name=="ActionNotice" or a.inside,"words inside it") ok(y>=0 and y+h<=gui.AbsoluteSize.Y,"on the screen")
    for j=i+1,#kids do local b=kids[j] ok(y+h<=b.Position[4] or b.Position[4]+b.Size[2]<=y,"not on top of each other") end end end
   say("One") say("Two") say("Three") clear() ok(#kids==3 and kids[1].Size[1]<=300 and kids[1].Size[1]*kids[1].Size[2]<380*90*.55,"about half the size")
   say("Town trail 1/8 • Next #2 SHOP") say("Town trail 2/8 • Next #3 SHOP") say("All 8 stamps! 9s") clear() ok(#kids==4 and kids[4].words:find("All 8"),"the race keeps to one message")
-  table.clear(kids) local action=frame("ActionNotice") action.Position={1,-16,0,116} action.Size={380,124} action.Parent=gui
+  table.clear(kids) ask("A server cup!","JOIN",function() end,20,"signup") local action=kids[1] ok(#kids==1 and action.Name=="ActionNotice" and (not phone or action.Size[1]*action.Size[2]<380*124*.6),"the one with buttons is smaller on a phone too")
+  for i,b in ipairs(pressed) do ok(b[1]>=0 and b[1]+b[3]<=action.Size[1] and b[2]+b[4]<=action.Size[2] and b[4]>=38,"its buttons are on it, and big enough to press") end ok(#pressed==2 and pressed[1][1]+pressed[1][3]<pressed[2][1],"two, side by side")
   for i=1,12 do say("Message "..i) clear() end ok(#kids>=(phone and 4 or 10),"they go round the one with a button: "..#kids)
  end
 end
@@ -202,5 +207,16 @@ do
  dress() ok(mine[1].Color=="old","no club yet")
  manager.style={shirt={1,2,3},trim={4,5,6}} dress() ok(mine[1].Color=="1,2,3" and mine[2].Color=="old" and mine[4].Color=="4,5,6" and theirs[1].Color=="old","his fans, in his colours")
  manager.style={shirt={7,8,9},trim={4,5,6}} dress() ok(mine[1].Color=="7,8,9","a new kit")
+end
+-- Several achievements at once go on one card; missions, a season and WELCOME BACK keep their own.
+do
+ local src=io.open("StickerBook.lua"):read("*a")
+ local body=assert(src:match("(function screens%.achTogether%(list%).-\n\tend)\n"))
+ local screens={} assert(load("local screens,AchUI=... "..body))(screens,{mod={BY_ID={a={name="First Win"}}}})
+ local q={{id="a",coins=10},{mission=true,name="m"},{id="b",name="Two",coins=5,packs=1},{season=true},{id="c",name="Three"}}
+ local one=screens.achTogether(q) ok(one.many==3 and one.coins==15 and one.packs==1 and one.id=="a" and one.line=="First Win,  Two,  Three","one card for three: "..one.line)
+ ok(#q==2 and screens.achTogether(q).mission and screens.achTogether(q).season and #q==0,"the others on their own, in order")
+ q={{id="a",coins=10}} ok(screens.achTogether(q).id=="a" and #q==0,"one by itself is as it was")
+ for i=1,8 do q[i]={name="N"..i,coins=1} end one=screens.achTogether(q) ok(one.coins==8 and one.line:find("N5  and 3 more"),"a lot of them: "..one.line)
 end
 print("PASS session lock and stamp rewards: "..checks.." checks")

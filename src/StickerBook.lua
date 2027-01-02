@@ -2519,6 +2519,26 @@ end
 	layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	layer.Parent = playerGui
 	local queue, running = {}, false
+	-- the next one to show. Several achievements waiting go on ONE card (a first match earns a few: one after another they sat over
+	-- the home screen's cards for a quarter of a minute). Missions, a season and WELCOME BACK keep their own.
+	function screens.achTogether(list)
+		local first = table.remove(list, 1)
+		local function plain(i) return not (i.mission or i.summary or i.season) end
+		if not plain(first) then return first end
+		local all = { first }
+		for i = #list, 1, -1 do
+			if plain(list[i]) then table.insert(all, 2, table.remove(list, i)) end
+		end
+		if #all == 1 then return first end
+		local names, coins, packs = {}, 0, 0
+		for i, a in ipairs(all) do
+			local def = AchUI.mod and a.id and AchUI.mod.BY_ID[a.id]
+			if i <= 5 then table.insert(names, a.name or def and def.name or "") end
+			coins, packs = coins + (a.coins or 0), packs + (a.packs or 0)
+		end
+		return { id = first.id, tier = first.tier, many = #all, name = #all .. " in one go!", coins = coins, packs = packs,
+			line = table.concat(names, ",  ") .. (#all > 5 and string.format("  and %d more", #all - 5) or "") }
+	end
 	local function free()
 		-- NEWCLUB: the club setup (21 Dec: "What's in a Name" sat over the kit choices)
 		if locked or currentScreen == "OPENING" or currentScreen == "NEWCLUB" or currentScreen == "WELCOME" then return false end
@@ -2680,7 +2700,7 @@ end
 			return f, see, ok
 		end
 		if def then AchUI.badge(f, def, 14, 14, 104, true) end
-		text(f, "ACHIEVEMENT UNLOCKED!", 132, 10, W - 146, 20, 13, THEME.accent, Enum.Font.GothamBlack).Name = "AchHeading"
+		text(f, info.many and "ACHIEVEMENTS UNLOCKED!" or "ACHIEVEMENT UNLOCKED!", 132, 10, W - 146, 20, 13, THEME.accent, Enum.Font.GothamBlack).Name = "AchHeading"
 		local nameT = text(f, info.name or (def and def.name) or "", 132, 30, W - 146, 32, 24, THEME.text, Enum.Font.GothamBlack)
 		nameT.Name = "AchName"
 		nameT.TextWrapped = false
@@ -2691,6 +2711,12 @@ end
 		local about = text(f, info.line or info.about or "", 132, 62, W - 146, 38, 13, THEME.dim, Enum.Font.GothamBold)
 		about.TextYAlignment = Enum.TextYAlignment.Top
 		about.Name = "AchAbout"
+		if info.many then -- (all their names fit)
+			about.TextScaled = true
+			local fitNames = Instance.new("UITextSizeConstraint")
+			fitNames.MaxTextSize = 15
+			fitNames.Parent = about
+		end
 		text(f, AchUI.reward(info), 132, 100, W - 146, 24, 17, THEME.accent, Enum.Font.GothamBlack).Name = "AchReward"
 		return f
 	end
@@ -2701,7 +2727,7 @@ end
 			task.wait(1) -- let a match or pack opening that sent it take over the screen first
 			while #queue > 0 do
 				while not free() do task.wait(0.5) end
-				local info = table.remove(queue, 1)
+				local info = screens.achTogether(queue)
 				local f, see, ok = card(info)
 				local done = false
 				local function close() done = true end
@@ -2719,7 +2745,7 @@ end
 				-- a tutorial card, match or pack that comes up while this shows hides it (paused), and it
 				-- comes back after: it used to sit over HOW TO PLAY card 1 on a brand-new save (21 Dec)
 				local shown = 0
-				local life = info.season and 40 or info.summary and 12 or #queue > 0 and 2.5 or 4.5 -- (quicker when there are more to come)
+				local life = info.season and 40 or info.summary and 12 or info.many and 6 or #queue > 0 and 2.5 or 4.5 -- (quicker when there are more to come)
 				while not done and shown < life and f.Parent do
 					task.wait(0.1)
 					local now = free()
@@ -17320,7 +17346,7 @@ local function notice(message)
 	local w, h = PHONE and 250 or 300, PHONE and 46 or 60
 	local trail = string.match(message, "%d/8 ") ~= nil or string.find(message, "All 8 stamps", 1, true) ~= nil
 	-- the first free place down the side: two that came together used to land on top of each other, hiding the first
-	local used, oldest, low = {}, nil, 0
+	local used, oldest, top, low = {}, nil, 0, 0
 	for _, n in ipairs(noticeGui:GetChildren()) do
 		if n.Name == "Notice" then
 			if trail and n:GetAttribute("Trail") then
@@ -17330,13 +17356,13 @@ local function notice(message)
 				if n:GetAttribute("Place") == 0 then oldest = n end
 			end
 		elseif n.Name == "ActionNotice" then
-			low = 244 -- (it's from 116 to 240 down the side)
+			top, low = n:GetAttribute("Top") or 116, n:GetAttribute("Foot") or 240
 		end
 	end
 	local step = h + 6
 	if low > 0 then
 		for k = 0, 9 do
-			if 16 + k * step + h > 116 and 16 + k * step < low then used[k] = true end
+			if 16 + k * step + h > top and 16 + k * step < low then used[k] = true end
 		end
 	end
 	local place, places = 0, math.max(1, math.floor((noticeGui.AbsoluteSize.Y - 16) / step))
@@ -17402,13 +17428,16 @@ end)
 
 -- A notice with a button (JOIN a server cup, WATCH the final), a bit lower than the others
 local function actionNotice(message, label, go, seconds, kind)
+	local w, h, top = PHONE and 290 or 380, PHONE and 96 or 124, PHONE and 68 or 116
 	local f = Instance.new("Frame")
 	f.Name = "ActionNotice"
 	f:SetAttribute("Kind", kind)
+	f:SetAttribute("Top", top) -- (the plain messages keep clear of it)
+	f:SetAttribute("Foot", top + h)
 	f.Active = true -- a near miss on its buttons doesn't press what's behind
 	f.AnchorPoint = Vector2.new(1, 0)
-	f.Position = UDim2.new(1, -16, 0, 116)
-	f.Size = UDim2.fromOffset(380, 124)
+	f.Position = UDim2.new(1, -16, 0, top)
+	f.Size = UDim2.fromOffset(w, h)
 	f.BackgroundColor3 = THEME.header
 	f.BorderSizePixel = 0
 	f.Parent = noticeGui
@@ -17417,10 +17446,16 @@ local function actionNotice(message, label, go, seconds, kind)
 	ring.Color = THEME.accent
 	ring.Thickness = 2
 	ring.Parent = f
-	screens.noticeArt(f, text(f, message, 12, 6, 356, 62, 16, THEME.text, Enum.Font.GothamBold), kind, 8, 7, 60)
-	local b = btn(f, label, 12, 72, 170, 42, THEME.accent, 17, THEME.header)
+	local words = text(f, message, 10, 5, w - 20, PHONE and 44 or 62, PHONE and 13 or 16, THEME.text, Enum.Font.GothamBold)
+	words.TextScaled = true
+	local most = Instance.new("UITextSizeConstraint")
+	most.MaxTextSize = PHONE and 13 or 16
+	most.Parent = words
+	screens.noticeArt(f, words, kind, 8, 6, PHONE and 42 or 60, w)
+	local bw, bh = math.floor((w - 32) / 2), PHONE and 38 or 42
+	local b = btn(f, label, 12, h - bh - 8, bw, bh, THEME.accent, PHONE and 15 or 17, THEME.header)
 	b.Name = "NoticeButton"
-	local x = btn(f, "LATER", 198, 72, 170, 42, THEME.panel2, 15)
+	local x = btn(f, "LATER", 20 + bw, h - bh - 8, bw, bh, THEME.panel2, PHONE and 14 or 15)
 	-- the notice layer stacks by ZIndex across the whole screen, so lift the buttons' skins above the frame
 	for _, button in ipairs({ b, x }) do
 		for _, part in ipairs(button:GetChildren()) do
