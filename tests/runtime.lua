@@ -494,7 +494,16 @@ do
  assert(right<=(one("MissionsButton") or one("HomeExtras")).Position.X.Offset,"nothing on top of anything")
  pressName("HomeExtras")
  assert(one("HomeExtras").Text=="EXTRAS" and feedback.Visible==false and strip.Visible==true,"and closed again")
- print("PASS home extras")
+ local mgr=SCOUTENV()
+ local was=mgr.missions
+ mgr.missions={list={{name="Play 2 matches",need=2,have=1,coins=40}}}
+ show("CLUB")
+ assert(one("LeaguePlace") and one("NextMission").Text=="Play 2 matches  1/2  +40 coins","one next action alongside the league place")
+ mgr.missions.list[1].done=true mgr.missions.bonus=true
+ show("CLUB")
+ assert(one("NextMission").Text=="New missions tomorrow","daily set complete")
+ mgr.missions=was
+ print("PASS home extras and mission progress")
 end
 -- EDIT YOUR CLUB keeps what you've typed and changed (24 Dec)
 do
@@ -1661,14 +1670,15 @@ do
    local real=mocks.PlayMatch.InvokeServer
    -- straight to it (31 Dec): no walk-out, the outside of the ground gone as after one, everybody on the pitch
    local start0,ways=modules.MatchDay.start,{}
-   local function outside(a1,b1) local n=0 for i=a1,b1 do local o=nodes[i] if not o.dead and modules.MatchDay.OUTSIDE[o.Name] and o.Parent and not o.Parent.dead then n+=1 end end return n end -- (this ground's own pieces)
+   local function outside(a1,b1) local n=0 for i=a1,b1 do local o=nodes[i] if not o.dead and modules.MatchDay.OUTSIDE[o.Name] and o.Parent and o.Parent.Name=="Stadium" and not o.Parent.dead then n+=1 end end return n end -- (this ground's own pieces)
    modules.MatchDay.start=function(...) local a1=#nodes+1 local man=start0(...) local b1=#nodes
     local ready,enter=assert(man.ready),man.enter
+    assert(named("FullTimePack") and named("Played"),"pack progress present before kick off")
     man.enter=function(...) table.insert(ways,"enter") return enter(...) end
     man.ready=function(...) local t0,had=t,outside(a1,b1) ready(...) -- (it's called in a pcall: written down here, looked at below)
      local lost=0
      for _,a2 in ipairs(man._actors or {}) do if a2.line~="BENCH" and a2.line~="REF" and a2.kick and (a2.p-a2.kick).Magnitude>=1 then lost+=1 end end
-     table.insert(ways,string.format("ready, waited %d, outside pieces %s, off their spots %d",t-t0,had>0 and outside(a1,b1)<had/4 and "gone" or had.." then "..outside(a1,b1),lost)) end
+     table.insert(ways,string.format("ready, waited %d, outside pieces %s, off their spots %d",t-t0,had==0 and "skipped" or had.." then "..outside(a1,b1),lost)) end
     return man end
    mocks.PlayMatch.InvokeServer=function(self,...) local r=real(self,...) kicked=t first=first or r return r end
    task.wait(TAP) named("WizardNext").Activated.cb()
@@ -1682,18 +1692,34 @@ do
    if game==2 then assert(np.style.kits.home.shirt==4 and np.style.kits.home.trim==17,"his own trim colour: "..np.style.kits.home.trim) end
    if game==2 then assert(np.nameText==np.clubName and np.clubName~="New2 FC","your own name: "..np.clubName) end
    assert(kicked and first.first and first.matchLabel and not first.friendly,"straight into the first league match")
-   modules.MatchDay.start=start0 assert(table.concat(ways," ")=="ready, waited 0, outside pieces gone, off their spots 0","straight to the kick off: "..table.concat(ways," "))
+   modules.MatchDay.start=start0 assert(table.concat(ways," ")=="ready, waited 0, outside pieces skipped, off their spots 0","straight to the kick off: "..table.concat(ways," "))
+   assert(not named("FullTimePack"),"progress cleared for full time")
    assert(np.record.played==1 and named("Clock").Text:find("FULL TIME"),"played to the end")
    assert(not named("TeamTalk") and not named("CoinToss"),"no team talk, no toss")
    table.insert(lengths,{pack=packAt,kick=kicked-began,match=t-kicked})
    if np.record.won==1 then wins+=1 end
    assert(np.packs==1 and np.welcomePacks==1 and named("Continue").Text=="OPEN YOUR PACK","a pack for the first match")
    named("Continue").MouseButton1Click.cb()
-   assert(cur()=="OPENING" and np.packs==0) named("PackNext").Activated.cb()
-   assert(cur()=="CLUB" and named("PlayNextFixture"),"then the next match")
-   -- the second one is a normal match, and brings the last of the three
-   t=t+30 local r2=real(nil,"","next") assert(r2 and r2.events and not r2.first,"only the first one is short")
-   show5("MATCH",r2)
+   assert(cur()=="OPENING" and np.packs==0 and named("PackClub") and named("PackNext"))
+   local improve=named("PutInTeam")
+   if improve then
+    improve.Activated.cb()
+    assert(named("IntoTeamText").Text:find("IN YOUR TEAM"),"apply upgrades before the second match")
+   end
+   -- Try both exits. A direct request uses the normal fixture and cooldown, never a friendly.
+   local r2
+   mocks.PlayMatch.InvokeServer=function(self,...) r2=real(self,...) return r2 end
+   if game%2==0 then
+    named("PackClub").Activated.cb()
+    assert(cur()=="CLUB" and named("PlayNextFixture"),"optional club management")
+    t+=50 named("PlayNextFixture").Activated.cb()
+   else
+    np.lastMatch=t
+    named("PackNext").Activated.cb()
+    assert(cur()=="OPENING" and r2.tooSoon and not np.live,"cooldown preserves the reward screen")
+    t+=50 named("PackNext").Activated.cb()
+   end
+   assert(r2 and r2.events and not r2.first and not r2.friendly and r2.packAtFullTime,"normal next fixture with last welcome pack")
    assert(np.record.played==2 and np.packs==1 and np.welcomePacks==0 and named("Continue").Text=="OPEN YOUR PACK","and the last one")
    api.save(fresh,np,true) local back=api.load(fresh)
    assert(back.packs==1 and back.welcomePacks==0 and back.clubCreated,"remembered after leaving")

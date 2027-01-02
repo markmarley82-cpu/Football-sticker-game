@@ -425,6 +425,7 @@ function MatchDay.start(parent,result,soundIds,layout)
  if fine then fine.lettering=1 end
  stadium=builder.build(view,V(),v.levels,{clubName=v.clubName,kit=v.kit,record=v.record,ownerName=v.ownerName,
   rating=v.rating,seats=v.seats,pitch=v.pitch,venue=v.venue,crest=v.crest,variant=v.variant,viewport=true,big=true,lite=layout.phone==true,
+  straight=result.first==true and not result.watch and not result.duel,
   crestRects=fine and Badge.rects(fine,24),crestSamples=24,
   awayClub=not result.challenge and not away and result.away or nil, -- their flags and banner in the away bay
   matchAway=((result.challenge or away) and result.homeKit or result.awayKit).shirt,

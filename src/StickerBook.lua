@@ -6298,6 +6298,23 @@ screens.MATCH = function(result)
 	local goB = btn(controls, "2ND HALF", W - pad * 2 - goW, 0, goW, btnH, THEME.accent, PHONE and 17 or 20, THEME.header)
 	goB.Name = "Continue"
 	goB.Visible = false
+	-- Use the unused Continue slot. The server says whether a welcome pack is still owed.
+	if result.packAtFullTime and not result.watch and not result.duel and not result.shootout then
+		local w = goW - 4
+		local card = box(controls, W - pad * 2 - w, 0, w, btnH, THEME.header, "FullTimePack")
+		corner(card, 7)
+		local t = text(card, "PACK AT FULL TIME", 3, 0, w - 6, btnH - 6, PHONE and 13 or 17,
+			THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+		t.TextWrapped = false
+		local rail = box(card, 6, btnH - 7, w - 12, 4, THEME.panel2, "MatchLength")
+		local bar = box(rail, 0, 0, 0, 4, THEME.accent, "Played")
+		bug.packProgress = function(minute)
+			card.Visible = not goB.Visible
+			bar.Size = UDim2.fromScale(math.min(1, minute / (result.last or 90)), 1)
+		end
+		goB:GetPropertyChangedSignal("Visible"):Connect(function() card.Visible = not goB.Visible end)
+		bug.packCard = card
+	end
  if PHONE then
   local toggler=btn(controls,"MATCH CONTROLS",0,0,173,btnH,THEME.panel2,15)
   toggler.Name="MatchControls"
@@ -8555,7 +8572,7 @@ screens.MATCH = function(result)
 	bug.live = true
 	viewB.Visible = true
 	sync3D(speed.tiny and "straight" or not result.shootout) -- (your first match: no 6 seconds of walking out, straight to it. 31 Dec: 4 in 10 new players were gone inside a minute)
-	say("", result.shootout and "Penalty shootout!" or "Kick off!", nil, THEME.accent)
+	say("", result.shootout and "Penalty shootout!" or result.first and "Kick off! Your shot is next." or "Kick off!", nil, THEME.accent)
 	if sounds.bed then sounds.bed(nil) end
 	if not skipping then
 		sounds.crowd(in3D() and "3D" or "flat")
@@ -9142,7 +9159,7 @@ screens.MATCH = function(result)
 	local quietSkip = 0 -- quiet spells still to leave out before the next one is shown
 	if result.shootout then
 		mclock.pens()
-	elseif PACK_ART.sports ~= "" and not skipping then
+	elseif not result.first and PACK_ART.sports ~= "" and not skipping then
 		mclock.sweep(function() mclock.kickOff(kickOffSide) end, 0, true)
 	else
 		mclock.kickOff(kickOffSide)
@@ -9170,6 +9187,7 @@ screens.MATCH = function(result)
 			break
 		end
 		clockT.Text = minute .. "'"
+		if bug.packProgress then bug.packProgress(minute) end
 		if screens.livePitch then pcall(screens.livePitch.minute, minute, result.challenge == true) end -- LIVE PITCH: watchers stay in step
 		if wantChanges then
 			if mclock.wipe then mclock.uncover(minute) end
@@ -9915,6 +9933,7 @@ screens.MATCH = function(result)
 			task.wait()
 		end
 	end
+	if bug.packCard then bug.packCard:Destroy() end
 	if mclock.conn then mclock.conn:Disconnect() end
 	if mclock.wipe then mclock.wipe.frame:Destroy() end
 
@@ -10176,7 +10195,7 @@ screens.MATCH = function(result)
 		if result.first then screens.mark("first match over") end
 		goB.MouseButton1Click:Connect(function()
 			if reward then
-				screens.packNext = "CLUB" -- home: PLAY is the big card there
+				screens.packNext = result.first and "FIXTURE" or "CLUB"
 				show("OPENING")
 				return
 			end
@@ -11881,7 +11900,7 @@ screens.OPENING = function(kind)
 	local ok,result=pcall(function() return OpenPackRemote:InvokeServer(tier.id~="normal" and tier.id or nil,inWorld or nil) end)
 	if not ok or not result then
 		locked=false
-		show(nextUp or "PACKS")
+		show(nextUp=="FIXTURE" and "CLUB" or nextUp or "PACKS")
 		return
 	end
 	applyState(result.state)
@@ -11904,7 +11923,7 @@ screens.OPENING = function(kind)
 	locked=false
 	if not shown then
 		warn("Pack display failed",err)
-		show(nextUp or "BOOK")
+		show(nextUp=="FIXTURE" and "CLUB" or nextUp or "BOOK")
 		return
 	end
 	for n, line in ipairs(result.gold or {}) do
@@ -11918,7 +11937,7 @@ screens.OPENING = function(kind)
 		local top = type(fits) == "table" and fits.ins and fits.ins[1]
 		local e = top and Data.BY_KEY[top.key]
 		if not e then return end
-		local w, h = PHONE and CW - 16 or 860, PHONE and 34 or 44
+		local w, h = PHONE and CW - 16 or 860, PHONE and 50 or 52
 		local x, y = math.floor((CW - w) / 2), CH - (PHONE and 54 or 90) - h - (PHONE and 4 or 6)
 		if PHONE then
 			-- a phone has no room under the cards: they shrink a little to make it
@@ -11956,17 +11975,38 @@ screens.OPENING = function(kind)
 		local put = btn(bar, n == 1 and "PUT HIM IN" or "PUT THEM IN", w - bw - 4, 3, bw, h - 6, THEME.good, PHONE and 14 or 17, THEME.header)
 		put.Name = "PutInTeam"
 		put.ZIndex = 5
-		local busy = false
 		put.Activated:Connect(function()
-			if locked or busy then return end
-			busy = true
+			if locked then return end
+			-- Wait for the server's XI before Next Match can request kick-off.
+			locked = true
 			local done = setTeam(fits.formation, fits.slots)
+			locked = false
 			if not bar.Parent then return end
-			line(done and string.format("✓ IN YOUR TEAM!   %s", rating) or "Your team has changed. Pick him in TACTICS.")
+			line(done and string.format("✓ IN YOUR TEAM!   %s   %s", e.player.name, rating) or "Your team has changed. Pick him in TACTICS.")
 		end)
 	end)()
+	if nextUp=="FIXTURE" then
+		-- Match two can start from the pack itself. Keep a route to the club for tactics.
+		local gap, w, side = 10, PHONE and 234 or 304, PHONE and 126 or 164
+		local x,y,h = math.floor((CW-w-side-gap)/2),CH-(PHONE and 54 or 90),PHONE and 50 or 60
+		local home = btn(content,"MY CLUB",x,y,side,h,THEME.panel2,PHONE and 16 or 20)
+		home.Name = "PackClub"
+		home.Activated:Connect(function() if not locked then show("CLUB") end end)
+		local play = btn(content,"PLAY NEXT MATCH  ›",x+side+gap,y,w,h,THEME.accent,PHONE and 17 or 21,THEME.header)
+		play.Name = "PackNext"
+		play.Activated:Connect(function()
+			if locked or not play.Parent then return end
+			screens.startNextFixture(function(seconds)
+				-- Respect the normal server cooldown even if someone skipped match one.
+				if not play.Parent then return end
+				play.Text = string.format("READY IN %ds", seconds)
+				task.delay(seconds,function() if play.Parent then play.Text="PLAY NEXT MATCH  ›" end end)
+			end)
+		end)
+		return
+	end
 	if nextUp then -- one way on (no selling, trading or menus on a new player yet)
-		local on = btn(content, nextUp == "NEWCLUB" and "NEXT: YOUR CLUB  ›" or "NEXT MATCH  ›", CW / 2 - 140, CH - (PHONE and 54 or 90), 280, PHONE and 50 or 60,
+		local on = btn(content, nextUp == "NEWCLUB" and "NEXT: YOUR CLUB  ›" or "MY CLUB  ›", CW / 2 - 140, CH - (PHONE and 54 or 90), 280, PHONE and 50 or 60,
 			THEME.accent, PHONE and 18 or 22, THEME.header)
 		on.Name = "PackNext"
 		on.Activated:Connect(function()
@@ -16946,7 +16986,25 @@ end)()
 		local dotsW = dots * (dot + 4) + 6
 		local tw = strip.Size.X.Offset - 16 - dotsW
 		if tw < 110 then dots, dotsW, tw = 0, 0, strip.Size.X.Offset - 16 end
-		fitted(strip, placeText, 8, 0, tw, topH, PHONE and 14 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Left).Name = "LeaguePlace"
+		-- Keep the league place and show one achievable daily objective where the player lands.
+		local daily = manager.missions
+		local tip
+		if daily and daily.list then
+			for _,m in ipairs(daily.list) do
+				if not m.done and m.name and m.need and m.coins then
+					tip = string.format("%s  %d/%d  +%d coins", m.name, m.have or 0, m.need, m.coins)
+					break
+				end
+			end
+			if daily.bonus then tip = "New missions tomorrow" end
+		end
+		if tw < 185 then tip = nil end
+		fitted(strip, placeText, 8, 0, tw, tip and 23 or topH, PHONE and 14 or 20, THEME.accent, Enum.Font.GothamBlack, Enum.TextXAlignment.Left).Name = "LeaguePlace"
+		if tip then
+			local t = fitted(strip,tip,8,22,tw,20,PHONE and 12 or 15,THEME.text,Enum.Font.GothamBold,Enum.TextXAlignment.Left)
+			t.Name = "NextMission"
+			t.TextTruncate = Enum.TextTruncate.AtEnd
+		end
 		for i = 1, dots do -- your last few results, newest on the right
 			local m = history[dots - i + 1]
 			local r = m.pens or m.scored > m.conceded and "W" or m.scored < m.conceded and "L" or "D"

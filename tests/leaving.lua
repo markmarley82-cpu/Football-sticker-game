@@ -257,13 +257,24 @@ do
  local D=Duel.begin(a,b) ok(D and steps(9005)=="1,3" and steps(9006)=="1,3","both kicked off: "..steps(9005).." / "..steps(9006))
  leave(a) ok(steps(9005)=="1,3" and steps(9006)=="1,3,4","one left: only the other finished: "..steps(9005).." / "..steps(9006))
  -- when he left it: the seconds since kick off and what was on his screen. Only the first match, only his own leaving
- local logs={} services.AnalyticsService={LogOnboardingFunnelStepEvent=function() end,LogCustomEvent=function(_,p2,name,value,f) table.insert(logs,{p2.UserId,name,value,f.f1,f.f2}) end}
+ local logs,shots={},{}
+ services.AnalyticsService={LogOnboardingFunnelStepEvent=function() end,LogCustomEvent=function(_,p2,name,value,f)
+  table.insert(name=="First shot response" and shots or logs,{p2.UserId,name,value,f.f1,f.f2})
+ end}
  p,q=arrive(9010) t+=50 api.play(p,"","next") t+=12 leave(p)
  ok(#logs==1 and logs[1][1]==9010 and logs[1][2]=="Left first match" and logs[1][3]>=12 and logs[1][3]<=14 and logs[1][4]=="Doing - His shot" and logs[1][5]=="Minute - 2","told once: "..tostring(logs[1] and table.concat(logs[1]," / ")))
  p,q=arrive(9010) t+=50 api.play(p,"","next") leave(p) ok(#logs==2,"the same first match again: told again")
  p,q=arrive(9010) t+=50 api.play(p,"","next") finish(p,q) t+=50 api.play(p,"","next") ok(q.live and not q.live.first,"his second") leave(p) ok(#logs==2 and q.record.lost>=1,"not in his second, and that one counts")
  p,q=arrive(9011) leave(p) ok(#logs==2,"not without a match") p,q=arrive(9012) t+=50 api.play(p,"","next") finish(p,q) leave(p) ok(#logs==2,"not when it's finished")
  p,q=arrive(9013) t+=50 api.play(p,"","next") api.SESSION.closing=true leave(p) api.SESSION.closing=nil ok(#logs==2,"not for an update to the game")
+ runAll(100)
+ ok(#shots==2 and shots[1][4]=="Automatic","one automatic response per finished first match")
+ p,q=arrive(9015) t+=50 local first=api.play(p,"","next")
+ ok(first.packAtFullTime and first.pendingShot and first.pendingShot.minute==2,"early shot and reward")
+ t+=4 api.shot(p,{col=2,row=1,power=.5}) finish(p,q) runAll(100)
+ ok(#shots==3 and shots[3][4]=="Aimed" and shots[3][3]==4,"one aimed response, with elapsed time")
+ t+=50 ok(api.play(p,"","next").packAtFullTime,"second welcome pack still available") finish(p,q)
+ t+=50 ok(not api.play(p,"","next").packAtFullTime,"no advertising a third reward") finish(p,q) leave(p)
  services.AnalyticsService.LogCustomEvent=function() error("limit") end
  p,q=arrive(9014) t+=50 api.play(p,"","next") leave(p) p,q=arrive(9014) ok(q.record.played==0 and q.record.lost==0,"Roblox's counter failing stops nothing")
  print("PASS where new players stop: five steps, once each")

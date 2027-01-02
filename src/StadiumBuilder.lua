@@ -321,6 +321,9 @@ end
 function Builder.build(parent, origin, levels, info)
 	local model = Instance.new("Model")
 	model.Name = "Stadium"
+	-- Straight to the pitch on a first match. Do not allocate the unseen walk-out,
+	-- outdoor shops or owner prompts. Live town grounds always keep the full exterior.
+	local straight = info.viewport and info.straight
 	local L, W = Builder.PITCH_LENGTH, Builder.PITCH_WIDTH
 	-- growX / growZ: how much further out each side is than on the town's pitch (0 there)
 	local growX = info.big and (Builder.MATCH_LENGTH - L) / 2 or 0
@@ -509,13 +512,15 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
 	piece("Street",0,1,76,180+2*growX,.09,12,C(74,84,102),Enum.Material.Asphalt)
-	piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE)
+	if not straight then piece("Pavement",0,1,68,180+2*growX,.14,4,CONCRETE) end
 	piece("Forecourt",0,1.02,59,104+2*growX,.12,14,C(196,186,170),Enum.Material.Pavement)
 	-- (real grass in the pitch's own green: it was a flat bright strip behind the goals)
 	Builder.turf(piece("Runoff",0,1.07,0,113+2*growX,.16,76+2*growZ,C(56,128,58),Enum.Material.Grass),"grass-short",12.5)
-	piece("EntrancePath",0,1.16,50,11,.1,32,C(182,130,108),Enum.Material.Cobblestone)
-	for _,x in ipairs({-5.8,5.8}) do piece("PathEdge",x,1.2,50,.6,.14,32,STONE) end
-	for x=-84,84,12 do piece("RoadPaint",x,1.07,76,6,.025,.3,WHITE) end
+	if not straight then
+		piece("EntrancePath",0,1.16,50,11,.1,32,C(182,130,108),Enum.Material.Cobblestone)
+		for _,x in ipairs({-5.8,5.8}) do piece("PathEdge",x,1.2,50,.6,.14,32,STONE) end
+		for x=-84,84,12 do piece("RoadPaint",x,1.07,76,6,.025,.3,WHITE) end
+	end
 	for _,x in ipairs({-81,-69,-54,54,69,81}) do
 		for _,z in ipairs({63,-72}) do
 			local h=5+(x+z+variant)%4
@@ -550,7 +555,7 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
 	-- Arriving coach. The client offsets these pieces along the street.
-	if info.matchAway and Streets and Streets.coach then
+	if not straight and info.matchAway and Streets and Streets.coach then
 		local colours={Away=rgb(info.matchAway),AwayTrim=info.matchAwayTrim and rgb(info.matchAwayTrim) or WHITE}
 		for _,p in ipairs(Streets.coach("Arrival").parts) do
 			local size,at=p[2],p[3]
@@ -559,7 +564,7 @@ function Builder.build(parent, origin, levels, info)
 			if p.shape then q.Shape=Enum.PartType[p.shape] end
 			if p.flat then q.CastShadow=false end
 		end
-	elseif info.matchAway then
+	elseif not straight and info.matchAway then
 		local paint=rgb(info.matchAway)
 		piece("Coach",38,4.7,77,22,5.8,6,paint)
 		piece("Coach",38,7.7,77,22,.45,6,WHITE)
@@ -576,7 +581,7 @@ function Builder.build(parent, origin, levels, info)
 	end
 	-- THE GATEHOUSE: two brick towers with stone bands and club-coloured roofs, an arch between them with the
 	-- ground's name, and iron gates standing open. The club sign hangs under the arch (further down).
-	do
+	if not straight then
 		local iron=Enum.Material.Metal
 		for _,dir in ipairs({-1,1}) do
 			local x=dir*9.1
@@ -697,7 +702,7 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
 	-- An independent five-a-side practice pitch behind the main stand.
-	if s>=2 then
+	if not straight and s>=2 then
 		piece("Training",0,1.13,-66,44,.22,22,C(54,148,100))
 		for _,i in ipairs({-1,1}) do
 			piece("PracticeLine",0,1.27,-66+i*10,42,.05,.25,WHITE)
@@ -1033,9 +1038,9 @@ function Builder.build(parent, origin, levels, info)
 			local wall=covered and top-1 or rows*1.65+3
 			local low=math.min(5,wall*.5)
 			slab("BackWall",0,1+low/2,back,len+1.2,low,.6,BRICK,brickwork)
-			slab("BackBand",0,1.15+low,back,len+1.4,.4,.8,STONE)
+			if not straight then slab("BackBand",0,1.15+low,back,len+1.4,.4,.8,STONE) end
 			slab("BackClad",0,1+(low+wall)/2,back,len+1.2,wall-low,.5,club)
-			if wall-low>4 then -- a row of windows, and a stripe in the second colour
+			if not straight and wall-low>4 then -- a row of windows, and a stripe in the second colour
 				slab("BackStripe",0,wall-.6,back+.1,len+1.3,.7,.6,WHITE)
 				local n=math.max(2,math.floor(len/6))
 				for i=1,n do
@@ -1213,7 +1218,7 @@ function Builder.build(parent, origin, levels, info)
 	end
 
 	-- tea hut and club shop by the entrance
-	local shop = levels.shop or 0
+	local shop = not straight and levels.shop or 0
 	if shop >= 1 then
 		local hut = Vector3.new(L / 2 - 10, 0, W / 2 + 26)
 		block("TeaHut", Vector3.new(10, 7, 8), hut + Vector3.new(0, 4.5, 0), Color3.fromRGB(230, 220, 190), Enum.Material.WoodPlanks)
@@ -1276,7 +1281,7 @@ function Builder.build(parent, origin, levels, info)
 			piece("Collar",x,5.25,63.6,.8,.35,.3,trim)
 		end
 	end
-	if s>=3 then
+	if not straight and s>=3 then
 		piece("Gallery",-20,4.6,59,10,7,6,BRICK,brickwork)
 		piece("GalleryRoof",-20,8.3,59,10.8,.6,6.8,STONE)
 		lettering(piece("Honours",-20,7,62.4,10,2,.3,club),"HONOURS")
@@ -1331,6 +1336,7 @@ function Builder.build(parent, origin, levels, info)
 		end
 	end
 
+	if not straight then
 	-- the club sign at the entrance, with the prompts to challenge or manage
 	local signPos = Vector3.new(0, 0, W / 2 + 30)
 	-- the club's own sign: a slim board hanging from the arch, so it doesn't hide the ground (it used to fill the whole gate)
@@ -1387,6 +1393,7 @@ function Builder.build(parent, origin, levels, info)
 	spawnSpot.Size = Vector3.new(4, 1, 4)
 	spawnSpot.CFrame = CFrame.new(origin + Vector3.new(0, 4, W / 2 + 38))
 	spawnSpot.Parent = model
+	end
 
 	-- GPT's town: the south row of grounds is turned round to face the road (info.turn).
 	-- Everything is built facing +Z first, then turned about the plot centre; fans who
