@@ -599,7 +599,7 @@ do
 			end
 		end
 		count+=n
-		ok(n<=560,"part budget per block: "..n) -- (385 before every house had its own colour, roof and window frames)
+		ok(n<=620,"part budget per block: "..n) -- (385 before every house had its own colour, roof and window frames)
 		ok(math.abs(math.abs(model:FindFirstChild("Stadium street").Position.Z)-34)<.01,"both sides meet stadium streets")
 	end
 	local function visitor(name)
@@ -686,14 +686,14 @@ do
 	end end
 	local gates={} for _,g in ipairs(named("Gate sign")) do local t for _,d in ipairs(g:GetDescendants()) do if d.ClassName=="TextLabel" then t=d.Text end end ok(not gates[t],"one of each: "..t) gates[t]=true end
 	for n=1,20 do ok(gates["GATE "..n],"gate "..n) end
-	ok(extra:GetAttribute("Fans")>150 and extra:GetAttribute("Fans")<400,"a crowd, not a crush: "..extra:GetAttribute("Fans"))
+	ok(extra:GetAttribute("Fans")>150 and extra:GetAttribute("Fans")<800,"a crowd, not a crush: "..extra:GetAttribute("Fans"))
 	-- the way in, from the road to the centre circle, and the players' tunnel
 	for _,o in ipairs(extra:GetDescendants()) do if (o.ClassName=="Part" or o.ClassName=="WedgePart") and o.CanCollide then
 		local q,r,h=o.CFrame.Position,o.CFrame.r,o.Size
 		local dx=(math.abs(r[1])*h.X+math.abs(r[2])*h.Y+math.abs(r[3])*h.Z)/2 local dz=(math.abs(r[7])*h.X+math.abs(r[8])*h.Y+math.abs(r[9])*h.Z)/2
 		ok(math.abs(q.Z)-dz>5.5 or q.X+dx<735 or math.abs(q.X-850)-dx>100,"the way in is clear: "..o.Name)
 	end end
-	local count=0 for _,o in ipairs(arch:GetDescendants()) do if o.ClassName=="Part" or o.ClassName=="WedgePart" then count+=1 end end ok(count<1800,"parts at League Arch: "..count)
+	local count=0 for _,o in ipairs(arch:GetDescendants()) do if o.ClassName=="Part" or o.ClassName=="WedgePart" then count+=1 end end ok(count<2700,"parts at League Arch: "..count)
 	-- the road
 	local east=new("Model") World.build(East.EXTENSION,east,"Extension") World.build(East.SHOP_ROW,east,"ShopRow") World.build(East.EAST_SIGNS,east,"EastSigns")
 	local homes=East.finish(east,Town.kit)

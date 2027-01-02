@@ -604,6 +604,8 @@ function LeagueArchArt.finish(model,where,kit,life)
 	local first,third=all("FirstTier"),all("ThirdTier")
 	local SKIN={C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)}
 	local SHIRT={C(214,58,58),C(48,104,206),C(250,196,48),C(56,156,92),C(240,126,48),C(244,244,244)}
+	local HAIR={C(56,39,34),C(30,26,30),C(168,110,52),C(224,186,110)}
+	local looks=life and life.looks and life.looks() -- the players' own shapes
 	local fan,taken=0,Random.new(11) -- (the same seats every time)
 	for i,a in ipairs(first) do
 		local b=third[i]
@@ -627,16 +629,24 @@ function LeagueArchArt.finish(model,where,kit,life)
 				n=0
 			end
 			for k=1,n do
-				if taken:NextNumber()<.19 then -- about one seat in five
+				if taken:NextNumber()<(row<5 and .56 or .42) then -- about half the seats, fullest at the front
 					fan=fan+1
 					local u=(k-(n+1)/2)*1.9
 					local sit=cf*CFrame.new(u,top,-.2)*CFrame.Angles(0,math.pi,0)
 					local body=make("Arch fan",sit*CFrame.new(0,1.45,0),V(1.35,1.8,1),SHIRT[1+(fan*5+i)%6])
 					local head=make("Arch fan head",sit*CFrame.new(0,2.95,0),V(1.25,1.25,1.25),SKIN[1+(fan*3)%4],nil,"Ball")
 					body.CastShadow,head.CastShadow=false,false
-					local face=Instance.new("Decal")
-					face.Texture="rbxasset://textures/face.png"
-					face.Parent=head
+					if looks then
+						looks.dressAs(body,"torso",{1.6,1.9,1.05},true)
+						if row<6 then -- (hair and a face on the ones you can see)
+							looks.dressAs(make("Arch fan hair",sit*CFrame.new(0,3.25,.05),V(1,1,1),HAIR[1+(fan*7)%4]),"hair_short",{1.58,1.26,1.5},true)
+							if row<4 then looks.dressAs(make("Arch fan eyes",sit*CFrame.new(0,3.02,-.6),V(.5,.3,.1),C(34,28,32)),"eyes",{.66,.3,.1},true) end
+						end
+					elseif row<6 then
+						local face=Instance.new("Decal")
+						face.Texture="rbxasset://textures/face.png"
+						face.Parent=head
+					end
 				end
 			end
 		end

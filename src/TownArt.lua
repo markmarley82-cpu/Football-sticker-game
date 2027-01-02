@@ -655,6 +655,7 @@ local function maker(model)
 			mesh.MeshType=Enum.MeshType.Sphere
 			mesh.Parent=p
 		elseif shape and shape~="Wedge" then p.Shape=Enum.PartType[shape] end
+		if string.find(name,"glass",1,true) or string.find(name," window$") and not string.find(name,"Shop",1,true) and name~="Parade window" then p.Reflectance=.18 end -- (the sky in the windows)
 		p.CastShadow=size.X*size.Y*size.Z>6 -- (little things cost more than their shadow's worth)
 		p.Parent=model
 		return p
@@ -794,7 +795,7 @@ function TownArt.street(model)
 			if not(s==1 and x==62) then -- (the League Arch pad stands there)
 				make("Town lamp post",CFrame.new(x,5.6,s*11.3)*UPRIGHT,V(9.4,.36,.36),IRON,Enum.Material.Metal,"Cylinder")
 				make("Town lamp foot",CFrame.new(x,1.5,s*11.3)*UPRIGHT,V(1,1,1),IRON,Enum.Material.Metal,"Cylinder")
-				make("Town lamp",CFrame.new(x,10.9,s*11.3),V(1.6,1.6,1.6),C(255,238,196),Enum.Material.Neon,"Ball")
+				make("Town lamp",CFrame.new(x,10.9,s*11.3),V(1.6,1.6,1.6),C(255,244,214),nil,"Ball") -- (it's daytime: lit, they glared like little suns)
 				make("Town lamp arm",CFrame.new(x+.9,8.2,s*11.3),V(1.8,.14,.14),IRON)
 				make("Hanging basket",CFrame.new(x+1.6,7.2,s*11.3),V(1.5,1.1,1.5),C(70,146,70),Enum.Material.Grass,"Egg")
 				for j=0,2 do make("Basket flower",CFrame.new(x+1.15+j*.45,7.6,s*11.3+(j%2==0 and .35 or -.35)),V(.5,.5,.5),SCARF[(k+j)%#SCARF+1],nil,"Ball") end
@@ -847,6 +848,16 @@ function TownArt.street(model)
 		make("Post box",CFrame.new(x+5,2.8,z)*UPRIGHT,V(4,1.9,1.9),RED,nil,"Cylinder").CanCollide=true
 		make("Post box cap",CFrame.new(x+5,4.8,z),V(2.2,.9,2.2),RED,nil,"Egg")
 		make("Post box slot",CFrame.new(x+5,4,z+s*.92),V(1,.16,.14),IRON)
+	end
+end
+-- a flower bed along X: earth, green leaves and wee flowers all over it
+function TownArt.bed(make,cf,long,k)
+	make("Flower bed",cf,V(long,.5,2.6),C(138,96,64))
+	make("Bed leaves",cf*CFrame.new(0,.45,0),V(long*.97,1.1,2.3),C(76,150,74),Enum.Material.Grass,"Egg")
+	local n=math.floor(long/.8)
+	for j=1,n do
+		local u=(j-(n+1)/2)/n*.84
+		make("Bed flowers",cf*CFrame.new(u*long,.98-u*u*1.3,(j%3-1)*.5),V(.95,.7,.95),j%3==0 and C(255,250,236) or SCARF[1+(k*2+j%4)%#SCARF],nil,"Ball")
 	end
 end
 -- THE SIGHTS (Mark, 2 Jan): something to walk to, on the grass either side of the high street. Z 12 to 27, clear of the gates
@@ -998,8 +1009,7 @@ function TownArt.landmarks(model)
 		TownArt.tree(make,at(t[1],.9,t[2]),6.2+k%3*.9,1+(k*3)%4)
 	end
 	for k,b in ipairs({{-52,-15},{57.5,-14.5},{190,-15},{247,-15},{-160,-15},{-198,-15},{-294,19},{-214,15},{160,15.4},{290,16}}) do
-		make("Flower bed",at(b[1],.95,b[2]),V(10,.5,2.6),C(138,96,64))
-		for j=-2,2 do make("Bed flowers",at(b[1]+j*1.9,1.5,b[2]),V(1.9,1.3,2.1),j%2==0 and SCARF[1+(k*2+j/2)%#SCARF] or C(255,250,236),nil,"Egg") end
+		TownArt.bed(make,at(b[1],.95,b[2]),10,k)
 	end
 	task.wait()
 end
@@ -1079,6 +1089,7 @@ end
 -- with windows and doors in white frames. street = the back faces the main street, so it has shops and front doors as well.
 -- last = the row at the very back: nobody sees behind it, so there's nothing there.
 TownArt.PARADE={"PITCH FISH & CHIPS","THE TEA URN","GLOVES & CO","CORNER FLAG FLOWERS","ROVERS RECORDS","THE PIE INJURY","ROUND OF 16 TOYS","FULL TIME PIZZA","THE THROW INN","VOLLEY BOOKS"}
+TownArt.SELLS={5,1,8,2,3,4,7,4,1,8} -- what's in each one's window (GOODS)
 function TownArt.homes(make,cf,n,seed,id,street,last)
 	local BRICK={C(190,98,72),C(222,150,106)}
 	local glass,LIT,cream=C(134,200,232),C(255,216,140),C(252,248,238)
@@ -1118,7 +1129,11 @@ function TownArt.homes(make,cf,n,seed,id,street,last)
 				put("Parade window",u+1.9,2.9,-7.9,6.6,3.3,.14,C(255,226,166))
 				put("Parade door",u-3.8,2.6,-7.9,2.3,4,.14,cream)
 				make("Parade blind",cf*CFrame.new(u+1.9,5,-8.8)*CFrame.Angles(math.rad(-24),0,0),V(7.4,.2,2.4),cream)
-				words(put("Parade sign",u,5.95,-7.8,11.6,1.3,.4,NAVY),TownArt.PARADE[1+(id*3+(street==1 and 0 or 5)+j)%#TownArt.PARADE],C(255,236,190),Enum.NormalId.Front)
+				local which=1+(id*3+(street==1 and 0 or 5)+j)%#TownArt.PARADE
+				words(put("Parade sign",u,5.95,-7.8,11.6,1.3,.4,NAVY),TownArt.PARADE[which],C(255,236,190),Enum.NormalId.Front)
+				local goods=TownArt.GOODS[TownArt.SELLS[which]]
+				put("Parade shelf",u+1.9,1.9,-8.05,6.2,.16,.3,cream)
+				for g=-1,1 do make("Parade goods",cf*CFrame.new(u+1.9+g*1.9,1.98+goods[1].Y/2,-8.1),goods[1],goods[g==0 and 3 or 2],nil,goods[4]) end
 			else
 				window(-1,2.4,3.1,4.4,2.5,k+2)
 				door(-1,-3.4,SCARF[1+(street+j+id)%6])
@@ -1189,8 +1204,7 @@ local function block(parent,origin,id,games)
 			part("Crown",x+1.4,7,d+1.8,V(5.4,5,5.4),leaf[2],Enum.Material.Grass,"Egg")
 		end
 		for i,d in ipairs({74,118}) do -- flower beds either side of the pitch
-			part("Flower bed",s*42,1.25,d,V(3.2,.5,9),C(108,78,54))
-			for k=-1,1 do part("Flowers",s*42,1.8,d+k*2.8,V(2.6,1.2,2.4),SCARF[1+(k+i+id)%6],nil,"Egg") end
+			TownArt.bed(make,at(s*42,1.25,d)*CFrame.Angles(0,math.pi/2,0),9,i+id)
 		end
 		part("Hedge",s*36.7,2,96,V(1.1,2,40),C(58,128,62),Enum.Material.Grass)
 		for _,d in ipairs({80,112}) do

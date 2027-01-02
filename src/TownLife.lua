@@ -15,10 +15,11 @@ TownLife.SHIRT = { C(214, 58, 58), C(48, 104, 206), C(250, 196, 48), C(56, 156, 
 TownLife.HAIR = { C(56, 39, 34), C(30, 26, 30), C(168, 110, 52), C(224, 186, 110), C(150, 150, 156) }
 
 ------------------------------------------------------------ the afternoon light
--- A bright Saturday afternoon (looked at in Studio, 2 Jan: the warmer evening turned the roads and paving brown).
+-- A bright Saturday afternoon, tuned under the real place's own lighting (soft shadows, light off the sky). Don't add a Sky: it puts a
+-- hard blue line along the horizon.
 -- ON = false puts the place's own light back.
-TownLife.SKY = { ON = true, clock = 16.2, bright = 2.7, ambient = C(128, 128, 140), outdoor = C(160, 160, 172), top = C(60, 44, 22),
-	haze = C(214, 226, 240), decay = C(150, 170, 200), density = 0.24, hazy = 0.5, glare = 0 }
+TownLife.SKY = { ON = true, clock = 16.2, bright = 3, ambient = C(138, 130, 120), outdoor = C(150, 145, 138), top = C(50, 34, 10),
+	haze = C(214, 226, 240), decay = C(150, 170, 200), density = 0.24, hazy = 0.5, glare = 0, glow = 0.3, rich = 0.1, deep = 0.06, tint = C(255, 249, 238) }
 function TownLife.evening()
 	local s = TownLife.SKY
 	if not s.ON then return end
@@ -31,6 +32,16 @@ function TownLife.evening()
 		air.Parent = L
 	end
 	air.Color, air.Decay, air.Density, air.Haze, air.Glare = s.haze, s.decay, s.density, s.hazy, s.glare
+	local function one(class, values)
+		local x = L:FindFirstChildOfClass(class)
+		if not x then
+			x = Instance.new(class)
+			x.Parent = L
+		end
+		for k, v in pairs(values) do x[k] = v end
+	end
+	one("BloomEffect", { Intensity = s.glow, Size = 18, Threshold = 2 })
+	one("ColorCorrectionEffect", { Saturation = s.rich, Contrast = s.deep, TintColor = s.tint })
 end
 
 ------------------------------------------------------------ a person: feet at 0, looking along -Z
@@ -45,16 +56,54 @@ TownLife.BODY = {
 	{ "Scarf end", V(0.45, 3.4, -0.56), V(0.42, 1.1, 0.14), "scarf" },
 	{ "Head", V(0, 4.68, 0), V(1.5, 1.25, 1.25), "skin" },
 	{ "Hair", V(0, 5.16, 0.06), V(1.36, 0.46, 1.32), "hair" },
+	{ "Shoe", V(-0.5, 0.26, -0.16), V(0.98, 0.52, 1.36), "shoes", V(-0.5, 2, 0) },
+	{ "Shoe", V(0.5, 0.26, -0.16), V(0.98, 0.52, 1.36), "shoes", V(0.5, 2, 0) },
+	{ "Hand", V(-1.44, 2.05, -0.02), V(0.74, 0.62, 0.8), "skin", V(-1.44, 3.8, 0) },
+	{ "Hand", V(1.44, 2.05, -0.02), V(0.74, 0.62, 0.8), "skin", V(1.44, 3.8, 0) },
+	{ "Eyes", V(0, 4.76, -0.64), V(0.78, 0.35, 0.07), "eyes" },
+	{ "Smile", V(0.03, 4.36, -0.63), V(0.52, 0.14, 0.07), "eyes" },
 }
+TownLife.SAME = { [1] = 1, [4] = 1, [10] = 1, [13] = 1 } -- (left leg and its shoe swing with the right arm and its hand)
+-- THE PLAYERS' OWN SHAPES (CardPlayer), so the town's people match them: part -> { shape, its size, nudge }. Not here yet = plain blocks
+TownLife.ROUND = { Leg = { "knee", V(0.94, 2.1, 1) }, Arm = { "sleeve", V(0.86, 1.95, 0.94) }, Body = { "torso", V(1.98, 2.05, 1.16) }, Head = { "head", V(1.47, 1.44, 1.36) },
+	Shoe = { "boot", V(0.9, 0.62, 1.4) }, Hand = { "ball", V(0.66, 0.66, 0.72) }, Eyes = { "eyes", V(0.79, 0.35, 0.07) }, Smile = { "smirk", V(0.52, 0.14, 0.07) } }
+TownLife.STYLES = { "hair_short", "hair_swept", "hair_curly", "hair_slick", "hair_long", "hair_short", "hair_bun", "hair_twists" }
+local Looks, asked
+function TownLife.looks()
+	if not asked then
+		asked = true
+		pcall(function()
+			local m = require(game:GetService("ReplicatedStorage"):FindFirstChild("CardPlayer"))
+			if m.dressAs and m.shapes() then Looks = m end
+		end)
+	end
+	return Looks
+end
+local function round(p, name, style)
+	local r = TownLife.ROUND[name]
+	if name == "Hair" then
+		local a = Looks.shapes()[style]
+		if not a then return end
+		Looks.dressAs(p, style, { a.s[1] * 0.97, a.s[2] * 0.97, a.s[3] * 0.97 }, true)
+		-- (where that hair sits on that head, turned round: these people look along -Z)
+		p:FindFirstChildOfClass("SpecialMesh").Offset = V(-a.c[1], 4.68 + a.c[2] * 0.97 - 5.16, -a.c[3] * 0.97 - 0.06)
+	elseif r then
+		Looks.dressAs(p, r[1], { r[2].X, r[2].Y, r[2].Z }, true)
+	end
+end
 -- look = { shirt, legs, skin, hair, scarf (nil = none) }. Gives back the parts in BODY's order (a missing scarf is false)
 function TownLife.person(make, at, look)
 	local parts = {}
+	local rounded = TownLife.looks()
 	for i, b in ipairs(TownLife.BODY) do
-		local colour = look[b[4]]
+		local colour = look[b[4]] or b[4] == "shoes" and C(48, 46, 56) or b[4] == "eyes" and C(34, 28, 32) or nil
+		if i > 9 and not rounded then colour = nil end
 		if colour then
 			local p = make("Fan " .. string.lower(b[1]), at * CFrame.new(b[2]), b[3], colour)
 			p.CastShadow = b[1] == "Body"
-			if b[1] == "Head" then
+			if rounded then
+				round(p, b[1], look.style or "hair_short")
+			elseif b[1] == "Head" then
 				local mesh = Instance.new("SpecialMesh")
 				mesh.MeshType = Enum.MeshType.Head
 				mesh.Scale = V(1.05, 1.1, 1.1)
@@ -72,7 +121,7 @@ function TownLife.person(make, at, look)
 end
 function TownLife.look(n, scarf)
 	return { shirt = TownLife.SHIRT[1 + n % #TownLife.SHIRT], legs = n % 3 == 0 and C(62, 74, 98) or n % 3 == 1 and C(44, 48, 60) or C(120, 106, 88),
-		skin = TownLife.SKIN[1 + (n * 3) % #TownLife.SKIN], hair = TownLife.HAIR[1 + (n * 2) % #TownLife.HAIR], scarf = scarf }
+		skin = TownLife.SKIN[1 + (n * 3) % #TownLife.SKIN], hair = TownLife.HAIR[1 + (n * 2) % #TownLife.HAIR], style = TownLife.STYLES[1 + n % #TownLife.STYLES], scarf = scarf }
 end
 
 ------------------------------------------------------------ the stalls
@@ -552,7 +601,7 @@ function TownLife.client(ctx)
 					if part then
 						local at = b[2]
 						if b[5] then
-							local a = (i == 1 or i == 4) and swing or -swing
+							local a = TownLife.SAME[i] and swing or -swing
 							table.insert(to, cf * CFrame.new(b[5]) * A(a, 0, 0) * CFrame.new(at - b[5]))
 						else
 							table.insert(to, cf * CFrame.new(at))

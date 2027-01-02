@@ -57,6 +57,15 @@ light = item(root, "Lighting").find("Properties")
 E.SubElement(light, "token", name="Technology").text = "5"  # Unified
 E.SubElement(light, "token", name="LightingStyle").text = "1"  # Soft
 E.SubElement(light, "bool", name="PrioritizeLightingQuality").text = "true"
+# (read off the real place, 2 Jan 2027: without these the copies had no shadows and no light off the sky, and the town got tuned to that)
+E.SubElement(light, "bool", name="GlobalShadows").text = "true"
+E.SubElement(light, "float", name="ShadowSoftness").text = "0.2"
+E.SubElement(light, "float", name="EnvironmentDiffuseScale").text = "1"
+E.SubElement(light, "float", name="EnvironmentSpecularScale").text = "1"
+for kind, values in [("BloomEffect", dict(Intensity=1, Size=24, Threshold=2)), ("SunRaysEffect", dict(Intensity=.01, Spread=.1))]:
+    fx = item(root.find("Item[@class='Lighting']"), kind, kind[:-6]).find("Properties")
+    for k, v in values.items():
+        E.SubElement(fx, "float", name=k).text = str(v)
 shared = item(root, "ReplicatedStorage")
 for n in SHARED:
     script(shared, n)
