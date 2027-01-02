@@ -547,3 +547,119 @@ step(1)
 ok(moves == before, "grounds far away are left alone")
 
 print("streets:", checks, "checks")
+
+-- Empty sites and high street. Exercise the real model builder, prompts, clocks and removal.
+do
+	os.clock=function() return clock end
+	TweenInfo={new=function() return {} end}
+	services.TweenService={Create=function(_,object,_,endState)
+		return {Play=function() object.CFrame=endState.CFrame end}
+	end}
+	local create=Instance.new
+	Instance.new=function(kind)
+		local o=create(kind)
+		if kind=="ProximityPrompt" then o.Triggered=signal() end
+		return o
+	end
+	function Inst:FindFirstChildOfClass(cls)
+		for _,v in ipairs(self:GetChildren()) do if v.ClassName==cls then return v end end
+	end
+	local oldIndex=Inst.__index
+	Inst.__index=function(o,k)
+		if k=="Position" and o.CFrame then return o.CFrame.Position end
+		return oldIndex(o,k)
+	end
+	local town=dofile("TownArt.lua")
+	local world=new("Model")
+	local owners,origins,clears,notices={},{},{},{}
+	for i=1,6 do origins[i]=vec((i-1)%3*220-220,0,i<=3 and -110 or 110) end
+	owners[1]=true
+	local sync=town.neighbourhoods(world,origins,owners,function(pl,msg) notices[pl]=msg end,
+		function(origin) clears[origin]=(clears[origin] or 0)+1 end)
+	local function site(i) return world:FindFirstChild("Neighbourhood"..i) end
+	for i=1,6 do sync(i) sync(i) end
+	ok(not site(1) and not clears[origins[1]],"late startup respects the first manager")
+	local count=0
+	for i=2,6 do
+		local model=assert(site(i))
+		ok(clears[origins[i]]==1,"idempotent plot update")
+		local n=0
+		for _,v in ipairs(model:GetChildren()) do
+			if v.Size then
+				n+=1
+				local pos=v.Position-origins[i]
+				local extent=v.CFrame*vec(v.Size.X/2,0,v.Size.Z/2)-v.Position
+				ok(math.abs(pos.X)+math.abs(extent.X)<90.01 and math.abs(pos.Z)+math.abs(extent.Z)<82.01,"within plot: "..v.Name)
+				ok(v.Anchored and not v.CanTouch,"no free physics bodies")
+			end
+		end
+		count+=n
+		ok(n<=290,"part budget per block: "..n)
+		ok(math.abs(math.abs(model:FindFirstChild("Stadium street").Position.Z)-34)<.01,"both sides meet stadium streets")
+	end
+	local function visitor(name)
+		local ch=new("Model")
+		local root=new("Part") root.Name="HumanoidRootPart" root.CFrame=CFrame.new() root.Parent=ch
+		local h=new("Humanoid") h.Health=100 h.Parent=ch
+		return {Character=ch,root=root,DisplayName=name,Parent=world}
+	end
+	local first,second=visitor("Blue"),visitor("Red")
+	local function tap(p,part)
+		p.root.CFrame=part.CFrame
+		part:FindFirstChild("StreetActivity").Triggered:Fire(p)
+	end
+	local function lit(m)
+		for _,v in ipairs(m:GetChildren()) do
+			if v.Name=="Kick spot" and v:FindFirstChild("StreetActivity").Enabled then return v end
+		end
+	end
+	local m=site(4)
+	local mid=lit(m)
+	mid:FindFirstChild("StreetActivity").Triggered:Fire(first)
+	ok(lit(m)==mid,"cannot shoot from across town")
+	tap(first,mid) ok(not lit(m),"locked during flight")
+	advance(clock+.6)
+	local nextPad=lit(m)
+	ok(nextPad and nextPad~=mid,"target changes after kick")
+	tap(second,nextPad) ok(lit(m)==nextPad,"another visitor cannot take over")
+	for _=2,5 do tap(first,lit(m)) advance(clock+.6) end
+	ok(notices[first]:find("Pitch best") and not notices[second],"result for scorer only")
+	advance(clock+3) ok(lit(m)==mid,"back to centre")
+	tap(first,mid) advance(clock+13) ok(lit(m)==mid,"abandoned run expires")
+	tap(second,mid)
+	for i=1,6 do owners[i]=true sync(i) ok(not site(i),"full server has no empty block") end
+	advance(clock+14) ok(not notices[second],"no late score for vanished pitch")
+	for i=1,6 do
+		owners[i]=nil sync(i)
+		ok(site(i)~=nil and site(i)~=m,"restored after departure")
+		owners[i]=true sync(i)
+	end
+	local function stamp(pl,i) tap(pl,assert(world:FindFirstChild("Stamp "..i))) advance(clock+1.1) end
+	stamp(first,2) stamp(first,2)
+	ok(notices[first]:find("Already stamped 1/8"),"unique shops only")
+	stamp(second,1)
+	for i=1,8 do if i~=2 then stamp(first,i) end end
+	ok(notices[first]:find("All 8 stamps") and notices[second]:find("1/8"),"independent laps on full server")
+	advance(clock+4) stamp(first,8) ok(notices[first]:find("1/8"),"repeatable trail")
+	for i=7,1,-1 do stamp(first,i) end
+	ok(notices[first]:find("All 8 stamps! 7.7s") and notices[first]:find("Session best 7.7s"),"either direction, new personal best")
+	advance(clock+4)
+	for i=1,8 do stamp(first,i) advance(clock+1) end
+	ok(notices[first]:find("Session best 7.7s"),"slower lap preserves personal best")
+	local server=io.open("StickerServer.lua"):read("*a")
+	local clear=assert(server:match("(local function clearSite%(origin%).-\n\tend)"))
+	CFrame.lookAt=function(pos,dest) return CFrame.new(pos)*CFrame.Angles(0,dest.Z>pos.Z and math.pi or 0,0) end
+	local inside,outside=visitor("Inside"),visitor("Outside")
+	inside.root.CFrame=CFrame.new(origins[3])
+	outside.root.CFrame=CFrame.new(origins[4])
+	local moved
+	function inside.Character:PivotTo(cf) moved=cf.Position end
+	function outside.Character:PivotTo() moved="wrong site" end
+	local move=assert(load("local Players=...\n"..clear.."\nreturn clearSite"))({GetPlayers=function() return {inside,outside} end})
+	move(origins[3])
+	ok(moved==vec(220,5,-21),"relocate only visitors inside a changing north site")
+	inside.root.CFrame=CFrame.new(origins[6])
+	move(origins[6])
+	ok(moved==vec(220,5,21),"return south visitors to their street link")
+	print("PASS neighbourhoods: "..count.." parts across five plots, two-player kicks, stamp trail and plot churn")
+end

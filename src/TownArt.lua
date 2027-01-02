@@ -827,4 +827,274 @@ function TownArt.street(model)
 		make("Post box slot",CFrame.new(x+5,4,z+s*.92),V(1,.16,.14),IRON)
 	end
 end
+-- Matchday neighbourhoods. Only the occupied plot changes, never the high street.
+-- Coordinates are in studs. Local depth runs from the shared street towards the back gardens.
+local NAVY,GOLD,WHITE,TEAL=C(16,38,66),C(255,196,35),C(252,246,225),C(16,147,148)
+local function prompt(part,action,title,range,trigger)
+	local p=Instance.new("ProximityPrompt")
+	p.Name="StreetActivity"
+	p.ActionText,p.ObjectText=action,title
+	p.MaxActivationDistance=range
+	p.RequiresLineOfSight=false
+	p.HoldDuration=0
+	p.Triggered:Connect(function(player)
+		local ch=player.Character
+		local root=ch and ch:FindFirstChild("HumanoidRootPart")
+		local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+		if p.Enabled and part.Parent and hum and hum.Health>0 and root and (root.Position-part.Position).Magnitude<=range+1 then
+			trigger(player,os.clock())
+		end
+	end)
+	p.Enabled=true
+	p.Parent=part
+	return p
+end
+
+-- Any order, one stamp per shop. These eight shopfronts stay even on a full server.
+local function trail(model,tell)
+	local make=maker(model)
+	-- Small trail signs on the four rows of shops, facing the spine.
+	for _,x in ipairs({-110,110}) do
+		for _,side in ipairs({-1,1}) do
+			local cf=CFrame.new(x,14.7,side*13.3)*CFrame.Angles(0,side>0 and math.pi or 0,0)
+			words(make("Trail sign",cf,V(20,2.6,.5),NAVY),"8 SHOPS • STAMP RACE",GOLD)
+		end
+	end
+	local runs=setmetatable({},{__mode="k"})
+	local stops={}
+	for _,r in ipairs({{-110,-1},{110,-1},{-110,1},{110,1}}) do
+		for _,dx in ipairs({-12.4,12.4}) do
+			table.insert(stops,V(r[1]+dx,3.2,r[2]*11.8))
+		end
+	end
+	for i,pos in ipairs(stops) do
+		local shop=TownArt.SHOPS[i]
+		local cf=CFrame.new(pos)*CFrame.Angles(0,pos.Z>0 and math.pi or 0,0)
+		local plaque=make("Stamp "..i,cf,V(2.3,2.3,.36),GOLD,Enum.Material.Neon)
+		make("Trail post",cf*CFrame.new(0,-1.35,0),V(.4,1.9,.4),NAVY)
+		words(plaque,tostring(i),NAVY)
+		prompt(plaque,"Stamp #"..i,"8-stop race • "..shop,9,function(player,now)
+			local r=runs[player] or {count=0,seen={},start=now}
+			if r.cool and now<r.cool then return end
+			runs[player]=r
+			r.cool=now+1
+			if r.count==0 then r.start=now end
+			local again=r.seen[i]
+			if not again then r.seen[i]=true r.count+=1 end
+			if r.count==#stops then
+				local time=now-r.start
+				r.best=math.min(r.best or time,time)
+				r.count,r.seen,r.cool=0,{},now+3
+				tell(player,("All 8 stamps! %.1fs • Session best %.1fs"):format(time,r.best))
+				return
+			end
+			local nextStop,distance=nil,math.huge
+			for j,at in ipairs(stops) do
+				local d=(pos-at).Magnitude
+				if not r.seen[j] and d<distance then nextStop,distance=j,d end
+			end
+			tell(player,("%s %d/8 • Next #%d %s"):format(again and "Already stamped" or "Town trail",r.count,nextStop,TownArt.SHOPS[nextStop]))
+		end)
+	end
+end
+
+-- Five kicks against the clock. Only the lit lane accepts a shot. No background loop.
+local function targetRun(model,at,part,tell)
+	local pads,buttons={},{}
+	local best=setmetatable({},{__mode="k"})
+	local who,start,count,active,expires=nil,0,0,2,0
+	local target=part("Target",0,5,119,V(5,5,.45),GOLD,Enum.Material.Neon)
+	local sign=part("Challenge board",0,12,121,V(31,3,.6),NAVY)
+	words(sign,"5 SHOTS • KICK FROM GOLD",GOLD,Enum.NormalId.Front)
+	local label=sign:FindFirstChildOfClass("SurfaceGui"):FindFirstChildOfClass("TextLabel")
+	local ball=part("Training ball",0,2.2,89,V(1.9,1.9,1.9),WHITE,nil,"Ball")
+	local function light(n)
+		active=n
+		for i,p in ipairs(pads) do
+			p.Color=i==n and GOLD or TEAL
+			buttons[i].Enabled=i==n
+		end
+		target.CFrame=at((n-2)*11,5,119)
+		ball.CFrame=at((n-2)*11,2.2,89)
+	end
+	local function reset()
+		who,count,expires=nil,0,0
+		label.Text="5 SHOTS • KICK FROM GOLD"
+		light(2)
+	end
+	local function shoot(player,now,lane)
+		if not model.Parent or active~=lane then return end
+		if who and who~=player then return end
+		if not who then who,start=player,now end
+		count+=1
+		local shot=count
+		active=0
+		buttons[lane].Enabled=false
+		expires=now+12
+		local deadline=expires
+		label.Text=("%s  •  %d / 5"):format(player.DisplayName,shot)
+		local tween=game:GetService("TweenService"):Create(ball,TweenInfo.new(.32,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{CFrame=target.CFrame})
+		tween:Play()
+		task.delay(.45,function()
+			if not model.Parent or expires~=deadline then return end
+			if shot==5 then
+				local time=now-start
+				best[player]=math.min(time,best[player] or time)
+				label.Text=("5 GOALS!  %.1fs"):format(time)
+				if player.Parent then tell(player,("Five shots • %.1fs • Pitch best %.1fs"):format(time,best[player])) end
+				task.delay(2,function() if model.Parent and expires==deadline then reset() end end)
+			else
+				light((lane-1+math.random(1,2))%3+1)
+			end
+		end)
+		task.delay(12,function() if model.Parent and expires==deadline then reset() end end)
+	end
+	for i=1,3 do
+		local pad=part("Kick spot",(i-2)*11,1.17,89,V(7,.12,7),TEAL,Enum.Material.Neon)
+		pads[i]=pad
+		buttons[i]=prompt(pad,"Shoot","Five shots",6,function(player,now) shoot(player,now,i) end)
+	end
+	light(2)
+end
+
+local function block(parent,origin,id,tell)
+	local model=Instance.new("Model")
+	model.Name="Neighbourhood"..id
+	local make=maker(model)
+	local base=CFrame.new(origin.X,0,origin.Z)*CFrame.Angles(0,origin.Z<0 and math.pi or 0,0)
+	local function at(x,y,d) return base*CFrame.new(x,y,d-82) end
+	local function part(name,x,y,d,size,col,mat,shape)
+		return make(name,at(x,y,d),size,col,mat,shape)
+	end
+	local function slab(name,x,d,w,l,h,col,mat)
+		local p=part(name,x,h/2,d,V(w,h,l),col,mat)
+		p.CanCollide,p.CanQuery=true,true
+	end
+	local road,walk=C(74,84,102),C(196,203,204)
+	local a,p=Enum.Material.Asphalt,Enum.Material.Pavement
+	slab("Village green",0,82,180,164,1,C(102,166,88),Enum.Material.Grass)
+	slab("Stadium street",0,6,180,12,1.045,road,a)
+	for x=-80,80,16 do
+		if x~=0 then part("Dash",x,1.07,6,V(7,.03,.35),WHITE) end
+	end
+	slab("Front walk",0,14,180,4,1.07,walk,p)
+	slab("Shop walk",0,50,170,20,1.07,walk,p)
+	slab("Cross street",0,50,170,12,1.1,road,a)
+	slab("Back walk",0,137,170,5,1.07,walk,p)
+	slab("Return lane",0,130,146,9,1.1,road,a)
+	slab("Gate",0,28,20,32,1.09,walk,p)
+	slab("Gate road",0,28,12,32,1.11,road,a)
+	slab("Park entrance",0,65,10,10,1.08,walk,p)
+	for x=-5,5,2 do part("Crossing",x,1.14,50,V(1,.03,12),WHITE) end
+	local brick={C(170,83,61),C(216,164,122),C(223,210,182),C(166,93,76)}
+	local glass=C(116,184,216)
+	local function row(x,d,angle,n,index)
+		local cf=at(x,1,d)*CFrame.Angles(0,angle,0)
+		local function put(name,u,y,z,w,h,l,col,mat)
+			return make(name,cf*CFrame.new(u,y,z),V(w,h,l),col,mat)
+		end
+		local height=11+(index+id)%3
+		local wall=put("Brick terrace",0,height/2,0,n*13,height,15,brick[1+(id+index)%4],Enum.Material.Brick)
+		wall.CanCollide,wall.CanQuery=true,true
+		pitched(make,cf*CFrame.new(0,height,0),n*13+.5,15,4,NAVY)
+		for j=1,n do
+			local u=(j-(n+1)/2)*13
+			put("Chimney",u+4,height+3,0,1.8,5,2,brick[1])
+			put("Upstairs",u,height-3,7.6,8,3,.22,glass)
+			put("Bay",u-2,3,7.65,5,3,.4,glass)
+			put("Front door",u+3,2.4,7.6,2.8,4.8,.28,SCARF[1+(j+id)%6])
+			put("Rear window",u,height-3,-7.6,6,3,.22,glass)
+			if d==29 then -- the main street also sees front doors, rather than a blank rear wall
+				put("Street door",u-3,2.4,-7.62,2.8,4.8,.28,SCARF[1+(index+j+id)%6])
+				put("Street window",u+2,3,-7.65,5,3,.4,glass)
+			end
+		end
+	end
+	for _,s in ipairs({-1,1}) do
+		slab("Park lane",s*79,95.25,12,78.5,1.1,road,a)
+		slab("Tree walk",s*70,96,6,80,1.08,walk,p)
+		row(s*44,29,0,5,s+2)
+		row(s*43,149,math.pi,5,s+3)
+		row(s*54,96,-s*math.pi/2,4,s+1)
+		for _,d in ipairs({23,66,96,126}) do
+			local x=s*(d==23 and 83 or 39)
+			part("Trunk",x,4,d,V(1.1,6,1.1),C(105,74,48))
+			part("Crown",x,8,d,V(8,9,8),C(48,135+id*4,64),Enum.Material.Grass,"Egg")
+		end
+		for _,d in ipairs({80,112}) do
+			part("Bench",s*34,2,d,V(3,.6,8),C(167,103,62),Enum.Material.WoodPlanks)
+			part("Bench back",s*35.4,2.6,d,V(.5,3,8),NAVY)
+		end
+		-- Parked club-colour hatchback in the lay-by, clear of the pitch and the pavement.
+		if s==(id%2==0 and 1 or -1) then
+			local car=SCARF[id]
+			part("Car",s*85,2.5,108,V(5,2,10),car)
+			part("Windscreen",s*85,4,108,V(4.6,1.8,6),NAVY)
+			part("Car roof",s*85,5,108,V(4.8,.25,6),car)
+			for _,side in ipairs({-1,1}) do
+				for _,d in ipairs({105,111}) do
+					part("Wheel",s*85+side*2.4,2,d,V(.65,2,2),NAVY,nil,"Cylinder")
+				end
+			end
+		end
+		local x=s*21
+		for j=-2,2 do part("Awning",x+j*2,6,38,V(2,.4,3),j%2==0 and TEAL or WHITE) end
+		-- Direction boards visible from the stadium street on the other side of the row.
+		if s==1 then
+			words(part("Pitch directions",x,5,21.2,V(16,2.4,.4),NAVY),"FIVE SHOTS  •  BEHIND",GOLD,Enum.NormalId.Front)
+		end
+		local name=s<0 and ({"PARK CAFE","BOOT REPAIRS","PIE SHOP","HALF TIME TEA","THE DUGOUT","KIT LAUNDRY"})[id] or "FIVE SHOTS"
+		words(part("Shop sign",x,8,37,V(12,2,.4),NAVY),name,GOLD)
+	end
+	-- Small communal training green, facing the entrance on both rows.
+	slab("Training turf",0,96,58,60,1.09,C(48,151,83),Enum.Material.Grass)
+	for _,s in ipairs({-1,1}) do
+		part("Touchline",s*27,1.11,96,V(.3,.03,56),WHITE)
+		part("Goal line",0,1.11,96+s*28,V(54,.03,.3),WHITE)
+		part("Goalpost",s*15,5.1,120,V(.5,8,.5),WHITE)
+		part("Net rail",s*15,5.1,124,V(.25,8,.25),WHITE)
+		part("Goal return",s*15,9,122,V(.4,.4,4),WHITE)
+	end
+	part("Crossbar",0,9,120,V(30.5,.5,.5),WHITE)
+	for i=1,4 do part("Net",0,1+i*2,124,V(30,.12,.12),WHITE) end
+	for x=-12,12,3 do part("Net",x,5,124,V(.12,8,.12),WHITE) end
+	targetRun(model,at,part,tell)
+	model.Parent=parent
+	return model
+end
+
+function TownArt.neighbourhoods(parent,origins,owners,tell,clear)
+	local blocks={}
+	local function sync(id)
+		local old=blocks[id]
+		if old and owners[id] then
+			clear(origins[id])
+			old:Destroy()
+			blocks[id]=nil
+		elseif not old and not owners[id] then
+			clear(origins[id])
+			blocks[id]=block(parent,origins[id],id,tell)
+		end
+	end
+	trail(parent,tell)
+	-- Hide the outside edge beyond the back gardens. Leave the west games and east bridge clear.
+	local landscape=maker(parent)
+	for _,side in ipairs({-1,1}) do
+		for j=-3,3 do
+			local h=23+((j+4)*7+side*3)%15
+			landscape("Distant hill",CFrame.new(j*80,0,side*272),V(134,2*h,81),C(79,143+h,78),Enum.Material.Grass,"Egg")
+		end
+	end
+	for _,z in ipairs({-34,34}) do
+		for _,x in ipairs({-110,110}) do
+			local make=maker(parent)
+			for _,r in ipairs({{z,12,1.045,C(74,84,102),Enum.Material.Asphalt},
+				{z+math.sign(z)*8,4,1.07,C(196,203,204),Enum.Material.Pavement}}) do
+				local p=make("Street bridge",CFrame.new(x,r[3]-.12,r[1]),V(40,.24,r[2]),r[4],r[5])
+				p.CanCollide,p.CanQuery=true,true
+			end
+		end
+	end
+	return sync
+end
 return TownArt

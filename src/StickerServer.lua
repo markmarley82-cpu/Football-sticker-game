@@ -2688,15 +2688,6 @@ do
 	end
 end
 
--- ChatGPT's football town round the grounds (streets, terraces, canal, park, square).
--- The south row of grounds (plots 4-6) is turned round to face the road: see buildGround.
-do
-	local module = ReplicatedStorage:FindFirstChild("TownArt")
-	local ok, TownArt = pcall(require, module)
-	if module and ok and not workspace:FindFirstChild("Town") then
-		task.spawn(TownArt.build, workspace)
-	end
-end
 -- ChatGPT's East Town, League Arch finals stadium, shop row, signs and the two
 -- TO LEAGUE ARCH / BACK TO TOWN pads (WorldArt, EastTownArt, LeagueArchArt in ReplicatedStorage).
 do
@@ -2713,6 +2704,46 @@ end
 local plotOwner = {} -- plot number -> player
 local plotOf = {} -- player -> plot number
 local groundModel = {} -- player -> Model
+
+-- Only the player who is standing on a changing site needs moving. The main street
+-- and both rows of pavements stay open. No client-controlled teleports or economy events.
+do
+	local function clearSite(origin)
+		for _,visitor in ipairs(Players:GetPlayers()) do
+			local ch=visitor.Character
+			local root=ch and ch:FindFirstChild("HumanoidRootPart")
+			if root then
+				local pos=root.Position
+				if math.abs(pos.X-origin.X)<91 and math.abs(pos.Z-origin.Z)<83 and pos.Y<45 then
+					local spot=Vector3.new(origin.X,5,math.sign(origin.Z)*21)
+					-- A character leaving during the swap must never prevent the old site being removed.
+					local moved,err=pcall(ch.PivotTo,ch,CFrame.lookAt(spot,Vector3.new(origin.X,5,origin.Z)))
+					if not moved then warn("[Town] "..tostring(err)) end
+				end
+			end
+		end
+	end
+	local module=ReplicatedStorage:FindFirstChild("TownArt")
+	local ok,town=pcall(require,module)
+	if module and ok then
+		task.spawn(function()
+			local model=workspace:FindFirstChild("Town") or town.build(workspace)
+			if not model or not town.neighbourhoods then return end
+			local sync=town.neighbourhoods(model,PLOT_ORIGINS,plotOwner,function(player,msg)
+				NoticeEvent:FireClient(player,msg)
+			end,clearSite)
+			-- Install before the first wait. A late builder always reads the current owner.
+			SESSION.syncStreet=function(i)
+				local good,reason=pcall(sync,i)
+				if not good then warn("[Town] "..tostring(reason)) end
+			end
+			for i=1,#PLOT_ORIGINS do
+				SESSION.syncStreet(i)
+				task.wait()
+			end
+		end)
+	end
+end
 
 local function lastResultText(profile)
 	local h = profile.history[1]
@@ -3024,6 +3055,7 @@ local function claimPlot(player)
 		if not plotOwner[i] then
 			plotOwner[i] = player
 			plotOf[player] = i
+			if SESSION.syncStreet then SESSION.syncStreet(i) end
 			buildGround(player)
 			player.CharacterAdded:Connect(function(character)
 				task.wait(0.2)
@@ -3064,6 +3096,7 @@ local function freePlot(player)
 			break
 		end
 	end
+	if SESSION.syncStreet then SESSION.syncStreet(plot) end
 end
 
 ------------------------------------------------------------

@@ -1,15 +1,20 @@
-# Football town • empty stadium sites
+# FCG Football Town
 
-![Target view](FCG-Football-Town.png)
+The playable layout comes from `src/TownArt.lua` and the plot lifecycle in `src/StickerServer.lua`. The PNG and layout.json show the original visual concept. Neither is loaded by the game.
 
-Mark wants one connected town from the screenshot viewpoint. This is concept art and layout data for Claude to implement in Studio. Keep the existing HUD, stadium, main road, crosses and League Arch. The picture illustrates density rather than exact geometry.
+## Playing
 
-## Placement
+- Visit any gold number outside the eight permanent shops and use the prompt. The first stamp starts the clock. Each new shop counts once. Follow the suggested shop or choose any route. The eighth stamp shows the time and personal best for this session. Wait three seconds to start another lap.
+- Follow the Five Shots sign through a vacant neighbourhood to its training green. Use the gold spot to shoot, then move to the next lit spot. The fifth goal gives a time and a personal best for that pitch. The spot resets after 12 seconds of inactivity. A new stadium ends any run on that site.
+- Both activities are free. They change no inventory, currency, progression or saved data.
 
-The JSON gives world X/Z centres and footprint sizes in studs for all six sites. Coordinates already account for the south row. Use only vacant sites. Roads start at |Z| = 28 where TownArt's street links finish. Join footways around bends, add crossings and keep the central sightline clear. Continuous grass beneath vacant sites must cover the grey checkerboard even when the place floor is not named Ground. Check actual site boundaries and heights against Studio before placing parts.
+## Studio checks before publishing
 
-Reuse TownArt townhouse and shop details. Face front and rear rows toward the cross street and side rows toward their lanes. Use terraced runs, navy roofs, warm brick, teal striped awnings, benches and grouped trees. Keep training greens decorative and avoid fake interaction prompts. Use low-detail merged rows at distance, anchored non-colliding decorative parts and no new per-frame scripts.
+Sync TownArt to ReplicatedStorage and StickerServer to ServerScriptService together. Keep the existing Notice event and StickerBook client. No additional assets, remotes or save migration are required.
 
-## Lifecycle and acceptance
+1. Join solo and check the five neighbourhoods. Walk the main road, both stadium streets, crossings and side streets. Check the view from the manager camera and the gate of an upgraded ground.
+2. Try the gold prompts on phone, tablet and gamepad. Check that the next-shop tip remains legible while sprinting. Repeat a shop and finish a second lap.
+3. With two clients, try the same pitch and leave a run idle. Join another manager during a shot. Visitors on the changing site should land at its street link and other players should stay put.
+4. With six grounds, confirm the eight shop stops remain available. Leave and rejoin to check the green returns and clears cleanly. Check frame rate on a phone in the one-manager case.
 
-In StickerServer coordinate with claimPlot and freePlot. Remove a site's scenery before building its stadium. Restore only if it remains vacant after waiting players get their plots. Handle delayed initial town creation and retries without duplicating scenery. Keep paths traversable and players clear of new structures. Test 1, 3 and 6 owners, a departure and immediate reassignment. Compare phone performance and the original camera view. No overlapping stadiums or blocked exits.
+Automated coverage is in tests/streets.lua and tests/plots.lua. The Luau stand-ins do not measure Roblox rendering, input or device performance.
