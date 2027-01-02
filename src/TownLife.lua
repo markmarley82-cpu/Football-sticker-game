@@ -565,7 +565,7 @@ function TownLife.client(ctx)
 		b.Name = "Bubble"
 		b.Size = UDim2.fromOffset(190, 34)
 		b.StudsOffset = V(0, 2, 0)
-		b.MaxDistance = 50
+		b.MaxDistance, b.AlwaysOnTop = 50, true -- (an awning in front used to cut the words in half)
 		b.Adornee = k.parts[8]
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.fromScale(1, 1)
