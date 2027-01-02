@@ -5,8 +5,8 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 2 Jan 2027, 05:15.
-- LIVE: version 301 (Mark, 2 Jan: "its published"). SAVED IN STUDIO, READY TO PUBLISH: 303, the new town (Roblox numbers the save 307), 42 scripts match git. It has all of 302 in it.
+As of 2 Jan 2027, 05:26.
+- LIVE: 301, or 303 if Mark has published it (he said "done" at about 05:20, to both the publish and the crowd picture; the PC can't see which). SAVED IN STUDIO, READY TO PUBLISH: 304, which has all of 302 and 303 in it (Roblox numbers the save 308), 42 scripts match git.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
@@ -32,14 +32,7 @@ As of 2 Jan 2027, 05:15.
   changing a script, look at PHONE IS CHANGING.
 
 ## OPEN
-VERSION 304, SMALL (2 Jan, phone): StickerBook only. SEEN IN STUDIO AND CLEAN, NOT IN THE REAL PLACE YET. 303 is waiting for Mark to publish: DON'T SAVE OVER IT until he has, or he says to put this in first.
-- Achievements earned together go on ONE card ("3 in one go!", their names, the coins added up) for 6 s. After a first match they came one after another over the YOUR CLUB cards. Missions, a season and WELCOME BACK keep their own cards.
-- The messages with buttons (JOIN / LATER) are 290 by 96 on a phone (380 by 124 before), buttons 38 high. Computers as before. The plain messages keep clear of them.
-- CHECKED OFFLINE, on top of the PC's 303: 42 of 42 suites (grass failed first: its stand-in Roblox lacked NumberSequence and NumberRange for the fountain; test corrected, run again by itself), old saves as before. The 26 movement parts passed on git 3d0ca217, before this change and the PC's town; no match code changed since.
-- SEE: a new player's first match, then the home screen: one card, the names fit. A cup sign-up message on a phone with two plain ones under it.
-- SEEN (PC, 2 Jan, iPhone 13 simulator, pictures docs/qa/cards-304): 44 of 44 test parts. Five achievements sent together made one card, all five names fit, coins added up, gone after about 6 s and no second card. A cup message with a plain one above and one below, nothing overlapping. Both were set off by sending the server's own signals, not by playing a new player's first match or starting a cup. LEFT TO DO: load it once 303 is published.
-
-ONE PICTURE FOR LEAGUE ARCH'S CROWD: waiting for Mark to import assets/league-arch-crowd/crowd-rows.png in Studio. Then put its number in TownLife.CROWD and look: the right way up, three rows facing the pitch, backs from behind, no line of the row above showing, the wave, frames a second. Till then League Arch keeps its 281 block people.
+ONE PICTURE FOR LEAGUE ARCH'S CROWD: waiting for Mark to import assets/league-arch-crowd/crowd-rows.png in Studio. Then put its number in TownLife.CROWD and look: the right way up, three rows facing the pitch, backs from behind, no line of the row above showing, the wave, frames a second. Till then League Arch keeps its 281 block people. (05:25: looked through Mark's Roblox images for it after he said "done": not there yet.)
 
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
@@ -95,6 +88,13 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+ACHIEVEMENTS ON ONE CARD, SMALLER CUP MESSAGES, VERSION 304 (2 Jan, written by the phone, checked by the PC): DONE. StickerBook only. In the real place and saved (Roblox's 308), 42 scripts the same as git. NOT PUBLISHED as far as the PC knows.
+- Achievements earned together go on ONE card ("3 in one go!", their names, the coins added up) for 6 s. After a first match they came one after another over the YOUR CLUB cards. Missions, a season and WELCOME BACK keep their own cards.
+- The messages with buttons (JOIN / LATER) are 290 by 96 on a phone (380 by 124 before), buttons 38 high. Computers as before. The plain messages keep clear of them.
+- CHECKED OFFLINE, on top of the PC's 303: 42 of 42 suites (grass failed first: its stand-in Roblox lacked NumberSequence and NumberRange for the fountain; test corrected, run again by itself), old saves as before. The 26 movement parts passed on git 3d0ca217, before this change and the PC's town; no match code changed since.
+- ASKED FOR: a new player's first match, then the home screen: one card, the names fit. A cup sign-up message on a phone with two plain ones under it.
+- SEEN (PC, 2 Jan, iPhone 13 simulator, pictures docs/qa/cards-304): 44 of 44 test parts. Five achievements sent together made one card, all five names fit, coins added up, gone after about 6 s and no second card. A cup message with a plain one above and one below, nothing overlapping. Both were set off by sending the server's own signals, not by playing a new player's first match or starting a cup.
 
 THE NEW TOWN, VERSION 303 (2 Jan, PC and phone; Mark: "im not satisfied with the overhaul work on the town more"): DONE. In the real place and saved (Roblox's 307), 42 scripts the same as git. NOT PUBLISHED. Pictures: docs/qa/town-303/.
 - HOUSES: every house has its own colour, height and roof, with white window and door frames. On the high street side they're shops with names (THE PIE INJURY, PITCH FISH & CHIPS, ROVERS RECORDS).
