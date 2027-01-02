@@ -668,9 +668,9 @@ function LeagueArchArt.finish(model,where,kit,life)
 					body.CastShadow,head.CastShadow=false,false
 					if looks then
 						looks.dressAs(body,"torso",{1.6,1.9,1.05},true)
-						if row<6 then -- (hair and a face on the ones you can see)
+						if row<5 then -- (hair and a face on the ones you can see)
 							looks.dressAs(make("Arch fan hair",sit*CFrame.new(0,3.25,.05),V(1,1,1),HAIR[1+(fan*7)%4]),"hair_short",{1.58,1.26,1.5},true)
-							if row<4 then looks.dressAs(make("Arch fan eyes",sit*CFrame.new(0,3.02,-.6),V(.5,.3,.1),C(34,28,32)),"eyes",{.66,.3,.1},true) end
+							if row<3 then looks.dressAs(make("Arch fan eyes",sit*CFrame.new(0,3.02,-.6),V(.5,.3,.1),C(34,28,32)),"eyes",{.66,.3,.1},true) end
 						end
 					elseif row<6 then
 						local face=Instance.new("Decal")
@@ -690,7 +690,7 @@ function LeagueArchArt.finish(model,where,kit,life)
 			step.CanCollide,step.CanQuery=true,true
 			step.CastShadow=false
 			seats(cf,wide,top,(row+i)%6==0 and GOLD or row%3==0 and NAVY or TEAL)
-			crowd(cf,wide,top,i*3+row*2,row<5 and .17 or .1,row) -- (spread thin: it's a big ground. The picture fills it)
+			crowd(cf,wide,top,i*3+row*2,row<5 and .27 or .16,row) -- (spread thin: it's a big ground. The picture fills it)
 		end
 		local back,wide=place(23.3) -- (from the last step to the outside wall)
 		local walk=make("Stand walkway",back*CFrame.new(0,9.75,0),V(wide,17.5,11.7),STONE,M.Concrete)
@@ -700,7 +700,7 @@ function LeagueArchArt.finish(model,where,kit,life)
 			local cf,w=place(11+(row-1)*RUN)
 			local top=LOW+(row-1)*UP
 			if not packed then seats(cf,w,top,(row+i)%6==0 and GOLD or row%3==0 and NAVY or TEAL) end
-			crowd(cf,w,top,i*5+row*3,.05,99)
+			crowd(cf,w,top,i*5+row*3,.09,99)
 		end
 		local mid=place(11+4*RUN)
 		local _,most=place(11+8*RUN)
@@ -712,8 +712,10 @@ function LeagueArchArt.finish(model,where,kit,life)
 			local two,wb=place(29.3)
 			local s=math.abs((one*CFrame.new(1,0,0)).Z-where.Z)<math.abs((one*CFrame.new(-1,0,0)).Z-where.Z) and 1 or -1
 			local from,to=(one*CFrame.new(s*(wa/2-.3),26,0)).Position,(two*CFrame.new(s*(wb/2-.3),26,0)).Position
-			make("Stand end wall",CFrame.lookAt((from+to)/2,to),V(1,50,(to-from).Magnitude),NAVY).CanCollide=true
-			make("Stand end stripe",CFrame.lookAt(from,to)*CFrame.new(0,0,-1.2),V(1.3,50,1.2),GOLD).CastShadow=false
+			local face=CFrame.lookAt(from,to) -- thick, and all of it on the outside: the back of the tiers is wider than the front and
+			local out=(face:Inverse()*a.Position).X>0 and -1 or 1 -- used to stick out through it
+			make("Stand end wall",face*CFrame.new(out*1.7,0,-(to-from).Magnitude/2),V(4.4,50,(to-from).Magnitude),NAVY).CanCollide=true
+			make("Stand end stripe",face*CFrame.new(out*1.7,0,-.5),V(4.8,50,1.2),GOLD).CastShadow=false
 		end
 		make("Upper tier rail",front*CFrame.new(0,LOW+1.1,0),V(w+.6,.4,.8),GOLD).CastShadow=false
 		if i%5==0 then task.wait() end
