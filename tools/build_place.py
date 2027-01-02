@@ -55,7 +55,7 @@ for kind, n, values in [("Vector3", "size", dict(X=680, Y=1, Z=450)),
 # the same lighting as the real game. Without it Studio takes the file for an old one and shows "Lighting Technology Migration"
 light = item(root, "Lighting").find("Properties")
 E.SubElement(light, "token", name="Technology").text = "5"  # Unified
-E.SubElement(light, "token", name="LightingStyle").text = "1"  # Soft
+E.SubElement(light, "token", name="LightingStyle").text = "0"  # Realistic (Mark, 2 Jan: shadows on)
 E.SubElement(light, "bool", name="PrioritizeLightingQuality").text = "true"
 # (read off the real place, 2 Jan 2027: without these the copies had no shadows and no light off the sky, and the town got tuned to that)
 E.SubElement(light, "bool", name="GlobalShadows").text = "true"

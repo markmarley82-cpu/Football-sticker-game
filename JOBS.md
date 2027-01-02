@@ -5,8 +5,8 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 2 Jan 2027, 06:10.
-- LIVE: 301, or 303 if Mark has published it (he said "done" at about 05:20; the PC can't see which). SAVED IN STUDIO, READY TO PUBLISH: 305, which has 302, 303 and 304 in it (Roblox numbers the save 309), 42 scripts match git.
+As of 2 Jan 2027, 07:30.
+- LIVE: 301, or 303 if Mark has published it (he said "done" at about 05:20; the PC can't see which). SAVED IN STUDIO, READY TO PUBLISH: 306 (305 with real shadows on), which has 302 to 305 in it (Roblox numbers the save 310), 42 scripts match git.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing. (2 Jan: pc/town-people-and-light is merged into main with the bigger League Arch. Carry on from main.)
@@ -89,6 +89,12 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+REAL SHADOWS, VERSION 306 (2 Jan; Mark, after the before and after pictures: "Turn shadows on"): DONE. One setting in the real place, Lighting.LightingStyle Soft -> Realistic. No script changed (42, the same as git). Saved (Roblox's 310). NOT PUBLISHED as far as the PC knows. Pictures: docs/qa/shadows-306/.
+- CHECKED in a test copy, iPhone 13 screen size but on the PC: 60 fps at every spot (spawn, high street both ways, over the town, League Arch's plaza and centre circle, Hall of Fame, a computer club's ground with the biggest stands), slowest frame 19 ms. Shadows cost 60 to 119 more draws and 78k to 264k more triangles in the town and League Arch (Soft: 0 to 5 draws). Signs, faces and stands in the shade are still easy to read.
+- MATCHES don't change: they're drawn in their own view, with its own light (from the code; no match was played for this).
+- NOT CHECKED: a real phone. If a phone gets slow in the town or League Arch, set LightingStyle back to Soft first. The 44 tests weren't run again (no code changed since they passed).
+- tools/build_place.py says Realistic too. Studio opened the test copy as Soft all the same, so set it by hand (Edit, before Play) in a test copy.
 
 TOWN PEOPLE, THE LIGHT AND A BIGGER LEAGUE ARCH, VERSION 305 (2 Jan; Mark: "make itbetter" and "The arch stadium is too small still"; League Arch's size by the phone, the rest and the looking by the PC): DONE. In the real place and saved (Roblox's 309), 42 scripts the same as git. NOT PUBLISHED as far as the PC knows. Pictures: docs/qa/town-305.
 - LEAGUE ARCH (LeagueArchArt.bigger, WorldArt, HallOfFame, EastTownArt): half as big again, a second tier, steps to a walkway along the back. The PC made the end walls thicker (teal and stone ends poked through them) and put in more supporters: 827, was 517.
@@ -822,7 +828,7 @@ PC, PLEASE CHECK, computer and iPhone size: 1) both kick offs. 2) every cut in t
 read, the side in the caption has the ball. 3) keepers after your shot, your save, a goal. 4) SUBS and SKIP pressed during a cut; FAST; 2D LITE;
 Reduced Motion. 5) the SMOOTHER RUNNING checks below. 6) record one whole match to docs/qa/match-movement/. NO publish without Mark.
 7) VOXEL POP-UP: Mark keeps getting a Studio pop-up about voxel lighting. Nothing in src mentions it. Write its exact words here, and what
-Lighting shows for LightingStyle and PrioritizeLightingQuality. Don't change the lighting until Mark has seen before and after pictures.
+Lighting shows for LightingStyle and PrioritizeLightingQuality. (2 Jan: Mark saw before and after pictures and said "Turn shadows on". LightingStyle is Realistic now.)
 
 ### SMOOTHER RUNNING (phone Claude, 23 Dec). Mark: "the running still looks pretty janky", wants it as smooth as Club Legacy
 WRITTEN and in main. SEEN IN STUDIO 23 Dec: what was and wasn't checked is in the note above. Don't write it again.
