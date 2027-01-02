@@ -32,6 +32,16 @@ As of 1 Jan 2027, 00:20.
   changing a script, look at PHONE IS CHANGING.
 
 ## OPEN
+ADD GPT'S TWO NEW BRANCHES (Mark, 2 Jan 02:26: "go"). Do this first.
+1. `origin/game/first-match-retention` (b85c0c6): less first-match setup, play the next fixture from the reward pack.
+2. `origin/art/football-town-infill` (ee0eb64): streets round empty stadium plots, shop stamp race, Five Shots, daily 100 coins OR one Matchday Pack for the first eight-stamp lap.
+- These have game code, not only art; Mark asked for them to be added.
+- Phone checks, both merged on top of 443fc2a: no conflicts, all 41 src scripts compile, all 40 test suites pass. NOT seen in Studio.
+- Merge into main (fetch first; if either branch has moved on, check the new commits too), put the scripts in Studio, playtest and read Output.
+- See in Studio: a brand new player's first match through the reward pack to the next fixture; the ground still normal outside a first match; streets appearing and clearing as plots are claimed and left (both rows), nobody stuck; Five Shots; a full eight-stamp lap, both prize choices, no second payout that day or after rejoining; part count / frame rate.
+- Don't publish. If version 300 is still not published, do the merge and Studio checks but DON'T save over 300; tell Mark to publish it first.
+- Move this to DONE with what was and wasn't seen.
+
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
 OPENING THE GAME TO UNDER 16s: 0 of 100 highly engaged players of 16+ (30 Dec). Look at Manage audience now and then (look only) and write the number here. Everything else on that list is ticked.
