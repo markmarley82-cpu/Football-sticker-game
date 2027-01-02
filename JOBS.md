@@ -5,12 +5,12 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 2 Jan 2027, 03:10.
-- LIVE: version 299 (Mark published it 30 Dec). SAVED IN STUDIO, READY TO PUBLISH: 301 (Roblox numbers the save 305), 41 scripts match git. It has all of 300 in it. Mark's advert has ended (he said so, 1 Jan), so he can publish when he likes; he hasn't said that he has.
+As of 2 Jan 2027, 03:38.
+- LIVE: version 301 (Mark, 2 Jan: "its published"). SAVED IN STUDIO, READY TO PUBLISH: 302, League Arch and the town (Roblox numbers the save 306), 41 scripts match git.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
-- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 299 is out: the server size is set to 6 (Mark; Roblox's public page shows 6); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
+- NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 301 is out: the server size is set to 6 (Mark; Roblox's public page shows 6); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered. Its January campaign (eight banners and a 24 s trailer) is on main in promo/fcg-january-2027: four of the banners are on the game's page (30 Dec), the trailer is for social only (nobody on this side has watched it).
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
 - Before any push: fetch, and check the list of changed files has only yours in it.
@@ -36,8 +36,10 @@ As of 2 Jan 2027, 03:10.
 
 OPENING THE GAME TO UNDER 16s: 0 of 100 highly engaged players of 16+ (30 Dec). Look at Manage audience now and then (look only) and write the number here. Everything else on that list is ticked.
 
-VERSION 301 (300 and GPT's first match and town): SAVED, WAITING FOR MARK TO PUBLISH. What was checked is in DONE. Left:
-- After it's out: Analytics, Funnel: the share getting from "Kicked off" to "Finished" (before: 15 of 61); Explore, "Left first match": how long after kick off, and what was on the screen; "First shot response": seconds to the first shot.
+VERSION 302 (League Arch and the town): SAVED, WAITING FOR MARK TO PUBLISH. What was checked, and what wasn't, is in DONE.
+
+VERSION 301 (300 and GPT's first match and town): PUBLISHED 2 Jan (Mark says). What was checked is in DONE. Left:
+- Once it has had some days of players: Analytics, Funnel: the share getting from "Kicked off" to "Finished" (before: 15 of 61); Explore, "Left first match": how long after kick off, and what was on the screen; "First shot response": seconds to the first shot.
 - Not seen: two real players, one claiming a ground while the other stands in its street (done with one player and the same code).
 - Not seen: a real slow or small phone. About 5,000 pieces are made in one go as the match opens; on the PC it never stuttered. If Mark's own phone stands still there, that's the next thing to fix.
 
@@ -84,6 +86,16 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+LEAGUE ARCH AND THE TOWN, VERSION 302 (2 Jan, PC; Mark: "keep working on the town and the main arch stadium"): DONE. In the real place and saved (Roblox's 306), 41 scripts the same as git. NOT PUBLISHED. Pictures: docs/qa/league-arch-302/.
+- LEAGUE ARCH, INSIDE: GPT's plain slabs are now nine rows of coloured seats all the way round, which you can climb, with about 290 supporters in them. Goal nets, corner flags, penalty spots and two dugouts. The stand names hang from the roof.
+- LEAGUE ARCH, OUTSIDE: a round white arch with cables to the roof, a stone ground floor (there was a gap under the wall), windows, glass doors, GATE 1 to 20, the name over both long sides. In front: a giant League Cup, a golden ball, stalls for pies, scarves, programmes and hot dogs (to look at, they sell nothing), paving and trees.
+- THE ROAD THERE: the same tarmac and paving as the town, iron lamps, seven rows of homes, trees, and hills round the edge so you don't see where the world stops.
+- THE TOWN: the homes have stone trimmings and brick chimneys. The rows at the very back have no back windows, because nobody sees them.
+- SEEN (Studio, iPhone 13 simulator, one player): walked from the plaza through the gateway on to the pitch, up the north stand to the top and back down, without sticking. The travel pad goes to League Arch and the one there comes back. 60 frames a second inside, on the plaza and in the town, longest gap 0.019 s. No errors.
+- PIECES in the whole world: 7,231 (301 had 5,646).
+- TESTS: 44 of 44 parts OK on this game code, with a new one for League Arch and its road (steps low enough to walk up, stands clear of the white lines, the way in clear, homes off the road, a limit on pieces). That one needed two corrections to the test itself, and was run again by itself after them. The six match-movement parts weren't run: no match code changed.
+- NOT SEEN: a real phone (there's more to draw than in 301), the published game, two players there at once. Only the north stand was climbed; the others are made by the same code and measured by the test.
 
 GPT'S FIRST MATCH AND FOOTBALL TOWN, VERSION 301 (2 Jan, PC): DONE. In the real place and saved (Roblox's 305), 41 scripts the same as git. NOT PUBLISHED. Pictures: docs/qa/town-first-match-301/.
 - CHANGED BY ME: the prize card says "Choose one!" (no midnight). The eight stamp posts don't glow any more: the glow hid their numbers.

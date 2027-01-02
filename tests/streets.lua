@@ -672,3 +672,54 @@ do
 	ok(moved==vec(220,5,21),"return south visitors to their street link")
 	print("PASS neighbourhoods: "..count.." parts across five plots, two-player kicks, stamp trail and plot churn")
 end
+
+-- LEAGUE ARCH AND THE ROAD TO IT, FINISHED OFF (LeagueArchArt.finish, EastTownArt.finish): stands you can climb, a clear way in,
+-- nothing on the grass or the road that stops anybody, and not too many parts
+do
+	V3.Lerp=function(a,b,t) return a+(b-a)*t end
+	V3.__div=function(a,n) return a*(1/n) end
+	CFrame.lookAt=function(from,to)
+		local d=to-from local f=d*(1/d.Magnitude) local r=vec(-f.Z,0,f.X) r=r*(1/r.Magnitude)
+		local u=vec(r.Y*f.Z-r.Z*f.Y,r.Z*f.X-r.X*f.Z,r.X*f.Y-r.Y*f.X)
+		return cf(from,{r.X,u.X,-f.X,r.Y,u.Y,-f.Y,r.Z,u.Z,-f.Z})
+	end
+	UDim2.new=function(...) return {...} end
+	Random={new=function(n) return {NextNumber=function() n=(n*16807)%2147483647 return n/2147483647 end} end}
+	task.wait=function() end
+	local World,East,Arch,Town=dofile("WorldArt.lua"),dofile("EastTownArt.lua"),dofile("LeagueArchArt.lua"),dofile("TownArt.lua")
+	local where=CFrame.new(850,0,0)
+	local arch=new("Model") for _,n in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(n[2],arch,n[1],where) end
+	local extra=Arch.finish(arch,where,Town.kit)
+	local function named(name) local l={} for _,o in ipairs(arch:GetDescendants()) do if o.Name==name then l[#l+1]=o end end return l end
+	for _,n in ipairs({"FirstTier","SecondTier","ThirdTier","SeatTierEdge","ConcreteBowlBase","PlazaBollard"}) do ok(#named(n)==0,"the plain slabs are gone: "..n) end
+	local steps=named("Stand step") ok(#steps==180 and #named("Stand seats")==180,"nine rows in twenty bays")
+	for i=1,#steps,9 do for k=0,8 do
+		local p=steps[i+k] local top=p.CFrame.Y+p.Size.Y/2
+		ok(p.CanCollide and math.abs(p.CFrame.Y-p.Size.Y/2-1)<.01,"a step you can stand on, down to the ground")
+		local below=k==0 and 1 or steps[i+k-1].CFrame.Y+steps[i+k-1].Size.Y/2 ok(top-below>0 and top-below<1.7,"low enough to walk up: "..top-below)
+		if k==0 then for x=-50,50,5 do for z=-32,32,4 do -- the pitch is 100 by 64: measured from each step's own edges
+			local l=p.CFrame:Inverse()*vec(850+x,p.CFrame.Y,z)
+			ok(math.max(math.abs(l.X)-p.Size.X/2,math.abs(l.Z)-p.Size.Z/2)>4,"clear of the white lines")
+		end end end
+	end end
+	local gates={} for _,g in ipairs(named("Gate sign")) do local t for _,d in ipairs(g:GetDescendants()) do if d.ClassName=="TextLabel" then t=d.Text end end ok(not gates[t],"one of each: "..t) gates[t]=true end
+	for n=1,20 do ok(gates["GATE "..n],"gate "..n) end
+	ok(extra:GetAttribute("Fans")>150 and extra:GetAttribute("Fans")<400,"a crowd, not a crush: "..extra:GetAttribute("Fans"))
+	-- the way in, from the road to the centre circle, and the players' tunnel
+	for _,o in ipairs(extra:GetDescendants()) do if (o.ClassName=="Part" or o.ClassName=="WedgePart") and o.CanCollide then
+		local q,r,h=o.CFrame.Position,o.CFrame.r,o.Size
+		local dx=(math.abs(r[1])*h.X+math.abs(r[2])*h.Y+math.abs(r[3])*h.Z)/2 local dz=(math.abs(r[7])*h.X+math.abs(r[8])*h.Y+math.abs(r[9])*h.Z)/2
+		ok(math.abs(q.Z)-dz>5.5 or q.X+dx<735 or math.abs(q.X-850)-dx>100,"the way in is clear: "..o.Name)
+	end end
+	local count=0 for _,o in ipairs(arch:GetDescendants()) do if o.ClassName=="Part" or o.ClassName=="WedgePart" then count+=1 end end ok(count<1800,"parts at League Arch: "..count)
+	-- the road
+	local east=new("Model") World.build(East.EXTENSION,east,"Extension") World.build(East.SHOP_ROW,east,"ShopRow") World.build(East.EAST_SIGNS,east,"EastSigns")
+	local homes=East.finish(east,Town.kit)
+	for _,o in ipairs(homes:GetDescendants()) do if o.CanCollide then
+		ok(math.abs(o.CFrame.Z)-o.Size.Z/2>13,"homes stay off the road and the pavement")
+		ok(o.CFrame.X-o.Size.X/2>540 or o.CFrame.X+o.Size.X/2<522,"and off the turn-off")
+		for _,s in ipairs(east:FindFirstChild("ShopRow"):GetDescendants()) do if s.CanCollide and s.Name=="Back and sides" then ok(math.abs(s.CFrame.X-o.CFrame.X)>(s.Size.X+o.Size.X)/2 or s.CFrame.Z*o.CFrame.Z<0,"and out of the shops") end end
+	end end
+	for _,o in ipairs(east:GetDescendants()) do if o.Name=="MainRoadExtension" then ok(o.Material=="Material.Asphalt","the same tarmac as the town") end end
+	print("PASS League Arch and its road: "..count.." parts at the stadium, "..extra:GetAttribute("Fans").." supporters")
+end

@@ -516,4 +516,48 @@ EastTownArt.EAST_SIGNS={
 {"Frame",{Name="Colour band 7",Position={0,0,0,108},Size={0,384,0,4},BackgroundColor3={255,136,110},BorderSizePixel=0,ZIndex=2}}}}},
 	},
 }
+-- THE ROAD TO LEAGUE ARCH, FINISHED OFF (Mark, 2 Jan 2027: "keep working on the town"): the same tarmac and paving as the rest of the
+-- town, warm lamps, homes and trees along it, and hills round the edge so you don't see where the world stops.
+function EastTownArt.finish(east,kit)
+	local V,C,M=Vector3.new,Color3.fromRGB,Enum.Material
+	local ROAD,PATH,IRON=C(74,84,102),C(196,203,204),C(30,34,44)
+	local LOOK={MainRoadExtension={ROAD,M.Asphalt},HomeGroundLink={ROAD,M.Asphalt},MainRoadFootway={PATH,M.Pavement},LinkFootway={PATH,M.Pavement},
+		FinalsWalkup={PATH,M.Pavement},CommemorativePaving={C(150,172,186),M.Pavement},PromenadeLampBase={IRON,M.Metal},PromenadeLampMast={IRON,M.Metal},
+		PromenadeLampHead={C(255,238,196),M.Neon}}
+	for _,p in ipairs(east:GetDescendants()) do
+		local look=p:IsA("BasePart") and LOOK[p.Name]
+		if look then
+			p.Color,p.Material=look[1],look[2]
+			if p.Name=="PromenadeLampHead" then p.Size=V(1.6,1.6,1.6) p.Shape=Enum.PartType.Ball end
+		end
+	end
+	local extra=Instance.new("Model")
+	extra.Name="Homes"
+	local make=kit.maker(extra)
+	-- x, side, houses. Clear of the shops (407 to 445), the turn-off (522 to 538) and the signs by the kerb
+	for i,r in ipairs({{482,1,4},{578,1,5},{650,1,5},{432,-1,5},{494,-1,4},{578,-1,5},{650,-1,5}}) do
+		kit.homes(make,CFrame.new(r[1],.56,r[2]*33)*CFrame.Angles(0,r[2]>0 and math.pi or 0,0),r[3],i,i)
+		task.wait()
+	end
+	for _,x in ipairs({462,484,567,590,622,654,686}) do
+		for _,s in ipairs({-1,1}) do kit.tree(make,CFrame.new(x,.56,s*18.5),6.5) end
+	end
+	-- a few trees out in the fields, so they aren't bare
+	for i,p in ipairs({{702,-62},{716,-96},{690,-140},{742,-128},{640,-96},{600,-130},{560,-88},{500,-120},{700,70},{722,112},{680,138},{634,92},{588,126},{540,80},{482,118},{770,122},{840,118},{905,126}}) do
+		kit.tree(make,CFrame.new(p[1],.56,p[2]),6.5+i%3)
+	end
+	for i=0,6 do
+		for _,s in ipairs({-1,1}) do
+			local h=20+(i*7+s*3)%13
+			make("Distant hill",CFrame.new(425+i*88,0,s*212),V(136,2*h,78),C(79,143+h,78),M.Grass,"Egg")
+		end
+	end
+	for i=-2,2 do
+		local h=22+(i*5)%11
+		make("Distant hill",CFrame.new(992,0,i*84),V(78,2*h,132),C(79,143+h,78),M.Grass,"Egg")
+	end
+	extra.Parent=east
+	return extra
+end
+
 return EastTownArt

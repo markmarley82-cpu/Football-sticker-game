@@ -958,6 +958,44 @@ local function targetRun(model,at,part,tell)
 	light(2)
 end
 
+-- A row of n homes, doors on local +Z. street = also doors on the back, which faces the main street (its number moves the colours on).
+-- Long strips of stone do the trimmings for the whole row: one part each, not one a house.
+-- last = the row at the very back: nobody sees behind it, so it goes without the windows there.
+function TownArt.homes(make,cf,n,seed,id,street,last)
+	local BRICK={C(170,83,61),C(216,164,122),C(223,210,182),C(166,93,76)}
+	local glass,cream=C(116,184,216),C(244,238,222)
+	local function put(name,u,y,z,w,h,l,col,mat)
+		return make(name,cf*CFrame.new(u,y,z),V(w,h,l),col,mat)
+	end
+	local height,W=11+seed%3,n*13
+	local wall=put("Brick terrace",0,height/2,0,W,height,15,BRICK[1+seed%4],Enum.Material.Brick)
+	wall.CanCollide,wall.CanQuery=true,true
+	pitched(make,cf*CFrame.new(0,height,0),W+.5,15,4,NAVY)
+	put("Home plinth",0,.3,0,W+.3,.6,17,cream) -- (and the front steps)
+	put("Home eaves",0,height-.2,0,W+.4,.45,15.9,cream)
+	if not last then put("Home sills",0,height-4.7,0,W-1,.3,15.7,cream) end
+	for j=1,n do
+		local u=(j-(n+1)/2)*13
+		put("Chimney",u+4,height+3,0,1.8,5,2,BRICK[1],Enum.Material.Brick)
+		put("Upstairs",u,height-3,7.6,8,3,.22,glass)
+		put("Bay",u-2,3,7.65,5,3,.4,glass)
+		put("Front door",u+3,2.4,7.6,2.8,4.8,.28,SCARF[1+(j+id)%6])
+		if not last then put("Rear window",u,height-3,-7.6,6,3,.22,glass) end
+		if street then -- the main street also sees front doors, rather than a blank rear wall
+			put("Street door",u-3,2.4,-7.62,2.8,4.8,.28,SCARF[1+(street+j+id)%6])
+			put("Street window",u+2,3,-7.65,5,3,.4,glass)
+		end
+	end
+end
+function TownArt.tree(make,cf,h)
+	local s=h*.95
+	make("Tree trunk",cf*CFrame.new(0,h/2,0)*UPRIGHT,V(h,s*.17,s*.17),C(120,84,56),Enum.Material.Wood,"Cylinder")
+	make("Tree leaves",cf*CFrame.new(0,h+s*.18,0),V(s,s,s),C(62,146,68),Enum.Material.Grass,"Ball")
+	make("Tree leaves",cf*CFrame.new(s*.36,h,s*.2),V(s*.66,s*.66,s*.66),C(80,164,74),Enum.Material.Grass,"Ball")
+end
+-- (East Town and League Arch are finished off with the same builders: WorldArt.buildAll)
+TownArt.kit={maker=maker,words=words,homes=TownArt.homes,tree=TownArt.tree}
+
 local function block(parent,origin,id,tell)
 	local model=Instance.new("Model")
 	model.Name="Neighbourhood"..id
@@ -987,29 +1025,8 @@ local function block(parent,origin,id,tell)
 	slab("Gate road",0,28,12,32,1.11,road,a)
 	slab("Park entrance",0,65,10,10,1.08,walk,p)
 	for x=-5,5,2 do part("Crossing",x,1.14,50,V(1,.03,12),WHITE) end
-	local brick={C(170,83,61),C(216,164,122),C(223,210,182),C(166,93,76)}
-	local glass=C(116,184,216)
 	local function row(x,d,angle,n,index)
-		local cf=at(x,1,d)*CFrame.Angles(0,angle,0)
-		local function put(name,u,y,z,w,h,l,col,mat)
-			return make(name,cf*CFrame.new(u,y,z),V(w,h,l),col,mat)
-		end
-		local height=11+(index+id)%3
-		local wall=put("Brick terrace",0,height/2,0,n*13,height,15,brick[1+(id+index)%4],Enum.Material.Brick)
-		wall.CanCollide,wall.CanQuery=true,true
-		pitched(make,cf*CFrame.new(0,height,0),n*13+.5,15,4,NAVY)
-		for j=1,n do
-			local u=(j-(n+1)/2)*13
-			put("Chimney",u+4,height+3,0,1.8,5,2,brick[1])
-			put("Upstairs",u,height-3,7.6,8,3,.22,glass)
-			put("Bay",u-2,3,7.65,5,3,.4,glass)
-			put("Front door",u+3,2.4,7.6,2.8,4.8,.28,SCARF[1+(j+id)%6])
-			put("Rear window",u,height-3,-7.6,6,3,.22,glass)
-			if d==29 then -- the main street also sees front doors, rather than a blank rear wall
-				put("Street door",u-3,2.4,-7.62,2.8,4.8,.28,SCARF[1+(index+j+id)%6])
-				put("Street window",u+2,3,-7.65,5,3,.4,glass)
-			end
-		end
+		TownArt.homes(make,at(x,1,d)*CFrame.Angles(0,angle,0),n,index+id,id,d==29 and index,d==149)
 	end
 	for _,s in ipairs({-1,1}) do
 		slab("Park lane",s*79,95.25,12,78.5,1.1,road,a)

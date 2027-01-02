@@ -339,6 +339,18 @@ function WorldArt.buildAll(parent)
 	east.Parent = parent
 	WorldArt.build(East.TOWN_SIGNS, parent, "TownSigns")
 	local arch = WorldArt.buildLeagueArch(parent)
+	-- the finishing off uses the town's builders; if it ever fails, GPT's stadium and road are still there
+	local town = script.Parent:FindFirstChild("TownArt")
+	local okTown, Town = pcall(require, town)
+	if town and okTown and Town.kit then
+		for _, job in ipairs({
+			function() East.finish(east, Town.kit) end,
+			function() require(script.Parent:WaitForChild("LeagueArchArt")).finish(arch, CFrame.new(WorldArt.ARCH_AT), Town.kit) end,
+		}) do
+			local good, why = pcall(job)
+			if not good then warn("[WorldArt] " .. tostring(why)) end
+		end
+	end
 	local pads = Instance.new("Model")
 	pads.Name = "LeagueArchPads"
 	for _, info in ipairs(WorldArt.PADS) do
