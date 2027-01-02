@@ -5,9 +5,9 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 1 Jan 2027, 00:20.
-- LIVE: version 299 (Mark published it 30 Dec). SAVED IN STUDIO, NOT PUBLISHED: 300 (Roblox numbers the save 304), 41 scripts match git. Mark publishes it after his advert ends on 1 January.
-- main is the one true copy (since 2 Jan it has more than version 300: see the top of OPEN). Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
+As of 2 Jan 2027, 03:10.
+- LIVE: version 299 (Mark published it 30 Dec). SAVED IN STUDIO, READY TO PUBLISH: 301 (Roblox numbers the save 305), 41 scripts match git. It has all of 300 in it. Mark's advert has ended (he said so, 1 Jan), so he can publish when he likes; he hasn't said that he has.
+- main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
 - NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 299 is out: the server size is set to 6 (Mark; Roblox's public page shows 6); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
@@ -32,21 +32,13 @@ As of 1 Jan 2027, 00:20.
   changing a script, look at PHONE IS CHANGING.
 
 ## OPEN
-GPT'S FIRST MATCH AND FOOTBALL TOWN: ON MAIN (2 Jan, merged by the phone; Mark: "add to main when complete"). NOT SEEN IN STUDIO. Do this first. It's for version 301.
-- MARK WANTS IT ALL IN ROBLOX, READY TO PUBLISH (2 Jan: "make sure its all uploaded to roblox so i can publish"). Put it in, look at it, and when it's clean SAVE IT AS 301 and tell him it's ready. Saving over 300 is fine then: 300 (the code at 443fc2aa) stays in Roblox's version history. If something's wrong that you can't put right, don't save: leave 300 as the save and tell him to publish that.
-- Put in: src/MatchDay.lua, StadiumBuilder.lua, StickerBook.lua, StickerServer.lua, TownArt.lua.
-- WHAT IT IS. (1) First match (b85c0c68): no street, gatehouse or shops built that nobody sees, no FCG SPORTS cut before kick off, PACK AT FULL TIME with a bar, the next match straight from the reward pack, one daily mission on the home screen, and "First shot response" in Analytics. (2) Town (ee0eb644): streets on the empty stadium plots, which make way when somebody claims one; FIVE SHOTS; eight shop stamps, and for the first full lap of the day 100 coins or one Matchday Pack.
-- CHECKED OFFLINE, both together: 42 of 42 suites, 26 of 26 movement parts, old saves as before, 41 scripts in the test place. First ball to tap 2.8 s after the match opens (300: 3.7). The prize code read: the server picks the amounts, one payout a day, two taps at once can't pay twice, kept over a rejoin.
-- CHANGE THE WORDS: the prize card says "Choose one before midnight UTC." A child reads that as a deadline (fair-play rule: no countdowns, no pressure). Say "Choose one!" The day's rule can stay as it is.
-- SEE IN STUDIO: a brand-new player's first match, the reward pack, the next fixture from it; the ground still whole outside a first match; streets coming and going as plots are claimed and left (both rows), nobody stuck or moved for no reason; FIVE SHOTS; a whole lap with each prize, nothing more that day or after a rejoin; parts in the world and frames a second on the phone simulator with all six plots empty, against 300.
-- Don't publish. Move this to DONE with what was and wasn't seen.
-
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
 OPENING THE GAME TO UNDER 16s: 0 of 100 highly engaged players of 16+ (30 Dec). Look at Manage audience now and then (look only) and write the number here. Everything else on that list is ticked.
 
-VERSION 300: SAVED, WAITING FOR MARK TO PUBLISH (after his advert ends on 1 January, so everyone who comes from it has played the same version). What was checked is in DONE. Left:
-- After it's out: Analytics, Funnel: the share getting from "Kicked off" to "Finished" (before: 15 of 61); Explore, "Left first match": how long after kick off, and what was on the screen.
+VERSION 301 (300 and GPT's first match and town): SAVED, WAITING FOR MARK TO PUBLISH. What was checked is in DONE. Left:
+- After it's out: Analytics, Funnel: the share getting from "Kicked off" to "Finished" (before: 15 of 61); Explore, "Left first match": how long after kick off, and what was on the screen; "First shot response": seconds to the first shot.
+- Not seen: two real players, one claiming a ground while the other stands in its street (done with one player and the same code).
 - Not seen: a real slow or small phone. About 5,000 pieces are made in one go as the match opens; on the PC it never stuttered. If Mark's own phone stands still there, that's the next thing to fix.
 
 TEST BUILD 299: LEFT FOR MARK AND AFTER IT'S OUT
@@ -92,6 +84,15 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+GPT'S FIRST MATCH AND FOOTBALL TOWN, VERSION 301 (2 Jan, PC): DONE. In the real place and saved (Roblox's 305), 41 scripts the same as git. NOT PUBLISHED. Pictures: docs/qa/town-first-match-301/.
+- CHANGED BY ME: the prize card says "Choose one!" (no midnight). The eight stamp posts don't glow any more: the glow hid their numbers.
+- SEEN, a brand-new player (Studio, iPhone 13 simulator): first match to YOUR FIRST WIN!, OPEN PACK!, the reward pack, PUT HIM IN, PLAY NEXT MATCH straight into match 2 of 10. 60 frames a second, longest gap 0.06 s, no errors.
+- SEEN, the town: FIVE SHOTS, all five, on the board. A whole lap with each prize: 100 coins (5,075 to 5,175); 1 Matchday Pack (3 to 4). A second lap the same day paid nothing, and asking the server again paid nothing. The save had today's prize marked as taken.
+- STREETS: a ground claimed in each row took its street away, and somebody standing in it was put on the pavement in front; given up, the street came back, and somebody on the high street wasn't moved. When the player left the game his ground became a street.
+- NUMBERS: 5,646 parts with five plots empty (300: 4,189). Looking all the way round from the high street: 60 frames a second in both, longest gap 0.026 s (300: 0.019). The player's own ground in town has the same 1,396 parts as before.
+- TESTS on the final code: 44 of 44 parts. The 6 match movement parts passed on the copy just before the stamp posts were changed (nothing to do with matches).
+- NOT SEEN: a real phone; frames with all six plots empty (five were); coming back the same day after the prize (the save is right, and tests/sessionlock.lua does it); two real players; streaming was off in these test copies (it's on in the real game); a ground in the second match, past the team talk.
 
 LEAVING THE VERY FIRST MATCH DOESN'T COUNT (Mark, 1 Jan: "Yes, stop it"; PC): DONE, in 300.
 - If a new player leaves his very first match, it's as if it never kicked off: no defeat, no result, no coins; still match 1 of 10, and he gets the quick first match again. He's told "No harm done: your first match is still waiting for you!" Every match after that still counts as lost if he leaves, and so does a first match that's a Server Cup tie or against another player (somebody else is in it). StickerServer, PlayerRemoving.

@@ -17364,7 +17364,7 @@ NoticeEvent.OnClientEvent:Connect(function(message,offer)
 			notice(ok and result and result.message or "Visit a stamp post to check your prize.")
 		end)
 	end
-	u.askCard("StampPrize","PICK YOUR DAILY PRIZE",message.."\nChoose one before midnight UTC.",
+	u.askCard("StampPrize","PICK YOUR DAILY PRIZE",message.."\nChoose one!",
 		offer.coins.." COINS","1 MATCHDAY PACK",45,function() pick("coins") end,function() pick("pack") end)
 	local card=u.card
 	if card then

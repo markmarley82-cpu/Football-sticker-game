@@ -870,7 +870,7 @@ local function trail(model,tell,reward)
 	for i,pos in ipairs(stops) do
 		local shop=TownArt.SHOPS[i]
 		local cf=CFrame.new(pos)*CFrame.Angles(0,pos.Z>0 and math.pi or 0,0)
-		local plaque=make("Stamp "..i,cf,V(2.3,2.3,.36),GOLD,Enum.Material.Neon)
+		local plaque=make("Stamp "..i,cf,V(2.3,2.3,.36),GOLD) -- (not Neon: the glow hid the number)
 		make("Trail post",cf*CFrame.new(0,-1.35,0),V(.4,1.9,.4),NAVY)
 		words(plaque,tostring(i),NAVY)
 		prompt(plaque,"Stamp #"..i,"8-stop race • "..shop,9,function(player,now)
