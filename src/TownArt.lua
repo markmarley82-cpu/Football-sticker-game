@@ -579,7 +579,8 @@ TownArt.ROOFS={ -- x, wall top, z, width, depth
 	{-295,15,-210,13,15},{-277,16,-210,13,15},{-259,17,-210,13,15},{-241,15,-210,13,15},{-223,17,-210,13,15},{-205,16,-210,13,15},{-187,16,-210,13,15},{-169,15,-210,13,15},{-151,15,-210,13,15},{187,15,-210,15,13},{207,14,-210,15,13},{228,16,-210,15,13},{250,14,-210,15,13},{273,16,-210,15,13},{294,14,-210,15,13},{-290,16,211,15,15},{-269,13,211,15,15},{-248,16,211,15,15},{-227,14,211,15,15},{-206,16,211,15,15},{-59,21,212,16,15},{-39,20,212,16,15},{-19,16,212,16,15},{1,20,212,16,15}
 }
 -- what the ground is made of (the drawing had one flat plastic for everything)
-local GRASS,ROAD,PATH={100,160,83},{74,84,102},{196,203,204}
+-- (light: the materials darken whatever they're given, and the roads came out black)
+local GRASS,ROAD,PATH={128,190,98},{196,204,220},{250,246,240}
 TownArt.LOOK={
 	["North lawns"]={"Grass",GRASS},["South lawns"]={"Grass",GRASS},["West verge"]={"Grass",GRASS},["West park base"]={"Grass",GRASS},
 	["Canal verge"]={"Grass",GRASS},["Allotment base"]={"Grass",GRASS},["Square and spine base"]={"Grass",GRASS},["Landscape strip"]={"Grass",GRASS},
@@ -598,6 +599,7 @@ function TownArt.build(parent)
 	local model=Instance.new("Model")
 	model.Name="Town"
 	for i,d in ipairs(TownArt.PARTS) do
+		if d[1]=="Mullion" then continue end -- (bars in the windows of the far houses: nobody gets near enough to see them)
 		local p=Instance.new("Part")
 		p.Name=d[1]
 		p.Anchored=true
@@ -631,6 +633,7 @@ function TownArt.build(parent)
 	end
 	TownArt.green(model)
 	TownArt.street(model)
+	TownArt.landmarks(model)
 	model.Parent=parent
 	return model
 end
@@ -659,9 +662,11 @@ local function maker(model)
 end
 local UPRIGHT=CFrame.Angles(0,0,math.pi/2)
 -- a pitched roof: two wedges, ridge along X. cf = the middle of the wall tops
-local function pitched(make,cf,w,d,high,color)
+local ROOFS={{C(214,116,80),"ClayRoofTiles"},{C(104,128,164),"RoofShingles"},{C(96,156,146),"RoofShingles"},{C(188,92,74),"ClayRoofTiles"}}
+local PAINTS={C(252,232,196),C(246,160,138),C(150,208,232),C(252,214,112),C(168,218,176),C(250,248,240),C(216,178,222)}
+local function pitched(make,cf,w,d,high,color,tiles)
 	for _,back in ipairs({0,math.pi}) do -- a wedge's tall side is +Z
-		make("Slate roof",cf*CFrame.Angles(0,back,0)*CFrame.new(0,high/2,-(d/4+.2)),V(w,high,d/2+.4),color,Enum.Material.Slate,"Wedge")
+		make("Slate roof",cf*CFrame.Angles(0,back,0)*CFrame.new(0,high/2,-(d/4+.2)),V(w,high,d/2+.4),color,Enum.Material[tiles or "RoofShingles"],"Wedge")
 	end
 end
 
@@ -699,6 +704,7 @@ TownArt.SHOPS={"CROSSBAR CAFE","TOP BINS SWEETS","THE BOOT ROOM","NUTMEG BAKERY"
 TownArt.GOODS={{V(.9,1.1,.3),C(252,246,225),C(150,98,62)},{V(1,1,.34),C(236,92,140),C(76,182,214),"Ball"},{V(1.4,.8,.34),C(34,34,42),C(214,58,58)},
 	{V(1.5,.8,.34),C(214,150,84),C(238,196,130)},{V(1,1.3,.3),C(250,208,80),C(232,120,60)},{V(.5,1.4,.34),C(214,58,58),C(244,244,244)},
 	{V(1.2,1.2,.3),C(244,238,222),C(255,196,35),"Ball"},{V(1.2,1,.34),C(56,156,92),C(48,104,206)}}
+local NAVY=C(16,38,66)
 local SCARF={C(214,58,58),C(48,104,206),C(250,196,48),C(56,156,92),C(240,126,48),C(126,82,190)}
 local function words(p,text,color,face)
 	local gui=Instance.new("SurfaceGui")
@@ -727,14 +733,16 @@ function TownArt.street(model)
 	local function terrace(cf,i,row) -- local +Z = the front
 		house=house+1
 		local tall=11+((i*3+row)%3)*.8
-		local brick=BRICKS[(i+row*2)%#BRICKS+1]
+		local painted=(i+row)%2==0
+		local brick=painted and PAINTS[(i*2+row*3)%#PAINTS+1] or BRICKS[(i+row*2)%#BRICKS+1]
+		local top=ROOFS[(i+row*2)%#ROOFS+1]
 		local function at(x,y,z) return cf*CFrame.new(x,floor+y,z) end
 		local front=D/2
-		make("Terrace wall",at(0,tall/2,0),V(W,tall,D),brick,Enum.Material.Brick).CanCollide=true
+		make("Terrace wall",at(0,tall/2,0),V(W,tall,D),brick,painted and Enum.Material.Plaster or Enum.Material.Brick).CanCollide=true
 		make("Terrace foot",at(0,.5,0),V(W+.1,1,D+.3),STONE)
 		make("Terrace eaves",at(0,tall,0),V(W+.3,.5,D+.9),CREAM)
-		pitched(make,at(0,tall+.2,0),W+.1,D+.8,4.2,(i+row)%2==0 and C(70,82,106) or C(150,82,66))
-		make("Terrace chimney",at(W/2-1.1,tall+4,0),V(1.7,3.4,2.2),brick,Enum.Material.Brick)
+		pitched(make,at(0,tall+.2,0),W+.1,D+.8,5.2,top[1],top[2])
+		make("Terrace chimney",at(W/2-1.1,tall+4,0),V(1.7,3.4,2.2),BRICKS[1],Enum.Material.Brick)
 		for _,z in ipairs({-.5,.5}) do make("Chimney pot",at(W/2-1.1,tall+6.1,z)*UPRIGHT,V(1,.6,.6),C(196,110,72),nil,"Cylinder") end
 		for _,x in ipairs({-3,3}) do -- upstairs, front; and the back, which the grounds see
 			make("Terrace window frame",at(x,tall-2.9,front+.05),V(3,3.2,.3),CREAM)
@@ -768,7 +776,8 @@ function TownArt.street(model)
 			make("Terrace step",at(3.4*mirror,.35,front+.7),V(3.2,.7,1.4),STONE).CanCollide=true
 			make("Door knob",at(3.4*mirror-.8,2.6,front+.36),V(.3,.3,.3),C(255,200,60),nil,"Ball")
 			local a=SCARF[house%#SCARF+1]
-			for k=0,4 do make("Window scarf",at(-3*mirror+(k-2)*.55,tall-5.1,front+.32),V(.55,1.5,.12),k%2==0 and a or CREAM) end
+			make("Window box",at(-3*mirror,tall-4.8,front+.5),V(3,.5,.7),C(120,84,56))
+			for k=-1,1 do make("Window flowers",at(-3*mirror+k*.95,tall-4.4,front+.5),V(.9,.8,.8),k==0 and CREAM or a,nil,"Ball") end
 		end
 	end
 	for row,r in ipairs({{-110,-18.9,0},{110,-18.9,0},{-110,18.9,math.pi},{110,18.9,math.pi}}) do
@@ -840,9 +849,163 @@ function TownArt.street(model)
 		make("Post box slot",CFrame.new(x+5,4,z+s*.92),V(1,.16,.14),IRON)
 	end
 end
+-- THE SIGHTS (Mark, 2 Jan): something to walk to, on the grass either side of the high street. Z 12 to 27, clear of the gates
+-- (X -220, 0 and 220), the League Arch pad and the road.
+function TownArt.landmarks(model)
+	local make=maker(model)
+	local STONE,CREAM,GREEN,GOLD2,IRON,BRICK,WATER=C(232,222,200),C(252,248,238),C(92,176,160),C(255,200,60),C(40,46,60),C(190,98,72),C(110,208,240)
+	local PAVE=C(PATH[1],PATH[2],PATH[3])
+	local function solid(p) p.CanCollide,p.CanQuery=true,true return p end
+	local function at(x,y,z) return CFrame.new(x,y,z) end
+	local function tube(name,x,y,z,tall,wide,col,mat) return make(name,at(x,y,z)*UPRIGHT,V(tall,wide,wide),col,mat,"Cylinder") end
+	local function bench(x,z,turn)
+		local cf=at(x,0,z)*CFrame.Angles(0,turn,0)
+		solid(make("Sight bench",cf*CFrame.new(0,2,0),V(5,.35,1.5),C(196,130,80),Enum.Material.WoodPlanks))
+		make("Sight bench",cf*CFrame.new(0,3,.7),V(5,1.2,.25),C(196,130,80),Enum.Material.WoodPlanks)
+		for _,e in ipairs({-2,2}) do make("Sight bench leg",cf*CFrame.new(e,1.4,0),V(.3,1,1.3),IRON) end
+	end
+	-- kerbs: a light line down both sides of the road, open at the crossings
+	for _,x in ipairs({{-289,130},{-110,212},{110,212},{289,130}}) do
+		for _,s in ipairs({-1,1}) do make("Kerb",at(x[1],1,s*8.1),V(x[2],.3,.45),CREAM,Enum.Material.Concrete) end
+	end
+
+	-- CLOCK SQUARE: the clock tower (it's always three o'clock: kick off) and a fountain
+	solid(make("Clock square",at(-36.5,.95,19.4),V(53,.18,14.6),PAVE,Enum.Material.Pavement))
+	local tx,tz=-27,19.6
+	solid(make("Clock step",at(tx,1.4,tz),V(9.4,.8,9.4),STONE,Enum.Material.Concrete))
+	solid(make("Clock base",at(tx,4.4,tz),V(7.4,5.4,7.4),STONE,Enum.Material.Limestone))
+	make("Clock tower",at(tx,17,tz),V(5.6,20,5.6),BRICK,Enum.Material.Brick)
+	for _,y in ipairs({7.3,16.6,26.6}) do make("Clock band",at(tx,y,tz),V(6.4,.7,6.4),CREAM) end
+	make("Clock room",at(tx,30,tz),V(6.6,6.2,6.6),CREAM,Enum.Material.Plaster)
+	make("Clock eaves",at(tx,33.4,tz),V(8,.8,8),STONE)
+	make("Clock dome",at(tx,33.8,tz),V(7,8.4,7),GREEN,nil,"Egg")
+	tube("Clock spire",tx,39.4,tz,4,.4,GOLD2)
+	make("Clock ball",at(tx,41.4,tz),V(1.7,1.7,1.7),GOLD2,nil,"Ball")
+	for q=0,3 do
+		local f=at(tx,30.2,tz)*CFrame.Angles(0,q*math.pi/2,0)
+		local side=CFrame.Angles(0,math.pi/2,0)
+		make("Clock rim",f*CFrame.new(0,0,3.34)*side,V(.24,5.4,5.4),NAVY,nil,"Cylinder")
+		make("Clock face",f*CFrame.new(0,0,3.46)*side,V(.2,4.7,4.7),C(255,252,240),nil,"Cylinder")
+		make("Clock hand",f*CFrame.new(0,.9,3.62),V(.3,1.9,.1),NAVY)
+		make("Clock hand",f*CFrame.new(.65,0,3.62),V(1.3,.34,.1),NAVY)
+		make("Clock window",f*CFrame.new(0,-8,2.84),V(1.4,4,.14),C(134,200,232))
+		if q%2==0 then make("Clock door",f*CFrame.new(0,-26.2,3.74),V(2.6,4.2,.2),C(200,48,52)) end
+	end
+	local fx,fz=-51,19.6
+	solid(tube("Fountain wall",fx,1.7,fz,1.5,12,STONE,Enum.Material.Limestone))
+	tube("Fountain water",fx,2.42,fz,.14,10.8,WATER,Enum.Material.Glass)
+	solid(tube("Fountain stem",fx,3.6,fz,2.6,1.6,STONE,Enum.Material.Limestone))
+	tube("Fountain bowl",fx,5,fz,.6,5.4,STONE,Enum.Material.Limestone)
+	tube("Fountain water",fx,5.32,fz,.12,4.8,WATER,Enum.Material.Glass)
+	local ball=make("Fountain ball",at(fx,6.9,fz),V(2.6,2.6,2.6),GOLD2,Enum.Material.Metal,"Ball")
+	local spray=Instance.new("ParticleEmitter")
+	spray.Name="Spray"
+	spray.Size=NumberSequence.new(.28)
+	spray.Transparency=NumberSequence.new(.25)
+	spray.Lifetime=NumberRange.new(.9,1.2)
+	spray.Speed=NumberRange.new(8,10)
+	spray.SpreadAngle=Vector2.new(24,24)
+	spray.Acceleration=V(0,-22,0)
+	spray.Rate=26
+	spray.Parent=ball
+	bench(-39,24.6,0) bench(-60.5,24.6,0)
+
+	-- the bandstand
+	local bx,bz=-180,19.6
+	solid(tube("Bandstand floor",bx,1.5,bz,1.5,14,CREAM))
+	solid(make("Bandstand step",at(bx,1.1,bz-6.7),V(4.6,.9,1.6),STONE))
+	for k=0,7 do
+		local t=(k+.5)/8*2*math.pi
+		local x,z=bx+math.cos(t)*6.1,bz+math.sin(t)*6.1
+		tube("Bandstand post",x,5.4,z,6.4,.45,CREAM)
+		if k~=5 then
+			local u=(k+1)/8*2*math.pi
+			make("Bandstand rail",at(bx+math.cos(u)*5.64,3.7,bz+math.sin(u)*5.64)*CFrame.Angles(0,-u+math.pi/2,0),V(4.5,.3,.25),C(214,58,58))
+		end
+	end
+	tube("Bandstand eaves",bx,8.8,bz,.6,14.6,CREAM)
+	for k=0,4 do tube("Bandstand roof",bx,9.55+k*.9,bz,.9,13.6-k*2.7,k%2==0 and C(214,58,58) or CREAM) end
+	make("Bandstand ball",at(bx,14.2,bz),V(1.5,1.5,1.5),GOLD2,nil,"Ball")
+
+	-- the cafe: a wee kiosk, tables and parasols
+	solid(make("Cafe floor",at(184,.95,19.4),V(44,.18,14.6),PAVE,Enum.Material.Pavement))
+	solid(make("Cafe kiosk",at(197,4.5,21),V(11,7,8),C(150,208,232),Enum.Material.Plaster))
+	pitched(make,at(197,8,21),11.8,8.6,3.6,ROOFS[1][1],ROOFS[1][2])
+	make("Cafe hatch",at(197,4.4,16.94),V(7.4,2.8,.2),C(255,226,166))
+	make("Cafe counter",at(197,2.9,16.5),V(8,.35,1.2),CREAM)
+	for k=-2,2 do make("Cafe blind",at(197+k*1.7,6.3,16)*CFrame.Angles(math.rad(-24),0,0),V(1.7,.18,2.6),k%2==0 and C(214,58,58) or CREAM) end
+	words(make("Cafe sign",at(197,7.6,16.8),V(10,1.4,.3),NAVY),"HALF TIME CAFE",C(255,236,190),Enum.NormalId.Front)
+	for k,x in ipairs({167,176,186}) do
+		local z=k==2 and 22.6 or 17.6
+		solid(tube("Cafe table",x,3,z,.25,3.4,CREAM))
+		tube("Parasol pole",x,4.9,z,7.6,.25,CREAM)
+		make("Parasol",at(x,8.3,z),V(7,2.4,7),SCARF[k*2-1],nil,"Egg")
+		for _,e in ipairs({-2.6,2.6}) do tube("Cafe stool",x+e,1.7,z,1.4,1.4,SCARF[k*2-1]) end
+	end
+
+	-- the play park: a slide you can go down, swings and a climbing ball
+	solid(make("Play mat",at(254,.95,19.4),V(36,.18,14.6),C(250,176,110)))
+	for k=1,5 do solid(make("Slide step",at(240+k*1.3,1+k*.6,20),V(1.3,k*1.2,4),k%2==0 and C(250,204,48) or C(48,104,206))) end
+	solid(make("Slide deck",at(249.2,4,20),V(4.1,6,4),C(48,104,206)))
+	for _,z in ipairs({17.9,22.1}) do for _,x in ipairs({247.4,251}) do tube("Slide post",x,9.6,z,5.4,.35,CREAM) end end
+	pitched(make,at(249.2,12.2,20),5,5,2.6,C(214,58,58))
+	local chute=solid(make("Slide",at(255.4,4,20)*CFrame.Angles(0,-math.pi/2,0),V(3,6,8.4),C(250,204,48),nil,"Wedge"))
+	chute.CustomPhysicalProperties=PhysicalProperties.new(1,0,0,100,1)
+	for _,x in ipairs({262,270}) do for _,e in ipairs({-1,1}) do make("Swing leg",at(x,4.9,20+e*1.5)*CFrame.Angles(e*math.rad(20),0,0),V(.4,8.4,.4),C(56,156,92)) end end
+	make("Swing bar",at(266,8.7,20),V(8.6,.45,.45),C(56,156,92))
+	for _,x in ipairs({264.2,267.8}) do
+		for _,e in ipairs({-.9,.9}) do make("Swing rope",at(x+e,5.7,20),V(.1,5.8,.1),IRON) end
+		make("Swing seat",at(x,2.8,20),V(2.2,.25,1.1),C(214,58,58))
+	end
+
+	-- the ice cream van
+	local function van(x,y,z,w,h,l,col,shape,mat) return make("Ice cream van",at(-262+x,y,18.6+z),V(w,h,l),col,mat,shape) end
+	solid(van(0,3.9,0,13,5,6,C(255,206,222)))
+	van(0,2.2,0,13.1,1.2,6.1,CREAM)
+	van(-7.4,3,0,2.4,3.2,5.8,C(255,206,222)) van(-6.6,5.1,0,.4,2.2,5.2,C(134,200,232))
+	van(1,4.7,-3.05,6.4,2.4,.2,C(255,226,166)) van(1,3.2,-3.6,6.8,.3,1.2,CREAM)
+	for _,x in ipairs({-4.4,4.2}) do for _,z in ipairs({-2.8,2.8}) do make("Van wheel",at(-262+x,2,18.6+z)*CFrame.Angles(0,math.pi/2,0),V(.7,2.2,2.2),IRON,nil,"Cylinder") end end
+	van(3,8,0,1.6,3.4,1.6,C(232,178,104),"Egg") van(3,9.6,0,2.8,2.6,2.8,CREAM,"Ball") van(3,11,0,2,2,2,C(246,140,170),"Ball")
+	words(van(0,7,-2.6,9,1.3,.3,NAVY),"TOP CORNER CONES",C(255,236,190),Enum.NormalId.Front)
+
+	-- bus stops
+	for _,x in ipairs({-246,166}) do
+		solid(make("Bus stop floor",at(x,.95,-15.6),V(13,.18,6.6),PAVE,Enum.Material.Pavement))
+		make("Bus shelter glass",at(x,4.8,-18),V(11,6,.25),C(170,220,240)).Transparency=.35
+		for _,e in ipairs({-5.5,5.5}) do make("Bus shelter post",at(x+e,4.8,-18),V(.4,7.4,.4),C(214,58,58)) end
+		make("Bus shelter roof",at(x,8.5,-16.4),V(12.4,.4,4.4),C(214,58,58))
+		solid(make("Bus shelter seat",at(x,2.4,-17.2),V(8,.3,1.3),CREAM))
+		words(make("Bus sign",at(x+7.2,7.6,-13),V(2.6,1.6,.3),C(214,58,58)),"BUS",CREAM)
+		tube("Bus sign post",x+7.2,4,-13,6,.25,IRON)
+	end
+
+	-- a gateway over the road at each end of town
+	for _,g in ipairs({{-322,"WELCOME TO FOOTBALL TOWN","WELCOME TO FOOTBALL TOWN"},{322,"WELCOME TO FOOTBALL TOWN","TO LEAGUE ARCH"}}) do
+		for _,s in ipairs({-1,1}) do
+			solid(make("Town gate pillar",at(g[1],8,s*13.6),V(2.6,14,2.6),BRICK,Enum.Material.Brick))
+			make("Town gate cap",at(g[1],15.3,s*13.6),V(3.4,.7,3.4),STONE)
+			make("Town gate ball",at(g[1],16.9,s*13.6),V(2.5,2.5,2.5),GOLD2,nil,"Ball")
+		end
+		local beam=make("Town gate sign",at(g[1],13,0),V(.7,2.8,24.6),NAVY)
+		words(beam,g[2],C(255,236,190),g[1]<0 and Enum.NormalId.Left or Enum.NormalId.Right)
+		words(beam,g[3],C(255,236,190),g[1]<0 and Enum.NormalId.Right or Enum.NormalId.Left)
+		make("Town gate rail",at(g[1],14.6,0),V(1,.4,24.6),GOLD2)
+	end
+
+	-- trees and flower beds along the grass
+	for k,t in ipairs({{-58,-19},{-46,-21},{52,-20},{63,-17},{153,-21},{206,-19},{238,-20},{256,-19},{292,-20},{310,-18},{-152,-20},{-170,-19},{-206,-20},{-234,-19},{-310,-19},
+		{-152,20},{-164,18},{-200,20},{-238,20},{-280,20},{-310,19},{208,20},{234,20},{280,20},{314,20}}) do
+		TownArt.tree(make,at(t[1],.9,t[2]),6.2+k%3*.9,1+(k*3)%4)
+	end
+	for k,b in ipairs({{-52,-15},{57.5,-14.5},{190,-15},{247,-15},{-160,-15},{-198,-15},{-294,19},{-214,15},{160,15.4},{290,16}}) do
+		make("Flower bed",at(b[1],.95,b[2]),V(10,.5,2.6),C(138,96,64))
+		for j=-2,2 do make("Bed flowers",at(b[1]+j*1.9,1.5,b[2]),V(1.9,1.3,2.1),j%2==0 and SCARF[1+(k*2+j/2)%#SCARF] or C(255,250,236),nil,"Egg") end
+	end
+	task.wait()
+end
 -- Matchday neighbourhoods. Only the occupied plot changes, never the high street.
 -- Coordinates are in studs. Local depth runs from the shared street towards the back gardens.
-local NAVY,GOLD,WHITE,TEAL=C(16,38,66),C(255,196,35),C(252,246,225),C(16,147,148)
+local GOLD,WHITE,TEAL=C(255,196,35),C(252,246,225),C(16,147,148)
 local function prompt(part,action,title,range,trigger)
 	local p=Instance.new("ProximityPrompt")
 	p.Name="StreetActivity"
@@ -912,49 +1075,70 @@ local function trail(model,tell,reward)
 	end
 end
 
--- A row of n homes, doors on local +Z. street = also doors on the back, which faces the main street (its number moves the colours on).
--- Long strips of stone do the trimmings for the whole row: one part each, not one a house.
--- last = the row at the very back: nobody sees behind it, so it goes without the windows there.
+-- A row of n homes, doors on local +Z (Mark, 2 Jan: "im not satisfied with the overhaul"): every one its own colour, height and roof,
+-- with windows and doors in white frames. street = the back faces the main street, so it has shops and front doors as well.
+-- last = the row at the very back: nobody sees behind it, so there's nothing there.
+TownArt.PARADE={"PITCH FISH & CHIPS","THE TEA URN","GLOVES & CO","CORNER FLAG FLOWERS","ROVERS RECORDS","THE PIE INJURY","ROUND OF 16 TOYS","FULL TIME PIZZA","THE THROW INN","VOLLEY BOOKS"}
 function TownArt.homes(make,cf,n,seed,id,street,last)
-	local BRICK={C(170,83,61),C(216,164,122),C(223,210,182),C(166,93,76)}
-	local glass,cream=C(116,184,216),C(244,238,222)
-	local LIT=C(255,206,122)
-	-- somebody's in: about half the windows are warm and lit (the same ones every time)
-	local function pane(k) return (k*7+seed*5+id*3)%5<2 and LIT or glass end
-	local function put(name,u,y,z,w,h,l,col,mat)
-		return make(name,cf*CFrame.new(u,y,z),V(w,h,l),col,mat)
+	local BRICK={C(190,98,72),C(222,150,106)}
+	local glass,LIT,cream=C(134,200,232),C(255,216,140),C(252,248,238)
+	local function pane(k) return (k*7+seed*5+id*3)%5<1 and LIT or glass end -- (somebody's in: one or two are lit)
+	local function put(name,u,y,z,w,h,l,col,mat,shape)
+		return make(name,cf*CFrame.new(u,y,z),V(w,h,l),col,mat,shape)
 	end
-	local height,W=11+seed%3,n*13
-	local wall=put("Brick terrace",0,height/2,0,W,height,15,BRICK[1+seed%4],Enum.Material.Brick)
-	wall.CanCollide,wall.CanQuery=true,true
-	pitched(make,cf*CFrame.new(0,height,0),W+.5,15,4,NAVY)
-	put("Home plinth",0,.3,0,W+.3,.6,17,cream) -- (and the front steps)
-	put("Home eaves",0,height-.2,0,W+.4,.45,15.9,cream)
-	if not last then put("Home sills",0,height-4.7,0,W-1,.3,15.7,cream) end
+	local W=n*13
+	put("Home plinth",0,.3,0,W+.3,.6,17,C(224,214,196)) -- (and the front steps)
 	for j=1,n do
 		local u=(j-(n+1)/2)*13
-		put("Chimney",u+4,height+3,0,1.8,5,2,BRICK[1],Enum.Material.Brick)
-		-- two windows, instead of one long blue strip
-		for _,s in ipairs({-1,1}) do put("Upstairs",u+s*2.1,height-3,7.66,3.6,2.7,.2,pane(j*2+s)) end
-		put("Bay",u-2,2.9,7.9,5.2,3.6,.9,cream)
-		put("Bay window",u-2,3.1,8.4,4.4,2.4,.12,pane(j*3+1))
-		if (j+seed)%2==0 and not last then put("Porch",u+3,5.2,8.2,3.8,.35,1.7,NAVY) end
-		put("Front door",u+3,2.4,7.6,2.8,4.8,.28,SCARF[1+(j+id)%6])
-		if (j+seed)%3==0 then -- a scarf out of an upstairs window
-			put("Window scarf",u-2.1,height-5.3,7.8,2.7,1.5,.12,SCARF[1+(j*2+seed)%6])
+		local k=j*3+seed*2+id
+		local high=10.6+({0,1.7,.8})[1+(j+seed)%3]
+		local brick=k%4==0
+		local wall=put("Home wall",u,high/2,0,13,high,15,brick and BRICK[1+j%2] or PAINTS[1+(j*2+seed+id)%#PAINTS],brick and Enum.Material.Brick or Enum.Material.Plaster)
+		wall.CanCollide,wall.CanQuery=true,true
+		local top=ROOFS[1+(j+seed+id)%#ROOFS]
+		pitched(make,cf*CFrame.new(u,high,0),13.1,15.4,5.6,top[1],top[2])
+		if (j+seed)%3~=2 then put("Chimney",u+4.6,high+4.2,0,1.9,4.6,2.2,BRICK[1],Enum.Material.Brick) end
+		-- one side of the house. s = 1 the front, -1 the back
+		local function window(s,x,y,w,h,kk)
+			put("Home frame",u+x,y,s*7.58,w+.7,h+.7,.3,cream)
+			put("Home glass",u+x,y,s*7.72,w,h,.14,pane(kk))
 		end
-		if not last then put("Rear window",u,height-3,-7.6,6,3,.22,pane(j*3)) end
-		if street then -- the main street also sees front doors, rather than a blank rear wall
-			put("Street door",u-3,2.4,-7.62,2.8,4.8,.28,SCARF[1+(street+j+id)%6])
-			put("Street window",u+2,3.1,-7.65,5,3,.4,pane(j+4))
+		local function door(s,x,col)
+			put("Home door frame",u+x,2.75,s*7.58,3.3,4.9,.3,cream)
+			put("Front door",u+x,2.5,s*7.74,2.5,4.4,.16,col)
+		end
+		if last or street then window(1,0,high-2.8,5.4,2.5,k) else for _,x in ipairs({-3,3}) do window(1,x,high-2.8,2.7,2.5,k+x) end end
+		window(1,-2.4,3.1,4.4,2.5,k+1)
+		door(1,3.4,SCARF[1+(j+id)%6])
+		if street then
+			for _,x in ipairs({-3,3}) do window(-1,x,high-2.8,2.7,2.5,k+x+1) end
+			if (j+street)%2==0 then -- a shop: painted front, big window, a blind and its name
+				local paint=SCARF[1+(j+id*2+street)%6]
+				put("Parade front",u,2.9,-7.66,11.6,4.9,.4,paint)
+				put("Parade window",u+1.9,2.9,-7.9,6.6,3.3,.14,C(255,226,166))
+				put("Parade door",u-3.8,2.6,-7.9,2.3,4,.14,cream)
+				make("Parade blind",cf*CFrame.new(u+1.9,5,-8.8)*CFrame.Angles(math.rad(-24),0,0),V(7.4,.2,2.4),cream)
+				words(put("Parade sign",u,5.95,-7.8,11.6,1.3,.4,NAVY),TownArt.PARADE[1+(id*3+(street==1 and 0 or 5)+j)%#TownArt.PARADE],C(255,236,190),Enum.NormalId.Front)
+			else
+				window(-1,2.4,3.1,4.4,2.5,k+2)
+				door(-1,-3.4,SCARF[1+(street+j+id)%6])
+			end
+			if (j+street)%2==1 then -- a room in the roof
+				put("Dormer",u,high+1.9,-5.2,4,2.8,3.4,cream)
+				put("Dormer glass",u,high+1.9,-6.96,2.8,1.9,.14,glass)
+				put("Dormer roof",u,high+3.5,-5.3,4.8,.5,4.2,top[1],Enum.Material[top[2]])
+			end
+		elseif not last then
+			window(-1,0,high-2.8,5,2.5,k+3)
 		end
 	end
 end
-function TownArt.tree(make,cf,h)
-	local s=h*.95
-	make("Tree trunk",cf*CFrame.new(0,h/2,0)*UPRIGHT,V(h,s*.17,s*.17),C(120,84,56),Enum.Material.Wood,"Cylinder")
-	make("Tree leaves",cf*CFrame.new(0,h+s*.18,0),V(s,s,s),C(62,146,68),Enum.Material.Grass,"Ball")
-	make("Tree leaves",cf*CFrame.new(s*.36,h,s*.2),V(s*.66,s*.66,s*.66),C(80,164,74),Enum.Material.Grass,"Ball")
+TownArt.LEAF={{C(98,180,84),C(124,204,98)},{C(82,164,92),C(110,190,106)},{C(250,170,196),C(255,200,216)},{C(150,196,78),C(182,218,98)}} -- (the third is blossom)
+function TownArt.tree(make,cf,h,kind)
+	local s,leaf=h*.95,TownArt.LEAF[kind or 1]
+	make("Tree trunk",cf*CFrame.new(0,h/2,0)*UPRIGHT,V(h,s*.17,s*.17),C(140,98,66),Enum.Material.Wood,"Cylinder")
+	make("Tree leaves",cf*CFrame.new(0,h+s*.18,0),V(s,s,s),leaf[1],Enum.Material.Grass,"Ball")
+	make("Tree leaves",cf*CFrame.new(s*.36,h,s*.2),V(s*.66,s*.66,s*.66),leaf[2],Enum.Material.Grass,"Ball")
 end
 -- (East Town and League Arch are finished off with the same builders: WorldArt.buildAll)
 TownArt.kit={maker=maker,words=words,homes=TownArt.homes,tree=TownArt.tree}
@@ -972,9 +1156,9 @@ local function block(parent,origin,id,games)
 		local p=part(name,x,h/2,d,V(w,h,l),col,mat)
 		p.CanCollide,p.CanQuery=true,true
 	end
-	local road,walk=C(74,84,102),C(196,203,204)
+	local road,walk=C(ROAD[1],ROAD[2],ROAD[3]),C(PATH[1],PATH[2],PATH[3])
 	local a,p=Enum.Material.Asphalt,Enum.Material.Pavement
-	slab("Village green",0,82,180,164,1,C(102,166,88),Enum.Material.Grass)
+	slab("Village green",0,82,180,164,1,C(GRASS[1],GRASS[2],GRASS[3]),Enum.Material.Grass)
 	slab("Stadium street",0,6,180,12,1.045,road,a)
 	for x=-80,80,16 do
 		if x~=0 then part("Dash",x,1.07,6,V(7,.03,.35),WHITE) end
@@ -999,12 +1183,14 @@ local function block(parent,origin,id,games)
 		row(s*54,96,-s*math.pi/2,4,s+1)
 		for _,d in ipairs({23,66,96,126}) do
 			local x=s*(d==23 and 83 or 39)
-			part("Trunk",x,4,d,V(1.1,6,1.1),C(105,74,48))
-			part("Crown",x,8,d,V(8,9,8),C(48,135+id*4,64),Enum.Material.Grass,"Egg")
+			part("Trunk",x,4,d,V(1.1,6,1.1),C(140,98,66))
+			local leaf=TownArt.LEAF[1+(d+id+(s+1)*2)%4]
+			part("Crown",x,8.4,d,V(8,8.6,8),leaf[1],Enum.Material.Grass,"Egg")
+			part("Crown",x+1.4,7,d+1.8,V(5.4,5,5.4),leaf[2],Enum.Material.Grass,"Egg")
 		end
 		for i,d in ipairs({74,118}) do -- flower beds either side of the pitch
 			part("Flower bed",s*42,1.25,d,V(3.2,.5,9),C(108,78,54))
-			for k=-1,1 do part("Flowers",s*42,1.8,d+k*2.8,V(2.6,1.2,2.4),SCARF[1+(k+i+id)%6],Enum.Material.Grass,"Egg") end
+			for k=-1,1 do part("Flowers",s*42,1.8,d+k*2.8,V(2.6,1.2,2.4),SCARF[1+(k+i+id)%6],nil,"Egg") end
 		end
 		part("Hedge",s*36.7,2,96,V(1.1,2,40),C(58,128,62),Enum.Material.Grass)
 		for _,d in ipairs({80,112}) do
@@ -1024,13 +1210,18 @@ local function block(parent,origin,id,games)
 			end
 		end
 		local x=s*21
-		for j=-2,2 do part("Awning",x+j*2,6,38,V(2,.4,3),j%2==0 and TEAL or WHITE) end
-		-- Direction boards visible from the stadium street on the other side of the row.
-		if s==1 then
-			words(part("Pitch directions",x,5,21.2,V(16,2.4,.4),NAVY),"FIVE SHOTS  •  BEHIND",GOLD,Enum.NormalId.Front)
+		for j=-2,2 do part("Awning",x+j*2,6.1,38,V(2,.3,3),j%2==0 and TEAL or WHITE) end
+		-- the end walls either side of the way in, painted: a big ball, and where the pitch is
+		local function wall(nm,y,d,size,col,mat,shape) return make(nm,at(s*11.4,y,d)*CFrame.Angles(0,-s*math.pi/2,0),size,col,mat,shape) end
+		words(wall("Pitch directions",3.6,29,V(11,1.9,.2),NAVY),"FIVE SHOTS",GOLD)
+		make("Wall ball",at(s*11.45,8.1,29),V(.16,5.6,5.6),WHITE,nil,"Cylinder")
+		make("Wall ball patch",at(s*11.38,8.1,29),V(.16,1.9,1.9),NAVY,nil,"Cylinder")
+		for k=0,4 do
+			local t=k/5*2*math.pi
+			make("Wall ball patch",at(s*11.38,8.1+math.cos(t)*2.15,29+math.sin(t)*2.15),V(.16,1.2,1.2),NAVY,nil,"Cylinder")
 		end
 		local name=s<0 and ({"PARK CAFE","BOOT REPAIRS","PIE SHOP","HALF TIME TEA","THE DUGOUT","KIT LAUNDRY"})[id] or "FIVE SHOTS"
-		words(part("Shop sign",x,8,37,V(12,2,.4),NAVY),name,GOLD)
+		words(part("Shop sign",x,7,36.9,V(12,1.3,.4),NAVY),name,GOLD)
 	end
 	-- Small communal training green, facing the entrance on both rows.
 	slab("Training turf",0,96,58,60,1.09,C(48,151,83),Enum.Material.Grass)
@@ -1079,8 +1270,8 @@ function TownArt.neighbourhoods(parent,origins,owners,tell,clear,reward,games)
 	for _,z in ipairs({-34,34}) do
 		for _,x in ipairs({-110,110}) do
 			local make=maker(parent)
-			for _,r in ipairs({{z,12,1.045,C(74,84,102),Enum.Material.Asphalt},
-				{z+math.sign(z)*8,4,1.07,C(196,203,204),Enum.Material.Pavement}}) do
+			for _,r in ipairs({{z,12,1.045,C(ROAD[1],ROAD[2],ROAD[3]),Enum.Material.Asphalt},
+				{z+math.sign(z)*8,4,1.07,C(PATH[1],PATH[2],PATH[3]),Enum.Material.Pavement}}) do
 				local p=make("Street bridge",CFrame.new(x,r[3]-.12,r[1]),V(40,.24,r[2]),r[4],r[5])
 				p.CanCollide,p.CanQuery=true,true
 			end

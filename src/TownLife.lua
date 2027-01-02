@@ -14,10 +14,11 @@ TownLife.SKIN = { C(147, 86, 52), C(240, 176, 113), C(97, 55, 36), C(211, 139, 8
 TownLife.SHIRT = { C(214, 58, 58), C(48, 104, 206), C(250, 196, 48), C(56, 156, 92), C(240, 126, 48), C(126, 82, 190), C(244, 244, 244) }
 TownLife.HAIR = { C(56, 39, 34), C(30, 26, 30), C(168, 110, 52), C(224, 186, 110), C(150, 150, 156) }
 
------------------------------------------------------------- the evening light
--- A low, warm sun like the matches have, still bright enough to read everything. ON = false puts the place's own light back.
-TownLife.SKY = { ON = true, clock = 17.2, bright = 2.6, ambient = C(122, 108, 116), outdoor = C(158, 140, 142), top = C(255, 214, 170),
-	haze = C(255, 205, 168), decay = C(150, 104, 130), density = 0.26, hazy = 1.1, glare = 0.15 }
+------------------------------------------------------------ the afternoon light
+-- A bright Saturday afternoon (looked at in Studio, 2 Jan: the warmer evening turned the roads and paving brown).
+-- ON = false puts the place's own light back.
+TownLife.SKY = { ON = true, clock = 16.2, bright = 2.7, ambient = C(128, 128, 140), outdoor = C(160, 160, 172), top = C(60, 44, 22),
+	haze = C(214, 226, 240), decay = C(150, 170, 200), density = 0.24, hazy = 0.5, glare = 0 }
 function TownLife.evening()
 	local s = TownLife.SKY
 	if not s.ON then return end
@@ -418,6 +419,51 @@ TownLife.SAY = { "Up the %s!", "Did you see that save?", "Referee!", "Two pies, 
 	"Never offside!", "Is it kick off yet?", "I've got a sticker stuck to me.", "Five more for a full page!", "That's a belter of a scarf.", "Mind the puddle.",
 	"He's hit the corner flag again.", "I'm only here for the chips." }
 
+------------------------------------------------------------ the traffic and the balloons (each screen draws its own)
+-- A red double decker and two cars, round and round the high street and the road to League Arch. They drive on the left, stop for
+-- you if you're in the road, and can't push or hurt anybody. { middle, size, colour, shape }: front = -Z, the road's top is 0.
+local RED, GLASS, DARK, CREAM = C(214, 48, 52), C(150, 212, 236), C(40, 44, 56), C(252, 244, 224)
+local function wheels(list, x, z)
+	for _, a in ipairs({ -x, x }) do for _, b in ipairs({ -z, z }) do table.insert(list, { V(a, 1.1, b), V(0.7, 2.2, 2.2), DARK, "Cylinder" }) end end
+	return list
+end
+TownLife.RIDES = {
+	bus = wheels({ { V(0, 5.6, 0), V(5.6, 9.2, 17), RED }, { V(0, 4.6, -0.4), V(5.7, 2, 14.4), GLASS }, { V(0, 8.3, 0), V(5.7, 1.9, 15.6), GLASS }, { V(0, 6.3, 0), V(5.74, 0.5, 17.06), CREAM },
+		{ V(0, 4.3, -8.5), V(4.6, 2.6, 0.16), GLASS }, { V(0, 8.3, -8.5), V(4.8, 1.9, 0.16), GLASS }, { V(0, 10.35, 0), V(5.4, 0.4, 16.6), CREAM }, { V(0, 6.6, -8.56), V(4.4, 1, 0.2), DARK, words = "9 LEAGUE ARCH" },
+		{ V(-1.9, 2, -8.54), V(0.8, 0.8, 0.14), C(255, 236, 170) }, { V(1.9, 2, -8.54), V(0.8, 0.8, 0.14), C(255, 236, 170) } }, 2.5, 5.4),
+}
+local function car(colour)
+	return wheels({ { V(0, 2, 0), V(4.6, 1.9, 9.6), colour }, { V(0, 3.6, 0.5), V(4.1, 1.6, 5.2), GLASS }, { V(0, 4.5, 0.5), V(4.2, 0.3, 4.6), colour }, { V(0, 1.4, 0), V(4.7, 0.4, 9.9), DARK },
+		{ V(-1.5, 2.2, -4.84), V(0.9, 0.6, 0.12), C(255, 240, 190) }, { V(1.5, 2.2, -4.84), V(0.9, 0.6, 0.12), C(255, 240, 190) }, { V(0, 2.3, 4.84), V(4, 0.4, 0.12), C(200, 40, 44) } }, 2.1, 3)
+end
+TownLife.RIDES.yellow, TownLife.RIDES.blue = car(C(250, 200, 50)), car(C(60, 130, 220))
+TownLife.ROAD = { from = -336, to = 700, lane = 4, y = 1.03, pace = 17 }
+-- d studs round the loop: out on one side, a half turn, back on the other
+function TownLife.drive(d)
+	local R = TownLife.ROAD
+	local long, turn = R.to - R.from, math.pi * R.lane
+	d = d % (2 * (long + turn))
+	if d < long then return CFrame.new(R.from + d, R.y, -R.lane) * A(0, -math.pi / 2, 0) end
+	d = d - long
+	if d < turn then
+		local a = d / R.lane
+		return CFrame.new(R.to + math.sin(a) * R.lane, R.y, -math.cos(a) * R.lane) * A(0, -math.pi / 2 - a, 0)
+	end
+	d = d - turn
+	if d < long then return CFrame.new(R.to - d, R.y, R.lane) * A(0, math.pi / 2, 0) end
+	local a = (d - long) / R.lane
+	return CFrame.new(R.from - math.sin(a) * R.lane, R.y, math.cos(a) * R.lane) * A(0, math.pi / 2 - a, 0)
+end
+-- is somebody in the way? cf = the front half of the ride's road, half = half its length
+function TownLife.blocked(cf, half, people)
+	for _, p in ipairs(people) do
+		local l = cf:Inverse() * p
+		if math.abs(l.X) < 3.9 and l.Z < half + 1 and l.Z > -half - 11 and math.abs(l.Y) < 9 then return true end
+	end
+	return false
+end
+TownLife.BALLOONS = { { V(-112, 82, -70), 26, "football" }, { V(118, 96, 74), 24, C(246, 120, 96), C(255, 236, 180) }, { V(560, 84, -96), 26, C(90, 180, 226), C(255, 214, 90) } }
+
 -- ctx = { remotes, player, gui, text, btn, box, corner, theme, sounds, dress, windowOpen(), setWindowOpen(on), touch(on), phone(), club() (name, colour, colour), kit }
 function TownLife.client(ctx)
 	local Run, Input = game:GetService("RunService"), game:GetService("UserInputService")
@@ -519,6 +565,103 @@ function TownLife.client(ctx)
 		end
 	end
 
+	-- THE TRAFFIC
+	local function build(name, list)
+		local m = Instance.new("Model")
+		m.Name = name
+		local make = ctx.kit.maker(m)
+		local ride = { parts = {}, sets = {}, half = list[1][2].Z / 2 }
+		for i, b in ipairs(list) do
+			local p = make(name, CFrame.new(0, -200, 0), b[2], b[3], nil, b[4])
+			p.CastShadow = i == 1
+			if b.words then ctx.kit.words(p, b.words, C(255, 214, 90), Enum.NormalId.Front) end
+			ride.parts[i], ride.sets[i] = p, CFrame.new(b[1])
+		end
+		m.Parent = folder
+		return ride
+	end
+	U.rides = {}
+	do
+		local R = TownLife.ROAD
+		local round = 2 * (R.to - R.from + math.pi * R.lane)
+		for i, name in ipairs({ "bus", "yellow", "blue" }) do
+			local ride = build("Ride " .. name, TownLife.RIDES[name])
+			ride.d, ride.pace = (i - 1) * round / 3 + 240, R.pace
+			U.rides[i] = ride
+		end
+	end
+	local function traffic(dt, list, to)
+		local people = {}
+		for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if root then table.insert(people, root.Position) end
+		end
+		local from = eye()
+		local R = TownLife.ROAD
+		local round = 2 * (R.to - R.from + math.pi * R.lane)
+		for i, ride in ipairs(U.rides) do
+			local ahead = U.rides[i % #U.rides + 1]
+			local stop = TownLife.blocked(TownLife.drive(ride.d), ride.half, people) or (ahead.d - ride.d) % round < ride.half + ahead.half + 12
+			ride.pace = stop and math.max(0, ride.pace - 46 * dt) or math.min(R.pace, ride.pace + 12 * dt) -- (brakes hard, pulls away gently)
+			ride.d = ride.d + ride.pace * dt
+			local cf = TownLife.drive(ride.d)
+			local near = (cf.Position - from).Magnitude < 420
+			if near or ride.near then -- (once more when it goes out of sight, so it isn't left standing)
+				if not near then cf = CFrame.new(0, -200, 0) end
+				ride.near = near
+				for k, p in ipairs(ride.parts) do
+					table.insert(list, p)
+					table.insert(to, cf * ride.sets[k])
+				end
+			end
+		end
+	end
+
+	-- THE BALLOONS: they hang over the town and drift a wee bit
+	U.balloons = {}
+	for i, b in ipairs(TownLife.BALLOONS) do
+		local m = Instance.new("Model")
+		m.Name = "Balloon"
+		local make = ctx.kit.maker(m)
+		local k = { parts = {}, sets = {}, at = b[1], turn = i * 2 }
+		local size, ball = b[2], b[3] == "football"
+		local function bit(name, at, sz, colour, shape, mat)
+			local p = make(name, CFrame.new(b[1]) * at, sz, colour, mat, shape)
+			p.CastShadow = false
+			table.insert(k.parts, p)
+			table.insert(k.sets, at)
+			return p
+		end
+		local top = bit("Balloon top", CFrame.new(), V(size, size, size), ball and C(255, 255, 255) or b[3], "Ball")
+		if ball and ctx.dress then
+			task.spawn(function() -- (the football's picture can come in after we do)
+				for _ = 1, 60 do
+					pcall(ctx.dress, top)
+					if #top:GetChildren() > 0 then break end
+					task.wait(1)
+				end
+			end)
+		end
+		if not ball then
+			for q = 0, 3 do bit("Balloon stripe", A(0, q * math.pi / 4, 0), V(size * 0.16, size * 1.006, size * 1.006), b[4], "Egg") end
+		end
+		bit("Balloon neck", CFrame.new(0, -size * 0.47, 0), V(size * 0.42, size * 0.3, size * 0.42), ball and RED or b[4], "Egg")
+		bit("Balloon basket", CFrame.new(0, -size * 0.86, 0), V(4.4, 3.2, 4.4), C(176, 120, 72), nil, Enum.Material.WoodPlanks)
+		bit("Balloon basket rim", CFrame.new(0, -size * 0.86 + 1.7, 0), V(4.9, 0.5, 4.9), CREAM)
+		for _, x in ipairs({ -1.9, 1.9 }) do for _, z in ipairs({ -1.9, 1.9 }) do bit("Balloon rope", CFrame.new(x, -size * 0.69, z), V(0.16, size * 0.24, 0.16), DARK) end end
+		m.Parent = folder
+		table.insert(U.balloons, k)
+	end
+	function U.float(now, list, to)
+		for _, k in ipairs(U.balloons) do
+			local cf = CFrame.new(k.at + V(math.sin(now * 0.05 + k.turn) * 14, math.sin(now * 0.31 + k.turn) * 2.2, math.cos(now * 0.06 + k.turn) * 9)) * A(0, now * 0.04 + k.turn, 0)
+			for i, p in ipairs(k.parts) do
+				table.insert(list, p)
+				table.insert(to, cf * k.sets[i])
+			end
+		end
+	end
+
 	-- THE WAVE at League Arch. The strips come and go as Roblox loads the place, so they're looked for again now and then
 	local arch = V(850, 0, 0)
 	local function look(now)
@@ -546,6 +689,12 @@ function TownLife.client(ctx)
 	end
 	local since = 0
 	Run.Heartbeat:Connect(function(dt)
+		if not ctx.windowOpen() then -- (every frame: a bus that goes in steps looks broken)
+			local list, to = {}, {}
+			traffic(math.min(dt, 0.1), list, to)
+			U.float(os.clock(), list, to)
+			workspace:BulkMoveTo(list, to, Enum.BulkMoveMode.FireCFrameChanged)
+		end
 		since = since + dt
 		if since < 1 / 31 then return end -- (30 times a second is plenty)
 		local list, to, now = {}, {}, os.clock()
