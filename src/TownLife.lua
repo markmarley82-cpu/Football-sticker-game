@@ -663,7 +663,7 @@ function TownLife.client(ctx)
 	end
 
 	-- THE WAVE at League Arch. The strips come and go as Roblox loads the place, so they're looked for again now and then
-	local arch = V(850, 0, 0)
+	local arch = V(897, 0, 0) -- (WorldArt.ARCH_AT)
 	local function look(now)
 		U.looked = now
 		local m = workspace:FindFirstChild("LeagueArch")
@@ -676,7 +676,7 @@ function TownLife.client(ctx)
 		end
 	end
 	local function crowd(now, list, to)
-		if (eye() - arch).Magnitude > 230 then return end
+		if (eye() - arch).Magnitude > 330 then return end
 		if now - (U.looked or -9) > 4 then look(now) end
 		for p, s in pairs(U.strips) do
 			local up = TownLife.lift(s.turn, now)
