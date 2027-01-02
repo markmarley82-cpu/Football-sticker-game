@@ -7,7 +7,7 @@ straight away: no questions, no "shall I?", no waiting for "go".
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
 As of 1 Jan 2027, 00:20.
 - LIVE: version 299 (Mark published it 30 Dec). SAVED IN STUDIO, NOT PUBLISHED: 300 (Roblox numbers the save 304), 41 scripts match git. Mark publishes it after his advert ends on 1 January.
-- main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
+- main is the one true copy (since 2 Jan it has more than version 300: see the top of OPEN). Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
 - NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 299 is out: the server size is set to 6 (Mark; Roblox's public page shows 6); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
@@ -32,15 +32,14 @@ As of 1 Jan 2027, 00:20.
   changing a script, look at PHONE IS CHANGING.
 
 ## OPEN
-ADD GPT'S TWO NEW BRANCHES (Mark, 2 Jan 02:26: "go"). Do this first.
-1. `origin/game/first-match-retention` (b85c0c6): less first-match setup, play the next fixture from the reward pack.
-2. `origin/art/football-town-infill` (ee0eb64): streets round empty stadium plots, shop stamp race, Five Shots, daily 100 coins OR one Matchday Pack for the first eight-stamp lap.
-- These have game code, not only art; Mark asked for them to be added.
-- Phone checks, both merged on top of 443fc2a: no conflicts, all 41 src scripts compile, all 40 test suites pass. NOT seen in Studio.
-- Merge into main (fetch first; if either branch has moved on, check the new commits too), put the scripts in Studio, playtest and read Output.
-- See in Studio: a brand new player's first match through the reward pack to the next fixture; the ground still normal outside a first match; streets appearing and clearing as plots are claimed and left (both rows), nobody stuck; Five Shots; a full eight-stamp lap, both prize choices, no second payout that day or after rejoining; part count / frame rate.
-- Don't publish. If version 300 is still not published, do the merge and Studio checks but DON'T save over 300; tell Mark to publish it first.
-- Move this to DONE with what was and wasn't seen.
+GPT'S FIRST MATCH AND FOOTBALL TOWN: ON MAIN (2 Jan, merged by the phone; Mark: "add to main when complete"). NOT SEEN IN STUDIO. Do this first. It's for version 301.
+- MARK WANTS IT ALL IN ROBLOX, READY TO PUBLISH (2 Jan: "make sure its all uploaded to roblox so i can publish"). Put it in, look at it, and when it's clean SAVE IT AS 301 and tell him it's ready. Saving over 300 is fine then: 300 (the code at 443fc2aa) stays in Roblox's version history. If something's wrong that you can't put right, don't save: leave 300 as the save and tell him to publish that.
+- Put in: src/MatchDay.lua, StadiumBuilder.lua, StickerBook.lua, StickerServer.lua, TownArt.lua.
+- WHAT IT IS. (1) First match (b85c0c68): no street, gatehouse or shops built that nobody sees, no FCG SPORTS cut before kick off, PACK AT FULL TIME with a bar, the next match straight from the reward pack, one daily mission on the home screen, and "First shot response" in Analytics. (2) Town (ee0eb644): streets on the empty stadium plots, which make way when somebody claims one; FIVE SHOTS; eight shop stamps, and for the first full lap of the day 100 coins or one Matchday Pack.
+- CHECKED OFFLINE, both together: 42 of 42 suites, 26 of 26 movement parts, old saves as before, 41 scripts in the test place. First ball to tap 2.8 s after the match opens (300: 3.7). The prize code read: the server picks the amounts, one payout a day, two taps at once can't pay twice, kept over a rejoin.
+- CHANGE THE WORDS: the prize card says "Choose one before midnight UTC." A child reads that as a deadline (fair-play rule: no countdowns, no pressure). Say "Choose one!" The day's rule can stay as it is.
+- SEE IN STUDIO: a brand-new player's first match, the reward pack, the next fixture from it; the ground still whole outside a first match; streets coming and going as plots are claimed and left (both rows), nobody stuck or moved for no reason; FIVE SHOTS; a whole lap with each prize, nothing more that day or after a rejoin; parts in the world and frames a second on the phone simulator with all six plots empty, against 300.
+- Don't publish. Move this to DONE with what was and wasn't seen.
 
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
