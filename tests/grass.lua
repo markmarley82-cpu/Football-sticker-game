@@ -10,7 +10,7 @@ local CM CM={__index=function(a,k) if k=="X" or k=="Y" or k=="Z" then return a.P
 CFrame={new=function(x,y,z) return setmetatable({Position=type(x)=="table" and x or Vector3.new(x,y,z)},CM) end,Angles=function() return CFrame.new() end,lookAt=function(p) return CFrame.new(p) end}
 local function plain(...) return {...} end
 Color3={new=function(r,g,b) return {R=r,G=g,B=b,Lerp=function(s) return s end} end} Color3.fromRGB=function(r,g,b) return Color3.new(r/255,g/255,b/255) end Color3.fromHex=function() return Color3.new(1,1,1) end
-Vector2={new=plain} UDim2={new=plain,fromScale=plain,fromOffset=plain} UDim={new=plain}
+NumberSequence={new=plain} NumberRange={new=plain} PhysicalProperties={new=plain} Vector2={new=plain} UDim2={new=plain,fromScale=plain,fromOffset=plain} UDim={new=plain}
 Enum=setmetatable({},{__index=function(_,k) return setmetatable({},{__index=function(_,n) return k.."."..n end}) end})
 task={wait=function() end,spawn=function(f,...) f(...) end,delay=function() end,defer=function() end} warn=print
 local made={}

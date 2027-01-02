@@ -32,6 +32,12 @@ As of 2 Jan 2027, 05:15.
   changing a script, look at PHONE IS CHANGING.
 
 ## OPEN
+VERSION 304, SMALL (2 Jan, phone): StickerBook only. NOT SEEN IN STUDIO. 303 is waiting for Mark to publish: DON'T SAVE OVER IT until he has, or he says to put this in first.
+- Achievements earned together go on ONE card ("3 in one go!", their names, the coins added up) for 6 s. After a first match they came one after another over the YOUR CLUB cards. Missions, a season and WELCOME BACK keep their own cards.
+- The messages with buttons (JOIN / LATER) are 290 by 96 on a phone (380 by 124 before), buttons 38 high. Computers as before. The plain messages keep clear of them.
+- CHECKED OFFLINE, on top of the PC's 303: 42 of 42 suites (grass failed first: its stand-in Roblox lacked NumberSequence and NumberRange for the fountain; test corrected, run again by itself), old saves as before. The 26 movement parts passed on git 3d0ca217, before this change and the PC's town; no match code changed since.
+- SEE: a new player's first match, then the home screen: one card, the names fit. A cup sign-up message on a phone with two plain ones under it.
+
 ONE PICTURE FOR LEAGUE ARCH'S CROWD: waiting for Mark to import assets/league-arch-crowd/crowd-rows.png in Studio. Then put its number in TownLife.CROWD and look: the right way up, three rows facing the pitch, backs from behind, no line of the row above showing, the wave, frames a second. Till then League Arch keeps its 281 block people.
 
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
