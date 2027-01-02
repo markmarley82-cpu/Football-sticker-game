@@ -2801,9 +2801,26 @@ do
 		task.spawn(function()
 			local model=workspace:FindFirstChild("Town") or town.build(workspace)
 			if not model or not town.neighbourhoods then return end
+			-- FIVE SHOTS, the stalls and the evening light (src/TownLife.lua, ModuleScript in ReplicatedStorage; missing = none of them)
+			local games
+			local okLife,life=pcall(require,ReplicatedStorage:FindFirstChild("TownLife"))
+			if okLife and type(life)=="table" then
+				pcall(life.evening)
+				local good,made=pcall(life.server,{remotes=remotes,kit=town.kit,
+					tell=function(player,msg) NoticeEvent:FireClient(player,msg) end,
+					busy=function(player) return not SESSION.busy or SESSION.busy(player) end,
+					name=function(player) return profiles[player] and profiles[player].clubName or "Somebody" end,
+					colours=function(player)
+						local p=profiles[player]
+						local k=p and p.style and Data.strip(p.style,"home")
+						if not k then return end
+						return Color3.fromRGB(k.shirt[1],k.shirt[2],k.shirt[3]),Color3.fromRGB(k.trim[1],k.trim[2],k.trim[3])
+					end})
+				if good then games=made else warn("[TownLife] "..tostring(made)) end
+			end
 			local sync=town.neighbourhoods(model,PLOT_ORIGINS,plotOwner,function(player,msg)
 				NoticeEvent:FireClient(player,msg)
-			end,clearSite,SESSION.stampVisit)
+			end,clearSite,SESSION.stampVisit,games)
 			-- Install before the first wait. A late builder always reads the current owner.
 			SESSION.syncStreet=function(i)
 				local good,reason=pcall(sync,i)
@@ -4744,14 +4761,15 @@ game:BindToClose(function(reason)
 end)
 
 -- CROSSBAR CHALLENGE and the kick-about pitch, by West Park (src/Crossbar.lua, ModuleScript in ReplicatedStorage)
+SESSION.busy = function(player) -- in a match, a player v player game or a trade (TownLife asks too)
+	local p = profiles[player]
+	return not p or p.live ~= nil or p.duel ~= nil or Trade.server ~= nil and Trade.server._trades[player] ~= nil
+end
 ;(function()
 	if not FAIR_PAY.crossbar then warn("[Stickers] No Crossbar module: no crossbar challenge.") return end
 	local ok, err = pcall(FAIR_PAY.crossbar.server, {
 		Players = Players, remotes = remotes, profiles = profiles, day = derbyToday,
-		busy = function(player)
-			local p = profiles[player]
-			return not p or p.live ~= nil or p.duel ~= nil or Trade.server ~= nil and Trade.server._trades[player] ~= nil
-		end,
+		busy = SESSION.busy,
 		push = function(player)
 			local p = profiles[player]
 			if p then StateChanged:FireClient(player, stateFor(p)) end

@@ -583,7 +583,8 @@ LeagueArchArt.DRESSING={
 -- THE FINALS STADIUM, FINISHED OFF (Mark, 2 Jan 2027: "keep working on the town and the main arch stadium"). GPT's bowl was plain
 -- slabs: this puts in steps you can climb, seats, supporters, a round arch with its roof cables, doors and windows outside, goal nets
 -- and a plaza. Measured off GPT's own parts, so it follows them. kit = TownArt's builders. No lights that flash, nothing that loops.
-function LeagueArchArt.finish(model,where,kit)
+function LeagueArchArt.finish(model,where,kit,life)
+	local packed=life and life.CROWD~="" -- (TownLife: a picture of a full row. Not uploaded yet = the block people below)
 	local V,C,M=Vector3.new,Color3.fromRGB,Enum.Material
 	local bowl,dressing=model:FindFirstChild("Stadium"),model:FindFirstChild("Dressing")
 	local extra=Instance.new("Model")
@@ -621,6 +622,10 @@ function LeagueArchArt.finish(model,where,kit)
 			-- one wedge a row, leaning back: seat and seat back in one part
 			make("Stand seats",cf*CFrame.new(0,top+.7,-.35)*CFrame.Angles(0,math.pi,0),V(wide-2,1.4,1.2),seat,nil,"Wedge").CastShadow=false
 			local n=math.floor((wide-3)/1.9)
+			if packed then -- (a gap at each end of the row to walk up)
+				fan=fan+life.strip(make,cf*CFrame.new(0,top+.1,-.2)*CFrame.Angles(0,math.pi,0),wide-3.4,i*3+row*2)
+				n=0
+			end
 			for k=1,n do
 				if taken:NextNumber()<.19 then -- about one seat in five
 					fan=fan+1
@@ -755,8 +760,13 @@ function LeagueArchArt.finish(model,where,kit)
 		for k=0,3 do make("Stall roof",at(-97,8.3,z-3.3+k*2.2)*CFrame.Angles(0,0,math.rad(8)),V(6,.3,2.2),k%2==0 and paint or WHITE) end
 		words(make("Stall sign",at(-99.9,6.9,z),V(.25,1.5,8),NAVY),s[2],GOLD,Enum.NormalId.Left)
 		local seller=at(-95.2,1,z)
-		make("Arch fan",seller*CFrame.new(0,2.6,0),V(1,2,1.5),paint)
-		make("Arch fan head",seller*CFrame.new(0,4.3,0),V(1.3,1.3,1.3),SKIN[i],nil,"Ball")
+		if life then
+			local look=life.look(i) look.shirt=paint
+			life.person(make,seller*CFrame.Angles(0,math.pi/2,0),look)
+		else
+			make("Arch fan",seller*CFrame.new(0,2.6,0),V(1,2,1.5),paint)
+			make("Arch fan head",seller*CFrame.new(0,4.3,0),V(1.3,1.3,1.3),SKIN[i],nil,"Ball")
+		end
 	end
 	for _,p in ipairs({{-88,-78},{-58,-77},{58,-77},{88,-74},{101,-50},{103,-28},{103,28},{101,50},{88,74},{58,77},{28,80},{-28,80},{-58,77},{-88,78}}) do
 		kit.tree(make,at(p[1],1,p[2]),8)

@@ -17293,7 +17293,7 @@ noticeGui.ResetOnSpawn = false
 noticeGui.DisplayOrder = 5
 noticeGui.Parent = playerGui
 -- GPT's notice pictures (Data.ART notice-<kind>): on the left of the words, by what the words are about
-screens.noticeArt = function(f, words, kind, x, y, size)
+screens.noticeArt = function(f, words, kind, x, y, size, wide)
 	local m = string.lower(words.Text)
 	local function has(...)
 		for _, w in ipairs({ ... }) do if string.find(m, w, 1, true) then return true end end
@@ -17307,24 +17307,39 @@ screens.noticeArt = function(f, words, kind, x, y, size)
 	if kind == "kickoff" then screens.cellOn(p, "ref-kickoff") end
 	if p then p.ZIndex = 2 end
 	words.Position = UDim2.fromOffset(x + size + 10, words.Position.Y.Offset)
-	words.Size = UDim2.fromOffset(368 - x - size - 10, words.Size.Y.Offset)
+	words.Size = UDim2.fromOffset((wide or 380) - 12 - x - size - 10, words.Size.Y.Offset)
 	words.TextScaled = true
+	if wide then return end -- (a small one has set its own size of letters)
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = 16
 	cap.Parent = words
 end
+-- Small on a phone, so it doesn't sit over the town (Mark, 2 Jan): 250 by 46 there, 300 by 60 on a computer. The stamp race says
+-- something at every post: its new message takes the place of the last one.
 local function notice(message)
+	local w, h = PHONE and 250 or 300, PHONE and 46 or 60
+	local trail = string.match(message, "%d/8 ") ~= nil or string.find(message, "All 8 stamps", 1, true) ~= nil
 	-- the first free place down the side: two that came together used to land on top of each other, hiding the first
-	local used, oldest = {}, nil
+	local used, oldest, low = {}, nil, 0
 	for _, n in ipairs(noticeGui:GetChildren()) do
 		if n.Name == "Notice" then
-			used[n:GetAttribute("Place") or 0] = true
-			if n:GetAttribute("Place") == 0 then oldest = n end
+			if trail and n:GetAttribute("Trail") then
+				n:Destroy()
+			else
+				used[n:GetAttribute("Place") or 0] = true
+				if n:GetAttribute("Place") == 0 then oldest = n end
+			end
 		elseif n.Name == "ActionNotice" then
-			used[1], used[2] = true, true
+			low = 244 -- (it's from 116 to 240 down the side)
 		end
 	end
-	local place, places = 0, math.max(1, math.floor((noticeGui.AbsoluteSize.Y - 16) / 96))
+	local step = h + 6
+	if low > 0 then
+		for k = 0, 9 do
+			if 16 + k * step + h > 116 and 16 + k * step < low then used[k] = true end
+		end
+	end
+	local place, places = 0, math.max(1, math.floor((noticeGui.AbsoluteSize.Y - 16) / step))
 	while used[place] and place < places do place += 1 end
 	if place >= places then
 		place = 0
@@ -17333,16 +17348,22 @@ local function notice(message)
 	local f = Instance.new("Frame")
 	f.Name = "Notice"
 	f:SetAttribute("Place", place)
+	if trail then f:SetAttribute("Trail", true) end
 	f.AnchorPoint = Vector2.new(1, 0)
-	f.Position = UDim2.new(1, -16, 0, 16 + place * 96)
-	f.Size = UDim2.fromOffset(380, 90)
+	f.Position = UDim2.new(1, -16, 0, 16 + place * step)
+	f.Size = UDim2.fromOffset(w, h)
 	f.BackgroundColor3 = THEME.header
 	f.BorderSizePixel = 0
 	f.Parent = noticeGui
 	corner(f, 8)
-	local t = text(f, message, 12, 6, 356, 78, 16, THEME.text, Enum.Font.GothamBold)
+	local t = text(f, message, 10, 4, w - 20, h - 8, PHONE and 13 or 15, THEME.text, Enum.Font.GothamBold)
 	t.Name = "NoticeText"
-	screens.noticeArt(f, t, nil, 8, 14, 62)
+	t.TextWrapped = true
+	t.TextScaled = true -- (long ones get smaller, never cut off)
+	local most = Instance.new("UITextSizeConstraint")
+	most.MaxTextSize = PHONE and 13 or 15
+	most.Parent = t
+	screens.noticeArt(f, t, nil, 6, 5, h - 10, w)
 	task.delay(7, function()
 		f:Destroy()
 	end)
@@ -17364,6 +17385,7 @@ NoticeEvent.OnClientEvent:Connect(function(message,offer)
 			notice(ok and result and result.message or "Visit a stamp post to check your prize.")
 		end)
 	end
+	for _,n in ipairs(noticeGui:GetChildren()) do if n.Name=="Notice" then n:Destroy() end end -- (nothing under the card)
 	u.askCard("StampPrize","PICK YOUR DAILY PRIZE",message.."\nChoose one!",
 		offer.coins.." COINS","1 MATCHDAY PACK",45,function() pick("coins") end,function() pick("pack") end)
 	local card=u.card
@@ -18502,6 +18524,47 @@ end)
 		end)
 		if not (ok and can) then notice("Roblox can't send invites from this account just now.") end
 	end
+end)()
+
+------------------------------------------------------------
+-- TOWN LIFE (src/TownLife.lua, ModuleScript in ReplicatedStorage; missing = nobody walking about and no FIVE SHOTS)
+------------------------------------------------------------
+;(function()
+	task.spawn(function()
+		local function other(name)
+			local okM, m = pcall(function() return require(ReplicatedStorage:FindFirstChild(name) or ReplicatedStorage:WaitForChild(name, 10)) end)
+			return okM and type(m) == "table" and m or nil
+		end
+		local L, town = other("TownLife"), other("TownArt")
+		if not L or not L.client or not town or not town.kit then return end
+		for _ = 1, 60 do -- (your own fans wear your colours: wait till we know them)
+			if manager.style then break end
+			task.wait(0.5)
+		end
+		local ball = other("CardPlayer")
+		local layer = Instance.new("ScreenGui")
+		layer.Name = "FiveShotsScreen"
+		layer.ResetOnSpawn = false
+		layer.DisplayOrder = 4
+		layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		layer.Parent = playerGui
+		local okC, U = pcall(L.client, { remotes = remotes, player = localPlayer, gui = layer, kit = town.kit, phone = function() return PHONE end,
+			text = text, btn = btn, box = box, corner = corner, theme = THEME, sounds = other("MatchSounds"),
+			dress = ball and function(part)
+				if ball.ballReady then ball.dress(part, "football", part.Size) end
+			end or nil,
+			club = function()
+				local k = manager.style and Data.strip(manager.style, "home")
+				if not k then return manager.clubName or "lads" end
+				return manager.clubName or "lads", Color3.fromRGB(k.shirt[1], k.shirt[2], k.shirt[3]), Color3.fromRGB(k.trim[1], k.trim[2], k.trim[3])
+			end,
+			windowOpen = function() return gui.Enabled end, setWindowOpen = setWindowOpen,
+			touch = function(on)
+				GuiService.TouchControlsEnabled = on
+				openGui.Enabled = on and not gui.Enabled
+			end })
+		if okC then screens.townLife = U else warn("[TownLife] " .. tostring(U)) end
+	end)
 end)()
 
 ------------------------------------------------------------

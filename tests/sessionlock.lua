@@ -154,12 +154,14 @@ do
   return {message="Claimed"}
  end}
  local device={GetService=function() return {GetLastInputType=function() return {Name="Gamepad1"} end} end}
- local show=assert(load("local screens,remotes,game,task,notice,GuiService,locked=... return "..callback))(
-  {duel=ui},{ClubAction=remote},device,{defer=function(f) f() end},function(m) table.insert(notices,m) end,focus,false)
+local under={Name="Notice",Destroy=function(o) o.gone=true end}
+ local show=assert(load("local screens,remotes,game,task,notice,GuiService,locked,noticeGui=... return "..callback))(
+  {duel=ui},{ClubAction=remote},device,{defer=function(f) f() end},function(m) table.insert(notices,m) end,focus,false,{GetChildren=function() return {under} end})
  show("Hello")
  ok(notices[1]=="Hello" and not ui.card,"regular notices unchanged")
  local offer={stampDay=5,coins=100}
  show("All eight",offer)
+ ok(under.gone,"no messages left under the card")
  ok(focus.SelectedObject==buttons.Yes and buttons.Yes.NextSelectionRight==buttons.No and buttons.No.NextSelectionLeft==buttons.Yes,"gamepad choice")
  show("All eight",offer)
  ok(#requests==0 and #notices==2,"busy card does not auto-claim")
@@ -169,5 +171,24 @@ do
  show("All eight",offer)
  buttons.No.pick()
  ok(#requests==2 and requests[2].choice=="pack" and notices[#notices]=="Claimed","right requests pack")
+end
+-- The messages down the side (Mark, 2 Jan: too big for a phone): small, never on top of each other, and the stamp race keeps to one.
+do
+ local src=io.open("StickerBook.lua"):read("*a")
+ local body=assert(src:match("\n(local function notice%(message%).-\nend)\n"))
+ for _,phone in ipairs({true,false}) do
+  local kids={} local gui={AbsoluteSize={X=phone and 844 or 1920,Y=phone and 390 or 1080},GetChildren=function() return table.clone(kids) end}
+  local function frame(name) local o={at={}} function o:SetAttribute(k,v) self.at[k]=v end function o:GetAttribute(k) return self.at[k] end function o:Destroy() local i=table.find(kids,self) if i then table.remove(kids,i) end end
+   o.Name=name return setmetatable(o,{__newindex=function(t,k,v) rawset(t,k,v) if k=="Parent" and v==gui then table.insert(kids,t) end end}) end
+  local function text(f,m,x,y,w,h) f.words=m f.inside=x>=0 and y>=0 and x+w<=f.Size[1] and y+h<=f.Size[2] return frame("t") end
+  local say=assert(load("local noticeGui,PHONE,Instance,Vector2,UDim2,THEME,Enum,corner,text,screens,task=... "..body.." return notice"))(gui,phone,{new=function() return frame("new") end},
+   {new=function(...) return {...} end},{new=function(...) return {...} end,fromOffset=function(...) return {...} end},{},{Font={}},function() end,text,{noticeArt=function() end},{delay=function() end})
+  local function clear() for i,a in ipairs(kids) do local y,h=a.Position[4],a.Size[2] ok(a.Name=="ActionNotice" or a.inside,"words inside it") ok(y>=0 and y+h<=gui.AbsoluteSize.Y,"on the screen")
+   for j=i+1,#kids do local b=kids[j] ok(y+h<=b.Position[4] or b.Position[4]+b.Size[2]<=y,"not on top of each other") end end end
+  say("One") say("Two") say("Three") clear() ok(#kids==3 and kids[1].Size[1]<=300 and kids[1].Size[1]*kids[1].Size[2]<380*90*.55,"about half the size")
+  say("Town trail 1/8 • Next #2 SHOP") say("Town trail 2/8 • Next #3 SHOP") say("All 8 stamps! 9s") clear() ok(#kids==4 and kids[4].words:find("All 8"),"the race keeps to one message")
+  table.clear(kids) local action=frame("ActionNotice") action.Position={1,-16,0,116} action.Size={380,124} action.Parent=gui
+  for i=1,12 do say("Message "..i) clear() end ok(#kids>=(phone and 4 or 10),"they go round the one with a button: "..#kids)
+ end
 end
 print("PASS session lock and stamp rewards: "..checks.." checks")

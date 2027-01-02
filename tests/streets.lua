@@ -572,6 +572,7 @@ do
 	local town=dofile("TownArt.lua")
 	local world=new("Model")
 	local owners,origins,clears,notices={},{},{},{}
+	local pitched={}
 	for i=1,6 do origins[i]=vec((i-1)%3*220-220,0,i<=3 and -110 or 110) end
 	owners[1]=true
 	local sync=town.neighbourhoods(world,origins,owners,function(pl,msg) notices[pl]=msg end,
@@ -579,7 +580,7 @@ do
 		function(pl,finish)
 			if finish then notices[pl]=finish pl.laps=(pl.laps or 0)+1 end
 			return pl.pending==true
-		end)
+		end,{pitch=function(id,model) pitched[id]=model end,drop=function(id) pitched[id]=nil end})
 	local function site(i) return world:FindFirstChild("Neighbourhood"..i) end
 	for i=1,6 do sync(i) sync(i) end
 	ok(not site(1) and not clears[origins[1]],"late startup respects the first manager")
@@ -598,7 +599,7 @@ do
 			end
 		end
 		count+=n
-		ok(n<=290,"part budget per block: "..n)
+		ok(n<=385,"part budget per block: "..n)
 		ok(math.abs(math.abs(model:FindFirstChild("Stadium street").Position.Z)-34)<.01,"both sides meet stadium streets")
 	end
 	local function visitor(name)
@@ -612,34 +613,15 @@ do
 		p.root.CFrame=part.CFrame
 		part:FindFirstChild("StreetActivity").Triggered:Fire(p)
 	end
-	local function lit(m)
-		for _,v in ipairs(m:GetChildren()) do
-			if v.Name=="Kick spot" and v:FindFirstChild("StreetActivity").Enabled then return v end
-		end
-	end
 	local m=site(4)
-	local mid=lit(m)
-	mid:FindFirstChild("StreetActivity").Triggered:Fire(first)
-	ok(lit(m)==mid,"cannot shoot from across town")
-	tap(first,mid) ok(not lit(m),"locked during flight")
-	advance(clock+.6)
-	local nextPad=lit(m)
-	ok(nextPad and nextPad~=mid,"target changes after kick")
-	tap(second,nextPad) ok(lit(m)==nextPad,"another visitor cannot take over")
-	for _=2,5 do tap(first,lit(m)) advance(clock+.6) end
-	ok(notices[first]:find("Pitch best") and not notices[second],"result for scorer only")
-	advance(clock+3) ok(lit(m)==mid,"back to centre")
-	tap(first,mid) advance(clock+13) ok(lit(m)==mid,"abandoned run expires")
-	tap(second,mid)
-	for i=1,6 do owners[i]=true sync(i) ok(not site(i),"full server has no empty block") end
-	advance(clock+14) ok(not notices[second],"no late score for vanished pitch")
+	ok(pitched[4]==m and m:FindFirstChild("Goalpost"),"every empty plot gets its FIVE SHOTS")
+	for i=1,6 do owners[i]=true sync(i) ok(not site(i) and not pitched[i],"full server has no empty block, and its game's over") end
 	for i=1,6 do
 		owners[i]=nil sync(i)
 		ok(site(i)~=nil and site(i)~=m,"restored after departure")
 		owners[i]=true sync(i)
 	end
 	local function stamp(pl,i) tap(pl,assert(world:FindFirstChild("Stamp "..i))) advance(clock+1.1) end
-	notices[first]=nil -- clear the previous Five Shots result
 	first.pending=true
 	stamp(first,4) ok(not notices[first],"unclaimed prize reopens without starting a new lap")
 	first.pending=nil
@@ -670,7 +652,7 @@ do
 	inside.root.CFrame=CFrame.new(origins[6])
 	move(origins[6])
 	ok(moved==vec(220,5,21),"return south visitors to their street link")
-	print("PASS neighbourhoods: "..count.." parts across five plots, two-player kicks, stamp trail and plot churn")
+	print("PASS neighbourhoods: "..count.." parts across five plots, stamp trail and plot churn")
 end
 
 -- LEAGUE ARCH AND THE ROAD TO IT, FINISHED OFF (LeagueArchArt.finish, EastTownArt.finish): stands you can climb, a clear way in,
@@ -722,4 +704,160 @@ do
 	end end
 	for _,o in ipairs(east:GetDescendants()) do if o.Name=="MainRoadExtension" then ok(o.Material=="Material.Asphalt","the same tarmac as the town") end end
 	print("PASS League Arch and its road: "..count.." parts at the stadium, "..extra:GetAttribute("Fans").." supporters")
+end
+
+-- TOWN LIFE (src/TownLife.lua): FIVE SHOTS through the messages a screen sends, the stalls, the people walking about, the crowd's
+-- strips and the wave. The server's and the screen's own code both run, with waits that really wait
+do
+	local Life,Town,Arch,World=dofile("TownLife.lua"),dofile("TownArt.lua"),dofile("LeagueArchArt.lua"),dofile("WorldArt.lua")
+	local F=Life.five
+	local function sig() local s={fns={}} function s:Connect(f) table.insert(s.fns,f) return {Disconnect=function() local i=table.find(s.fns,f) if i then table.remove(s.fns,i) end end} end
+		function s:Fire(...) for _,f in ipairs(table.clone(s.fns)) do f(...) end end
+		function s:Wait() table.insert(timers,{at=clock+1/60,f=(function(co) return function() local good,why=coroutine.resume(co) if not good then error(why,0) end end end)(coroutine.running())}) coroutine.yield() end return s end
+	task.wait=function(n) local co=coroutine.running() if co==main then return end table.insert(timers,{at=clock+math.max(n or 0,1/60),f=function() local good,why=coroutine.resume(co) if not good then error(why,0) end end}) coroutine.yield() end
+	task.spawn=function(f) local good,why=coroutine.resume(coroutine.create(f)) if not good then error(why,0) end end
+	main=coroutine.running()
+	local plainNew=Instance.new
+	Instance.new=function(kind) local o=plainNew(kind)
+		if kind=="RemoteEvent" then o.OnServerEvent,o.OnClientEvent=sig(),sig() end
+		if kind=="TextButton" then o.MouseButton1Down,o.Activated=sig(),sig() end
+		return o end
+	local beat,render,gone,keys=sig(),sig(),sig(),sig()
+	local people={}
+	services.RunService={Heartbeat=beat,RenderStepped=render}
+	services.Players={PlayerRemoving=gone,GetPlayers=function() return people end}
+	services.UserInputService={InputBegan=keys,GetFocusedTextBox=function() end}
+	services.Lighting=new("Lighting")
+	UDim2.fromOffset=function(x,y) return {x=x,y=y} end
+	table.clear(timers)
+	local function run(secs) local stop=clock+secs while clock<stop-1e-6 do advance(clock+1/60) beat:Fire(1/60) render:Fire() end end
+
+	-- 1. the kick, every sort of it
+	local seen={}
+	for ball=1,F.BALLS do
+		for i=0,600 do local t=i/60 ok(math.abs(F.across(ball,t))<=1.121 and F.up(ball,t)>=0 and F.up(ball,t)<=1.201,"the markers stay by the goal") end
+		for xi=-22,22 do for yi=0,24 do for dive=-1,1 do
+			local k={x=xi/20,y=yi/20,dive=dive} local what,points=F.result(ball,k.x,k.y,dive) k.what=what seen[what]=true
+			ok(points==(what=="corner" and 2 or what=="goal" and 1 or 0),"points")
+			local inside=math.abs(k.x)<=.96 and k.y<=.95
+			ok((what=="goal" or what=="corner" or what=="saved")==inside,"in the goal or not: "..what)
+			for s=0,18 do local x,y,d=F.at(k,s/18*F.LAST) ok(x==x and y>=F.BALL-1e-6 and y<20,"never under the grass")
+				if what=="goal" or what=="corner" then ok(d<=F.GOAL+2.81 and math.abs(x)<F.HALF,"stays in the net") elseif what=="saved" or what=="post" then ok(d<=F.GOAL+.01,"comes back out") end end
+			local x0,y0,d0=F.at(k,0) ok(x0==0 and d0==F.FROM and math.abs(y0-F.BALL)<1e-6,"off its spot")
+			local x,y=F.keeper(k,F.FLY) if what=="saved" then local bx,by=F.at(k,F.FLY) ok(math.abs(bx-x)<2.6 and math.abs(by-y)<3.2,"he gets to the ones he saves "..math.abs(bx-x).." "..math.abs(by-y)) end
+			local kx,ky,tip=F.keeper(k,0) ok(kx==0 and ky==2.9 and tip==0,"starts standing up")
+		end end end
+	end
+	for _,w in ipairs({"goal","corner","saved","post","over","wide"}) do ok(seen[w],w) end
+	local n={[-1]=0,[0]=0,[1]=0} for i=0,999 do local g=F.guess({[1]=3},i/1000) n[g]+=1 end ok(n[1]>n[-1] and n[1]>n[0] and n[-1]>100,"he leans to your favourite side, but not always")
+	-- how hard: taps out by so many seconds; aiming low for a side, then at a top corner
+	math.randomseed(3)
+	local function gauss() return math.sqrt(-2*math.log(1-math.random()))*math.cos(2*math.pi*math.random()) end
+	local line={} for _,slack in ipairs({.12,.07,.04}) do for _,aim in ipairs({{.7,.3},{.85,.81}}) do local sum=0 for _=1,2000 do local been={} for ball=1,5 do local s=math.random()<.5 and -1 or 1
+		local x=s*aim[1]+gauss()*slack*2*1.12/F.ACROSS[ball] local y=math.abs(aim[2]+gauss()*slack*1.2/F.UP[ball])
+		local _,p=F.result(ball,x,y,F.guess(been,math.random())) sum+=p been[s]=(been[s] or 0)+1 end end line[#line+1]=sum/2000 end end
+	print(string.format("FIVE SHOTS, points out of 10: wee one %.1f low, %.1f at corners; average %.1f, %.1f; good %.1f, %.1f",table.unpack(line)))
+	ok(line[1]>1.4 and line[5]<4 and line[6]>line[2] and line[6]<9.9 and line[6]>line[5],"everybody scores some, and going for corners pays once you're good")
+
+	-- 2. on the server: the empty plots, the board, whole goes
+	local world,remotes=new("Model"),new("Folder")
+	workspace.FindFirstChild=function(_,name) for _,v in ipairs(world:GetChildren()) do if v.Name==name then return v end end end
+	local realNew=Instance.new
+	local sent,told,busy={},{},{}
+	local function wrap(e) e.FireClient=function(_,p,what,info) sent[p]=sent[p] or {} table.insert(sent[p],{what,info}) if p.screen then p.screen(what,info) end end
+		e.FireAllClients=function(_,...) for _,p in ipairs(people) do e.FireClient(e,p,...) end end end
+	Instance.new=function(kind) local o=realNew(kind) if kind=="RemoteEvent" then wrap(o) end return o end
+	local setParent=Inst.__newindex
+	Inst.__newindex=function(o,k,v) if k=="Parent" and v==workspace then v=world end return setParent(o,k,v) end
+	local srv=Life.server({remotes=remotes,kit=Town.kit,tell=function(p,w) told[p]=w end,busy=function(p) return busy[p]==true end,name=function(p) return p.club end,
+		colours=function(p) return Color3.fromRGB(1,2,3),Color3.fromRGB(4,5,6) end})
+	local town=new("Model") town.Name="Town" town.Parent=world
+	local owners,origins={},{} for i=1,6 do origins[i]=vec((i-1)%3*220-220,0,i<=3 and -110 or 110) end
+	local sync=Town.neighbourhoods(town,origins,owners,function() end,function() end,function() end,srv)
+	for i=1,6 do sync(i) end
+	for i=1,6 do local p=srv.pitches[i] ok(p and p.prompt.Enabled~=false and p.label.Text:find("NOBODY YET"),"a pitch on every empty plot") end
+	local function join(name) local ch=new("Model") local r=new("Part") r.Name="HumanoidRootPart" r.Size=vec(2,2,1) r.CFrame=CFrame.new(0,3,0) r.Parent=ch local h=new("Humanoid") h.Health=100 h.Parent=ch
+		local hand=new("Part") hand.Name="RightHand" hand.Size=vec(1,.3,1) hand.CFrame=CFrame.new() hand.Parent=ch local torso=new("Part") torso.Name="UpperTorso" torso.Size=vec(2,1.6,1) torso.CFrame=CFrame.new() torso.Parent=ch
+		function ch:PivotTo(c) r.CFrame=c end
+		local p={UserId=#people+1,club=name,Character=ch,root=r,hum=h} people[#people+1]=p return p end
+	local a,b=join("Reds"),join("Blues")
+	local function last(p) local l=sent[p] return l and l[#l][1],l and l[#l][2] end
+	local function say(p,...) srv.event.OnServerEvent:Fire(p,...) end
+	local pitch=srv.pitches[2]
+	local function press(p,prompt) p.root.CFrame=prompt.Parent.CFrame prompt.Triggered:Fire(p) end
+	pitch.prompt.Triggered:Fire(a) ok(not sent[a],"not from across town")
+	press(a,pitch.prompt) local what,info=last(a) ok(what=="ball" and info.first and info.ball==1 and a.root.Anchored and pitch.prompt.Enabled==false,"he's on his spot")
+	for i,o in pairs({[2]=-1,[5]=1}) do local ball=Life.spot(srv.pitches[i].base,0,1,F.FROM).Position local goal=Life.spot(srv.pitches[i].base,0,1,F.GOAL).Position ok(math.abs(goal.Z)>math.abs(ball.Z) and goal.Z*o>0,"he kicks away from the road, both rows") end
+	press(b,pitch.prompt) ok(told[b] and not srv.goes[b],"one at a time")
+	say(a,"shoot",0,.3) ok(not srv.goes[a].flying,"not before the ball's down") run(.6)
+	for _,bad in ipairs({{"x",1},{0/0,.5},{.5},{.5,{}}}) do say(a,"shoot",bad[1],bad[2]) end ok(not srv.goes[a].flying,"rubbish does nothing")
+	for ball=1,5 do say(a,"shoot",.85,.8) say(a,"shoot",.85,.8) local w,k=last(b) ok(w=="kick" and k.what=="corner" and k.points==ball*2,"everybody sees it, once") run(F.LAST+1.1+.6) end
+	what,info=last(a) ok(what=="done" and info.points==10 and info.best==10 and info.new,"ten out of ten")
+	for i=1,6 do ok(srv.pitches[i].label.Text=="1. Reds  10","on every board: "..srv.pitches[i].label.Text) end
+	say(a,"again") for _=1,5 do run(.6) say(a,"shoot",99,-9) run(F.LAST+1.1) end what,info=last(a) ok(info.points==0 and info.best==10 and not info.new,"a bad go takes nothing away")
+	say(a,"off") ok(not a.root.Anchored and pitch.prompt.Enabled and last(a)=="off","off he goes")
+	press(b,pitch.prompt) owners[2]=true sync(2) ok(not srv.goes[b] and not b.root.Anchored and last(b)=="off" and not srv.pitches[2] and not town:FindFirstChild("Neighbourhood2"),"the plot's claimed: he's let go")
+	run(.6) owners[2]=nil sync(2) ok(srv.pitches[2].label.Text=="1. Reds  10","and the board comes back with the street")
+	press(b,srv.pitches[3].prompt) busy[b]=true run(1.2) ok(not srv.goes[b],"a match started: out") busy[b]=nil
+	press(b,srv.pitches[3].prompt) b.hum.Health=0 run(1.2) ok(not srv.goes[b] and srv.pitches[3].prompt.Enabled,"lost his character: out") b.hum.Health=100 b.root.Anchored=false
+	press(b,srv.pitches[3].prompt) run(F.IDLE+2) ok(not srv.goes[b],"wandered off: the spot comes back")
+	press(b,srv.pitches[3].prompt) gone:Fire(b) ok(not srv.goes[b] and not srv.pitches[3].who,"left the game")
+
+	-- 3. the stalls
+	ok(#srv.stalls==8,"eight stalls")
+	local function has(n) return a.Character:FindFirstChild(n) end
+	for i,s in ipairs(Life.STALLS) do press(a,srv.stalls[i]) run(.8)
+		if s[1]=="scarf" then ok(has("FCGScarf") and #has("FCGScarf"):GetChildren()==8,"scarf on") press(a,srv.stalls[i]) run(.8) ok(not has("FCGScarf"),"and off again") press(a,srv.stalls[i]) run(.8) press(a,srv.stalls[i]) run(.8)
+		else ok(has("FCGSnack") and #has("FCGSnack"):GetChildren()==#Life.GOODS[s[1]],s[1].." in his hand") local c=0 for _,o in ipairs(a.Character:GetChildren()) do if o.Name=="FCGSnack" then c+=1 end end ok(c==1,"one at a time") end end
+	run(Life.KEEP+1) ok(not has("FCGSnack"),"eaten")
+	a.root.CFrame=CFrame.new(0,3,300) srv.stalls[1].Triggered:Fire(a) ok(not has("FCGSnack"),"not from across town")
+
+	-- 4. the people walking about: on the pavement, through nothing
+	local solid={} local function wall(model) for _,o in ipairs(model:GetDescendants()) do if (o.ClassName=="Part" or o.ClassName=="WedgePart") and o.Size and o.Transparency~=1 then solid[#solid+1]=o end end end
+	local place=new("Model") Town.street(place)
+	for _,d in ipairs(Town.PARTS) do local p=new("Part") p.Name=d[1] p.Size=vec(d[2][1],d[2][2],d[2][3]) local c=d[3] p.CFrame=#c>3 and CFrame.new(table.unpack(c)) or CFrame.new(c[1],c[2],c[3]) p.Parent=place end
+	local arch=new("Model") for _,m in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(m[2],arch,m[1],CFrame.new(850,0,0)) end
+	local fin=Arch.finish(arch,CFrame.new(850,0,0),Town.kit,Life) wall(place) wall(arch) wall(town) wall(world:FindFirstChild("TownStalls"))
+	for i,w in ipairs(Life.WALKS) do local long=(w[2]-w[1]).Magnitude ok(long>20,"far enough to walk")
+		for s=0,long,1 do local p=w[1]+(w[2]-w[1])*(s/long)
+			for _,pad in ipairs(World.PADS) do local d=p-pad.at ok(math.abs(d.X)>3 or math.abs(d.Z)>3,"walker "..i.." keeps off the pad") end end
+		local along=math.abs(w[1].X-w[2].X)>1 local wx,wz=along and .6 or 1.9,along and 1.9 or .6 -- (he's 3.8 across)
+		local lo,hi=vec(math.min(w[1].X,w[2].X)-wx,0,math.min(w[1].Z,w[2].Z)-wz),vec(math.max(w[1].X,w[2].X)+wx,0,math.max(w[1].Z,w[2].Z)+wz)
+		for j,v in ipairs(Life.WALKS) do if j~=i and v[1].X+v[1].Z*0==v[1].X then local l2,h2=vec(math.min(v[1].X,v[2].X),0,math.min(v[1].Z,v[2].Z)),vec(math.max(v[1].X,v[2].X),0,math.max(v[1].Z,v[2].Z)) ok(h2.X<lo.X-.6 or l2.X>hi.X+.6 or h2.Z<lo.Z-.6 or l2.Z>hi.Z+.6,"walkers "..i.." and "..j.." would walk through each other") end end
+		for _,o in ipairs(solid) do local r,h=o.CFrame.r,o.Size
+			local ex=(math.abs(r[1])*h.X+math.abs(r[2])*h.Y+math.abs(r[3])*h.Z)/2 local ey=(math.abs(r[4])*h.X+math.abs(r[5])*h.Y+math.abs(r[6])*h.Z)/2 local ez=(math.abs(r[7])*h.X+math.abs(r[8])*h.Y+math.abs(r[9])*h.Z)/2
+			local q=o.CFrame.Position
+			if q.Y+ey>1.5 and q.Y-ey<5.3 then ok(q.X+ex<lo.X or q.X-ex>hi.X or q.Z+ez<lo.Z or q.Z-ez>hi.Z,"walker "..i.." goes through "..o.Name.." at "..q.X..","..q.Z) end end end
+
+	-- 5. each screen: walkers, the whole go by tapping, and the wave
+	local function count(m) local c=0 for _,o in ipairs(m:GetDescendants()) do if o.ClassName=="Part" or o.ClassName=="WedgePart" then c+=1 end end return c end
+	local gui,open,touch=new("ScreenGui"),false,true gui.AbsoluteSize=Vector2.new(844,390)
+	local function label(parent,s) local t=new("TextLabel") t.Text=s t.Parent=parent return t end
+	workspace.CurrentCamera={CFrame=CFrame.new(-150,10,0),CameraType="Custom"}
+	for _,e in ipairs(remotes:GetChildren()) do a.screen=function(...) e.OnClientEvent:Fire(...) end e.FireServer=function(_,...) srv.event.OnServerEvent:Fire(a,...) end end
+	local U=Life.client({remotes=remotes,player=a,gui=gui,kit=Town.kit,phone=function() return true end,theme={},corner=function() end,club=function() return "Reds" end,sounds=nil,
+		text=label,btn=function(p,s) local o=Instance.new("TextButton") o.Text=s o.Parent=p return o end,box=function(p,x,y,w,h,c,name) local f=new("Frame") f.Name=name f.Parent=p return f end,
+		windowOpen=function() return open end,setWindowOpen=function(on) open=on end,touch=function(on) touch=on end})
+	ok(#U.walkers==7,"half of them on a phone")
+	run(.2) local w1=U.walkers[1] local was=w1.parts[5].CFrame.Position run(2) local is=w1.parts[5].CFrame.Position ok((is-was).Magnitude>6 and (is-was).Magnitude<16 and math.abs(is.Y-4.04)<.01,"they walk: "..(is-was).Magnitude)
+	for _,k in ipairs(U.walkers) do for s=0,40 do k.at=k.long*2*(s+.3)/41 local cf,p=U.stand(k) local f=cf*vec(0,0,-1)-cf.Position k.at=k.at+.01 local _,q=U.stand(k) local d=q-p if d.Magnitude>.009 then ok((f-d*(1/d.Magnitude)).Magnitude<.05,"facing the way he's going") end end end
+	local m0=moves open=true run(1) ok(moves==m0,"nobody moves behind the menu") open=false
+	press(a,srv.pitches[4].prompt) ok(U.g and not touch,"his go's on his screen") local function find(n,at) for _,o in ipairs((at or gui):GetDescendants()) do if o.Name==n then return o end end end
+	for ball=1,5 do run(.7) local tap=ball%2==0 and find("FiveTap") or find("FiveGo") tap.MouseButton1Down:Fire() ok(U.g.x and not U.g.y,"first tap: across") run(.4) ok(U.g.x and srv.goes[a].ball==ball,"still waiting") tap.MouseButton1Down:Fire() ok(srv.goes[a].flying and not U.g.live,"second tap: off it goes") tap.MouseButton1Down:Fire() run(F.LAST+1.15) end
+	ok(find("FiveDone") and U.g.points==srv.goes[a].points,"the end card, and the same score on both") local keeper=town:FindFirstChild("Neighbourhood4"):FindFirstChild("Keeper")
+	run(1) for i,p in ipairs(keeper:GetChildren()) do local b=Life.BODY[p:GetAttribute("Bit")] ok(b and (p.CFrame.Position-(Life.spot(srv.pitches[4].base,0,0,F.GOAL-1.2)*b[2])).Magnitude<.01,"the keeper's back on his line, in one piece") end
+	find("FiveAgain").Activated:Fire() ok(not find("FiveDone") and srv.goes[a].ball==1,"GO AGAIN") run(.8) find("FiveLeave").Activated:Fire() ok(not srv.goes[a] and not U.g and touch and not find("FiveGo") and workspace.CurrentCamera.CameraType=="Enum.CameraType.Custom" or workspace.CurrentCamera.CameraType=="CameraType.Custom","LEAVE: everything back")
+	for _,o in ipairs(world:GetChildren()) do ok(o.Name~="FiveLine" and o.Name~="FiveRing" and o.Name~="FiveBall","nothing left lying about: "..o.Name) end
+	press(a,srv.pitches[4].prompt) open=true run(.2) ok(not srv.goes[a] and not U.g,"opened his menu: out") open=false
+	-- the crowd with its picture in
+	local blocks=count(fin) Life.CROWD="123" local arch2=new("Model") arch2.Name="LeagueArch" for _,m in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(m[2],arch2,m[1],CFrame.new(850,0,0)) end
+	local fin2=Arch.finish(arch2,CFrame.new(850,0,0),Town.kit,Life) arch2.Parent=world local strips={} for _,o in ipairs(fin2:GetChildren()) do if o.Name=="Crowd strip" then strips[#strips+1]=o end end
+	ok(#strips==180 and fin2:GetAttribute("Fans")>1000 and count(fin2)<blocks-300,"packed, for fewer parts: "..fin2:GetAttribute("Fans").." fans, "..count(fin2).." parts against "..blocks)
+	for _,s in ipairs(strips) do ok(not s.CanCollide and s:GetChildren()[1].Texture=="rbxassetid://123","only a picture") local f=s.CFrame*vec(0,0,-1)-s.CFrame.Position local to=vec(850,0,0)-s.CFrame.Position ok(f.X*to.X+f.Z*to.Z>0,"facing the pitch") end
+	workspace.CurrentCamera.CFrame=CFrame.new(850,20,0) local top,up=0,{} for _=1,26*6 do run(1/6) local n=0 for _,s in pairs(U.strips) do top=math.max(top,s.up) if s.up>0 then n+=1 end end up[#up+1]=n end
+	table.sort(up) ok(top>1.1 and top<1.35 and up[1]==0 and up[#up]>9 and up[#up]<60,"the wave goes round, then a rest: at most "..up[#up].." rows up at once")
+	for p,s in pairs(U.strips) do ok(math.abs(p.CFrame.Position.Y-s.home.Position.Y-s.up)<1e-6,"and everybody sits down again") end
+	Life.evening() ok(services.Lighting.ClockTime==Life.SKY.clock and services.Lighting:FindFirstChildOfClass("Atmosphere"),"the evening light")
+	print("PASS town life: five shots on the server and on a phone screen, stalls, "..#Life.WALKS.." walks clear of everything, "..fin2:GetAttribute("Fans").." in the crowd for "..count(fin2).." parts (block people: "..blocks..")")
+	if DUMP then DUMP(world,place,arch2,Town) end
 end

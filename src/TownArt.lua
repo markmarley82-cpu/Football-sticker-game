@@ -695,6 +695,10 @@ end
 -- FOOTBALL STREET: terraces and wee shops in the gaps between the grounds, lamp posts, bunting by the crossings, phone boxes and
 -- post boxes. Town colours, nobody's club. Everything stands on the verge (Z 12 to 28), clear of the gates.
 TownArt.SHOPS={"CROSSBAR CAFE","TOP BINS SWEETS","THE BOOT ROOM","NUTMEG BAKERY","OFFSIDE CHIPPY","SHORT BACK & SLIDES","EXTRA TIME CLOCKS","HAT-TRICK HATS"}
+-- what's in each shop's window: size, two colours, shape
+TownArt.GOODS={{V(.9,1.1,.3),C(252,246,225),C(150,98,62)},{V(1,1,.34),C(236,92,140),C(76,182,214),"Ball"},{V(1.4,.8,.34),C(34,34,42),C(214,58,58)},
+	{V(1.5,.8,.34),C(214,150,84),C(238,196,130)},{V(1,1.3,.3),C(250,208,80),C(232,120,60)},{V(.5,1.4,.34),C(214,58,58),C(244,244,244)},
+	{V(1.2,1.2,.3),C(244,238,222),C(255,196,35),"Ball"},{V(1.2,1,.34),C(56,156,92),C(48,104,206)}}
 local SCARF={C(214,58,58),C(48,104,206),C(250,196,48),C(56,156,92),C(240,126,48),C(126,82,190)}
 local function words(p,text,color,face)
 	local gui=Instance.new("SurfaceGui")
@@ -742,7 +746,13 @@ function TownArt.street(model)
 			shop=shop%#TownArt.SHOPS+1
 			local paint=DOORS[shop%#DOORS+1]
 			make("Shop front",at(0,2.9,front+.12),V(W-.6,4.6,.4),paint)
-			make("Shop window",at(-1.7,2.9,front+.32),V(7.2,3.2,.16),GLASS)
+			make("Shop window",at(-1.7,2.9,front+.32),V(7.2,3.2,.16),C(255,222,160))
+			make("Shop shelf",at(-1.7,2,front+.5),V(6.8,.16,.3),CREAM)
+			local goods=TownArt.GOODS[shop]
+			for k=-1,1 do make("Shop goods",at(-1.7+k*2,2.08+goods[1].Y/2,front+.55),goods[1],goods[k==0 and 3 or 2],nil,goods[4]) end
+			make("Hanging sign arm",at(5.4,8.2,front+1),V(.14,.14,1.9),IRON)
+			make("Hanging sign",at(5.4,7.2,front+1.2),V(.18,1.7,1.5),paint)
+			make("Hanging sign middle",at(5.4,7.2,front+1.2),V(.24,.8,.8),goods[2],nil,goods[4])
 			make("Shop door",at(4.2,2.7,front+.36),V(2.3,4,.16),CREAM)
 			words(make("Shop sign",at(0,6,front+.35),V(W-.6,1.5,.4),C(22,34,58)),TownArt.SHOPS[shop],C(255,236,190))
 			for k=0,5 do
@@ -799,10 +809,13 @@ function TownArt.street(model)
 	end
 	-- something to buy on the market stalls, and flowers in the square's planters
 	for k,x in ipairs({-31,-20,20,31}) do
-		for j=0,3 do
+		for j=0,3 do -- (what the stall sells: TownLife.STALLS has the same order)
 			local cx=x-1.8+j*1.2
 			make("Stall crate",CFrame.new(cx,3.25,-18.4),V(1.05,.5,1.3),C(176,126,78),Enum.Material.WoodPlanks)
-			for m=0,1 do make("Stall fruit",CFrame.new(cx-.24+m*.48,3.6,-18.2),V(.52,.52,.52),SCARF[(k+j+m)%#SCARF+1],nil,"Ball") end
+			if k==1 then make("Stall pie",CFrame.new(cx,3.65,-18.2)*UPRIGHT,V(.4,.9,.9),C(206,142,74),nil,"Cylinder")
+			elseif k==2 then for m=0,2 do make("Stall scarf",CFrame.new(cx-.33+m*.33,3.7,-18.2),V(.33,.5,1.1),m==1 and CREAM or SCARF[j%#SCARF+1]) end
+			elseif k==3 then make("Stall programme",CFrame.new(cx,3.9,-18.2)*CFrame.Angles(math.rad(-20),0,0),V(.8,1.1,.1),j%2==0 and C(16,38,66) or C(214,58,58))
+			else make("Stall roll",CFrame.new(cx,3.6,-18.2),V(.5,.35,1),C(226,170,100)) make("Stall sausage",CFrame.new(cx,3.8,-18.2),V(.26,.26,1.15),C(176,70,48)) end
 		end
 	end
 	for k,b in ipairs({{-34,-24},{34,-24},{15,24},{46,24}}) do
@@ -899,71 +912,15 @@ local function trail(model,tell,reward)
 	end
 end
 
--- Five kicks against the clock. Only the lit lane accepts a shot. No background loop.
-local function targetRun(model,at,part,tell)
-	local pads,buttons={},{}
-	local best=setmetatable({},{__mode="k"})
-	local who,start,count,active,expires=nil,0,0,2,0
-	local target=part("Target",0,5,119,V(5,5,.45),GOLD,Enum.Material.Neon)
-	local sign=part("Challenge board",0,12,121,V(31,3,.6),NAVY)
-	words(sign,"5 SHOTS • KICK FROM GOLD",GOLD,Enum.NormalId.Front)
-	local label=sign:FindFirstChildOfClass("SurfaceGui"):FindFirstChildOfClass("TextLabel")
-	local ball=part("Training ball",0,2.2,89,V(1.9,1.9,1.9),WHITE,nil,"Ball")
-	local function light(n)
-		active=n
-		for i,p in ipairs(pads) do
-			p.Color=i==n and GOLD or TEAL
-			buttons[i].Enabled=i==n
-		end
-		target.CFrame=at((n-2)*11,5,119)
-		ball.CFrame=at((n-2)*11,2.2,89)
-	end
-	local function reset()
-		who,count,expires=nil,0,0
-		label.Text="5 SHOTS • KICK FROM GOLD"
-		light(2)
-	end
-	local function shoot(player,now,lane)
-		if not model.Parent or active~=lane then return end
-		if who and who~=player then return end
-		if not who then who,start=player,now end
-		count+=1
-		local shot=count
-		active=0
-		buttons[lane].Enabled=false
-		expires=now+12
-		local deadline=expires
-		label.Text=("%s  •  %d / 5"):format(player.DisplayName,shot)
-		local tween=game:GetService("TweenService"):Create(ball,TweenInfo.new(.32,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{CFrame=target.CFrame})
-		tween:Play()
-		task.delay(.45,function()
-			if not model.Parent or expires~=deadline then return end
-			if shot==5 then
-				local time=now-start
-				best[player]=math.min(time,best[player] or time)
-				label.Text=("5 GOALS!  %.1fs"):format(time)
-				if player.Parent then tell(player,("Five shots • %.1fs • Pitch best %.1fs"):format(time,best[player])) end
-				task.delay(2,function() if model.Parent and expires==deadline then reset() end end)
-			else
-				light((lane-1+math.random(1,2))%3+1)
-			end
-		end)
-		task.delay(12,function() if model.Parent and expires==deadline then reset() end end)
-	end
-	for i=1,3 do
-		local pad=part("Kick spot",(i-2)*11,1.17,89,V(7,.12,7),TEAL,Enum.Material.Neon)
-		pads[i]=pad
-		buttons[i]=prompt(pad,"Shoot","Five shots",6,function(player,now) shoot(player,now,i) end)
-	end
-	light(2)
-end
-
 -- A row of n homes, doors on local +Z. street = also doors on the back, which faces the main street (its number moves the colours on).
 -- Long strips of stone do the trimmings for the whole row: one part each, not one a house.
 -- last = the row at the very back: nobody sees behind it, so it goes without the windows there.
 function TownArt.homes(make,cf,n,seed,id,street,last)
 	local BRICK={C(170,83,61),C(216,164,122),C(223,210,182),C(166,93,76)}
 	local glass,cream=C(116,184,216),C(244,238,222)
+	local LIT=C(255,206,122)
+	-- somebody's in: about half the windows are warm and lit (the same ones every time)
+	local function pane(k) return (k*7+seed*5+id*3)%5<2 and LIT or glass end
 	local function put(name,u,y,z,w,h,l,col,mat)
 		return make(name,cf*CFrame.new(u,y,z),V(w,h,l),col,mat)
 	end
@@ -977,13 +934,19 @@ function TownArt.homes(make,cf,n,seed,id,street,last)
 	for j=1,n do
 		local u=(j-(n+1)/2)*13
 		put("Chimney",u+4,height+3,0,1.8,5,2,BRICK[1],Enum.Material.Brick)
-		put("Upstairs",u,height-3,7.6,8,3,.22,glass)
-		put("Bay",u-2,3,7.65,5,3,.4,glass)
+		-- two windows, instead of one long blue strip
+		for _,s in ipairs({-1,1}) do put("Upstairs",u+s*2.1,height-3,7.66,3.6,2.7,.2,pane(j*2+s)) end
+		put("Bay",u-2,2.9,7.9,5.2,3.6,.9,cream)
+		put("Bay window",u-2,3.1,8.4,4.4,2.4,.12,pane(j*3+1))
+		if (j+seed)%2==0 and not last then put("Porch",u+3,5.2,8.2,3.8,.35,1.7,NAVY) end
 		put("Front door",u+3,2.4,7.6,2.8,4.8,.28,SCARF[1+(j+id)%6])
-		if not last then put("Rear window",u,height-3,-7.6,6,3,.22,glass) end
+		if (j+seed)%3==0 then -- a scarf out of an upstairs window
+			put("Window scarf",u-2.1,height-5.3,7.8,2.7,1.5,.12,SCARF[1+(j*2+seed)%6])
+		end
+		if not last then put("Rear window",u,height-3,-7.6,6,3,.22,pane(j*3)) end
 		if street then -- the main street also sees front doors, rather than a blank rear wall
 			put("Street door",u-3,2.4,-7.62,2.8,4.8,.28,SCARF[1+(street+j+id)%6])
-			put("Street window",u+2,3,-7.65,5,3,.4,glass)
+			put("Street window",u+2,3.1,-7.65,5,3,.4,pane(j+4))
 		end
 	end
 end
@@ -996,7 +959,7 @@ end
 -- (East Town and League Arch are finished off with the same builders: WorldArt.buildAll)
 TownArt.kit={maker=maker,words=words,homes=TownArt.homes,tree=TownArt.tree}
 
-local function block(parent,origin,id,tell)
+local function block(parent,origin,id,games)
 	local model=Instance.new("Model")
 	model.Name="Neighbourhood"..id
 	local make=maker(model)
@@ -1039,6 +1002,11 @@ local function block(parent,origin,id,tell)
 			part("Trunk",x,4,d,V(1.1,6,1.1),C(105,74,48))
 			part("Crown",x,8,d,V(8,9,8),C(48,135+id*4,64),Enum.Material.Grass,"Egg")
 		end
+		for i,d in ipairs({74,118}) do -- flower beds either side of the pitch
+			part("Flower bed",s*42,1.25,d,V(3.2,.5,9),C(108,78,54))
+			for k=-1,1 do part("Flowers",s*42,1.8,d+k*2.8,V(2.6,1.2,2.4),SCARF[1+(k+i+id)%6],Enum.Material.Grass,"Egg") end
+		end
+		part("Hedge",s*36.7,2,96,V(1.1,2,40),C(58,128,62),Enum.Material.Grass)
 		for _,d in ipairs({80,112}) do
 			part("Bench",s*34,2,d,V(3,.6,8),C(167,103,62),Enum.Material.WoodPlanks)
 			part("Bench back",s*35.4,2.6,d,V(.5,3,8),NAVY)
@@ -1069,29 +1037,34 @@ local function block(parent,origin,id,tell)
 	for _,s in ipairs({-1,1}) do
 		part("Touchline",s*27,1.11,96,V(.3,.03,56),WHITE)
 		part("Goal line",0,1.11,96+s*28,V(54,.03,.3),WHITE)
-		part("Goalpost",s*15,5.1,120,V(.5,8,.5),WHITE)
-		part("Net rail",s*15,5.1,124,V(.25,8,.25),WHITE)
-		part("Goal return",s*15,9,122,V(.4,.4,4),WHITE)
+		part("Goalpost",s*12.25,5.1,120,V(.5,8,.5),WHITE)
+		part("Net rail",s*12.25,5.1,124,V(.25,8,.25),WHITE)
+		part("Goal return",s*12.25,9,122,V(.4,.4,4),WHITE)
 	end
-	part("Crossbar",0,9,120,V(30.5,.5,.5),WHITE)
-	for i=1,4 do part("Net",0,1+i*2,124,V(30,.12,.12),WHITE) end
+	part("Crossbar",0,9.3,120,V(25,.5,.5),WHITE)
+	for i=1,4 do part("Net",0,1+i*2,124,V(24.5,.12,.12),WHITE) end
 	for x=-12,12,3 do part("Net",x,5,124,V(.12,8,.12),WHITE) end
-	targetRun(model,at,part,tell)
+	-- FIVE SHOTS itself is TownLife's (no TownLife = a goal to look at)
+	if games then
+		local ok,why=pcall(games.pitch,id,model,base)
+		if not ok then warn("[Town] "..tostring(why)) end
+	end
 	model.Parent=parent
 	return model
 end
 
-function TownArt.neighbourhoods(parent,origins,owners,tell,clear,reward)
+function TownArt.neighbourhoods(parent,origins,owners,tell,clear,reward,games)
 	local blocks={}
 	local function sync(id)
 		local old=blocks[id]
 		if old and owners[id] then
+			if games then games.drop(id) end
 			clear(origins[id])
 			old:Destroy()
 			blocks[id]=nil
 		elseif not old and not owners[id] then
 			clear(origins[id])
-			blocks[id]=block(parent,origins[id],id,tell)
+			blocks[id]=block(parent,origins[id],id,games)
 		end
 	end
 	trail(parent,tell,reward)
