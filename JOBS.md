@@ -5,12 +5,11 @@ passes his instructions on by adding them here. Mark wants the builder to get on
 straight away: no questions, no "shall I?", no waiting for "go".
 
 ## WHERE WE ARE (everyone reads this first; the PC keeps it up to date)
-As of 2 Jan 2027, 03:38.
-- LIVE: version 301 (Mark, 2 Jan: "its published"). SAVED IN STUDIO, READY TO PUBLISH: 302, League Arch and the town (Roblox numbers the save 306), 41 scripts match git.
+As of 2 Jan 2027, 05:15.
+- LIVE: version 301 (Mark, 2 Jan: "its published"). SAVED IN STUDIO, READY TO PUBLISH: 303, the new town (Roblox numbers the save 307), 42 scripts match git. It has all of 302 in it.
 - main is the one true copy. Nobody has unfinished code anywhere: every work copy on the PC is on main with nothing uncommitted.
 - WHO DOES WHAT. PC Claude (the builder): all the game code, Studio, tests, saving. Phone Claude: adds Mark's jobs to JOBS.md and art rounds to docs/art/GPT-ART-JOBS.md, checks what's been done, looks for bugs and runs the big tests. It writes game code ONLY when the PC is off or Mark tells it to (Mark, 29 Dec: "Aye, add it"), and first puts a line under PHONE IS CHANGING here with the scripts it's in; the PC leaves those scripts alone until the line says nothing. Its code still gets looked at in Studio before Mark publishes. ChatGPT: art only, only the OPEN rounds, own branch and a PR. Mark: publishes, imports files.
 - PHONE IS CHANGING: nothing.
-- PC IS CHANGING (2 Jan; Mark: "im not satisfied with the overhaul work on the town more"): TownArt, TownLife, EastTownArt, WorldArt, tests/streets.lua. Looking at 303 in Studio and giving the town new houses, landmarks and colours on top of it. Phone: leave these alone until this line has gone.
 - NOW: (1) the ten Roblox badges, free ones only: the permission to make them is on (Mark said yes, 29 Dec), but Studio's shared folder list is still empty, so it's waiting for Mark to add assets/roblox-badges under Local file access; (2) 301 is out: the server size is set to 6 (Mark; Roblox's public page shows 6); the live-only checks of leaving, in OPEN; (3) the STILL TO SEE checks in OPEN.
 - ChatGPT: nothing open. All 24 rounds delivered. Its January campaign (eight banners and a 24 s trailer) is on main in promo/fcg-january-2027: four of the banners are on the game's page (30 Dec), the trailer is for social only (nobody on this side has watched it).
 - OLD BRANCHES: about 30 still show as "ahead of main". Don't merge them: they are older versions. Checked 28 Dec by name: the medals, silver and gold packs and six packages are in the game or the art files. docs/football-match-calibration-2026-12-25 and docs/menu-redesign-master-plan are notes that only live on their branches.
@@ -33,15 +32,7 @@ As of 2 Jan 2027, 03:38.
   changing a script, look at PHONE IS CHANGING.
 
 ## OPEN
-VERSION 303: PEOPLE IN THE TOWN, A PACKED LEAGUE ARCH, FIVE SHOTS AS A GAME (2 Jan, written by the phone; Mark: "Make them yourself"). NOT SEEN IN STUDIO. Do this first.
-- 302 is the save waiting for Mark. If he hasn't published it, look at 303 in a copy and DON'T SAVE OVER 302 until he has, or until 303 has been seen and is clean.
-- NEW SCRIPT: a ModuleScript named exactly TownLife in ReplicatedStorage (src/TownLife.lua). 42 scripts now. CHANGED: TownArt, LeagueArchArt, WorldArt, StickerServer, StickerBook.
-- ONE PICTURE TO UPLOAD: assets/league-arch-crowd/crowd-rows.png. Its number goes in TownLife.CROWD. (Mark presses Roblox's Confirm.) Until then League Arch keeps the 281 block people.
-- WHAT IT IS. League Arch: about 1,450 supporters for 953 parts (1,335 with the block people), and a wave that goes round, then rests. Town: 14 people walking about (7 on a phone), some in your club's colours, with something to say when you're near; your own screen draws them. Eight stalls: a free pie, hot dog or programme in your hand for 45 s, a scarf in your club's colours on or off. FIVE SHOTS: tap to stop the gold line, tap to stop how high, a keeper who dives; 1 a goal, 2 for a top corner; the best three on that server on the board. No coins, nothing saved. Homes with separate windows (about half lit), porches, flower beds and hedges; shop windows with goods in. Evening light (TownLife.SKY; ON=false puts the old light back). Messages down the side about half the size on a phone, and the stamp race keeps to one.
-- CHECKED OFFLINE: 42 of 42 suites (streets has the new checks), old saves as before. The pictures in docs/qa/town-life-303 are a stand-in drawing, NOT Studio. Movement parts not run: no match code changed.
-- ADDED AFTER (phone, 2 Jan 04:55, in StickerBook only): your own fans change to your club's colours as soon as the club's made or the kit's changed. Before, a new player's stayed in the plain ones. It reads the fourth thing in each line of TownLife.BODY ("shirt", "scarf") and `yours` on each walker: keep those if you rebuild the people. TAKE THE NEW StickerBook INTO STUDIO. 42 of 42 suites. See it once: new player, make a club, go and look.
-- SEE IN STUDIO: (1) THE LIGHT: TownLife.SKY's numbers are a guess. Bright, warm, everything easy to read; change them as you like. (2) The crowd picture: the right way up, three rows facing the pitch, backs from behind, no line of the row above showing. (3) Faces and hair on the walkers, legs swinging, nobody through a wall. (4) A whole FIVE SHOTS on the phone simulator on both rows of plots: camera, taps, STOP! turning to SHOOT!, the keeper's dive, the card, LEAVE; then again with a plot claimed half way through. (5) Each stall: how the thing sits in the hand and the scarf on the neck, on old and new style avatars. (6) Messages on a phone, with the prize card. (7) Parts in the world and frames a second against 302, all plots empty. An empty plot has about 375 parts (302: about 290). If it's too much, the flower beds, porches and window scarves in TownArt go first.
-- Don't publish. Move this to DONE with what was and wasn't seen.
+ONE PICTURE FOR LEAGUE ARCH'S CROWD: waiting for Mark to import assets/league-arch-crowd/crowd-rows.png in Studio. Then put its number in TownLife.CROWD and look: the right way up, three rows facing the pitch, backs from behind, no line of the row above showing, the wave, frames a second. Till then League Arch keeps its 281 block people.
 
 (Tidied by the PC, 27 Dec, after checking every old job against DONE, the code and the pictures. Nothing deleted: the old text is in docs/JOBS-OLD-OPEN-27-DEC.md.)
 
@@ -97,6 +88,15 @@ Mark's notes, 25 Dec (by voice: "Keep all those to the side. We'll do that after
 - VR: watch a match from a seat in the stand (the moving TV cameras could make people feel sick in a headset, and the menus would be a flat panel). Never tried in VR
 
 ## DONE
+
+THE NEW TOWN, VERSION 303 (2 Jan, PC and phone; Mark: "im not satisfied with the overhaul work on the town more"): DONE. In the real place and saved (Roblox's 307), 42 scripts the same as git. NOT PUBLISHED. Pictures: docs/qa/town-303/.
+- HOUSES: every house has its own colour, height and roof, with white window and door frames. On the high street side they're shops with names (THE PIE INJURY, PITCH FISH & CHIPS, ROVERS RECORDS).
+- THINGS TO WALK TO: a clock tower and fountain, a bandstand, HALF TIME CAFE, a play park with a slide you can go down, an ice cream van, bus stops, a gateway at each end of town, trees with blossom, flower beds.
+- THINGS THAT MOVE: a red double decker (9 LEAGUE ARCH) and two cars that drive on the left and stop for you; three hot air balloons, one a football. Each screen draws its own.
+- THE LIGHT is a bright afternoon now. The phone's warmer evening turned the roads and paving brown, so those are lighter too.
+- THE PHONE'S PART went in with it: people walking about, stalls, FIVE SHOTS as a real game, smaller messages, your own fans in your colours (StickerBook). One change there: the football balloon waits for its picture.
+- CHECKED IN STUDIO: 44 of 44 test parts on the final scripts. On an iPhone 13 simulator: a whole FIVE SHOTS (taps, STOP! to SHOOT!, the keeper's dive, a goal, the card, DONE) on one row of plots, one ball and LEAVE half way on the other row. All eight stalls give the right thing; the scarf goes on and comes off. Messages are 250 by 46 and the stamp one replaces the last. Your fans wear your colours, for a club that already exists. The bus stopped for me and went on. Slide, bandstand and square walked (on the build before last). 60 frames a second in the square, the street, over the town and at League Arch on this PC, 9,152 parts (302: 7,231), no errors.
+- NOT CHECKED: a real phone (about 1,900 more parts, so look at it there first; the trees, flower beds and dormers in TownArt are the first to go if it's slow). A plot being claimed in the middle of somebody's FIVE SHOTS, in the offline test only. A brand-new player making a club and their fans changing, in the offline test only. Old-style avatars with a pie or scarf. Messages with the prize card up. Two players in town together. Match movement parts not run: no match code changed.
 
 LEAGUE ARCH AND THE TOWN, VERSION 302 (2 Jan, PC; Mark: "keep working on the town and the main arch stadium"): DONE. In the real place and saved (Roblox's 306), 41 scripts the same as git. NOT PUBLISHED. Pictures: docs/qa/league-arch-302/.
 - LEAGUE ARCH, INSIDE: GPT's plain slabs are now nine rows of coloured seats all the way round, which you can climb, with about 290 supporters in them. Goal nets, corner flags, penalty spots and two dugouts. The stand names hang from the roof.

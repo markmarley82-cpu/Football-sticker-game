@@ -520,7 +520,7 @@ EastTownArt.EAST_SIGNS={
 -- town, warm lamps, homes and trees along it, and hills round the edge so you don't see where the world stops.
 function EastTownArt.finish(east,kit)
 	local V,C,M=Vector3.new,Color3.fromRGB,Enum.Material
-	local ROAD,PATH,IRON=C(74,84,102),C(196,203,204),C(30,34,44)
+	local ROAD,PATH,IRON=C(196,204,220),C(250,246,240),C(40,46,60) -- (the same as TownArt's)
 	local LOOK={MainRoadExtension={ROAD,M.Asphalt},HomeGroundLink={ROAD,M.Asphalt},MainRoadFootway={PATH,M.Pavement},LinkFootway={PATH,M.Pavement},
 		FinalsWalkup={PATH,M.Pavement},CommemorativePaving={C(150,172,186),M.Pavement},PromenadeLampBase={IRON,M.Metal},PromenadeLampMast={IRON,M.Metal},
 		PromenadeLampHead={C(255,238,196),M.Neon}}
@@ -540,11 +540,11 @@ function EastTownArt.finish(east,kit)
 		task.wait()
 	end
 	for _,x in ipairs({462,484,567,590,622,654,686}) do
-		for _,s in ipairs({-1,1}) do kit.tree(make,CFrame.new(x,.56,s*18.5),6.5) end
+		for _,s in ipairs({-1,1}) do kit.tree(make,CFrame.new(x,.56,s*18.5),6.5,1+(x+s)%4) end
 	end
 	-- a few trees out in the fields, so they aren't bare
 	for i,p in ipairs({{702,-62},{716,-96},{690,-140},{742,-128},{640,-96},{600,-130},{560,-88},{500,-120},{700,70},{722,112},{680,138},{634,92},{588,126},{540,80},{482,118},{770,122},{840,118},{905,126}}) do
-		kit.tree(make,CFrame.new(p[1],.56,p[2]),6.5+i%3)
+		kit.tree(make,CFrame.new(p[1],.56,p[2]),6.5+i%3,1+i%4)
 	end
 	for i=0,6 do
 		for _,s in ipairs({-1,1}) do

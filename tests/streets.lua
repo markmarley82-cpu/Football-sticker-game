@@ -599,7 +599,7 @@ do
 			end
 		end
 		count+=n
-		ok(n<=385,"part budget per block: "..n)
+		ok(n<=560,"part budget per block: "..n) -- (385 before every house had its own colour, roof and window frames)
 		ok(math.abs(math.abs(model:FindFirstChild("Stadium street").Position.Z)-34)<.01,"both sides meet stadium streets")
 	end
 	local function visitor(name)
@@ -815,6 +815,22 @@ do
 	-- 4. the people walking about: on the pavement, through nothing
 	local solid={} local function wall(model) for _,o in ipairs(model:GetDescendants()) do if (o.ClassName=="Part" or o.ClassName=="WedgePart") and o.Size and o.Transparency~=1 then solid[#solid+1]=o end end end
 	local place=new("Model") Town.street(place)
+	-- the sights: on the grass beside the high street, clear of the road, the gates, the grounds and the League Arch pad
+	PhysicalProperties={new=function(...) return {...} end}
+	local sights=new("Model") Town.landmarks(sights) local seen=0
+	for _,o in ipairs(sights:GetDescendants()) do if o.ClassName=="Part" or o.ClassName=="WedgePart" then
+		seen+=1
+		local r,h,q=o.CFrame.r,o.Size,o.CFrame.Position
+		local ex=(math.abs(r[1])*h.X+math.abs(r[2])*h.Y+math.abs(r[3])*h.Z)/2 local ez=(math.abs(r[7])*h.X+math.abs(r[8])*h.Y+math.abs(r[9])*h.Z)/2
+		ok(o.Anchored and not o.CanTouch,"stays put: "..o.Name)
+		if o.CanCollide then
+			ok(math.abs(q.Z)-ez>11.9 and math.abs(q.Z)+ez<28.01,"between the pavement and the grounds: "..o.Name.." "..q.X..","..q.Z)
+			for _,g in ipairs({-220,0,220}) do ok(math.abs(q.X-g)-ex>8.4,"the gate at "..g.." is clear: "..o.Name) end
+			for _,pad in ipairs(World.PADS) do ok(math.abs(q.X-pad.at.X)-ex>3 or math.abs(q.Z-pad.at.Z)-ez>3,"the pad is clear: "..o.Name) end
+		end
+	end end
+	ok(seen>200 and seen<480,"parts in the sights: "..seen)
+	for _,o in ipairs(sights:GetDescendants()) do if o.ClassName=="Part" then o.Parent=place end end
 	for _,d in ipairs(Town.PARTS) do local p=new("Part") p.Name=d[1] p.Size=vec(d[2][1],d[2][2],d[2][3]) local c=d[3] p.CFrame=#c>3 and CFrame.new(table.unpack(c)) or CFrame.new(c[1],c[2],c[3]) p.Parent=place end
 	local arch=new("Model") for _,m in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(m[2],arch,m[1],CFrame.new(850,0,0)) end
 	local fin=Arch.finish(arch,CFrame.new(850,0,0),Town.kit,Life) wall(place) wall(arch) wall(town) wall(world:FindFirstChild("TownStalls"))
@@ -839,6 +855,19 @@ do
 		text=label,btn=function(p,s) local o=Instance.new("TextButton") o.Text=s o.Parent=p return o end,box=function(p,x,y,w,h,c,name) local f=new("Frame") f.Name=name f.Parent=p return f end,
 		windowOpen=function() return open end,setWindowOpen=function(on) open=on end,touch=function(on) touch=on end})
 	ok(#U.walkers==7,"half of them on a phone")
+	-- the traffic: on the left, no jumps, stops for somebody in the road and goes again, never two in one place
+	local R=Life.ROAD local round=2*(R.to-R.from+math.pi*R.lane)
+	for d=0,round,.5 do local p,q=Life.drive(d),Life.drive(d+.5) local step=q.Position-p.Position
+		ok(step.Magnitude<.51 and step.Magnitude>.45,"no jumps in the road at "..d)
+		local f=p*vec(0,0,-1)-p.Position ok(f.X*step.X+f.Z*step.Z>.44,"faces the way it's going at "..d)
+		ok(math.abs(p.Position.Z)<4.01,"on the road") end
+	ok(Life.drive(10).Position.Z<0 and Life.drive(R.to-R.from+20).Position.Z>0,"drives on the left")
+	ok(#U.rides==3 and #U.balloons==3,"a bus, two cars and three balloons")
+	local bus=U.rides[1] local keep=a.root.CFrame
+	local ahead=Life.drive(bus.d+60).Position a.root.CFrame=CFrame.new(ahead.X,4,ahead.Z) run(9)
+	ok(bus.pace==0 and (Life.drive(bus.d).Position-ahead).Magnitude>bus.half+2,"the bus stops for you: "..(Life.drive(bus.d).Position-ahead).Magnitude)
+	local stopped=bus.d a.root.CFrame=keep run(4) ok(bus.d>stopped+20,"and goes on when you've crossed")
+	for _=1,30 do run(1) for i,x in ipairs(U.rides) do local y=U.rides[i%3+1] ok((y.d-x.d)%round>x.half+y.half+2,"never into the back of the next one") end end
 	run(.2) local w1=U.walkers[1] local was=w1.parts[5].CFrame.Position run(2) local is=w1.parts[5].CFrame.Position ok((is-was).Magnitude>6 and (is-was).Magnitude<16 and math.abs(is.Y-4.04)<.01,"they walk: "..(is-was).Magnitude)
 	for _,k in ipairs(U.walkers) do for s=0,40 do k.at=k.long*2*(s+.3)/41 local cf,p=U.stand(k) local f=cf*vec(0,0,-1)-cf.Position k.at=k.at+.01 local _,q=U.stand(k) local d=q-p if d.Magnitude>.009 then ok((f-d*(1/d.Magnitude)).Magnitude<.05,"facing the way he's going") end end end
 	local m0=moves open=true run(1) ok(moves==m0,"nobody moves behind the menu") open=false
@@ -857,7 +886,7 @@ do
 	workspace.CurrentCamera.CFrame=CFrame.new(850,20,0) local top,up=0,{} for _=1,26*6 do run(1/6) local n=0 for _,s in pairs(U.strips) do top=math.max(top,s.up) if s.up>0 then n+=1 end end up[#up+1]=n end
 	table.sort(up) ok(top>1.1 and top<1.35 and up[1]==0 and up[#up]>9 and up[#up]<60,"the wave goes round, then a rest: at most "..up[#up].." rows up at once")
 	for p,s in pairs(U.strips) do ok(math.abs(p.CFrame.Position.Y-s.home.Position.Y-s.up)<1e-6,"and everybody sits down again") end
-	Life.evening() ok(services.Lighting.ClockTime==Life.SKY.clock and services.Lighting:FindFirstChildOfClass("Atmosphere"),"the evening light")
+	Life.evening() ok(services.Lighting.ClockTime==Life.SKY.clock and services.Lighting:FindFirstChildOfClass("Atmosphere"),"the afternoon light")
 	print("PASS town life: five shots on the server and on a phone screen, stalls, "..#Life.WALKS.." walks clear of everything, "..fin2:GetAttribute("Fans").." in the crowd for "..count(fin2).." parts (block people: "..blocks..")")
 	if DUMP then DUMP(world,place,arch2,Town) end
 end
