@@ -575,7 +575,11 @@ do
 	for i=1,6 do origins[i]=vec((i-1)%3*220-220,0,i<=3 and -110 or 110) end
 	owners[1]=true
 	local sync=town.neighbourhoods(world,origins,owners,function(pl,msg) notices[pl]=msg end,
-		function(origin) clears[origin]=(clears[origin] or 0)+1 end)
+		function(origin) clears[origin]=(clears[origin] or 0)+1 end,
+		function(pl,finish)
+			if finish then notices[pl]=finish pl.laps=(pl.laps or 0)+1 end
+			return pl.pending==true
+		end)
 	local function site(i) return world:FindFirstChild("Neighbourhood"..i) end
 	for i=1,6 do sync(i) sync(i) end
 	ok(not site(1) and not clears[origins[1]],"late startup respects the first manager")
@@ -635,10 +639,15 @@ do
 		owners[i]=true sync(i)
 	end
 	local function stamp(pl,i) tap(pl,assert(world:FindFirstChild("Stamp "..i))) advance(clock+1.1) end
+	notices[first]=nil -- clear the previous Five Shots result
+	first.pending=true
+	stamp(first,4) ok(not notices[first],"unclaimed prize reopens without starting a new lap")
+	first.pending=nil
 	stamp(first,2) stamp(first,2)
 	ok(notices[first]:find("Already stamped 1/8"),"unique shops only")
 	stamp(second,1)
 	for i=1,8 do if i~=2 then stamp(first,i) end end
+	ok(first.laps==1 and not second.laps,"only a full lap reaches the prize callback")
 	ok(notices[first]:find("All 8 stamps") and notices[second]:find("1/8"),"independent laps on full server")
 	advance(clock+4) stamp(first,8) ok(notices[first]:find("1/8"),"repeatable trail")
 	for i=7,1,-1 do stamp(first,i) end

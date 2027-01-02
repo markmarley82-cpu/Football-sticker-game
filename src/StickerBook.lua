@@ -17289,7 +17289,35 @@ local function notice(message)
 		f:Destroy()
 	end)
 end
-NoticeEvent.OnClientEvent:Connect(notice)
+-- Use the same two-button card as a cup tie. Timeout never chooses a reward.
+-- Any numbered post can show the same unclaimed offer again today.
+NoticeEvent.OnClientEvent:Connect(function(message,offer)
+	if type(offer)~="table" or not offer.stampDay then notice(message) return end
+	local u=screens.duel
+	if locked or not u or not u.askCard or u.card then
+		notice("Prize ready! Visit any stamp post today to choose.")
+		return
+	end
+	local function pick(choice)
+		task.defer(function()
+			local ok,result=pcall(function()
+				return remotes.ClubAction:InvokeServer("stampPrize",{day=offer.stampDay,choice=choice})
+			end)
+			notice(ok and result and result.message or "Visit a stamp post to check your prize.")
+		end)
+	end
+	u.askCard("StampPrize","PICK YOUR DAILY PRIZE",message.."\nChoose one before midnight UTC.",
+		offer.coins.." COINS","1 MATCHDAY PACK",45,function() pick("coins") end,function() pick("pack") end)
+	local card=u.card
+	if card then
+		local coins,pack=card:FindFirstChild("Yes"),card:FindFirstChild("No")
+		if coins and pack then
+			coins.NextSelectionRight,pack.NextSelectionLeft=pack,coins
+			local input=game:GetService("UserInputService"):GetLastInputType()
+			if input.Name:match("^Gamepad") then GuiService.SelectedObject=coins end
+		end
+	end
+end)
 
 
 -- A notice with a button (JOIN a server cup, WATCH the final), a bit lower than the others

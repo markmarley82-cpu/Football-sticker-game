@@ -851,13 +851,13 @@ local function prompt(part,action,title,range,trigger)
 end
 
 -- Any order, one stamp per shop. These eight shopfronts stay even on a full server.
-local function trail(model,tell)
+local function trail(model,tell,reward)
 	local make=maker(model)
 	-- Small trail signs on the four rows of shops, facing the spine.
 	for _,x in ipairs({-110,110}) do
 		for _,side in ipairs({-1,1}) do
 			local cf=CFrame.new(x,14.7,side*13.3)*CFrame.Angles(0,side>0 and math.pi or 0,0)
-			words(make("Trail sign",cf,V(20,2.6,.5),NAVY),"8 SHOPS • STAMP RACE",GOLD)
+			words(make("Trail sign",cf,V(20,2.6,.5),NAVY),"8 STAMPS • COINS OR PACK",GOLD)
 		end
 	end
 	local runs=setmetatable({},{__mode="k"})
@@ -878,6 +878,7 @@ local function trail(model,tell)
 			if r.cool and now<r.cool then return end
 			runs[player]=r
 			r.cool=now+1
+			if r.count==0 and reward(player) then return end
 			if r.count==0 then r.start=now end
 			local again=r.seen[i]
 			if not again then r.seen[i]=true r.count+=1 end
@@ -885,7 +886,7 @@ local function trail(model,tell)
 				local time=now-r.start
 				r.best=math.min(r.best or time,time)
 				r.count,r.seen,r.cool=0,{},now+3
-				tell(player,("All 8 stamps! %.1fs • Session best %.1fs"):format(time,r.best))
+				reward(player,("All 8 stamps! %.1fs • Session best %.1fs"):format(time,r.best))
 				return
 			end
 			local nextStop,distance=nil,math.huge
@@ -1063,7 +1064,7 @@ local function block(parent,origin,id,tell)
 	return model
 end
 
-function TownArt.neighbourhoods(parent,origins,owners,tell,clear)
+function TownArt.neighbourhoods(parent,origins,owners,tell,clear,reward)
 	local blocks={}
 	local function sync(id)
 		local old=blocks[id]
@@ -1076,7 +1077,7 @@ function TownArt.neighbourhoods(parent,origins,owners,tell,clear)
 			blocks[id]=block(parent,origins[id],id,tell)
 		end
 	end
-	trail(parent,tell)
+	trail(parent,tell,reward)
 	-- Hide the outside edge beyond the back gardens. Leave the west games and east bridge clear.
 	local landscape=maker(parent)
 	for _,side in ipairs({-1,1}) do

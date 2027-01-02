@@ -50,7 +50,7 @@ local join=assert(src:match('\n(local function onJoin%(player%).-\nend)\n'),"onJ
 local function server(job)
  game={JobId=job,GetService=function(_,k)return services[k] end}
  return assert(load(head..'\nlocal function checkShop() end local function claimPlot() end local function watchKit() end local function claimStreak() end local function achieve() return 0 end local function readSkin() end\nComp=nil Trade={}\n'
-  ..join..'\nreturn {join=onJoin,save=saveProfile,p=profiles}'))()
+  ..join..'\nreturn {join=onJoin,save=saveProfile,p=profiles,visit=SESSION.stampVisit,claim=ClubAction.OnServerInvoke,notice=NoticeEvent}'))()
 end
 local checks=0
 local function ok(c,m) checks+=1 if not c then error("FAIL: "..m,2) end end
@@ -96,4 +96,78 @@ do -- a rival with a very long name in another alphabet: never cut in the middle
  local d=s.p[k].derbies
  ok(utf8.len(d["5"].name)==13 and d["6"].name=="?","a long name is cut between letters")
 end
-print("PASS session lock: "..checks.." checks, quick server hop as a new player, an old save and after an autosave")
+-- A shop visit comes from TownArt on the server. The client can only submit a choice.
+do
+ task.defer=task.spawn
+ local s,k=server("trail"),kid(970)
+ s.join(k)
+ local p=s.p[k]
+ local coins,packs=p.coins,p.packs
+ local day=math.floor(os.time()/86400)
+ local function claim(choice,d)
+  t+=1
+  return s.claim(k,"stampPrize",{day=d or day,choice=choice,amount=99999})
+ end
+ ok(not claim("coins").applied and not s.visit(k),"no prize before completion")
+ local offer
+ function s.notice:FireClient(player,msg,info) offer=info end
+ ok(s.visit(k,"All 8 stamps!") and offer.stampDay==day and offer.coins==100,"choice matches payout")
+ ok(not claim("both").applied and p.stampReady==day,"invalid choice does not consume the prize")
+ leave(s,k)
+ s,k=server("return"),kid(970)
+ s.join(k) p=s.p[k]
+ ok(s.visit(k),"reopen unclaimed prize after rejoining")
+ ok(claim("coins").applied and p.coins==coins+100 and p.packs==packs,"coin option only")
+ ok(not claim("pack").applied and p.packs==packs,"second button pays nothing")
+ ok(data.player_970.stampPaid==day and not data.player_970.stampReady and data.player_970.coins==coins+100,"balance and daily claim in same write")
+ leave(s,k)
+ s,k=server("another"),kid(970)
+ s.join(k) p=s.p[k]
+ s.visit(k,"Another lap")
+ ok(not claim("pack").applied and p.coins==coins+100 and p.packs==packs,"no repeat payout after rejoin")
+ t+=86400
+ ok(not s.visit(k) and not claim("pack",day+1).applied,"new day needs another lap")
+ s.visit(k,"All 8 stamps!")
+ ok(not claim("coins",day).applied,"yesterday's card cannot claim today's prize")
+ ok(claim("pack",day+1).applied and p.coins==coins+100 and p.packs==packs+1,"pack option only")
+ ok(data.player_970.packs==packs+1 and data.player_970.stampPaid==day+1,"pack persisted")
+ t+=86400 s.visit(k,"All 8 stamps!") t+=86400
+ ok(not s.visit(k) and not claim("coins",day+3).applied,"unclaimed offer expires")
+ s.visit(k,"All 8 stamps!")
+ p.canSave=false
+ ok(not claim("pack",day+3).applied and p.packs==packs+1,"no repeatable payouts while saving is off")
+end
+
+
+-- Run the client's actual two choice callbacks with a stand-in for the shared cup/duel card.
+do
+ local src=io.open("StickerBook.lua"):read("*a")
+ local callback=assert(src:match("NoticeEvent%.OnClientEvent:Connect%((function%(message,offer%).-\nend)%)"))
+ local ui,buttons,requests,notices,focus={},{},{},{},{}
+ function ui.askCard(name,title,body,left,right,timeout,onLeft,onRight)
+  ok(name=="StampPrize" and left=="100 COINS" and right=="1 MATCHDAY PACK","both reward labels")
+  ui.card={FindFirstChild=function(_,id) return buttons[id] end}
+  buttons.Yes={pick=onLeft} buttons.No={pick=onRight}
+ end
+ local remote={InvokeServer=function(_,action,value)
+  table.insert(requests,{action=action,day=value.day,choice=value.choice})
+  return {message="Claimed"}
+ end}
+ local device={GetService=function() return {GetLastInputType=function() return {Name="Gamepad1"} end} end}
+ local show=assert(load("local screens,remotes,game,task,notice,GuiService,locked=... return "..callback))(
+  {duel=ui},{ClubAction=remote},device,{defer=function(f) f() end},function(m) table.insert(notices,m) end,focus,false)
+ show("Hello")
+ ok(notices[1]=="Hello" and not ui.card,"regular notices unchanged")
+ local offer={stampDay=5,coins=100}
+ show("All eight",offer)
+ ok(focus.SelectedObject==buttons.Yes and buttons.Yes.NextSelectionRight==buttons.No and buttons.No.NextSelectionLeft==buttons.Yes,"gamepad choice")
+ show("All eight",offer)
+ ok(#requests==0 and #notices==2,"busy card does not auto-claim")
+ buttons.Yes.pick()
+ ok(#requests==1 and requests[1].action=="stampPrize" and requests[1].day==5 and requests[1].choice=="coins","left requests coins")
+ ui.card=nil
+ show("All eight",offer)
+ buttons.No.pick()
+ ok(#requests==2 and requests[2].choice=="pack" and notices[#notices]=="Claimed","right requests pack")
+end
+print("PASS session lock and stamp rewards: "..checks.." checks")

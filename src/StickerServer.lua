@@ -1373,6 +1373,9 @@ local function loadProfile(player)
 			profile.canSave = true
 			if type(saved) == "table" then
 				profile.revision=saved.revision
+				-- A completed trail survives a rejoin until UTC midnight, even before the choice.
+				profile.stampReady=tonumber(saved.stampReady)
+				profile.stampPaid=tonumber(saved.stampPaid)
 				if HALL then profile.hall = HALL.clean(saved.hall) end
 				profile.me=cleanMe(saved.me,player)
 				refreshMe(profile) -- before the team is checked, so a team with you in it is kept
@@ -1585,6 +1588,7 @@ local function writeProfile(player,p,pending,release)
 				lock=not release and {job=SESSION.job,t=os.time()} or nil,
 				season=p.season,style=p.style,shirtNumbers=p.shirtNumbers,packs=p.packs,steps=p.steps,welcomePacks=p.welcomePacks,legendPacks=p.legendPacks,silverPacks=p.silverPacks,goldPacks=p.goldPacks,classicPacks=p.classicPacks,playSeconds=p.playSeconds,
 				collection=p.collection,coins=p.coins,record=p.record,team=p.team,
+				stampReady=p.stampReady,stampPaid=p.stampPaid,
 				history=p.history,streak=p.streak,ground=p.ground,injuries=p.injuries,suspended=p.suspended,motm=p.motm,fitness=p.fitness,fitnessTime=p.fitnessTime,xp=p.xp,
 				nameText=p.nameText,groundText=p.groundText,badgeTyped=p.badgeTyped,receipts=p.receipts,paid=p.paid,wearKit=p.wearKit,matchView=p.matchView,celebs=p.celebs,tutorialDone=p.tutorialDone,
 				clubCreated=p.clubCreated,clubStep=p.clubStep,scouted=p.scouted,hall=p.hall,
@@ -1808,6 +1812,59 @@ end
 local function streakDay()
 	return math.floor(os.time() / 86400)
 end
+-- The street builder is the only source of a completed lap. A post also reopens an
+-- unclaimed prize. Only the choice and the day shown on the card go over ClubAction.
+SESSION.stampCoins=100
+function SESSION.stampVisit(player,finish)
+	local p=profiles[player]
+	if not p or p.released then return true end
+	local day=streakDay()
+	if p.stampPaid==day then
+		if finish then NoticeEvent:FireClient(player,finish.." • Daily prize collected") end
+		return finish~=nil
+	end
+	if finish and p.stampReady~=day then
+		p.stampReady=day
+		p.dirty=true
+	end
+	if p.stampReady~=day then return false end
+	NoticeEvent:FireClient(player,finish or "All 8 stamps collected!",{stampDay=day,coins=SESSION.stampCoins})
+	-- Never stall the prompt waiting for a write. A claim also writes both fields with the balance.
+	if finish and p.canSave then
+		task.defer(function()
+			if profiles[player]==p and not p.released and p.stampReady==day then saveProfile(player,p,true) end
+		end)
+	end
+	return true
+end
+
+function SESSION.claimStamp(player,p,value)
+	local day=streakDay()
+	if p.released or not p.canSave then
+		return {message="Saving unavailable. Rejoin and visit a stamp post today."}
+	end
+	if p.stampPaid==day then return {message="Daily prize already collected."} end
+	if type(value)~="table" or value.day~=day or p.stampReady~=day then
+		return {message="Collect all 8 stamps for today's prize."}
+	end
+	local choice=value.choice
+	if choice~="coins" and choice~="pack" then return {message="Choose coins or a pack."} end
+	-- Consume the offer before the first yield. Concurrent taps cannot get both payouts.
+	p.stampPaid,p.stampReady,p.dirty=day,nil,true
+	local message
+	if choice=="coins" then
+		p.coins+=SESSION.stampCoins
+		message=SESSION.stampCoins.." coins added!"
+	else
+		p.packs+=1
+		message="1 Matchday Pack added!"
+	end
+	local saved=saveProfile(player,p,true)
+	if profiles[player]==p and not p.released then StateChanged:FireClient(player,stateFor(p)) end
+	if not saved then message=message.." Save not confirmed." end
+	return {message=message,applied=true}
+end
+
 local function claimStreak(player, profile)
 	local today = streakDay()
 	local st = profile.streak
@@ -2731,7 +2788,7 @@ do
 			if not model or not town.neighbourhoods then return end
 			local sync=town.neighbourhoods(model,PLOT_ORIGINS,plotOwner,function(player,msg)
 				NoticeEvent:FireClient(player,msg)
-			end,clearSite)
+			end,clearSite,SESSION.stampVisit)
 			-- Install before the first wait. A late builder always reads the current owner.
 			SESSION.syncStreet=function(i)
 				local good,reason=pcall(sync,i)
@@ -3666,6 +3723,7 @@ ClubAction.OnServerInvoke=function(player,action,value)
 	local p=profiles[player]
 	if not p or (throttle[player] or 0)>os.clock() then return nil end
 	throttle[player]=os.clock()+.25
+	if action=="stampPrize" then return SESSION.claimStamp(player,p,value) end
 	SESSION.sweepOffers()
 	local s=p.season
 	local message=""
