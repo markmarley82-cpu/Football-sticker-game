@@ -1,0 +1,1178 @@
+[
+  {
+    "plot": 1,
+    "x": -220,
+    "z": -110,
+    "blocks": [
+      {
+        "kind": "grass base",
+        "x": -220,
+        "z": -110,
+        "width": 192,
+        "depth": 164
+      },
+      {
+        "kind": "street from existing link",
+        "x": -220,
+        "z": -62,
+        "width": 11,
+        "depth": 68
+      },
+      {
+        "kind": "footway",
+        "x": -227,
+        "z": -60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": -262,
+        "z": -90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": -262,
+        "z": -83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": -262,
+        "z": -98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": -298.5,
+        "z": -133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": -264,
+        "z": -68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": -262,
+        "z": -181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": -233,
+        "z": -40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -233,
+        "z": -53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -233,
+        "z": -74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": -278,
+        "z": -134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": -237,
+        "z": -68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "footway",
+        "x": -213,
+        "z": -60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": -178,
+        "z": -90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": -178,
+        "z": -83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": -178,
+        "z": -98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": -141.5,
+        "z": -133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": -176,
+        "z": -68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": -178,
+        "z": -181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": -207,
+        "z": -40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -207,
+        "z": -53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -207,
+        "z": -74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": -162,
+        "z": -134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": -203,
+        "z": -68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "neighbourhood green",
+        "x": -220,
+        "z": -134,
+        "width": 88,
+        "depth": 58
+      }
+    ]
+  },
+  {
+    "plot": 2,
+    "x": 0,
+    "z": -110,
+    "blocks": [
+      {
+        "kind": "grass base",
+        "x": 0,
+        "z": -110,
+        "width": 192,
+        "depth": 164
+      },
+      {
+        "kind": "street from existing link",
+        "x": 0,
+        "z": -62,
+        "width": 11,
+        "depth": 68
+      },
+      {
+        "kind": "footway",
+        "x": -7,
+        "z": -60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": -42,
+        "z": -90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": -42,
+        "z": -83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": -42,
+        "z": -98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": -78.5,
+        "z": -133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": -44,
+        "z": -68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": -42,
+        "z": -181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": -13,
+        "z": -40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -13,
+        "z": -53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -13,
+        "z": -74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": -58,
+        "z": -134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": -17,
+        "z": -68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "footway",
+        "x": 7,
+        "z": -60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": 42,
+        "z": -90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": 42,
+        "z": -83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": 42,
+        "z": -98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": 78.5,
+        "z": -133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": 44,
+        "z": -68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": 42,
+        "z": -181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": 13,
+        "z": -40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 13,
+        "z": -53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 13,
+        "z": -74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": 58,
+        "z": -134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": 17,
+        "z": -68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "training pitch",
+        "x": 0,
+        "z": -134,
+        "width": 88,
+        "depth": 58
+      }
+    ]
+  },
+  {
+    "plot": 3,
+    "x": 220,
+    "z": -110,
+    "blocks": [
+      {
+        "kind": "grass base",
+        "x": 220,
+        "z": -110,
+        "width": 192,
+        "depth": 164
+      },
+      {
+        "kind": "street from existing link",
+        "x": 220,
+        "z": -62,
+        "width": 11,
+        "depth": 68
+      },
+      {
+        "kind": "footway",
+        "x": 213,
+        "z": -60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": 178,
+        "z": -90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": 178,
+        "z": -83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": 178,
+        "z": -98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": 141.5,
+        "z": -133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": 176,
+        "z": -68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": 178,
+        "z": -181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": 207,
+        "z": -40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 207,
+        "z": -53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 207,
+        "z": -74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": 162,
+        "z": -134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": 203,
+        "z": -68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "footway",
+        "x": 227,
+        "z": -60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": 262,
+        "z": -90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": 262,
+        "z": -83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": 262,
+        "z": -98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": 298.5,
+        "z": -133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": 264,
+        "z": -68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": 262,
+        "z": -181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": 233,
+        "z": -40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 233,
+        "z": -53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 233,
+        "z": -74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": 278,
+        "z": -134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": 237,
+        "z": -68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "market square",
+        "x": 220,
+        "z": -134,
+        "width": 88,
+        "depth": 58
+      }
+    ]
+  },
+  {
+    "plot": 4,
+    "x": -220,
+    "z": 110,
+    "blocks": [
+      {
+        "kind": "grass base",
+        "x": -220,
+        "z": 110,
+        "width": 192,
+        "depth": 164
+      },
+      {
+        "kind": "street from existing link",
+        "x": -220,
+        "z": 62,
+        "width": 11,
+        "depth": 68
+      },
+      {
+        "kind": "footway",
+        "x": -227,
+        "z": 60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": -262,
+        "z": 90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": -262,
+        "z": 83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": -262,
+        "z": 98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": -298.5,
+        "z": 133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": -264,
+        "z": 68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": -262,
+        "z": 181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": -233,
+        "z": 40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -233,
+        "z": 53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -233,
+        "z": 74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": -278,
+        "z": 134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": -237,
+        "z": 68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "footway",
+        "x": -213,
+        "z": 60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": -178,
+        "z": 90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": -178,
+        "z": 83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": -178,
+        "z": 98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": -141.5,
+        "z": 133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": -176,
+        "z": 68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": -178,
+        "z": 181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": -207,
+        "z": 40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -207,
+        "z": 53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -207,
+        "z": 74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": -162,
+        "z": 134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": -203,
+        "z": 68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "cafe garden",
+        "x": -220,
+        "z": 134,
+        "width": 88,
+        "depth": 58
+      }
+    ]
+  },
+  {
+    "plot": 5,
+    "x": 0,
+    "z": 110,
+    "blocks": [
+      {
+        "kind": "grass base",
+        "x": 0,
+        "z": 110,
+        "width": 192,
+        "depth": 164
+      },
+      {
+        "kind": "street from existing link",
+        "x": 0,
+        "z": 62,
+        "width": 11,
+        "depth": 68
+      },
+      {
+        "kind": "footway",
+        "x": -7,
+        "z": 60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": -42,
+        "z": 90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": -42,
+        "z": 83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": -42,
+        "z": 98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": -78.5,
+        "z": 133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": -44,
+        "z": 68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": -42,
+        "z": 181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": -13,
+        "z": 40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -13,
+        "z": 53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": -13,
+        "z": 74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": -58,
+        "z": 134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": -17,
+        "z": 68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "footway",
+        "x": 7,
+        "z": 60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": 42,
+        "z": 90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": 42,
+        "z": 83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": 42,
+        "z": 98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": 78.5,
+        "z": 133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": 44,
+        "z": 68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": 42,
+        "z": 181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": 13,
+        "z": 40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 13,
+        "z": 53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 13,
+        "z": 74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": 58,
+        "z": 134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": 17,
+        "z": 68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "neighbourhood green",
+        "x": 0,
+        "z": 134,
+        "width": 88,
+        "depth": 58
+      }
+    ]
+  },
+  {
+    "plot": 6,
+    "x": 220,
+    "z": 110,
+    "blocks": [
+      {
+        "kind": "grass base",
+        "x": 220,
+        "z": 110,
+        "width": 192,
+        "depth": 164
+      },
+      {
+        "kind": "street from existing link",
+        "x": 220,
+        "z": 62,
+        "width": 11,
+        "depth": 68
+      },
+      {
+        "kind": "footway",
+        "x": 213,
+        "z": 60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": 178,
+        "z": 90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": 178,
+        "z": 83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": 178,
+        "z": 98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": 141.5,
+        "z": 133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": 176,
+        "z": 68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": 178,
+        "z": 181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": 207,
+        "z": 40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 207,
+        "z": 53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 207,
+        "z": 74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": 162,
+        "z": 134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": 203,
+        "z": 68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "footway",
+        "x": 227,
+        "z": 60.5,
+        "width": 3,
+        "depth": 65
+      },
+      {
+        "kind": "cross street",
+        "x": 262,
+        "z": 90.5,
+        "width": 84,
+        "depth": 11
+      },
+      {
+        "kind": "footway",
+        "x": 262,
+        "z": 83,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "footway",
+        "x": 262,
+        "z": 98,
+        "width": 84,
+        "depth": 4
+      },
+      {
+        "kind": "end lane",
+        "x": 298.5,
+        "z": 133,
+        "width": 11,
+        "depth": 74
+      },
+      {
+        "kind": "front terrace",
+        "x": 264,
+        "z": 68,
+        "width": 54,
+        "depth": 15
+      },
+      {
+        "kind": "rear terrace",
+        "x": 262,
+        "z": 181,
+        "width": 72,
+        "depth": 15
+      },
+      {
+        "kind": "tree",
+        "x": 233,
+        "z": 40,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 233,
+        "z": 53,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "tree",
+        "x": 233,
+        "z": 74,
+        "width": 6,
+        "depth": 6
+      },
+      {
+        "kind": "side terrace",
+        "x": 278,
+        "z": 134,
+        "width": 15,
+        "depth": 60
+      },
+      {
+        "kind": "front corner shop",
+        "x": 237,
+        "z": 68,
+        "width": 14,
+        "depth": 15
+      },
+      {
+        "kind": "training pitch",
+        "x": 220,
+        "z": 134,
+        "width": 88,
+        "depth": 58
+      }
+    ]
+  }
+]
