@@ -191,4 +191,16 @@ do
   for i=1,12 do say("Message "..i) clear() end ok(#kids>=(phone and 4 or 10),"they go round the one with a button: "..#kids)
  end
 end
+-- Your own fans in the town change when your club's made or its kit changes; everybody else's stay as they are.
+do
+ local src=io.open("StickerBook.lua"):read("*a")
+ local body=assert(src:match("(local worn\n.-\n\t\tend)\n\t\twhile true do"))
+ local manager={} local function fan(yours) return {yours=yours,parts={{Color="old"},{Color="old"},false,{Color="old"}}} end
+ local U={walkers={fan(true),fan(false)}} local L={BODY={{1,2,3,"shirt"},{1,2,3,"legs"},{1,2,3,"scarf"},{1,2,3,"scarf"}}}
+ local dress=assert(load("local manager,Data,U,L,Color3=... "..body.." return dressFans"))(manager,{strip=function(k) return k end},U,L,{fromRGB=function(r,g,b) return r..","..g..","..b end})
+ local mine,theirs=U.walkers[1].parts,U.walkers[2].parts
+ dress() ok(mine[1].Color=="old","no club yet")
+ manager.style={shirt={1,2,3},trim={4,5,6}} dress() ok(mine[1].Color=="1,2,3" and mine[2].Color=="old" and mine[4].Color=="4,5,6" and theirs[1].Color=="old","his fans, in his colours")
+ manager.style={shirt={7,8,9},trim={4,5,6}} dress() ok(mine[1].Color=="7,8,9","a new kit")
+end
 print("PASS session lock and stamp rewards: "..checks.." checks")

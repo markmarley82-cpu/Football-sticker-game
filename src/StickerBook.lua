@@ -18537,10 +18537,6 @@ end)()
 		end
 		local L, town = other("TownLife"), other("TownArt")
 		if not L or not L.client or not town or not town.kit then return end
-		for _ = 1, 60 do -- (your own fans wear your colours: wait till we know them)
-			if manager.style then break end
-			task.wait(0.5)
-		end
 		local ball = other("CardPlayer")
 		local layer = Instance.new("ScreenGui")
 		layer.Name = "FiveShotsScreen"
@@ -18563,7 +18559,27 @@ end)()
 				GuiService.TouchControlsEnabled = on
 				openGui.Enabled = on and not gui.Enabled
 			end })
-		if okC then screens.townLife = U else warn("[TownLife] " .. tostring(U)) end
+		if not okC then warn("[TownLife] " .. tostring(U)) return end
+		screens.townLife = U
+		-- your own fans wear your colours: when your club's known, and again when you make it or change the kit
+		local worn
+		local function dressFans()
+			local k = manager.style and Data.strip(manager.style, "home")
+			if not k then return end
+			local key = table.concat(k.shirt, ",") .. "/" .. table.concat(k.trim, ",")
+			if key == worn then return end
+			worn = key
+			for _, w in ipairs(U.walkers or {}) do
+				for i, b in ipairs(w.yours and L.BODY or {}) do
+					local c = b[4] == "shirt" and k.shirt or b[4] == "scarf" and k.trim
+					if c and w.parts[i] then w.parts[i].Color = Color3.fromRGB(c[1], c[2], c[3]) end
+				end
+			end
+		end
+		while true do
+			dressFans()
+			task.wait(3)
+		end
 	end)
 end)()
 
