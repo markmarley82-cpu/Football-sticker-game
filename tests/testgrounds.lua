@@ -153,6 +153,26 @@ for _,g in ipairs(guis) do assert(g.Name~="BadgeGui") end
 assert(not found.CentreCrest and found.CentreSpot==1 and found.EntranceCrest==#rects and found.StandCrest==2*#rects)
 print("PASS badge surfaces: "..surfaces.." BadgeGuis over 5 levels with key "..key.."; viewport "..#rects.." blocks a crest")
 
+-- Count construction, including pieces that scene.ready would immediately destroy.
+do
+ local function preview(level,straight)
+  parts={} guis={}
+  local st=B.build({},v(),B.venueLevels(level),
+   {clubName="Harbour Athletic",ownerName="Mark",kit=D.MY_KIT,record={played=0,won=0,drawn=0,lost=0},
+   rating=75,crest=key,viewport=true,big=true,lite=true,straight=straight,crestRects=rects,crestSamples=24,matchAway=D.MY_KIT.shirt})
+  local c={}
+  for _,part in ipairs(parts) do c[part.Name]=(c[part.Name] or 0)+1 end
+  return #parts,c,st
+ end
+ for level=0,4 do
+  local all,a,built=preview(level,false)
+  local lean,b,fast=preview(level,true)
+  assert(lean<all and a.Coach and a.EntranceCrest and not b.Coach and not b.EntranceCrest and not b.SpawnSpot,"unseen parts skipped")
+  assert(built.Capacity==fast.Capacity and built.Attendance==fast.Attendance,"same attendance")
+  assert(b.GoalPost==4 and b.CentreSpot==1 and b.Pitch==a.Pitch and b.StandCrest==a.StandCrest,"pitch and crests")
+  print(string.format("PASS phone ground %d: %d to %d parts, %d fewer",level,all,lean,all-lean))
+ end
+end
 -- the fans in the players' own shapes (24 Dec): every fan has a rounded body, head and face, and no more pieces than the block one
 do
  local S,P=modules.Supporters,dofile("PlayerShapes.lua")

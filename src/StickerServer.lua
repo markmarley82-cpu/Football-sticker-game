@@ -2157,6 +2157,7 @@ local function payload(profile, live, r)
 		pendingShot = Engine.pendingShot(live.m), -- your shot, your save, or a quick choice (pendingShot.choice)
 		motm = r.motm,
 		interactive = live.interactive or nil, -- a normal match: coin toss and quick choices
+		packAtFullTime = live.interactive and not live.visiting and (profile.welcomePacks or 0)>0 or nil,
 		first = live.first or nil, -- your very first match: straight to kick off, and shorter on the screen
 		lastShot = live.m.lastShot,
 		events = r.events,
@@ -2533,6 +2534,20 @@ TakeShotRemote.OnServerInvoke = function(player, aim)
 	end
 	if Missions and not live.friendly and clean and clean.choice and Missions.isBestCall(live.m.pending.q, clean.choice) then
 		missionStep(player, profile, "good-call") -- pressed the best button (the server's own numbers)
+	end
+	-- Measure actual responses separately from auto-resolved attempts. Includes load,
+	-- network and decision time, so this is not a rendering benchmark.
+	if live.first and profile.canSave and not live.firstResponse and pending and not pending.defend and not pending.choice then
+		live.firstResponse=true
+		local seconds=math.floor(os.clock()-live.kickOff)
+		local mode=clean and "Aimed" or "Automatic"
+		task.spawn(function()
+			pcall(function()
+				game:GetService("AnalyticsService"):LogCustomEvent(player,"First shot response",seconds,{
+					[Enum.AnalyticsCustomFieldKeys.CustomField01.Name]=mode,
+				})
+			end)
+		end)
 	end
 	Engine.takeShot(live.m, clean)
 	if Ach and not live.friendly and clean and not clean.choice then Ach.shotTaken(profile, live.m.lastShot) end -- WHAT A SAVE! / CHEEKY CHIP
