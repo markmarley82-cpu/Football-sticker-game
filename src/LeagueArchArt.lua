@@ -583,7 +583,42 @@ LeagueArchArt.DRESSING={
 -- THE FINALS STADIUM, FINISHED OFF (Mark, 2 Jan 2027: "keep working on the town and the main arch stadium"). GPT's bowl was plain
 -- slabs: this puts in steps you can climb, seats, supporters, a round arch with its roof cables, doors and windows outside, goal nets
 -- and a plaza. Measured off GPT's own parts, so it follows them. kit = TownArt's builders. No lights that flash, nothing that loops.
+-- HOW BIG (Mark, 2 Jan 2027: "the arch stadium is too small still"). GPT's ground is made K times as big, from the middle, and the
+-- walls and the roof go up RISE more so a second tier fits. The things people walk up to (turnstiles, statues, stalls) stay people
+-- sized; FRONT moves them out with the front wall. WorldArt.ARCH_AT is set so the front wall is where it always was.
+LeagueArchArt.K,LeagueArchArt.RISE=1.5,17
+LeagueArchArt.FRONT=94*(1-LeagueArchArt.K)
+function LeagueArchArt.bigger(model,where)
+	local K,RISE,FRONT=LeagueArchArt.K,LeagueArchArt.RISE,LeagueArchArt.FRONT
+	local V=Vector3.new
+	for _,p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			local q=p.Position-where.Position
+			local turn=p.CFrame-p.CFrame.Position
+			local group=p.Parent and p.Parent.Name or ""
+			if p.Name=="PublicConcourse" then -- out to the trees; its front edge stays where the road meets it
+				p.Size=V(314,p.Size.Y,246)
+				p.CFrame=where*CFrame.new(3,q.Y,0)
+			elseif p.Name=="PlazaPlinth" or string.find(group,"^Turnstile") then
+				p.CFrame=where*CFrame.new(q.X+FRONT,q.Y,q.Z)*turn
+			else
+				p.Size=p.Size*K
+				local y=1+(q.Y-1)*K -- (the ground is at 1)
+				if p.Name=="UpperFacade" then
+					p.Size=p.Size+V(0,RISE,0)
+					y=y+RISE/2
+				elseif p.Name=="Canopy" or p.Name=="CanopyLip" then
+					y=y+RISE
+				end
+				p.CFrame=where*CFrame.new(q.X*K,y,q.Z*K)*turn
+			end
+		elseif p:IsA("SurfaceGui") then
+			p.MaxDistance=260
+		end
+	end
+end
 function LeagueArchArt.finish(model,where,kit,life)
+	local K,FRONT=LeagueArchArt.K,LeagueArchArt.FRONT
 	local packed=life and life.CROWD~="" -- (TownLife: a picture of a full row. Not uploaded yet = the block people below)
 	local V,C,M=Vector3.new,Color3.fromRGB,Enum.Material
 	local bowl,dressing=model:FindFirstChild("Stadium"),model:FindFirstChild("Dressing")
@@ -600,7 +635,8 @@ function LeagueArchArt.finish(model,where,kit,life)
 	local function at(x,y,z) return where*CFrame.new(x,y,z) end
 	for _,p in ipairs(all("PublicConcourse")) do p.Material,p.Color=M.Pavement,C(190,196,202) end
 
-	-- the stands: nine steps a bay from the front of GPT's first tier to the wall behind the third
+	-- the stands: a lower tier of eleven steps you can climb, with a walkway along the back, then an upper tier of nine rows hanging
+	-- over the back of it (to look at: nobody can get up there)
 	local first,third=all("FirstTier"),all("ThirdTier")
 	local SKIN={C(147,86,52),C(240,176,113),C(97,55,36),C(211,139,88)}
 	local SHIRT={C(214,58,58),C(48,104,206),C(250,196,48),C(56,156,92),C(240,126,48),C(244,244,244)}
@@ -611,25 +647,19 @@ function LeagueArchArt.finish(model,where,kit,life)
 		local b=third[i]
 		local turn=b.CFrame-b.CFrame.Position -- local +Z looks at the pitch
 		local far=(V(b.Position.X,0,b.Position.Z)-V(a.Position.X,0,a.Position.Z)).Magnitude
-		for row=1,9 do
-			local t=((row-1)*2.05-2.5)/far
+		local function place(out) -- `out` studs back from the middle of GPT's first tier
+			local t=out/far
 			local mid=a.Position:Lerp(b.Position,t)
-			local wide=a.Size.X+(b.Size.X-a.Size.X)*t
-			local top=2.5+(row-1)*1.6
-			local cf=CFrame.new(mid.X,0,mid.Z)*turn
-			local step=make("Stand step",cf*CFrame.new(0,(1+top)/2,0),V(wide,top-1,2.07),STONE,M.Concrete)
-			step.CanCollide,step.CanQuery=true,true
-			step.CastShadow=row==9
-			local seat=(row+i)%6==0 and GOLD or row%3==0 and NAVY or TEAL
-			-- one wedge a row, leaning back: seat and seat back in one part
-			make("Stand seats",cf*CFrame.new(0,top+.7,-.35)*CFrame.Angles(0,math.pi,0),V(wide-2,1.4,1.2),seat,nil,"Wedge").CastShadow=false
-			local n=math.floor((wide-3)/1.9)
+			return CFrame.new(mid.X,0,mid.Z)*turn,a.Size.X+(b.Size.X-a.Size.X)*t
+		end
+		local function crowd(cf,wide,top,pick,chance,row)
 			if packed then -- (a gap at each end of the row to walk up)
-				fan=fan+life.strip(make,cf*CFrame.new(0,top+.1,-.2)*CFrame.Angles(0,math.pi,0),wide-3.4,i*3+row*2)
-				n=0
+				fan=fan+life.strip(make,cf*CFrame.new(0,top+.1,-.2)*CFrame.Angles(0,math.pi,0),wide-3.4,pick)
+				return
 			end
+			local n=math.floor((wide-3)/1.9)
 			for k=1,n do
-				if taken:NextNumber()<(row<5 and .56 or .42) then -- about half the seats, fullest at the front
+				if taken:NextNumber()<chance then
 					fan=fan+1
 					local u=(k-(n+1)/2)*1.9
 					local sit=cf*CFrame.new(u,top,-.2)*CFrame.Angles(0,math.pi,0)
@@ -650,6 +680,42 @@ function LeagueArchArt.finish(model,where,kit,life)
 				end
 			end
 		end
+		local function seats(cf,wide,top,colour) -- one wedge a row, leaning back: seat and seat back in one part
+			make("Stand seats",cf*CFrame.new(0,top+.7,-.35)*CFrame.Angles(0,math.pi,0),V(wide-2,1.4,1.2),colour,nil,"Wedge").CastShadow=false
+		end
+		for row=1,11 do
+			local cf,wide=place((row-1)*2.05-4)
+			local top=2.5+(row-1)*1.6
+			local step=make("Stand step",cf*CFrame.new(0,(1+top)/2,0),V(wide,top-1,2.07),STONE,M.Concrete)
+			step.CanCollide,step.CanQuery=true,true
+			step.CastShadow=false
+			seats(cf,wide,top,(row+i)%6==0 and GOLD or row%3==0 and NAVY or TEAL)
+			crowd(cf,wide,top,i*3+row*2,row<5 and .17 or .1,row) -- (spread thin: it's a big ground. The picture fills it)
+		end
+		local back,wide=place(23.3) -- (from the last step to the outside wall)
+		local walk=make("Stand walkway",back*CFrame.new(0,9.75,0),V(wide,17.5,11.7),STONE,M.Concrete)
+		walk.CanCollide,walk.CanQuery=true,true
+		local RUN,UP,LOW=2.05,2.3,24.5 -- the upper tier: how deep and how high a row is, and the first one's height
+		for row=1,9 do
+			local cf,w=place(11+(row-1)*RUN)
+			local top=LOW+(row-1)*UP
+			if not packed then seats(cf,w,top,(row+i)%6==0 and GOLD or row%3==0 and NAVY or TEAL) end
+			crowd(cf,w,top,i*5+row*3,.05,99)
+		end
+		local mid=place(11+4*RUN)
+		local _,most=place(11+8*RUN)
+		make("Upper tier",mid*CFrame.new(0,LOW+4*UP,0)*CFrame.Angles(math.atan(UP/RUN),0,0)*CFrame.new(0,-.62,0),V(most,1.2,9*math.sqrt(RUN^2+UP^2)+.6),i%2==0 and TEAL or C(18,150,150)).CastShadow=false
+		local front,w=place(11-1.5)
+		make("Upper tier front",front*CFrame.new(0,LOW-1.1,0),V(w+.6,4,.6),NAVY)
+		if math.abs(a.Position.Z-where.Z)<30*K then -- the last bay each side of the two ways in: a wall across the cut end
+			local one,wa=place(9.3)
+			local two,wb=place(29.3)
+			local s=math.abs((one*CFrame.new(1,0,0)).Z-where.Z)<math.abs((one*CFrame.new(-1,0,0)).Z-where.Z) and 1 or -1
+			local from,to=(one*CFrame.new(s*(wa/2-.3),26,0)).Position,(two*CFrame.new(s*(wb/2-.3),26,0)).Position
+			make("Stand end wall",CFrame.lookAt((from+to)/2,to),V(1,50,(to-from).Magnitude),NAVY).CanCollide=true
+			make("Stand end stripe",CFrame.lookAt(from,to)*CFrame.new(0,0,-1.2),V(1.3,50,1.2),GOLD).CastShadow=false
+		end
+		make("Upper tier rail",front*CFrame.new(0,LOW+1.1,0),V(w+.6,.4,.8),GOLD).CastShadow=false
 		if i%5==0 then task.wait() end
 	end
 	for _,name in ipairs({"FirstTier","SecondTier","ThirdTier","SeatTierEdge","ConcreteBowlBase","PlazaBollard"}) do
@@ -667,30 +733,30 @@ function LeagueArchArt.finish(model,where,kit,life)
 		local L=wall.Size.X
 		local cf=CFrame.new(wall.Position.X,0,wall.Position.Z)*(wall.CFrame-wall.CFrame.Position)
 		wall.CanCollide=true
-		make("Ground floor",cf*CFrame.new(0,3.2,0),V(L,4.5,1.3),STONE,M.Brick).CanCollide=true
+		make("Ground floor",cf*CFrame.new(0,4.35,0),V(L,6.8,2.1),STONE,M.Brick).CanCollide=true
 		for _,s in ipairs({-1,1}) do
-			make("Arch window",cf*CFrame.new(s*L*.25,12,-.6),V(L*.38,4.2,.2),C(126,196,224)).Reflectance=.12
-			make("Gate frame",cf*CFrame.new(s*L*.25,3,-.72),V(5,4,.2),NAVY)
-			make("Gate glass",cf*CFrame.new(s*L*.25,2.9,-.84),V(4.3,3.6,.2),C(150,214,236))
-			make("Gate bar",cf*CFrame.new(s*L*.25,2.9,-.96),V(.25,3.6,.12),NAVY)
+			for _,y in ipairs({16,37}) do make("Arch window",cf*CFrame.new(s*L*.25,y,-.9),V(L*.38,6.5,.2),C(126,196,224)).Reflectance=.12 end
+			make("Gate frame",cf*CFrame.new(s*L*.25,3.7,-1.12),V(8,5.4,.2),NAVY)
+			make("Gate glass",cf*CFrame.new(s*L*.25,3.5,-1.24),V(7.2,4.9,.2),C(150,214,236))
+			make("Gate bar",cf*CFrame.new(s*L*.25,3.5,-1.36),V(.3,4.9,.12),NAVY)
 		end
-		words(make("Gate sign",cf*CFrame.new(L*.25,6.4,-.72),V(6,1.5,.3),GOLD),"GATE "..number[wall],NAVY,Enum.NormalId.Front)
+		words(make("Gate sign",cf*CFrame.new(L*.25,8.4,-1.1),V(8,2,.3),GOLD),"GATE "..number[wall],NAVY,Enum.NormalId.Front)
 		local fin=all("OuterPillarAccent")[i]
 		if fin then
-			fin.CFrame=cf*CFrame.new(0,13,-.9)
-			fin.Size,fin.Color=V(1,20.4,1.5),WHITE
+			fin.CFrame=cf*CFrame.new(0,26.4,-1.2)
+			fin.Size,fin.Color=V(1.6,50.8,2.2),WHITE
 		end
 		if math.abs(wall.CFrame.Position.X-where.X)<4 then -- the name, over the roof on both long sides
-			words(make("Stadium name",cf*CFrame.new(0,26,0),V(24,3.6,.6),NAVY),"LEAGUE ARCH",GOLD,Enum.NormalId.Front)
-			make("Stadium name rail",cf*CFrame.new(0,24,0),V(25,.5,.8),GOLD)
+			words(make("Stadium name",cf*CFrame.new(0,56,0),V(37,6,.8),NAVY),"LEAGUE ARCH",GOLD,Enum.NormalId.Front)
+			make("Stadium name rail",cf*CFrame.new(0,52.6,0),V(38.5,.8,1.2),GOLD)
 		end
 	end
-	-- the two stand names hang from the roof now, over the front rows
+	-- the two stand names go on the front of the upper tier
 	for _,name in ipairs({"NorthStand","SouthStand"}) do
 		local sign=dressing and dressing:FindFirstChild(name)
 		if sign then
 			local side=name=="NorthStand" and -1 or 1
-			for _,p in ipairs(sign:GetChildren()) do p.CFrame=p.CFrame+V(0,15.2,side*7.4) end
+			for _,p in ipairs(sign:GetChildren()) do p.CFrame=p.CFrame+V(0,15,side*14.4) end
 		end
 	end
 
@@ -698,19 +764,19 @@ function LeagueArchArt.finish(model,where,kit,life)
 	local arch=all("CeremonialArch")
 	for _,p in ipairs(arch) do
 		p.CFrame=p.CFrame*CFrame.Angles(0,math.pi/2,0)
-		p.Size=V(p.Size.Z+.5,4.3,4.3)
+		p.Size=V(p.Size.Z+.7,p.Size.Y,p.Size.Y)
 		p.Shape=Enum.PartType.Cylinder
 	end
 	local roof={}
 	for _,p in ipairs(all("Canopy")) do
 		local x,z=p.Position.X-where.X,p.Position.Z-where.Z
-		if x<-10 and x>-70 then table.insert(roof,{p=p,z=z}) end
+		if x<-10*K and x>-70*K then table.insert(roof,{p=p,z=z}) end
 	end
 	table.sort(roof,function(p,q) return p.p.Position.X==q.p.Position.X and p.z<q.z or p.p.Position.X<q.p.Position.X end)
 	local cable=0
 	for _,p in ipairs(arch) do
 		local z=p.Position.Z-where.Z
-		if p.Position.Y>36 then
+		if p.Position.Y>36*K then
 			for _,r in ipairs(roof) do
 				if r.z*z>0 and (cable+math.floor(math.abs(r.z)))%2==0 then
 					local from,to=p.Position,r.p.Position+V(0,.7,0)
@@ -723,53 +789,55 @@ function LeagueArchArt.finish(model,where,kit,life)
 	end
 
 	-- on the grass: nets, corner flags, spots and two dugouts
+	local function on(x,y,z) return at(x*K,1+(y-1)*K,z*K) end -- (a spot on GPT's pitch, which grew with the rest)
 	for _,s in ipairs({-1,1}) do
 		local back=s*53
-		for k=-5,5,1 do make("Arch net",at(back,3.1,k*1.1),V(.08,4,.08),WHITE) end
-		for y=1,4 do make("Arch net",at(back,1.1+y*.95,0),V(.08,.08,11),WHITE) end
+		for k=-5,5,1 do make("Arch net",on(back,3.1,k*1.1),V(.08,4,.08)*K,WHITE) end
+		for y=1,4 do make("Arch net",on(back,1.1+y*.95,0),V(.08,.08,11)*K,WHITE) end
 		for _,z in ipairs({-5.5,5.5}) do
-			make("Arch net",at(s*51.5,5.2,z),V(3,.1,.1),WHITE)
-			for y=1,3 do make("Arch net",at(s*51.5,1.1+y*.95,z),V(3,.08,.08),WHITE) end
+			make("Arch net",on(s*51.5,5.2,z),V(3,.1,.1)*K,WHITE)
+			for y=1,3 do make("Arch net",on(s*51.5,1.1+y*.95,z),V(3,.08,.08)*K,WHITE) end
 		end
-		make("Penalty spot",at(s*42,1.14,0),V(.7,.03,.7),WHITE)
+		make("Penalty spot",on(s*42,1.14,0),V(.7,.03,.7)*K,WHITE)
 		for _,z in ipairs({-32,32}) do
-			make("Corner pole",at(s*50,2.9,z),V(.16,3.6,.16),WHITE)
-			make("Corner flag",at(s*50-s*.6,4.2,z),V(1.1,.8,.08),GOLD)
+			make("Corner pole",on(s*50,2.9,z),V(.16,3.6,.16)*K,WHITE)
+			make("Corner flag",on(s*50-s*.6,4.2,z),V(1.1,.8,.08)*K,GOLD)
 		end
-		local x=s*15
-		make("Dugout back",at(x,2.8,43.4),V(13,3.4,.3),TEAL).CanCollide=true
-		make("Dugout roof",at(x,4.6,42),V(13.4,.25,3.4),NAVY)
-		make("Dugout bench",at(x,1.9,42.6),V(12,.5,1.2),GOLD)
-		for _,e in ipairs({-6.5,6.5}) do make("Dugout side",at(x+e,2.8,42.1),V(.25,3.4,2.8),C(150,214,236)) end
+		local x=s*22
+		make("Dugout back",at(x,2.8,63.4),V(13,3.4,.3),TEAL).CanCollide=true
+		make("Dugout roof",at(x,4.6,62),V(13.4,.25,3.4),NAVY)
+		make("Dugout bench",at(x,1.9,62.6),V(12,.5,1.2),GOLD)
+		for _,e in ipairs({-6.5,6.5}) do make("Dugout side",at(x+e,2.8,62.1),V(.25,3.4,2.8),C(150,214,236)) end
 	end
 
 	-- the plaza: a giant cup one side of the way in and a golden ball the other, four stalls, trees round the walls
+	local function spot(x,y,z) return at(x+FRONT,y,z) end
 	local function gold(name,cf,size,shape)
 		local p=make(name,cf,size,GOLD,M.Metal,shape)
 		p.Reflectance=.12
 		return p
 	end
 	local up=CFrame.Angles(0,0,math.pi/2)
-	make("Statue stand",at(-101,3.3,28),V(6,2.8,6),NAVY).CanCollide=true
-	make("Statue stand",at(-101,3.3,-28),V(6,2.8,6),NAVY).CanCollide=true
-	gold("Giant cup foot",at(-101,5.2,28)*up,V(1,4.4,4.4),"Cylinder")
-	gold("Giant cup stem",at(-101,7,28)*up,V(3,1.3,1.3),"Cylinder")
-	gold("Giant cup bowl",at(-101,10.4,28),V(6.4,6.4,6.4),"Ball")
-	gold("Giant cup rim",at(-101,13.2,28)*up,V(1.4,6.6,6.6),"Cylinder")
+	make("Statue stand",spot(-101,3.3,28),V(6,2.8,6),NAVY).CanCollide=true
+	make("Statue stand",spot(-101,3.3,-28),V(6,2.8,6),NAVY).CanCollide=true
+	gold("Giant cup foot",spot(-101,5.2,28)*up,V(1,4.4,4.4),"Cylinder")
+	gold("Giant cup stem",spot(-101,7,28)*up,V(3,1.3,1.3),"Cylinder")
+	gold("Giant cup bowl",spot(-101,10.4,28),V(6.4,6.4,6.4),"Ball")
+	gold("Giant cup rim",spot(-101,13.2,28)*up,V(1.4,6.6,6.6),"Cylinder")
 	for _,s in ipairs({-1,1}) do
-		gold("Giant cup handle",at(-101,12,28+s*4.3),V(.8,.8,2.6))
-		gold("Giant cup handle",at(-101,10.4,28+s*5.3),V(.8,4,.8))
-		gold("Giant cup handle",at(-101,8.8,28+s*4.2),V(.8,.8,2.8))
+		gold("Giant cup handle",spot(-101,12,28+s*4.3),V(.8,.8,2.6))
+		gold("Giant cup handle",spot(-101,10.4,28+s*5.3),V(.8,4,.8))
+		gold("Giant cup handle",spot(-101,8.8,28+s*4.2),V(.8,.8,2.8))
 	end
-	gold("Golden ball",at(-101,8.4,-28),V(7.4,7.4,7.4),"Ball")
-	for _,z in ipairs({-28,28}) do words(make("Statue plate",at(-104.1,3.3,z),V(.2,1.6,5.4),GOLD),z>0 and "THE LEAGUE CUP" or "THE GOLDEN BALL",NAVY,Enum.NormalId.Left) end
+	gold("Golden ball",spot(-101,8.4,-28),V(7.4,7.4,7.4),"Ball")
+	for _,z in ipairs({-28,28}) do words(make("Statue plate",spot(-104.1,3.3,z),V(.2,1.6,5.4),GOLD),z>0 and "THE LEAGUE CUP" or "THE GOLDEN BALL",NAVY,Enum.NormalId.Left) end
 	for i,s in ipairs({{-47,"PIES",1},{-58,"SCARVES",2},{47,"PROGRAMMES",3},{58,"HOT DOGS",5}}) do
 		local z,paint=s[1],SHIRT[s[3]]
-		make("Stall counter",at(-97,2.6,z),V(3.4,3,8),C(150,98,62),M.WoodPlanks).CanCollide=true
-		for _,x in ipairs({-98.9,-94.9}) do for _,e in ipairs({-3.9,3.9}) do make("Stall post",at(x,4.6,z+e),V(.3,7,.3),WHITE) end end
-		for k=0,3 do make("Stall roof",at(-97,8.3,z-3.3+k*2.2)*CFrame.Angles(0,0,math.rad(8)),V(6,.3,2.2),k%2==0 and paint or WHITE) end
-		words(make("Stall sign",at(-99.9,6.9,z),V(.25,1.5,8),NAVY),s[2],GOLD,Enum.NormalId.Left)
-		local seller=at(-95.2,1,z)
+		make("Stall counter",spot(-97,2.6,z),V(3.4,3,8),C(150,98,62),M.WoodPlanks).CanCollide=true
+		for _,x in ipairs({-98.9,-94.9}) do for _,e in ipairs({-3.9,3.9}) do make("Stall post",spot(x,4.6,z+e),V(.3,7,.3),WHITE) end end
+		for k=0,3 do make("Stall roof",spot(-97,8.3,z-3.3+k*2.2)*CFrame.Angles(0,0,math.rad(8)),V(6,.3,2.2),k%2==0 and paint or WHITE) end
+		words(make("Stall sign",spot(-99.9,6.9,z),V(.25,1.5,8),NAVY),s[2],GOLD,Enum.NormalId.Left)
+		local seller=spot(-95.2,1,z)
 		if life then
 			local look=life.look(i) look.shirt=paint
 			life.person(make,seller*CFrame.Angles(0,math.pi/2,0),look)
@@ -779,7 +847,7 @@ function LeagueArchArt.finish(model,where,kit,life)
 		end
 	end
 	for _,p in ipairs({{-88,-78},{-58,-77},{58,-77},{88,-74},{101,-50},{103,-28},{103,28},{101,50},{88,74},{58,77},{28,80},{-28,80},{-58,77},{-88,78}}) do
-		kit.tree(make,at(p[1],1,p[2]),8)
+		kit.tree(make,at(p[1]*K,1,p[2]*K),11)
 	end
 	extra:SetAttribute("Fans",fan)
 	extra.Parent=model

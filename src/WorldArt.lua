@@ -25,8 +25,9 @@ WorldArt.SPONSORS = {
 	{ name = "VAR-VISION", tag = "NOW WITH 100% MORE REPLAYS.", file = "var-vision.png", bg = { 30, 14, 61 }, ink = { 255, 240, 250 }, tagInk = { 255, 160, 220 } },
 }
 
--- Where League Arch sits in the world (GPT's placement.json: finals model at X = 850).
-WorldArt.ARCH_AT = Vector3.new(850, 0, 0)
+-- Where League Arch sits in the world. GPT's placement.json had it at X = 850; it's half as big again now (LeagueArchArt.bigger),
+-- so its middle is further out and the front wall is where it was.
+WorldArt.ARCH_AT = Vector3.new(897, 0, 0)
 
 -- The two teleport pads: one beside League Square, one on the League Arch forecourt.
 -- arrive = where you land (a few studs off the other pad, so you don't bounce back).
@@ -322,6 +323,7 @@ function WorldArt.buildLeagueArch(parent, at)
 	WorldArt.build(Arch.STADIUM, model, "Stadium", where)
 	WorldArt.build(Arch.WALKOUT, model, "Walkout", where)
 	WorldArt.build(Arch.DRESSING, model, "Dressing", where)
+	Arch.bigger(model, where)
 	showCampaigns(model)
 	model.Parent = parent
 	return model

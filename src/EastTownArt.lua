@@ -525,6 +525,10 @@ function EastTownArt.finish(east,kit)
 		FinalsWalkup={PATH,M.Pavement},CommemorativePaving={C(150,172,186),M.Pavement},PromenadeLampBase={IRON,M.Metal},PromenadeLampMast={IRON,M.Metal},
 		PromenadeLampHead={C(255,238,196),M.Neon}}
 	for _,p in ipairs(east:GetDescendants()) do
+		if p.Name=="EastTownUnderlay" then -- the grass goes on behind League Arch (it's bigger now)
+			p.Size=p.Size+V(270,0,0)
+			p.CFrame=p.CFrame+V(135,0,0)
+		end
 		local look=p:IsA("BasePart") and LOOK[p.Name]
 		if look then
 			p.Color,p.Material=look[1],look[2]
@@ -543,18 +547,18 @@ function EastTownArt.finish(east,kit)
 		for _,s in ipairs({-1,1}) do kit.tree(make,CFrame.new(x,.56,s*18.5),6.5,1+(x+s)%4) end
 	end
 	-- a few trees out in the fields, so they aren't bare
-	for i,p in ipairs({{702,-62},{716,-96},{690,-140},{742,-128},{640,-96},{600,-130},{560,-88},{500,-120},{700,70},{722,112},{680,138},{634,92},{588,126},{540,80},{482,118},{770,122},{840,118},{905,126}}) do
+	for i,p in ipairs({{702,-62},{716,-96},{690,-140},{742,-128},{640,-96},{600,-130},{560,-88},{500,-120},{700,70},{722,112},{680,138},{634,92},{588,126},{540,80},{482,118},{770,150},{850,146},{940,152}}) do
 		kit.tree(make,CFrame.new(p[1],.56,p[2]),6.5+i%3,1+i%4)
 	end
-	for i=0,6 do
+	for i=0,9 do
 		for _,s in ipairs({-1,1}) do
 			local h=20+(i*7+s*3)%13
-			make("Distant hill",CFrame.new(425+i*88,0,s*212),V(136,2*h,78),C(79,143+h,78),M.Grass,"Egg")
+			make("Distant hill",CFrame.new(425+i*88,0,s*(i>3 and 238 or 212)),V(136,2*h,78),C(79,143+h,78),M.Grass,"Egg")
 		end
 	end
 	for i=-2,2 do
 		local h=22+(i*5)%11
-		make("Distant hill",CFrame.new(992,0,i*84),V(78,2*h,132),C(79,143+h,78),M.Grass,"Egg")
+		make("Distant hill",CFrame.new(1240,0,i*92),V(78,2*h,132),C(79,143+h,78),M.Grass,"Egg")
 	end
 	extra.Parent=east
 	return extra

@@ -669,31 +669,37 @@ do
 	Random={new=function(n) return {NextNumber=function() n=(n*16807)%2147483647 return n/2147483647 end} end}
 	task.wait=function() end
 	local World,East,Arch,Town=dofile("WorldArt.lua"),dofile("EastTownArt.lua"),dofile("LeagueArchArt.lua"),dofile("TownArt.lua")
-	local where=CFrame.new(850,0,0)
-	local arch=new("Model") for _,n in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(n[2],arch,n[1],where) end
+	local where=CFrame.new(897,0,0) ok(World.ARCH_AT.X==897,"where the game puts it")
+	local arch=new("Model") for _,n in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(n[2],arch,n[1],where) end Arch.bigger(arch,where)
 	local extra=Arch.finish(arch,where,Town.kit)
 	local function named(name) local l={} for _,o in ipairs(arch:GetDescendants()) do if o.Name==name then l[#l+1]=o end end return l end
 	for _,n in ipairs({"FirstTier","SecondTier","ThirdTier","SeatTierEdge","ConcreteBowlBase","PlazaBollard"}) do ok(#named(n)==0,"the plain slabs are gone: "..n) end
-	local steps=named("Stand step") ok(#steps==180 and #named("Stand seats")==180,"nine rows in twenty bays")
-	for i=1,#steps,9 do for k=0,8 do
+	local steps=named("Stand step") ok(#steps==220 and #named("Stand seats")==400 and #named("Stand walkway")==20 and #named("Upper tier")==20,"eleven rows and nine above in twenty bays")
+	for i=1,#steps,11 do for k=0,10 do
 		local p=steps[i+k] local top=p.CFrame.Y+p.Size.Y/2
 		ok(p.CanCollide and math.abs(p.CFrame.Y-p.Size.Y/2-1)<.01,"a step you can stand on, down to the ground")
 		local below=k==0 and 1 or steps[i+k-1].CFrame.Y+steps[i+k-1].Size.Y/2 ok(top-below>0 and top-below<1.7,"low enough to walk up: "..top-below)
-		if k==0 then for x=-50,50,5 do for z=-32,32,4 do -- the pitch is 100 by 64: measured from each step's own edges
-			local l=p.CFrame:Inverse()*vec(850+x,p.CFrame.Y,z)
+		if k==0 then for x=-75,75,5 do for z=-48,48,4 do -- the pitch is 150 by 96: measured from each step's own edges
+			local l=p.CFrame:Inverse()*vec(897+x,p.CFrame.Y,z)
 			ok(math.max(math.abs(l.X)-p.Size.X/2,math.abs(l.Z)-p.Size.Z/2)>4,"clear of the white lines")
 		end end end
 	end end
 	local gates={} for _,g in ipairs(named("Gate sign")) do local t for _,d in ipairs(g:GetDescendants()) do if d.ClassName=="TextLabel" then t=d.Text end end ok(not gates[t],"one of each: "..t) gates[t]=true end
 	for n=1,20 do ok(gates["GATE "..n],"gate "..n) end
-	ok(extra:GetAttribute("Fans")>150 and extra:GetAttribute("Fans")<800,"a crowd, not a crush: "..extra:GetAttribute("Fans"))
+	ok(extra:GetAttribute("Fans")>150 and extra:GetAttribute("Fans")<560,"a crowd, not a crush: "..extra:GetAttribute("Fans"))
+	-- big: higher than the houses and the old one, the upper tier well over the heads below and under the roof, and nowhere to fall in behind
+	local top,low=0,math.huge for _,w in ipairs(named("UpperFacade")) do top=math.max(top,w.CFrame.Y+w.Size.Y/2) end ok(top>50,"how high the walls are: "..top)
+	for _,c in ipairs(named("Canopy")) do low=math.min(low,c.CFrame.Y-c.Size.Y/2) end
+	for i,w in ipairs(named("Stand walkway")) do local last=steps[i*11] ok(math.abs(w.CFrame.Y+w.Size.Y/2-last.CFrame.Y-last.Size.Y/2)<.01 and w.CanCollide,"the walkway's level with the last step") local l=last.CFrame:Inverse()*w.CFrame.Position ok(math.abs(l.Z)-w.Size.Z/2-last.Size.Z/2<.05,"no gap behind the last step") end
+	for i,t in ipairs(named("Upper tier")) do local edge=(t.CFrame*vec(0,-.6,t.Size.Z/2)).Y local back=(t.CFrame*vec(0,.6,-t.Size.Z/2)).Y ok(edge-(2.5+7*1.6)>6,"room to stand under the upper tier: "..edge) ok(low-back>3.5,"the top row fits under the roof: "..low-back) end
+	for _,w in ipairs(named("PublicConcourse")) do ok(math.abs(w.CFrame.X-w.Size.X/2-743)<.6,"the paving starts where the road meets it") end
 	-- the way in, from the road to the centre circle, and the players' tunnel
 	for _,o in ipairs(extra:GetDescendants()) do if (o.ClassName=="Part" or o.ClassName=="WedgePart") and o.CanCollide then
 		local q,r,h=o.CFrame.Position,o.CFrame.r,o.Size
 		local dx=(math.abs(r[1])*h.X+math.abs(r[2])*h.Y+math.abs(r[3])*h.Z)/2 local dz=(math.abs(r[7])*h.X+math.abs(r[8])*h.Y+math.abs(r[9])*h.Z)/2
-		ok(math.abs(q.Z)-dz>5.5 or q.X+dx<735 or math.abs(q.X-850)-dx>100,"the way in is clear: "..o.Name)
+		ok(math.abs(q.Z)-dz>5.5 or q.X+dx<735 or math.abs(q.X-897)-dx>147,"the way in is clear: "..o.Name)
 	end end
-	local count=0 for _,o in ipairs(arch:GetDescendants()) do if o.ClassName=="Part" or o.ClassName=="WedgePart" then count+=1 end end ok(count<2700,"parts at League Arch: "..count)
+	local count=0 for _,o in ipairs(arch:GetDescendants()) do if o.ClassName=="Part" or o.ClassName=="WedgePart" then count+=1 end end ok(count<2500,"parts at League Arch: "..count)
 	-- the road
 	local east=new("Model") World.build(East.EXTENSION,east,"Extension") World.build(East.SHOP_ROW,east,"ShopRow") World.build(East.EAST_SIGNS,east,"EastSigns")
 	local homes=East.finish(east,Town.kit)
@@ -832,8 +838,8 @@ do
 	ok(seen>200 and seen<480,"parts in the sights: "..seen)
 	for _,o in ipairs(sights:GetDescendants()) do if o.ClassName=="Part" then o.Parent=place end end
 	for _,d in ipairs(Town.PARTS) do local p=new("Part") p.Name=d[1] p.Size=vec(d[2][1],d[2][2],d[2][3]) local c=d[3] p.CFrame=#c>3 and CFrame.new(table.unpack(c)) or CFrame.new(c[1],c[2],c[3]) p.Parent=place end
-	local arch=new("Model") for _,m in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(m[2],arch,m[1],CFrame.new(850,0,0)) end
-	local fin=Arch.finish(arch,CFrame.new(850,0,0),Town.kit,Life) wall(place) wall(arch) wall(town) wall(world:FindFirstChild("TownStalls"))
+	local arch=new("Model") for _,m in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(m[2],arch,m[1],CFrame.new(897,0,0)) end Arch.bigger(arch,CFrame.new(897,0,0))
+	local fin=Arch.finish(arch,CFrame.new(897,0,0),Town.kit,Life) wall(place) wall(arch) wall(town) wall(world:FindFirstChild("TownStalls"))
 	for i,w in ipairs(Life.WALKS) do local long=(w[2]-w[1]).Magnitude ok(long>20,"far enough to walk")
 		for s=0,long,1 do local p=w[1]+(w[2]-w[1])*(s/long)
 			for _,pad in ipairs(World.PADS) do local d=p-pad.at ok(math.abs(d.X)>3 or math.abs(d.Z)>3,"walker "..i.." keeps off the pad") end end
@@ -879,12 +885,12 @@ do
 	for _,o in ipairs(world:GetChildren()) do ok(o.Name~="FiveLine" and o.Name~="FiveRing" and o.Name~="FiveBall","nothing left lying about: "..o.Name) end
 	press(a,srv.pitches[4].prompt) open=true run(.2) ok(not srv.goes[a] and not U.g,"opened his menu: out") open=false
 	-- the crowd with its picture in
-	local blocks=count(fin) Life.CROWD="123" local arch2=new("Model") arch2.Name="LeagueArch" for _,m in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(m[2],arch2,m[1],CFrame.new(850,0,0)) end
-	local fin2=Arch.finish(arch2,CFrame.new(850,0,0),Town.kit,Life) arch2.Parent=world local strips={} for _,o in ipairs(fin2:GetChildren()) do if o.Name=="Crowd strip" then strips[#strips+1]=o end end
-	ok(#strips==180 and fin2:GetAttribute("Fans")>1000 and count(fin2)<blocks-300,"packed, for fewer parts: "..fin2:GetAttribute("Fans").." fans, "..count(fin2).." parts against "..blocks)
-	for _,s in ipairs(strips) do ok(not s.CanCollide and s:GetChildren()[1].Texture=="rbxassetid://123","only a picture") local f=s.CFrame*vec(0,0,-1)-s.CFrame.Position local to=vec(850,0,0)-s.CFrame.Position ok(f.X*to.X+f.Z*to.Z>0,"facing the pitch") end
-	workspace.CurrentCamera.CFrame=CFrame.new(850,20,0) local top,up=0,{} for _=1,26*6 do run(1/6) local n=0 for _,s in pairs(U.strips) do top=math.max(top,s.up) if s.up>0 then n+=1 end end up[#up+1]=n end
-	table.sort(up) ok(top>1.1 and top<1.35 and up[1]==0 and up[#up]>9 and up[#up]<60,"the wave goes round, then a rest: at most "..up[#up].." rows up at once")
+	local blocks=count(fin) Life.CROWD="123" local arch2=new("Model") arch2.Name="LeagueArch" for _,m in ipairs({{"Stadium",Arch.STADIUM},{"Walkout",Arch.WALKOUT},{"Dressing",Arch.DRESSING}}) do World.build(m[2],arch2,m[1],CFrame.new(897,0,0)) end Arch.bigger(arch2,CFrame.new(897,0,0))
+	local fin2=Arch.finish(arch2,CFrame.new(897,0,0),Town.kit,Life) arch2.Parent=world local strips={} for _,o in ipairs(fin2:GetChildren()) do if o.Name=="Crowd strip" then strips[#strips+1]=o end end
+	ok(#strips==400 and fin2:GetAttribute("Fans")>1000 and count(fin2)<blocks-300,"packed, for fewer parts: "..fin2:GetAttribute("Fans").." fans, "..count(fin2).." parts against "..blocks)
+	for _,s in ipairs(strips) do ok(not s.CanCollide and s:GetChildren()[1].Texture=="rbxassetid://123","only a picture") local f=s.CFrame*vec(0,0,-1)-s.CFrame.Position local to=vec(897,0,0)-s.CFrame.Position ok(f.X*to.X+f.Z*to.Z>0,"facing the pitch") end
+	workspace.CurrentCamera.CFrame=CFrame.new(897,20,0) local top,up=0,{} for _=1,26*6 do run(1/6) local n=0 for _,s in pairs(U.strips) do top=math.max(top,s.up) if s.up>0 then n+=1 end end up[#up+1]=n end
+	table.sort(up) ok(top>1.1 and top<1.35 and up[1]==0 and up[#up]>9 and up[#up]<110,"the wave goes round, then a rest: at most "..up[#up].." rows up at once")
 	for p,s in pairs(U.strips) do ok(math.abs(p.CFrame.Position.Y-s.home.Position.Y-s.up)<1e-6,"and everybody sits down again") end
 	Life.evening() ok(services.Lighting.ClockTime==Life.SKY.clock and services.Lighting:FindFirstChildOfClass("Atmosphere"),"the afternoon light")
 	print("PASS town life: five shots on the server and on a phone screen, stalls, "..#Life.WALKS.." walks clear of everything, "..fin2:GetAttribute("Fans").." in the crowd for "..count(fin2).." parts (block people: "..blocks..")")

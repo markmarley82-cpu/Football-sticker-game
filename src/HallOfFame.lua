@@ -25,7 +25,7 @@ HallOfFame.STORE = "HallOfFame_v3" -- fresh start (Mark 25 Dec 2026)
 HallOfFame.INFO_STORE = "HallOfFameInfo_v3"
 HallOfFame.REFRESH = 300 -- seconds between reads of the boards
 HallOfFame.SUBMIT_GAP = 60 -- a player's boards are written at most once a minute
-HallOfFame.AT = Vector3.new(850, 0, -112) -- north of League Arch's concourse (its edge is Z -82), facing it
+HallOfFame.AT = Vector3.new(897, 0, -154) -- north of League Arch's concourse (its edge is Z -123), facing it
 HallOfFame.BOARDS = {
 	{ id = "scorer", title = "TOP GOALSCORER", unit = "GOALS" },
 	{ id = "team", title = "BEST TEAM", unit = "RATED" },
